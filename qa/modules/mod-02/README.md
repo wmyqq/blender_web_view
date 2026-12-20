@@ -19,3 +19,25 @@ blender --factory-startup -b -Y -t 2 --python-exit-code 13 \
 
 Blender 4.3.2 和 5.3.1 同样通过。这个阶段是原生基准，
 不等同于网页操作、修改器顺序或无操作数拒写验收。
+
+## 修改器顺序
+
+```sh
+blender --factory-startup -b -Y -t 2 --python-exit-code 13 \
+  --python test/modules/mod-02/native_order.py -- \
+  qa/mirror-first-boolean-fixture.blend /tmp/mod-02-stack-order
+```
+
+用同一个 X 镜像底座、同一右侧切割体：
+镜像→布尔，只有右孔贯通；布尔→镜像，左右孔均贯通。
+每孔取中心和四个偏置样点，从上下两面各打一条射线，并在中间取实体对照。
+确认两个输出均为闭合网格，欧拉示性数分别为 0、−2；
+原始底座、切割网格和引用均未变，保存重开后重复检查。
+两版 Blender 通过。现有 Chrome 堆栈顺序入口也提交了独立 R1，
+5.3.1 重开后证实左右孔贯通。
+
+## 空切割体保护（独立模块）
+
+`test/modules/mod-02/native_operand.py` 在两版 Blender 上验证：
+有面网格接受、边线网格／非网格／无引用拒绝，不写场景。
+这里的模块尚未接入主分支；主分支普通“配置布尔”仍可接受无面输入。
