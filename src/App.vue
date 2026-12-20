@@ -9,6 +9,7 @@ import {viewportSelectTree} from './viewport-select-menu.mjs'
 import {nativeDimensions,printLength,dimensionDraftValues,dimensionDraftToNative} from './native-length.mjs'
 import {itemSelectionCenter} from './item-selection-center.mjs'
 import {orientationAvailable} from './face-orientation.mjs'
+import {pickMeshElement,switchMeshSelection} from './mesh-selection-domains.mjs'
 import {invertMeshSelection} from './invert-selection.mjs'
 import {similarEdgeFaceCounts} from './edge-by-face-count.mjs'
 import {similarEdgeDirections} from './edge-by-direction.mjs'
@@ -207,23 +208,24 @@ const canShowFaceOrientation=computed(()=>objectPicked.value&&!mesh.value?.objec
 function toggleFaceOrientation(){if(canShowFaceOrientation.value)faceOrientation.value=!faceOrientation.value}
 function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,tool:tool.value,wire:wire.value,shading:shading.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
 watch([mode,sel,tool,wire,shading,faceOrientation,canShowFaceOrientation,mirror,busy,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
-function setMode(m){if(numericTransform.value)return;mode.value=m;sel.value=[];if(tool.value==='place')tool.value='select'}
-// This records only explicit point picks, never the order assigned by a bulk selection tool.
-const vertexPickOrder=shallowRef(null)
-watch([sel,mode,display],()=>{vertexPickOrder.value=null},{flush:'sync'})
+function setMode(m){
+  if(numericTransform.value||mode.value===m)return
+  const ids=display.value==='edit'?switchMeshSelection(mesh.value,mode.value,m,sel.value):[]
+  mode.value=m
+  sel.value=ids
+  if(tool.value==='place')tool.value='select'
+}
+// Bulk selection and domain changes do not invent a click history.
+const meshPickHistory=shallowRef([])
+const activeMeshElement=computed(()=>meshPickHistory.value.at(-1)??null)
+const vertexPickOrder=computed(()=>mode.value==='v'&&meshPickHistory.value.length===sel.value.length?meshPickHistory.value:null)
+watch([sel,mode,display],()=>{meshPickHistory.value=[]},{flush:'sync'})
 function choose(id,extend){
   if(display.value!=='edit')return
-  if(id===null){if(!multi.value&&!extend)sel.value=[];return}
-  const isVertexPick=mode.value==='v'
-  if(!extend&&!multi.value){
-    sel.value=[id]
-    if(isVertexPick)vertexPickOrder.value=[id]
-    return
-  }
-  const order=vertexPickOrder.value||(sel.value.length===0?[]:null)
-  const deselect=sel.value.includes(id)
-  sel.value=deselect?sel.value.filter(i=>i!==id):[...sel.value,id]
-  if(isVertexPick&&order)vertexPickOrder.value=deselect?order.filter(i=>i!==id):[...order,id]
+  const next=pickMeshElement(mesh.value,mode.value,sel.value,meshPickHistory.value,id,extend||multi.value)
+  if(!next)return
+  sel.value=next.selected
+  meshPickHistory.value=next.history
 }
 function chooseEdges(seed,kind,extend=false){
   if(!edgeSelectReady.value||seed===null||vp?.hasGrab())return
@@ -4062,6 +4064,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
                 <h3>网格编辑 <span>{{sel.length}} {{labels[mode]}}</span></h3>
                 <p v-if="display!=='edit'" class="hint">切到编辑模式使用点、边、面工具。</p>
                 <p v-else-if="hiddenElementCount" class="hint">隐藏 {{mesh.hidden?.v?.length||0}} 点 · {{mesh.hidden?.e?.length||0}} 边 · {{mesh.hidden?.f?.length||0}} 面</p>
+                <p v-if="display==='edit'&&activeMeshElement!==null" class="hint">活动{{labels[mode]}} #{{activeMeshElement}}</p>
                 <fieldset :disabled="!writable||display!=='edit'">
                   <div class="row"><button :aria-pressed="tool==='box'" @click="boxTool">框选 B</button><button :aria-pressed="multi" @click="multi=!multi">连续多选</button><button @click="selectAll">全选</button></div>
                   <button class="wide" :disabled="!canInvertMeshSelection" @click="invertCurrentMeshSelection">反选 Ctrl+I</button>
