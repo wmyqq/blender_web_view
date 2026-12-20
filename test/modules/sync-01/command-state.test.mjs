@@ -86,3 +86,29 @@ test('full session refuses new IDs without losing saved receipts', async () => {
   assert.equal((await machine.dispatch(msg({id:'m2',baseRev:41}))).code,'COMMAND_LIMIT');
   assert.deepEqual(await machine.dispatch(msg()),a);
 });
+
+test('queue saturation refuses new work without consuming its ID or executing early', async () => {
+  let release;
+  const hold=new Promise(resolve => { release=resolve; });
+  const calls=[];
+  const {machine}=setup({maxPending:1, commit:async c=>{calls.push(c.id); await hold; return {};}});
+  const first=machine.dispatch(msg());
+  assert.equal((await machine.dispatch(msg({id:'m2',baseRev:41}))).code,'QUEUE_FULL');
+  release();
+  assert.equal((await first).rev,41);
+  assert.equal((await machine.dispatch(msg({id:'m2',baseRev:41}))).rev,42);
+  assert.deepEqual(calls,['m1','m2']);
+});
+
+test('an already committed edit with an invalid patch acks and instructs resync, never reapplies', async () => {
+  for (const patch of [{bad:()=>1}, {text:'x'.repeat(66000)}]) {
+    let writes=0;
+    const {machine}=setup({commit:()=>{writes++;return patch;}});
+    const initial=await machine.dispatch(msg());
+    const replay=await machine.dispatch(msg());
+    assert.equal(initial.kind,'ack'); assert.equal(initial.rev,41);
+    assert.equal(initial.patch,null); assert.equal(initial.resyncRequired,true);
+    assert.equal(machine.revision,41); assert.equal(writes,1);
+    assert.deepEqual(initial,replay);
+  }
+});
