@@ -1,4 +1,6 @@
 # Blender Link · 网页建模台
+次项目由2个dot合作开发
+
 
 给人和浏览器 Computer Use 使用的 Blender 风格网格编辑器。**Vue + Reka UI 做界面，Three.js 做视口和拾取，Blender 无头端执行建模并保存原生 .blend。** HTML 画布不是唯一入口：常用命令都有可找到的菜单、按钮和可访问名称。
 
