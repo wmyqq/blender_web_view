@@ -14,6 +14,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-02"))
+try:
+    from boolean_operands import require_nonempty_operand
+finally:
+    sys.path.pop(0)
+
 LIMIT = 30000
 def require(ok, message):
     if not ok:
@@ -3087,6 +3093,7 @@ def execute(p):
                     visited.add(dependency)
                     check.extend(x.object for x in dependency.modifiers if x.type=='BOOLEAN' and x.object)
                     check.extend(x.mirror_object for x in dependency.modifiers if x.type=='MIRROR' and x.mirror_object)
+                require_nonempty_operand(other, bpy.context.evaluated_depsgraph_get())
                 if mod is None:
                     require(ob.modifiers.get(name) is None, "已有同名的非布尔修改器")
                     mod=ob.modifiers.new(name,'BOOLEAN')
