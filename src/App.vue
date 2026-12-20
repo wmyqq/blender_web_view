@@ -9,6 +9,7 @@ import {viewportSelectTree} from './viewport-select-menu.mjs'
 import {nativeDimensions,printLength,dimensionDraftValues,dimensionDraftToNative} from './native-length.mjs'
 import {itemSelectionCenter} from './item-selection-center.mjs'
 import {orientationAvailable} from './face-orientation.mjs'
+import {switchMeshSelection} from './mesh-selection-domains.mjs'
 import {invertMeshSelection} from './invert-selection.mjs'
 import {similarEdgeFaceCounts} from './edge-by-face-count.mjs'
 import {similarEdgeDirections} from './edge-by-direction.mjs'
@@ -207,7 +208,13 @@ const canShowFaceOrientation=computed(()=>objectPicked.value&&!mesh.value?.objec
 function toggleFaceOrientation(){if(canShowFaceOrientation.value)faceOrientation.value=!faceOrientation.value}
 function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,tool:tool.value,wire:wire.value,shading:shading.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
 watch([mode,sel,tool,wire,shading,faceOrientation,canShowFaceOrientation,mirror,busy,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
-function setMode(m){if(numericTransform.value)return;mode.value=m;sel.value=[];if(tool.value==='place')tool.value='select'}
+function setMode(m){
+  if(numericTransform.value||mode.value===m)return
+  const ids=display.value==='edit'?switchMeshSelection(mesh.value,mode.value,m,sel.value):[]
+  mode.value=m
+  sel.value=ids
+  if(tool.value==='place')tool.value='select'
+}
 // This records only explicit point picks, never the order assigned by a bulk selection tool.
 const vertexPickOrder=shallowRef(null)
 watch([sel,mode,display],()=>{vertexPickOrder.value=null},{flush:'sync'})
