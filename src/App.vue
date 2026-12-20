@@ -1,0 +1,4184 @@
+<script setup>
+import {version as appRelease} from '../package.json'
+import {blenderReference,blenderSourceLink,runtimeSummary,runtimeBuildSummary} from './release-meta.mjs'
+import {duplicateTypedOffset} from './duplicate-placement.mjs'
+import {computed,nextTick,onMounted,onUnmounted,ref,watch,shallowRef} from 'vue'
+import {viewport} from './viewport.js'
+import ViewportMenuBranch from './ViewportMenuBranch.vue'
+import {viewportSelectTree} from './viewport-select-menu.mjs'
+import {nativeDimensions,printLength,dimensionDraftValues,dimensionDraftToNative} from './native-length.mjs'
+import {itemSelectionCenter} from './item-selection-center.mjs'
+import {orientationAvailable} from './face-orientation.mjs'
+import {invertMeshSelection} from './invert-selection.mjs'
+import {similarEdgeFaceCounts} from './edge-by-face-count.mjs'
+import {similarEdgeDirections} from './edge-by-direction.mjs'
+import {similarEdgeLengths} from './edge-by-length.mjs'
+import {similarFaceMaterials} from './face-by-material.mjs'
+import {similarFaceNormals} from './face-by-normal.mjs'
+import {similarFaceMetric} from './face-by-area.mjs'
+import {facesBySides} from './face-by-sides.mjs'
+import {linkedSelection} from './linked-select.mjs'
+import {expandBoundaryLoops} from './boundary-loop.mjs'
+import {chooseSlideRail} from './slide-rail.mjs'
+import {menuResults,stepMenuSelection} from './menu-search.mjs'
+import {applyEdgeSelection,edgeSelection} from './edge-selection.mjs'
+import {bevelWheelSteps} from './bevel-wheel.mjs'
+import {localViewTarget,inLocalView} from './local-view.mjs'
+import {placeShadePie,shadeSlots,shadeArrow,shadeSize} from './shade-pie.mjs'
+import {pieSize,snapPieLayout,snapSlots} from './snap-pie.mjs'
+import {axisScaleProjection,pointerTransform} from './pointer-transform.js'
+import {gizmoEndpoints} from './view-camera.js'
+import Icon from './Icon.vue'
+import {blendDownloadName} from './blend-filename.mjs'
+import {blendSaveKey,blendOpenKey} from './blend-save-key.mjs'
+import Timeline from './Timeline.vue'
+import {frameQueue,latestQueue} from './frame-queue.js'
+import {activeSelected,emptySelection,pickObject,invertVisibleObjects,setObjectSelectionAll} from './object-selection.js'
+import ReadOnlyObject from './ReadOnlyObject.vue'
+import {canSelectObject,isVisibleSupportedObject,outlinerRange,rowKey,visibleObjectRows} from './outliner-range.js'
+import {derivePanels,findWorkspace,panelBounds} from './native-layout.js'
+import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,
+  MenubarRoot,MenubarMenu,MenubarTrigger,MenubarPortal,MenubarContent,MenubarItem,MenubarSeparator,MenubarSub,MenubarSubTrigger,MenubarSubContent,
+  TabsRoot,TabsList,TabsTrigger,TabsContent,SplitterGroup,SplitterPanel,SplitterResizeHandle,
+  DialogRoot,DialogTrigger,DialogPortal,DialogOverlay,DialogContent,DialogTitle,DialogDescription,DialogClose,
+  CollapsibleRoot,CollapsibleTrigger,CollapsibleContent} from 'reka-ui'
+const filePicker=ref(null),host=ref(null), state=shallowRef(null), busy=ref(false), status=ref('正在连接 Blender…'), err=ref('')
+const online=ref(false), mode=ref('v'), tool=ref('select'), sel=ref([]), multi=ref(false)
+const xray=ref(false),wire=ref(true), mirror=ref(true), camera=ref('iso'), axis=ref('Z'), amount=ref(.5)
+const coord=ref([0,0,0]), name=ref(''), menu=ref(false), objectSelection=shallowRef(emptySelection())
+const activeName=computed(()=>objectSelection.value.active)
+const pickedName=computed(()=>activeSelected(objectSelection.value)||'')
+const objectPicked=computed(()=>objectSelection.value.selected.length===1&&pickedName.value===name.value&&!!name.value)
+const activeUnselected=computed(()=>!!activeName.value&&!pickedName.value&&objectSelection.value.selected.length>0)
+const readOnlyObject=computed(()=>state.value?.objects?.find(o=>o.name===pickedName.value&&o.inspection)||null)
+const modelLocked=computed(()=>objectSelection.value.selected.length>1||activeUnselected.value||!!readOnlyObject.value)
+const localTarget=ref(null),localBrowserPose=shallowRef(null)
+const workspace=ref('layout'), propTab=ref('object'), query=ref(''), display=ref('object'),
+  pos=ref([0,0,0]), rot=ref(null), scale=ref([1,1,1]), operand=ref(''), boolOp=ref('DIFFERENCE'),
+  projection=ref('persp'), shading=ref('SOLID'),shadeMenu=ref(false), grid=ref(true), referenceSpace=ref('Layout'), mirrorId=ref(''), mirrorDetails=ref(false)
+const mirrorDefaults=()=>({axes:[true,false,false],bisect:[false,false,false],flip:[false,false,false],clipping:true,merge:true,mergeDistance:.001,bisectDistance:.001})
+const mirrorDraft=ref(mirrorDefaults())
+const mirrorOptions=computed(()=>mesh.value?.modifierInfo?.filter(m=>m.kind==='MIRROR')||[])
+const workspaces=[['layout','布局'],['model','建模'],['inspect','检查']]
+const primitives=[['plane','平面'],['cube','立方体'],['circle','圆轮廓'],['uv_sphere','UV 球体'],['ico_sphere','棱角球'],
+  ['cylinder','圆柱体'],['cone','圆锥体'],['torus','圆环体'],['grid','网格平面'],['monkey','猴头（Suzanne）'],['empty','空网格']]
+const menubarValue=ref(''),addDialog=ref(false),addDraft=ref(null)
+const primitiveLabels={size:'尺寸',vertices:'顶点数',radius:'半径',depth:'深度',radius1:'底部半径',radius2:'顶部半径',end_fill_type:'封口方式',fill_type:'填充方式',segments:'经向段数',ring_count:'纬向环数',subdivisions:'细分级数',major_segments:'主环段数',minor_segments:'截面段数',major_radius:'主环半径',minor_radius:'截面半径',x_subdivisions:'X 向细分',y_subdivisions:'Y 向细分'}
+const integerProps=new Set(['vertices','segments','ring_count','subdivisions','major_segments','minor_segments','x_subdivisions','y_subdivisions'])
+const fillOptions=[['NGON','N 边形'],['TRIFAN','三角扇'],['NOTHING','无']]
+const inCamera=ref(false)
+const framePreview=shallowRef(null),pendingFrame=ref(null)
+const previewing=computed(()=>framePreview.value!==null||pendingFrame.value!==null)
+const shownFrame=computed(()=>framePreview.value ? framePreview.value.timeline.frame+framePreview.value.timeline.subframe : null)
+const frameCamera=computed(()=>{
+  const doc=framePreview.value||state.value
+  const layout=findWorkspace(doc?.layout||[],referenceSpace.value)
+  return layout?.view?.localCamera||doc?.sceneCamera
+})
+const addOptionEntries=computed(()=>Object.entries(addDraft.value?.params||{}).filter(([k])=>k!=='uv'))
+const addName=computed(()=>primitives.find(([kind])=>kind===addDraft.value?.kind)?.[1]||'几何体')
+const contextTabs=[['tool','wrench','工具'],['object','logo','对象'],['mesh','grid','网格数据'],['mods','stack','修改器']]
+const nativeNames={VIEW_3D:'3D 视口',OUTLINER:'大纲视图',PROPERTIES:'属性编辑器',DOPESHEET_EDITOR:'动画摄影表',
+  TIMELINE:'时间轴',IMAGE_EDITOR:'图像编辑器',TEXT_EDITOR:'文本编辑器',NODE_EDITOR:'节点编辑器'}
+const gizmo=shallowRef({}), slip=ref(null), slipDigits=ref(""), slipInvalid=ref(false), loopCount=ref(1), numericTransform=shallowRef(null), numericStage=ref('')
+watch(tool,t=>{if(t!=='loop'){slip.value=null;slipDigits.value="";slipInvalid.value=false;loopCount.value=1}})
+const layouts=computed(()=>state.value?.layout||[])
+const nativeLayout=computed(()=>findWorkspace(layouts.value,referenceSpace.value))
+const activeLayout=computed(()=>findWorkspace(layouts.value,workspace.value==='model'?'Modeling':'Layout'))
+const panels=computed(()=>derivePanels(activeLayout.value))
+const paneKey=computed(()=>JSON.stringify([workspace.value,activeLayout.value?.screen,panels.value]))
+const leftPanel=ref(null),outlinerPanel=ref(null),timelinePanel=ref(null),maxViewport=ref(false)
+async function resetPanels(){
+  await nextTick()
+  const p=panels.value
+  leftPanel.value?.resize(p.left)
+  outlinerPanel.value?.resize(p.outliner)
+  if(p.timeline!==null)timelinePanel.value?.resize(p.timeline)
+}
+watch(paneKey,resetPanels,{flush:'post'})
+const collapsedCollections=shallowRef(new Set()),outlinerAnchor=ref(null)
+const outliner=computed(()=>{
+  const q=query.value.trim().toLowerCase(), map=new Map()
+  for(const item of state.value?.objects||[]){
+    if(q&&!item.name.toLowerCase().includes(q))continue
+    for(const c of new Set(item.collections?.length?item.collections:['场景对象'])){
+      if(!map.has(c))map.set(c,[])
+      map.get(c).push(item)
+    }
+  }
+  return [...map.entries()].sort(([a],[b])=>a.localeCompare(b))
+})
+const forbiddenObjectPicks=computed(()=>new Set((state.value?.objects||[]).filter(o=>!canSelectObject(o)).map(o=>o.name)))
+const visibleRows=computed(()=>visibleObjectRows(outliner.value,collapsedCollections.value))
+function setCollectionOpen(group,open){
+  const closed=new Set(collapsedCollections.value)
+  if(open)closed.delete(group);else closed.add(group)
+  collapsedCollections.value=closed
+}
+const operands=computed(()=>(state.value?.objects||[]).filter(o=>o.kind==='MESH'&&o.name!==name.value))
+const boolInspect=shallowRef(null),boolInspectState=ref(''),showCutter=ref(true),quickBoolDisplay=shallowRef(null)
+const joinDialog=ref(false),joinDraft=shallowRef(null),joinResult=shallowRef(null),joinStage=ref('')
+const operandWire=computed(()=>{
+  if(joinDialog.value&&joinResult.value)return joinResult.value.source
+  if(!showCutter.value)return ''
+  if(propTab.value==='mods')return operand.value
+  const q=quickBoolDisplay.value
+  return q?.object===name.value&&webBool.value?.operand===q.operand?q.operand:''
+})
+const boundsLabels={DISJOINT:'不重叠',TOUCHING:'接触或重叠体积接近零',SAME_BOUNDS:'相同',
+  CUTTER_BOUNDS_INSIDE:'切割体包围盒在目标内',TARGET_BOUNDS_INSIDE:'目标包围盒在切割体内',OVERLAP:'部分重叠',NO_BOUNDS:'至少一个网格为空'}
+const checks=[['boundary','开口边'],['nonManifold','其他非流形边'],['inconsistent','绕序冲突边'],
+  ['isolated','孤立点'],['degenerate','退化面']]
+const webBool=computed(()=>mesh.value?.modifierInfo?.find(m=>m.kind==='BOOLEAN'&&m.name==='Web Boolean'))
+const savedCutter=computed(()=>operands.value.find(o=>o.name===webBool.value?.operand))
+const canOpenSavedCutter=computed(()=>{
+  const o=savedCutter.value
+  return writable.value&&display.value==='object'&&!localTarget.value&&!numericTransform.value&&
+    !!o?.editable&&!o.viewportGloballyHidden&&(canSelectObject(o)||o.viewportHidden===true)
+})
+async function openSavedCutter(){
+  if(!canOpenSavedCutter.value||vp?.hasGrab())return
+  const target=savedCutter.value.name
+  if(savedCutter.value.viewportHidden&&!(await edit('visibility',{target,hidden:false,requireSelectable:true})))return
+  await openObject(target)
+  if(name.value===target&&objectSelection.value.active===target){
+    propTab.value='object'
+    host.value?.querySelector('canvas')?.focus()
+  }
+}
+const canChangeBooleanVisibility=computed(()=>writable.value&&display.value==='object'&&!numericTransform.value&&
+  !localTarget.value&&webBool.value?.solver==='EXACT'&&webBool.value?.operation==='DIFFERENCE'&&!!webBool.value?.operand)
+function changeBooleanVisibility(channel){
+  if(!canChangeBooleanVisibility.value||!webBool.value)return
+  const enabled=channel==='viewport'?!webBool.value.showViewport:!webBool.value.showRender
+  if(channel==='viewport')mirror.value=true
+  return edit('boolean_visibility',{modifier:webBool.value.name,channel,enabled})
+}
+const mirrorTogglable=computed(()=>mirrorOptions.value.length===1?mirrorOptions.value[0]:null)
+const canChangeMirrorVisibility=computed(()=>writable.value&&display.value==='object'&&!numericTransform.value&&
+  !localTarget.value&&!!mirrorTogglable.value&&!mirrorTogglable.value.mirror?.mirrorObject)
+function changeMirrorVisibility(channel){
+  if(!canChangeMirrorVisibility.value)return
+  const mod=mirrorTogglable.value
+  const enabled=channel==='viewport'?!mod.showViewport:!mod.showRender
+  if(channel==='viewport')mirror.value=true
+  return edit('mirror_visibility',{modifier:mod.name,channel,enabled})
+}
+const boolApplied=computed(()=>webBool.value?.operand===operand.value&&webBool.value?.operation===boolOp.value)
+const boolCounts=computed(()=>{const m=mesh.value?.evaluated;return m?[m.vertices.length,m.edges.length,m.faces.length]:null})
+const modes=[['v','点','1'],['e','边','2'],['f','面','3']]
+// Blender 4.3.2 VIEW3D_MT_view_viewpoint groups: Camera; Top/Bottom; Front/Back; Right/Left.
+const axisViewGroups=[
+  [['top','顶视',['Top View','俯视'],'Num7'],['bottom','底视',['Bottom View','仰视'],'Ctrl Num7']],
+  [['front','前视',['Front View','正视'],'Num1'],['back','后视',['Back View','Rear View'],'Ctrl Num1']],
+  [['side','右视',['Right View','侧视'],'Num3'],['left','左视',['Left View'],'Ctrl Num3']],
+]
+const mesh=computed(()=>state.value?.mesh)
+const writable=computed(()=>!!mesh.value?.editable&&!mesh.value?.tooLarge&&online.value&&!busy.value&&!inCamera.value&&!previewing.value&&objectPicked.value)
+const canWriteObjectTransform=computed(()=>writable.value||!!mesh.value?.sharedObjectTransform&&!mesh.value?.tooLarge&&
+  display.value==='object'&&online.value&&!busy.value&&!inCamera.value&&!previewing.value&&objectPicked.value&&!modelLocked.value)
+const edgeSelectReady=computed(()=>writable.value&&display.value==='edit'&&mode.value==='e'&&tool.value==='select'&&
+  !mesh.value?.objectHidden&&!numericTransform.value&&!insetDialog.value&&!weldDialog.value&&!deleteDialog.value&&!dissolveDialog.value&&!snapDialog.value&&
+  !insetGesture.value&&!cursorDialog.value)
+const edgeSelectionSeed=computed(()=>edgeSelectReady.value&&sel.value.length===1?sel.value[0]:null)
+const labels={v:'点',e:'边',f:'面'}
+let vp, auth, ticker
+const faceOrientation=ref(false)
+const canShowFaceOrientation=computed(()=>objectPicked.value&&!mesh.value?.objectHidden&&!!mesh.value?.tri?.length&&
+  orientationAvailable(mesh.value?.matrix,{shading:shading.value,camera:inCamera.value,timeline:previewing.value,xray:display.value==='edit'&&xray.value}))
+function toggleFaceOrientation(){if(canShowFaceOrientation.value)faceOrientation.value=!faceOrientation.value}
+function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,tool:tool.value,wire:wire.value,shading:shading.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
+watch([mode,sel,tool,wire,shading,faceOrientation,canShowFaceOrientation,mirror,busy,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
+function setMode(m){if(numericTransform.value)return;mode.value=m;sel.value=[];if(tool.value==='place')tool.value='select'}
+// This records only explicit point picks, never the order assigned by a bulk selection tool.
+const vertexPickOrder=shallowRef(null)
+watch([sel,mode,display],()=>{vertexPickOrder.value=null},{flush:'sync'})
+function choose(id,extend){
+  if(display.value!=='edit')return
+  if(id===null){if(!multi.value&&!extend)sel.value=[];return}
+  const isVertexPick=mode.value==='v'
+  if(!extend&&!multi.value){
+    sel.value=[id]
+    if(isVertexPick)vertexPickOrder.value=[id]
+    return
+  }
+  const order=vertexPickOrder.value||(sel.value.length===0?[]:null)
+  const deselect=sel.value.includes(id)
+  sel.value=deselect?sel.value.filter(i=>i!==id):[...sel.value,id]
+  if(isVertexPick&&order)vertexPickOrder.value=deselect?order.filter(i=>i!==id):[...order,id]
+}
+function chooseEdges(seed,kind,extend=false){
+  if(!edgeSelectReady.value||seed===null||vp?.hasGrab())return
+  const result=edgeSelection(mesh.value,seed,kind)
+  if(!result.length)return
+  sel.value=applyEdgeSelection(sel.value,result,extend)
+  err.value=''
+  status.value=(kind==='ring'?'边环':'边循环')+'：'+result.length+' 条边'+(extend?' · 共选 '+sel.value.length+' 条':'')
+}
+const canSelectLinked=computed(()=>edgeSelectReady.value&&sel.value.length>0||
+  (writable.value&&display.value==='edit'&&mode.value!=='e'&&tool.value==='select'&&
+   !mesh.value?.objectHidden&&!numericTransform.value&&sel.value.length>0))
+function selectLinkedMesh(){
+  if(!canSelectLinked.value||insetActive.value||slideVertexActive.value||vp?.hasGrab())return false
+  const ids=linkedSelection(mesh.value,mode.value,sel.value)
+  if(!ids.length)return false
+  sel.value=ids
+  status.value='相连选择：'+ids.length+' '+labels[mode.value]+' · 未写入存档'
+  return true
+}
+const canSelectNonManifold=computed(()=>edgeSelectReady.value&&Array.isArray(mesh.value?.nonManifoldEdges))
+function selectNonManifoldEdges(){
+  if(!canSelectNonManifold.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
+  const edges=mesh.value.nonManifoldEdges
+  sel.value=applyEdgeSelection(sel.value,edges,true)
+  status.value='非流形边：'+edges.length+' 条 · 共选 '+sel.value.length+' 条 · 未写入存档'
+  return true
+}
+const canSelectLoose=computed(()=>writable.value&&display.value==='edit'&&tool.value==='select'&&
+  !mesh.value?.objectHidden&&!numericTransform.value&&Array.isArray(mesh.value?.looseGeometry?.[mode.value]))
+function selectLooseGeometry(){
+  if(!canSelectLoose.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
+  const ids=mesh.value.looseGeometry[mode.value]
+  sel.value=[...ids]
+  status.value='松散几何：'+ids.length+' '+labels[mode.value]+' · 已替换选区 · 未写入存档'
+  return true
+}
+const bySidesDialog=ref(false), sideCount=ref(4), sideCompare=ref('EQUAL'), sideExtend=ref(true)
+const canSelectBySides=computed(()=>writable.value&&display.value==='edit'&&mode.value==='f'&&tool.value==='select'&&
+  !mesh.value?.objectHidden&&!numericTransform.value)
+const sideMatches=computed(()=>bySidesDialog.value&&canSelectBySides.value?facesBySides(mesh.value,sideCount.value,sideCompare.value):null)
+function openBySides(){
+  if(!canSelectBySides.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
+  sideCount.value=4;sideCompare.value='EQUAL';sideExtend.value=true
+  bySidesDialog.value=true
+  return true
+}
+function applyBySides(){
+  const ids=sideMatches.value
+  if(!ids)return
+  sel.value=sideExtend.value?[...new Set([...sel.value,...ids])]:ids
+  status.value='按边数选面：'+ids.length+' 面 · 共选 '+sel.value.length+' 面 · 未写入存档'
+  bySidesDialog.value=false
+}
+const areaDialog=ref(false), areaThreshold=ref(0.01), faceMetric=ref('AREA')
+const metricLabel=computed(()=>faceMetric.value==='NORMAL'?'法线方向':faceMetric.value==='PERIMETER'?'周长':'面积')
+const metricUnit=computed(()=>faceMetric.value==='NORMAL'?'度':faceMetric.value==='PERIMETER'?'Blender 单位':'Blender 单位²')
+const canSelectArea=computed(()=>canSelectBySides.value&&sel.value.length>0&&Array.isArray(mesh.value?.matrix))
+const areaMatches=computed(()=>areaDialog.value&&canSelectArea.value?
+  (faceMetric.value==='NORMAL'?similarFaceNormals(mesh.value,sel.value,areaThreshold.value):
+   similarFaceMetric(mesh.value,sel.value,areaThreshold.value,faceMetric.value)):null)
+function openSimilarFaceMetric(metric){
+  if(!canSelectArea.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
+  faceMetric.value=metric;areaThreshold.value=metric==='NORMAL'?1.8:0.01;areaDialog.value=true;return true
+}
+function applySimilarArea(){
+  const ids=areaMatches.value
+  if(!ids)return
+  sel.value=[...new Set([...sel.value,...ids])]
+  status.value='相似'+metricLabel.value+'：'+ids.length+' 面 · 共选 '+sel.value.length+' 面 · 未写入存档'
+  areaDialog.value=false
+}
+const canSelectEdgeLength=computed(()=>edgeSelectReady.value&&sel.value.length>0&&Array.isArray(mesh.value?.matrix))
+const edgeLengthDialog=ref(false), edgeLengthTolerance=ref(0.01)
+const edgeLengthMatches=computed(()=>edgeLengthDialog.value&&canSelectEdgeLength.value?
+  similarEdgeLengths(mesh.value,sel.value,edgeLengthTolerance.value):null)
+function openSimilarEdgeLength(){
+  if(!canSelectEdgeLength.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
+  edgeLengthTolerance.value=0.01;edgeLengthDialog.value=true;return true
+}
+function applySimilarEdgeLength(){
+  const ids=edgeLengthMatches.value
+  if(!ids)return
+  sel.value=[...new Set([...sel.value,...ids])]
+  status.value='相似边长：'+ids.length+' 条 · 共选 '+sel.value.length+' 条 · 未写入存档'
+  edgeLengthDialog.value=false
+}
+const edgeDirectionDialog=ref(false), edgeDirectionDegrees=ref(1.8)
+const edgeDirectionMatches=computed(()=>edgeDirectionDialog.value&&canSelectEdgeLength.value?
+  similarEdgeDirections(mesh.value,sel.value,edgeDirectionDegrees.value):null)
+function openSimilarEdgeDirection(){
+  if(!canSelectEdgeLength.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
+  edgeDirectionDegrees.value=1.8;edgeDirectionDialog.value=true;return true
+}
+function applySimilarEdgeDirection(){
+  const ids=edgeDirectionMatches.value
+  if(!ids)return
+  sel.value=[...new Set([...sel.value,...ids])]
+  status.value='相似边方向：'+ids.length+' 条 · 共选 '+sel.value.length+' 条 · 未写入存档'
+  edgeDirectionDialog.value=false
+}
+const canSelectEdgeFaceCount=computed(()=>edgeSelectReady.value&&sel.value.length>0&&Array.isArray(mesh.value?.edgeFaceCounts))
+const edgeFaceCountDialog=ref(false), edgeFaceCountCompare=ref('EQUAL')
+const edgeFaceCountMatches=computed(()=>edgeFaceCountDialog.value&&canSelectEdgeFaceCount.value?
+  similarEdgeFaceCounts(mesh.value.edgeFaceCounts,sel.value,edgeFaceCountCompare.value):null)
+function openSimilarEdgeFaceCount(){
+  if(!canSelectEdgeFaceCount.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
+  edgeFaceCountCompare.value='EQUAL';edgeFaceCountDialog.value=true;return true
+}
+function applySimilarEdgeFaceCount(){
+  const ids=edgeFaceCountMatches.value
+  if(!ids)return
+  sel.value=[...new Set([...sel.value,...ids])]
+  status.value='相邻面数量：匹配 '+ids.length+' 条 · 共选 '+sel.value.length+' 条 · 未写入存档'
+  edgeFaceCountDialog.value=false
+}
+const canSelectMaterial=computed(()=>canSelectBySides.value&&sel.value.length>0&&Array.isArray(mesh.value?.faceMaterialKeys))
+function selectBySimilarMaterial(){
+  if(!canSelectMaterial.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
+  const ids=similarFaceMaterials(mesh.value,sel.value)
+  if(!ids?.length){status.value='所选可见面没有可匹配的材质 · 选区未更改';return true}
+  sel.value=[...new Set([...sel.value,...ids])]
+  status.value='相同材质：'+ids.length+' 面 · 共选 '+sel.value.length+' 面 · 未写入存档'
+  return true
+}
+const canSelectBoundary=computed(()=>edgeSelectReady.value&&sel.value.length>0)
+function selectBoundaryLoops(){
+  if(!canSelectBoundary.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
+  const edges=expandBoundaryLoops(mesh.value,sel.value)
+  if(!edges?.length){
+    status.value='选区含非边界、断开或隐藏的边 · 原选择没有改变'
+    return false
+  }
+  sel.value=edges
+  status.value='闭合边界环：'+edges.length+' 条边 · 未写入存档'
+  return true
+}
+function selectAll(){
+  if(display.value==='object')return selectObjects(true)
+  if(!canInvertMeshSelection.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab()||!mesh.value?.vertices)return false
+  const key=({v:'vertices',e:'edges',f:'faces'})[mode.value]
+  const hidden=new Set(mesh.value.hidden?.[mode.value]||[])
+  sel.value=mesh.value[key].map((_,i)=>i).filter(i=>!hidden.has(i))
+  return true
+}
+const canInvertMeshSelection=computed(()=>writable.value&&display.value==='edit'&&tool.value==='select'&&!mesh.value?.objectHidden&&!numericTransform.value)
+function invertCurrentMeshSelection(){
+  if(!canInvertMeshSelection.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
+  const ids=invertMeshSelection(mesh.value,mode.value,sel.value)
+  if(!ids)return false
+  sel.value=ids
+  status.value='反选：'+ids.length+' '+labels[mode.value]+' · 未写入存档'
+  return true
+}
+const regionPending=ref(false),sharpAdjustment=shallowRef(null),sharpDialog=ref(false),sharpAngleDraft=ref(30)
+const mirrorAdjustment=shallowRef(null),mirrorDialog=ref(false),mirrorAxesDraft=ref([]),mirrorExtendDraft=ref(false)
+const mirrorAxes=['X','Y','Z']
+let regionEpoch=0
+watch([sel,mode,display,tool,name,workspace,previewing,inCamera,()=>state.value?.revision],()=>{
+  regionEpoch++
+  sharpAdjustment.value=null
+  sharpDialog.value=false
+  mirrorAdjustment.value=null
+  mirrorDialog.value=false
+},{flush:'sync'})
+const canSelectRegion=computed(()=>canInvertMeshSelection.value&&sel.value.length>0&&!regionPending.value)
+const canSelectSharp=computed(()=>canInvertMeshSelection.value&&mode.value==='e'&&!regionPending.value)
+const validSharpAngle=computed(()=>typeof sharpAngleDraft.value==='number'&&Number.isFinite(sharpAngleDraft.value)&&
+  sharpAngleDraft.value>=0.01&&sharpAngleDraft.value<=180)
+function showSharpAdjustment(){
+  if(!sharpAdjustment.value||!canSelectSharp.value||vp?.hasGrab())return false
+  sharpAngleDraft.value=sharpAdjustment.value.angle
+  sharpDialog.value=true
+  return true
+}
+function adjustSharp(){
+  const original=sharpAdjustment.value
+  if(!original||!validSharpAngle.value||!canSelectSharp.value)return
+  if(selectRegion('SHARP',original.base,sharpAngleDraft.value))sharpDialog.value=false
+}
+const canAdjustMirror=computed(()=>!!mirrorAdjustment.value&&canInvertMeshSelection.value&&!regionPending.value)
+function showMirrorAdjustment(){
+  if(!canAdjustMirror.value||vp?.hasGrab())return false
+  mirrorAxesDraft.value=[...mirrorAdjustment.value.axes]
+  mirrorExtendDraft.value=mirrorAdjustment.value.extend
+  mirrorDialog.value=true
+  return true
+}
+function adjustMirror(){
+  const original=mirrorAdjustment.value
+  if(!canAdjustMirror.value||!mirrorAxesDraft.value.length)return
+  if(selectRegion('MIRROR',original.base,30,{axes:mirrorAxes.filter(axis=>mirrorAxesDraft.value.includes(axis)),extend:mirrorExtendDraft.value}))mirrorDialog.value=false
+}
+function selectRegion(kind,base=sel.value,angle=30,mirror={axes:['X'],extend:false}){
+  const allowed=kind==='SHARP'?canSelectSharp.value:kind==='MIRROR'?canInvertMeshSelection.value&&base.length>0&&!regionPending.value:canSelectRegion.value
+  if(!allowed||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
+  const epoch=regionEpoch, revision=state.value.revision, object=name.value, activeMode=mode.value
+  const seeds=[...base]
+  const selection={mode:activeMode,kind,ids:seeds,...(kind==='SHARP'?{angle}:kind==='MIRROR'?mirror:{})}
+  const label=kind==='SHARP'?'选择锐边（'+angle+'°）':kind==='MORE'?'扩大选区':kind==='MIRROR'?'选择镜像元素（局部 '+mirror.axes.join('/')+(mirror.extend?' · 保留原选':'')+'）':'缩小选区'
+  regionPending.value=true
+  void api('/api/select-region',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    body:JSON.stringify({revision,object,selection})}).then(result=>{
+    if(regionEpoch!==epoch||result.revision!==revision||result.object!==object||result.mode!==activeMode||result.kind!==kind||
+       !canInvertMeshSelection.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return
+    if(!Array.isArray(result.ids)||result.ids.some(id=>!Number.isSafeInteger(id)))return
+    sel.value=result.ids
+    if(kind==='SHARP')sharpAdjustment.value={base:seeds,angle}
+    if(kind==='MIRROR')mirrorAdjustment.value={base:seeds,...mirror}
+    err.value=''
+    status.value=label+'：'+result.ids.length+' '+labels[activeMode]+' · 未写入存档'
+  }).catch(e=>{if(epoch===regionEpoch)err.value=label+'失败：'+e.message})
+    .finally(()=>{regionPending.value=false})
+  return true
+}
+const inversionObjects=computed(()=>(state.value?.objects||[]).filter(o=>canSelectObject(o)&&o.selectableInView===true).map(o=>o.name))
+const canInvertObjectSelection=computed(()=>display.value==='object'&&online.value&&!busy.value&&!previewing.value&&!inCamera.value&&
+  !localTarget.value&&tool.value==='select'&&!numericTransform.value&&inversionObjects.value.length>0)
+function invertCurrentObjectSelection(){
+  if(!canInvertObjectSelection.value||duplicatePlacement.value||vp?.hasGrab())return false
+  void applyObjectSelection(invertVisibleObjects(objectSelection.value,inversionObjects.value))
+  return true
+}
+function selectObjects(select){
+  if(!canInvertObjectSelection.value||duplicatePlacement.value||vp?.hasGrab())return false
+  void applyObjectSelection(setObjectSelectionAll(objectSelection.value,inversionObjects.value,select))
+  return true
+}
+function deselectAll(){
+  if(display.value==='object')return selectObjects(false)
+  if(!canInvertMeshSelection.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
+  sel.value=[]
+  status.value='已清空网格选择 · 未写入存档'
+  return true
+}
+async function api(path,options){
+  const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(32000),...options})
+  const result=await r.json()
+  if(!r.ok)throw Object.assign(new Error(result.error||'连接失败'),{code:r.status})
+  return result
+}
+watch([propTab,name,operand,()=>state.value?.revision],([tab,target,cutter,revision],_,onCleanup)=>{
+  boolInspect.value=null;boolInspectState.value=''
+  if(tab!=='mods'||!target||!cutter)return
+  boolInspectState.value='正在检查原始网格…'
+  const ctrl=new AbortController()
+  const timer=setTimeout(async()=>{
+    try{
+      const result=await api('/api/boolean-diagnostics?object='+encodeURIComponent(target)+'&operand='+encodeURIComponent(cutter),
+        {signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(5000)])})
+      if(ctrl.signal.aborted)return
+      if(result.revision===revision){boolInspect.value=result;boolInspectState.value=''}
+      else boolInspectState.value='存档版本已变化，请重新读取后检查'
+    }catch(e){if(!ctrl.signal.aborted)boolInspectState.value='检查失败：'+e.message}
+  },120)
+  onCleanup(()=>{clearTimeout(timer);ctrl.abort()})
+})
+const scrub=frameQueue(()=>state.value?.revision,job=>api('/api/preview-frame',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(result){
+    framePreview.value=result
+    pendingFrame.value=null
+    syncViewport()
+    vp?.setMesh(result.mesh,false,result.context||[])
+    if(inCamera.value&&!vp?.showSceneCamera(frameCamera.value))leaveSceneCamera()
+    status.value='Blender 帧预览 · 只读'
+  }else{
+    pendingFrame.value=null
+    status.value=error.message
+  }
+})
+function previewFrame(frame){
+  if(localTarget.value){status.value='先退出局部视图，再预览帧';return}
+  if(numericTransform.value||!state.value||!online.value||busy.value||!Number.isFinite(frame)||Math.abs(frame)>1048574)return
+  sel.value=[];tool.value='select';addDialog.value=false
+  pendingFrame.value=frame;syncViewport()
+  scrub.submit(frame,name.value||null)
+}
+function restoreProjectFrame(){
+  const hadPreview=previewing.value
+  scrub.invalidate()
+  framePreview.value=null;pendingFrame.value=null
+  if(hadPreview&&state.value){
+    syncViewport();vp?.setMesh(state.value.mesh,false,state.value.context||[])
+    if(inCamera.value&&!vp?.showSceneCamera(frameCamera.value))leaveSceneCamera()
+    status.value='已返回存档帧'
+  }
+}
+function accept(value,fit,selected=[]){
+  if(localTarget.value&&(fit||value.mesh?.name!==localTarget.value||value.mesh?.objectHidden))exitLocalView()
+  resetNumericPreview()
+  numericTransform.value=null
+  restoreProjectFrame()
+  if(tool.value==='loop'||tool.value==='box'){tool.value='select';slip.value=null}
+  const next=value.mesh?.name??''
+  const candidates=new Set((value.objects||[]).filter(isVisibleSupportedObject).map(o=>o.name))
+  if(!state.value||fit){
+    collapsedCollections.value=new Set();outlinerAnchor.value=null
+    const stored=value.objectSelection||pickObject(emptySelection(),next)
+    objectSelection.value={active:candidates.has(stored.active)?stored.active:null,selected:stored.selected.filter(n=>candidates.has(n))}
+  }else{
+    const previous=objectSelection.value
+    const edge=value.selectionRename
+    const remap=n=>edge&&n===edge.from?edge.to:n
+    const active=remap(previous.active)
+    objectSelection.value={active:candidates.has(active)?active:null,
+      selected:[...new Set(previous.selected.map(remap).filter(n=>candidates.has(n)))]}
+    outlinerAnchor.value=remap(outlinerAnchor.value)
+  }
+  state.value=value;name.value=next
+  sel.value=[];syncViewport();vp?.setMesh(value.mesh,fit,value.context||[])
+  sel.value=selected;syncViewport();online.value=true
+  pos.value=(value.mesh?.position||[0,0,0]).map(x=>+x.toFixed(5))
+  rot.value=value.mesh?.rotation?.map(x=>+x.toFixed(3))||null
+  scale.value=(value.mesh?.scale||[1,1,1]).map(x=>+x.toFixed(5))
+  const current=value.mesh?.modifierInfo?.find(m=>m.kind==='BOOLEAN'&&m.name==='Web Boolean')
+  operand.value=current?.operand || value.objects?.find(o=>o.kind==='MESH'&&o.name!==name.value)?.name || ''
+  boolOp.value=current?.operation||'DIFFERENCE'
+  const nativeMirror=value.mesh?.modifierInfo?.filter(m=>m.kind==='MIRROR')||[]
+  readMirror(nativeMirror.some(m=>m.name===mirrorId.value)?mirrorId.value:nativeMirror[0]?.name,value.mesh)
+  if(fit){leaveSceneCamera();camera.value='iso';projection.value='persp'}
+  else if(inCamera.value&&(!frameCamera.value?.projection||!vp?.showSceneCamera(frameCamera.value))){leaveSceneCamera()}
+}
+async function refresh(object=name.value,fit=!state.value){
+  const result=await api('/api/state?object='+encodeURIComponent(object))
+  auth=result.token
+  const first=!state.value
+  accept(result,fit)
+  if(first)restoreNative()
+}
+async function applyObjectSelection(selected,anchor=null){
+  if(numericTransform.value||localTarget.value&&(selected.active!==localTarget.value||selected.selected.length!==1))return
+  if(selected===objectSelection.value)return
+  const object=state.value?.objects?.find(o=>o.name===selected.active)
+  if(object?.kind==='MESH'&&selected.active!==name.value){
+    busy.value=true;err.value=''
+    try{await refresh(selected.active,false)}
+    catch(e){err.value=e.message;return}
+    finally{busy.value=false}
+  }
+  objectSelection.value=selected;outlinerAnchor.value=anchor;sel.value=[]
+  if(display.value==='edit'&&!objectPicked.value)setDisplay('object')
+  status.value=selected.selected.length
+    ?'已选 '+selected.selected.length+' 个对象 · 活跃 '+selected.active+(activeUnselected.value?'（未选中）':'')
+    :'已取消对象选择'
+}
+function openObject(target,gesture='replace'){
+  if(busy.value||!online.value||previewing.value||inCamera.value||!inLocalView(localTarget.value,target))return
+  const o=state.value?.objects?.find(o=>o.name===target)
+  if(target!==null&&!canSelectObject(o))return
+  if(display.value==='edit'&&(target===null||gesture!=='replace'))return
+  return applyObjectSelection(pickObject(objectSelection.value,target,gesture))
+}
+function outlinerPick(group,target,event){
+  if(busy.value||!online.value||previewing.value||inCamera.value||!inLocalView(localTarget.value,target))return
+  if(localTarget.value&&(event.shiftKey||event.ctrlKey||event.metaKey))return
+  const extend=event.ctrlKey||event.metaKey
+  const key=rowKey(group,target)
+  if(!visibleRows.value.some(r=>r.key===key))return
+  if(display.value==='edit'&&(event.shiftKey||extend))return
+  if(!event.shiftKey)return applyObjectSelection(pickObject(objectSelection.value,target,extend?'extend':'replace'),key)
+  const result=outlinerRange(objectSelection.value,visibleRows.value,outlinerAnchor.value,key,extend)
+  return applyObjectSelection(result.state,result.anchorKey)
+}
+async function importFile(event){
+  const file=event.target.files[0];event.target.value=''
+  if(!file||!online.value||busy.value)return
+  if(!/\.blend$/i.test(file.name)||file.size>64*1024*1024){err.value='请选择不超过 64 MiB 的 .blend 文件';return}
+  exitLocalView()
+  busy.value=true;err.value='';status.value='Blender 正在打开文件…'
+  try{
+    const r=await api('/api/import',{method:'POST',headers:{'Content-Type':'application/octet-stream',
+      'X-Modeler-Token':auth,'X-Modeler-Revision':String(state.value.revision)},body:file})
+    viewportRegionOverrides.value={};pivotOverride.value=null;quickBoolDisplay.value=null;accept(r,true);status.value='已打开为工作副本 · '+file.name;restoreNative();resetPanels()
+  }catch(e){err.value=e.message;status.value='打开失败';if(e.code===409)try{await refresh()}catch{}}
+  finally{busy.value=false}
+}
+const desc={cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',reorder_pair:'调整镜像与布尔顺序'}
+async function edit(op,data={},objectName=name.value){
+  if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
+      ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
+      ['primitive','adjust_primitive'].includes(op)&&data.geometryMode!=='edit')){
+    status.value='先退出局部视图，再执行这个操作';return
+  }
+  if(numericTransform.value){status.value='请先确认或取消当前变换';return}
+  if(previewing.value){status.value='先返回存档帧，再编辑';return}
+  if(inCamera.value){status.value='先按 Num0 退出只读相机取景，再编辑';return}
+  if(!online.value||busy.value||!state.value)return
+  if(readOnlyObject.value&&!['cursor_place','viewport_pose','objects_to_cursor','undo','redo','history'].includes(op)){status.value='当前对象只读，未修改项目';return}
+  if(modelLocked.value&&!['cursor_place','viewport_pose','objects_to_cursor','join_meshes','boolean_pair_difference','boolean_pair_operation','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','undo','redo','history'].includes(op)){status.value='建模写入仅支持单个已选中的活跃网格';return}
+  if(!objectPicked.value&&!['cursor_place','viewport_pose','objects_to_cursor','join_meshes','boolean_pair_difference','boolean_pair_operation','cube','empty','primitive','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','undo','redo','history'].includes(op)){status.value='请先选中一个网格';return}
+  const editLabel=op==='normals'&&data.method==='FLIP'?'翻转所选面法线':desc[op]
+  busy.value=true;err.value='';status.value=editLabel+'…'
+  const stamp=performance.now()
+  try{
+    const r=await api('/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+      body:JSON.stringify({op,revision:state.value.revision,object:objectName||null,data})})
+    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility'].includes(op)||
+      op==='visibility'&&data.target!==name.value
+    accept(r,['cube','empty','primitive'].includes(op)&&data.geometryMode!=='edit',preserveMeshSelection?[...sel.value]:r.selected??[])
+    if(op==='object_reveal_hidden'&&Array.isArray(r.revealedSelection)){
+      const selected=[...new Set([...objectSelection.value.selected,...r.revealedSelection])]
+      const restored=r.revealedSelection.includes(r.objectSelection?.active)&&r.mesh?.name===r.objectSelection.active?r.objectSelection.active:null
+      objectSelection.value={active:objectSelection.value.active??restored,selected}
+      syncViewport()
+    }
+    if(op==='visibility'&&display.value==='edit'&&!objectPicked.value)setDisplay('object')
+    if(['duplicate_mesh','duplicate_linked_mesh'].includes(op)){
+      const next=r.objectSelection?.active
+      if(next&&r.mesh?.name===next){
+        objectSelection.value={selected:[next],active:next}
+        outlinerAnchor.value=next;syncViewport()
+      }
+    }
+    status.value=editLabel+'完成 · '+Math.round(performance.now()-stamp)+' ms'
+    return true
+  }catch(e){
+    err.value=e.message;status.value='未提交'
+    if(e.code===409||e.code===403){try{await refresh()}catch{}}
+    if(!e.code||e.code===503){online.value=false;status.value='正在重新连接…'}
+  }finally{busy.value=false}
+}
+function add(at){if(writable.value){mode.value='v';return edit('add',{at})}}
+function shift(delta){if(writable.value&&sel.value.length)return edit('move',{mode:mode.value,ids:sel.value,delta})}
+function step(op){
+  const d=[0,0,0];d['XYZ'.indexOf(axis.value)]=Number(amount.value)
+  if(op==='move')shift(d)
+  else edit(op,{mode:mode.value,ids:sel.value,delta:d})
+}
+const hideObjectTargets=computed(()=>{
+  const chosen=objectSelection.value.selected
+  if(chosen.length<1||chosen.length>64)return []
+  return chosen.every(n=>state.value?.objects?.some(o=>o.name===n&&o.kind==='MESH'&&
+    o.editable&&o.selectableInView===true&&canSelectObject(o)))?chosen:[]
+})
+const canHideObjects=computed(()=>display.value==='object'&&online.value&&!busy.value&&!previewing.value&&
+  !inCamera.value&&!localTarget.value&&!numericTransform.value&&tool.value==='select'&&hideObjectTargets.value.length>0)
+function hideSelectedObjects(){
+  if(!canHideObjects.value||duplicatePlacement.value||vp?.hasGrab())return false
+  void edit('object_hide_selected',{targets:[...hideObjectTargets.value]})
+  return true
+}
+const canHideUnselectedObjects=computed(()=>canHideObjects.value&&
+  (state.value?.objects||[]).some(o=>o.kind==='MESH'&&o.editable&&!o.hidden&&!hideObjectTargets.value.includes(o.name)))
+function hideUnselectedObjects(){
+  if(!canHideUnselectedObjects.value||duplicatePlacement.value||vp?.hasGrab())return false
+  const keep=[...hideObjectTargets.value]
+  void edit('object_hide_unselected',{keep,active:keep.includes(activeName.value)?activeName.value:null})
+  return true
+}
+const canRevealObjects=computed(()=>display.value==='object'&&online.value&&!busy.value&&!previewing.value&&
+  !readOnlyObject.value&&!inCamera.value&&!localTarget.value&&!numericTransform.value&&tool.value==='select'&&
+  (state.value?.objects||[]).some(o=>o.kind==='MESH'&&o.editable&&o.viewportHidden&&!o.viewportGloballyHidden))
+function revealHiddenObjects(){
+  if(!canRevealObjects.value||duplicatePlacement.value||vp?.hasGrab())return false
+  void edit('object_reveal_hidden',{})
+  return true
+}
+const hiddenElementCount=computed(()=>(['v','e','f']).reduce((n,k)=>n+(mesh.value?.hidden?.[k]?.length||0),0))
+const canHideMesh=computed(()=>canTopologyPreview.value&&!!sel.value.length)
+const canRevealMesh=computed(()=>canTopologyPreview.value&&hiddenElementCount.value>0)
+function meshVisibility(action){
+  if(!(action==='REVEAL'?canRevealMesh.value:canHideMesh.value))return false
+  edit('mesh_visibility',{mode:mode.value,ids:[...sel.value],action})
+  return true
+}
+function selectedOp(op){edit(op,{mode:mode.value,ids:sel.value})}
+function leaveSceneCamera(){if(inCamera.value){inCamera.value=false;vp?.showSceneCamera(null)}}
+function toggleSceneCamera(){
+  if(localTarget.value){status.value='先退出局部视图，再进入场景相机';return}
+  if(numericTransform.value)return
+  if(inCamera.value){leaveSceneCamera();status.value='已返回原视口';return}
+  const c=frameCamera.value
+  if(!c?.projection){status.value=c?'此相机类型暂不能预览：'+c.type:'场景未指定相机';return}
+  tool.value='select'
+  if(vp?.showSceneCamera(c)){inCamera.value=true;status.value='只读取景 · '+c.name+' · 再按 Num0 返回'}
+}
+function setCam(view,fit=false){if(numericTransform.value)return;leaveSceneCamera();vp?.view(view,fit);camera.value=view;projection.value=view==='iso'?'persp':'ortho'}
+function restoreNative(){
+  exitLocalView()
+  shading.value=nativeLayout.value?.view?.shading==='WIREFRAME'?'WIREFRAME':'SOLID'
+  if(nativeLayout.value?.view){
+    leaveSceneCamera();
+    if(nativeLayout.value.view.projection==='CAMERA'){vp?.nativeView({...nativeLayout.value.view,projection:'PERSP'});camera.value='iso';projection.value='persp';toggleSceneCamera();return}
+    if(!vp?.nativeView(nativeLayout.value.view))return
+    camera.value='iso';projection.value=nativeLayout.value.view.projection==='ORTHO'?'ortho':'persp'
+  }
+}
+const viewSaveOpen=ref(false),viewSaveDraft=shallowRef(null)
+const canSaveView=computed(()=>!localTarget.value&&online.value&&!busy.value&&!previewing.value&&!inCamera.value&&
+  !numericTransform.value&&tool.value==='select'&&!!activeLayout.value?.view&&
+  activeLayout.value?.areas.filter(a=>a.kind==='VIEW_3D').length===1)
+function openViewSave(){
+  if(!canSaveView.value||vp?.hasGrab()||insetActive.value)return
+  const d=vp?.currentNativePose(),w=activeLayout.value
+  if(!d)return
+  viewSaveDraft.value={revision:state.value.revision,workspace:w.name,screen:w.screen,...d}
+  viewSaveOpen.value=true
+}
+async function applyViewSave(){
+  const d=viewSaveDraft.value
+  if(!viewSaveOpen.value||!d||!canSaveView.value||d.revision!==state.value?.revision||
+      d.workspace!==activeLayout.value?.name||d.screen!==activeLayout.value?.screen)return
+  viewSaveOpen.value=false
+  if(await edit('viewport_pose',d))referenceSpace.value=d.workspace
+}
+const shadePlacement=shallowRef(null)
+const shadeStyle=computed(()=>shadePlacement.value?{left:shadePlacement.value.x+'px',top:shadePlacement.value.y+'px',
+  width:shadeSize.width+'px',height:shadeSize.height+'px'}:undefined)
+let shadeTrigger=null
+function openShadeMenu(trigger){
+  if(inCamera.value||previewing.value||busy.value||vp?.hasGrab()||numericTransform.value||tool.value==='box'||tool.value==='loop')return false
+  shadeTrigger=trigger
+  const rect=host.value?.getBoundingClientRect()
+  shadePlacement.value=placeShadePie(rect,trigger?.matches('canvas')?snapPointer:null)
+  shadeMenu.value=true
+  return true
+}
+function shadeMenuKeys(e){
+  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.isComposing||!e.key.startsWith('Arrow'))return
+  e.preventDefault();e.stopPropagation()
+  const next=shadeArrow(e.key)
+  if(next&&!e.repeat)setShading(next)
+}
+function returnShadeFocus(e){
+  e.preventDefault()
+  const target=shadeTrigger?.isConnected&&!shadeTrigger.disabled?shadeTrigger:host.value?.querySelector('canvas')
+  target?.focus({preventScroll:true})
+  shadeTrigger=null
+}
+function setShading(value){
+  if(!['SOLID','WIREFRAME'].includes(value)||inCamera.value)return
+  shadeMenu.value=false
+  shading.value=value
+  status.value='着色：'+(value==='WIREFRAME'?'线框':'实心')+' · 未写入存档'
+}
+const localEligible=computed(()=>localViewTarget({
+  selected:objectSelection.value.selected,active:activeSelected(objectSelection.value),
+  objects:state.value?.objects,previewing:previewing.value,inCamera:inCamera.value,
+  busy:busy.value||!online.value,modal:!!numericTransform.value||tool.value!=='select'
+}))
+function exitLocalView(){
+  if(!localTarget.value)return false
+  const pose=localBrowserPose.value
+  localTarget.value=null;localBrowserPose.value=null
+  if(vp?.localView(false)&&pose){camera.value=pose.camera;projection.value=pose.projection}
+  return true
+}
+function toggleLocalView(){
+  if(busy.value||numericTransform.value||tool.value!=='select'||vp?.hasGrab())return false
+  if(exitLocalView()){
+    status.value='已退出局部视图 · 未写入存档';return true
+  }
+  const target=localEligible.value
+  if(!target||!objectPicked.value||!vp?.localView(true))return false
+  localBrowserPose.value={camera:camera.value,projection:projection.value}
+  localTarget.value=target;status.value='局部视图 · 仅显示 '+target+' · 未写入存档'
+  return true
+}
+const canFrameViewport=computed(()=>online.value&&!busy.value&&!inCamera.value&&!previewing.value&&
+  !numericTransform.value&&!insetActive.value&&tool.value==='select')
+function frameAllMeshes(){
+  if(!canFrameViewport.value)return false
+  const result=vp?.frameAll()
+  if(!result)return false
+  if(result.blocked){status.value=result.blocked;return true}
+  const center=result.center.map(x=>Math.abs(x)<.0005?0:Number(x.toFixed(3))).join(' / ')
+  status.value=(localTarget.value?'已框入局部网格':'已框入可见网格')+' · '+result.count+' 件 · 中心 '+center+' · 未写入存档'
+  return true
+}
+function frameSelectedMeshes(allowObjectFallback=false){
+  if(!canFrameViewport.value)return false
+  const result=vp?.frameSelected({allowObjectFallback:allowObjectFallback===true})
+  if(result?.blocked)status.value=result.blocked
+  else if(result){
+    const center=result.center.map(x=>Math.abs(x)<.0005?0:Number(x.toFixed(3))).join(' / ')
+    if(result.elements){
+      status.value=(result.recenter?'已居中选区（正交缩放不变）':'已框入网格选区')+' · '+result.count+' 个顶点 · 中心 '+center+' · 未写入存档'
+    }else status.value='已框入所选网格 · '+result.count+' 件 · 中心 '+center+' · 未写入存档'
+  }
+  return true
+}
+function toggleProjection(){if(numericTransform.value)return;leaveSceneCamera();projection.value=projection.value==='persp'?'ortho':'persp';vp?.project(projection.value)}
+// Blender 4.3.2 toggles SpaceView3D.show_region_ui and
+// show_region_toolbar; this overlay never changes the native saved flags.
+const viewportRegionOverrides=shallowRef({})
+const viewportRegionKey=computed(()=>[activeLayout.value?.name||workspace.value,activeLayout.value?.screen||''].join(':'))
+const viewportRegions=computed(()=>{
+  const native=activeLayout.value?.view?.regions,override=viewportRegionOverrides.value[viewportRegionKey.value]
+  const raw=Number(native?.sidebarWidth)
+  return {sidebar:override?.sidebar??native?.sidebar??false,toolbar:override?.toolbar??native?.toolbar??true,
+    width:raw>=120?Math.min(260,Math.max(164,Math.round(raw))):212}
+})
+const showViewportSidebar=computed(()=>viewportRegions.value.sidebar&&!inCamera.value&&!previewing.value)
+const canToggleViewportRegions=computed(()=>online.value&&!busy.value&&!inCamera.value&&!previewing.value&&
+  !numericTransform.value&&!insetActive.value&&!extrudeActive.value&&!duplicatePlacement.value&&
+  !slideVertexActive.value&&tool.value==='select'&&!vp?.hasGrab())
+function toggleViewportRegion(key){
+  if(!canToggleViewportRegions.value||!['toolbar','sidebar'].includes(key)||
+     (key==='toolbar'&&display.value!=='edit'))return false
+  const now=!viewportRegions.value[key],id=viewportRegionKey.value
+  viewportRegionOverrides.value={...viewportRegionOverrides.value,[id]:{
+    ...viewportRegionOverrides.value[id],[key]:now
+  }}
+  status.value=(key==='sidebar'?'视口侧栏':'视口工具栏')+(now?'已显示':'已隐藏')+' · 未写入存档'
+  return true
+}
+const objectLocks=computed(()=>mesh.value?.transformLocks||{})
+const axisLocked=(channel,i)=>!!objectLocks.value[channel]?.[i]
+const transformDraftValid=computed(()=>{
+  const valid=arr=>Array.isArray(arr)&&arr.length===3&&arr.every(x=>x!==''&&x!==null&&Number.isFinite(Number(x))&&Math.abs(Number(x))<=10000)
+  return valid(pos.value)&&valid(scale.value)&&scale.value.every(x=>Math.abs(Number(x))>=.0001)&&
+    (rot.value===null||valid(rot.value))
+})
+const sidebarTransforms=computed(()=>{
+  if(display.value!=='object'||!objectPicked.value||readOnlyObject.value)return []
+  return [{key:'position',label:'位置',values:pos.value,step:.1},
+    {key:'rotation',label:'欧拉旋转（度）',values:rot.value,step:1},
+    {key:'scale',label:'缩放',values:scale.value,step:.1}]
+})
+const itemDimensions=computed(()=>display.value==='object'&&objectPicked.value&&!readOnlyObject.value?
+  nativeDimensions(mesh.value?.dimensions):null)
+const dimensionDialog=ref(false),dimensionDraft=shallowRef(null),dimensionValues=ref([])
+const dimensionsEditBlock=computed(()=>typeof mesh.value?.dimensionsEditBlock==='string'?mesh.value.dimensionsEditBlock:'')
+const canSetDimensions=computed(()=>showViewportSidebar.value&&display.value==='object'&&writable.value&&itemDimensions.value?.raw.every(x=>x>1e-6)&&
+  mesh.value?.dimensionsEditBlock===null&&!localTarget.value)
+const dimensionPayload=computed(()=>{
+  const d=dimensionDraft.value
+  if(!dimensionDialog.value||!d||!canSetDimensions.value||d.object!==name.value||d.revision!==state.value?.revision||
+     dimensionValues.value.length!==3)return null
+  const values=dimensionValues.value
+  if(values.some(v=>v===''||v===null||!Number.isFinite(Number(v))||Number(v)<=0))return null
+  const raw=dimensionDraftToNative(d.raw,d.original,values,d.factor)
+  if(raw.some(v=>v<=1e-6||v>10000))return null
+  if(raw.every((v,i)=>Math.abs(v-d.raw[i])<=Math.max(1e-7,1e-7*d.raw[i])))return null
+  return {object:d.object,size:raw}
+})
+function openDimensions(){
+  if(!canSetDimensions.value)return false
+  const v=itemDimensions.value,meta=mesh.value.dimensions
+  const f=nativeDimensions({...meta,raw:[1,1,1]})?.values?.[0]
+  if(!Number.isFinite(f)||f<=0)return false
+  const original=dimensionDraftValues(v.values)
+  dimensionValues.value=[...original]
+  dimensionDraft.value={object:name.value,revision:state.value.revision,unit:v.unit,factor:f,
+    raw:[...v.raw],original,locked:[...(mesh.value.transformLocks?.scale||[])]}
+  dimensionDialog.value=true
+  return true
+}
+function applyDimensions(){
+  const d=dimensionPayload.value
+  if(!d)return
+  dimensionDialog.value=false
+  return edit('object_dimensions',{size:d.size},d.object)
+}
+watch([name,()=>state.value?.revision],()=>{dimensionDialog.value=false})
+const itemCenterSpace=ref('LOCAL')
+const itemCenter=computed(()=>display.value==='edit'&&objectPicked.value&&mesh.value?
+  itemSelectionCenter(mesh.value,mode.value,sel.value):null)
+const itemCenterCoords=computed(()=>itemCenterSpace.value==='WORLD'?itemCenter.value?.world:itemCenter.value?.local)
+const itemCenterDialog=ref(false),itemCenterDraft=shallowRef(null),itemCenterFields=ref([])
+const itemCenterResult=shallowRef(null),itemCenterStatus=ref('')
+const canMoveItemCenter=computed(()=>showViewportSidebar.value&&canTopologyPreview.value&&!!itemCenterCoords.value?.length)
+const itemCenterParams=computed(()=>{
+  const d=itemCenterDraft.value
+  if(!itemCenterDialog.value||!d||!canMoveItemCenter.value||d.revision!==state.value?.revision||
+     d.object!==name.value||d.mode!==mode.value||d.ids.length!==sel.value.length||
+     d.ids.some((id,i)=>id!==sel.value[i])||d.space!==itemCenterSpace.value)return null
+  return {object:d.object,center:{space:d.space,mode:d.mode,ids:d.ids,
+    target:itemCenterFields.value.map((x,i)=>Number(x)===d.initial[i]?d.raw[i]:Number(x))}}
+})
+const itemCenterQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-item-center',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(!itemCenterParams.value)return
+  itemCenterResult.value=result?.object===itemCenterParams.value.object?result:null
+  itemCenterStatus.value=result?'预览就绪 · 未写入存档':error?.message||'无法预览选区位移'
+})
+watch(itemCenterResult,r=>vp?.weldPreview(r),{flush:'post'})
+watch(itemCenterParams,params=>{
+  itemCenterQueue.invalidate();itemCenterResult.value=null
+  if(!params){if(itemCenterDialog.value)itemCenterDialog.value=false;return}
+  const fields=itemCenterFields.value,d=itemCenterDraft.value
+  if(fields.some(x=>x===''||x===null||!Number.isFinite(Number(x))||Math.abs(Number(x))>10000)){
+    itemCenterStatus.value='请输入 ±10000 以内的 Blender 坐标';return
+  }
+  if(fields.every((x,i)=>Number(x)===d.initial[i])){
+    itemCenterStatus.value='修改坐标以预览统一平移';return
+  }
+  itemCenterStatus.value='正在验证每个顶点的位移…'
+  itemCenterQueue.submit(params)
+},{flush:'sync'})
+function openItemCenter(){
+  if(!canMoveItemCenter.value)return false
+  const raw=[...itemCenterCoords.value],initial=raw.map(v=>Math.round(v*100000)/100000)
+  itemCenterFields.value=[...initial]
+  itemCenterDraft.value={object:name.value,revision:state.value.revision,mode:mode.value,ids:[...sel.value],
+    space:itemCenterSpace.value,initial,raw}
+  itemCenterDialog.value=true
+  return true
+}
+function applyItemCenter(){
+  const p=itemCenterParams.value
+  if(!p||!itemCenterResult.value)return
+  itemCenterDialog.value=false
+  return edit('item_center',p.center,p.object)
+}
+function ws(key){
+  if(workspace.value===key)return
+  maxViewport.value=false
+  resetNumericPreview()
+  numericTransform.value=null
+  restoreProjectFrame()
+  workspace.value=key
+  referenceSpace.value=activeLayout.value?.name||'Layout'
+  restoreNative()
+  display.value=key==='model'&&objectPicked.value?'edit':'object'
+  propTab.value=key==='model'?'tool':key==='inspect'?'mods':'object'
+  sel.value=[];tool.value='select'
+}
+function setDisplay(value){if(numericTransform.value)return;if(previewing.value||value==='edit'&&!objectPicked.value)return;leaveSceneCamera();display.value=value;sel.value=[];tool.value='select';propTab.value=value==='edit'?'tool':'object'}
+function boxTool(){
+  if(!writable.value||display.value!=='edit')return
+  tool.value=tool.value==='box'?'select':'box'
+  if(tool.value==='box')status.value='框选：左键拖选，中键或 Ctrl 左键拖减，Esc 取消'
+}
+function boxSelection(ids,subtract){
+  if(!writable.value||tool.value!=='box')return
+  const filtered=new Set(ids)
+  sel.value=subtract?sel.value.filter(i=>!filtered.has(i)):[...new Set([...sel.value,...ids])]
+  status.value='已选择 '+sel.value.length+' '+labels[mode.value]+(xray.value?' · 穿透':'')
+  tool.value='select'
+}
+function cancelBox(){tool.value='select';status.value='框选已取消'}
+function quickCut(){
+  if(numericTransform.value||!writable.value)return
+  if(display.value!=='edit')setDisplay('edit')
+  if(mode.value!=='e')setMode('e')
+  tool.value=tool.value==='loop'?'select':'loop'
+  if(tool.value==='loop')status.value='悬停四边面环起始边，滚轮设置 1–4 刀，右键取消';
+}
+function cutAt({i,factor,anchor,cuts=1}){
+  if(!writable.value||tool.value!=='loop')return
+  tool.value='select';slip.value=null
+  edit('loopcut',{mode:'e',ids:[i],factor,anchor,cuts})
+}
+function cancelCut(){tool.value='select';slip.value=null;status.value='环切已取消，网格未改动'}
+function slideCut(factor,digits='',invalid=false){
+  slip.value=factor;slipDigits.value=digits;slipInvalid.value=invalid
+  status.value=invalid?'百分比须在 1–99 · 未写入存档':
+    '滑移 '+Math.round(factor*100)+'% · 左键或 Enter 确认，右键居中'
+}
+function configureLastAdd(){
+  if(numericTransform.value||!state.value?.lastAdd||busy.value)return
+  err.value='';addDraft.value=JSON.parse(JSON.stringify(state.value.lastAdd));addDialog.value=true
+}
+async function applyAdd(){
+  const d=addDraft.value
+  if(!d||!state.value?.lastAdd||d.name!==state.value.lastAdd.name)return
+  const okay=await edit('adjust_primitive',{kind:d.kind,params:d.params,at:d.at.map(Number),rotation:d.rotation.map(Number),geometryMode:d.geometryMode||'object',selectMode:mode.value},d.name)
+  if(okay)addDialog.value=false
+}
+function shape(kind){
+  if(kind==='empty'){if(display.value!=='edit')edit('empty');return}
+  if(display.value==='edit'&&!writable.value){err.value='请选择可编辑网格后再添加几何体';return}
+  edit('primitive',{kind,geometryMode:display.value,selectMode:mode.value})
+}
+function transform(){
+  if(!canWriteObjectTransform.value||!transformDraftValid.value)return
+  edit('object_transform',{position:pos.value.map(Number),rotation:rot.value?.map(Number)??null,scale:scale.value.map(Number)})
+}
+function readMirror(id,source=mesh.value){
+  const m=source?.modifierInfo?.find(m=>m.kind==='MIRROR'&&m.name===id)
+  mirrorId.value=m?.name||''
+  mirrorDraft.value=m?JSON.parse(JSON.stringify(m.mirror)):mirrorDefaults()
+}
+function commitMirror(){
+  const d=mirrorDraft.value
+  edit('mirror',{method:'configure',modifier:mirrorId.value||null,axes:d.axes,bisect:d.bisect,flip:d.flip,
+    clipping:d.clipping,merge:d.merge,mergeDistance:Number(d.mergeDistance),bisectDistance:Number(d.bisectDistance)})
+}
+const stackPairOpen=ref(false),stackPairPreview=shallowRef(null),stackPairStatus=ref('')
+let stackPairGeneration=0
+const canSwapStackPair=computed(()=>{
+  const mods=mesh.value?.modifierInfo||[]
+  return writable.value&&display.value==='object'&&!numericTransform.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&
+    mods.length===2&&mods.some(m=>m.kind==='MIRROR')&&mods.some(m=>m.kind==='BOOLEAN'&&m.solver==='EXACT'&&m.operation==='DIFFERENCE')
+})
+watch(stackPairOpen,open=>{
+  if(open)return
+  stackPairGeneration++
+  if(stackPairPreview.value&&state.value){
+    vp?.setMesh(state.value.mesh,false,state.value.context||[]);syncViewport()
+  }
+  stackPairPreview.value=null
+})
+watch(()=>state.value?.revision,()=>{if(stackPairOpen.value)stackPairOpen.value=false})
+async function openStackPair(){
+  if(!canSwapStackPair.value||stackPairOpen.value||vp?.hasGrab())return
+  const revision=state.value.revision, object=name.value, order=mesh.value.modifierInfo.map(m=>m.name)
+  const g=++stackPairGeneration
+  stackPairStatus.value='正在计算新顺序…';stackPairOpen.value=true
+  try{
+    const result=await api('/api/preview-reorder-pair',{
+      method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+      body:JSON.stringify({revision,object,order})
+    })
+    if(g!==stackPairGeneration||!stackPairOpen.value||state.value.revision!==revision||name.value!==object)return
+    if(result?.object!==object||result?.revision!==revision)return
+    stackPairPreview.value=result
+    vp?.setMesh({...state.value.mesh,...result.mesh,count:result.after,evaluated:null},false,
+        (state.value.context||[]).filter(o=>o.name!==result.operand))
+    syncViewport()
+    stackPairStatus.value='预览就绪 · 未写入存档'
+  }catch(error){
+    if(g===stackPairGeneration&&stackPairOpen.value)stackPairStatus.value=error.message
+  }
+}
+function applyStackPair(){
+  const plan=stackPairPreview.value
+  if(!stackPairOpen.value||!plan||!canSwapStackPair.value||plan.revision!==state.value?.revision||plan.object!==name.value)return
+  stackPairOpen.value=false
+  return edit('reorder_pair',{order:plan.order},plan.object)
+}
+
+const boolPreviewDialog=ref(false),boolPreviewDraft=shallowRef(null),boolPreviewResult=shallowRef(null),boolPreviewStage=ref('')
+const boolReadOnlyOkay=computed(()=>writable.value&&display.value==='object'&&!!operand.value)
+const boolPreviewMatching=computed(()=>{
+  const d=boolPreviewDraft.value
+  if(!d||d.revision!==state.value?.revision||d.object!==name.value)return false
+  if(d.pair){const pair=quickBoolPair.value;return !!pair&&d.object===pair.object&&d.operand===pair.source}
+  return boolReadOnlyOkay.value&&d.operand===operand.value&&d.operation===boolOp.value
+})
+const boolPreviewQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-boolean',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(!boolPreviewDialog.value||!boolPreviewMatching.value)return
+  const d=boolPreviewDraft.value
+  boolPreviewResult.value=(result?.object===d.object&&result.operand===d.operand&&result.operation===d.operation)?result:null
+  if(boolPreviewResult.value){
+    vp?.setMesh({...state.value.mesh,...result.mesh,count:result.count,evaluated:null},false,
+        (state.value.context||[]).filter(o=>o.name!==d.operand))
+    syncViewport()
+  }
+  boolPreviewStage.value=boolPreviewResult.value?'预览就绪 · 未写入存档':error?.message||'无法预览布尔'
+})
+watch([boolPreviewDialog,boolPreviewMatching,boolPreviewDraft],()=>{
+  boolPreviewQueue.invalidate()
+  const didReplace=!!boolPreviewResult.value
+  boolPreviewResult.value=null
+  if(didReplace&&state.value){
+    vp?.setMesh(state.value.mesh,false,state.value.context||[])
+    syncViewport()
+  }
+  if(!boolPreviewDialog.value)return
+  if(!boolPreviewMatching.value){boolPreviewDialog.value=false;return}
+  boolPreviewStage.value='正在用 Blender EXACT 求值…'
+  const {object,operand,operation,pair}=boolPreviewDraft.value
+  boolPreviewQueue.submit({object,operand,operation,...(pair?{selected:[object,operand]}:{})})
+},{flush:'sync'})
+function openBoolPreview(){
+  if(!boolReadOnlyOkay.value||boolPreviewDialog.value)return
+  boolPreviewDraft.value={revision:state.value.revision,object:name.value,operand:operand.value,operation:boolOp.value}
+  boolPreviewDialog.value=true
+}
+async function publishBoolPreview(){
+  if(!boolPreviewDialog.value||!boolPreviewMatching.value||!boolPreviewResult.value)return
+  const d=boolPreviewDraft.value
+  const plan=boolPreviewResult.value
+  boolPreviewDialog.value=false
+  if(!d.pair&&plan.mirrorInput){
+    mirror.value=true;propTab.value='mods'
+    return edit('boolean',{method:'configure_mirror_preview',operand:d.operand,operation:d.operation,mirrorInput:plan.mirrorInput},d.object)
+  }
+  if(!d.pair)return boolean('configure')
+  if(await edit('boolean_pair_operation',{operand:d.operand,selected:[d.object,d.operand],operation:d.operation},d.object)){
+    quickBoolDisplay.value={object:d.object,operand:d.operand}
+    showCutter.value=true;mirror.value=true
+    syncViewport()
+  }
+}
+function boolean(method){if(method==='configure'){setDisplay('object');propTab.value='mods';mirror.value=true} edit('boolean',{method,operand:operand.value,operation:boolOp.value})}
+const bakeBooleanDialog=ref(false),bakeBooleanDraft=shallowRef(null),bakeBooleanResult=shallowRef(null),bakeBooleanStage=ref('')
+const canBakeBoolean=computed(()=>writable.value&&display.value==='object'&&!localTarget.value&&boolApplied.value&&
+  mesh.value?.modifierInfo?.length===1&&webBool.value?.solver==='EXACT'&&webBool.value?.showViewport&&!vp?.hasGrab())
+const bakeBooleanParams=computed(()=>{
+  const d=bakeBooleanDraft.value
+  if(!d||!bakeBooleanDialog.value||!canBakeBoolean.value||d.revision!==state.value?.revision||d.object!==name.value||
+      d.bake.operand!==webBool.value.operand||d.bake.operation!==webBool.value.operation)return null
+  return {object:d.object,bake:d.bake}
+})
+const bakeBooleanQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-bake-boolean',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=bakeBooleanParams.value
+  if(!current)return
+  bakeBooleanResult.value=r?.object===current.object&&r.operand===current.bake.operand&&
+    r.operation===current.bake.operation&&r.modifier===current.bake.modifier?r:null
+  bakeBooleanStage.value=bakeBooleanResult.value?'预览就绪 · 未写入存档':error?.message||'无法应用当前修改器'
+})
+watch(bakeBooleanParams,params=>{
+  bakeBooleanQueue.invalidate();bakeBooleanResult.value=null
+  if(!params){if(bakeBooleanDialog.value)bakeBooleanDialog.value=false;return}
+  bakeBooleanStage.value='正在核对 Blender 求值网格…'
+  bakeBooleanQueue.submit(params)
+},{flush:'sync'})
+function openBakeBoolean(){
+  if(!canBakeBoolean.value||bakeBooleanDialog.value||boolPreviewDialog.value)return false
+  const {name:modifier,operation,operand}=webBool.value
+  bakeBooleanDraft.value={object:name.value,revision:state.value.revision,bake:{modifier,operation,operand}}
+  bakeBooleanDialog.value=true
+  return true
+}
+function applyBakeBoolean(){
+  const params=bakeBooleanParams.value
+  if(!params||!bakeBooleanResult.value)return
+  bakeBooleanDialog.value=false
+  return edit('boolean_bake',params.bake,params.object)
+}
+const bakeMirrorDialog=ref(false),bakeMirrorDraft=shallowRef(null),bakeMirrorResult=shallowRef(null),bakeMirrorStage=ref('')
+const mirrorToBake=computed(()=>mesh.value?.modifierInfo?.[0])
+const canBakeMirror=computed(()=>writable.value&&display.value==='object'&&!localTarget.value&&
+  mesh.value?.modifierInfo?.length===1&&mirrorToBake.value?.kind==='MIRROR'&&
+  !mirrorToBake.value.mirror?.mirrorObject&&!vp?.hasGrab())
+const bakeMirrorParams=computed(()=>{
+  const d=bakeMirrorDraft.value
+  if(!d||!bakeMirrorDialog.value||!canBakeMirror.value||d.revision!==state.value?.revision||d.object!==name.value||
+      d.bake.modifier!==mirrorToBake.value.name)return null
+  return {object:d.object,bake:d.bake}
+})
+const bakeMirrorQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-bake-mirror',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=bakeMirrorParams.value
+  if(!current)return
+  bakeMirrorResult.value=r?.object===current.object&&r.modifier===current.bake.modifier?r:null
+  bakeMirrorStage.value=bakeMirrorResult.value?'预览就绪 · 未写入存档':error?.message||'无法应用当前镜像'
+})
+watch(bakeMirrorParams,params=>{
+  bakeMirrorQueue.invalidate();bakeMirrorResult.value=null
+  if(!params){if(bakeMirrorDialog.value)bakeMirrorDialog.value=false;return}
+  bakeMirrorStage.value='正在核对 Blender 镜像求值…'
+  bakeMirrorQueue.submit(params)
+},{flush:'sync'})
+function openBakeMirror(){
+  if(!canBakeMirror.value||bakeMirrorDialog.value||bakeBooleanDialog.value)return false
+  bakeMirrorDraft.value={object:name.value,revision:state.value.revision,bake:{modifier:mirrorToBake.value.name}}
+  bakeMirrorDialog.value=true
+  return true
+}
+function applyBakeMirror(){
+  const params=bakeMirrorParams.value
+  if(!params||!bakeMirrorResult.value)return
+  bakeMirrorDialog.value=false
+  return edit('mirror_bake',params.bake,params.object)
+}
+const mirrorBakeAxes=computed(()=>bakeMirrorResult.value?.settings.axes.map((active,i)=>active?'XYZ'[i]:null).filter(Boolean).join(' / '))
+const mirrorBakePlanes=computed(()=>bakeMirrorResult.value?.onPlane
+  .map((count,i)=>count==null?null:'XYZ'[i]+': '+count+' 点').filter(Boolean).join(' · '))
+function downloadBlend(){document.querySelector('a.download')?.click()}
+const namedBlendOpen=ref(false),namedBlendDraft=ref(''),namedBlendRev=ref(null)
+const namedBlendHistory=ref(false),namedBlendSlot=ref(null)
+const namedBlendSlotOK=computed(()=>!namedBlendHistory.value||Number.isInteger(namedBlendSlot.value)&&namedBlendSlot.value>=0&&namedBlendSlot.value<(state.value?.history?.length||0))
+const namedBlendSafe=computed(()=>blendDownloadName(namedBlendDraft.value))
+const namedBlendIsCurrent=computed(()=>online.value&&!busy.value&&namedBlendRev.value===state.value?.revision)
+function openNamedBlend(history=false){
+  if(!online.value||busy.value||!state.value||history&&!state.value.history?.length)return
+  namedBlendHistory.value=history
+  namedBlendSlot.value=history?state.value.cursor:null
+  namedBlendRev.value=state.value.revision
+  namedBlendDraft.value=history?'历史存档':'model-r'+state.value.revision
+  namedBlendOpen.value=true
+}
+function downloadNamedBlend(){
+  if(!namedBlendOpen.value||!namedBlendSafe.value||!namedBlendIsCurrent.value||!namedBlendSlotOK.value)return
+  const link=document.createElement('a')
+  const params=new URLSearchParams({name:namedBlendSafe.value,rev:String(namedBlendRev.value)})
+  if(namedBlendHistory.value)params.set('slot',String(namedBlendSlot.value))
+  link.href='/api/download?'+params
+  link.download=namedBlendSafe.value
+  document.body.append(link);link.click();link.remove()
+  namedBlendOpen.value=false
+  status.value='已请求下载 '+namedBlendSafe.value+' · 未修改项目'
+}
+
+function eye(o){return edit('visibility',{target:o.name,hidden:!o.viewportHidden})}
+function renderEye(o){return edit('render_visibility',{target:o.name,hidden:!o.renderHidden})}
+function gizmoPlace(e){
+  const point=gizmo.value[e.id]
+  return point?{left:point[0]+'px',top:point[1]+'px',zIndex:point[2],'--axis-color':e.c}:null
+}
+function objectKind(k){return ({MESH:'logo',CAMERA:'camera',LIGHT:'light',EMPTY:'select'})[k]||'face'}
+function areaName(a){return nativeNames[a.ui]||nativeNames[a.kind]||a.ui}
+function setTool(t){if(numericTransform.value)return;tool.value=tool.value===t?'select':t;if(t==='place'){mode.value='v';sel.value=[]}}
+const pivotOverride=ref(null)
+const cursorWorld=computed(()=>{
+  const p=state.value?.transformPivot?.cursorWorld
+  return Array.isArray(p)&&p.length===3&&p.every(x=>Number.isFinite(x)&&Math.abs(x)<=10000)?p:null
+})
+const cursorDialog=ref(false),cursorDraft=ref(['','',''])
+let cursorDraftRevision=null
+const cursorValid=computed(()=>cursorDraft.value.every(x=>String(x).trim()!==''&&Number.isFinite(Number(x))&&Math.abs(Number(x))<=10000))
+const cursorChanged=computed(()=>cursorValid.value&&!!cursorWorld.value&&
+  cursorDraft.value.reduce((sum,x,i)=>sum+(Math.fround(Number(x))-cursorWorld.value[i])**2,0)>1e-12)
+const canPlaceCursor=computed(()=>!!cursorWorld.value&&online.value&&!busy.value&&!numericTransform.value&&!previewing.value&&!inCamera.value)
+function editCursorDialog(){
+  if(!canPlaceCursor.value)return
+  cursorDraft.value=cursorWorld.value.map(x=>String(x))
+  cursorDraftRevision=state.value.revision
+  cursorDialog.value=true
+}
+async function commitCursor(){
+  if(!cursorChanged.value||!canPlaceCursor.value)return
+  if(state.value.revision!==cursorDraftRevision){cursorDialog.value=false;status.value='场景已变化，请重新打开游标坐标';return}
+  const pending=edit('cursor_place',{position:cursorDraft.value.map(Number)})
+  cursorDialog.value=false
+  await pending
+}
+const insetDialog=ref(false),insetThickness=ref('0.25'),bevelSegments=ref('1'),insetDraft=shallowRef(null)
+let insetTrigger=null, insetTyped=null, bevelWheel=null
+const insetGesture=shallowRef(null),insetActive=computed(()=>insetDialog.value||!!insetGesture.value)
+const canTopologyPreview=computed(()=>writable.value&&!modelLocked.value&&!numericTransform.value&&
+  display.value==='edit'&&tool.value==='select'&&!vp?.hasGrab())
+const canInset=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>=1&&sel.value.length<=32)
+const canBevel=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length===1)
+const bevelDraft=computed(()=>insetDraft.value?.op==='bevel_edge')
+const validSegments=computed(()=>!bevelDraft.value||(String(bevelSegments.value).trim()!==''&&
+  Number.isInteger(Number(bevelSegments.value))&&Number(bevelSegments.value)>=1&&Number(bevelSegments.value)<=4))
+const validInset=computed(()=>String(insetThickness.value).trim()!==''&&Number.isFinite(Number(insetThickness.value))&&
+  Number(insetThickness.value)>=1e-5&&Number(insetThickness.value)<=1000&&validSegments.value)
+const insetStage=ref(''),insetApproved=ref(false)
+const matchingInset=computed(()=>{
+  const d=insetDraft.value
+  return !!d&&(bevelDraft.value?canBevel.value:canInset.value)&&name.value===d.object&&state.value?.revision===d.revision&&sel.value.length===d.ids.length&&sel.value.every((id,i)=>id===d.ids[i])
+})
+const insetQueue=latestQueue(()=>state.value?.revision,job=>api(job.bevel?'/api/preview-bevel':'/api/preview-inset',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(!insetActive.value||!matchingInset.value||!validInset.value)return
+  insetApproved.value=!!result&&result.object===insetDraft.value.object
+  vp?.insetPreview(insetApproved.value?result:null,bevelDraft.value&&Number(bevelSegments.value)>1)
+  insetStage.value=insetApproved.value
+    ? (result.modifiersOmitted?'原网格预览 · 修改器确认后更新 · 未写入':'预览就绪 · 未写入存档')
+    : error?.message||'无法预览当前选择'
+})
+watch([insetActive,insetThickness,bevelSegments,matchingInset],()=>{
+  insetQueue.invalidate()
+  insetApproved.value=false
+  vp?.insetPreview(null)
+  if(!insetActive.value)return
+  if(!matchingInset.value){cancelInset('场景或选择已变化，未写入存档');return}
+  if(!validSegments.value){insetStage.value='段数必须为 1–4 的整数';return}
+  if(!validInset.value){
+    const bevel=bevelDraft.value
+    insetStage.value=insetGesture.value&&Number(insetThickness.value)===0
+      ? (bevel?'远离所选边的中点，或直接输入偏移量':'向选面中心移动鼠标，或直接输入厚度')
+      : (bevel?'请输入有效的正偏移量':'请输入有效的正厚度')
+    return
+  }
+  insetStage.value='正在计算预览…'
+  const d=insetDraft.value,n=Number(insetThickness.value)
+  insetQueue.submit({object:d.object,...(bevelDraft.value
+    ? {bevel:{mode:'e',ids:d.ids,width:n,segments:Number(bevelSegments.value)}}
+    : {inset:{mode:'f',ids:d.ids,thickness:n}})})
+},{flush:'sync'})
+const insetTitle=computed(()=>bevelDraft.value?'单边倒角':(insetDraft.value?.ids.length??0)>1?'相邻面区域内插':'单面内插')
+function cancelInset(message=bevelDraft.value?'倒角已取消，未写入存档':'内插已取消，未写入存档'){
+  insetDialog.value=false;insetGesture.value=null;insetTyped=null;bevelWheel=null;status.value=message
+}
+function insetBlur(){if(insetGesture.value)cancelInset();if(slideVertexGesture.value)cancelVertexSlide();if(extrudeGesture.value)cancelExtrude();if(duplicatePlacement.value)cancelDuplicatePlacement()}
+function cancelTopologyOnResize(){insetBlur()}
+function insetOuterPointer(e){
+  if((!insetGesture.value&&!slideVertexGesture.value&&!extrudeGesture.value&&!duplicatePlacement.value)||e.target===host.value?.querySelector('canvas'))return
+  e.preventDefault();e.stopImmediatePropagation()
+  if(duplicatePlacement.value)cancelDuplicatePlacement();else if(extrudeGesture.value)cancelExtrude();else if(slideVertexGesture.value)cancelVertexSlide();else cancelInset()
+}
+function insetPointerEvent(action,point){
+  if(!insetGesture.value)return false
+  if(action==='cancel'){cancelInset();return true}
+  if(point&&insetTyped===null){
+    const thickness=insetGesture.value(point)
+    if(thickness!==null)insetThickness.value=String(Math.min(1000,thickness).toFixed(5))
+  }
+  if(action==='confirm')applyInset()
+  return true
+}
+function insetWheel(e){
+  if(!insetGesture.value||!bevelDraft.value||!bevelWheel||e.ctrlKey||e.metaKey||
+     Math.abs(e.deltaX)>Math.abs(e.deltaY))return
+  const step=bevelWheel(e.deltaY,e.deltaMode)
+  if(step)bevelSegments.value=String(Math.max(1,Math.min(4,Number(bevelSegments.value)+step)))
+}
+function insetKey(e){
+  if(e.code==='Escape'){cancelInset();return}
+  if(e.code==='Enter'||e.code==='NumpadEnter'){if(!e.repeat)applyInset();return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(e.key==='Backspace')insetTyped=insetTyped?.slice(0,-1)||null
+  else if(/^[0-9.]$/.test(e.key)&&((insetTyped||'').length<14)&&/^\d*\.?\d*$/.test((insetTyped||'')+e.key))
+    insetTyped=(insetTyped||'')+e.key
+  else return
+  insetThickness.value=insetTyped||'0'
+}
+function openInset(trigger,preferPointer=false,op='inset_face'){
+  if(!(op==='bevel_edge'?canBevel.value:canInset.value)||insetActive.value||vp?.hasGrab()||cursorDialog.value||snapDialog.value)return false
+  insetTrigger=trigger
+  insetTyped=null
+  const basis=preferPointer?vp?.insetBasis(op==='bevel_edge'):null
+  bevelSegments.value='1'
+  insetThickness.value=basis?'0':'0.25'
+  insetDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value],op}
+  if(basis){
+    bevelWheel=op==='bevel_edge'?bevelWheelSteps():null
+    insetGesture.value=basis
+  }else insetDialog.value=true
+  return true
+}
+function applyInset(){
+  const draft=insetDraft.value
+  if(!insetActive.value||!draft||!validInset.value||!insetApproved.value)return
+  if(!matchingInset.value||vp?.hasGrab()){
+    cancelInset('场景或选择已变化，未写入存档')
+    return
+  }
+  const thickness=Number(insetThickness.value),segments=Number(bevelSegments.value)
+  insetDialog.value=false;insetGesture.value=null;insetTyped=null;bevelWheel=null
+  return draft.op==='bevel_edge'
+    ? edit('bevel_edge',{mode:'e',ids:draft.ids,width:thickness,segments},draft.object)
+    : edit('inset_face',{mode:'f',ids:draft.ids,thickness},draft.object)
+}
+function returnInsetFocus(e){
+  e.preventDefault()
+  if(insetTrigger?.isConnected&&!insetTrigger.disabled)insetTrigger.focus()
+  else host.value?.querySelector('canvas')?.focus()
+}
+const weldDialog=ref(false),weldSettings=ref(false),weldDistance=ref('0.001'),weldDraft=shallowRef(null)
+const weldResult=shallowRef(null),weldStage=ref(''),weldKind=ref('DISTANCE')
+const weldLabel=computed(()=>({DISTANCE:'按距离合并',CENTER:'合并到中心',CURSOR:'合并到 3D 游标',FIRST:'合并到首选点',LAST:'合并到末选点'})[weldKind.value])
+const canWeld=computed(()=>canTopologyPreview.value&&mode.value==='v'&&sel.value.length>=2&&sel.value.length<=2000)
+const orderMerge=kind=>kind==='FIRST'||kind==='LAST'
+const weldMatching=computed(()=>{
+  const d=weldDraft.value
+  return !!d&&canWeld.value&&state.value?.revision===d.revision&&name.value===d.object&&
+    sel.value.length===d.ids.length&&sel.value.every((id,i)=>id===d.ids[i])&&
+    (!orderMerge(weldKind.value)||d.order&&vertexPickOrder.value?.length===d.order.length&&
+      vertexPickOrder.value.every((id,i)=>id===d.order[i]))
+})
+const weldValid=computed(()=>weldKind.value!=='DISTANCE'||String(weldDistance.value).trim()!==''&&Number.isFinite(Number(weldDistance.value))&&
+  Number(weldDistance.value)>=1e-6&&Number(weldDistance.value)<=10)
+const weldActive=computed(()=>weldDialog.value&&weldSettings.value)
+const weldQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-weld',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(!weldActive.value||!weldMatching.value||!weldValid.value)return
+  weldResult.value=result?.object===weldDraft.value.object?result:null
+  vp?.weldPreview(weldResult.value)
+  weldStage.value=weldResult.value?'预览就绪 · 未写入存档':error?.message||'无法预览合并'
+})
+watch([weldActive,weldDistance,weldMatching,weldKind],()=>{
+  weldQueue.invalidate();weldResult.value=null;vp?.weldPreview(null)
+  if(!weldActive.value)return
+  if(!weldMatching.value){weldDialog.value=false;status.value='场景或选择已变化，未写入合并';return}
+  if(!weldValid.value){weldStage.value='请输入 0.000001–10 的有效距离';return}
+  const d=weldDraft.value
+  weldStage.value='正在计算合并预览…'
+  weldQueue.submit({object:d.object,weld:weldPayload(d)})
+},{flush:'sync'})
+function weldPayload(d){
+  return {mode:'v',ids:d.ids,kind:weldKind.value,...(weldKind.value==='DISTANCE'?{distance:Number(weldDistance.value)}:{}),
+    ...(orderMerge(weldKind.value)?{order:d.order}:{})}
+}
+function chooseWeldKind(kind){
+  if(!weldDialog.value||orderMerge(kind)&&!weldDraft.value?.order)return
+  weldKind.value=kind
+  weldSettings.value=true
+}
+function openWeld(direct=false){
+  if(!canWeld.value||weldDialog.value||insetActive.value||cursorDialog.value||snapDialog.value)return false
+  weldDistance.value='0.001';weldKind.value='DISTANCE'
+  const manual=vertexPickOrder.value
+  const order=manual?.length===sel.value.length&&manual.every((id,i)=>id===sel.value[i])?[...manual]:null
+  weldDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value],order}
+  weldSettings.value=direct
+  weldDialog.value=true
+  return true
+}
+function applyWeld(){
+  if(!weldActive.value||!weldMatching.value||!weldValid.value||!weldResult.value)return
+  const d=weldDraft.value
+  const data=weldPayload(d),op=weldKind.value==='DISTANCE'?'weld_distance':'merge_target'
+  weldDialog.value=false
+  return edit(op,data,d.object)
+}
+const slideVertexOpen=ref(false),slideVertexDraft=shallowRef(null),slideVertexResult=shallowRef(null),
+  slideVertexStage=ref(''),slideVertexTip=ref(null),slideVertexRatio=ref('0.5')
+const slideVertexGesture=shallowRef(null),slideVertexChoice=shallowRef(null),slideVertexActive=computed(()=>slideVertexOpen.value||!!slideVertexGesture.value)
+const slideVertexRails=computed(()=>{
+  if(!canTopologyPreview.value||mode.value!=='v'||sel.value.length!==1)return []
+  const m=mesh.value,start=sel.value[0],vHidden=new Set(m.hidden?.v||[]),eHidden=new Set(m.hidden?.e||[])
+  if(vHidden.has(start))return []
+  return m.edges.flatMap(([a,b],i)=>eHidden.has(i)||a!==start&&b!==start?[]:[a===start?b:a])
+    .filter(id=>!vHidden.has(id))
+})
+const canSlideVertex=computed(()=>slideVertexRails.value.length>0)
+const slideVertexMatching=computed(()=>{
+  const d=slideVertexDraft.value
+  return !!d&&canSlideVertex.value&&name.value===d.object&&state.value?.revision===d.revision&&sel.value[0]===d.start
+})
+const slideVertexEndpoint=computed(()=>slideVertexGesture.value?slideVertexChoice.value?.id:slideVertexTip.value)
+const slideVertexFactor=computed(()=>slideVertexGesture.value?slideVertexChoice.value?.factor:
+  String(slideVertexRatio.value).trim()===''?NaN:Number(slideVertexRatio.value))
+const slideVertexValid=computed(()=>slideVertexRails.value.includes(slideVertexEndpoint.value)&&
+  Number.isFinite(slideVertexFactor.value)&&slideVertexFactor.value>=.00001&&slideVertexFactor.value<=.99)
+const slideVertexQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-vertex-slide',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  if(!slideVertexActive.value||!slideVertexMatching.value||!slideVertexValid.value)return
+  slideVertexResult.value=r?.object===slideVertexDraft.value.object?r:null
+  vp?.weldPreview(slideVertexResult.value?{object:r.object,moves:[[r.from,r.to]]}:null)
+  vp?.insetPreview(slideVertexResult.value?{object:r.object,spokes:[[r.from,r.tip]],inner:[]}:null)
+  slideVertexStage.value=slideVertexResult.value?'预览就绪 · 未写入存档':error?.message||'无法预览滑移'
+})
+watch([slideVertexActive,slideVertexMatching,slideVertexEndpoint,slideVertexFactor],(_,previous)=>{
+  slideVertexQueue.invalidate()
+  const had=!!slideVertexResult.value
+  slideVertexResult.value=null
+  if(had)vp?.weldPreview(null)
+  if(!slideVertexActive.value){if(had||previous?.[0])vp?.insetPreview(null);return}
+  if(!slideVertexMatching.value){cancelVertexSlide('场景或选择变化，未写入');return}
+  if(!slideVertexValid.value){vp?.insetPreview(null);slideVertexStage.value=slideVertexGesture.value?'把鼠标移向要滑入的边，再等待原生预览。':'选择相邻点，输入 0.00001–0.99 的比例。';return}
+  const d=slideVertexDraft.value
+  if(slideVertexGesture.value){
+    // Keep a rail guide visible while the authoritative Blender preview is pending.
+    vp?.insetPreview({object:d.object,inner:[],spokes:[[mesh.value.vertices[d.start],mesh.value.vertices[slideVertexEndpoint.value]]]},false,0xd3a860)
+  }else vp?.insetPreview(null)
+  slideVertexStage.value='正在计算原边上的滑移…'
+  slideVertexQueue.submit({object:d.object,slide:{mode:'v',ids:[d.start],tip:slideVertexEndpoint.value,factor:slideVertexFactor.value}})
+},{flush:'sync'})
+function openSlideVertex(preferPointer=false){
+  if(!canSlideVertex.value||slideVertexActive.value||insetActive.value||weldDialog.value||deleteDialog.value||
+      dissolveDialog.value||opSearchOpen.value||snapDialog.value||cursorDialog.value)return false
+  slideVertexDraft.value={object:name.value,revision:state.value.revision,start:sel.value[0]}
+  slideVertexTip.value=slideVertexRails.value[0]
+  slideVertexRatio.value='0.5'
+  const basis=preferPointer===true?vp?.vertexSlideBasis(sel.value[0],slideVertexRails.value):null
+  if(basis)slideVertexGesture.value=basis
+  else slideVertexOpen.value=true
+  return true
+}
+function applySlideVertex(){
+  if(!slideVertexActive.value||!slideVertexMatching.value||!slideVertexValid.value||!slideVertexResult.value)return
+  const d=slideVertexDraft.value
+  const data={mode:'v',ids:[d.start],tip:slideVertexEndpoint.value,factor:slideVertexFactor.value}
+  slideVertexOpen.value=false;slideVertexGesture.value=null;slideVertexChoice.value=null
+  return edit('vertex_slide',data,d.object)
+}
+function cancelVertexSlide(message='顶点滑移已取消，未写入存档'){
+  slideVertexOpen.value=false;slideVertexGesture.value=null;slideVertexChoice.value=null
+  status.value=message
+}
+function slideVertexPointer(action,point){
+  if(!slideVertexGesture.value)return false
+  if(action==='cancel'){cancelVertexSlide();return true}
+  if(point){
+    const g=slideVertexGesture.value
+    const choice=chooseSlideRail(g.origin,g.anchor,point,g.rails,slideVertexChoice.value?.id)
+    const next=choice?{id:choice.id,factor:Math.round(choice.factor*10000)/10000}:null
+    if(next?.id!==slideVertexChoice.value?.id||next?.factor!==slideVertexChoice.value?.factor)slideVertexChoice.value=next
+  }
+  if(action==='confirm')applySlideVertex()
+  return true
+}
+const joinPair=computed(()=>{
+  if(!online.value||busy.value||inCamera.value||previewing.value||numericTransform.value||display.value!=='object')return null
+  const chosen=objectSelection.value.selected
+  const object=activeSelected(objectSelection.value)
+  if(chosen.length!==2||!object)return null
+  const source=chosen.find(n=>n!==object)
+  const candidates=(state.value?.objects||[]).filter(x=>chosen.includes(x.name)&&x.kind==='MESH'&&canSelectObject(x))
+  return candidates.length===2&&source?{object,source}:null
+})
+const quickBoolPair=computed(()=>{
+  const pair=joinPair.value
+  return pair&&!localTarget.value&&tool.value==='select'&&pair.object===name.value&&mesh.value?.editable&&
+    !mesh.value?.tooLarge&&!mesh.value?.objectHidden&&!mesh.value?.modifiers?.length?pair:null
+})
+function openQuickDifference(operation='DIFFERENCE'){
+  const pair=quickBoolPair.value
+  if(!pair||boolPreviewDialog.value||joinDialog.value||vp?.hasGrab())return false
+  boolPreviewDraft.value={revision:state.value.revision,object:pair.object,operand:pair.source,operation:quickBoolModes.some(([id])=>id===operation)?operation:'DIFFERENCE',pair:true}
+  boolPreviewDialog.value=true
+  return true
+}
+const quickBoolModes=[['DIFFERENCE','差集'],['UNION','并集'],['INTERSECT','交集']]
+function changeQuickBoolean(operation){
+  const d=boolPreviewDraft.value
+  if(!d?.pair||d.operation===operation||!quickBoolModes.some(([id])=>id===operation))return
+  boolPreviewDraft.value={...d,operation}
+}
+async function swapQuickBooleanRoles(){
+  const d=boolPreviewDraft.value
+  if(!d?.pair||!boolPreviewDialog.value||!boolPreviewMatching.value||busy.value)return
+  boolPreviewDialog.value=false
+  await applyObjectSelection({selected:[d.object,d.operand],active:d.operand})
+  if(state.value?.revision===d.revision&&quickBoolPair.value?.object===d.operand&&quickBoolPair.value?.source===d.object){
+    await nextTick()
+    openQuickDifference(d.operation)
+  }else if(state.value?.revision===d.revision&&activeSelected(objectSelection.value)===d.operand){
+    status.value='已切换活动对象；新目标不支持快速布尔，未写入'
+  }
+}
+const joinMatching=computed(()=>{
+  const d=joinDraft.value,pair=joinPair.value
+  return !!(d&&pair&&d.object===pair.object&&d.source===pair.source&&d.revision===state.value?.revision)
+})
+const joinQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-join',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  if(!joinDialog.value||!joinMatching.value)return
+  joinResult.value=r?.object===joinDraft.value.object&&r?.source===joinDraft.value.source?r:null
+  joinStage.value=joinResult.value?'预览就绪 · 未写入存档':error?.message||'无法合并当前对象'
+})
+watch([joinDialog,joinMatching],()=>{
+  joinQueue.invalidate();joinResult.value=null
+  if(!joinDialog.value)return
+  if(!joinMatching.value){joinDialog.value=false;return}
+  const d=joinDraft.value
+  joinStage.value='正在核对两件网格及其引用…'
+  joinQueue.submit({object:d.object,join:{source:d.source}})
+},{flush:'sync'})
+function openJoin(){
+  if(!joinPair.value||joinDialog.value||boolPreviewDialog.value||insetActive.value||weldDialog.value||separateDialog.value||
+     cursorDialog.value||snapDialog.value)return false
+  joinDraft.value={...joinPair.value,revision:state.value.revision}
+  joinDialog.value=true
+  return true
+}
+function applyJoin(){
+  if(!joinDialog.value||!joinMatching.value||!joinResult.value)return
+  const d=joinDraft.value
+  joinDialog.value=false
+  return edit('join_meshes',{source:d.source},d.object)
+}
+const triPairDialog=ref(false),triPairDraft=shallowRef(null),triPairResult=shallowRef(null),triPairStage=ref('')
+const canJoinTriPair=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length===2)
+const triPairParams=computed(()=>{
+  const d=triPairDraft.value
+  if(!triPairDialog.value||!d||!canJoinTriPair.value||d.object!==name.value||d.revision!==state.value?.revision||
+      d.ids.length!==sel.value.length||!sel.value.every((id,i)=>id===d.ids[i]))return null
+  return {object:d.object,triPair:{mode:'f',ids:d.ids}}
+})
+const triPairQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-join-tri-pair',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=triPairParams.value
+  if(!current)return
+  triPairResult.value=r?.object===current.object?r:null
+  triPairStage.value=triPairResult.value?'预览就绪 · 未写入存档':error?.message||'无法合并所选三角对'
+})
+watch(triPairParams,params=>{
+  triPairQueue.invalidate();triPairResult.value=null
+  if(!params){if(triPairDialog.value)triPairDialog.value=false;return}
+  triPairStage.value='正在检查要移除的共享边…'
+  triPairQueue.submit(params)
+},{flush:'sync'})
+function openJoinTriPair(){
+  if(!canJoinTriPair.value||triPairDialog.value||weldDialog.value||deleteDialog.value||vp?.hasGrab())return false
+  triPairDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
+  triPairDialog.value=true
+  return true
+}
+function applyJoinTriPair(){
+  const params=triPairParams.value
+  if(!params||!triPairResult.value)return
+  triPairDialog.value=false
+  return edit('join_tri_pair',params.triPair,params.object)
+}
+watch(triPairResult,r=>vp?.weldPreview(r,true),{flush:'post'})
+const triangulateDialog=ref(false),triangulateDraft=shallowRef(null),triangulateResult=shallowRef(null),triangulateStage=ref('')
+const canTriangulateFaces=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>=1&&sel.value.length<=1024)
+const triangulateParams=computed(()=>{
+  const d=triangulateDraft.value
+  if(!triangulateDialog.value||!d||!canTriangulateFaces.value||d.object!==name.value||d.revision!==state.value?.revision||
+      d.ids.length!==sel.value.length||!sel.value.every((id,i)=>id===d.ids[i]))return null
+  return {object:d.object,triangulate:{mode:'f',ids:d.ids}}
+})
+const triangulateQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-triangulate-faces',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=triangulateParams.value
+  if(!current)return
+  triangulateResult.value=r?.object===current.object?r:null
+  triangulateStage.value=triangulateResult.value?'预览就绪 · 未写入存档':error?.message||'无法三角化所选面'
+})
+watch(triangulateParams,params=>{
+  triangulateQueue.invalidate();triangulateResult.value=null
+  if(!params){if(triangulateDialog.value)triangulateDialog.value=false;return}
+  triangulateStage.value='正在用 Blender 计算真实对角边…'
+  triangulateQueue.submit(params)
+},{flush:'sync'})
+function openTriangulateFaces(){
+  if(!canTriangulateFaces.value||triangulateDialog.value||weldDialog.value||deleteDialog.value||vp?.hasGrab())return false
+  triangulateDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
+  triangulateDialog.value=true
+  return true
+}
+function applyTriangulateFaces(){
+  const params=triangulateParams.value
+  if(!params||!triangulateResult.value)return
+  triangulateDialog.value=false
+  return edit('triangulate_faces',params.triangulate,params.object)
+}
+watch(triangulateResult,r=>vp?.insetPreview(r,true),{flush:'post'})
+const fillDialog=ref(false),fillDraft=shallowRef(null),fillResult=shallowRef(null),fillStage=ref('')
+const canFillRim=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length>=3&&sel.value.length<=128)
+const fillParams=computed(()=>{
+  const d=fillDraft.value
+  if(!fillDialog.value||!d||!canFillRim.value||d.object!==name.value||d.revision!==state.value?.revision||
+      d.ids.length!==sel.value.length||!sel.value.every((id,i)=>id===d.ids[i]))return null
+  return {object:d.object,fill:{mode:'e',ids:d.ids}}
+})
+const fillQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-fill-rim',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=fillParams.value
+  if(!current)return
+  fillResult.value=r?.object===current.object?r:null
+  fillStage.value=fillResult.value?'预览就绪 · 未写入存档':error?.message||'无法填充当前开口'
+})
+watch(fillParams,params=>{
+  fillQueue.invalidate();fillResult.value=null
+  if(!params){if(fillDialog.value)fillDialog.value=false;return}
+  fillStage.value='正在用 Blender 计算补面和真实可见区域…'
+  fillQueue.submit(params)
+},{flush:'sync'})
+function openFillRim(){
+  if(!canFillRim.value||fillDialog.value||weldDialog.value||deleteDialog.value||vp?.hasGrab())return false
+  fillDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
+  fillDialog.value=true
+  return true
+}
+function applyFillRim(){
+  const params=fillParams.value
+  if(!params||!fillResult.value)return
+  fillDialog.value=false
+  return edit('fill_rim',params.fill,params.object)
+}
+watch(fillResult,r=>vp?.insetPreview(r,true),{flush:'post'})
+const bridgeDialog=ref(false),bridgeDraft=shallowRef(null),bridgeResult=shallowRef(null),bridgeStage=ref('')
+const canBridgeRims=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length>=6&&sel.value.length<=128)
+const bridgeParams=computed(()=>{
+  const d=bridgeDraft.value
+  if(!bridgeDialog.value||!d||!canBridgeRims.value||d.object!==name.value||d.revision!==state.value?.revision||
+      d.ids.length!==sel.value.length||!sel.value.every((id,i)=>id===d.ids[i]))return null
+  return {object:d.object,bridge:{mode:'e',ids:d.ids}}
+})
+const bridgeQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-bridge-rims',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=bridgeParams.value
+  if(!current)return
+  bridgeResult.value=r?.object===current.object?r:null
+  bridgeStage.value=bridgeResult.value?'预览就绪 · 未写入存档':error?.message||'无法桥接当前选择'
+})
+watch(bridgeParams,params=>{
+  bridgeQueue.invalidate();bridgeResult.value=null
+  if(!params){if(bridgeDialog.value)bridgeDialog.value=false;return}
+  bridgeStage.value='正在计算两条环之间的连接面…'
+  bridgeQueue.submit(params)
+},{flush:'sync'})
+function openBridgeRims(){
+  if(!canBridgeRims.value||bridgeDialog.value||weldDialog.value||deleteDialog.value||vp?.hasGrab())return false
+  bridgeDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
+  bridgeDialog.value=true
+  return true
+}
+function applyBridgeRims(){
+  const params=bridgeParams.value
+  if(!params||!bridgeResult.value)return
+  bridgeDialog.value=false
+  return edit('bridge_rims',params.bridge,params.object)
+}
+watch(bridgeResult,r=>vp?.insetPreview(r,true),{flush:'post'})
+const splitDialog=ref(false),splitDraft=shallowRef(null),splitResult=shallowRef(null),splitStage=ref('')
+const canSplitFaces=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>=1&&sel.value.length<=2000)
+const splitParams=computed(()=>{
+  const d=splitDraft.value
+  if(!splitDialog.value||!d||!canSplitFaces.value||d.object!==name.value||d.revision!==state.value?.revision||
+      d.ids.length!==sel.value.length||!sel.value.every((id,i)=>id===d.ids[i]))return null
+  return {object:d.object,split:{mode:'f',ids:d.ids}}
+})
+const splitQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-split-faces',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=splitParams.value
+  if(!current)return
+  splitResult.value=r?.object===current.object?r:null
+  splitStage.value=splitResult.value?'预览就绪 · 未写入存档':error?.message||'无法原地拆分当前选择'
+})
+watch(splitParams,params=>{
+  splitQueue.invalidate();splitResult.value=null
+  if(!params){if(splitDialog.value)splitDialog.value=false;return}
+  splitStage.value='正在计算选面与未选面的共用边…'
+  splitQueue.submit(params)
+},{flush:'sync'})
+function openSplitFaces(){
+  if(!canSplitFaces.value||splitDialog.value||weldDialog.value||deleteDialog.value||vp?.hasGrab())return false
+  splitDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
+  splitDialog.value=true
+  return true
+}
+function applySplitFaces(){
+  const params=splitParams.value
+  if(!params||!splitResult.value)return
+  splitDialog.value=false
+  return edit('split_faces',params.split,params.object)
+}
+watch(splitResult,r=>vp?.insetPreview(r,true),{flush:'post'})
+const normalsDialog=ref(false),normalsDraft=shallowRef(null),normalsResult=shallowRef(null),normalsStage=ref('')
+const canFlipNormals=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>=1&&sel.value.length<=2000)
+const canRecalcNormals=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>=4&&sel.value.length<=2000)
+const normalsParams=computed(()=>{
+  const d=normalsDraft.value
+  if(!normalsDialog.value||!d||!(d.flip?canFlipNormals.value:canRecalcNormals.value)||d.object!==name.value||d.revision!==state.value?.revision||
+      d.ids.length!==sel.value.length||!sel.value.every((id,i)=>id===d.ids[i]))return null
+  return {object:d.object,normals:{mode:'f',ids:d.ids,method:d.flip?'FLIP':'OUTSIDE'}}
+})
+const normalsQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-normals',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=normalsParams.value
+  if(!current)return
+  normalsResult.value=r?.object===current.object?r:null
+  normalsStage.value=normalsResult.value?'预览就绪 · 未写入存档':error?.message||'无法重算当前选择的法线'
+})
+watch(normalsParams,params=>{
+  normalsQueue.invalidate();normalsResult.value=null
+  if(!params){if(normalsDialog.value)normalsDialog.value=false;return}
+  normalsStage.value='正在核对所选面的绕向…'
+  normalsQueue.submit(params)
+},{flush:'sync'})
+function openRecalcNormals(flip=false){
+  if(!(flip===true?canFlipNormals.value:canRecalcNormals.value)||normalsDialog.value||weldDialog.value||deleteDialog.value||vp?.hasGrab())return false
+  normalsDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value],flip:flip===true}
+  normalsDialog.value=true
+  return true
+}
+function applyRecalcNormals(){
+  const params=normalsParams.value
+  if(!params||!normalsResult.value)return
+  normalsDialog.value=false
+  return edit('normals',params.normals,params.object)
+}
+const duplicatePlacement=shallowRef(null)
+const duplicateDialog=ref(false),duplicateDraft=shallowRef(null),duplicateResult=shallowRef(null),duplicateStage=ref('')
+const duplicateName=ref(''),duplicateOffsets=ref([1,0,0]),duplicateLinked=ref(false)
+let confirmObjectDuplicateWhenReady=null
+const canDuplicate=computed(()=>writable.value&&display.value==='object'&&!numericTransform.value&&
+  objectSelection.value.selected.length===1&&activeSelected(objectSelection.value)===name.value&&!mesh.value?.objectHidden)
+const duplicateParams=computed(()=>{
+  const d=duplicateDraft.value
+  if((!duplicateDialog.value&&duplicatePlacement.value?.kind!=='object')||!d||!canDuplicate.value||name.value!==d.object||state.value?.revision!==d.revision)return null
+  return {object:d.object,duplicate:{name:duplicateName.value,offset:duplicateOffsets.value.map(Number),linked:duplicateLinked.value}}
+})
+const duplicateQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-duplicate',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  if(!duplicateParams.value)return
+  duplicateResult.value=r?.object===duplicateParams.value.object&&r.linked===duplicateParams.value.duplicate.linked?r:null
+  duplicateStage.value=duplicateResult.value?'预览就绪 · 未写入存档':error?.message||'无法复制当前对象'
+  if(duplicateResult.value&&confirmObjectDuplicateWhenReady===duplicateParams.value)applyDuplicate()
+  else confirmObjectDuplicateWhenReady=null
+})
+watch(duplicateResult,r=>vp?.duplicatePreview(r),{flush:'post'})
+watch(duplicateParams,params=>{
+  duplicateQueue.invalidate();duplicateResult.value=null;confirmObjectDuplicateWhenReady=null
+  if(!params){
+    if(duplicateDialog.value)duplicateDialog.value=false
+    if(duplicatePlacement.value?.kind==='object')duplicatePlacement.value=null
+    return
+  }
+  if(duplicateOffsets.value.some(x=>x===''||!Number.isFinite(Number(x))||Math.abs(Number(x))>10000)){
+    duplicateStage.value='请填写 ±10000 以内的世界偏移';return
+  }
+  duplicateStage.value='正在计算副本位置…'
+  duplicateQueue.submit(params)
+},{flush:'sync'})
+function openDuplicate(linked=false,preferPointer=false){
+  if(!canDuplicate.value||localTarget.value||duplicateDialog.value||duplicatePlacement.value||joinDialog.value||
+     boolPreviewDialog.value||cursorDialog.value||snapDialog.value||viewSaveOpen.value||vp?.hasGrab())return false
+  const basis=preferPointer?vp?.duplicatePlacementBasis(true):null
+  duplicateName.value='';duplicateOffsets.value=basis?[0,0,0]:[1,0,0];duplicateLinked.value=linked===true
+  duplicateDraft.value={object:name.value,revision:state.value.revision}
+  if(basis){
+    placementPoint=basis.anchor;placementPrecision=false
+    duplicatePlacement.value={...basis,kind:'object',axis:null,typed:null}
+  }else duplicateDialog.value=true
+  return true
+}
+function applyDuplicate(){
+  if(!duplicateResult.value||!duplicateParams.value)return
+  const d=duplicateResult.value,{object,duplicate}=duplicateParams.value
+  duplicateDialog.value=false
+  if(duplicatePlacement.value?.kind==='object')duplicatePlacement.value=null
+  confirmObjectDuplicateWhenReady=null
+  return edit(duplicate.linked?'duplicate_linked_mesh':'duplicate_mesh',{...duplicate,name:d.name},object)
+}
+const applyTransformDialog=ref(false),applyTransformDraft=shallowRef(null),applyTransformResult=shallowRef(null)
+const applyTransformKind=ref('ROTATION_SCALE'),applyTransformStage=ref('')
+const canApplyTransform=computed(()=>canDuplicate.value&&!localTarget.value)
+const applyTransformParams=computed(()=>{
+  const d=applyTransformDraft.value
+  if(!applyTransformDialog.value||!d||!canApplyTransform.value||d.object!==name.value||d.revision!==state.value?.revision)return null
+  return {object:d.object,transform:{kind:applyTransformKind.value}}
+})
+const applyTransformQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-apply-transform',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=applyTransformParams.value
+  if(!current)return
+  applyTransformResult.value=r?.object===current.object&&r.kind===current.transform.kind?r:null
+  applyTransformStage.value=applyTransformResult.value?'预览就绪 · 未写入存档':error?.message||'无法应用当前变换'
+})
+watch(applyTransformParams,params=>{
+  applyTransformQueue.invalidate();applyTransformResult.value=null
+  if(!params){if(applyTransformDialog.value)applyTransformDialog.value=false;return}
+  applyTransformStage.value='正在读取 Blender 变换…'
+  applyTransformQueue.submit(params)
+},{flush:'sync'})
+function openApplyTransform(){
+  if(!canApplyTransform.value||applyTransformDialog.value||duplicateDialog.value||renameDialog.value||
+     joinDialog.value||boolPreviewDialog.value||cursorDialog.value||snapDialog.value||viewSaveOpen.value||
+     opSearchOpen.value||shadeMenu.value||vp?.hasGrab())return false
+  applyTransformKind.value='ROTATION_SCALE'
+  applyTransformDraft.value={object:name.value,revision:state.value.revision}
+  applyTransformDialog.value=true
+  return true
+}
+function commitApplyTransform(){
+  const params=applyTransformParams.value
+  if(!params||!applyTransformResult.value)return
+  applyTransformDialog.value=false
+  return edit('apply_mesh_transform',params.transform,params.object)
+}
+const transformTriplet=values=>values.map(v=>String(Number(v.toFixed(3)))).join(' / ')
+const originDialog=ref(false),originDraft=shallowRef(null),originResult=shallowRef(null),originStage=ref('')
+const originParams=computed(()=>{
+  const d=originDraft.value
+  if(!originDialog.value||!d||!canApplyTransform.value||d.object!==name.value||d.revision!==state.value?.revision)return null
+  return {object:d.object}
+})
+const originQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-origin-to-cursor',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=originParams.value
+  if(!current)return
+  originResult.value=r?.object===current.object?r:null
+  originStage.value=originResult.value?'预览就绪 · 未写入存档':error?.message||'无法设置当前对象的原点'
+})
+watch(originParams,params=>{
+  originQueue.invalidate();originResult.value=null
+  if(!params){if(originDialog.value)originDialog.value=false;return}
+  originStage.value='正在读取 Blender 原点…'
+  originQueue.submit(params)
+},{flush:'sync'})
+function openOriginToCursor(){
+  if(!canApplyTransform.value||originDialog.value||applyTransformDialog.value||duplicateDialog.value||
+      renameDialog.value||joinDialog.value||boolPreviewDialog.value||cursorDialog.value||snapDialog.value||
+      viewSaveOpen.value||opSearchOpen.value||shadeMenu.value||vp?.hasGrab())return false
+  originDraft.value={object:name.value,revision:state.value.revision}
+  originDialog.value=true
+  return true
+}
+function commitOriginToCursor(){
+  const params=originParams.value
+  if(!params||!originResult.value)return
+  originDialog.value=false
+  return edit('origin_to_cursor',{},params.object)
+}
+const canMakeSingleUser=computed(()=>!!mesh.value?.sharedObjectTransform&&
+  canWriteObjectTransform.value&&display.value==='object'&&!localTarget.value&&!numericTransform.value)
+const singleUserDialog=ref(false),singleUserDraft=shallowRef(null),singleUserResult=shallowRef(null),singleUserStage=ref('')
+const singleUserParams=computed(()=>{
+  const d=singleUserDraft.value
+  if(!singleUserDialog.value||!d||!canMakeSingleUser.value||d.object!==name.value||d.revision!==state.value?.revision)return null
+  return {object:d.object}
+})
+const singleUserQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-single-user-mesh',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=singleUserParams.value
+  if(!current)return
+  singleUserResult.value=r?.object===current.object?r:null
+  singleUserStage.value=singleUserResult.value?'预览就绪 · 未写入存档':error?.message||'无法解除当前对象的网格共享'
+})
+watch(singleUserParams,params=>{
+  singleUserQueue.invalidate();singleUserResult.value=null
+  if(!params){if(singleUserDialog.value)singleUserDialog.value=false;return}
+  singleUserStage.value='正在检查共享网格…'
+  singleUserQueue.submit(params)
+},{flush:'sync'})
+function openSingleUserMesh(){
+  if(!canMakeSingleUser.value||singleUserDialog.value||originDialog.value||applyTransformDialog.value||duplicateDialog.value||
+      renameDialog.value||joinDialog.value||boolPreviewDialog.value||cursorDialog.value||snapDialog.value||
+      viewSaveOpen.value||opSearchOpen.value||shadeMenu.value||vp?.hasGrab())return false
+  singleUserDraft.value={object:name.value,revision:state.value.revision}
+  singleUserDialog.value=true
+  return true
+}
+function commitSingleUserMesh(){
+  const params=singleUserParams.value
+  if(!params||!singleUserResult.value)return
+  singleUserDialog.value=false
+  return edit('make_single_user_mesh',{},params.object)
+}
+const renameDialog=ref(false),renameDraft=shallowRef(null),renameText=ref('')
+const canRename=computed(()=>online.value&&!busy.value&&!previewing.value&&!inCamera.value&&!numericTransform.value&&
+  display.value==='object'&&objectPicked.value&&objectSelection.value.selected.length===1&&
+  activeSelected(objectSelection.value)===name.value&&!mesh.value?.objectHidden)
+const renameMatching=computed(()=>renameDialog.value&&canRename.value&&
+  renameDraft.value?.revision===state.value?.revision&&renameDraft.value?.object===name.value)
+watch(renameMatching,matched=>{if(!matched&&renameDialog.value)renameDialog.value=false},{flush:'sync'})
+const renameValidation=computed(()=>{
+  const raw=renameText.value
+  const next=raw.trim()
+  if(!next)return '请输入新名称'
+  if(next===renameDraft.value?.object)return '名称没有变化'
+  if(/[\x00-\x1f\x7f]/.test(raw)||new TextEncoder().encode(raw).length>63)return '名称不能包含控制字符，最多 63 字节'
+  if(state.value?.objects?.some(o=>o.name===next))return '对象名称已经被占用'
+  return ''
+})
+function openRename(){
+  if(!canRename.value||renameDialog.value||duplicateDialog.value||joinDialog.value||boolPreviewDialog.value||
+     cursorDialog.value||snapDialog.value||viewSaveOpen.value||vp?.hasGrab())return false
+  renameDraft.value={object:name.value,revision:state.value.revision}
+  renameText.value=name.value
+  renameDialog.value=true
+  return true
+}
+function applyRename(){
+  if(!renameMatching.value||renameValidation.value)return
+  const object=renameDraft.value.object,next=renameText.value.trim()
+  renameDialog.value=false
+  return edit('rename_mesh',{name:next},object)
+}
+const duplicateElementsDialog=ref(false),duplicateElementsDraft=shallowRef(null)
+const elementOffsets=ref([1,0,0]),elementDuplicateResult=shallowRef(null),elementDuplicateStatus=ref('')
+const duplicateElementsActive=computed(()=>duplicateElementsDialog.value||!!duplicatePlacement.value&&duplicatePlacement.value.kind!=='object')
+let placementPoint=null,placementPrecision=false,confirmDuplicateWhenReady=null
+const placementOffsets=computed(()=>duplicatePlacement.value?.kind==='object'?duplicateOffsets.value:elementOffsets.value)
+const placementStatus=computed(()=>duplicatePlacement.value?.kind==='object'?duplicateStage.value:elementDuplicateStatus.value)
+const placementHint=computed(()=>{
+  const p=duplicatePlacement.value
+  if(!p)return ''
+  if(p.typed!==null)return (p.axis||'')+' 输入 '+p.typed
+  return p.axis?'沿世界 '+p.axis+' 轴':'沿视平面移动'
+})
+const canDuplicateElements=computed(()=>canTopologyPreview.value&&sel.value.length>0)
+const duplicateElementsParams=computed(()=>{
+  const d=duplicateElementsDraft.value
+  if(!duplicateElementsActive.value||!d||!canDuplicateElements.value||name.value!==d.object||
+     state.value?.revision!==d.revision||mode.value!==d.mode||
+     d.ids.length!==sel.value.length||d.ids.some((id,i)=>id!==sel.value[i]))return null
+  return {object:d.object,duplicate:{mode:d.mode,ids:d.ids,offset:elementOffsets.value.map(Number)}}
+})
+const duplicateElementsQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-duplicate-elements',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  if(!duplicateElementsParams.value)return
+  elementDuplicateResult.value=r?.object===duplicateElementsParams.value.object?r:null
+  elementDuplicateStatus.value=r
+    ? (r.modifiersOmitted?'原网格预览 · 修改器确认后更新 · 未写入':'预览就绪 · 未写入存档')
+    : error?.message||'无法复制当前选区'
+  if(r&&confirmDuplicateWhenReady===duplicateElementsParams.value)applyDuplicateElements()
+  else confirmDuplicateWhenReady=null
+})
+watch(elementDuplicateResult,r=>vp?.duplicatePreview(r),{flush:'post'})
+watch(duplicateElementsParams,params=>{
+  duplicateElementsQueue.invalidate();elementDuplicateResult.value=null
+  confirmDuplicateWhenReady=null
+  if(!params){duplicateElementsDialog.value=false;if(duplicatePlacement.value?.kind!=='object')duplicatePlacement.value=null;return}
+  if(elementOffsets.value.some(x=>x===''||!Number.isFinite(Number(x))||Math.abs(Number(x))>10000)){
+    elementDuplicateStatus.value=duplicatePlacement.value?'位移不可用；切换轴或输入数值':'请填写 ±10000 以内的世界偏移';return
+  }
+  elementDuplicateStatus.value='正在预览同一网格内的副本…'
+  duplicateElementsQueue.submit(params)
+},{flush:'sync'})
+function openDuplicateElements(preferPointer=false){
+  if(!canDuplicateElements.value||duplicateElementsActive.value||extrudeActive.value||insetActive.value||
+     duplicateDialog.value||snapDialog.value||cursorDialog.value||opSearchOpen.value||viewSaveOpen.value)return false
+  const basis=preferPointer?vp?.duplicatePlacementBasis():null
+  elementOffsets.value=basis?[0,0,0]:[1,0,0]
+  duplicateElementsDraft.value={object:name.value,mode:mode.value,ids:[...sel.value],revision:state.value.revision}
+  if(basis){
+    placementPoint=basis.anchor;placementPrecision=false
+    duplicatePlacement.value={...basis,axis:null,typed:null}
+  }else duplicateElementsDialog.value=true
+  return true
+}
+function cancelDuplicatePlacement(){
+  duplicatePlacement.value=null
+  confirmDuplicateWhenReady=null
+  confirmObjectDuplicateWhenReady=null
+  status.value='已取消整次复制 · 未写入存档'
+}
+function updateDuplicateOffset(){
+  const p=duplicatePlacement.value
+  if(!p)return
+  const raw=p.typed!==null?duplicateTypedOffset(p.axis,p.typed):p.drag(placementPoint,p.axis,placementPrecision)
+  const offset=raw?raw.map(x=>Math.round(x*100000)/100000):['','','']
+  const offsets=p.kind==='object'?duplicateOffsets:elementOffsets
+  if(offset.some((x,i)=>x!==offsets.value[i]))offsets.value=offset
+}
+function confirmDuplicatePlacement(){
+  if(duplicatePlacement.value?.kind==='object'){
+    if(!duplicateParams.value||duplicateOffsets.value.some(x=>x===''))return
+    if(duplicateResult.value)applyDuplicate()
+    else confirmObjectDuplicateWhenReady=duplicateParams.value
+    return
+  }
+  if(!duplicatePlacement.value||!duplicateElementsParams.value||elementOffsets.value.some(x=>x===''))return
+  if(elementDuplicateResult.value)applyDuplicateElements()
+  else confirmDuplicateWhenReady=duplicateElementsParams.value
+}
+function duplicatePlacementPointer(action,point,precision=false){
+  if(!duplicatePlacement.value)return false
+  if(action==='cancel'){cancelDuplicatePlacement();return true}
+  if(point){
+    placementPoint=point;placementPrecision=precision;updateDuplicateOffset()
+  }
+  if(action==='confirm')confirmDuplicatePlacement()
+  return true
+}
+function duplicatePlacementKey(e){
+  if(e.code==='Escape'){cancelDuplicatePlacement();return}
+  if(e.code==='Enter'||e.code==='NumpadEnter'){if(!e.repeat)confirmDuplicatePlacement();return}
+  if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+  const p=duplicatePlacement.value,key=e.key.toUpperCase()
+  if(['X','Y','Z'].includes(key)&&!e.repeat){
+    duplicatePlacement.value={...p,axis:p.axis===key?null:key,typed:null};updateDuplicateOffset();return
+  }
+  if(!p.axis)return
+  const before=p.typed??''
+  let typed
+  if(e.code==='Backspace')typed=before.slice(0,-1)||null
+  else if(/^[0-9.-]$/.test(e.key)&&before.length<14&&/^-?\d*\.?\d*$/.test(before+e.key))typed=before+e.key
+  else return
+  duplicatePlacement.value={...p,typed};updateDuplicateOffset()
+}
+function applyDuplicateElements(){
+  if(!elementDuplicateResult.value||!duplicateElementsParams.value)return
+  const {object,duplicate}=duplicateElementsParams.value
+  duplicateElementsDialog.value=false;duplicatePlacement.value=null;confirmDuplicateWhenReady=null
+  return edit('duplicate_elements',duplicate,object)
+}
+const extrudeDialog=ref(false),extrudeDraft=shallowRef(null),extrudeDistance=ref(.5)
+const extrudeDirection=ref('NORMAL'),extrudeResult=shallowRef(null),extrudeStage=ref('')
+const extrudeGesture=shallowRef(null),extrudeActive=computed(()=>extrudeDialog.value||!!extrudeGesture.value)
+let extrudeTyped=null
+const canExtrude=computed(()=>canTopologyPreview.value&&['e','f'].includes(mode.value)&&sel.value.length>0)
+const extrudeMatching=computed(()=>{
+  const d=extrudeDraft.value
+  return !!d&&canExtrude.value&&name.value===d.object&&mode.value===d.mode&&
+    state.value?.revision===d.revision&&sel.value.length===d.ids.length&&d.ids.every((id,i)=>sel.value[i]===id)
+})
+const extrudeQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-extrude',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  if(!extrudeActive.value||!extrudeMatching.value)return
+  extrudeResult.value=r?.object===extrudeDraft.value.object?r:null
+  vp?.insetPreview(extrudeResult.value)
+  extrudeStage.value=extrudeResult.value
+    ? (r.modifiersOmitted?'原网格预览 · 修改器确认后更新 · 未写入':'预览就绪 · 未写入存档')
+    : error?.message||'无法预览当前挤出'
+})
+watch([extrudeActive,extrudeMatching,extrudeDistance,extrudeDirection],(_,previous)=>{
+  extrudeQueue.invalidate();extrudeResult.value=null
+  if(!extrudeActive.value){if(previous?.[0])vp?.insetPreview(null);return}
+  if(!extrudeMatching.value){closeExtrude();return}
+  vp?.insetPreview(null)
+  const d=extrudeDraft.value,distance=Number(extrudeDistance.value)
+  if(extrudeDistance.value===''||!Number.isFinite(distance)||Math.abs(distance)>1000||Math.abs(distance)<1e-6){
+    extrudeStage.value=extrudeGesture.value
+      ? (distance===0?'移动鼠标或键入非零世界距离':'当前指针超出挤出范围或投影不可用')
+      : '请输入非零距离，范围 ±1000';return
+  }
+  extrudeStage.value='正在预览挤出后的拓扑…'
+  extrudeQueue.submit({object:d.object,extrude:{mode:d.mode,ids:d.ids,direction:extrudeDirection.value,distance}})
+},{flush:'sync'})
+function openExtrude(preferPointer=false){
+  if(!canExtrude.value||extrudeActive.value||insetActive.value||cursorDialog.value||snapDialog.value||
+     weldDialog.value||deleteDialog.value||dissolveDialog.value||separateDialog.value||slideVertexOpen.value)return false
+  extrudeDraft.value={object:name.value,mode:mode.value,ids:[...sel.value],revision:state.value.revision}
+  extrudeDirection.value=mode.value==='f'?'NORMAL':'Z'
+  extrudeTyped=null
+  const drag=preferPointer===true&&mode.value==='f'?vp?.extrusionBasis():null
+  extrudeDistance.value=drag?0:.5
+  if(drag)extrudeGesture.value=drag
+  else extrudeDialog.value=true
+  return true
+}
+function closeExtrude(){
+  extrudeGesture.value=null;extrudeDialog.value=false;extrudeTyped=null
+}
+function cancelExtrude(){
+  closeExtrude()
+  status.value='挤出已取消，未写入存档'
+}
+function extrudePointerEvent(action,point,precision=false){
+  if(!extrudeGesture.value)return false
+  if(action==='cancel'){cancelExtrude();return true}
+  if(point&&extrudeTyped===null){
+    const distance=extrudeGesture.value(point,precision)
+    extrudeDistance.value=distance===null?NaN:Math.round(distance*10000)/10000
+  }
+  if(action==='confirm')applyExtrude()
+  return true
+}
+function extrudeKey(e){
+  if(e.code==='Escape'){cancelExtrude();return}
+  if(e.code==='Enter'||e.code==='NumpadEnter'){if(!e.repeat)applyExtrude();return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return
+  const old=extrudeTyped??''
+  if(e.code==='Backspace'){if(extrudeTyped===null)return;extrudeTyped=old.slice(0,-1)||null}
+  else if(e.key==='-'||e.code==='NumpadSubtract')extrudeTyped=old.startsWith('-')?old.slice(1):'-'+old
+  else if(/^[0-9.]$/.test(e.key)&&old.length<14&&/^-?\d*\.?\d*$/.test(old+e.key))extrudeTyped=old+e.key
+  else return
+  extrudeDistance.value=Number(extrudeTyped||0)
+}
+function applyExtrude(){
+  if(!extrudeActive.value||!extrudeMatching.value||!extrudeResult.value)return
+  const d=extrudeDraft.value,data={mode:d.mode,ids:d.ids,direction:extrudeDirection.value,distance:Number(extrudeDistance.value)}
+  closeExtrude()
+  return edit('extrude',data,d.object)
+}
+
+const separateDialog=ref(false),separateDraft=shallowRef(null),separateResult=shallowRef(null),separateName=ref(''),separateStage=ref('')
+const canSeparate=computed(()=>canTopologyPreview.value&&mode.value==='v'&&sel.value.length>0&&sel.value.length<(mesh.value?.vertices?.length||0))
+const separateMatching=computed(()=>{
+  const d=separateDraft.value
+  return !!d&&canSeparate.value&&d.object===name.value&&d.revision===state.value?.revision&&
+    d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])
+})
+const separateQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-separate',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  if(!separateDialog.value||!separateMatching.value)return
+  separateResult.value=r?.object===separateDraft.value.object?r:null
+  separateStage.value=separateResult.value?'预览就绪 · 未写入存档':error?.message||'无法分离当前选择'
+  if(separateResult.value){
+    const selected=new Set(r.selected)
+    const inner=mesh.value.edges.filter(([a,b])=>selected.has(a)&&selected.has(b))
+      .map(([a,b])=>[mesh.value.vertices[a],mesh.value.vertices[b]])
+    vp?.insetPreview({object:r.object,inner,spokes:[]})
+  }else vp?.insetPreview(null)
+})
+watch([separateDialog,separateMatching,separateName],(_,before)=>{
+  separateQueue.invalidate();separateResult.value=null
+  if(!separateDialog.value){if(before?.[0])vp?.insetPreview(null);return}
+  if(!separateMatching.value){separateDialog.value=false;return}
+  vp?.insetPreview(null)
+  const d=separateDraft.value
+  separateStage.value='正在检查是否是完整部件…'
+  separateQueue.submit({object:d.object,separate:{mode:'v',ids:d.ids,name:separateName.value}})
+},{flush:'sync'})
+function openSeparate(){
+  if(!canSeparate.value||separateDialog.value||insetActive.value||slideVertexActive.value||cursorDialog.value||snapDialog.value||
+     deleteDialog.value||dissolveDialog.value||weldDialog.value)return false
+  separateDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
+  separateName.value=''
+  separateDialog.value=true
+  return true
+}
+function applySeparate(){
+  if(!separateDialog.value||!separateMatching.value||!separateResult.value)return
+  const d=separateDraft.value,n=separateName.value
+  separateDialog.value=false
+  return edit('separate_islands',{mode:'v',ids:d.ids,name:n},d.object)
+}
+const dissolveDialog=ref(false),dissolveStage=ref(''),dissolveDraft=shallowRef(null),dissolveResult=shallowRef(null)
+const dissolveMatching=computed(()=>{
+  const d=dissolveDraft.value
+  return !!d&&canBevel.value&&d.revision===state.value?.revision&&d.object===name.value&&d.id===sel.value[0]
+})
+const dissolveQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-dissolve',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(!dissolveDialog.value||!dissolveMatching.value)return
+  dissolveResult.value=result?.object===dissolveDraft.value.object?result:null
+  if(dissolveResult.value)vp?.insetPreview({object:result.object,spokes:result.removed,inner:result.boundary},false,0xef916c)
+  dissolveStage.value=dissolveResult.value?'预览就绪 · 未写入存档':error?.message||'无法预览溶解边'
+})
+watch([dissolveDialog,dissolveMatching],()=>{
+  dissolveQueue.invalidate()
+  dissolveResult.value=null
+  if(!dissolveDialog.value){if(!insetActive.value)vp?.insetPreview(null);return}
+  if(!dissolveMatching.value){dissolveDialog.value=false;status.value='场景或选择已变化，未溶解边';return}
+  const d=dissolveDraft.value
+  dissolveStage.value='正在检查原边和四周面…'
+  dissolveQueue.submit({object:d.object,dissolve:{mode:'e',ids:[d.id]}})
+},{flush:'sync'})
+function openDissolve(){
+  if(!canBevel.value||dissolveDialog.value||weldDialog.value||insetActive.value||cursorDialog.value||snapDialog.value)return false
+  dissolveDraft.value={object:name.value,revision:state.value.revision,id:sel.value[0]}
+  dissolveDialog.value=true
+  return true
+}
+function applyDissolve(){
+  if(!dissolveDialog.value||!dissolveMatching.value||!dissolveResult.value)return
+  const d=dissolveDraft.value
+  dissolveDialog.value=false
+  return edit('dissolve_edge',{mode:'e',ids:[d.id]},d.object)
+}
+const deleteDialog=ref(false),deleteKind=ref(''),deleteDraft=shallowRef(null),deleteResult=shallowRef(null),deleteStage=ref('')
+const deleteChoices={
+  v:[['vertices','顶点']],
+  e:[['edges','边'],['only_edges_faces','仅边和面']],
+  f:[['faces','面'],['only_faces','仅面（保留边）']]
+}
+const canDelete=computed(()=>canTopologyPreview.value&&!mesh.value?.objectHidden&&sel.value.length>0)
+const deleteMatching=computed(()=>{
+  const d=deleteDraft.value
+  return !!d&&canDelete.value&&d.revision===state.value?.revision&&d.object===name.value&&d.mode===mode.value&&
+    d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])
+})
+const deleteQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-delete',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(!deleteDialog.value||!deleteMatching.value)return
+  deleteResult.value=result?.object===deleteDraft.value.object&&result.kind===deleteKind.value?result:null
+  vp?.weldPreview(deleteResult.value,true)
+  deleteStage.value=deleteResult.value?'预览就绪 · 未写入存档':error?.message||'无法预览删除'
+})
+watch([deleteDialog,deleteKind,deleteMatching],()=>{
+  deleteQueue.invalidate()
+  deleteResult.value=null
+  if(!weldActive.value)vp?.weldPreview(null,true)
+  if(!deleteDialog.value)return
+  if(!deleteMatching.value){deleteDialog.value=false;status.value='场景或选择已变化，未删除';return}
+  if(!deleteKind.value)return
+  const d=deleteDraft.value
+  deleteStage.value='正在计算删除范围…'
+  deleteQueue.submit({object:d.object,delete:{mode:d.mode,ids:d.ids,kind:deleteKind.value}})
+},{flush:'sync'})
+function openDelete(){
+  if(!canDelete.value||deleteDialog.value||dissolveDialog.value||cursorDialog.value||snapDialog.value||weldDialog.value||insetActive.value)return false
+  deleteDraft.value={object:name.value,revision:state.value.revision,mode:mode.value,ids:[...sel.value]}
+  deleteKind.value=''
+  deleteDialog.value=true
+  return true
+}
+function openDeleteDissolve(){
+  if(!deleteMatching.value||!canBevel.value)return
+  deleteDialog.value=false
+  openDissolve()
+}
+function applyDelete(){
+  if(!deleteDialog.value||!deleteMatching.value||!deleteResult.value||deleteResult.value.kind!==deleteKind.value)return
+  const d=deleteDraft.value,k=deleteKind.value
+  deleteDialog.value=false
+  return edit('delete',{mode:d.mode,ids:d.ids,kind:k},d.object)
+}
+const snapDialog=ref(false),snapDraft=shallowRef(null),snapPlacement=shallowRef(null)
+let snapPointer=null
+const rememberSnapPointer=e=>{if(e.target.matches('canvas'))snapPointer={x:e.clientX,y:e.clientY}}
+const clearSnapPointer=()=>{snapPointer=null}
+const dismissSnapOnResize=()=>{if(snapDialog.value)snapDialog.value=false;if(shadeMenu.value)shadeMenu.value=false}
+const snapStyle=computed(()=>snapPlacement.value?{left:snapPlacement.value.x+'px',top:snapPlacement.value.y+'px',
+  width:pieSize.width+'px',height:pieSize.height+'px'}:null)
+const originAvailable=computed(()=>cursorWorld.value?.some(x=>x!==0)??false)
+function openSnap(){
+  if(!canPlaceCursor.value||cursorDialog.value||tool.value!=='select')return false
+  const selection=display.value==='edit'
+    ? objectPicked.value&&!readOnlyObject.value&&sel.value.length
+      ? {target:'EDIT_SELECTION',object:name.value,mode:mode.value,ids:[...sel.value]} : null
+    : objectSelection.value.selected.length
+      ? {target:'OBJECT_SELECTION',objects:[...objectSelection.value.selected]} : null
+  snapDraft.value={revision:state.value.revision,selection,display:display.value,active:display.value==='object'?pickedName.value:null}
+  snapPlacement.value=host.value?snapPieLayout(host.value.getBoundingClientRect(),snapPointer):null
+  snapDialog.value=true
+  return true
+}
+async function snapCursor(toSelection){
+  const draft=snapDraft.value
+  if(!draft||!canPlaceCursor.value)return
+  if(draft.revision!==state.value.revision){
+    snapDialog.value=false;status.value='场景已变化，请重新打开吸附菜单';return
+  }
+  const command=toSelection?draft.selection:originAvailable.value?{target:'ORIGIN'}:null
+  if(!command)return
+  const pending=edit('cursor_place',command)
+  snapDialog.value=false
+  if(await pending)status.value=toSelection?'3D 游标已吸附到选中':'3D 游标已吸附到世界原点'
+}
+const canSnapGroup=computed(()=>snapDraft.value?.selection?.target==='OBJECT_SELECTION'&&
+  snapDraft.value.selection.objects.every(n=>state.value?.objects?.some(o=>o.name===n&&o.kind==='MESH'&&canSelectObject(o))))
+async function snapObjectsToCursor(){
+  const draft=snapDraft.value
+  if(!canPlaceCursor.value||!canSnapGroup.value||display.value!=='object')return
+  const targets=draft.selection.objects
+  const now=objectSelection.value.selected
+  if(draft.revision!==state.value.revision||now.length!==targets.length||targets.some(n=>!now.includes(n))){
+    snapDialog.value=false;status.value='选择或场景已变化，请重新打开吸附菜单';return
+  }
+  const pending=edit('objects_to_cursor',{objects:targets})
+  snapDialog.value=false
+  if(await pending)status.value=targets.length+' 个选中对象已整体移动到 3D 游标'
+}
+async function snapSelectionToCursor(){
+  const draft=snapDraft.value
+  const selection=draft?.selection
+  if(!writable.value||!canPlaceCursor.value||display.value!=='edit'||selection?.target!=='EDIT_SELECTION')return
+  if(draft.revision!==state.value.revision||selection.object!==name.value||selection.mode!==mode.value||
+      selection.ids.length!==sel.value.length||selection.ids.some((id,i)=>id!==sel.value[i])){
+    snapDialog.value=false;status.value='选择或场景已变化，请重新打开吸附菜单';return
+  }
+  const pending=edit('selection_to_cursor',{mode:selection.mode,ids:selection.ids},selection.object)
+  snapDialog.value=false
+  if(await pending)status.value='选区已整体移动到 3D 游标'
+}
+const snapImplemented=new Set(['cursor-selection','cursor-origin','selection-cursor-offset','cursor-active'])
+const activeSnapTarget=computed(()=>{
+  const draft=snapDraft.value
+  return draft?.display==='object'&&draft.active&&draft.selection?.objects?.includes(draft.active)
+    &&state.value?.objects?.some(o=>o.name===draft.active&&canSelectObject(o))?draft.active:null
+})
+async function snapCursorToActive(){
+  const draft=snapDraft.value
+  const active=activeSnapTarget.value
+  if(!active||!canPlaceCursor.value||display.value!=='object')return
+  const objects=draft.selection.objects
+  const current=objectSelection.value.selected
+  if(draft.revision!==state.value.revision||active!==pickedName.value||
+      current.length!==objects.length||objects.some(n=>!current.includes(n))){
+    snapDialog.value=false;status.value='选择或场景已变化，请重新打开吸附菜单';return
+  }
+  const pending=edit('cursor_place',{target:'OBJECT_ACTIVE',active,objects})
+  snapDialog.value=false
+  if(await pending)status.value='3D 游标已吸附到活动对象 '+active
+}
+function availableSnap(id){
+  if(!canPlaceCursor.value||!snapImplemented.has(id))return false
+  if(id==='cursor-selection')return !!snapDraft.value?.selection
+  if(id==='cursor-origin')return originAvailable.value
+  if(id==='cursor-active')return !!activeSnapTarget.value
+  return snapDraft.value?.display==='edit'?!!snapDraft.value.selection&&writable.value:canSnapGroup.value
+}
+function chooseSnap(id){
+  if(!availableSnap(id))return
+  if(id==='cursor-selection')return snapCursor(true)
+  if(id==='cursor-origin')return snapCursor(false)
+  if(id==='cursor-active')return snapCursorToActive()
+  if(id==='selection-cursor-offset')return snapDraft.value.display==='edit'?snapSelectionToCursor():snapObjectsToCursor()
+}
+async function placeCursorFromView(position,surface){
+  if(!canPlaceCursor.value||cursorDialog.value||snapDialog.value)return
+  if(!position||position.some(x=>!Number.isFinite(x)||Math.abs(x)>10000)){
+    status.value='此处无法定位 3D 游标';return
+  }
+  if(position.reduce((sum,x,i)=>sum+(Math.fround(x)-cursorWorld.value[i])**2,0)<=1e-12)return
+  if(await edit('cursor_place',{position})){
+    status.value=surface?'3D 游标已落在 '+surface+' 表面':'3D 游标已放在原游标深度的视平面'
+  }
+}
+const nativePivot=computed(()=>state.value?.transformPivot?.mode||'MEDIAN_POINT')
+const pivotMode=computed(()=>cursorWorld.value&&(pivotOverride.value??nativePivot.value)==='CURSOR'?'CURSOR':'MEDIAN_POINT')
+function choosePivot(event){
+  if(numericTransform.value||busy.value||previewing.value)return
+  pivotOverride.value=event.target.value
+  status.value=pivotMode.value==='CURSOR'?'R/S 枢轴：场景的 3D 游标（未改存档）':'R/S 枢轴：选中顶点中心（未改存档）'
+}
+function startNumericTransform(kind){
+  if(!writable.value||display.value!=='edit'||!sel.value.length||numericTransform.value)return false
+  tool.value='select'
+  const worldPivot=pivotMode.value==='CURSOR'?[...cursorWorld.value]:null
+  const pointer=vp?.linearPointerBasis(worldPivot)
+  numericTransform.value={kind,axis:null,text:'',typed:false,mouse:null,pivot:pointer?.pivot,axes:pointer?.axes,rotations:pointer?.rotations,start:pointer?.start,
+    pivotMode:pivotMode.value,worldPivot,
+    revision:state.value.revision,object:name.value,mode:mode.value,ids:[...sel.value],view:vp?.viewAxis()||[0,0,1]}
+  return true
+}
+const linearQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-linear',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(!numericTransform.value)return
+  if(result&&result.object===numericTransform.value.object){
+    vp?.linearPreview(result.vertices)
+    numericStage.value=result.modifiersOmitted?'已预览编辑网格 · 修改器确认后更新':'已预览 · 未写入'
+  }else{
+    vp?.linearPreview(null)
+    numericStage.value=error?.message||'预览已失效'
+  }
+})
+function scaleDirection(job){
+  return job?.kind==='scale'&&job.axis?job.axes?.[job.axis]||null:null
+}
+function rotationGesture(job){
+  return job?.kind==='rotate'&&job.axis?job.rotations?.[job.axis]||null:null
+}
+function linearPointerLabel(job){
+  if(job.typed)return '数值输入'
+  if(job.axis&&job.kind==='rotate')return rotationGesture(job)?'绕枢轴移动鼠标或输入数值':'当前视角接近旋转平面，请输入数值'
+  if(job.axis&&!scaleDirection(job))return '当前视角沿轴，请输入数值'
+  if(!job.pivot)return '数值输入'
+  return job.axis?'沿轴移动鼠标或输入数值':'移动鼠标或输入数值'
+}
+const linearGuide=computed(()=>{
+  const job=numericTransform.value,axis=scaleDirection(job)
+  if(!axis||!job.pivot)return null
+  const span=10000/Math.hypot(...axis)
+  const [x,y]=job.pivot, dx=axis[0]*span, dy=axis[1]*span
+  return {x1:x-dx,y1:y-dy,x2:x+dx,y2:y+dy}
+})
+function numericPayload(job){
+  if(!job)return null
+  if(job.text==='-'||job.text==='.'||job.text==='-.')return null
+  const value=job.text?Number(job.text):job.mouse??(job.kind==='rotate'?0:1)
+  const limit=job.kind==='rotate'?36000:1000
+  if(!Number.isFinite(value)||Math.abs(value)>limit)return null
+  return {kind:job.kind,axis:job.axis||(job.kind==='rotate'?job.view:'ALL'),value,mode:job.mode,ids:job.ids,pivot:job.pivotMode}
+}
+function neutralTransform({kind,value}){return kind==='rotate'?value%360===0:value===1}
+function resetNumericPreview(){
+  linearQueue.invalidate()
+  vp?.linearPreview(null)
+  numericStage.value=''
+}
+function requestNumericPreview(){
+  const job=numericTransform.value,transform=numericPayload(job)
+  if(!transform||neutralTransform(transform)){resetNumericPreview();return}
+  numericStage.value='计算预览…'
+  linearQueue.submit({object:job.object,transform})
+}
+function cancelNumericTransform(){
+  resetNumericPreview()
+  numericTransform.value=null
+  status.value='已取消变换'
+}
+function confirmNumericTransform(){
+  const job=numericTransform.value
+  if(!job)return
+  const transform=numericPayload(job)
+  if(!transform){status.value='请输入范围内的数值再确认';return}
+  linearQueue.invalidate()
+  numericStage.value=''
+  numericTransform.value=null
+  if(state.value?.revision!==job.revision||name.value!==job.object||!writable.value||display.value!=='edit'){
+    resetNumericPreview();status.value='场景已变化，请重新选择';return
+  }
+  if(neutralTransform(transform)){resetNumericPreview();status.value='变换未改变几何';return}
+  edit('mesh_linear',transform,job.object).then(ok=>{if(!ok)resetNumericPreview()})
+}
+function linearPointer(action,point){
+  const j=numericTransform.value
+  if(!j)return false
+  if(action==='cancel'){cancelNumericTransform();return true}
+  const direction=scaleDirection(j), rotate=rotationGesture(j)
+  if(point&&!j.typed&&(!j.axis||direction||rotate)&&j.pivot){
+    if(!j.start){
+      const good=rotate?rotate(point,point)!==null:direction?axisScaleProjection(j.pivot,direction,point,point)!==null:
+        Math.hypot(point[0]-j.pivot[0],point[1]-j.pivot[1])>=8
+      if(good)numericTransform.value={...j,start:point}
+    }else{
+      const value=rotate?rotate(j.start,point):direction?axisScaleProjection(j.pivot,direction,j.start,point):pointerTransform(j.kind,j.pivot,j.start,point)
+      if(value!==null){
+        const limit=j.kind==='scale'?1000:360
+        const next=Number(Math.max(-limit,Math.min(value,limit)).toFixed(j.kind==='scale'?3:2))
+        if(next!==j.mouse){numericTransform.value={...j,mouse:next};if(action==='move')requestNumericPreview()}
+      }
+    }
+  }
+  if(action==='confirm')confirmNumericTransform()
+  return true
+}
+function numericTransformKey(e){
+  const j=numericTransform.value
+  if(!j)return false
+  if(e.code==='Escape')cancelNumericTransform()
+  else if(e.code==='Enter'||e.code==='NumpadEnter')confirmNumericTransform()
+  else if(!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    const k=e.key.toUpperCase()
+    if(['X','Y','Z'].includes(k)){
+      if(e.repeat)return true
+      const next=j.axis===k?null:k
+      const direction=next&&j.kind==='scale'?j.axes?.[next]:null
+      const start=vp?.linearPointerBasis(j.worldPivot)?.start
+      const rotate=next&&j.kind==='rotate'?j.rotations?.[next]:null
+      const ok=!next||(start&&((direction&&axisScaleProjection(j.pivot,direction,start,start)!==null)||
+        (rotate&&rotate(start,start)!==null)))
+      numericTransform.value={...j,axis:next,mouse:null,start:ok?start:null}
+    }else if(k==='BACKSPACE')numericTransform.value={...j,typed:true,mouse:null,text:j.text.slice(0,-1)}
+    else if(/^[.0-9-]$/.test(k)&&j.text.length<14&&/^-?\d*\.?\d*$/.test(j.text+k))numericTransform.value={...j,typed:true,mouse:null,text:j.text+k}
+    if(j!==numericTransform.value)requestNumericPreview()
+  }
+  return true
+}
+const canMaximizeView=computed(()=>tool.value==='select'&&!busy.value&&!numericTransform.value&&!insetActive.value)
+function toggleMaxViewport(){
+  if(!canMaximizeView.value||vp?.hasGrab())return false
+  maxViewport.value=!maxViewport.value
+  nextTick(()=>host.value?.querySelector('canvas')?.focus({preventScroll:true}))
+  return true
+}
+const opSearchOpen=ref(false),opSearchQuery=ref(''),opSearchIndex=ref(0),opSearchInput=ref(null)
+let executingSearch=false
+const opCatalog=computed(()=>{
+  const rows=[]
+  function add(id,label,aliases,path,enabled,run,shortcut=''){
+    rows.push({id,label,aliases,path,enabled,run,shortcut})
+  }
+  const editMesh=canTopologyPreview.value
+  add('loop','环切',['Loop Cut','Ctrl+R'],'网格 › 边',editMesh,quickCut,'Ctrl+R')
+  add('bevel','边倒角',['Bevel','Ctrl+B'],'网格 › 边',canBevel.value,
+    ()=>openInset(host.value.querySelector('canvas'),false,'bevel_edge'),'Ctrl+B')
+  add('extrude','挤出选中边／面',['Extrude Region','Extrude Edges','Extrude'],'网格 › 挤出',canExtrude.value,openExtrude,'E')
+  add('inset','面内插',['Inset Faces'],'网格 › 面',canInset.value,
+    ()=>openInset(host.value.querySelector('canvas')),'I')
+  add('rename','重命名对象',['Rename Object','Rename'],'编辑 › 对象',canRename.value,openRename,'F2')
+  add('join-tri-pair','三角对转四边面',['Tris to Quads','Join Triangles','Alt+J'],'编辑 › 面',canJoinTriPair.value,openJoinTriPair,'Alt+J')
+  add('triangulate-faces','三角化选面',['Triangulate Faces','Triangulate','Ctrl+T'],'编辑 › 面',canTriangulateFaces.value,openTriangulateFaces,'Ctrl+T')
+  add('fill-rim','填充开口为面',['Fill Boundary','Cap Hole','Fill Hole'],'编辑 › 网格',canFillRim.value,openFillRim)
+  add('bridge-rims','桥接边界环',['Bridge Edge Loops','Bridge Rims'],'编辑 › 网格',canBridgeRims.value,openBridgeRims)
+  add('split-faces','原地拆分选面',['Split Faces','Split Selection','Split Mesh'],'编辑 › 网格',canSplitFaces.value,openSplitFaces,'Y')
+  add('duplicate-elements','复制网格选区',['Duplicate Mesh Selection','Duplicate Geometry','Duplicate'],'编辑 › 网格',canDuplicateElements.value,openDuplicateElements,'Shift+D')
+  add('duplicate','独立复制对象',['Duplicate Objects','Duplicate'],'编辑 › 对象',canDuplicate.value&&!localTarget.value,()=>openDuplicate(),'Shift+D')
+  add('duplicate-linked','创建共享网格副本',['Duplicate Linked','Linked Duplicate'],'编辑 › 对象',canDuplicate.value&&!localTarget.value,()=>openDuplicate(true),'Alt+D')
+  add('apply-transform','应用对象变换',['Apply Transform','Apply Rotation','Apply Scale'],'编辑 › 对象',canApplyTransform.value,openApplyTransform,'Ctrl+A')
+  add('make-single-user','解除选中对象的网格共享',['Make Single User','Single User Mesh'],'物体 › 网格数据',canMakeSingleUser.value,openSingleUserMesh)
+  add('face-orientation','面朝向检查',['Face Orientation','Face Orientation Overlay'],'视图 › 覆盖',canShowFaceOrientation.value,toggleFaceOrientation)
+  add('normals-flip','翻转所选面法线',['Flip Normals','Flip Face Normals'],'网格 › 法线',canFlipNormals.value,()=>openRecalcNormals(true))
+  add('normals-outside','重算所选壳外侧法线',['Recalculate Outside','Recalculate Normals'],'网格 › 法线',canRecalcNormals.value,openRecalcNormals,'Shift+N')
+  add('origin-to-cursor','原点到 3D 游标',['Origin to 3D Cursor','Set Origin'],'物体 › 设置原点',canApplyTransform.value,openOriginToCursor)
+  add('join','合并为活动对象',['Join Objects','Join'],'编辑 › 对象',!!joinPair.value,openJoin,'Ctrl+J')
+  add('separate','分离所选部件',['Separate Selection','Separate'],'网格 › 分离',canSeparate.value,openSeparate,'P')
+  add('select-similar-area','按相似面积选面',['Select Similar Area','Face Area'],'选择 › 选择相似',canSelectArea.value,()=>openSimilarFaceMetric('AREA'))
+  add('select-similar-edge-length','按相似边长选边',['Select Similar Edge Length','Edge Length'],'选择 › 选择相似',canSelectEdgeLength.value,openSimilarEdgeLength)
+  add('select-similar-edge-direction','按相似方向选边',['Select Similar Edge Direction','Edge Direction'],'选择 › 选择相似',canSelectEdgeLength.value,openSimilarEdgeDirection)
+  add('select-similar-edge-face-count','按相邻面数量选边',['Select Similar Edge Face Count','Amount of Faces Around an Edge'],'选择 › 选择相似',canSelectEdgeFaceCount.value,openSimilarEdgeFaceCount)
+  add('select-similar-material','按相同材质选面',['Select Similar Material','Face Material'],'选择 › 选择相似',canSelectMaterial.value,selectBySimilarMaterial)
+  add('select-similar-normal','按相似法线方向选面',['Select Similar Normal','Face Normals'],'选择 › 选择相似',canSelectArea.value,()=>openSimilarFaceMetric('NORMAL'))
+  add('select-similar-perimeter','按相似周长选面',['Select Similar Perimeter','Face Perimeter'],'选择 › 选择相似',canSelectArea.value,()=>openSimilarFaceMetric('PERIMETER'))
+  add('select-faces-by-sides','按边数选面',['Select Faces by Sides','Select by Face Sides'],'选择 › 按特征全选',canSelectBySides.value,openBySides)
+  add('select-loose','选择松散几何',['Select Loose Geometry','Select Loose'],'选择 › 按特征全选',canSelectLoose.value,selectLooseGeometry)
+  add('select-non-manifold','选择非流形边',['Select Non-Manifold','Non Manifold'],'选择 › 按特征全选',canSelectNonManifold.value,selectNonManifoldEdges)
+  add('select-boundary','扩展到闭合边界环',['Select Boundary Loops','Expand Boundary'],'选择 › 边界',canSelectBoundary.value,selectBoundaryLoops)
+  add('invert-object-selection','反选可选对象',['Invert Object Selection','Select Inverse'],'选择 › 反选',canInvertObjectSelection.value,invertCurrentObjectSelection,'Ctrl+I')
+  add('invert-mesh-selection','反选网格元素',['Invert Selection','Select Inverse'],'选择 › 反选',canInvertMeshSelection.value,invertCurrentMeshSelection,'Ctrl+I')
+  if(display.value==='edit'){
+    add('select-all-mesh','全选网格元素',['Select All Mesh Elements'],'选择',canInvertMeshSelection.value,selectAll,'A')
+    add('select-none-mesh','取消全选网格元素',['Deselect All Mesh Elements','Select None'],'选择',canInvertMeshSelection.value,deselectAll,'Alt+A')
+    add('select-box-mesh','框选',['Box Select'],'选择',canInvertMeshSelection.value,boxTool,'B')
+    add('select-edge-loop','边循环',['Edge Loops'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'loop',true))
+    add('select-edge-ring','边环',['Edge Rings'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'ring',true))
+    add('select-mirror-mesh','选择镜像元素',['Select Mirror','Mirror Selection'],'选择',canSelectRegion.value,()=>selectRegion('MIRROR'))
+    add('select-sharp-mesh','选择锐边（30°）',['Select Sharp Edges','Sharp Edges'],'选择',canSelectSharp.value,()=>selectRegion('SHARP'))
+    add('select-more','扩大选区',['Select More','Grow Selection'],'选择 › 扩大／缩小',canSelectRegion.value,()=>selectRegion('MORE'),'Ctrl+Num+')
+    add('select-less','缩小选区',['Select Less','Shrink Selection'],'选择 › 扩大／缩小',canSelectRegion.value,()=>selectRegion('LESS'),'Ctrl+Num−')
+  }
+  add('select-linked','选择相连元素',['Select Linked','Linked Selection'],'选择 › 相连',canSelectLinked.value,selectLinkedMesh,'Ctrl+L')
+  if(display.value==='object')add('hide-objects','隐藏所选对象',['Hide Selected','Hide Objects'],'物体 › 显示／隐藏',canHideObjects.value,hideSelectedObjects,'H')
+  if(display.value==='object')add('reveal-objects','显示隐藏对象',['Reveal Objects','Show Hidden Objects'],'物体 › 显示／隐藏',canRevealObjects.value,revealHiddenObjects,'Alt+H')
+  if(display.value==='object')add('hide-unselected-objects','隐藏未选网格',['Hide Unselected Objects'],'物体 › 显示／隐藏',canHideUnselectedObjects.value,hideUnselectedObjects,'Shift+H')
+  add('hide-mesh','隐藏所选元素',['Hide Selected'],'网格 › 可见性',canHideMesh.value,()=>meshVisibility('HIDE'),'H')
+  add('reveal-mesh','显示隐藏元素',['Reveal Hidden'],'网格 › 可见性',canRevealMesh.value,()=>meshVisibility('REVEAL'),'Alt+H')
+  add('delete','删除',['Delete','Remove'],'网格 › 编辑',canDelete.value,openDelete,'X')
+  add('dissolve','溶解边',['Dissolve Edges'],'网格 › 边',canBevel.value,openDissolve)
+  add('slide','顶点滑移',['Vertex Slide','Slide Vertices'],'网格 › 点',canSlideVertex.value,openSlideVertex,'Shift+V')
+  add('weld','按距离合并',['Merge by Distance','Weld'],'网格 › 点',canWeld.value,()=>openWeld(true),'M')
+  add('ring','选边环',['Select Edge Ring'],'选择 › 边',edgeSelectionSeed.value!==null,
+    ()=>chooseEdges(edgeSelectionSeed.value,'ring'),'Ctrl+Alt+左键')
+  add('loopselect','选边循环',['Select Edge Loop'],'选择 › 边',edgeSelectionSeed.value!==null,
+    ()=>chooseEdges(edgeSelectionSeed.value,'loop'),'Alt+左键')
+  add('maximize',maxViewport.value?'恢复分栏':'最大化 3D 视口',['Maximize Area','Toggle Maximize Area','Ctrl+Space'],'视图',canMaximizeView.value,toggleMaxViewport,'Ctrl+Space')
+  add('local-view',localTarget.value?'退出局部视图':'切换局部视图',['Local View','Toggle Local View'],'视图',!!localTarget.value||!!localEligible.value,toggleLocalView,'Num/')
+  add('frame-all','框入可见网格',['Frame All','Frame Visible Meshes','Home'],'视图',canFrameViewport.value,frameAllMeshes,'Home')
+  add('focus','框入选中',['Frame Selected','Focus','聚焦对象'],'视图',canFrameViewport.value,frameSelectedMeshes,'Num.')
+  for(const [key,label,aliases,shortcut] of axisViewGroups.flat())
+    add(key,label,aliases,'视图 › 视角',!numericTransform.value,()=>setCam(key),shortcut)
+  add('pair-difference','快速布尔（两个所选网格）',['快速差集','布尔差集','Quick Boolean','Quick Boolean Difference','Boolean Difference Selected'],'物体 › 布尔',!!quickBoolPair.value,()=>openQuickDifference())
+  add('bake-boolean','应用布尔至原网格',['Apply Boolean','Bake Boolean Modifier'],'属性 › 修改器',canBakeBoolean.value,()=>{propTab.value='mods';openBakeBoolean()})
+  add('bool','只读布尔预览',['Boolean','Exact Boolean'],'属性 › 修改器',boolReadOnlyOkay.value,
+    ()=>{propTab.value='mods';openBoolPreview()})
+  add('bake-mirror','应用镜像至原网格',['Apply Mirror','Bake Mirror Modifier'],'属性 › 修改器',canBakeMirror.value,()=>{propTab.value='mods';mirrorDetails.value=true;openBakeMirror()})
+  add('mirror','镜像参数',['Mirror','Mirror Modifier'],'属性 › 修改器',writable.value,
+    ()=>{setDisplay('object');propTab.value='mods';mirrorDetails.value=true})
+  for(const [key,label] of primitives){
+    const allowed=online.value&&!busy.value&&!previewing.value&&!modelLocked.value&&
+      (display.value==='object'||(key!=='empty'&&writable.value))
+    add('add-'+key,key==='empty'?'新建空网格':'添加'+label,[label,'Add '+key.replaceAll('_',' '),...(key==='monkey'?['猴头','Suzanne','Monkey']:[])],'添加',allowed,()=>shape(key))
+  }
+  return rows
+})
+// Blender 4.3.2 VIEW3D_MT_editor_menus: Mesh, Vertex, Edge, Face, UV.
+// Show only mapped operations and keep the F3 catalog as the single action registry.
+const modelingMenu=ref('')
+const modelingGroups=[
+  ['mesh','网格',['duplicate-elements','split-faces','separate','normals-outside','normals-flip','hide-mesh','reveal-mesh','delete']],
+  ['vertex','顶点',['slide','weld']],
+  ['edge','边',['extrude','bevel','bridge-rims','loop','dissolve','select-boundary']],
+  ['face','面',['extrude','inset','triangulate-faces','join-tri-pair','fill-rim']]
+]
+const viewportSelectMenu=computed(()=>viewportSelectTree(opCatalog.value))
+let returnViewportFocus=false
+function restoreViewportFocusOnClose(event){
+  if(!returnViewportFocus)return
+  returnViewportFocus=false
+  event.preventDefault()
+  nextTick(()=>host.value?.querySelector('canvas')?.focus({preventScroll:true}))
+}
+function runViewportSelection(id){
+  const find=()=>opCatalog.value.find(x=>x.id===id&&x.enabled)
+  if(!find()||display.value!=='edit')return
+  returnViewportFocus=true
+  modelingMenu.value=''
+  nextTick(()=>{
+    if(display.value!=='edit')return
+    host.value?.querySelector('canvas')?.focus({preventScroll:true})
+    find()?.run()
+  })
+}
+const viewportMenus=computed(()=>{
+  const catalog=new Map(opCatalog.value.map(x=>[x.id,x]))
+  return modelingGroups.map(([id,label,ids])=>({id,label,items:ids.flatMap(k=>{
+    const item=catalog.get(k)
+    if(!item)return []
+    // Do not advertise the edge action as enabled from the Face menu or vice versa.
+    const compatible=k!=='extrude'||mode.value===(id==='edge'?'e':'f')
+    return [{...item,enabled:item.enabled&&compatible}]
+  })}))
+})
+watch(display,m=>{if(m!=='edit')modelingMenu.value=''})
+function launchViewportOperation(group,id){
+  const find=()=>viewportMenus.value.find(m=>m.id===group)?.items.find(x=>x.id===id&&x.enabled)
+  if(!find()||display.value!=='edit')return
+  modelingMenu.value=''
+  nextTick(()=>{
+    if(display.value!=='edit')return
+    host.value?.querySelector('canvas')?.focus({preventScroll:true})
+    find()?.run()
+  })
+}
+// In Blender VIEW3D_MT_edit_mesh_context_menu the current selection domain
+// decides the visible column. Like the native menu, opening it is not a pick.
+const meshContextOpen=ref(false),meshContextPoint=shallowRef(null)
+const meshContextGroups={
+  v:['slide','weld','separate','hide-mesh','reveal-mesh','delete'],
+  e:['extrude','bevel','bridge-rims','loop','dissolve','select-boundary','hide-mesh','reveal-mesh','delete'],
+  f:['extrude','inset','triangulate-faces','join-tri-pair','split-faces','normals-outside','normals-flip','hide-mesh','reveal-mesh','delete']
+}
+const meshContextItems=computed(()=>meshContextGroups[mode.value].flatMap(key=>{
+  const item=opCatalog.value.find(x=>x.id===key)
+  return item?[item]:[]
+}))
+const meshContextTitle=computed(()=>({v:'顶点',e:'边',f:'面'})[mode.value]+' · 选中 '+sel.value.length)
+const meshContextStyle=computed(()=>({left:(meshContextPoint.value?.[0]||0)+'px',top:(meshContextPoint.value?.[1]||0)+'px'}))
+function openMeshContext(point){
+  if(!writable.value||display.value!=='edit'||tool.value!=='select'||inCamera.value||previewing.value||
+      numericTransform.value||insetActive.value||extrudeActive.value||duplicateElementsActive.value||
+      slideVertexActive.value||shadeMenu.value||snapDialog.value||modelingMenu.value||opSearchOpen.value||
+      !Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return false
+  meshContextPoint.value=point
+  meshContextOpen.value=true
+  return true
+}
+function contextReturnFocus(e){
+  e.preventDefault()
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+}
+function launchMeshContext(id){
+  if(!meshContextOpen.value)return
+  meshContextOpen.value=false
+  nextTick(()=>{
+    if(display.value!=='edit'||!writable.value||inCamera.value||previewing.value)return
+    const op=meshContextItems.value.find(x=>x.id===id&&x.enabled)
+    if(op){
+      host.value?.querySelector('canvas')?.focus({preventScroll:true})
+      op.run()
+    }
+  })
+}
+watch([display,mode,camera,previewing,inCamera],()=>{meshContextOpen.value=false})
+const opSearchResults=computed(()=>menuResults(opCatalog.value,opSearchQuery.value))
+const activeOp=computed(()=>opSearchResults.value[opSearchIndex.value])
+watch(opSearchQuery,()=>{opSearchIndex.value=0},{flush:'sync'})
+watch(opSearchResults,rows=>{if(opSearchIndex.value>=rows.length)opSearchIndex.value=0})
+watch(activeOp,row=>{
+  if(opSearchOpen.value&&row)document.getElementById('os-'+row.id)?.scrollIntoView({block:'nearest'})
+},{flush:'post'})
+
+function openOperatorSearch(){
+  if(busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
+      weldDialog.value||deleteDialog.value||dissolveDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
+      addDialog.value||vp?.hasGrab()||tool.value!=='select')return false
+  opSearchQuery.value='';opSearchIndex.value=0;opSearchOpen.value=true
+  return true
+}
+function launchOperator(id){
+  const item=opCatalog.value.find(row=>row.id===id&&row.enabled)
+  if(!opSearchOpen.value||!item||busy.value)return
+  executingSearch=true
+  opSearchOpen.value=false
+  nextTick(()=>{
+    try{
+      host.value?.querySelector('canvas')?.focus({preventScroll:true})
+      const fresh=opCatalog.value.find(row=>row.id===id&&row.enabled)
+      if(fresh&&!busy.value)fresh.run()
+    }finally{executingSearch=false}
+  })
+}
+function searchMenuKeys(e){
+  if(e.isComposing)return
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault()
+    opSearchIndex.value=stepMenuSelection(opSearchIndex.value,opSearchResults.value.length,e.key==='ArrowDown'?1:-1)
+  }else if(e.key==='Enter'){
+    e.preventDefault()
+    if(activeOp.value)launchOperator(activeOp.value.id)
+  }
+}
+function keyboard(e){
+  if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value)return
+  if(duplicatePlacement.value){e.preventDefault();duplicatePlacementKey(e);return}
+  if(extrudeGesture.value){e.preventDefault();extrudeKey(e);return}
+  if(insetGesture.value){e.preventDefault();insetKey(e);return}
+  if(slideVertexGesture.value){
+    e.preventDefault()
+    if(e.code==='Escape')cancelVertexSlide()
+    if((e.code==='Enter'||e.code==='NumpadEnter')&&!e.repeat)applySlideVertex()
+    return
+  }
+  if(stackPairOpen.value||namedBlendOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||triangulateDialog.value||triPairDialog.value||bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value)return
+  if(e.code==='F3'&&!e.shiftKey&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&
+      !e.target.closest('input,select,textarea,[role="dialog"]')&&openOperatorSearch()){
+    e.preventDefault();return
+  }
+  if(sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value)return
+  if(numericTransform.value&&!e.target.closest('input,select,textarea,[role="menu"],[role="dialog"]')){if(numericTransformKey(e))e.preventDefault();return}
+  const keypadPan=e.target.matches('canvas')&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
+    ['Numpad2','Numpad4','Numpad6','Numpad8'].includes(e.code)
+  const keypadRoll=e.target.matches('canvas')&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&
+    ['Numpad4','Numpad6'].includes(e.code)
+  if(e.repeat&&e.target.matches('canvas')&&['KeyS','KeyO'].includes(e.code)&&e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();return}
+  if(e.target.closest('input,select,textarea,[role="menu"],[role="dialog"]')||e.repeat&&!(keypadPan||keypadRoll))return
+  const k=e.key.toLowerCase()
+  const wantsOpen=e.target.matches('canvas')&&blendOpenKey(e)
+  if(wantsOpen){
+    e.preventDefault()
+    if(!online.value||busy.value||previewing.value||inCamera.value||vp?.hasGrab()||tool.value==='loop'||tool.value==='box'){
+      status.value='请先结束当前操作并回到存档帧，再打开 .blend'
+      return
+    }
+    filePicker.value?.click()
+    return
+  }
+  const nativeFileKey=e.target.matches('canvas')?blendSaveKey(e):null
+  if(nativeFileKey){
+    e.preventDefault()
+    if(!online.value||busy.value||previewing.value||inCamera.value||vp?.hasGrab()||tool.value==='loop'||tool.value==='box'){
+      status.value='请先结束当前操作并回到存档帧，再下载 .blend'
+      return
+    }
+    if(nativeFileKey==='named')openNamedBlend()
+    else downloadBlend()
+    return
+  }
+  if(tool.value==='loop'&&e.target.matches('canvas')){
+    // Keep the whole gesture modal: unrelated edit/workspace shortcuts must
+    // never replace a live cut or cause an unrelated native write.
+    if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey){
+      if(e.code==='Escape'){e.preventDefault();cancelCut();return}
+      if(vp?.loopSlideNumberKey(e)){e.preventDefault();return}
+      if(e.code==='Enter'||e.code==='NumpadEnter'){
+        e.preventDefault()
+        if(!vp?.confirmLoop())status.value='先悬停在可环切的四边面起始边，未写入存档'
+        return
+      }
+      const amount={PageUp:1,PageDown:-1,NumpadAdd:1,NumpadSubtract:-1}[e.code]
+      if(amount&&vp?.changeLoopCuts(amount)){e.preventDefault();return}
+      if(/^[1-4]$/.test(k)&&vp?.changeLoopCuts(Number(k),true)){e.preventDefault();return}
+    }
+    // Leave browser focus and reserved shortcuts alone, but don't run
+    // further Blender Link shortcut dispatch while the ring is staged.
+    return
+  }
+  if(e.code==='Space'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
+      e.target.matches('canvas')&&toggleMaxViewport()){
+    e.preventDefault();return
+  }
+  if(e.code==='Home'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&frameAllMeshes()){e.preventDefault();return}
+  if(e.code==='NumpadDivide'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&toggleLocalView()){e.preventDefault();return}
+  if(e.code==='Numpad0'&&!e.altKey&&!e.metaKey&&!e.ctrlKey){e.preventDefault();toggleSceneCamera();return}
+  if(inCamera.value&&e.code==='Escape'){e.preventDefault();leaveSceneCamera();return}
+  if(inCamera.value&&!(e.code.startsWith('Numpad')&&!['Numpad2','Numpad4','Numpad6','Numpad8','NumpadDecimal'].includes(e.code)))return
+  if(vp?.grabKey(e)){e.preventDefault();return}
+  if(keypadPan||keypadRoll){
+    if(!previewing.value&&!busy.value&&tool.value!=='box'&&
+       (keypadPan?vp?.stepPan(e.code):vp?.stepRoll(e.code)))e.preventDefault()
+    return
+  }
+
+  if(k==='b'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openInset(e.target,true,'bevel_edge')){e.preventDefault();return}
+  if((k==='x'||k==='delete')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openDelete()){e.preventDefault();return}
+  if((e.code==='NumpadAdd'||e.code==='NumpadSubtract')&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
+     e.target.matches('canvas')&&display.value==='edit'){
+    e.preventDefault()
+    selectRegion(e.code==='NumpadAdd'?'MORE':'LESS')
+    return
+  }
+  if(k==='l'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&selectLinkedMesh()){
+    e.preventDefault();return
+  }
+  if(k==='h'&&display.value==='object'&&e.shiftKey&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&e.target.matches('canvas')&&hideUnselectedObjects()){e.preventDefault();return}
+  if(k==='h'&&display.value==='object'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&revealHiddenObjects()){e.preventDefault();return}
+  if(k==='h'&&display.value==='object'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.target.matches('canvas')&&hideSelectedObjects()){e.preventDefault();return}
+  if(k==='h'&&!e.ctrlKey&&!e.metaKey&&!(e.altKey&&e.shiftKey)&&e.target.matches('canvas')&&
+     meshVisibility(e.altKey?'REVEAL':e.shiftKey?'ISOLATE':'HIDE')){e.preventDefault();return}
+  if((k==='n'||k==='t')&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&
+     toggleViewportRegion(k==='n'?'sidebar':'toolbar')){e.preventDefault();return}
+  if(e.code==='KeyN'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openRecalcNormals()){e.preventDefault();return}
+  if(k==='f2'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openRename()){e.preventDefault();return}
+  if(e.code==='KeyD'&&e.altKey&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&e.target.matches('canvas')&&openDuplicate(true,true)){e.preventDefault();return}
+  if(k==='j'&&e.altKey&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&e.target.matches('canvas')&&openJoinTriPair()){e.preventDefault();return}
+  if(k==='t'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openTriangulateFaces()){e.preventDefault();return}
+  if(k==='y'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSplitFaces()){e.preventDefault();return}
+  if(k==='d'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&(display.value==='edit'?openDuplicateElements(true):openDuplicate(false,true))){e.preventDefault();return}
+  if(e.code==='KeyA'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openApplyTransform()){e.preventDefault();return}
+  if(k==='j'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openJoin()){e.preventDefault();return}
+  if(k==='p'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSeparate()){e.preventDefault();return}
+  if(k==='v'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSlideVertex(true)){e.preventDefault();return}
+  if(k==='m'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openWeld()){e.preventDefault();return}
+  if(k==='i'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openInset(e.target,true)){e.preventDefault();return}
+  if(e.shiftKey&&k==='s'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSnap()){e.preventDefault();return}
+  if((k==='r'||k==='s')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&startNumericTransform(k==='r'?'rotate':'scale')){e.preventDefault();return}
+  if(e.code==='F9'&&sharpAdjustment.value){e.preventDefault();showSharpAdjustment();return}
+  if(e.code==='F9'&&mirrorAdjustment.value){e.preventDefault();showMirrorAdjustment();return}
+  if(e.code==='F9'&&state.value?.lastAdd){e.preventDefault();configureLastAdd();return}
+  if(e.shiftKey&&k==='a'&&e.target.matches('canvas')){e.preventDefault();menubarValue.value='add';return}
+  if(k==='g'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&tool.value!=='loop'&&tool.value!=='box'){
+    if(vp?.beginGrab()){e.preventDefault();return}
+  }
+  if(e.code==='Numpad9'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')){
+    if(!inCamera.value&&!previewing.value&&!busy.value&&tool.value!=='box'&&vp?.stepOpposite())e.preventDefault()
+    return
+  }
+  if(e.code.startsWith('Numpad')&&!e.altKey&&!e.metaKey){
+    const preset={Numpad1:e.ctrlKey?'back':'front',Numpad3:e.ctrlKey?'left':'side',Numpad7:e.ctrlKey?'bottom':'top'}
+    if(preset[e.code]){
+      if(e.shiftKey){
+        if(!e.target.matches('canvas'))return
+        e.preventDefault()
+        if(previewing.value||inCamera.value||busy.value||tool.value==='box'||tool.value==='loop')return
+        if(display.value!=='object'||!objectPicked.value||!vp?.alignActiveView(preset[e.code])){
+          status.value='局部轴对齐需要物体模式下单选普通网格（无反射或剪切）';return
+        }
+        status.value='已对齐 '+name.value+' 局部轴 · 未写入存档'
+        return
+      }
+      e.preventDefault();setCam(preset[e.code]);return
+    }
+    if(e.code==='Numpad5'){e.preventDefault();toggleProjection();return}
+    if(e.code==='NumpadDecimal'){e.preventDefault();frameSelectedMeshes();return}
+    if(['Numpad2','Numpad4','Numpad6','Numpad8'].includes(e.code)&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();vp?.stepOrbit(e.code);return}
+  }
+  if(e.code==='Tab'&&e.target.matches('canvas')){e.preventDefault();setDisplay(display.value==='edit'?'object':'edit');return}
+  if(k==='z'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openShadeMenu(e.target)){e.preventDefault();return}
+  if(e.altKey&&k==='z'&&e.target.matches('canvas')){e.preventDefault();xray.value=!xray.value;return}
+  if(k==='b'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.matches('canvas')){e.preventDefault();boxTool();return}
+  if(e.ctrlKey&&k==='r'&&e.target.matches('canvas')){e.preventDefault();quickCut();return}
+  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();edit(e.shiftKey?'redo':'undo');return}
+  if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey&&e.code==='KeyI'&&e.target.matches('canvas')&&(display.value==='edit'?invertCurrentMeshSelection():invertCurrentObjectSelection())){e.preventDefault();return}
+  if(e.code==='KeyA'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&(e.altKey?deselectAll():selectAll())){e.preventDefault();return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(['1','2','3'].includes(k))setMode(modes[Number(k)-1][0])
+  if(k==='g'&&writable.value&&!e.target.matches('canvas'))setTool('move')
+  if(k==='e'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openExtrude(true)){e.preventDefault();return}
+  if(k==='f'&&writable.value&&mode.value==='v'&&sel.value.length>=2)selectedOp('make')
+  if(k==='escape'){if(tool.value==='loop')cancelCut();else if(tool.value==='box')cancelBox();else{sel.value=[];tool.value='select'}}
+}
+onMounted(async()=>{
+  try{vp=viewport(host.value,{select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d)=>{status.value='移动'+(axis?' '+axis.toUpperCase():'')+' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · Enter 确认，Esc 取消'},
+    contextMenu:openMeshContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
+  try{await refresh();status.value='Blender 已连接'}catch(e){err.value=e.message}
+  window.addEventListener('keydown',keyboard)
+  window.addEventListener('blur',insetBlur)
+  window.addEventListener('resize',cancelTopologyOnResize)
+  window.addEventListener('pointerdown',insetOuterPointer,true)
+  window.addEventListener('resize',dismissSnapOnResize)
+  ticker=setInterval(async()=>{
+    if(busy.value||document.hidden)return
+    try{
+      const r=await api('/api/version')
+      if(!busy.value&&(!online.value||r.revision!==state.value?.revision)){
+        busy.value=true
+        try{await refresh();err.value='';status.value='已同步 Blender'}finally{busy.value=false}
+      }
+    }catch{online.value=false;status.value='连接中断，等待恢复'}
+  },2200)
+})
+onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
+</script>
+
+<template>
+<div :class="['workbench',{'viewport-max':maxViewport}]">
+  <input ref="filePicker" type="file" hidden accept=".blend" @change="importFile">
+  <header class="topbar">
+    <div class="brand" title="Blender Link"><Icon name="logo" :size="21"/><b>Blender Link</b></div>
+    <MenubarRoot class="bar-menu" v-model="menubarValue">
+      <MenubarMenu value="file"><MenubarTrigger>文件</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
+        <MenubarItem @select="filePicker.click()" :disabled="!online||busy"><Icon name="folder"/>打开 .blend <kbd>Ctrl+O</kbd></MenubarItem>
+        <MenubarItem @select="edit('empty')" :disabled="!online||busy"><Icon name="plus"/>新建空网格</MenubarItem>
+        <MenubarSeparator class="sep"/>
+        <MenubarItem @select="downloadBlend" :disabled="!online"><Icon name="download"/>下载当前 .blend <kbd>Ctrl+S</kbd></MenubarItem>
+        <MenubarItem @select="openNamedBlend()" :disabled="!online||busy"><Icon name="download"/>另存为 .blend… <kbd>Ctrl+Shift+S</kbd></MenubarItem>
+        <MenubarItem @select="openNamedBlend(true)" :disabled="!online||busy||!state?.history?.length"><Icon name="download"/>下载历史存档…</MenubarItem>
+      </MenubarContent></MenubarPortal></MenubarMenu>
+      <MenubarMenu value="edit"><MenubarTrigger>编辑</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
+        <MenubarItem @select="openOperatorSearch">菜单搜索 <kbd>F3</kbd></MenubarItem>
+        <MenubarItem :disabled="!canRename" @select="openRename">重命名对象 <kbd>F2</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canJoinTriPair" @select="openJoinTriPair">三角对转四边面 <kbd>Alt+J</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canTriangulateFaces" @select="openTriangulateFaces">三角化选面 <kbd>Ctrl+T</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canFillRim" @select="openFillRim">填充开口为面</MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canBridgeRims" @select="openBridgeRims">桥接边界环</MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canSplitFaces" @select="openSplitFaces">原地拆分选面 <kbd>Y</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canDuplicateElements" @select="openDuplicateElements">复制网格选区 <kbd>Shift+D</kbd></MenubarItem>
+        <MenubarItem :disabled="!canDuplicate||!!localTarget" @select="openDuplicate()">独立复制对象 <kbd>Shift+D</kbd></MenubarItem>
+        <MenubarItem :disabled="!canDuplicate||!!localTarget" @select="openDuplicate(true)">创建共享网格副本 <kbd>Alt+D</kbd></MenubarItem>
+        <MenubarItem :disabled="!canApplyTransform" @select="openApplyTransform">应用对象变换 <kbd>Ctrl+A</kbd></MenubarItem>
+        <MenubarItem :disabled="!joinPair" @select="openJoin">合并为活动对象 <kbd>Ctrl+J</kbd></MenubarItem>
+        <MenubarSeparator class="sep"/>
+        <MenubarItem :disabled="busy||!online||!state?.undo" @select="edit('undo')">撤销 <kbd>Ctrl Z</kbd></MenubarItem>
+        <MenubarItem :disabled="busy||!online||!state?.redo" @select="edit('redo')">重做 <kbd>Ctrl Shift Z</kbd></MenubarItem>
+        <MenubarSeparator class="sep"/>
+        <MenubarItem v-for="(h,i) in state?.history||[]" :key="i" :disabled="busy||!online||inCamera||previewing||i===state.cursor" @select="edit('history',{index:i})">历史 {{i+1}} · {{h}}</MenubarItem>
+        <MenubarSeparator class="sep"/>
+        <MenubarItem v-if="display==='object'" :disabled="!canInvertObjectSelection" @select="invertCurrentObjectSelection">反选可选对象 <kbd>Ctrl+I</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canInvertMeshSelection" @select="invertCurrentMeshSelection">反选网格元素 <kbd>Ctrl+I</kbd></MenubarItem>
+        <MenubarItem :disabled="display==='object'?!canInvertObjectSelection:!canInvertMeshSelection" @select="selectAll">全选 <kbd>A</kbd></MenubarItem>
+        <MenubarItem :disabled="display==='object'?!canInvertObjectSelection:!canInvertMeshSelection" @select="deselectAll">取消全选 <kbd>Alt+A</kbd></MenubarItem>
+      </MenubarContent></MenubarPortal></MenubarMenu>
+      <MenubarMenu value="add"><MenubarTrigger>添加</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
+        <template v-for="[key,title] in primitives" :key="key">
+          <MenubarSeparator v-if="key==='grid'||key==='empty'" class="sep"/>
+          <MenubarItem :disabled="!online||busy||previewing||modelLocked||(display==='edit'&&(key==='empty'||!writable))" @select="shape(key)"><Icon :name="key==='plane'?'plane':'logo'"/>{{title}}</MenubarItem>
+        </template>
+      </MenubarContent></MenubarPortal></MenubarMenu>
+      <MenubarMenu v-if="display==='object'" value="object"><MenubarTrigger>物体</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
+        <MenubarItem :disabled="!canHideObjects" @select="hideSelectedObjects">隐藏所选对象 <kbd>H</kbd></MenubarItem>
+        <MenubarItem :disabled="!canHideUnselectedObjects" @select="hideUnselectedObjects">隐藏未选网格 <kbd>Shift+H</kbd></MenubarItem>
+        <MenubarItem :disabled="!canRevealObjects" @select="revealHiddenObjects">显示隐藏对象 <kbd>Alt+H</kbd></MenubarItem>
+        <MenubarItem :disabled="!canMakeSingleUser" @select="openSingleUserMesh">解除选中对象的网格共享</MenubarItem>
+        <MenubarItem :disabled="!quickBoolPair" @select="openQuickDifference()">快速布尔（两个所选网格）</MenubarItem>
+        <MenubarSub><MenubarSubTrigger>设置原点 <kbd>›</kbd></MenubarSubTrigger>
+          <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
+            <MenubarItem :disabled="!canApplyTransform" @select="openOriginToCursor">原点到 3D 游标</MenubarItem>
+          </MenubarSubContent></MenubarPortal>
+        </MenubarSub>
+      </MenubarContent></MenubarPortal></MenubarMenu>
+      <MenubarMenu value="view"><MenubarTrigger>视图</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
+        <MenubarItem @select="resetPanels">{{panels.source?'恢复 Blender 原始分栏':'重置网页分栏'}}</MenubarItem>
+        <MenubarItem :disabled="!canMaximizeView" @select="toggleMaxViewport">{{maxViewport?'恢复分栏':'最大化 3D 视口'}} <kbd>Ctrl+Space</kbd></MenubarItem>
+        <MenubarSeparator class="sep"/>
+        <!-- Blender 4.3.2 VIEW3D_MT_view: selected, all, projection, local. -->
+        <MenubarItem :disabled="!canFrameViewport" @select="frameSelectedMeshes()">框入选中 <kbd>Num.</kbd></MenubarItem>
+        <MenubarItem :disabled="!canFrameViewport" @select="frameAllMeshes">框入可见网格 <kbd>Home</kbd></MenubarItem>
+        <MenubarItem @select="toggleProjection">透视／正交 <kbd>Num5</kbd></MenubarItem>
+        <MenubarItem :disabled="!localTarget&&!localEligible" @select="toggleLocalView">{{localTarget?'退出局部视图':'切换局部视图'}} <kbd>Num/</kbd></MenubarItem>
+        <MenubarSeparator class="sep"/>
+        <MenubarSub><MenubarSubTrigger>视角 <kbd>›</kbd></MenubarSubTrigger>
+          <MenubarPortal><MenubarSubContent class="pop" :side-offset="5">
+            <MenubarItem :disabled="!inCamera&&(!frameCamera||!!localTarget||!!numericTransform)" @select="toggleSceneCamera">{{inCamera?'返回原视口':'场景相机取景'}} <kbd>Num0</kbd></MenubarItem>
+            <template v-for="(pair,i) in axisViewGroups" :key="i">
+              <MenubarSeparator class="sep"/>
+              <MenubarItem v-for="[key,label,_aliases,shortcut] in pair" :key="key" :disabled="!!numericTransform" @select="setCam(key)">{{label}} <kbd>{{shortcut}}</kbd></MenubarItem>
+            </template>
+          </MenubarSubContent></MenubarPortal>
+        </MenubarSub>
+        <MenubarItem :disabled="!!numericTransform" @select="setCam('iso')">45° 用户视角</MenubarItem>
+        <MenubarItem :disabled="!canToggleViewportRegions||display!=='edit'" @select="toggleViewportRegion('toolbar')">{{viewportRegions.toolbar?'隐藏视口工具栏':'显示视口工具栏'}} <kbd>T</kbd></MenubarItem>
+        <MenubarItem :disabled="!canToggleViewportRegions" @select="toggleViewportRegion('sidebar')">{{showViewportSidebar?'隐藏视口侧栏':'显示视口侧栏'}} <kbd>N</kbd></MenubarItem>
+        <MenubarItem @select="restoreNative">恢复 Blender 原生视角</MenubarItem>
+        <MenubarItem :disabled="!canSaveView" @select="openViewSave">保存当前视角到 Blender</MenubarItem>
+      </MenubarContent></MenubarPortal></MenubarMenu>
+    </MenubarRoot>
+    <nav class="workspaces" aria-label="工作区"><button v-for="[key,title] in workspaces" :key="key" :aria-pressed="workspace===key" @click="ws(key)">{{title}}</button></nav>
+    <div class="righthead">
+      <span class="engine"><i :class="{online}"></i>{{online?'Blender '+state.version:'离线'}}</span>
+      <a v-if="online" class="download" href="/api/download" download aria-label="下载 .blend"><Icon name="download"/> <span>.blend</span></a>
+      <DialogRoot>
+        <DialogTrigger class="square" title="原生布局与快捷键" aria-label="原生布局与快捷键"><Icon name="info"/></DialogTrigger>
+        <DialogPortal><DialogOverlay class="veil"/><DialogContent class="help">
+          <DialogTitle>Blender 原生布局对照</DialogTitle>
+          <DialogDescription>以下区域来自当前 Blender 后端的工作区数据，不是网页预设清单。</DialogDescription>
+          <dl class="release-provenance" aria-label="版本与源码对照">
+            <div><dt>Blender Link 应用</dt><dd>{{appRelease}}</dd></div>
+            <div><dt>当前 Blender 后端</dt><dd>{{runtimeSummary(state?.version,online).version||'—'}} · {{runtimeSummary(state?.version,online).label}}</dd></div>
+            <div><dt>后端构建提交</dt><dd>{{runtimeBuildSummary(state?.buildHash,online).label}}</dd></div>
+            <div><dt>官方对照源码</dt><dd><a :href="blenderSourceLink" target="_blank" rel="noopener noreferrer">Blender {{blenderReference.version}} · <code>{{blenderReference.commit.slice(0,12)}}</code></a></dd></div>
+          </dl>
+          <p>网页按所列源码对照开发；实际建模由已安装的无头 Blender 执行。此安装包不含 Blender 二进制，也不从源码编译。</p>
+          <select v-model="referenceSpace" aria-label="Blender 原生工作区"><option v-for="l of state?.layout||[]" :key="l.name" :value="l.name">{{l.name}}</option></select>
+          <div class="native-areas"><span v-for="(a,i) in nativeLayout?.areas||[]" :key="i">{{areaName(a)}} · {{a.w}} × {{a.h}}</span></div>
+          <p>鼠标中键旋转，Shift + 中键平移；滚轮缩放。小键盘 1／3／7 切视角，Ctrl 切反面，2／4／6／8 旋转，5 切透视／正交。聚焦会保留当前视角。视口聚焦后 Tab 切模式，Ctrl+R 环切和滑移。选择工具下 Shift+右键放置 3D 游标。</p>
+          <p>当前分栏：{{panels.source?activeLayout.name+' 的 Blender 区域比例':'网页备用布局（这组区域尚不支持）'}}。底部时间轴可查看 Blender 求值后的帧，不保存帧或更改关键帧；编辑历史在「编辑」菜单。可从大纲查看相机、灯光和空对象的只读属性；UV、雕刻、动画和其它 Blender 编辑器尚未移植。</p>
+          <DialogClose class="apply">关闭</DialogClose>
+        </DialogContent></DialogPortal>
+      </DialogRoot>
+    </div>
+  </header>
+  <DialogRoot v-model:open="namedBlendOpen">
+    <DialogPortal>
+      <DialogOverlay class="veil"/>
+      <DialogContent class="help named-blend">
+        <DialogTitle>{{namedBlendHistory?'下载历史存档':'另存为 Blender 文件'}}</DialogTitle>
+        <DialogDescription v-if="namedBlendHistory">导出所选历史的 .blend 副本，当前 R{{namedBlendRev}} 不会回退。</DialogDescription>
+        <DialogDescription v-else>将当前 R{{namedBlendRev}} 下载成一个真正的 .blend 副本，不会重命名或修改打开的工程。</DialogDescription>
+        <form @submit.prevent="downloadNamedBlend">
+          <label v-if="namedBlendHistory">历史存档 <select v-model.number="namedBlendSlot" aria-label="历史存档">
+            <option v-for="(label,i) in state?.history||[]" :key="i" :value="i">历史 {{i+1}} · {{label}}{{i===state.cursor?'（当前）':''}}</option>
+          </select></label>
+          <label>下载文件名 <input v-model="namedBlendDraft" autofocus aria-label="下载文件名" maxlength="100" autocomplete="off"></label>
+          <p v-if="!namedBlendIsCurrent" role="status">项目版本已变，请关闭后重新打开。</p>
+          <p v-else-if="!namedBlendSafe" role="status">请输入有效的文件名，只能另存为 .blend。</p>
+          <p v-else role="status">{{namedBlendSafe}} · 下载时不写入工程</p>
+          <div class="dialog-actions"><DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button type="submit" class="apply" :disabled="!namedBlendSafe||!namedBlendIsCurrent||!namedBlendSlotOK">下载命名副本</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+  <DialogRoot v-model:open="addDialog">
+    <DialogPortal><DialogOverlay class="veil"/><DialogContent class="help add-dialog">
+      <DialogTitle>调整上一步 · {{addName}}</DialogTitle>
+      <DialogDescription>在 Blender 中重算这次创建，不增加对象或撤销步数。</DialogDescription>
+      <div v-if="addDraft" class="primitive-options">
+        <label v-for="[key] in addOptionEntries" :key="key">
+          <span>{{primitiveLabels[key]||key}}</span>
+          <select v-if="key.endsWith('fill_type')" v-model="addDraft.params[key]" :aria-label="primitiveLabels[key]">
+            <option v-for="[value,label] in fillOptions" :key="value" :value="value">{{label}}</option>
+          </select>
+          <input v-else v-model.number="addDraft.params[key]" :aria-label="primitiveLabels[key]" type="number" :step="integerProps.has(key)?1:.1">
+        </label>
+        <label><span>生成 UV</span><input type="checkbox" v-model="addDraft.params.uv"></label>
+        <div class="dialog-triple"><b>位置</b><input v-for="(_,i) in addDraft.at" :key="i" type="number" step=".1" :aria-label="'创建位置 '+'XYZ'[i]" v-model.number="addDraft.at[i]"></div>
+        <div class="dialog-triple"><b>旋转（度）</b><input v-for="(_,i) in addDraft.rotation" :key="i" type="number" step="1" :aria-label="'创建旋转 '+'XYZ'[i]" v-model.number="addDraft.rotation[i]"></div>
+      </div>
+      <p v-if="err" class="warn" role="alert">{{err}}</p>
+      <div class="dialog-actions"><DialogClose>取消</DialogClose><button class="apply" :disabled="busy||!state?.lastAdd" @click="applyAdd">重算此几何体</button></div>
+    </DialogContent></DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="itemCenterDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help coordinate-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>设置选区中心</DialogTitle>
+        <DialogDescription>等量平移选区中的去重顶点，保持选区形状与对象原点。确认后才保存。</DialogDescription>
+        <form v-if="itemCenterDraft" novalidate @submit.prevent="applyItemCenter">
+          <div class="coordinate-fields">
+            <label v-for="(axis,i) in ['X','Y','Z']" :key="axis">{{axis}}（{{itemCenterDraft.space==='WORLD'?'世界':'本地'}}）
+              <input type="number" step="any" v-model.number="itemCenterFields[i]" :aria-label="'目标中心 '+axis"/>
+            </label>
+          </div>
+          <p class="inset-stage" role="status">{{itemCenterStatus}}</p>
+          <p v-if="itemCenterResult">{{itemCenterResult.count}} 个顶点 · 青色为移动后布线</p>
+          <p v-if="itemCenterResult?.modifiersOmitted">预览为原始网格，修改器在确认后更新。</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!itemCenterResult">应用统一平移</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+  <DialogRoot v-model:open="dimensionDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help coordinate-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>调整对象尺寸</DialogTitle>
+        <DialogDescription>按对象自身 X/Y/Z 轴和场景单位设置尺寸。确认后只改变必要的缩放值，不移动原点或改网格顶点。</DialogDescription>
+        <form v-if="dimensionDraft" novalidate @submit.prevent="applyDimensions">
+          <div class="coordinate-fields">
+            <label v-for="(axis,i) in ['X','Y','Z']" :key="axis">{{axis}}（{{dimensionDraft.unit}}）
+              <input type="number" step="any" :aria-label="'目标尺寸 '+axis" :disabled="!!dimensionDraft.locked[i]" v-model.number="dimensionValues[i]"/>
+            </label>
+          </div>
+          <p class="inset-stage">确认前不写入存档。</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!dimensionPayload">写入尺寸</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+  <DialogRoot v-model:open="cursorDialog">
+    <DialogPortal><DialogOverlay class="veil"/>
+      <DialogContent class="help cursor-dialog">
+        <DialogTitle>放置 3D 游标</DialogTitle>
+        <DialogDescription>输入世界 X/Y/Z 坐标。只移动场景游标，不移动网格。</DialogDescription>
+        <form @submit.prevent="commitCursor">
+          <div class="cursor-form">
+            <label v-for="(axis,i) in ['X','Y','Z']" :key="axis">{{axis}}
+              <input v-model="cursorDraft[i]" :aria-label="'游标 '+axis" type="number" step="any" min="-10000" max="10000" required/>
+            </label>
+          </div>
+          <div class="dialog-actions"><DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!cursorChanged||!canPlaceCursor">应用坐标</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <section v-if="insetGesture" class="inset-pointer-hud" :aria-label="bevelDraft?'鼠标倒角':'鼠标内插'">
+    <strong>{{insetTitle}} · {{bevelDraft?'偏移量':'厚度'}} {{insetThickness}}<template v-if="bevelDraft"> · {{bevelSegments}} 段</template></strong>
+    <span role="status">{{insetStage}}</span>
+    <small>{{bevelDraft?'鼠标或数字调偏移量 · 滚轮改段数':'鼠标或数字调厚度'}} · 左键 / Enter 应用 · 右键 / Esc 取消</small>
+  </section>
+  <DialogRoot v-model:open="insetDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="returnInsetFocus">
+        <DialogTitle>{{insetTitle}} · {{bevelDraft?'Ctrl+B':'I'}}</DialogTitle>
+        <DialogDescription v-if="bevelDraft">对小型封闭凸网格的一条凸棱做 1–4 段倒角。偏移量使用网格本地单位，沿相邻面从原棱量到新外沿，不是两条新外沿的距离。</DialogDescription>
+        <DialogDescription v-else>沿选面外边界等距内缩。支持 1–32 个面；多面必须共边连通、共平面，外边界为凸形且无孔。厚度是网格本地单位，确认后写入 Blender。</DialogDescription>
+        <form @submit.prevent="applyInset">
+          <p><label>{{bevelDraft?'偏移量（Offset）':'内插厚度'}} <input v-model="insetThickness" type="number" min="0.00001" max="1000" step="any" required/></label></p>
+          <p v-if="bevelDraft"><label>段数 <input v-model="bevelSegments" type="number" min="1" max="4" step="1" required/></label></p>
+          <p class="inset-stage" role="status">{{insetStage}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!validInset||!matchingInset||!insetApproved">{{bevelDraft?'应用倒角':'应用内插'}}</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="weldDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>{{weldSettings?weldLabel:'合并 · M'}}</DialogTitle>
+        <DialogDescription>{{!weldSettings?'选择合并方式。':weldKind==='DISTANCE'?'仅合并距离内的选中顶点；距离使用网格本地单位。青色标记是合并后的保留点。':'只合并选中顶点，青色标记是合并后的保留点。'}}</DialogDescription>
+        <div v-if="!weldSettings">
+          <div class="dialog-actions">
+            <button :disabled="!weldDraft?.order" @click="chooseWeldKind('FIRST')">到首选点</button>
+            <button :disabled="!weldDraft?.order" @click="chooseWeldKind('LAST')">到末选点</button>
+          </div>
+          <p v-if="!weldDraft?.order">逐个点击顶点后，才可以按选择顺序合并。</p>
+          <div class="dialog-actions">
+            <button @click="chooseWeldKind('CENTER')">到中心</button>
+            <button @click="chooseWeldKind('CURSOR')">到 3D 游标</button>
+            <button class="apply" @click="chooseWeldKind('DISTANCE')">按距离</button>
+          </div>
+        </div>
+        <form v-else @submit.prevent="applyWeld">
+          <p v-if="weldKind==='DISTANCE'"><label>合并距离 <input v-model="weldDistance" type="number" min="0.000001" max="10" step="any" required/></label></p>
+          <p class="inset-stage" role="status">{{weldStage}}</p>
+          <p v-if="weldResult&&orderMerge(weldKind)">保留顶点 {{weldDraft.order[weldKind==='FIRST'?0:weldDraft.order.length-1]+1}}</p>
+          <p v-if="weldResult">将减少 {{weldResult.before[0]-weldResult.after[0]}} 个顶点 · 点／边／面 {{weldResult.before.join('／')}} → {{weldResult.after.join('／')}}</p>
+          <p v-if="weldResult&&weldResult.before[2]>weldResult.after[2]" role="alert">确认后将移除 {{weldResult.before[2]-weldResult.after[2]}} 个面。</p>
+          <p v-if="weldResult?.modifiersOmitted">仅预览原网格，修改器确认后重新计算。</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!weldMatching||!weldValid||!weldResult">应用合并</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <section v-if="slideVertexGesture" class="inset-pointer-hud" aria-label="鼠标顶点滑移">
+    <strong>顶点滑移<template v-if="slideVertexChoice"> · 朝顶点 {{slideVertexChoice.id+1}} · 比例 {{slideVertexChoice.factor}}</template></strong>
+    <span role="status">{{slideVertexStage}}</span>
+    <small>沿可见边移动鼠标 · 左键 / Enter 应用 · 右键 / Esc 取消</small>
+  </section>
+  <section v-if="duplicatePlacement" class="inset-pointer-hud" aria-label="放置网格副本">
+    <strong>{{duplicatePlacement.kind==='object'?(duplicateLinked?'放置共享网格副本':'放置独立对象副本'):'放置网格副本'}} · {{placementHint}}</strong>
+    <span>世界偏移 X / Y / Z：{{placementOffsets.every(x=>x!=='')?placementOffsets.join(' / '):'不可用'}}</span>
+    <span role="status">{{placementStatus}}</span>
+    <span>X/Y/Z 锁轴 · 左键/Enter 确认 · Esc/右键取消整次复制</span>
+  </section>
+  <section v-if="extrudeGesture" class="inset-pointer-hud" aria-label="鼠标法线挤出">
+    <strong>沿法线挤出 · {{Number.isFinite(extrudeDistance)?extrudeDistance:'超出范围'}}</strong>
+    <span role="status">{{extrudeStage}}</span>
+    <small>鼠标或键入距离 · 左键/Enter 确认 · 右键/Esc 取消</small>
+  </section>
+  <DialogRoot v-model:open="shadeMenu">
+    <DialogPortal><DialogOverlay class="veil snap-veil"/>
+      <DialogContent :class="shadePlacement?'snap-pie shade-pie':'help shade-list'" :style="shadeStyle"
+        @keydown="shadeMenuKeys" @close-auto-focus="returnShadeFocus">
+        <div :class="shadePlacement?'snap-head':''">
+          <DialogTitle>视口着色 · Z</DialogTitle>
+          <DialogDescription :class="shadePlacement?'snap-a11y':''">只改变网页视口。左键盘方向为线框，右为实心；穿透仍用 Alt+Z。材质预览与渲染尚未实现。</DialogDescription>
+          <DialogClose v-if="shadePlacement" as-child><button type="button" class="snap-cancel">取消</button></DialogClose>
+        </div>
+        <div :class="shadePlacement?'snap-spokes':'shade-options'">
+          <button v-for="slot in shadeSlots" :key="slot.value" type="button" :class="'snap-'+slot.direction"
+            :aria-label="slot.label" :aria-pressed="slot.enabled?shading===slot.value:undefined"
+            :disabled="!slot.enabled" @click="setShading(slot.value)">
+            {{slot.label}} <small v-if="!slot.enabled">未实现</small>
+          </button>
+        </div>
+        <DialogClose v-if="!shadePlacement" as-child><button type="button">取消</button></DialogClose>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="extrudeDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>挤出选中边／面 · E</DialogTitle>
+        <DialogDescription>青色线框显示新增端部，浅色线是侧壁轮廓。方向、距离和拓扑确认后才写入。</DialogDescription>
+        <form @submit.prevent="applyExtrude">
+          <label>挤出方向 <select aria-label="挤出方向" v-model="extrudeDirection">
+            <option v-if="extrudeDraft?.mode==='f'" value="NORMAL">选面法线</option>
+            <option value="X">世界 X</option><option value="Y">世界 Y</option><option value="Z">世界 Z</option>
+          </select></label>
+          <label>世界距离 <input type="number" aria-label="挤出世界距离" v-model.number="extrudeDistance" min="-1000" max="1000" step="any"/></label>
+          <p class="inset-stage" role="status">{{extrudeStage}}</p>
+          <p v-if="extrudeResult">{{extrudeResult.before.join('／')}} → {{extrudeResult.count.join('／')}}（点／边／面）</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!extrudeResult">应用挤出</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="renameDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>重命名对象 · F2</DialogTitle>
+        <DialogDescription>只修改对象名称，不改网格数据的名称、几何和位置。</DialogDescription>
+        <form @submit.prevent="applyRename">
+          <label>对象新名称 <input v-model="renameText" aria-label="对象新名称" maxlength="63" @focus="$event.target.select()"/></label>
+          <p class="inset-stage" role="status">{{renameValidation||'可重命名 · 未写入存档'}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!renameMatching||!!renameValidation">应用重命名</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="triPairDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>三角对转四边面 · Alt+J</DialogTitle>
+        <DialogDescription>珊瑚色标出将移除的公共对角线。只合并两个相邻、同平面、属性连续的三角面；UV 缝、锐边和材质边界会被保留。</DialogDescription>
+        <form @submit.prevent="applyJoinTriPair">
+          <p class="inset-stage" role="status">{{triPairStage}}</p>
+          <p v-if="triPairResult">2 个三角面 → 1 个四边面 · {{triPairResult.before.join('／')}} → {{triPairResult.count.join('／')}}（点／边／面）</p>
+          <p v-if="triPairResult?.modifiersOmitted">仅预览原网格。修改器结果在确认后更新，旧网格以外的修改器效果不在此预览中。</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!triPairResult||!triPairParams">应用合并</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="triangulateDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>三角化选面 · Ctrl+T</DialogTitle>
+        <DialogDescription>青色标出会写入的真实对角边。Blender 采用默认 Beauty 方法，只拆所选的多边面，不移动顶点或修改未选面。</DialogDescription>
+        <form @submit.prevent="applyTriangulateFaces">
+          <p class="inset-stage" role="status">{{triangulateStage}}</p>
+          <p v-if="triangulateResult">{{triangulateResult.targets}} 个选面 → {{triangulateResult.trianglesMade}} 个三角面 · {{triangulateResult.before.join('／')}} → {{triangulateResult.count.join('／')}}（点／边／面）</p>
+          <p v-if="triangulateResult?.modifiersOmitted">仅预览原网格。修改器结果在确认后更新，新增面不会自动展开 UV。</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!triangulateResult||!triangulateParams">应用三角化</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="fillDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>填充开口为面</DialogTitle>
+        <DialogDescription>青色区域是 Blender 计算的新面。仅封闭一条近似共面的简单开口边界；不移动点、不加内部布线。</DialogDescription>
+        <form @submit.prevent="applyFillRim">
+          <p class="inset-stage" role="status">{{fillStage}}</p>
+          <p v-if="fillResult">新增 1 个 {{fillResult.sides}} 边面 · {{fillResult.before.join('／')}} → {{fillResult.count.join('／')}}（点／边／面）</p>
+          <p v-if="fillResult?.modifiersOmitted">仅预览原网格。修改器结果在确认后更新，新增面不会自动展开 UV。</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!fillResult||!fillParams">应用补面</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="bridgeDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>桥接边界环</DialogTitle>
+        <DialogDescription>青色标出新连接边。选两条边数相同、分离且近似平行的凸边界环，确认只添加四边面，不移动原顶点。</DialogDescription>
+        <form @submit.prevent="applyBridgeRims">
+          <p class="inset-stage" role="status">{{bridgeStage}}</p>
+          <p v-if="bridgeResult">新增 {{bridgeResult.faces}} 个四边面 · {{bridgeResult.before.join('／')}} → {{bridgeResult.count.join('／')}}（点／边／面）</p>
+          <p v-if="bridgeResult?.modifiersOmitted">仅预览原网格。修改器结果在确认后更新，新增面不会自动展开 UV。</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!bridgeResult||!bridgeParams">应用桥接</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="splitDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>原地拆分选面 · Y</DialogTitle>
+        <DialogDescription>青色标出会断开的共用边。面不移动、不删面，也不创建新对象；拆开后可单独选择两边。</DialogDescription>
+        <form @submit.prevent="applySplitFaces">
+          <p class="inset-stage" role="status">{{splitStage}}</p>
+          <p v-if="splitResult">断开 {{splitResult.inner.length}} 条共用边 · {{splitResult.before.join('／')}} → {{splitResult.count.join('／')}}（点／边／面）</p>
+          <p v-if="splitResult?.modifiersOmitted">仅预览原网格。修改器结果在确认后更新，镜像焊接可能在显示上重新接缝。</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!splitResult||!splitParams">应用原地拆分</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="edgeLengthDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>按相似边长选边</DialogTitle>
+        <DialogDescription>与任一选中边的世界长度平方比较（Blender 4.3.2 的方式）；仅追加可见边。</DialogDescription>
+        <form @submit.prevent="applySimilarEdgeLength">
+          <label>边长平方容差 <input type="number" min="0" max="1" step="any" aria-label="边长平方容差" v-model.number="edgeLengthTolerance"></label>
+          <p class="inset-stage" role="status">{{edgeLengthMatches?'匹配 '+edgeLengthMatches.length+' 条边 · 未写入存档':'请选择可见参考边并输入 0 到 1 的数字'}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!edgeLengthMatches">选择相似边</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="edgeFaceCountDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>按相邻面数量选边</DialogTitle>
+        <DialogDescription>比较原始网格中每条边连接的面数；满足任一参考边条件即可追加到选区，不选隐藏边。</DialogDescription>
+        <form @submit.prevent="applySimilarEdgeFaceCount">
+          <label>比较方式 <select aria-label="相邻面数比较" v-model="edgeFaceCountCompare"><option value="EQUAL">等于</option><option value="GREATER">大于</option><option value="LESS">小于</option></select></label>
+          <p class="inset-stage" role="status">{{edgeFaceCountMatches?'匹配 '+edgeFaceCountMatches.length+' 条边 · 未写入存档':'请选择一条可见参考边'}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!edgeFaceCountMatches">追加相似边</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="edgeDirectionDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>按相似方向选边</DialogTitle>
+        <DialogDescription>与任一可见参考边比较世界坐标夹角，不区分边的正反方向；跳过零长度与隐藏边。</DialogDescription>
+        <form @submit.prevent="applySimilarEdgeDirection">
+          <label>方向角度容差 <input type="number" min="0" max="90" step="any" aria-label="方向角度容差" v-model.number="edgeDirectionDegrees"></label>
+          <p class="inset-stage" role="status">{{edgeDirectionMatches?'匹配 '+edgeDirectionMatches.length+' 条边 · 未写入存档':'请选择可见参考边并输入 0 到 90 度的数字'}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!edgeDirectionMatches">选择相似边</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="areaDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>按相似{{metricLabel}}选面</DialogTitle>
+        <DialogDescription>与任一当前选中面的世界{{metricLabel}}比较，追加匹配的可见面。容差单位为 {{metricUnit}}。</DialogDescription>
+        <form @submit.prevent="applySimilarArea">
+          <label>绝对容差 <input type="number" min="0" :max="faceMetric==='NORMAL'?180:1" step="any" :aria-label="metricLabel+'容差'" v-model.number="areaThreshold"></label>
+          <p class="inset-stage" role="status">{{areaMatches?'匹配 '+areaMatches.length+' 个面 · 未写入存档':'请选择可见的参考面并输入 有效容差'}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!areaMatches">选择相似面</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="bySidesDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>按边数选面</DialogTitle>
+        <DialogDescription>按原始面的边数筛选，不把显示用的三角面算进去，也不选隐藏的面。</DialogDescription>
+        <form @submit.prevent="applyBySides">
+          <div class="row">
+            <select aria-label="边数比较" v-model="sideCompare"><option value="LESS">少于</option><option value="EQUAL">等于</option><option value="GREATER">多于</option><option value="NOTEQUAL">不等于</option></select>
+            <input type="number" min="3" max="2147483647" step="1" aria-label="每面边数" v-model.number="sideCount">
+          </div>
+          <label><input type="checkbox" v-model="sideExtend">追加到当前选区</label>
+          <p class="inset-stage" role="status">{{sideMatches?'匹配 '+sideMatches.length+' 个面 · 未写入存档':'请输入至少为 3 的整数边数'}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!sideMatches">选择匹配面</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="normalsDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>{{normalsDraft?.flip?'翻转所选面法线':'重算所选壳外侧法线 · Shift+N'}}</DialogTitle>
+        <DialogDescription>{{normalsDraft?.flip?'反转所选面的顶点绕序，开放面也可操作。未选面不改。':'仅修正所选的完整闭合壳，其他未选面不改。开放面或部分壳选择不执行。'}}</DialogDescription>
+        <form @submit.prevent="applyRecalcNormals">
+          <p class="inset-stage" role="status">{{normalsStage}}</p>
+          <p v-if="normalsResult">{{normalsDraft?.flip?'':'所选 '+normalsResult.shells+' 个壳体、'}}{{normalsResult.selected}} 个面，翻转 {{normalsResult.changed.length}} 个面。</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!normalsResult||!normalsParams">{{normalsDraft?.flip?'应用翻转':'应用外侧法线'}}</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="singleUserDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>解除选中对象的网格共享</DialogTitle>
+        <DialogDescription>只给 {{singleUserDraft?.object}} 复制一份网格。对象不移动，其他对象继续使用原网格。</DialogDescription>
+        <form @submit.prevent="commitSingleUserMesh">
+          <p class="inset-stage" role="status">{{singleUserStage}}</p>
+          <template v-if="singleUserResult">
+            <p>当前 {{singleUserResult.users}} 个对象共享「{{singleUserResult.dataName}}」。</p>
+            <p>确认后，选中对象可单独编辑；原网格保留 {{singleUserResult.users-1}} 个使用者。</p>
+          </template>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!singleUserResult||!singleUserParams">解除共享</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="originDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>原点到 3D 游标</DialogTitle>
+        <DialogDescription>{{originDraft?.object}}：只移动对象原点，网格在世界中的位置和 3D 游标不变。</DialogDescription>
+        <form @submit.prevent="commitOriginToCursor">
+          <p class="inset-stage" role="status">{{originStage}}</p>
+          <template v-if="originResult">
+            <p>当前世界原点：{{transformTriplet(originResult.oldOrigin)}}</p>
+            <p>目标世界原点：{{transformTriplet(originResult.origin)}}</p>
+          </template>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!originResult||!originParams">设置原点</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="applyTransformDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>应用对象变换 · Ctrl+A</DialogTitle>
+        <DialogDescription>{{applyTransformDraft?.object}}：将变换写入网格数据，世界空间中的几何位置不变。</DialogDescription>
+        <form @submit.prevent="commitApplyTransform">
+          <label>应用范围
+            <select v-model="applyTransformKind" aria-label="应用变换范围">
+              <option value="ROTATION_SCALE">旋转和缩放</option>
+              <option value="ROTATION">仅旋转</option>
+              <option value="SCALE">仅缩放</option>
+            </select>
+          </label>
+          <p class="inset-stage" role="status">{{applyTransformStage}}</p>
+          <template v-if="applyTransformResult">
+            <p>旋转（度）：{{transformTriplet(applyTransformResult.oldRotation)}} → {{transformTriplet(applyTransformResult.rotation)}}</p>
+            <p>缩放：{{transformTriplet(applyTransformResult.oldScale)}} → {{transformTriplet(applyTransformResult.scale)}}</p>
+          </template>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!applyTransformResult||!applyTransformParams">应用变换</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="duplicateElementsDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>复制网格选区 · Shift+D</DialogTitle>
+        <DialogDescription>在同一网格中复制所选点、边或面，不与原几何焊接。青色是副本位置。</DialogDescription>
+        <form @submit.prevent="applyDuplicateElements">
+          <div class="duplicate-offsets">
+            <label v-for="(axis,i) in ['X','Y','Z']" :key="axis">{{axis}}
+              <input type="number" :aria-label="'选区世界偏移 '+axis" v-model.number="elementOffsets[i]" step="any" min="-10000" max="10000"/>
+            </label>
+          </div>
+          <p class="inset-stage" role="status">{{elementDuplicateStatus}}</p>
+          <p v-if="elementDuplicateResult">{{elementDuplicateResult.before.join('／')}} → {{elementDuplicateResult.count.join('／')}}（点／边／面）</p>
+          <p v-if="elementDuplicateResult&&elementOffsets.every(x=>x===0)">零偏移：副本与原几何重叠，但不会焊接。</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!elementDuplicateResult">应用选区复制</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="duplicateDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>{{duplicateLinked?'创建共享网格副本 · Alt+D':'独立复制对象 · Shift+D'}}</DialogTitle>
+        <DialogDescription>{{duplicateLinked?'青色是副本位置。原对象和副本共用同一网格；网页锁定两者的几何编辑，但可以单独修改对象变换。':'保留原对象。青色是副本的预览位置；确认后两件的网格可分别编辑。'}}</DialogDescription>
+        <form @submit.prevent="applyDuplicate">
+          <label>副本名称 <input v-model="duplicateName" aria-label="副本名称" placeholder="留空自动编号" maxlength="63"/></label>
+          <div class="duplicate-offsets">
+            <label v-for="(axis,i) in ['X','Y','Z']" :key="axis">{{axis}}
+              <input type="number" :aria-label="'世界偏移 '+axis" v-model.number="duplicateOffsets[i]" step="any" min="-10000" max="10000"/>
+            </label>
+          </div>
+          <p class="inset-stage" role="status">{{duplicateStage}}</p>
+          <p v-if="duplicateResult">{{duplicateResult.name}} · {{duplicateResult.count.join('／')}}（点／边／面）</p>
+          <p v-if="duplicateResult&&duplicateResult.offset.every(x=>x===0)">零偏移：副本会与原对象重叠。</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!duplicateResult||!duplicateParams">{{duplicateLinked?'应用共享复制':'应用独立复制'}}</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="joinDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>合并为活动对象 · Ctrl+J</DialogTitle>
+        <DialogDescription>保留活动对象 {{joinDraft?.object}} 的原点与变换。把 {{joinDraft?.source}} 的网格原位并入后，移除来源对象本身；不会焊接顶点。</DialogDescription>
+        <form @submit.prevent="applyJoin">
+          <p class="inset-stage" role="status">{{joinStage}}</p>
+          <p v-if="joinResult">活动对象 {{joinResult.targetCount.join('／')}} ＋ 来源 {{joinResult.sourceCount.join('／')}} → {{joinResult.total.join('／')}}（点／边／面）</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!joinMatching||!joinResult">应用对象合并</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="separateDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>分离所选部件 · P</DialogTitle>
+        <DialogDescription>把完整的相连部件变成独立 Blender 对象，不改变它所在的位置；不同对象间不再共用网格。首版不支持切开仍相连的边。</DialogDescription>
+        <form @submit.prevent="applySeparate">
+          <label>新对象名称 <input v-model="separateName" aria-label="新对象名称" placeholder="留空由 Blender 命名" maxlength="63"/></label>
+          <p class="inset-stage" role="status">{{separateStage}}</p>
+          <p v-if="separateResult">原对象保留 {{separateResult.remaining.join('／')}}；新对象 {{separateResult.separated.join('／')}}（点／边／面）</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!separateMatching||!separateResult">应用分离</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="slideVertexOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>顶点滑移 · Shift+V</DialogTitle>
+        <DialogDescription>只移动所选点，沿一条已有相邻边。0.5 是原边中点；青色点代表提交后的位置。</DialogDescription>
+        <form @submit.prevent="applySlideVertex">
+          <p><label>沿边朝向
+            <select v-model="slideVertexTip" aria-label="滑移相邻点">
+              <option v-for="id in slideVertexRails" :key="id" :value="id">顶点 {{id+1}}（{{mesh.vertices[id].map(v=>Number(v.toFixed(3))).join(', ')}}）</option>
+            </select>
+          </label></p>
+          <p><label>比例 <input v-model="slideVertexRatio" aria-label="滑移比例" type="number" min=".00001" max=".99" step="any" required/></label></p>
+          <p class="inset-stage" role="status">{{slideVertexStage}}</p>
+          <p v-if="slideVertexResult">点／边／面仍是 {{slideVertexResult.count.join('／')}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!slideVertexMatching||!slideVertexValid||!slideVertexResult">应用滑移</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="viewSaveOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>保存当前视角到 Blender</DialogTitle>
+        <DialogDescription>只更新 {{viewSaveDraft?.workspace}} 的 3D 视口，不移动场景相机或任何对象。</DialogDescription>
+        <p>投影：{{viewSaveDraft?.projection==='ORTHO'?'正交':'透视'}} · 焦距 {{viewSaveDraft?.lens}}</p>
+        <div class="dialog-actions">
+          <DialogClose as-child><button type="button">取消</button></DialogClose>
+          <button class="apply" type="button" :disabled="!canSaveView" @click="applyViewSave">保存视角</button>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="opSearchOpen">
+    <DialogPortal><DialogOverlay class="veil opsearch-veil"/>
+      <DialogContent class="help opsearch"
+          @open-auto-focus="e=>{e.preventDefault();opSearchInput?.focus()}"
+          @close-auto-focus="e=>{e.preventDefault();if(!executingSearch)host?.querySelector('canvas')?.focus({preventScroll:true})}">
+        <DialogTitle>菜单搜索 <kbd>F3</kbd></DialogTitle>
+        <DialogDescription>只显示当前模式可用的项，支持中英文搜索。</DialogDescription>
+        <input ref="opSearchInput" v-model="opSearchQuery" aria-label="搜索建模命令" placeholder="例如：环切、Bevel、布尔"
+          role="combobox" aria-expanded="true" aria-controls="op-search-options" :aria-activedescendant="activeOp?'os-'+activeOp.id:undefined"
+          @keydown="searchMenuKeys"/>
+        <ul id="op-search-options" role="listbox" aria-label="命令搜索结果">
+          <li v-for="(row,i) in opSearchResults" :id="'os-'+row.id" :key="row.id" role="option"
+              :aria-selected="opSearchIndex===i" @mouseenter="opSearchIndex=i" @mousedown.prevent @click="launchOperator(row.id)">
+            <span><b>{{row.label}}</b><small>{{row.path}}</small></span><kbd v-if="row.shortcut">{{row.shortcut}}</kbd>
+          </li>
+        </ul>
+        <p v-if="!opSearchResults.length" role="status">没有可用命令</p>
+        <p class="hint">↑ ↓ 选择 · Enter 打开 · Esc 取消</p>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="bakeMirrorDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>应用镜像至原网格</DialogTitle>
+        <DialogDescription>确认才把 Blender 镜像几何写入原网格，并移除此镜像修改器。</DialogDescription>
+        <p v-if="bakeMirrorDraft">目标：{{bakeMirrorDraft.object}} · 修改器：{{bakeMirrorDraft.bake.modifier}}</p>
+        <form @submit.prevent="applyBakeMirror">
+          <p class="inset-stage" role="status">{{bakeMirrorStage}}</p>
+          <template v-if="bakeMirrorResult">
+            <p>点／边／面：{{bakeMirrorResult.before.join('／')}} → {{bakeMirrorResult.after.join('／')}}</p>
+            <p>镜像轴 {{mirrorBakeAxes}} · 焊缝 {{bakeMirrorResult.settings.merge?'开启':'关闭'}} · 裁剪 {{bakeMirrorResult.settings.clipping?'开启':'关闭'}}</p>
+            <p>位于局部镜像平面：{{mirrorBakePlanes}}</p>
+          </template>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!bakeMirrorResult||!bakeMirrorParams">确认应用镜像</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="bakeBooleanDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>应用布尔至原网格</DialogTitle>
+        <DialogDescription>确认后把 Blender 求值结果写入目标的原网格，移除此布尔修改器；不会删除或移动切割体。</DialogDescription>
+        <p v-if="bakeBooleanDraft">目标：{{bakeBooleanDraft.object}} · 切割体：{{bakeBooleanDraft.bake.operand}}</p>
+        <form @submit.prevent="applyBakeBoolean">
+          <p class="inset-stage" role="status">{{bakeBooleanStage}}</p>
+          <p v-if="bakeBooleanResult">点／边／面：{{bakeBooleanResult.before.join('／')}} → {{bakeBooleanResult.after.join('／')}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!bakeBooleanResult||!bakeBooleanParams">确认应用布尔</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="stackPairOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>预览调换镜像与布尔顺序</DialogTitle>
+        <DialogDescription>由 Blender 临时求值。确认只改变两个修改器的先后，不应用修改器或删除切割体。</DialogDescription>
+        <p role="status" class="inset-stage">{{stackPairStatus}}</p>
+        <p v-if="stackPairPreview">当前：{{stackPairPreview.order.join(' → ')}}（{{stackPairPreview.before.join('／')}}）</p>
+        <p v-if="stackPairPreview">调整后：{{stackPairPreview.next.join(' → ')}}（{{stackPairPreview.after.join('／')}}）</p>
+        <div class="dialog-actions"><DialogClose>取消</DialogClose><button class="apply" :disabled="!stackPairPreview||!canSwapStackPair" @click="applyStackPair">确认调整顺序</button></div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+  <DialogRoot v-model:open="boolPreviewDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>{{boolPreviewDraft?.pair?'快速布尔 · Blender EXACT':'只读布尔预览'}}</DialogTitle>
+        <DialogDescription>Blender EXACT 在临时场景计算。预览时仅在视口隐去切割体，关闭即恢复，不修改存档。</DialogDescription>
+        <p v-if="boolPreviewDraft?.pair">目标：{{boolPreviewDraft.object}} · 切割体：{{boolPreviewDraft.operand}}。确认后保留两件和原网格。</p>
+        <button v-if="boolPreviewDraft?.pair" type="button" :disabled="!boolPreviewMatching||busy" class="wide"
+          title="只交换活动目标与切割体，不写入存档" @click="swapQuickBooleanRoles">交换目标和切割体</button>
+        <label v-if="boolPreviewDraft?.pair">布尔运算
+          <select aria-label="快速布尔运算" :value="boolPreviewDraft.operation" @change="changeQuickBoolean($event.target.value)">
+            <option v-for="[id,label] in quickBoolModes" :key="id" :value="id">{{label}}</option>
+          </select>
+        </label>
+        <p class="inset-stage" role="status">{{boolPreviewStage}}</p>
+        <p v-if="Number.isFinite(boolPreviewResult?.volumeDeltaFraction)">相对目标体积 {{boolPreviewResult.volumeDeltaFraction>0?'+':''}}{{(boolPreviewResult.volumeDeltaFraction*100).toFixed(1)}}%。</p>
+        <p v-if="boolPreviewResult?.mirrorInput">先求值原镜像 {{boolPreviewResult.mirrorInput}}（{{boolPreviewResult.before.join('／')}}），再追加 EXACT 差集。</p>
+        <p v-if="boolPreviewResult?.seamEdges">原笼子仍是开放半边；{{boolPreviewResult.seamEdges}} 条本地 {{boolPreviewResult.seamAxis}}=0 缝边由 Blender 镜像焊合后再计算差集。</p>
+        <p v-if="boolPreviewResult">结果点／边／面 {{boolPreviewResult.count.join('／')}}<template v-if="!boolPreviewResult.count[2]">，结果无面</template></p>
+        <div class="dialog-actions">
+          <DialogClose as-child><button type="button">关闭预览</button></DialogClose>
+          <button class="apply" type="button" :disabled="!boolPreviewMatching||!boolPreviewResult" @click="publishBoolPreview">保存为修改器</button>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="deleteDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>删除 · X</DialogTitle>
+        <DialogDescription>红色标出待移除的几何；如果希望去掉中线而不挖洞，请选「溶解边」。</DialogDescription>
+        <form @submit.prevent="applyDelete">
+          <div class="row">
+            <button v-for="[key,label] in deleteChoices[deleteDraft?.mode]??[]" :key="key" type="button"
+                :aria-pressed="deleteKind===key" @click="deleteKind=key">{{label}}</button>
+            <button v-if="deleteDraft?.mode==='e'" :disabled="!canBevel" type="button" @click="openDeleteDissolve">溶解边</button>
+          </div>
+          <p v-if="deleteKind" class="inset-stage" role="status">{{deleteStage}}</p>
+          <p v-if="deleteResult">点／边／面 {{deleteResult.before.join('／')}} → {{deleteResult.after.join('／')}}</p>
+          <p v-if="deleteResult?.before[2]>deleteResult?.after[2]">将移除 {{deleteResult.before[2]-deleteResult.after[2]}} 个面。</p>
+          <p v-if="deleteResult?.markersTruncated">预览标记已截断，计数仍覆盖全部结果。</p>
+          <p v-if="deleteResult?.modifiersOmitted">仅预览原网格，修改器确认后重新计算。</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!deleteMatching||!deleteResult">应用删除</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="dissolveDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>溶解边</DialogTitle>
+        <DialogDescription>移除一条共平面内边，把两侧合并成一个面。橙线将移除，青线保留，不会挖洞。</DialogDescription>
+        <form @submit.prevent="applyDissolve">
+          <p class="inset-stage" role="status">{{dissolveStage}}</p>
+          <p v-if="dissolveResult">点／边／面 {{dissolveResult.before.join('／')}} → {{dissolveResult.after.join('／')}}</p>
+          <p v-if="dissolveResult?.modifiersOmitted">仅预览原网格，修改器确认后重新计算。</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!dissolveMatching||!dissolveResult">应用溶解</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="sharpDialog">
+    <DialogPortal>
+      <DialogOverlay class="veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>调整上一步：选择锐边</DialogTitle>
+        <DialogDescription>以操作前的选区为基础重算，不会累加上一次的结果，也不会写入 .blend。</DialogDescription>
+        <form @submit.prevent="adjustSharp">
+          <label>锐边角度（°） <input v-model.number="sharpAngleDraft" aria-label="锐边角度（度）" type="number" min="0.01" max="180" step="any" required /></label>
+          <div class="dialog-actions"><DialogClose type="button">取消</DialogClose><button class="apply" type="submit" :disabled="!validSharpAngle||!canSelectSharp">重算锐边选区</button></div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="mirrorDialog">
+    <DialogPortal>
+      <DialogOverlay class="veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>调整上一步：选择镜像元素</DialogTitle>
+        <DialogDescription>按对象局部坐标轴，从操作前的选区重算；不会写入 .blend。</DialogDescription>
+        <form @submit.prevent="adjustMirror">
+          <fieldset><legend>局部镜像轴</legend>
+            <label v-for="axis in mirrorAxes" :key="axis"><input type="checkbox" :value="axis" v-model="mirrorAxesDraft" /> {{axis}}</label>
+          </fieldset>
+          <label><input type="checkbox" v-model="mirrorExtendDraft" /> 保留原选区</label>
+          <div class="dialog-actions"><DialogClose type="button">取消</DialogClose><button class="apply" type="submit" :disabled="!canAdjustMirror||!mirrorAxesDraft.length">重算镜像选区</button></div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="snapDialog">
+    <DialogPortal><DialogOverlay :class="['veil',{'snap-veil':snapPlacement}]"/>
+      <DialogContent :class="snapPlacement?'snap-pie':'help cursor-snap'" :style="snapStyle"
+        @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <div class="snap-head">
+          <DialogTitle>吸附 · Shift+S</DialogTitle>
+          <DialogDescription :class="{'snap-a11y':snapPlacement}">{{snapDraft?.display==='edit'?'以所选点、边、面覆盖的去重顶点计算世界中心。':'以所选可见对象的世界原点计算中心。'}} 灰色选项不可用。Esc 取消。</DialogDescription>
+          <DialogClose v-if="snapPlacement" class="snap-cancel">取消</DialogClose>
+        </div>
+        <div :class="snapPlacement?'snap-spokes':'snap-actions'">
+          <button v-for="slot in (snapPlacement?snapSlots:snapSlots.filter(s=>snapImplemented.has(s.id)))"
+            :key="slot.id" type="button" :class="'snap-'+slot.direction" :data-direction="slot.direction"
+            :disabled="!availableSnap(slot.id)" @click="chooseSnap(slot.id)">
+            {{slot.label}}<small v-if="slot.id==='cursor-active'&&snapDraft?.display==='edit'">仅物体模式</small><small v-else-if="!snapImplemented.has(slot.id)">未实现</small>
+          </button>
+        </div>
+        <div v-if="!snapPlacement" class="dialog-actions"><DialogClose>取消</DialogClose></div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <SplitterGroup class="areas" direction="horizontal">
+    <SplitterPanel ref="leftPanel" :order="1" :default-size="panels.left" :min-size="panelBounds.left[0]" class="leftarea">
+      <SplitterGroup direction="vertical">
+        <SplitterPanel class="viewport-pane" :order="1" :default-size="100-(panels.timeline??0)" :min-size="100-panelBounds.timeline[1]">
+          <div class="viewport-panel">
+            <div class="editorbar">
+              <Icon name="scene"/>
+              <select aria-label="编辑器模式" :value="display" @change="setDisplay($event.target.value)"><option value="object">物体模式</option><option value="edit">编辑模式</option></select>
+              <div v-if="display==='edit'" class="pickers" aria-label="网格选择模式">
+                <button v-for="[key,label,short] in modes" :key="key" :aria-label="label+'选择'" :title="label+'选择 '+short" :aria-pressed="mode===key" @click="setMode(key)"><Icon :name="{v:'vertex',e:'edge',f:'face'}[key]"/></button>
+              </div>
+              <MenubarRoot v-if="display==='edit'" v-model="modelingMenu" class="bar-menu modeling-menubar" aria-label="3D 视口建模菜单">
+                <MenubarMenu value="mesh-select">
+                  <MenubarTrigger class="modeling-trigger">选择</MenubarTrigger>
+                  <MenubarPortal><MenubarContent class="pop viewport-select-root" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
+                    <ViewportMenuBranch :items="viewportSelectMenu" @run="runViewportSelection"/>
+                  </MenubarContent></MenubarPortal>
+                </MenubarMenu>
+                <MenubarMenu v-for="group in viewportMenus" :key="group.id" :value="group.id">
+                  <MenubarTrigger class="modeling-trigger">{{group.label}}</MenubarTrigger>
+                  <MenubarPortal><MenubarContent class="pop" :side-offset="2">
+                    <MenubarItem v-for="item in group.items" :key="item.id" :disabled="!item.enabled"
+                      @select="launchViewportOperation(group.id,item.id)">{{item.label}} <kbd v-if="item.shortcut">{{item.shortcut}}</kbd></MenubarItem>
+                  </MenubarContent></MenubarPortal>
+                </MenubarMenu>
+                <button class="modeling-trigger" type="button" disabled title="UV 编辑器尚未移植">UV</button>
+                <MenubarMenu value="compact">
+                  <MenubarTrigger class="modeling-compact">建模菜单</MenubarTrigger>
+                  <MenubarPortal><MenubarContent class="pop" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
+                    <MenubarSub>
+                      <MenubarSubTrigger>选择 ›</MenubarSubTrigger>
+                      <MenubarPortal><MenubarSubContent class="pop viewport-select-root" :side-offset="3">
+                        <ViewportMenuBranch :items="viewportSelectMenu" @run="runViewportSelection"/>
+                      </MenubarSubContent></MenubarPortal>
+                    </MenubarSub>
+                    <MenubarSub v-for="group in viewportMenus" :key="group.id">
+                      <MenubarSubTrigger>{{group.label}} ›</MenubarSubTrigger>
+                      <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
+                        <MenubarItem v-for="item in group.items" :key="item.id" :disabled="!item.enabled"
+                          @select="launchViewportOperation(group.id,item.id)">{{item.label}}</MenubarItem>
+                      </MenubarSubContent></MenubarPortal>
+                    </MenubarSub>
+                    <MenubarItem disabled>UV（未移植）</MenubarItem>
+                  </MenubarContent></MenubarPortal>
+                </MenubarMenu>
+              </MenubarRoot>
+              <label v-if="display==='edit'" class="pivot-menu" :title="!pivotOverride&&nativePivot!=='MEDIAN_POINT'&&nativePivot!=='CURSOR'?'此原生枢轴模式尚未支持，使用选点中心':'只影响当前网页 R/S，不改 .blend 中的设置'">
+                <select aria-label="旋转缩放枢轴" :value="pivotMode" :disabled="!!numericTransform||busy||previewing" @change="choosePivot">
+                  <option value="MEDIAN_POINT">枢轴：选点中心</option>
+                  <option value="CURSOR" :disabled="!cursorWorld">枢轴：3D 游标</option>
+                </select>
+              </label>
+              <button :disabled="!canPlaceCursor" aria-label="编辑 3D 游标坐标" title="编辑世界坐标；Shift+右键表面放置，Shift+S 吸附（选择工具）" @click="editCursorDialog">3D 游标</button>
+              <div class="space"></div>
+              <button :aria-pressed="faceOrientation&&canShowFaceOrientation" :disabled="!canShowFaceOrientation"
+                @click="toggleFaceOrientation" title="仅检查当前网格：蓝色正面、红色背面" aria-label="面朝向检查">面向</button>
+              <button :aria-pressed="grid" @click="grid=!grid" title="网格"><Icon name="grid"/></button>
+              <button :aria-pressed="wire" @click="wire=!wire" title="几何布线覆盖" aria-label="线框"><Icon name="stack"/></button>
+              <button @click="openShadeMenu($event.currentTarget)" :disabled="inCamera||previewing" aria-label="视口着色" title="视口着色 Z">{{shading==='WIREFRAME'?'线框':'实心'}}</button>
+              <button v-if="display==='edit'" :aria-pressed="xray" aria-label="穿透选择" title="穿透选择 Alt+Z" @click="xray=!xray"><Icon name="bool"/></button>
+              <button @click="toggleProjection" title="透视／正交">{{projection==='persp'?'透视':'正交'}}</button>
+            </div>
+            <div class="canvasarea" :class="{'sidebar-visible':showViewportSidebar}" :style="{'--model-sidebar-size':viewportRegions.width+'px'}">
+              <div class="view" ref="host" @pointermove="rememberSnapPointer" @pointerleave="clearSnapPointer"></div>
+              <DropdownMenuRoot v-model:open="meshContextOpen">
+                <DropdownMenuTrigger as-child>
+                  <button class="mesh-context-anchor" type="button" tabindex="-1" :style="meshContextStyle" aria-label="编辑网格上下文菜单"></button>
+                </DropdownMenuTrigger>
+                <DropdownMenuPortal>
+                  <DropdownMenuContent aria-label="编辑网格上下文菜单" class="pop mesh-context-menu" side="bottom" align="start"
+                    :side-offset="2" :collision-boundary="host || undefined" :collision-padding="8" @close-auto-focus="contextReturnFocus">
+                    <DropdownMenuLabel class="mesh-context-title">{{meshContextTitle}}</DropdownMenuLabel>
+                    <DropdownMenuItem v-for="item in meshContextItems" :key="item.id" :disabled="!item.enabled"
+                      @select="launchMeshContext(item.id)">{{item.label}} <kbd v-if="item.shortcut">{{item.shortcut}}</kbd></DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenuPortal>
+              </DropdownMenuRoot>
+              <div class="viewlabel"><div v-if="inCamera">相机取景 · {{frameCamera?.name}}（{{frameCamera?.type==='ORTHO'?'正交':'透视'}} · 只读）</div><div v-else>{{({front:'前视',back:'后视',left:'左视',side:'右视',top:'顶视',bottom:'底视',iso:'用户'})[camera]}} · {{projection==='persp'?'透视':'正交'}}</div><small>{{state?.scene||'Scene'}} <span v-if="pickedName">/ {{pickedName}}</span> <span v-if="localTarget" class="frame-preview-badge">· 局部视图</span> <span v-if="previewing" class="frame-preview-badge">· 时间轴只读</span></small></div>
+              <div v-if="inCamera" class="trim-tools" aria-label="仅调整取景画框">
+                <button aria-label="缩小画框" @click="vp?.filmAction(1/1.2)">−</button>
+                <button aria-label="放大画框" @click="vp?.filmAction(1.2)">+</button>
+                <button aria-label="重置画框" @click="vp?.filmAction('reset')">适应</button>
+              </div>
+              <div class="toolsdock" v-if="display==='edit'&&viewportRegions.toolbar&&!inCamera&&!previewing" aria-label="视口工具栏">
+                <button :aria-pressed="tool==='select'" @click="tool='select'" aria-label="选择工具" title="选择"><Icon name="select"/></button>
+                <button :aria-pressed="tool==='move'" :disabled="!writable" @click="setTool('move')" aria-label="移动手柄" title="移动 G"><Icon name="move"/></button>
+                <button :aria-pressed="tool==='place'" :disabled="!writable" @click="setTool('place')" aria-label="放置顶点" title="放置顶点"><Icon name="vertex"/></button>
+                <button :disabled="!writable" @click="quickCut" :aria-pressed="tool==='loop'" aria-label="环切工具" title="环切 Ctrl+R"><Icon name="cut"/></button>
+              </div>
+              <div class="navigation" aria-label="视口导航">
+                <div class="gizmo">
+                  <svg width="80" height="72" class="gizmo-lines" viewBox="0 0 80 72" aria-hidden="true">
+                    <path v-for="e in gizmoEndpoints" :key="e.id" :d="gizmo[e.id]?'M40 36 L'+gizmo[e.id][0]+' '+gizmo[e.id][1]:''"
+                      :stroke="e.c" :opacity="e.sign<0?.35:.85"/>
+                  </svg>
+                  <button v-for="e in gizmoEndpoints" v-show="gizmo[e.id]" :key="e.id" class="signed-axis"
+                    :class="{negative:e.sign<0}" :style="gizmoPlace(e)" :aria-label="e.label+' '+(e.sign<0?'−':'+')+e.axis.toUpperCase()"
+                    :title="e.label+' '+e.shortcut" :aria-pressed="projection==='ortho'&&camera===e.view"
+                    @click="setCam(e.view)">{{e.sign<0?'−':''}}{{e.axis.toUpperCase()}}</button>
+                </div>
+                <div class="navtool"><button @click="setCam('iso')" aria-label="用户透视" title="用户视角"><Icon name="orbit"/></button>
+                  <button @click="frameSelectedMeshes(true);host?.querySelector('canvas')?.focus({preventScroll:true})" aria-label="聚焦对象" title="框入选中 Num."><Icon name="fit"/></button></div>
+              </div>
+              <aside v-if="showViewportSidebar" class="native-viewport-sidebar" aria-label="视口侧栏">
+                <header><strong>项目（Item）</strong><button title="关闭侧栏 N" aria-label="关闭视口侧栏"
+                  @click="toggleViewportRegion('sidebar');host?.querySelector('canvas')?.focus()">×</button></header>
+                <section v-if="sidebarTransforms.length">
+                  <h4>变换 <small v-if="!canWriteObjectTransform">只读</small></h4>
+                  <form novalidate @submit.prevent="transform">
+                    <fieldset :disabled="!canWriteObjectTransform">
+                      <div v-for="group in sidebarTransforms" :key="group.key">
+                        <b>{{group.label}}</b>
+                        <template v-if="group.values">
+                          <label v-for="(_,i) in group.values" :key="i" class="viewport-value">
+                            <span>{{'XYZ'[i]}}</span>
+                            <input type="number" :step="group.step" v-model.number="group.values[i]"
+                              :disabled="axisLocked(group.key,i)" :title="axisLocked(group.key,i)?'Blender 轴已锁定':''"
+                              :aria-label="'侧栏 '+group.label+' '+'XYZ'[i]"/>
+                          </label>
+                        </template>
+                        <p v-else>非欧拉旋转只读。</p>
+                      </div>
+                      <button class="apply" type="submit" :disabled="!transformDraftValid">写入侧栏变换</button>
+                    </fieldset>
+                  </form>
+                  <div v-if="itemDimensions" class="item-dimensions" aria-label="对象原生尺寸">
+                    <h4>尺寸 <small>已保存</small></h4>
+                    <div v-for="(value,i) in itemDimensions.values" :key="i" class="viewport-value"
+                      :title="'Blender 单位 '+printLength(itemDimensions.raw[i])">
+                      <span>{{'XYZ'[i]}}</span><span>{{printLength(value)}} {{itemDimensions.unit}}</span>
+                    </div>
+                    <button type="button" class="wide" :disabled="!canSetDimensions" @click="openDimensions">调整尺寸…</button>
+                    <small v-if="dimensionsEditBlock" class="dimension-write-block">只读：{{dimensionsEditBlock}}</small>
+                  </div>
+                  <p>数值与右侧「对象」属性共享。确认前不会写入存档。</p>
+                </section>
+                <section v-else>
+                  <h4>{{display==='edit'?'选择':'对象'}} <small>只读</small></h4>
+                  <p>{{display==='edit'?'已选 '+sel.length+' '+labels[mode]:pickedName||'未选中单个可编辑网格'}}</p>
+                  <p v-if="display==='edit'&&mesh?.count">总计 {{mesh.count.join('／')}}（点／边／面）</p>
+                  <div v-if="display==='edit'" class="item-dimensions" aria-label="选区顶点平均坐标">
+                    <h4>选区中心 <small>Blender 单位</small></h4>
+                    <select v-model="itemCenterSpace" aria-label="选区坐标空间">
+                      <option value="LOCAL">本地</option><option value="WORLD">世界</option>
+                    </select>
+                    <template v-if="itemCenterCoords">
+                      <p>{{itemCenter.count}} 个去重顶点 · 原始编辑网格</p>
+                      <div v-for="(v,i) in itemCenterCoords" :key="i" class="viewport-value">
+                        <span>{{'XYZ'[i]}}</span><span>{{Math.abs(v)<.0005?'0.000':v.toFixed(3)}}</span>
+                      </div>
+                    </template>
+                    <p v-else>{{itemCenter?'世界坐标不可用':'没有选中可见顶点'}}</p>
+                    <button :disabled="!canMoveItemCenter" type="button" @click="openItemCenter">设置选区中心…</button>
+                  </div>
+                </section>
+              </aside>
+              <div v-if="!mesh?.vertices" class="centerhint">{{mesh?.tooLarge?'网格超出当前编辑上限':online?(readOnlyObject?'当前对象只读':'从「添加」菜单新建网格'):'正在连接 Blender'}}</div>
+              <svg v-if="linearGuide" class="linear-guide" aria-hidden="true"><line v-bind="linearGuide"
+                :stroke="({X:'#e78386',Y:'#a3cf83',Z:'#90b3ff'})[numericTransform.axis]"/></svg>
+              <button v-if="maxViewport" class="restore-areas" @click="toggleMaxViewport" :disabled="!canMaximizeView" title="恢复分栏 Ctrl+Space">恢复分栏</button>
+              <div v-if="numericTransform?.pivot" class="linear-pivot" :class="{'cursor-pivot':numericTransform.pivotMode==='CURSOR'}" aria-hidden="true"
+                :style="{left:numericTransform.pivot[0]+'px',top:numericTransform.pivot[1]+'px'}"></div>
+              <div v-if="numericTransform" class="viewcue numeric-transform" role="status">
+                {{numericTransform.kind==='rotate'?'旋转 R':'缩放 S'}} · {{numericTransform.axis||(numericTransform.kind==='rotate'?'视轴':'全轴')}} ·
+                {{numericTransform.text||(numericTransform.mouse??(numericTransform.kind==='rotate'?0:1))}}{{numericTransform.kind==='rotate'?'°':' 倍'}} ·
+                {{numericTransform.pivotMode==='CURSOR'?'3D 游标':'选点中心'}} · {{linearPointerLabel(numericTransform)}} · 左键/Enter 确认 · 右键/Esc 取消
+                <span v-if="numericStage"> · {{numericStage}}</span>
+              </div>
+              <button v-if="(sharpAdjustment||mirrorAdjustment||state?.lastAdd)&&tool==='select'" class="viewcue adjust-last" @click="sharpAdjustment?showSharpAdjustment():mirrorAdjustment?showMirrorAdjustment():configureLastAdd()">调整上一步 <kbd>F9</kbd></button>
+              <div v-if="tool==='place'&&display==='edit'" class="viewcue">点画布，在当前视平面创建顶点</div><div v-if="tool==='loop'" class="viewcue">{{slip===null?('环切 '+loopCount+' 刀 · 滚轮或 1–4 调刀数 · '+(loopCount===1?'左键或 Enter 进入滑移':'左键或 Enter 等分确认')+' · 右键／Esc 取消'):(slipInvalid?'无效百分比：'+slipDigits+' · 输入 1–99':'滑移 '+Math.round(slip*100)+'% · '+(slipDigits?'数字锁定 · Backspace 清除':'可键入百分比')+' · Enter 确认 · 右键居中 · Esc 放弃')}}</div>
+            </div>
+          </div>
+        </SplitterPanel>
+        <SplitterResizeHandle v-if="panels.timeline!==null" class="divider horizontal timeline-divider" aria-label="调整底栏区域高度"/>
+        <SplitterPanel v-if="panels.timeline!==null" ref="timelinePanel" class="timeline-pane" :order="2" :default-size="panels.timeline" :min-size="panelBounds.timeline[0]">
+          <Timeline :timeline="state?.timeline" :shown="shownFrame" :pending="pendingFrame" :previewing="previewing"
+            :disabled="!online||busy" @frame="previewFrame" @restore="restoreProjectFrame"/>
+        </SplitterPanel>
+      </SplitterGroup>
+    </SplitterPanel>
+    <SplitterResizeHandle class="divider vertical editor-divider" aria-label="调整右栏宽度"/>
+    <SplitterPanel :order="2" :default-size="100-panels.left" :min-size="100-panelBounds.left[1]" class="rightarea">
+      <SplitterGroup direction="vertical">
+        <SplitterPanel ref="outlinerPanel" :order="1" :default-size="panels.outliner" :min-size="panelBounds.outliner[0]">
+          <div class="outliner">
+            <div class="editorbar"><Icon name="tree"/><b>大纲</b><div class="space"></div><label class="search"><Icon name="search"/><input v-model="query" placeholder="搜索" aria-label="搜索场景对象"></label></div>
+            <div class="tree"><div class="treehead"><Icon name="scene"/>{{state?.scene||'Scene'}} Collection</div>
+              <CollapsibleRoot v-for="[group,items] in outliner" :key="group" :open="!collapsedCollections.has(group)" @update:open="setCollectionOpen(group,$event)" class="collection">
+                <CollapsibleTrigger class="treegroup"><Icon name="chevron"/><Icon name="folder"/>{{group}}</CollapsibleTrigger>
+                <CollapsibleContent>
+                  <div v-for="o in items" :key="o.name" class="treerow-wrap"><button class="treerow" :class="{selected:objectSelection.selected.includes(o.name),active:o.name===activeName}" :aria-label="'对象 '+o.name" :aria-pressed="objectSelection.selected.includes(o.name)" :data-active="o.name===activeName?'true':null"
+                    :disabled="busy||!online||!canSelectObject(o)||!inLocalView(localTarget,o.name)" :title="o.selectableInView===false&&!o.hidden?o.name+' · 此视图层不可选':o.kind==='MESH'?o.name:o.name+' · 只读'" @click="outlinerPick(group,o.name,$event)">
+                    <Icon :name="objectKind(o.kind)"/><span>{{o.name}}</span><small v-if="o.parent">↳ {{o.parent}}</small><small v-if="o.kind!=='MESH'">{{o.kind}}</small>
+                  </button><button v-if="o.kind==='MESH'" class="eye" :disabled="!o.editable||o.viewportGloballyHidden||busy||!online||!!readOnlyObject||!!localTarget||previewing||inCamera||!!numericTransform" :aria-label="(o.viewportHidden?'显示 ':'隐藏 ')+o.name" :title="o.viewportGloballyHidden?'此对象已全局禁用视口显示':o.viewportHidden?'仅在当前视图层显示':'仅在当前视图层隐藏'" @click="eye(o)">{{o.hidden?'◌':'◉'}}</button><button v-if="o.kind==='MESH'" class="eye render-eye"
+                    :class="{'render-off':o.renderHidden}" :aria-label="(o.renderHidden?'在渲染中启用 ':'在渲染中禁用 ')+o.name"
+                    :title="o.renderHidden?'渲染禁用；不改变视口眼睛':'渲染启用；不改变视口眼睛'"
+                    :disabled="!o.renderVisibilityEditable||busy||!online||!!readOnlyObject||!!localTarget||previewing||inCamera||!!numericTransform"
+                    @click="renderEye(o)"><Icon :name="o.renderHidden?'cameraOff':'camera'" :size="14"/></button></div>
+                </CollapsibleContent>
+              </CollapsibleRoot>
+              <p v-if="!outliner.length" class="empty">没有匹配的对象</p>
+            </div>
+          </div>
+        </SplitterPanel>
+        <SplitterResizeHandle class="divider horizontal" aria-label="调整大纲区域高度"/>
+        <SplitterPanel :order="2" :default-size="100-panels.outliner" :min-size="100-panelBounds.outliner[1]">
+          <div class="properties">
+            <div class="editorbar"><Icon name="wrench"/><b>属性</b><div class="space"></div><span class="dim ellipsis">{{activeUnselected?activeName+' · 活跃但未选':pickedName||'未选对象'}}</span></div>
+            <ReadOnlyObject v-if="readOnlyObject" :object="readOnlyObject"/>
+            <TabsRoot v-else class="inspector" v-model="propTab" orientation="vertical">
+              <TabsList class="inspector-tabs" aria-label="属性分类"><TabsTrigger v-for="[key,icon,label] in contextTabs" :key="key" :value="key" :title="label" :aria-label="label"><Icon :name="icon"/></TabsTrigger></TabsList>
+              <TabsContent value="tool" class="content">
+                <h3>网格编辑 <span>{{sel.length}} {{labels[mode]}}</span></h3>
+                <p v-if="display!=='edit'" class="hint">切到编辑模式使用点、边、面工具。</p>
+                <p v-else-if="hiddenElementCount" class="hint">隐藏 {{mesh.hidden?.v?.length||0}} 点 · {{mesh.hidden?.e?.length||0}} 边 · {{mesh.hidden?.f?.length||0}} 面</p>
+                <fieldset :disabled="!writable||display!=='edit'">
+                  <div class="row"><button :aria-pressed="tool==='box'" @click="boxTool">框选 B</button><button :aria-pressed="multi" @click="multi=!multi">连续多选</button><button @click="selectAll">全选</button></div>
+                  <button class="wide" :disabled="!canInvertMeshSelection" @click="invertCurrentMeshSelection">反选 Ctrl+I</button>
+                  <button class="wide" :disabled="!canSelectLinked" @click="selectLinkedMesh">选择相连元素</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectEdgeLength" @click="openSimilarEdgeLength">按相似边长选边…</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectEdgeLength" @click="openSimilarEdgeDirection">按相似方向选边…</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectEdgeFaceCount" @click="openSimilarEdgeFaceCount">按相邻面数量选边…</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canSelectArea" @click="openSimilarFaceMetric('AREA')">按相似面积选面…</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canSelectArea" @click="openSimilarFaceMetric('PERIMETER')">按相似周长选面…</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canSelectArea" @click="openSimilarFaceMetric('NORMAL')">按相似法线方向选面…</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canSelectMaterial" @click="selectBySimilarMaterial">按相同材质选面</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canSelectBySides" @click="openBySides">按边数选面…</button>
+                  <button class="wide" :disabled="!canSelectLoose" @click="selectLooseGeometry">选择松散几何</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectNonManifold" @click="selectNonManifoldEdges">选择非流形边</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectBoundary" @click="selectBoundaryLoops">扩展到闭合边界环</button>
+                  <button v-if="mode==='v'" class="wide" :disabled="!canSeparate" @click="openSeparate">分离所选部件 P</button>
+                  <div v-if="mode==='e'" class="row">
+                    <button :disabled="edgeSelectionSeed===null" title="沿边走向选择 · Alt+左键；Shift 加选" @click="chooseEdges(edgeSelectionSeed,'loop')">选边循环</button>
+                    <button :disabled="edgeSelectionSeed===null" title="跨四边面取对边 · Ctrl+Alt+左键；Shift 加选" @click="chooseEdges(edgeSelectionSeed,'ring')">选边环</button>
+                  </div>
+                  <div class="row">
+                    <button :disabled="!canHideMesh" @click="meshVisibility('HIDE')">隐藏 H</button>
+                    <button :disabled="!canHideMesh" @click="meshVisibility('ISOLATE')" title="Shift+H">隔离</button>
+                    <button :disabled="!canRevealMesh" @click="meshVisibility('REVEAL')" title="Alt+H">显示隐藏</button>
+                  </div>
+                  <h4>移动／挤出</h4>
+                  <div class="row"><select aria-label="Blender 本地轴" v-model="axis"><option>X</option><option>Y</option><option>Z</option></select><input aria-label="距离" type="number" v-model.number="amount" step=".1"></div>
+                  <div class="row"><button :disabled="!sel.length" @click="step('move')">移动</button><button :disabled="!canExtrude" @click="openExtrude()">挤出 E</button></div>
+                  <h4>拓扑</h4>
+                  <button class="wide" :disabled="!canInset" @click="openInset($event.currentTarget)">面内插 I</button>
+                  <button class="wide" :disabled="!canBevel" @click="openInset($event.currentTarget,false,'bevel_edge')">边倒角 Ctrl+B</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canBevel" @click="openDissolve">溶解边</button>
+                  <button v-if="mode==='v'" class="wide" :disabled="!canSlideVertex" @click="openSlideVertex">顶点滑移 Shift+V</button>
+                  <div class="row"><button :disabled="!canWeld" @click="openWeld(true)">按距离合并 M</button></div>
+                  <div class="row"><button :disabled="mode!=='v'||sel.length<2" @click="selectedOp('make')">建边／面 F</button><button @click="quickCut">环切</button></div>
+                  <div class="row"><button :disabled="!canDelete" @click="openDelete">删除 X</button><button :disabled="!canRecalcNormals" @click="openRecalcNormals">重算外侧法线 ⇧N</button></div>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canFlipNormals" @click="openRecalcNormals(true)">翻转所选面法线</button>
+                  <h4>加点（本地坐标）</h4>
+                  <div class="row triple"><input v-for="(_,i) in coord" :key="i" v-model.number="coord[i]" :aria-label="'新顶点 '+'XYZ'[i]" type="number" step=".1"></div>
+                  <button class="wide" @click="add(coord.map(Number))">添加顶点</button>
+                </fieldset>
+              </TabsContent>
+              <TabsContent value="object" class="content">
+                <h3>变换</h3>
+                <p v-if="mesh?.meshUsers>1" class="hint">{{mesh.meshUsers}} 个对象共享网格，几何编辑已锁定。</p>
+                <button v-if="mesh?.meshUsers>1" :disabled="!canMakeSingleUser" class="wide" @click="openSingleUserMesh">解除网格共享…</button>
+                <fieldset :disabled="!canWriteObjectTransform">
+                  <h4>位置</h4><div class="row triple"><input v-for="(_,i) in pos" :key="i" v-model.number="pos[i]" :aria-label="'对象位置 '+'XYZ'[i]" :disabled="axisLocked('position',i)" type="number" step=".1"></div>
+                  <h4>欧拉旋转（度）</h4><div v-if="rot" class="row triple"><input v-for="(_,i) in rot" :key="i" v-model.number="rot[i]" :aria-label="'对象旋转 '+'XYZ'[i]" :disabled="axisLocked('rotation',i)" type="number" step="1"></div><p class="hint" v-else>非欧拉旋转只读。</p>
+                  <h4>缩放</h4><div class="row triple"><input v-for="(_,i) in scale" :key="i" v-model.number="scale[i]" :aria-label="'对象缩放 '+'XYZ'[i]" :disabled="axisLocked('scale',i)" type="number" step=".1"></div>
+                  <button class="apply wide" :disabled="!transformDraftValid" @click="transform">写入对象变换</button>
+                </fieldset>
+              </TabsContent>
+              <TabsContent value="mesh" class="content"><h3>原始网格</h3>
+                <dl class="stats"><dt>顶点</dt><dd>{{mesh?.count[0]??0}}</dd><dt>边</dt><dd>{{mesh?.count[1]??0}}</dd><dt>面</dt><dd>{{mesh?.count[2]??0}}</dd></dl>
+                <p class="hint">这些是 Blender 网格统计，不是用于显示的三角形数量。</p>
+              </TabsContent>
+              <TabsContent value="mods" class="content">
+                <h3>修改器</h3>
+                <p class="hint" v-if="mesh?.modifierInfo?.length">{{mesh.modifierInfo.map(m=>m.name+' ['+m.kind+']').join(' · ')}}</p>
+                <button v-if="canSwapStackPair" class="wide" @click="openStackPair">预览调换镜像与布尔顺序…</button>
+                <fieldset :disabled="!writable">
+                  <h4>镜像</h4><div class="row"><button v-if="!mesh?.mirror" @click="edit('mirror',{enabled:true})"><Icon name="mirror"/> X 镜像</button><button :aria-pressed="mirrorDetails" @click="mirrorDetails=!mirrorDetails">镜像参数</button><button :aria-pressed="mirror" @click="mirror=!mirror">求值显示</button></div>
+                  <div class="row" v-if="mirrorTogglable">
+                    <button :aria-pressed="mirrorTogglable.showViewport" :disabled="!canChangeMirrorVisibility" aria-label="镜像修改器视口开关" @click="changeMirrorVisibility('viewport')">视口：{{mirrorTogglable.showViewport?'启用':'暂停'}}</button>
+                    <button :aria-pressed="mirrorTogglable.showRender" :disabled="!canChangeMirrorVisibility" aria-label="镜像修改器渲染开关" @click="changeMirrorVisibility('render')">渲染：{{mirrorTogglable.showRender?'启用':'暂停'}}</button>
+                  </div>
+                  <div v-if="mirrorDetails" class="mirror-settings">
+                    <select v-if="mirrorOptions.length" class="wide" aria-label="镜像修改器" :value="mirrorId" @change="readMirror($event.target.value)"><option v-for="m in mirrorOptions" :key="m.name">{{m.name}}</option></select>
+                    <div v-for="[field,label] in [['axes','轴'],['bisect','切分'],['flip','反向']]" :key="field" class="mirror-row"><span>{{label}}</span><label v-for="(letter,i) in ['X','Y','Z']" :key="letter"><input type="checkbox" :aria-label="label+' '+letter" v-model="mirrorDraft[field][i]" :disabled="field==='bisect'&&!mirrorDraft.axes[i]||field==='flip'&&(!mirrorDraft.axes[i]||!mirrorDraft.bisect[i])">{{letter}}</label></div>
+                    <div class="row"><label><input type="checkbox" v-model="mirrorDraft.clipping">裁剪锁缝</label><label><input type="checkbox" v-model="mirrorDraft.merge">合并焊缝</label></div>
+                    <h4>合并距离</h4><input class="wide" type="number" min="0" max="100" step=".001" aria-label="镜像合并距离" v-model.number="mirrorDraft.mergeDistance">
+                    <h4>切分距离</h4><input class="wide" type="number" min="0" max="100" step=".001" aria-label="镜像切分距离" v-model.number="mirrorDraft.bisectDistance">
+                    <button class="apply wide" :disabled="!mirrorDraft.axes.some(Boolean)" @click="commitMirror">提交镜像参数</button>
+                    <div class="row"><button :disabled="!canBakeMirror" @click="openBakeMirror">应用镜像到网格…</button><button v-if="mirrorId==='Web X Mirror'" @click="edit('mirror',{enabled:false})">移除镜像</button></div>
+                  </div>
+                  <h4>布尔 <small>EXACT</small></h4>
+                  <p class="hint" v-if="mesh">目标：{{mesh.name}}</p>
+                  <select class="wide" aria-label="布尔操作" v-model="boolOp"><option value="DIFFERENCE">差集</option><option value="UNION">并集</option><option value="INTERSECT">交集</option></select>
+                  <label for="boolean-operand">切割体</label>
+                  <select id="boolean-operand" class="wide" aria-label="布尔操作对象" v-model="operand"><option disabled value="">选择另一个网格</option><option v-for="ob in operands" :key="ob.name">{{ob.name}}</option></select>
+                  <label><input type="checkbox" v-model="showCutter">切割体线框（青色，仅视口）</label>
+                  <p v-if="boolInspectState" class="hint">{{boolInspectState}}</p>
+                  <section class="bool-check" v-if="boolInspect" aria-label="布尔输入诊断" aria-live="polite">
+                    <p>包围盒：{{boundsLabels[boolInspect.boundsRelation]}} <small>（不等于实际网格相交）</small></p>
+                    <template v-for="[key,label] in [['target','目标'],['cutter','切割体']]" :key="key">
+                      <p><strong>{{label}}</strong>：{{boolInspect[key].name}}<template v-if="boolInspect[key].hidden">（场景中隐藏）</template></p>
+                      <p v-if="boolInspect[key].noFaces||checks.some(([k])=>boolInspect[key][k])" class="bool-warn">
+                        {{[...(boolInspect[key].noFaces?['无面']:[]),...checks.filter(([k])=>boolInspect[key][k]).map(([k,l])=>l+' '+boolInspect[key][k])].join(' · ')}}
+                      </p>
+                      <p v-else class="hint">未检出开口、非流形边、绕序冲突、孤点或退化面</p>
+                    </template>
+                    <p class="hint" v-if="boolInspect.target.hasModifiers||boolInspect.cutter.hasModifiers">只检查原始网格，不含其他修改器求值；不检查自交。</p>
+                  </section>
+                  <button class="apply wide" :disabled="!boolReadOnlyOkay" @click="openBoolPreview">只读布尔预览</button>
+                  <button class="wide" :disabled="!operand" @click="boolean('configure')">保存布尔修改器</button>
+                  <div v-if="webBool">
+                    <button v-if="savedCutter" class="wide" :disabled="!canOpenSavedCutter" @click="openSavedCutter">
+                      {{savedCutter.viewportHidden?'显示并选中':'选中'}}已保存切割体：{{savedCutter.name}}
+                    </button>
+                    <div v-if="webBool.operation==='DIFFERENCE'&&webBool.solver==='EXACT'" class="row">
+                      <button :aria-pressed="webBool.showViewport" :disabled="!canChangeBooleanVisibility" aria-label="布尔修改器视口开关" @click="changeBooleanVisibility('viewport')">视口：{{webBool.showViewport?'启用':'暂停'}}</button>
+                      <button :aria-pressed="webBool.showRender" :disabled="!canChangeBooleanVisibility" aria-label="布尔修改器渲染开关" @click="changeBooleanVisibility('render')">渲染：{{webBool.showRender?'启用':'暂停'}}</button>
+                    </div>
+                    <p v-if="!boolApplied" class="hint">这些参数尚未保存；保存为修改器后才可应用至网格。</p>
+                    <p v-else-if="boolCounts">当前求值：{{boolCounts.join(' / ')}}（点／边／面）<template v-if="!boolCounts[2]">，结果无面</template></p>
+                    <p v-else class="hint">此修改器栈无法在网页预览；未验证求值结果。</p>
+                    <div class="row"><button :aria-pressed="mirror" @click="setDisplay('object');mirror=!mirror">显示求值</button><button :disabled="!canBakeBoolean" @click="openBakeBoolean">应用至网格…</button><button @click="boolean('remove')">移除</button></div>
+                  </div>
+                </fieldset>
+              </TabsContent>
+            </TabsRoot>
+          </div>
+        </SplitterPanel>
+      </SplitterGroup>
+    </SplitterPanel>
+  </SplitterGroup>
+  <footer class="statusline"><span role="status" :class="{warn:err}">{{err||status}}</span>
+  <small v-if="mesh">点 {{mesh.count[0]}} · 边 {{mesh.count[1]}} · 面 {{mesh.count[2]}}</small><small v-if="state">R{{state.revision}} / 自动保存</small></footer>
+</div>
+</template>
+
+<style>
+.opsearch-veil{background:#0002}
+.opsearch{width:min(540px,calc(100vw - 32px));top:min(20vh,166px);transform:translate(-50%,0);padding:13px}
+.opsearch h2{display:flex;justify-content:space-between;margin-bottom:6px}
+.opsearch > input{width:100%;box-sizing:border-box;padding:8px 10px}
+.opsearch ul{max-height:min(420px,55vh);overflow:auto;padding:3px 0;margin:5px 0;list-style:none}
+.opsearch li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 9px;cursor:pointer;border-radius:3px}
+.opsearch li[aria-selected=true]{background:#315987;color:#fff}
+.opsearch li small{margin-left:12px;opacity:.8;font-size:11px}
+</style>
+
+<style>
+.viewport-max .areas .rightarea,.viewport-max .areas .editor-divider,
+.viewport-max .areas .timeline-divider,.viewport-max .areas .timeline-pane{display:none!important}
+.viewport-max .areas .leftarea,.viewport-max .areas .viewport-pane{flex:1 1 100%!important;max-width:none;max-height:none}
+.restore-areas{position:absolute;right:74px;top:12px;z-index:5;padding:4px 8px}
+</style>

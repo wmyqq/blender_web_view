@@ -1,0 +1,25 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {viewportSelectTree} from '../src/viewport-select-menu.mjs'
+
+test('native mesh Select menu preserves group order, callbacks and disabled capabilities',()=>{
+  const run=()=>true
+  const tree=viewportSelectTree([
+    {id:'select-all-mesh',label:'All',enabled:true,run},
+    {id:'select-none-mesh',label:'None',enabled:true,run},
+    {id:'invert-mesh-selection',label:'Invert',enabled:true,run},
+    {id:'select-more',label:'More',enabled:true,run},
+    {id:'select-less',label:'Less',enabled:false,run},
+    {id:'select-similar-area',label:'Area',enabled:false,run},
+    {id:'select-loose',label:'Loose',enabled:true,run},
+    {id:'select-linked',label:'Linked',enabled:true,run},
+    {id:'select-edge-loop',label:'Loops',enabled:true,run},
+    {id:'select-edge-ring',label:'Rings',enabled:false,run}
+  ])
+  assert.deepEqual(tree.slice(0,3).map(x=>x.id),['select-all-mesh','select-none-mesh','invert-mesh-selection'])
+  assert.deepEqual(tree.filter(x=>x.children).map(x=>x.id),['more-less','similar','traits','linked','loops'])
+  assert.equal(tree.find(x=>x.id==='more-less').children[0].run,run)
+  assert.equal(tree.find(x=>x.id==='more-less').children[1].enabled,false)
+  assert.deepEqual(tree.find(x=>x.id==='loops').children.map(x=>[x.id,x.enabled]),[['select-edge-loop',true],['select-edge-ring',false]])
+  assert.ok(tree.every(n=>!n.unimplemented||n.enabled===false&&!n.run))
+})

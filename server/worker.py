@@ -1,0 +1,3390 @@
+"""Persistent Blender background worker. All coordinates are Blender object-local."""
+import bpy
+import bmesh
+import json
+import math
+import os
+import sys
+from mathutils import Matrix, Vector, Quaternion
+
+LIMIT = 30000
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def coords(raw):
+    require(isinstance(raw, list) and len(raw) == 3 and all(
+        type(x) in (int, float) and math.isfinite(x) and abs(x) <= 10000 for x in raw
+    ), "坐标必须在 ±10000 以内")
+    return Vector(raw)
+
+def pick(items, ids, lo=1, hi=LIMIT):
+    require(isinstance(ids, list) and lo <= len(ids) <= hi and
+            all(type(x) is int and 0 <= x < len(items) for x in ids) and
+            len(ids) == len(set(ids)), "选择已失效，或选择数量不正确")
+    chosen=[items[i] for i in ids]
+    require(not any(el.hide for el in chosen),'选择包含已隐藏元素，未修改网格')
+    return chosen
+
+def obj_named(name):
+    ob = bpy.context.view_layer.objects.get(name)
+    require(ob is not None and ob.type == 'MESH', "找不到网格对象")
+    return ob
+
+def editable(ob):
+    return (ob.library is None and ob.data.library is None and ob.data.users == 1
+            and not ob.data.shape_keys and not ob.override_library)
+
+def native_select_region(ob,data):
+    require(editable(ob) and ob.visible_get(),"无法在隐藏或只读网格中扩展选区")
+    require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过选区上限")
+    modes={'v':(True,False,False),'e':(False,True,False),'f':(False,False,True)}
+    require(isinstance(data,dict),"选区扩展参数无效")
+    mode,kind=data.get('mode'),data.get('kind')
+    require(isinstance(mode,str) and mode in modes and kind in ('MORE','LESS','SHARP','MIRROR'),"选区扩展参数无效")
+    raw=(ob.data.vertices,ob.data.edges,ob.data.polygons)['vef'.index(mode)]
+    if kind=='MIRROR':
+        axes=data.get('axes',['X'])
+        extend=data.get('extend',False)
+        require(isinstance(axes,list) and 1<=len(axes)<=3 and
+                all(isinstance(axis,str) and axis in ('X','Y','Z') for axis in axes) and len(set(axes))==len(axes),
+                "镜像选择须指定不重复的局部 X、Y 或 Z 轴")
+        require(type(extend) is bool,"保留原选区必须是布尔值")
+    if kind=='SHARP':
+        require(mode=='e', "锐边选择需要边模式")
+        angle=data.get('angle',30)
+        require(type(angle) in (int,float) and 0.01 <= angle <= 180,
+                "锐边阈值必须是 0.01° 到 180° 的数字")
+        seeds=[el.index for el in pick(raw,data.get('ids'),lo=0)]
+    else:
+        seeds=[el.index for el in pick(raw,data.get('ids'))]
+    # Call the actual Blender edit operator on an isolated scene and mesh.
+    # No original object, selection, tool setting or mesh enters Edit Mode.
+    context=bpy.context
+    scratch=None
+    mesh=None
+    probe=None
+    try:
+        scratch=bpy.data.scenes.new("Web Selection Scratch")
+        mesh=ob.data.copy()
+        probe=bpy.data.objects.new("Web Selection Scratch",mesh)
+        scratch.collection.objects.link(probe)
+        layer=scratch.view_layers[0]
+        layer.objects.active=probe
+        probe.select_set(True,view_layer=layer)
+        scratch.tool_settings.mesh_select_mode=modes[mode]
+        with context.temp_override(scene=scratch,view_layer=layer,active_object=probe,object=probe):
+            require('FINISHED' in bpy.ops.object.mode_set(mode='EDIT'),"无法创建只读选区检查")
+            try:
+                bm=bmesh.from_edit_mesh(mesh)
+                groups=(bm.verts,bm.edges,bm.faces)
+                for group in groups:
+                    group.ensure_lookup_table()
+                    group.index_update()
+                for group in reversed(groups):
+                    for elem in group:
+                        elem.select=False
+                candidates=groups['vef'.index(mode)]
+                for seed in seeds:
+                    require(not candidates[seed].hide,"选区的元素已隐藏")
+                    candidates[seed].select_set(True)
+                bm.select_flush_mode()
+                with context.temp_override(edit_object=probe):
+                    if kind=='SHARP':
+                        result=bpy.ops.mesh.edges_select_sharp(sharpness=math.radians(angle))
+                    elif kind=='MIRROR':
+                        result=bpy.ops.mesh.select_mirror(axis=set(axes),extend=extend)
+                    else:
+                        operator=bpy.ops.mesh.select_more if kind=='MORE' else bpy.ops.mesh.select_less
+                        result=operator(use_face_step=True)
+                    require('FINISHED' in result,"Blender 未能计算选区")
+                indices=[elem.index for elem in candidates if elem.select and not elem.hide]
+            finally:
+                if probe.mode=='EDIT':
+                    bpy.ops.object.mode_set(mode='OBJECT')
+        return {'object':ob.name,'mode':mode,'kind':kind,'ids':indices}
+    finally:
+        if probe is not None:
+            bpy.data.objects.remove(probe,do_unlink=True)
+        if mesh is not None:
+            bpy.data.meshes.remove(mesh)
+        if scratch is not None:
+            bpy.data.scenes.remove(scratch)
+
+def editable_render_visibility(ob):
+    return ob.type=='MESH' and editable(ob) and ob.animation_data is None and not ob.is_property_readonly('hide_render')
+
+def mirror_settings(mod):
+    return {"axes":list(mod.use_axis),"bisect":list(mod.use_bisect_axis),"flip":list(mod.use_bisect_flip_axis),
+            "clipping":bool(mod.use_clip),"merge":bool(mod.use_mirror_merge),"mergeDistance":mod.merge_threshold,
+            "bisectDistance":mod.bisect_threshold,"mirrorObject":mod.mirror_object.name if mod.mirror_object else None}
+
+def bool_triplet(raw):
+    require(isinstance(raw,list) and len(raw)==3 and all(type(v) is bool for v in raw),"镜像轴选项格式错误")
+    return tuple(raw)
+
+def distance(raw):
+    require(type(raw) in (int,float) and math.isfinite(raw) and 0 <= raw <= 100,"镜像容差必须在 0–100 之间")
+    return raw
+
+def clip_planes(ob):
+    transforms=[]
+    for m in ob.modifiers:
+        if m.type!='MIRROR' or not m.use_clip or not m.show_viewport:continue
+        inverse=forward=None
+        if m.mirror_object:
+            forward=m.mirror_object.matrix_world.inverted_safe() @ ob.matrix_world
+            inverse=forward.inverted_safe()
+        transforms.append((tuple(m.use_axis),float(m.merge_threshold),bool(m.use_mirror_merge),forward,inverse))
+    return transforms
+
+def mirror_clip(previous,moved,transforms):
+    result=moved.copy()
+    for axes,threshold,merge,forward,inverse in transforms:
+        old,new=(forward @ previous,forward @ result) if forward is not None else (previous,result.copy())
+        for idx,on in enumerate(axes):
+            if not on:continue
+            if abs(old[idx])<=1e-7 or (merge and abs(old[idx])<=threshold) or old[idx]*new[idx]<0:
+                new[idx]=0
+        result=inverse @ new if inverse is not None else new
+    return result
+
+def mesh_transform_coords(ob, picked, mode, data):
+    vertices = set(picked) if mode=='v' else {v for el in picked for v in el.verts}
+    require(bool(vertices) and not any(v.hide for v in vertices),"不能变换隐藏顶点")
+    matrix=ob.matrix_world
+    require(abs(matrix.to_3x3().determinant()) > 1e-10,"对象变换不可逆")
+    inv=matrix.inverted()
+    kind,axis=data.get('kind'),data.get('axis')
+    basis={'X':(1,0,0),'Y':(0,1,0),'Z':(0,0,1)}
+    if kind=='rotate':
+        angle=numeric(data.get('value'),-36000,36000)
+        require(abs(angle%360)>1e-8,"旋转没有变化")
+        direct=coords(list(basis[axis])) if isinstance(axis,str) and axis in basis else coords(axis)
+        require(abs(direct.length-1)<1e-4,"旋转轴必须是单位向量")
+        change=Matrix.Rotation(math.radians(angle),3,direct.normalized())
+    elif kind=='scale':
+        factor=numeric(data.get('value'),-1000,1000)
+        require(abs(factor-1)>1e-8,"缩放没有变化")
+        require(isinstance(axis,str) and axis in ('X','Y','Z','ALL'),"缩放轴必须是 X、Y、Z 或全轴")
+        change=Matrix.Diagonal(Vector([factor if axis in ('ALL',a) else 1 for a in 'XYZ']))
+    else:
+        raise ValueError("只支持旋转或缩放")
+    # Average unique world-space vertices, even when selected edges/faces share vertices.
+    world={v:matrix @ v.co for v in sorted(vertices,key=lambda v:v.index)}
+    pivot_mode=data.get('pivot','MEDIAN_POINT')
+    require(isinstance(pivot_mode,str) and pivot_mode in {'MEDIAN_POINT','CURSOR'},"不支持的变换枢轴")
+    if pivot_mode=='CURSOR':
+        pivot=coords(list(bpy.context.scene.cursor.location))
+    else:
+        pivot=sum(world.values(),Vector((0,0,0)))/len(world)
+    planes=clip_planes(ob)
+    moved={v:coords(list(mirror_clip(v.co,inv @ (pivot+change @ (q-pivot)),planes))) for v,q in world.items()}
+    require(any((v.co-pos).length_squared>1e-12 for v,pos in moved.items()),"网格没有位移，未生成存档")
+    return moved
+
+def inset_single_face(bm, face, thickness):
+    # Use local-space even offset. Reject inputs for which a single planar
+    # inward polygon cannot bound the result (including overshooting).
+    require(not any(v.hide for v in face.verts) and not any(e.hide for e in face.edges),
+            "内插不能修改隐藏元素")
+    face.normal_update()
+    normal=face.normal.copy()
+    corners=[v.co.copy() for v in face.verts]
+    require(3<=len(corners)<=128 and normal.length_squared>.99,"只支持非退化的凸平面")
+    scale=max((p-corners[0]).length for p in corners)
+    tol=max(1e-7,scale*2e-6)
+    require(thickness>tol and all(abs((p-corners[0]).dot(normal))<=tol for p in corners),
+            "厚度太小或选中面不平")
+    sides=[]
+    for i,a in enumerate(corners):
+        j=(i+1)%len(corners)
+        direction=corners[j]-a
+        require(direction.length>tol,"选中面包含退化边")
+        inward=normal.cross(direction.normalized())
+        require(all((p-a).dot(inward)>tol for k,p in enumerate(corners) if k not in (i,j)),
+                "内插首版只支持严格凸面")
+        sides.append((a,inward))
+    result=bmesh.ops.inset_individual(bm,faces=[face],thickness=thickness,depth=0.0,
+                                      use_even_offset=True,use_interpolate=True)
+    ring=result.get('faces',[])
+    require(face.is_valid and len(face.verts)==len(corners) and len(ring)==len(corners),
+            "未生成完整内插圈")
+    require(all((v.co-a).dot(inward)>=thickness-tol for v in face.verts for a,inward in sides),
+            "内插厚度超出这个面的可用范围")
+    inner=[v.co for v in face.verts]
+    require(all((inner[(i+1)%len(inner)]-p).length>tol for i,p in enumerate(inner)) and
+            face.calc_area()>tol*tol and all(f.calc_area()>tol*tol for f in ring),
+            "内插过大，会生成退化面")
+    return face
+
+def inset_connected_region(bm, faces, thickness):
+    vertices={v for f in faces for v in f.verts}
+    require(3<=len(vertices)<=512 and sum(len(f.verts) for f in faces)<=1024 and
+            not any(v.hide for v in vertices), "区域包含隐藏顶点或顶点过多")
+    bm.normal_update()
+    normal=faces[0].normal.copy()
+    origin=faces[0].verts[0].co.copy()
+    tol=max(1e-7,max((v.co-origin).length for v in vertices)*2e-6)
+    require(normal.length_squared>.99 and all(f.normal.dot(normal)>.99999 for f in faces),
+            "区域面必须共平面且绕序一致")
+    require(thickness>tol and all(abs((v.co-origin).dot(normal))<=tol for v in vertices),
+            "区域不共平面或厚度太小")
+
+    def sides_of(f):
+        sides=[]
+        for loop in f.loops:
+            va,vb=loop.vert,loop.link_loop_next.vert
+            a=va.co.copy()
+            delta=vb.co-a
+            require(delta.length>tol,"区域含退化边")
+            inward=normal.cross(delta.normalized())
+            require(all((v.co-a).dot(inward)>tol for v in f.verts if v not in (va,vb)),
+                    "区域子面必须严格凸")
+            sides.append((loop.edge,va,vb,a,inward))
+        return sides
+
+    owners={}
+    fans={v:{} for v in vertices}
+    adj=[set() for _ in faces]
+    for i,f in enumerate(faces):
+        for v in f.verts:
+            fans[v][i]=set()
+        for edge,va,vb,a,inward in sides_of(f):
+            require(not edge.hide and len(edge.link_faces)<=2, "区域包含隐藏或非流形边")
+            owners.setdefault(edge,[]).append((i,va,vb,a,inward))
+
+    def reachable(graph,root):
+        seen={root}
+        pending=[root]
+        while pending:
+            for nxt in graph[pending.pop()]:
+                if nxt not in seen:
+                    seen.add(nxt)
+                    pending.append(nxt)
+        return seen
+
+    outer={}
+    incoming=set()
+    seams=[]
+    for entries in owners.values():
+        i,va,vb,a,inward=entries[0]
+        if len(entries)==1:
+            require(va not in outer and vb not in incoming,"区域边界存在分叉")
+            outer[va]=(vb,a,inward)
+            incoming.add(vb)
+        else:
+            require(len(entries)==2 and entries[1][1:3]==(vb,va),"共享边绕序不一致")
+            j=entries[1][0]
+            adj[i].add(j)
+            adj[j].add(i)
+            seams.append((i,j))
+            for v in (va,vb):
+                fans[v][i].add(j)
+                fans[v][j].add(i)
+
+    require(len(reachable(adj,0))==len(faces),"区域必须由共边相邻面连成一片")
+    require(len(outer)>=3 and incoming==outer.keys() and len(vertices)-len(owners)+len(faces)==1,
+            "区域必须只有一圈外边界，不可有孔")
+    k=start=next(iter(outer))
+    loop=set()
+    signed=0.0
+    while k not in loop:
+        loop.add(k)
+        nxt,_,_=outer[k]
+        signed+=(k.co-origin).cross(nxt.co-origin).dot(normal)*.5
+        k=nxt
+    require(k==start and len(loop)==len(outer),"区域必须只有一圈外边界，不可有孔")
+    # Each selected vertex must be a single topological fan. At an interior
+    # vertex all attached edges must be selected; otherwise inset can drag
+    # unrelated loose or vertex-connected geometry without previewing it.
+    for v,fan in fans.items():
+        interior=v not in outer
+        n=len(fan)
+        require(len(reachable(fan,next(iter(fan))))==n and
+                sum(map(len,fan.values()))==2*(n if interior else n-1),
+                "区域顶点不是单一连续网格扇")
+        if interior:
+            require(all(e in owners for e in v.link_edges),"区域内点连接了未选中的几何")
+    require(len(seams)==len(set(seams)),"两个区域子面共用多条边")
+    outer_sides=[(a,d) for _,a,d in outer.values()]
+    require(all((v.co-a).dot(inward)>=-tol for a,inward in outer_sides for v in vertices),
+            "区域外边界必须为凸形")
+    total=sum(f.calc_area() for f in faces)
+    area_tol=max(tol*tol,total*1e-5)
+    require(signed>tol*tol and abs(signed-total)<=area_tol, "区域面重叠或面积不一致")
+
+    counts=[len(f.verts) for f in faces]
+    ring=bmesh.ops.inset_region(bm,faces=faces,use_boundary=True,use_even_offset=True,
+                               use_interpolate=True,thickness=thickness,depth=0)['faces']
+    require(len(ring)==len(outer) and all(f.is_valid and len(f.verts)==n for f,n in zip(faces,counts)),
+            "区域未生成完整内插圈")
+    inner_owners={}
+    for i,f in enumerate(faces):
+        for e in f.edges:
+            inner_owners.setdefault(e,[]).append(i)
+    require(sorted(tuple(ids) for ids in inner_owners.values() if len(ids)>1)==sorted(seams),
+            "区域内侧共享边改变")
+    inner={v for f in faces for v in f.verts}
+    require(all((v.co-a).dot(inward)>=thickness-tol for v in inner for a,inward in outer_sides),
+            "内插厚度超出这个区域的可用范围")
+    for f in [*faces,*ring]:
+        f.normal_update()
+        require(f.normal.dot(normal)>.9999 and f.calc_area()>tol*tol and
+                all(e.calc_length()>tol for e in f.edges), "区域内插过大，会生成退化或翻转面")
+    for f in faces:
+        sides_of(f)
+    require(abs(sum(f.calc_area() for f in [*faces,*ring])-total)<=area_tol, "区域内插面积不一致")
+    return faces
+
+
+def simple_planar_loop(points):
+    """Return unsigned area for a simple nearly planar loop, or raise ValueError."""
+    if not 3 <= len(points) <= 128:
+        raise ValueError('补面只支持 3–128 个边界顶点')
+    if any(len(p)!=3 or not all(math.isfinite(c) for c in p) for p in points):
+        raise ValueError('边界坐标不合法')
+    sub=lambda a,b:tuple(x-y for x,y in zip(a,b))
+    dot=lambda a,b:sum(x*y for x,y in zip(a,b))
+    cross=lambda a,b:(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
+    def norm(v):return math.sqrt(dot(v,v))
+    local=[sub(p,points[0]) for p in points]
+    n=len(points)
+    length=max(norm(p) for p in local)
+    distance=max(1e-6,1e-5*length)
+    eps=distance*max(length,1e-3)
+    edges=[sub(local[(i+1)%n],local[i]) for i in range(n)]
+    if any(norm(e)<=distance for e in edges):
+        raise ValueError('边界有重合或过短的边')
+    area_vector=[0.,0.,0.]
+    for i in range(1,n-1):
+        t=cross(local[i],local[i+1])
+        for j in range(3):area_vector[j]+=t[j]
+    area2=norm(area_vector)
+    if area2<=eps:raise ValueError('边界面积不足或自交')
+    normal=tuple(x/area2 for x in area_vector)
+    if any(abs(dot(normal,p))>distance for p in local):
+        raise ValueError('首版只补近似共面的开口')
+    k=max(range(3),key=lambda i:abs(normal[i]))
+    p=[tuple(v[i] for i in range(3) if i!=k) for v in local]
+    def orient(a,b,c):return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+    def between(a,b,c):
+        return all(min(a[i],b[i])-distance<=c[i]<=max(a[i],b[i])+distance for i in range(2))
+    def hit(a,b,c,d):
+        ac,ad=orient(a,b,c),orient(a,b,d)
+        ca,cb=orient(c,d,a),orient(c,d,b)
+        if any(abs(o)<=eps and between(x,y,z) for o,x,y,z in
+               ((ac,a,b,c),(ad,a,b,d),(ca,c,d,a),(cb,c,d,b))):return True
+        return ac*ad<0 and ca*cb<0
+    for i in range(n):
+        a,b,c=p[i-1],p[i],p[(i+1)%n]
+        if abs(orient(a,b,c))<=eps and sum((a[j]-b[j])*(c[j]-b[j]) for j in range(2))>distance**2:
+            raise ValueError('边界含折返重叠边')
+        for j in range(i+1,n):
+            if j==i+1 or (j==n-1 and i==0):continue
+            if hit(p[i],p[(i+1)%n],p[j],p[(j+1)%n]):
+                raise ValueError('边界轮廓自交')
+    return area2*.5
+
+if __name__=='__main__':
+    concave=[(-1,-1,0),(1,-1,0),(1,1,0),(.23,.17,0),(-1,1,0)]
+    assert abs(simple_planar_loop(concave)-3.17)<1e-10
+    assert abs(simple_planar_loop([(z+5,x+4,y-7) for x,y,z in concave])-3.17)<1e-10
+    for invalid in ([(-1,-1,0),(1,1,0),(-1,1,0),(1,-1,0)],
+                    [(0,0,0),(1,0,0),(1,1,1),(0,1,0)],
+                    [(0,0,0),(1,0,0),(.8,0,0),(1,1,0),(0,1,0)]):
+        try:
+            simple_planar_loop(invalid)
+        except ValueError:pass
+        else:raise AssertionError(invalid)
+    print('planar cap guard: concave and rotated pass, crossed, warped and folded loops rejected')
+def join_tri_pair_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode')=='f',"请在面模式选择两个相邻三角面")
+    require(not ob.data.has_custom_normals and not ob.data.color_attributes,
+            "首版不修改带自定义法线或顶点颜色的网格")
+    bm.faces.ensure_lookup_table()
+    pair=pick(bm.faces,data.get('ids'),2,2)
+    require(all(len(f.verts)==3 for f in pair),"只支持恰好两个选中三角面")
+    fa,fb=pair
+    common=set(fa.edges)&set(fb.edges)
+    require(len(common)==1 and len(set(fa.verts)|set(fb.verts))==4,"两面必须共用一条边和四个顶点")
+    edge=common.pop()
+    require(edge.is_manifold and edge.is_contiguous and not edge.seam and edge.smooth,
+            "共享边非流形、朝向不一致，或标记为缝线／锐边")
+    require(fa.material_index==fb.material_index and fa.smooth==fb.smooth,"不跨材质或着色边界合并")
+    bound=(set(fa.edges)|set(fb.edges))-{edge}
+    require(all(not e.hide and len(e.link_faces)<=2 and all(not f.hide for f in e.link_faces) and
+                all(not v.hide for v in e.verts) for e in bound|{edge}),
+            "不能修改隐藏或非流形的相邻拓扑")
+    for layer in bm.loops.layers.uv.values():
+        uv_a={l.vert:tuple(l[layer].uv) for l in fa.loops}
+        uv_b={l.vert:tuple(l[layer].uv) for l in fb.loops}
+        require(all(uv_a[v]==uv_b[v] for v in edge.verts),"共享边两侧 UV 不连续")
+    bm.normal_update()
+    require(fa.normal.dot(fb.normal)>.99999,"首版仅支持几乎共面的三角对")
+    link={}
+    for e in bound:
+        for v in e.verts:link.setdefault(v,[]).append(e)
+    require(all(len(es)==2 for es in link.values()),"四边面轮廓不简单")
+    start=min(bound,key=lambda e:e.index);v=start.verts[0];side=start
+    left=set(bound);ring=[]
+    while side in left:
+        left.remove(side);ring.append(tuple(v.co));v=side.other_vert(v)
+        side=next(e for e in link[v] if e!=side)
+    require(not left and len(ring)==4 and side==start,"四边面轮廓未闭合")
+    area=simple_planar_loop(ring)
+    vecs=list(map(Vector,ring))
+    turns=[(vecs[(i+1)%4]-vecs[i]).cross(vecs[(i+2)%4]-vecs[(i+1)%4]).dot(fa.normal) for i in range(4)]
+    require(all(t>1e-9 for t in turns) or all(t<-1e-9 for t in turns),"首版不合并凹或退化四边形")
+    seam=[list(v.co) for v in edge.verts]
+    before=[len(bm.verts),len(bm.edges),len(bm.faces)]
+    others=set(bm.faces)-set(pair)
+    out=bmesh.ops.join_triangles(bm,faces=pair,cmp_seam=True,cmp_sharp=True,cmp_uvs=True,
+                                 cmp_vcols=True,cmp_materials=True,angle_face_threshold=math.pi,angle_shape_threshold=math.pi)
+    quads=out['faces']
+    count=[len(bm.verts),len(bm.edges),len(bm.faces)]
+    require(count==[before[0],before[1]-1,before[2]-1] and len(quads)==1 and len(quads[0].verts)==4 and
+            not edge.is_valid and all(f.is_valid for f in others) and abs(quads[0].calc_area()-area)<=max(1e-7,area*1e-5),
+            "Blender 未能无损合并此三角对")
+    return quads,seam,before,count
+
+
+def triangulate_faces_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode')=='f',"请切到面选择模式")
+    require(not ob.data.has_custom_normals,"首版不修改带自定义法线的网格")
+    bm.faces.ensure_lookup_table()
+    picked=pick(bm.faces,data.get('ids'),1,1024)
+    targets=[f for f in picked if len(f.verts)>3]
+    require(bool(targets),"所选面已是三角面")
+    for f in targets:
+        ring=list(f.verts)
+        simple_planar_loop([tuple(v.co) for v in ring])
+        require(all(not v.hide for v in ring) and all(not e.hide and len(e.link_faces)<=2 and
+                all(not n.hide for n in e.link_faces) for e in f.edges),
+                "无法三角化隐藏或非流形的相邻拓扑")
+        boundary=set(f.edges)
+        require(not any(e not in boundary and all(v in f.verts for v in e.verts)
+                        for v in ring for e in v.link_edges),
+                "所选面已有冲突对角边")
+    others=set(bm.faces)-set(targets)
+    old_edges=set(bm.edges)
+    before=[len(bm.verts),len(bm.edges),len(bm.faces)]
+    added=sum(len(f.verts)-3 for f in targets)
+    require(max(before[0],before[1]+added,before[2]+added)<=LIMIT and
+            sum(len(f.verts) for f in bm.faces)+added*2<=LIMIT*4,"三角化结果超过编辑上限")
+    out=bmesh.ops.triangulate(bm,faces=targets,quad_method='BEAUTY',ngon_method='BEAUTY')
+    faces=out['faces']
+    edges=[e for e in bm.edges if e not in old_edges]
+    count=[len(bm.verts),len(bm.edges),len(bm.faces)]
+    require(not out.get('face_map_double') and count==[before[0],before[1]+added,before[2]+added] and
+            len(edges)==added and len(faces)==len(targets)+added and all(f.is_valid for f in others) and
+            all(e.is_manifold and e.is_contiguous for e in edges) and
+            all(len(f.verts)==3 and f.calc_area()>1e-10 for f in faces),
+            "结果出现冲突、退化三角或非流形对角，未修改")
+    return faces,edges,before,count,len(targets)
+
+
+def fill_rim_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode')=='e',"请在边选择模式选择一条闭合边界")
+    bm.edges.ensure_lookup_table()
+    picked=pick(bm.edges,data.get('ids'),3,128)
+    require(all(e.is_boundary and not e.link_faces[0].hide and
+                all(not v.hide for v in e.verts) for e in picked),
+            "每条选中边必须属于一个可见面，不能填充内部边或松散边")
+    link={}
+    for e in picked:
+        for v in e.verts:link.setdefault(v,[]).append(e)
+    require(all(len(x)==2 for x in link.values()),"选中的边不是一条闭合环")
+    start=min(picked,key=lambda e:e.index)
+    v=start.verts[0];edge=start
+    remaining=set(picked);rim=[]
+    while edge in remaining:
+        remaining.remove(edge);rim.append(v);v=edge.other_vert(v)
+        edge=next(e for e in link[v] if e!=edge)
+    require(not remaining and v==rim[0] and edge==start,"一次仅支持一条闭合环；不支持同时填多个孔或带内环")
+    area=simple_planar_loop([tuple(v.co) for v in rim])
+    before=[len(bm.verts),len(bm.edges),len(bm.faces)]
+    require(before[2]+1<=LIMIT and sum(len(f.verts) for f in bm.faces)+len(rim)<=LIMIT*4,
+            "补面结果超过编辑上限")
+    contacts={e:e.link_faces[0] for e in picked}
+    old_faces=set(bm.faces)
+    output=bmesh.ops.holes_fill(bm,edges=picked,sides=len(picked))['faces']
+    require(len(output)==1,"Blender 未能生成一个面")
+    face=output[0]
+    result=[len(bm.verts),len(bm.edges),len(bm.faces)]
+    require(result==[before[0],before[1],before[2]+1] and
+            len(face.verts)==len(rim) and set(face.verts)==set(rim) and
+            all(f.is_valid for f in old_faces) and abs(face.calc_area()-area)<=max(1e-7,area*1e-5) and
+            all(e.is_manifold and e.is_contiguous and f in e.link_faces for e,f in contacts.items()),
+            "补面改变了原拓扑，或边界绕向不一致")
+    bm.normal_update()
+    return picked,face,before,result,area
+
+
+def bridge_rims_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode')=='e',"请在边选择模式选中两条完整边界环")
+    bm.edges.ensure_lookup_table()
+    picked=pick(bm.edges,data.get('ids'),6,128)
+    require(all(e.calc_length()>1e-7 and len(e.link_faces)<=1 and
+                all(not v.hide for v in e.verts) and all(not f.hide for f in e.link_faces) for e in picked),
+            "只支持可见的网格边界或独立边，不能桥接内部边")
+    links={}
+    for e in picked:
+        for v in e.verts:links.setdefault(v,[]).append(e)
+    require(all(len(incident)==2 for incident in links.values()),"每个环顶点必须正好连接两条选中边")
+    rings=[]
+    left=set(picked)
+    while left:
+        start=min(left,key=lambda e:e.index)
+        edge=start;v=start.verts[0];points=[];edges=[]
+        while edge in left:
+            left.remove(edge);points.append(v);edges.append(edge)
+            v=edge.other_vert(v)
+            edge=next(e for e in links[v] if e!=edge)
+        require(edge==start and v==points[0] and len(points)>=3,"选中边必须组成闭合环")
+        require(all(not e.link_faces for e in edges) or all(e.is_boundary for e in edges),
+                "每个环必须全是独立边，或全是开口边界")
+        rings.append((points,edges))
+    require(len(rings)==2 and len(rings[0][0])==len(rings[1][0]),"需选两条不相连且边数相同的闭合环")
+    n=len(rings[0][0])
+    points=[[v.co.copy() for v in vs] for vs,_ in rings]
+    scale=max((co-ps[0]).length for ps in points for co in ps)
+    tol=max(1e-6,scale*1e-5)
+    def normal_of(ps):
+        origin=ps[0];normal=sum(((ps[i]-origin).cross(ps[i+1]-origin) for i in range(1,len(ps)-1)),Vector())
+        require(normal.length>tol*tol,"边界环面积不足")
+        normal.normalize()
+        require(all(abs((p-origin).dot(normal))<tol for p in ps),"首版只桥接平面边界环")
+        require(all((ps[(i+1)%n]-ps[i]).cross(q-ps[i]).dot(normal)>tol*tol
+                    for i in range(n) for j,q in enumerate(ps) if j not in (i,(i+1)%n)),
+                "首版要求简单的凸边界环")
+        return normal
+    a,b=map(normal_of,points)
+    require(abs(a.dot(b))>.9999 and
+            abs((points[1][0]-points[0][0]).dot(a))>tol,"需要两个分离、近似平行的边界环")
+    prior=[len(bm.verts),len(bm.edges),len(bm.faces)]
+    existing=set(bm.edges)
+    result=bmesh.ops.bridge_loops(bm,edges=[e for _,es in rings for e in es],
+                                  use_pairs=False,use_cyclic=False,use_merge=False,twist_offset=0)
+    faces=result['faces']
+    new=[e for e in bm.edges if e not in existing]
+    count=[len(bm.verts),len(bm.edges),len(bm.faces)]
+    side=set(rings[0][0])
+    require(count==[prior[0],prior[1]+n,prior[2]+n] and len(new)==n and len(faces)==n and
+            all(len(f.verts)==4 and f.calc_area()>tol*tol for f in faces) and
+            all(sum(v in side for v in e.verts)==1 and e.is_manifold and e.is_contiguous for e in new) and
+            all((e.is_manifold and e.is_contiguous) or e.is_boundary for e in picked),
+            "此配对不能生成绕向一致的四边面，未修改")
+    require(max(count)<=LIMIT and sum(len(f.verts) for f in bm.faces)<=LIMIT*4,"结果超过编辑上限")
+    return new,faces,prior,count
+
+
+def split_faces_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode')=='f',"请在面选择模式选择要原地拆开的面")
+    bm.faces.ensure_lookup_table()
+    faces=pick(bm.faces,data.get('ids'),1,2000)
+    scope=set(faces)
+    edges={e for f in faces for e in f.edges}
+    verts={v for f in faces for v in f.verts}
+    require(all(not e.hide and 1<=len(e.link_faces)<=2 for e in edges) and
+            all(not v.hide and all(not e.hide and 1<=len(e.link_faces)<=2 for e in v.link_edges) and
+                all(not f.hide for f in v.link_faces) for v in verts),
+            "首版不支持隐藏、松散边或非流形的相邻拓扑")
+    boundary=[e for e in bm.edges if e in edges and len(e.link_faces)==2 and
+              sum(f in scope for f in e.link_faces)==1]
+    require(bool(boundary),"所选面没有与未选面共用的边")
+    segments=[[list(v.co) for v in e.verts] for e in boundary]
+    before=[len(bm.verts),len(bm.edges),len(bm.faces)]
+    # Capture retained face identities; only the selected region is recreated.
+    adjacent={f for v in verts for f in v.link_faces if f not in scope}
+    output=bmesh.ops.split(bm,geom=[*faces,*sorted(edges,key=lambda e:e.index),
+                                  *sorted(verts,key=lambda v:v.index)],use_only_faces=True)
+    new_faces=[el for el in output['geom'] if isinstance(el,bmesh.types.BMFace)]
+    require(len(new_faces)==len(faces) and len(bm.faces)==before[2] and all(f.is_valid for f in adjacent),
+            "拆分改变了非选区面，未修改")
+    shared={v for f in new_faces for v in f.verts}
+    final=[len(bm.verts),len(bm.edges),len(bm.faces)]
+    require(not any(v in shared for f in adjacent for v in f.verts) and final[1]-before[1]==len(boundary),
+            "该选区无法安全拆成独立几何")
+    require(max(final)<=LIMIT,"结果超过编辑上限")
+    return new_faces,segments,before,final
+
+
+def duplicate_elements_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode') in ('v','e','f'),"请选择要复制的顶点、边或面")
+    mode=data['mode']
+    lookup={'v':bm.verts,'e':bm.edges,'f':bm.faces}
+    for seq in lookup.values():
+        seq.ensure_lookup_table()
+    picked=set(pick(lookup[mode],data.get('ids')))
+    # Flush selected topology by component mode, like Blender. A copied face
+    # includes its boundary; standalone vertices/edges remain standalone.
+    verts=picked if mode=='v' else {v for elem in picked for v in elem.verts}
+    if mode=='v':
+        edges={e for v in verts for e in v.link_edges if not e.hide and all(w in verts for w in e.verts)}
+        faces={f for e in edges for f in e.link_faces if not f.hide and all(w in edges for w in f.edges)}
+    elif mode=='e':
+        edges=picked
+        faces={f for e in edges for f in e.link_faces if not f.hide and all(w in edges for w in f.edges)}
+    else:
+        faces=picked
+        edges={e for f in faces for e in f.edges}
+    require(all(not el.hide for el in verts|edges|faces),"无法复制所选部件中隐藏的顶点或边")
+    require(max(len(bm.verts)+len(verts),len(bm.edges)+len(edges),len(bm.faces)+len(faces))<=LIMIT and
+            sum(len(f.verts) for f in bm.faces)+sum(len(f.verts) for f in faces)<=LIMIT*4,
+            "复制结果超过编辑上限")
+    world=coords(data.get('offset'))
+    matrix=ob.matrix_world.to_3x3()
+    require(all(math.isfinite(x) for row in matrix for x in row) and abs(matrix.determinant())>1e-12,
+            "对象变换不可逆")
+    delta=matrix.inverted()@world
+    planes=clip_planes(ob)
+    for v in verts:
+        co=coords(list(v.co+delta))
+        require((mirror_clip(v.co,co,planes)-co).length<=1e-6,
+                "镜像裁剪会改变复制形状；请更改偏移以避开镜像接缝")
+    source=[el for group in (verts,edges,faces) for el in sorted(group,key=lambda el:el.index)]
+    out=bmesh.ops.duplicate(bm,geom=source)['geom']
+    added=tuple([el for el in out if isinstance(el,t)] for t in
+                (bmesh.types.BMVert,bmesh.types.BMEdge,bmesh.types.BMFace))
+    require(tuple(map(len,added))==(len(verts),len(edges),len(faces)) and
+            not any(el in verts or el in edges or el in faces for el in out),
+            "未能完整复制网格选区")
+    added_verts=set(added[0])
+    require(all(v in added_verts for el in [*added[1],*added[2]] for v in el.verts),
+            "复制体与原网格意外连接")
+    for v in added[0]:
+        v.co=coords(list(v.co+delta))
+    return added['vef'.index(mode)],added
+
+
+def extrude_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode') in ('e','f'),"选边或面后才能挤出")
+    mode=data['mode']
+    seq=bm.faces if mode=='f' else bm.edges
+    seq.ensure_lookup_table()
+    picked=pick(seq,data.get('ids'))
+    direction=data.get('direction')
+    if direction is None:
+        offset=coords(data.get('delta'))
+    else:
+        require(direction in ('NORMAL','X','Y','Z'),"挤出方向无效")
+        amount=numeric(data.get('distance'),-1000,1000)
+        matrix=ob.matrix_world.to_3x3()
+        require(all(math.isfinite(x) for row in matrix for x in row) and matrix.determinant()>1e-12,
+                "不支持翻转或不可逆的变换")
+        inverse=matrix.inverted()
+        normal=None
+        if direction=='NORMAL':
+            require(mode=='f',"沿法线挤出需选择面")
+            bm.normal_update()
+            normal=picked[0].normal
+            require(normal.length_squared>.99 and all(f.normal.dot(normal)>.99999 for f in picked),
+                    "沿法线挤出首版仅支持朝向一致的面")
+            world=(inverse.transposed()@normal).normalized()
+        else:
+            world=Vector(tuple(1 if direction==x else 0 for x in 'XYZ'))
+        offset=coords(list(inverse@(world*amount)))
+        if mode=='e':
+            require(all(len(e.link_faces)<=1 for e in picked),
+                    "仅支持裸边或网格边界；内部边挤出会造成非流形")
+        if mode=='f':
+            faces=set(picked)
+            boundary={e for f in picked for e in f.edges if sum(n in faces for n in e.link_faces)==1}
+            require(boundary and all(e.calc_length()>1e-7 for e in boundary),"面区域没有可挤出的有效边界")
+    require(offset.length>1e-6,"挤出距离不能为零")
+    if mode=='f':
+        edges=sorted({e for f in picked for e in f.edges},key=lambda e:e.index)
+        extruded=bmesh.ops.extrude_face_region(bm,geom=[*picked,*edges],use_keep_orig=False)['geom']
+        keep=[f for f in extruded if isinstance(f,bmesh.types.BMFace)]
+    else:
+        extruded=bmesh.ops.extrude_edge_only(bm,edges=picked)['geom']
+        keep=[e for e in extruded if isinstance(e,bmesh.types.BMEdge)]
+    new=[v for v in extruded if isinstance(v,bmesh.types.BMVert)]
+    require(new,"未生成挤出顶点")
+    planes=clip_planes(ob) if direction is not None else []
+    new_points=set(new)
+    for v in new:
+        v.co=coords(list(mirror_clip(v.co,v.co+offset,planes)))
+    if direction is not None:
+        require(all(e.calc_length()>1e-7 for v in new for e in v.link_edges),
+                "挤出在镜像裁剪或当前位置形成零长度边，未修改")
+        touched={f for v in new_points for f in v.link_faces}
+        require(all(f.calc_area()>1e-10 for f in touched),
+                "挤出方向会产生零面积面，未修改")
+    return keep,new_points
+
+
+def inset_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode')=='f',"请先切到面选择模式")
+    require(ob.visible_get(),"不能内插隐藏对象")
+    bm.faces.ensure_lookup_table()
+    faces=pick(bm.faces,data.get('ids'),1,32)
+    thickness=numeric(data.get('thickness'),1e-5,1000)
+    return [inset_single_face(bm,faces[0],thickness)] if len(faces)==1 else inset_connected_region(bm,faces,thickness)
+
+
+def bevel_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode')=='e',"请切到边选择模式")
+    require(ob.visible_get(),"无法倒角隐藏对象")
+    bm.edges.ensure_lookup_table()
+    edge,=pick(bm.edges,data.get('ids'),1,1)
+    width=numeric(data.get('width'),1e-5,1000)
+    count=data.get('segments',1)
+    require(type(count) is int and 1<=count<=4,"倒角段数必须为 1–4 的整数")
+    # This first tool intentionally accepts only one small closed, convex
+    # component. Reject unsupported cases rather than partially beveling.
+    require(4<=len(bm.faces)<=128 and len(bm.verts)<=128 and len(bm.edges)<=256,
+            "单边倒角仅支持小型封闭凸网格")
+    require(all(not v.hide and v.link_faces for v in bm.verts) and
+            all(not e.hide and e.is_manifold and e.is_contiguous for e in bm.edges) and
+            all(not f.hide for f in bm.faces),
+            "单边倒角需要无隐藏元素、无边界且绕序一致的封闭网格")
+    require(edge.is_convex and all(len(v.link_edges)==3 and len(v.link_faces)==3 for v in edge.verts),
+            "仅支持两端各连接三条边的凸棱")
+    seen={edge.link_faces[0]}
+    stack=list(seen)
+    while stack:
+        for e in stack.pop().edges:
+            for f in e.link_faces:
+                if f not in seen:
+                    seen.add(f)
+                    stack.append(f)
+    require(len(seen)==len(bm.faces),"单边倒角不支持多岛网格")
+    bm.normal_update()
+    a,b=(v.co.copy() for v in edge.verts)
+    axis=b-a
+    tol=max(1e-7,max((v.co-a).length for v in bm.verts)*2e-6)
+    require(axis.length>tol and width>tol,"倒角宽度过小或原边已退化")
+    axis.normalize()
+    tolerance=tol*4
+
+    def check_convex(faces, vertices):
+        for f in faces:
+            n=f.normal
+            p=f.verts[0].co
+            require(n.length_squared>.99 and f.calc_area()>tol*tol and
+                    all(abs((v.co-p).dot(n))<=tolerance for v in f.verts) and
+                    all((v.co-p).dot(n)<=tolerance for v in vertices),"倒角要求网格保持封闭凸形，且各面共平面")
+            for lp in f.loops:
+                z,w=lp.vert,lp.link_loop_next.vert
+                d=w.co-z.co
+                require(d.length>tol and all((v.co-z.co).dot(n.cross(d.normalized()))>tol
+                        for v in f.verts if v not in (z,w)), "倒角会产生退化边或非凸面")
+
+    check_convex(bm.faces,bm.verts)
+    incident=list(edge.link_faces)
+    normals=[f.normal.copy() for f in incident]
+    require(-.9999<normals[0].dot(normals[1])<.9999,"两侧面夹角太小或几乎共面")
+    def radial(p):
+        v=p-a
+        return (v-axis*v.dot(axis)).length
+    require(all(radial(v.co)>width+tolerance for f in incident for v in f.verts if v not in edge.verts),
+            "倒角宽度超出这条边的可用范围")
+    untouched={f:{tuple(v.co) for v in f.verts} for f in bm.faces if not any(v in f.verts for v in edge.verts)}
+    before=bm.calc_volume(signed=True)
+    require(before>tol**3,"原网格法线朝内或体积不足")
+    output=bmesh.ops.bevel(bm,geom=[edge],offset=width,offset_type='OFFSET',segments=count,
+                         affect='EDGES',profile=.5,clamp_overlap=False,loop_slide=True)
+    created=output['faces']
+    require(len(created)==count and all(len(f.verts)==4 for f in created),"没有生成预期数量的四边形倒角面")
+    bm.normal_update()
+    require(all(e.is_manifold and e.is_contiguous for e in bm.edges),"倒角结果不是封闭网格")
+    check_convex(bm.faces,bm.verts)
+    require(0<bm.calc_volume(signed=True)<before and
+            all(f.is_valid and {tuple(v.co) for v in f.verts}==points for f,points in untouched.items()),
+            "倒角变更了非相邻几何，或结果体积异常")
+    region=set(created)
+    strip_edges={e for f in created for e in f.edges}
+    strip_verts={v for f in created for v in f.verts}
+    joints={e for e in strip_edges if all(f in region for f in e.link_faces)}
+    require(len(joints)==count-1 and len(strip_verts)==2*(count+1),"倒角段之间没有形成连续的连接边")
+    rim=[]
+    for n in normals:
+        points=[v for v in strip_verts if abs((v.co-a).dot(n))<=tolerance]
+        require(len(points)==2 and all(abs(radial(v.co)-width)<=tolerance for v in points),
+                "实际倒角偏移量与输入不同")
+        e=bm.edges.get(points)
+        require(e in strip_edges and e not in joints and
+                any(f not in region and all(abs((v.co-a).dot(n))<=tolerance for v in f.verts)
+                    for f in e.link_faces),"倒角边未连接到原支撑面")
+        rim.append(e)
+    require(len(set(rim))==2,"倒角未形成两条预期的外沿")
+    longitudinal=set(rim)|joints
+    spokes=strip_edges-longitudinal
+    require(len(spokes)==2*count and all(len(set(f.edges)&longitudinal)==2 for f in created) and
+            all((e.verts[1].co-e.verts[0].co).cross(axis).length<=tolerance for e in longitudinal),
+            "倒角没有形成平行且连续的四边形带")
+    seen={next(f for f in rim[0].link_faces if f in region)}
+    stack=list(seen)
+    while stack:
+        for e in stack.pop().edges:
+            if e not in joints:
+                continue
+            for f in e.link_faces:
+                if f not in seen:
+                    seen.add(f)
+                    stack.append(f)
+    require(seen==region,"倒角带不连通")
+    def edge_key(e):
+        return sorted(tuple(v.co) for v in e.verts)
+    return created, sorted(longitudinal,key=edge_key), sorted(spokes,key=edge_key)
+
+
+def slide_one_vertex(bm, start, tip, ratio, clipped=None):
+    def require(ok,msg):
+        if not ok: raise ValueError(msg)
+    require(type(ratio) in (int,float) and math.isfinite(ratio) and 1e-5<=ratio<=.99,
+            '滑移比例必须在 0.001% 至 99% 之间')
+    require(start.is_valid and tip.is_valid and start!=tip and not start.hide and not tip.hide,
+            '请选择一个顶点和可见的相邻端点')
+    e=bm.edges.get((start,tip))
+    require(e is not None and not e.hide and len(e.link_faces)<=2,'滑移必须沿一条真实可见相邻边')
+    affected=list(start.link_faces)
+    require(all(not f.hide and len(f.verts) in (3,4) for f in affected) and
+            all(not e.hide and not e.other_vert(start).hide for e in start.link_edges),
+            '此点关联隐藏几何或复杂多边形，未滑移')
+    before=start.co.copy()
+    desired=before.lerp(tip.co,ratio)
+    span=max((e.other_vert(start).co-before).length for e in start.link_edges)
+    require(span>1e-8 and (desired-before).length>span*1e-8,'滑移边长不足')
+    if clipped is not None:
+        require((clipped(before,desired)-desired).length<=span*1e-7,'镜像限制会使滑移偏离原边')
+    bm.normal_update()
+    normals={f:f.normal.copy() for f in affected}
+    min_area=span*span*1e-8
+    require(all(f.calc_area()>min_area for f in affected),'顶点连接已有退化面')
+    start.co=desired
+    bm.normal_update()
+    require(all(f.calc_area()>min_area and f.normal.dot(normals[f])>1e-5 for f in affected) and
+            all(ed.calc_length()>span*1e-7 for ed in start.link_edges),
+            '滑移会翻转或压塌相邻面，已取消')
+    # For a quad, reject concavity/self-intersection that could invalidate triangulation.
+    for f in affected:
+        v=list(f.verts)
+        require(all((v[i].co-v[i-1].co).cross(v[(i+1)%len(v)].co-v[i].co).dot(f.normal)>min_area
+                    for i in range(len(v))),'滑移会让相邻面产生凹折或退化')
+    return desired
+
+
+def vertex_slide_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode')=='v',"仅支持单顶点滑移")
+    require(ob.visible_get(),"不能滑移隐藏网格")
+    bm.verts.ensure_lookup_table()
+    start,=pick(bm.verts,data.get('ids'),1,1)
+    tip,=pick(bm.verts,[data.get('tip')],1,1)
+    planes=clip_planes(ob)
+    count=list(map(len,(bm.verts,bm.edges,bm.faces)))
+    before=list(start.co)
+    co=slide_one_vertex(bm,start,tip,data.get('factor'),lambda a,b:mirror_clip(a,b,planes))
+    coords(list(co))
+    return start,{'from':before,'to':list(co),'tip':list(tip.co),'count':count}
+
+def merge_to(bm, picked, dest, clip=None, target=None):
+    import bmesh
+    def require(condition,message):
+        if not condition:
+            raise ValueError(message)
+    require(len(picked)>=2 and len(set(picked))==len(picked),"至少需要两个不同的选中顶点")
+    require(all(not v.hide and all(not e.hide for e in v.link_edges) and all(not f.hide for f in v.link_faces)
+                for v in picked),"选择接触隐藏几何，未合并")
+    if clip:
+        require(all((clip(v.co,dest)-dest).length<=1e-6 for v in picked),"目标与镜像裁剪冲突")
+    before=tuple(map(len,(bm.verts,bm.edges,bm.faces)))
+    scope=set(picked)
+    protected={v:tuple(v.co) for v in bm.verts if v not in scope}
+    vectors=[[list(v.co),list(dest)] for v in picked]
+    if target is None:
+        bmesh.ops.pointmerge(bm,verts=picked,merge_co=dest)
+    else:
+        require(target in scope and (target.co-dest).length<=1e-6,"合并目标不在选区")
+        bmesh.ops.weld_verts(bm,targetmap={v:target for v in picked if v!=target})
+        require(target.is_valid,"选择顺序所指定的目标点未保留")
+    retained=[v for v in picked if v.is_valid]
+    after=tuple(map(len,(bm.verts,bm.edges,bm.faces)))
+    require(len(retained)==1 and (retained[0].co-dest).length<=1e-6 and
+            before[0]-after[0]==len(picked)-1 and
+            all(v.is_valid and tuple(v.co)==old for v,old in protected.items()),
+            "合并会改变未选点，已取消")
+    return retained,vectors,before,after
+
+
+def merge_target_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode')=='v' and
+            data.get('kind') in ('CENTER','CURSOR','FIRST','LAST'),"无效的顶点合并目标")
+    require(ob.visible_get(),"无法合并隐藏对象")
+    bm.verts.ensure_lookup_table()
+    picked=pick(bm.verts,data.get('ids'),2,2000)
+    kind=data.get('kind')
+    target=None
+    if kind=='CENTER':
+        dest=sum((v.co for v in picked),Vector())/len(picked)
+    elif kind=='CURSOR':
+        mat=ob.matrix_world
+        require(abs(mat.to_3x3().determinant())>1e-12,"物体变换不可逆，无法定位游标")
+        dest=mat.inverted() @ bpy.context.scene.cursor.location
+    else:
+        try:
+            order=pick(bm.verts,data.get('order'),2,2000)
+        except ValueError:
+            raise ValueError("需要每个选中顶点的明确选点顺序") from None
+        require(set(order)==set(picked),"选点顺序与当前选择不一致")
+        target=order[0] if kind=='FIRST' else order[-1]
+        dest=target.co
+    dest=coords(list(dest))
+    planes=clip_planes(ob)
+    return merge_to(bm,picked,dest,lambda a,b:mirror_clip(a,b,planes),target)
+
+
+def weld_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode')=='v' and data.get('kind') in (None,'DISTANCE'),"无效距离合并方式或选择模式")
+    require(ob.visible_get(),"无法合并隐藏对象")
+    bm.verts.ensure_lookup_table()
+    picked=pick(bm.verts,data.get('ids'),2,2000)
+    dist=numeric(data.get('distance'),1e-6,10)
+    require(all(not v.hide and all(not e.hide for e in v.link_edges) and
+                all(not f.hide for f in v.link_faces) for v in picked),
+            "选择包含隐藏点、边或面，未合并")
+    before=tuple(map(len,(bm.verts,bm.edges,bm.faces)))
+    selected=set(picked)
+    target=bmesh.ops.find_doubles(bm,verts=picked,dist=dist)['targetmap']
+    require(target,"此距离下没有可合并的选中点")
+    require(set(target)<=selected and set(target.values())<=selected and
+            not set(target).intersection(target.values()),"原生合并映射无效或超出选择")
+    moves=[[list(a.co),list(b.co)] for a,b in sorted(target.items(),key=lambda pair:pair[0].index)]
+    protected={v:tuple(v.co) for v in bm.verts if v not in selected}
+    bmesh.ops.weld_verts(bm,targetmap=target)
+    after=tuple(map(len,(bm.verts,bm.edges,bm.faces)))
+    require(before[0]-after[0]==len(moves) and
+            all(v.is_valid and tuple(v.co)==co for v,co in protected.items()),
+            "未选顶点有变化，已拒绝写入")
+    return [v for v in picked if v.is_valid],moves,before,after
+
+
+def edit_face_winding(ob,bm,data):
+    require(isinstance(data,dict) and data.get('method','OUTSIDE') in {'OUTSIDE','FLIP'},
+            "法线操作无效")
+    if data.get('method','OUTSIDE')=='OUTSIDE':
+        return scoped_normals(ob,bm,data)
+    require(data.get('mode')=='f' and ob.visible_get() and not ob.data.has_custom_normals
+            and not any(m.type=='MULTIRES' for m in ob.modifiers),
+            "翻转仅支持普通可见网格的选中面，不支持自定义法线或多级细分")
+    for seq in (bm.verts,bm.edges,bm.faces):
+        seq.ensure_lookup_table()
+        seq.index_update()
+    wanted=pick(bm.faces,data.get('ids'),1,2000)
+    require(all(all(not v.hide for v in f.verts) and all(not e.hide for e in f.edges)
+                for f in wanted),"选中面含隐藏边或顶点")
+    def winding(f):
+        return frozenset((l.vert.index,l.link_loop_next.vert.index) for l in f.loops)
+    whole=list(bm.faces)
+    initial=[winding(f) for f in whole]
+    chosen=set(wanted)
+    bmesh.ops.reverse_faces(bm,faces=wanted,flip_multires=True)
+    require(all(winding(f)==(frozenset((b,a) for a,b in was) if f in chosen else was)
+                for f,was in zip(whole,initial)),"面绕向核对失败，未保存")
+    bm.normal_update()
+    return wanted,{'method':'FLIP','selected':len(wanted),
+                   'changed':[f.index for f in wanted],'count':sizes(ob.data)}
+
+
+def scoped_normals(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode')=='f',"请选择一个完整封闭壳的全部面")
+    require(ob.visible_get() and not ob.data.has_custom_normals,"隐藏网格或自定义法线暂不支持重算")
+    for seq in (bm.verts,bm.edges,bm.faces):
+        seq.ensure_lookup_table()
+        seq.index_update()
+    wanted=pick(bm.faces,data.get('ids'),4,2000)
+    scope=set(wanted)
+    require(all(f.calc_area()>1e-10 and
+                all(not v.hide for v in f.verts) and
+                all(not e.hide and e.is_manifold and all(g in scope for g in e.link_faces) for e in f.edges)
+                for f in wanted),
+            "仅支持完整闭合、无隐藏边且无非流形边的选区")
+    whole=list(bm.faces)
+    def winding(face):
+        return frozenset((loop.vert.index,loop.link_loop_next.vert.index) for loop in face.loops)
+    signatures=[winding(f) for f in whole]
+    remaining=set(scope)
+    components=[]
+    while remaining:
+        seed=remaining.pop()
+        group=[seed]
+        for f in group:
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g in remaining:
+                        remaining.remove(g)
+                        group.append(g)
+        components.append(group)
+    bmesh.ops.recalc_face_normals(bm,faces=wanted)
+    bm.normal_update()
+    def volume6(group):
+        origin=group[0].verts[0].co
+        val=0.0
+        for f in group:
+            vs=[v.co-origin for v in f.verts]
+            val+=sum(vs[0].dot(vs[i].cross(vs[i+1])) for i in range(1,len(vs)-1))
+        return val
+    require(all(all(all(e.is_contiguous for e in f.edges) for f in group) and
+                volume6(group)>1e-10 for group in components),
+            "壳体绕向或体积无法确认，未重算法线")
+    changed=[f for f,was in zip(whole,signatures) if winding(f)!=was]
+    require(all(f in scope for f in changed),"未选面的绕向出现变化，未保存")
+    require(changed,"选中的壳已经朝外，没有写入")
+    return wanted,{'selected':len(wanted),'shells':len(components),
+                   'changed':[f.index for f in changed],'count':sizes(ob.data)}
+
+
+def mesh_visibility_from_request(bm,data):
+    require(isinstance(data,dict),"无效隐藏操作")
+    mode,action=data.get('mode'),data.get('action')
+    require(type(mode) is str and mode in ('v','e','f') and
+            type(action) is str and action in ('HIDE','ISOLATE','REVEAL'),"无效隐藏模式")
+    all_seqs=(bm.verts,bm.edges,bm.faces)
+    chosen={'v':bm.verts,'e':bm.edges,'f':bm.faces}[mode]
+    chosen.ensure_lookup_table()
+    have=data.get('ids',[])
+    picked=pick(chosen,have) if have or action!='REVEAL' else []
+    def hidden():
+        return tuple(tuple(el for el in seq if el.hide) for seq in all_seqs)
+    before=hidden()
+    if action=='REVEAL':
+        previously=before[('v','e','f').index(mode)]
+        for seq in all_seqs:
+            for el in seq:
+                if el.hide:el.hide=False
+        return_keep=list(dict.fromkeys([*picked,*previously]))
+    else:
+        selected=set(picked)
+        targets=picked if action=='HIDE' else [el for el in chosen if el not in selected and not el.hide]
+        for el in targets:
+            if not el.hide:el.hide_set(True)
+        return_keep=[el for el in picked if not el.hide]
+    after=hidden()
+    require(before!=after,"没有可隐藏或显示的网格元素")
+    for seq in all_seqs:
+        for el in seq:
+            if el.hide:el.select=False
+    return return_keep
+
+
+def dissolve_planar_edge(bm,edge):
+    def require(condition,message):
+        if not condition:
+            raise ValueError(message)
+    require(edge.is_manifold and edge.is_contiguous and not edge.hide,
+            '选边须连接两个绕序一致的可见面')
+    a,b=edge.link_faces
+    faces=(a,b)
+    require(all(not f.hide and 3<=len(f.verts)<=4 for f in faces),'仅支持三角面或四边面')
+    require(a.material_index==b.material_index and a.smooth==b.smooth and not edge.seam and edge.smooth,
+            '不能跨材质、UV 缝或锐边')
+    ring_edges={e for f in faces for e in f.edges}
+    require(len(set(a.edges)&set(b.edges))==1 and all(not e.hide for e in ring_edges),
+            '相邻面只能共享一条边')
+    boundary=set(a.verts)|set(b.verts)
+    require(all(not v.hide for v in boundary),'需保留隐藏顶点')
+    bm.normal_update()
+    normal=a.normal.copy()
+    origin=edge.verts[0].co.copy()
+    span=max((v.co-origin).length for v in boundary)
+    area=a.calc_area()+b.calc_area()
+    require(span>0 and min(a.calc_area(),b.calc_area())>span*span*1e-8 and normal.dot(b.normal)>1-1e-6 and
+            all(abs(normal.dot(v.co-origin))<=span*1e-6 for v in boundary),'仅支持有效的共平面面片')
+    uv_original=[]
+    uv_layers=list(bm.loops.layers.uv.values())
+    if uv_layers:
+        x=(edge.verts[1].co-origin).normalized()
+        require(x.length>0,'内边长度必须大于零')
+        y=normal.cross(x).normalized()
+        axis_pt=max((v for v in a.verts if v not in edge.verts),
+                    key=lambda v:abs(y.dot(v.co-origin)))
+        loc_x,loc_y=x.dot(axis_pt.co-origin),y.dot(axis_pt.co-origin)
+        require(abs(loc_y)>span*1e-8,'原面 UV 不能可靠校验')
+        for layer in uv_layers:
+            def uv(v):
+                return next(l[layer].uv.copy() for l in a.loops if l.vert==v)
+            uv0=uv(edge.verts[0])
+            du=(uv(edge.verts[1])-uv0)/(edge.verts[1].co-origin).length
+            dv=(uv(axis_pt)-uv0-loc_x*du)/loc_y
+            uv_coords={}
+            uv_original.append((layer,uv_coords))
+            for f in faces:
+                for loop in f.loops:
+                    uv_coords.setdefault(loop.vert,loop[layer].uv.copy())
+                    d=loop.vert.co-origin
+                    expected=uv0+x.dot(d)*du+y.dot(d)*dv
+                    require((loop[layer].uv-expected).length<=1e-6,
+                            '两面 UV 不连续或映射比例不同')
+    # Preflight succeeded; the caller must discard this temporary BMesh on any postcondition failure.
+    material=a.material_index
+    smooth=a.smooth
+    counts=len(bm.verts),len(bm.edges),len(bm.faces)
+    expected_boundary={e for e in ring_edges if e!=edge}
+    bmesh.ops.dissolve_edges(bm,edges=[edge],use_verts=False,use_face_split=False)
+    bm.normal_update()
+    active=next((f for f in next(iter(expected_boundary)).link_faces if set(f.edges)==expected_boundary),None)
+    require(active is not None and set(active.verts)==boundary
+            and (len(bm.verts),len(bm.edges),len(bm.faces))==(counts[0],counts[1]-1,counts[2]-1)
+            and abs(active.calc_area()-area)<=span*span*1e-6 and active.normal.dot(normal)>1-1e-6,
+            '结果未能完整保留原面边界，已取消')
+    ring=list(active.verts)
+    require(all((ring[i].co-ring[i-1].co).cross(ring[(i+1)%len(ring)].co-ring[i].co).dot(normal)
+                >=-span*span*1e-6 for i in range(len(ring))),'首版只接受凸面结果')
+    require(active.material_index==material and active.smooth==smooth and
+            all((l[layer].uv-original[l.vert]).length<=1e-6
+                for layer,original in uv_original for l in active.loops),
+            '结果改变了材质或 UV，已取消')
+    return active
+
+
+def dissolve_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode')=='e','溶解边仅支持边选择模式')
+    require(ob.visible_get() and editable(ob),'此网格无法溶解边')
+    # The first version protects face/corner data it cannot prove lossless.
+    uv_names={layer.name for layer in ob.data.uv_layers}
+    allowed=uv_names|{'material_index','sharp_face','.hide_poly','.select_poly'}
+    require(not ob.data.has_custom_normals and
+            not any(attr.domain in ('FACE','CORNER') and not attr.is_required and
+                attr.name not in allowed and not any(attr.name==prefix+name
+                    for prefix in ('.vs.','.es.','.pn.') for name in uv_names)
+                for attr in ob.data.attributes),'此网格带自定义面角数据，暂不支持溶解')
+    bm.edges.ensure_lookup_table()
+    edge,=pick(bm.edges,data.get('ids'),1,1)
+    removed=[list(v.co) for v in edge.verts]
+    before=tuple(map(len,(bm.verts,bm.edges,bm.faces)))
+    result=dissolve_planar_edge(bm,edge)
+    return {'removed':[removed],
+            'boundary':[[list(v.co) for v in e.verts] for e in result.edges],
+            'before':before,'after':tuple(map(len,(bm.verts,bm.edges,bm.faces)))}
+
+
+def delete_from_request(ob,bm,data,preview=False):
+    require(isinstance(data,dict) and ob.visible_get(),"此网格无法删除")
+    mode=data.get('mode')
+    default={'v':'vertices','e':'edges','f':'only_faces'}
+    scopes={
+        'vertices':('v','VERTS'),
+        'edges':('e','EDGES'),
+        'only_edges_faces':('e','EDGES_FACES'),
+        'faces':('f','FACES'),
+        'only_faces':('f','FACES_ONLY'),
+    }
+    require(type(mode) is str and mode in default,'无效删除选择模式')
+    kind=data.get('kind',default[mode])
+    require(type(kind) is str and kind in scopes and scopes[kind][0]==mode,'当前选择模式不支持此删除方式')
+    seq={'v':bm.verts,'e':bm.edges,'f':bm.faces}[mode]
+    seq.ensure_lookup_table()
+    picked=pick(seq,data.get('ids'))
+    before=tuple(map(len,(bm.verts,bm.edges,bm.faces)))
+    protected=[el for seq in (bm.verts,bm.edges,bm.faces) for el in seq if el.hide]
+    edges={e:[list(v.co) for v in e.verts] for e in bm.edges} if preview else {}
+    verts={v:list(v.co) for v in bm.verts} if preview else {}
+    triangles=[(triplet[0].face,[list(l.vert.co) for l in triplet])
+               for triplet in bm.calc_loop_triangles()] if preview else []
+    bmesh.ops.delete(bm,geom=picked,context=scopes[kind][1])
+    require(all(el.is_valid for el in protected),'删除会影响隐藏几何，已取消')
+    after=tuple(map(len,(bm.verts,bm.edges,bm.faces)))
+    require(after!=before,'未匹配到可删除的几何')
+    result={'before':before,'after':after,'kind':kind}
+    if preview:
+        removed=[line for e,line in edges.items() if not e.is_valid]
+        points=[at for v,at in verts.items() if not v.is_valid]
+        faces=[points for f,points in triangles if not f.is_valid]
+        result.update({'removedEdges':removed[:2048],'removedPoints':points[:2048],'removedTriangles':faces[:2048],
+                       'markersTruncated':max(len(removed),len(points),len(faces))>2048})
+    return result
+
+
+def sizes(me):
+    return [len(me.vertices), len(me.edges), len(me.polygons)]
+
+def input_measure(ob, ignore_web=False):
+    me=ob.data
+    count=sizes(me)
+    require(max(count)<=LIMIT and len(me.loops)<=LIMIT*4,"布尔输入超出诊断大小上限")
+    points=[ob.matrix_world @ v.co for v in me.vertices]
+    bounds=None
+    if points:
+        require(all(math.isfinite(x) for v in points for x in v), "输入包含非有限坐标")
+        bounds=[[min(v[i] for v in points) for i in range(3)],
+                [max(v[i] for v in points) for i in range(3)]]
+    bm=bmesh.new()
+    try:
+        bm.from_mesh(me)
+        return {"name":ob.name,"count":count,"bounds":bounds,
+                "boundary":sum(e.is_boundary for e in bm.edges),
+                "nonManifold":sum(not e.is_manifold and not e.is_boundary for e in bm.edges),
+                "inconsistent":sum(e.is_manifold and not e.is_contiguous for e in bm.edges),
+                "isolated":sum(not v.link_edges for v in bm.verts),
+                "degenerate":sum(f.calc_area()<=1e-12 for f in bm.faces),
+                "noFaces":not bool(bm.faces),
+                "hasModifiers":any(m.show_viewport for m in ob.modifiers if not ignore_web or m.name!="Web Boolean"),
+                "hidden":ob.hide_get() or ob.hide_viewport}
+    finally:
+        bm.free()
+
+def boolean_readonly(target,cutter,operation,measure=False):
+    """Evaluate only independent native input bodies in a temporary scene."""
+    require(type(operation) is str and operation in {'DIFFERENCE','UNION','INTERSECT'},'布尔模式无效')
+    require(target!=cutter and editable(target) and target.visible_get(),'布尔预览必须针对另一个有效网格')
+    require((not target.modifiers or (len(target.modifiers)==1 and
+                 target.modifiers[0].name=='Web Boolean' and target.modifiers[0].type=='BOOLEAN')) and
+                not cutter.modifiers and not cutter.data.shape_keys,
+            '只读预览暂不覆盖带额外修改器或形态键的网格')
+    for obj in (target,cutter):
+        detail=input_measure(obj)
+        require(not detail['noFaces'] and not any(detail[k] for k in
+                    ('boundary','nonManifold','inconsistent','isolated','degenerate')),
+                '只读布尔预览需要闭合且拓扑有效的输入网格')
+        require(all(math.isfinite(n) for row in obj.matrix_world for n in row)
+                and abs(obj.matrix_world.to_3x3().determinant())>1e-12,'物体变换无效')
+    created=[]
+    scene=bpy.data.scenes.new('Blender Link Preview Sandbox')
+    try:
+        for src in (target,cutter):
+            clone=bpy.data.objects.new('Preview Mesh',src.data)
+            created.append(clone)
+            scene.collection.objects.link(clone)
+            clone.matrix_world=src.matrix_world.copy()
+        a,b=created
+        mod=a.modifiers.new('Exact Preview','BOOLEAN')
+        mod.operation=operation
+        mod.solver='EXACT'
+        mod.object=b
+        layer=scene.view_layers[0]
+        with bpy.context.temp_override(scene=scene,view_layer=layer):
+            layer.update()
+            require(all(math.isclose(src.matrix_world[i][j],clone.matrix_world[i][j],rel_tol=1e-6,abs_tol=1e-6)
+                        for src,clone in ((target,a),(cutter,b)) for i in range(4) for j in range(4)),
+                    '物体带预览暂不支持的剪切变换')
+            ev=a.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            count=sizes(ev.data)
+            require(max(count)<=LIMIT and len(ev.data.loops)<=LIMIT*4,'布尔预览输出超过大小上限')
+            result={'object':target.name,'operand':cutter.name,'operation':operation,'count':count,
+                    'mesh':bits(ev.data,Matrix.Identity(4))}
+            if measure:
+                def volume(mesh):
+                    bm=bmesh.new()
+                    try:
+                        bm.from_mesh(mesh)
+                        return bm.calc_volume(signed=False)
+                    finally:
+                        bm.free()
+                before,after=volume(a.data),volume(ev.data)
+                cutter_world_ratio=abs(b.matrix_world.to_3x3().determinant()/a.matrix_world.to_3x3().determinant())
+                cutter_in_target_units=volume(b.data)*cutter_world_ratio
+                eps=max(1e-10,before*1e-6)
+                require(all(math.isfinite(x) for x in (before,after,cutter_in_target_units)) and
+                        before>eps and cutter_in_target_units>eps,"快速布尔需要有效封闭实体")
+                if operation=='UNION':
+                    require(before+eps<after<before+cutter_in_target_units-eps,
+                            "快速并集必须有相交体积且增加目标体积")
+                else:
+                    require(eps<after<before-eps,
+                            "快速布尔不能无变化、无相交实体或完全清空结果")
+                result['volumeDeltaFraction']=(after-before)/before
+                if operation=='DIFFERENCE':
+                    result['removedFraction']=(before-after)/before
+            return result
+    finally:
+        for obj in created:
+            bpy.data.objects.remove(obj,do_unlink=True)
+        bpy.data.scenes.remove(scene,do_unlink=True)
+
+
+def open_local_seam(target,modifier):
+    """The open cage must have one ring on its enabled local mirror axis."""
+    axes=[i for i,on in enumerate(modifier.use_axis) if on]
+    require(len(axes)==1 and modifier.use_mirror_merge and
+            not any(modifier.use_bisect_axis) and modifier.merge_threshold>0,
+            "开放半网格仅支持单个本地轴镜像并启用焊缝合并")
+    axis=axes[0]
+    axis_label="XYZ"[axis]
+    eps=min(1e-4,max(1e-7,modifier.merge_threshold*.01))
+    bm=bmesh.new()
+    try:
+        bm.from_mesh(target.data)
+        edge_set=[e for e in bm.edges if e.is_boundary]
+        require(len(edge_set)>=3,"半网格至少需要一个封闭的 "+axis_label+"=0 边界环")
+        graph={}
+        for e in edge_set:
+            v,w=e.verts
+            require(abs(v.co[axis])<=eps and abs(w.co[axis])<=eps,
+                    "开口不全在本地 "+axis_label+"=0 镜像平面，未写入")
+            graph.setdefault(v,set()).add(w)
+            graph.setdefault(w,set()).add(v)
+        require(all(len(neighbors)==2 for neighbors in graph.values()),"镜像焊缝需要一条连续的闭合边界环")
+        remaining=set(graph);stack=[remaining.pop()]
+        while stack:
+            new=graph[stack.pop()]&remaining
+            remaining-=new;stack.extend(new)
+        require(not remaining,"暂只支持一条开放镜像焊缝")
+        side={1 if v.co[axis]>0 else -1 for v in bm.verts if abs(v.co[axis])>eps}
+        require(len(side)==1,"半网格必须位于 "+axis_label+"=0 平面一侧")
+        return len(edge_set),axis_label
+    finally:
+        bm.free()
+
+def preview_difference_after_mirror(target,cutter,operation):
+    from mathutils import Matrix
+    require(operation=='DIFFERENCE' and target!=cutter and len(target.modifiers)==1 and
+            target.modifiers[0].type=='MIRROR' and not cutter.modifiers,
+            "已有镜像时仅支持一个镜像后一条 EXACT 差集")
+    mirror=target.modifiers[0]
+    require(mirror.show_render and mirror.show_viewport and not mirror.mirror_object and
+            (not mirror.use_mirror_vertex_groups or not len(target.vertex_groups)) and
+            not mirror.use_mirror_u and not mirror.use_mirror_v,
+            "该镜像设置暂不支持差集预览")
+    require(target.visible_get() and not target.hide_select and all(
+        editable(q) and q.mode=='OBJECT' and not q.parent and not q.constraints and not q.animation_data and
+        not q.rigid_body and not q.particle_systems and not q.hide_viewport
+        for q in (target,cutter)), "仅支持普通本地网格与无外部依赖的切割体")
+    require(max(sizes(target.data)+sizes(cutter.data))<=6000,"堆栈布尔输入过大")
+    seam_edges,seam_axis=0,None
+    for q in (target,cutter):
+        m=input_measure(q)
+        require(not m['noFaces'] and not any(m[k] for k in ('nonManifold','inconsistent','isolated','degenerate')),
+                "镜像后的差集需要拓扑有效的源网格")
+        if m['boundary']:
+            require(q==target,"切割体需要闭合，不能带开放边界")
+            seam_edges,seam_axis=open_local_seam(target,mirror)
+    scene=bpy.data.scenes.new('Blender Link Mirror Difference Preview')
+    copies=[]
+    def closed_volume(mesh):
+        require(max(sizes(mesh))<=LIMIT and len(mesh.loops)<=LIMIT*4,"镜像或布尔求值超过网格预算")
+        bm=bmesh.new()
+        try:
+            bm.from_mesh(mesh)
+            require(bool(bm.faces) and all(e.is_manifold and e.is_contiguous for e in bm.edges) and
+                    not any(not v.link_edges for v in bm.verts) and not any(f.calc_area()<=1e-12 for f in bm.faces),
+                    "镜像或布尔求值不是有效闭合实体，未写入")
+            return bm.calc_volume()
+        finally:
+            bm.free()
+    try:
+        for q in (target,cutter):
+            c=q.copy();copies.append(c)
+            scene.collection.objects.link(c)
+            c.matrix_world=q.matrix_world.copy()
+        a,b=copies
+        layer=scene.view_layers[0]
+        with bpy.context.temp_override(scene=scene,view_layer=layer):
+            layer.update()
+            require(all(math.isclose(src.matrix_world[i][j],copy.matrix_world[i][j],rel_tol=1e-6,abs_tol=1e-6)
+                        for src,copy in zip((target,cutter),copies) for i in range(4) for j in range(4)),
+                    "镜像后的差集预览不支持剪切变换")
+            live_layer=bpy.context.evaluated_depsgraph_get()
+            old=a.evaluated_get(live_layer).data
+            before=sizes(old)
+            before_vol=closed_volume(old)
+            mod=a.modifiers.new('Web Boolean','BOOLEAN')
+            mod.object=b;mod.operation='DIFFERENCE';mod.solver='EXACT'
+            layer.update()
+            new=a.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+            after_vol=closed_volume(new)
+            eps=max(1e-10,before_vol*1e-6)
+            require(math.isfinite(before_vol) and math.isfinite(after_vol) and eps<after_vol<before_vol-eps,
+                    "差集预览为空、没有相交体积或没有删去实体")
+            return {"object":target.name,"operand":cutter.name,"operation":operation,
+                    "mirrorInput":mirror.name,"before":before,"count":sizes(new),"seamEdges":seam_edges,"seamAxis":seam_axis,
+                    "volumeDeltaFraction":(after_vol-before_vol)/before_vol,"mesh":bits(new,Matrix.Identity(4))}
+    finally:
+        for q in reversed(copies): bpy.data.objects.remove(q,do_unlink=True)
+        bpy.data.scenes.remove(scene)
+
+def reorder_pair_inputs(ob,data):
+    require(isinstance(data,dict) and isinstance(data.get('order'),list) and
+            all(isinstance(x,str) and 0<len(x)<=63 for x in data['order']) and
+            len(data['order'])==2,"无效的修改器顺序")
+    require(len(ob.modifiers)==2 and [m.name for m in ob.modifiers]==data['order'] and
+            {m.type for m in ob.modifiers}=={'MIRROR','BOOLEAN'},
+            "仅支持一个镜像和一个布尔，且已读取的顺序不能过期")
+    a,b=ob.modifiers
+    mirror=a if a.type=='MIRROR' else b
+    boolean=b if a.type=='MIRROR' else a
+    require(all(m.show_viewport and m.show_render for m in (a,b)) and not mirror.mirror_object and
+            (not mirror.use_mirror_vertex_groups or not len(ob.vertex_groups)) and not mirror.use_mirror_u and not mirror.use_mirror_v and
+            boolean.solver=='EXACT' and boolean.operation=='DIFFERENCE' and boolean.operand_type=='OBJECT' and
+            not boolean.use_self and not boolean.use_hole_tolerant and boolean.object and boolean.object!=ob,
+            "暂只支持内部镜像轴、普通 EXACT 差集及两个启用的修改器")
+    cutter=boolean.object
+    require(cutter.type=='MESH' and not cutter.modifiers and editable(ob) and editable(cutter) and
+            ob.visible_get() and not ob.hide_select and all(
+                q.mode=='OBJECT' and not q.parent and not q.constraints and not q.animation_data and
+                not q.rigid_body and not q.particle_systems and not q.hide_viewport
+                for q in (ob,cutter)),
+            "仅支持普通本地物体、无外部变换依赖与原生几何刀具")
+    require(max(sizes(ob.data)+sizes(cutter.data))<=6000,"堆栈输入过大")
+    for q in (ob,cutter):
+        m=input_measure(q)
+        require(not m['boundary'],
+                "原笼子或切割体仍有开口；开放半网格必须先镜像，再计算布尔")
+        require(not m['noFaces'] and not any(m[k] for k in ('nonManifold','inconsistent','isolated','degenerate')),
+                "调换只支持两个拓扑有效的闭合输入，未写入")
+    return ob,cutter,b
+
+def reorder_pair_preview(ob,data):
+    from mathutils import Matrix
+    ob,cutter,second=reorder_pair_inputs(ob,data)
+    def solid_count(mesh):
+        count=sizes(mesh)
+        require(max(count)<=LIMIT and len(mesh.loops)<=LIMIT*4,"堆栈求值超过展示预算")
+        bm=bmesh.new()
+        try:
+            bm.from_mesh(mesh)
+            require(bool(bm.faces) and all(e.is_manifold and e.is_contiguous for e in bm.edges) and
+                    not any(not v.link_edges for v in bm.verts) and not any(f.calc_area()<=1e-12 for f in bm.faces),
+                    "两个顺序都必须得到闭合且拓扑有效的实体，未写入")
+            vol=bm.calc_volume()
+            require(math.isfinite(vol) and vol>1e-10,"调换的求值没有可验证体积，未写入")
+            return count
+        finally:
+            bm.free()
+    current=bpy.context.evaluated_depsgraph_get()
+    before=solid_count(ob.evaluated_get(current).data)
+    scene=bpy.data.scenes.new('Blender Link Stack Preview')
+    copies=[]
+    try:
+        for q in (ob,cutter):
+            copy=q.copy();copies.append(copy)
+            scene.collection.objects.link(copy)
+            copy.matrix_world=q.matrix_world.copy()
+        target,tool=copies
+        next(m for m in target.modifiers if m.type=='BOOLEAN').object=tool
+        layer=scene.view_layers[0]
+        with bpy.context.temp_override(scene=scene,view_layer=layer,object=target,active_object=target,
+                                       selected_objects=[target],selected_editable_objects=[target]):
+            layer.objects.active=target
+            target.select_set(True)
+            layer.update()
+            require(all(math.isclose(src.matrix_world[i][j],copy.matrix_world[i][j],rel_tol=1e-6,abs_tol=1e-6)
+                        for src,copy in zip((ob,cutter),copies) for i in range(4) for j in range(4)),
+                    "堆栈预览不支持变化或剪切的世界变换")
+            require(bpy.ops.object.modifier_move_to_index(modifier=second.name,index=0)=={'FINISHED'},
+                    "Blender 未能调换修改器")
+            layer.update()
+            mesh=target.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+            after=solid_count(mesh)
+            return {"object":ob.name,"operand":cutter.name,"before":before,"after":after,
+                    "order":data['order'],"next":list(reversed(data['order'])),"mesh":bits(mesh,Matrix.Identity(4))}
+    finally:
+        for obj in reversed(copies):
+            bpy.data.objects.remove(obj,do_unlink=True)
+        bpy.data.scenes.remove(scene)
+
+def commit_reorder_pair(ob,data):
+    from mathutils import Matrix
+    plan=reorder_pair_preview(ob,data)
+    _,cutter,second=reorder_pair_inputs(ob,data)
+    before_mesh=ob.data; before_matrix=ob.matrix_world.copy()
+    with bpy.context.temp_override(object=ob,active_object=ob,selected_objects=[ob],selected_editable_objects=[ob]):
+        require(bpy.ops.object.modifier_move_to_index(modifier=second.name,index=0)=={'FINISHED'},
+                "Blender 未能实际调换修改器")
+    bpy.context.view_layer.update()
+    ev=ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    require(ob.data==before_mesh and ob.matrix_world==before_matrix and [m.name for m in ob.modifiers]==plan['next']
+            and next(m for m in ob.modifiers if m.type=='BOOLEAN').object==cutter
+            and bits(ev.data,Matrix.Identity(4))==plan['mesh'],"确实写入的几何与预览不同，未保存")
+
+def prepare_mirror_bake(ob,data):
+    require(isinstance(data,dict) and type(data.get('modifier')) is str,"镜像应用参数无效")
+    require(editable(ob) and ob.visible_get() and not ob.hide_select and ob.mode=='OBJECT',
+            "只支持可见、可选并可编辑的本地目标")
+    require(len(ob.modifiers)==1,"应用预览只支持目标上唯一一个镜像修改器")
+    mod=ob.modifiers[0]
+    require(mod.type=='MIRROR' and mod.show_viewport and mod.name==data['modifier'] and
+            mod.mirror_object is None and any(mod.use_axis),
+            "镜像设置已变化，或使用了当前不支持的独立参考对象")
+    require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"镜像输入超过编辑上限")
+    target=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    result=sizes(target)
+    require(0<result[0] and max(result)<=LIMIT and len(target.loops)<=LIMIT*4,"镜像结果为空或超过编辑上限")
+    on_plane=[sum(abs(v.co[i])<1e-6 for v in target.vertices) if active else None
+              for i,active in enumerate(mod.use_axis)]
+    return {'object':ob.name,'modifier':mod.name,'settings':mirror_settings(mod),
+            'before':sizes(ob.data),'after':result,'onPlane':on_plane,
+            'mesh':bits(target,Matrix.Identity(4))},mod
+
+
+def bake_mirror(ob,data):
+    plan,mod=prepare_mirror_bake(ob,data)
+    matrix=ob.matrix_world.copy()
+    layer=bpy.context.view_layer
+    selected=[obj.name for obj in layer.objects if obj.select_get()]
+    active_name=layer.objects.active.name if layer.objects.active else None
+    with bpy.context.temp_override(object=ob,active_object=ob,selected_objects=[ob],selected_editable_objects=[ob]):
+        require(bpy.ops.object.modifier_apply(modifier=mod.name)=={'FINISHED'},"Blender 无法应用当前镜像")
+    layer.update()
+    require(not ob.modifiers and sizes(ob.data)==plan['after'] and
+            bits(ob.data,Matrix.Identity(4))==plan['mesh'] and ob.matrix_world==matrix and
+            selected==[obj.name for obj in layer.objects if obj.select_get()] and
+            active_name==(layer.objects.active.name if layer.objects.active else None),
+            "实际结果与镜像预览不同，未保存")
+    return plan
+
+
+def prepare_boolean_bake(ob,data):
+    require(isinstance(data,dict) and type(data.get('operand')) is str and
+            type(data.get('operation')) is str and data.get('modifier')=='Web Boolean',"应用布尔参数无效")
+    require(editable(ob) and ob.visible_get() and not ob.hide_select and ob.mode=='OBJECT',
+            "只支持可见、可选并可编辑的本地目标")
+    require(len(ob.modifiers)==1,"应用预览只支持目标上唯一一个网页布尔修改器")
+    mod=ob.modifiers[0]
+    require(mod.name==data['modifier'] and mod.type=='BOOLEAN' and mod.solver=='EXACT' and mod.show_viewport and
+            mod.operand_type=='OBJECT' and mod.operation==data['operation'] and mod.object is not None and
+            mod.object.name==data['operand'] and not mod.use_self and not mod.use_hole_tolerant,
+            "布尔设置已变化，或使用了当前不支持的选项")
+    cutter=obj_named(data['operand'])
+    require(cutter.visible_get() and not cutter.hide_select and cutter.mode=='OBJECT',"切割体或参与物体已经隐藏")
+    preview=boolean_readonly(ob,cutter,mod.operation)
+    require(preview['count'][2]>0,"求值结果为空，不会烘焙到原网格")
+    live=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    require(sizes(live)==preview['count'] and bits(live,Matrix.Identity(4))==preview['mesh'],
+            "实际求值与可写入预览不同，未应用")
+    return {'object':ob.name,'operand':cutter.name,'operation':mod.operation,'modifier':mod.name,
+            'before':sizes(ob.data),'after':preview['count'],'mesh':preview['mesh']},mod,cutter
+
+
+def bake_boolean(ob,data):
+    plan,mod,cutter=prepare_boolean_bake(ob,data)
+    matrix=ob.matrix_world.copy()
+    cutter_matrix=cutter.matrix_world.copy()
+    cutter_mesh=cutter.data
+    layer=bpy.context.view_layer
+    selected=[o.name for o in layer.objects if o.select_get()]
+    active_name=layer.objects.active.name if layer.objects.active else None
+    with bpy.context.temp_override(object=ob,active_object=ob,selected_objects=[ob],selected_editable_objects=[ob]):
+        require(bpy.ops.object.modifier_apply(modifier=mod.name)=={'FINISHED'},"Blender 无法应用当前修改器")
+    layer.update()
+    require(not ob.modifiers and sizes(ob.data)==plan['after'] and
+            bits(ob.data,Matrix.Identity(4))==plan['mesh'] and ob.matrix_world==matrix and
+            cutter.data==cutter_mesh and cutter.matrix_world==cutter_matrix and cutter.visible_get() and
+            active_name==(layer.objects.active.name if layer.objects.active else None) and
+            selected==[o.name for o in layer.objects if o.select_get()],
+            "实际结果与预览不一致或相邻物体被改变，未保存")
+    return plan
+
+
+def quick_boolean_plan(target,cutter,picked,operation):
+    require(isinstance(picked,list) and len(picked)==2 and all(type(x) is str for x in picked) and
+            set(picked)=={target.name,cutter.name} and target!=cutter,
+            "请选择两个不同的网格：活动物体为目标")
+    require(all(o.visible_get() and not o.hide_select and o.mode=='OBJECT' and not o.modifiers and
+                not o.library and not o.override_library and not o.data.library and
+                not o.parent and not o.children and not o.constraints and not o.animation_data and
+                not o.rigid_body and not o.particle_systems for o in (target,cutter)),
+            "快速布尔只支持两个可见可选、无修改器与复杂依赖的本地网格")
+    return boolean_readonly(target,cutter,operation,measure=True)
+
+
+def boolean_diagnostics(target, cutter):
+    require(target!=cutter,"布尔对象不能引用自身")
+    a,b=input_measure(target,True),input_measure(cutter)
+    relation="NO_BOUNDS"
+    if a["bounds"] and b["bounds"]:
+        amin,amax=a["bounds"]; bmin,bmax=b["bounds"]
+        overlap=[min(amax[i], bmax[i])-max(amin[i], bmin[i]) for i in range(3)]
+        unit=max(1.0,*[max(amax[i]-amin[i],bmax[i]-bmin[i]) for i in range(3)])
+        eps=unit*1e-6
+        ainb=all(bmin[i]-eps<=amin[i] and amax[i]<=bmax[i]+eps for i in range(3))
+        bina=all(amin[i]-eps<=bmin[i] and bmax[i]<=amax[i]+eps for i in range(3))
+        relation=("DISJOINT" if min(overlap)<-eps else "TOUCHING" if min(overlap)<=eps else
+                  "SAME_BOUNDS" if ainb and bina else "CUTTER_BOUNDS_INSIDE" if bina else
+                  "TARGET_BOUNDS_INSIDE" if ainb else "OVERLAP")
+    return {"target":a,"cutter":b,"boundsRelation":relation}
+
+def visible_mesh_diagnostics(me):
+    """Blender Select by Trait categories on the original cage."""
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(me)
+        for seq in (bm.verts, bm.edges, bm.faces):
+            seq.index_update()
+        hidden_edges = {e.index for e in me.edges if e.hide}
+        hidden_verts = {v.index for v in me.vertices if v.hide}
+        def edge_visible(e):
+            return e.index not in hidden_edges and not any(v.index in hidden_verts for v in e.verts)
+        return {
+            "edgeFaceCounts":[len(e.link_faces) if edge_visible(e) else None for e in bm.edges],
+            "nonManifoldEdges":[e.index for e in bm.edges if edge_visible(e)
+                                and (not e.is_manifold or not e.is_contiguous)],
+            "looseGeometry":{
+                "v":[v.index for v in bm.verts if v.index not in hidden_verts and not v.link_edges],
+                "e":[e.index for e in bm.edges if edge_visible(e) and e.is_wire],
+                "f":[f.index for f in bm.faces if not me.polygons[f.index].hide
+                     and all(edge_visible(e) and e.is_boundary for e in f.edges)],
+            },
+        }
+    finally:
+        bm.free()
+
+
+def bits(me, matrix):
+    count = sizes(me)
+    require(max(count) <= LIMIT and len(me.loops) <= LIMIT * 4,
+            "当前视口仅支持每个网格至多 30000 点、边或面")
+    me.calc_loop_triangles()
+    return {
+        "vertices": [[round(x, 7) for x in matrix @ v.co] for v in me.vertices],
+        "edges": [list(e.vertices) for e in me.edges],
+        "faces": [list(p.vertices) for p in me.polygons],
+        "hidden": {k:[x.index for x in seq if x.hide]
+                   for k,seq in [('v',me.vertices),('e',me.edges),('f',me.polygons)]},
+        "tri": [[*list(t.vertices), t.polygon_index] for t in me.loop_triangles],
+    }
+
+def protect_direct_mesh_transform(ob):
+    require(editable(ob) and ob.visible_get() and not ob.hide_select and ob.mode=='OBJECT',
+            "只支持可选、可见、本地独立网格的物体模式")
+    require(not ob.parent and not ob.children and not ob.animation_data and not ob.constraints and
+            not ob.modifiers and not ob.rigid_body and not ob.particle_systems,
+            "父子层级、动画、约束及修改器暂不进行应用")
+    require(not (bpy.data.user_map(subset={ob}).get(ob,set())-{bpy.context.scene,*ob.users_collection}),
+            "另有对象引用该网格对象，未应用变换")
+    require(ob.rotation_mode in ('XYZ','XZY','YXZ','YZX','ZXY','ZYX') and
+            all(x==0 for x in (*ob.delta_location,*ob.delta_rotation_euler)) and
+            all(x==1 for x in ob.delta_scale),"此版本仅处理普通欧拉旋转和无增量变换")
+    require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4 and len(ob.data.vertices)>0,
+            "空网格或大小超过视口编辑限制")
+    require(all(math.isfinite(x) for row in ob.matrix_world for x in row) and
+            all(math.isfinite(x) and 1e-5<=x<=10000 for x in ob.scale),
+            "负缩放或不可逆变换未应用")
+
+
+def dimensions_edit_block(ob, display):
+    try:
+        protect_direct_mesh_transform(ob)
+        require(display and all(x > 1e-6 for x in display["raw"]),
+                "只调整三轴尺寸均为正值的网格")
+        require(not all(ob.lock_scale), "三个缩放轴均已锁定")
+    except ValueError as e:
+        return str(e)
+    return None
+
+
+def apply_object_dimensions(ob,data):
+    protect_direct_mesh_transform(ob)
+    require(isinstance(data,dict),"尺寸参数无效")
+    requested=coords(data.get('size'))
+    actual=list(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).dimensions)
+    require(all(math.isfinite(v) and v>1e-6 for v in actual) and all(v>1e-6 for v in requested),
+            "首版只调整三轴尺寸均为正值的网格")
+    old_scale=list(ob.scale)
+    near=lambda a,b: math.isclose(a,b,rel_tol=1e-7,abs_tol=1e-7)
+    changed=[not near(a,b) for a,b in zip(actual,requested)]
+    require(any(changed),"尺寸没有变化")
+    require(not any(move and lock for move,lock in zip(changed,ob.lock_scale)),"所设尺寸会改变锁定的缩放轴")
+    next_scale=[old_scale[i]*requested[i]/actual[i] if changed[i] else old_scale[i] for i in range(3)]
+    require(all(math.isfinite(v) and 1e-5<=v<=10000 for v in next_scale),"新尺寸对应的缩放超出范围")
+    ob.scale=next_scale
+    bpy.context.view_layer.update()
+    evaluated=ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    require(all(math.isclose(a,b,rel_tol=2e-6,abs_tol=1e-6) for a,b in zip(evaluated.dimensions,requested)),
+            "Blender 求值未达到所设尺寸，未保存")
+
+
+def apply_transform_plan(ob,data):
+    kind=data.get('kind') if isinstance(data,dict) else None
+    require(kind in ('ROTATION','SCALE','ROTATION_SCALE'),"请选择应用旋转、缩放或两者")
+    protect_direct_mesh_transform(ob)
+    rotation=kind!='SCALE'
+    scale=kind!='ROTATION'
+    old_rotation=list(ob.rotation_euler);old_scale=list(ob.scale)
+    need_rotation=rotation and any(abs(x)>1e-7 for x in old_rotation)
+    need_scale=scale and any(abs(x-1)>1e-7 for x in old_scale)
+    require(need_rotation or need_scale,"变换已经归一，没有写入")
+    return {'object':ob.name,'kind':kind,'count':sizes(ob.data),
+            'oldRotation':[math.degrees(x) for x in old_rotation],
+            'oldScale':old_scale,
+            'rotation':[0,0,0] if rotation else [math.degrees(x) for x in old_rotation],
+            'scale':[1,1,1] if scale else old_scale}
+
+
+def apply_mesh_transform(ob,data):
+    plan=apply_transform_plan(ob,data)
+    matrix=ob.matrix_world.copy()
+    before=[matrix@v.co for v in ob.data.vertices]
+    locations=ob.location.copy()
+    layer=bpy.context.view_layer
+    selected=[o for o in layer.objects if o.select_get()]
+    active_before=layer.objects.active
+    try:
+        for other in selected:
+            other.select_set(False)
+        ob.select_set(True)
+        layer.objects.active=ob
+        require(bpy.ops.object.transform_apply(location=False,rotation=plan['kind']!='SCALE',
+                                               scale=plan['kind']!='ROTATION',properties=False)=={'FINISHED'},
+                "Blender 未完成应用变换")
+    finally:
+        ob.select_set(False)
+        for other in selected:
+            other.select_set(True)
+        layer.objects.active=active_before
+    layer.update()
+    require(sizes(ob.data)==plan['count'] and ob.location==locations and
+            all(abs(math.degrees(x)-y)<1e-5 for x,y in zip(ob.rotation_euler,plan['rotation'])) and
+            all(abs(x-y)<1e-5 for x,y in zip(ob.scale,plan['scale'])) and
+            all((ob.matrix_world@v.co-p).length<=max(2e-5,5e-7*p.length) for v,p in zip(ob.data.vertices,before)),
+            "应用变换改变了世界几何或没有归一，未保存")
+    return plan
+
+
+def origin_to_cursor_plan(ob):
+    protect_direct_mesh_transform(ob)
+    require(not any(ob.lock_location), "对象锁定了位置，未移动原点")
+    scene=bpy.context.scene
+    old=ob.matrix_world.translation.copy()
+    target=scene.cursor.location.copy()
+    require(all(math.isfinite(v) and abs(v)<=10000 for v in (*old,*target)),
+            "当前原点或 3D 游标超出编辑范围")
+    require((old-target).length>1e-6,"原点已在 3D 游标处，没有写入")
+    return {'object':ob.name,'oldOrigin':list(old),'origin':list(target),'count':sizes(ob.data)}
+
+
+def origin_to_cursor(ob):
+    plan=origin_to_cursor_plan(ob)
+    scene=bpy.context.scene
+    layer=bpy.context.view_layer
+    pos=scene.cursor.location.copy()
+    cursor_rot=scene.cursor.rotation_quaternion.copy()
+    matrix=ob.matrix_world.copy()
+    before=[matrix@v.co for v in ob.data.vertices]
+    selected=[o for o in layer.objects if o.select_get()]
+    active_before=layer.objects.active
+    try:
+        for other in selected:
+            other.select_set(False)
+        ob.select_set(True)
+        layer.objects.active=ob
+        require(bpy.ops.object.origin_set(type='ORIGIN_CURSOR')=={'FINISHED'},
+                "Blender 未完成原点设置")
+    finally:
+        ob.select_set(False)
+        for other in selected:
+            other.select_set(True)
+        layer.objects.active=active_before
+    layer.update()
+    require(sizes(ob.data)==plan['count'] and scene.cursor.location==pos and
+            scene.cursor.rotation_quaternion==cursor_rot and (ob.matrix_world.translation-pos).length<1e-5 and
+            all(abs(matrix[i][j]-ob.matrix_world[i][j])<1e-6 for i in range(3) for j in range(3)) and
+            all((ob.matrix_world@v.co-p).length<=max(2e-5,5e-7*p.length) for v,p in zip(ob.data.vertices,before)),
+            "原点、世界几何或 3D 游标未保持预期，未保存")
+    return plan
+
+
+def rename_mesh(ob,data):
+    require(isinstance(data,dict) and type(data.get('name')) is str,"对象名称无效")
+    raw=data['name']
+    require(not any(ord(c)<32 or ord(c)==127 for c in raw) and len(raw.encode('utf-8'))<=63,
+            "新名称须在 63 字节以内且不含控制字符")
+    name=raw.strip()
+    require(name,"请输入新名称")
+    require(ob.mode=='OBJECT' and ob.visible_get() and not ob.hide_select and
+            not ob.library and not ob.override_library,
+            "只可重命名可选的本地网格对象")
+    require(ob.name!=name,"名称没有变化，未写入")
+    require(bpy.data.objects.get(name) is None,"对象名称已经被占用")
+    mesh=ob.data
+    ob.name=name
+    require(ob.name==name and ob.data==mesh,"Blender 未能保留对象身份，已取消")
+    return ob
+
+
+def shared_transform_allowed(ob):
+    mesh=ob.data
+    if not (ob.library is None and not ob.override_library and mesh.library is None and
+            mesh.users-int(mesh.use_fake_user)>1 and not mesh.shape_keys and ob.visible_get() and
+            not ob.hide_select and ob.mode=='OBJECT' and not ob.parent and not ob.children and
+            not ob.constraints and not ob.animation_data and not ob.rigid_body and not ob.modifiers and
+            not ob.particle_systems and len(ob.users_collection)==1 and not ob.users_collection[0].library and
+            not ob.users_collection[0].override_library and
+            not any((*ob.lock_location,*ob.lock_rotation,*ob.lock_scale))):
+        return False
+    collection=ob.users_collection[0]
+    return (not any(scene!=bpy.context.scene and
+                    (collection==scene.collection or collection in set(scene.collection.children_recursive))
+                    for scene in bpy.data.scenes) and
+            not (bpy.data.user_map(subset={ob}).get(ob,set())-{bpy.context.scene,collection}))
+
+
+def duplicate_mesh_plan(ob,data,linked=False):
+    require(isinstance(data,dict),"复制参数无效")
+    require(editable(ob) and ob.visible_get() and not ob.hide_select and ob.mode=='OBJECT',
+            "只支持可选、可见的本地独立网格")
+    require(not ob.parent and not ob.children and not ob.constraints and not ob.animation_data and
+            not ob.rigid_body and not ob.modifiers and not ob.particle_systems and
+            len(ob.users_collection)==1 and not ob.users_collection[0].library and
+            not ob.users_collection[0].override_library and not any(ob.lock_location),
+            "首版不支持带层级、动画、修改器、位置锁或复杂集合的对象")
+    collection=ob.users_collection[0]
+    require(not any(scene!=bpy.context.scene and
+                    (collection==scene.collection or collection in set(scene.collection.children_recursive))
+                    for scene in bpy.data.scenes),
+            "集合被其他场景共享，未复制")
+    matrix=ob.matrix_world.copy()
+    require(all(math.isfinite(v) for row in matrix for v in row) and
+            abs(matrix.to_3x3().determinant())>1e-12,"物体变换不可逆")
+    count=sizes(ob.data)
+    require(0<count[0] and max(count)<=LIMIT and len(ob.data.loops)<=LIMIT*4,"空网格或网格超出复制上限")
+    offset=coords(data.get('offset'))
+    name=data.get('name','')
+    require(type(name) is str and len(name.encode('utf-8'))<=63 and
+            not any(ord(c)<32 or ord(c)==127 for c in name),"新对象名称须在 63 字节以内且不含控制字符")
+    name=name.strip()
+    if not name:
+        for index in range(1,len(bpy.data.objects)+2):
+            suffix=f'.{index:03d}'
+            prefix=ob.name.encode('utf-8')[:63-len(suffix)].decode('utf-8','ignore')
+            name=prefix+suffix
+            if bpy.data.objects.get(name) is None:
+                break
+    require(bpy.data.objects.get(name) is None,"对象名称已经被占用")
+    destination=matrix.copy()
+    destination.translation=matrix.translation+offset
+    return {'object':ob.name,'name':name,'offset':list(offset),'linked':linked,
+            'origin':list(destination.translation),'count':count},destination
+
+
+def duplicate_mesh(ob,data,linked=False):
+    plan,dest=duplicate_mesh_plan(ob,data,linked)
+    layer=bpy.context.view_layer
+    mesh=ob.data
+    original=ob.matrix_world.copy()
+    new=ob.copy()
+    if not linked:
+        new.data=mesh.copy()
+    new.name=plan['name']
+    ob.users_collection[0].objects.link(new)
+    new.location=ob.location + Vector(plan['offset'])
+    layer.update()
+    mesh_ok=(new.data==mesh and mesh.users==2) if linked else (new.data!=mesh and mesh.users==new.data.users==1)
+    require(new.name==plan['name'] and mesh_ok and
+            sizes(new.data)==plan['count'] and
+            all(math.isclose(new.matrix_world[r][c],dest[r][c],rel_tol=2e-7,abs_tol=2e-5) and
+                ob.matrix_world[r][c]==original[r][c] for r in range(4) for c in range(4)),
+            "复制未保留原件与预览位姿，已取消")
+    for other in layer.objects:
+        if other.select_get():
+            other.select_set(False)
+    new.select_set(True)
+    layer.objects.active=new
+    return new
+
+
+def single_user_mesh_plan(ob):
+    require(shared_transform_allowed(ob),"只支持分离可编辑的本地共享网格，未执行")
+    count=sizes(ob.data)
+    require(0<count[0] and max(count)<=LIMIT and len(ob.data.loops)<=LIMIT*4,"空网格或网格超出编辑上限")
+    return {'object':ob.name,'dataName':ob.data.name,'users':ob.data.users-int(ob.data.use_fake_user),'count':count}
+
+
+def make_single_user_mesh(ob):
+    plan=single_user_mesh_plan(ob)
+    source=ob.data
+    matrix=ob.matrix_world.copy()
+    copy=source.copy()
+    copy.use_fake_user=False
+    ob.data=copy
+    bpy.context.view_layer.update()
+    require(ob.data==copy and copy!=source and copy.users==1 and
+            source.users-int(source.use_fake_user)==plan['users']-1 and sizes(copy)==plan['count'] and
+            matrix==ob.matrix_world,
+            "未保留对象位置或未断开网格共享，已取消")
+    return plan
+
+
+def join_meshes_plan(target,data):
+    require(isinstance(data,dict) and type(data.get('source')) is str,"选择一个要合并的来源网格")
+    source=obj_named(data['source'])
+    require(source!=target,"不能把对象合并到自身")
+    for ob in (target,source):
+        require(editable(ob) and ob.visible_get() and ob.mode=='OBJECT',"只支持可见、独立且处于物体模式的网格")
+        require(not ob.modifiers and ob.parent is None and not ob.constraints and not ob.animation_data and
+                not ob.rigid_body and not ob.vertex_groups and len(ob.users_collection)==1 and not ob.users_collection[0].library,
+                "首版仅支持无修改器、父级、约束、动画和顶点组的本地网格")
+        require(ob.matrix_world.to_3x3().determinant()>1e-12 and
+                all(math.isfinite(x) for row in ob.matrix_world for x in row),"暂不支持翻转或不可逆物体变换")
+    require(set(source.users_collection)==set(target.users_collection),"来源和目标必须属于同一集合")
+    require([u.name for u in target.data.uv_layers]==[u.name for u in source.data.uv_layers],
+            "首版要求两对象的 UV 层同名且顺序一致")
+    allowed={bpy.context.scene,*source.users_collection}
+    incoming=bpy.data.user_map(subset={source}).get(source,set())
+    require(not (incoming-allowed),"来源仍被场景中的其他数据引用，未合并")
+    target_count=sizes(target.data)
+    source_count=sizes(source.data)
+    total=[a+b for a,b in zip(target_count,source_count)]
+    require(max(total)<=LIMIT and len(source.data.loops)+len(target.data.loops)<=LIMIT*4,"合并结果超过网格大小上限")
+    return source,{'object':target.name,'source':source.name,'targetCount':target_count,'sourceCount':source_count,'total':total}
+
+
+def join_meshes(target,data):
+    source,plan=join_meshes_plan(target,data)
+    target_name,source_name=target.name,source.name
+    matrix=target.matrix_world.copy()
+    local=matrix.inverted()@source.matrix_world
+    expected=[v.co.copy() for v in target.data.vertices]+[local@v.co for v in source.data.vertices]
+    layer=bpy.context.view_layer
+    before={o.name for o in layer.objects if o.select_get()}
+    for ob in layer.objects:
+        if ob.select_get():ob.select_set(False)
+    source.select_set(True)
+    target.select_set(True)
+    layer.objects.active=target
+    try:
+        require(bpy.ops.object.join()=={'FINISHED'},"Blender 未完成网格合并")
+    finally:
+        for ob in layer.objects:
+            ob.select_set(ob.name in before or ob.name==target_name)
+        layer.objects.active=target
+    layer.update()
+    require(bpy.data.objects.get(source_name) is None and sizes(target.data)==plan['total']
+            and all(abs(matrix[r][c]-target.matrix_world[r][c])<=2e-6 for r in range(4) for c in range(4))
+            and all((v.co-co).length<=2e-5 for v,co in zip(target.data.vertices,expected)),
+            "合并未保留活动对象基准或原位置，已取消")
+    return plan
+
+
+def separate_islands_plan(ob,data):
+    require(isinstance(data,dict) and data.get('mode')=='v',"首版分离仅支持点模式下选中的完整岛")
+    require(editable(ob) and ob.visible_get(),"不能分离隐藏、共享或链接的对象")
+    require(not ob.modifiers and ob.parent is None and not ob.constraints and not ob.animation_data
+            and not ob.rigid_body and len(ob.users_collection)==1 and not ob.users_collection[0].library,
+            "此版本仅支持无父级、修改器、约束、动画的单集合网格")
+    name=data.get('name','')
+    require(type(name) is str and len(name.encode())<=63 and not any(ord(c)<32 for c in name),
+            "新对象名称须在 63 字节以内")
+    name=name.strip()
+    require(not name or bpy.data.objects.get(name) is None,"对象名称已经被占用")
+    require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过分离上限")
+    bm=bmesh.new()
+    try:
+        bm.from_mesh(ob.data)
+        bm.verts.ensure_lookup_table()
+        found=pick(bm.verts,data.get('ids'))
+        chosen=set(found)
+        require(len(chosen)<len(bm.verts),"要保留原对象，不能分离全部顶点")
+        attached=[]
+        for e in bm.edges:
+            n=sum(v in chosen for v in e.verts)
+            require(n!=1,"仍有边连着未选点，请先选完整相连部件")
+            if n==2:
+                require(not e.hide,"所选部件有隐藏边，未分离")
+                attached.append(e)
+        faces=[f for f in bm.faces if all(v in chosen for v in f.verts)]
+        require(not any(f.hide for f in faces),"所选部件有隐藏面，未分离")
+        count=(len(chosen),len(attached),len(faces))
+        return {'object':ob.name,'name':name,'selected':sorted(v.index for v in chosen),
+                'separated':count,'remaining':tuple(a-b for a,b in zip(sizes(ob.data),count))}
+    finally:
+        bm.free()
+
+
+def separate_islands(ob,data):
+    plan=separate_islands_plan(ob,data)
+    layer=bpy.context.view_layer
+    previous=layer.objects.active
+    old_selected={o for o in layer.objects if o.select_get()}
+    previous_mode=tuple(bpy.context.tool_settings.mesh_select_mode)
+    before=set(bpy.data.objects)
+    for obj in old_selected:obj.select_set(False)
+    ob.select_set(True)
+    layer.objects.active=ob
+    bpy.context.tool_settings.mesh_select_mode=(True,False,False)
+    try:
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='DESELECT')
+        bm=bmesh.from_edit_mesh(ob.data)
+        bm.verts.ensure_lookup_table()
+        for vid in plan['selected']:bm.verts[vid].select_set(True)
+        bm.select_flush_mode()
+        bmesh.update_edit_mesh(ob.data)
+        require(bpy.ops.mesh.separate(type='SELECTED')=={'FINISHED'},"原生 Blender 未完成分离")
+    finally:
+        if ob.mode=='EDIT':bpy.ops.object.mode_set(mode='OBJECT')
+        bpy.context.tool_settings.mesh_select_mode=previous_mode
+        for obj in layer.objects:
+            obj.select_set(obj in old_selected)
+        layer.objects.active=previous
+    made=list(set(bpy.data.objects)-before)
+    require(len(made)==1 and made[0].type=='MESH',"没有找到唯一的新网格，未保存")
+    copied=made[0]
+    if plan['name']:copied.name=plan['name']
+    require(not plan['name'] or copied.name==plan['name'],"Blender 未接受此对象名称")
+    layer.update()
+    require(tuple(sizes(copied.data))==plan['separated'] and tuple(sizes(ob.data))==plan['remaining']
+            and {c.name for c in copied.users_collection}=={c.name for c in ob.users_collection}
+            and all(abs(copied.matrix_world[r][c]-ob.matrix_world[r][c])<=2e-6 for r in range(4) for c in range(4)),
+            "分离后的网格计数或空间变换没有保持，未保存")
+    return copied.name
+
+
+def save_viewport_pose(data):
+    require(isinstance(data,dict),"视口输入无效")
+    ws_name,sc_name=data.get('workspace'),data.get('screen')
+    require(type(ws_name) is str and len(ws_name)<=256 and type(sc_name) is str and len(sc_name)<=256,
+            "工作区不再可用")
+    work=bpy.data.workspaces.get(ws_name)
+    require(work is not None and len(work.screens)==1 and work.screens[0].name==sc_name,
+            "只支持一个明确的原生工作区画面")
+    candidates=[a.spaces.active for a in work.screens[0].areas if a.type=='VIEW_3D']
+    require(len(candidates)==1 and candidates[0].region_3d and len(candidates[0].region_quadviews)==0,
+            "工作区有多个 3D 视口或四分视图，未写入")
+    sp=candidates[0]
+    r=sp.region_3d
+    projection=data.get('projection')
+    require(type(projection) is str and projection in ('PERSP','ORTHO'),"只可保存普通透视或正交")
+    target=coords(data.get('target'))
+    raw=data.get('rotation')
+    require(isinstance(raw,list) and len(raw)==4 and all(type(x) in (int,float) and math.isfinite(x) for x in raw),
+            "视口旋转无效")
+    q=Quaternion(raw)
+    require(abs(q.magnitude-1)<=1e-5,"视口旋转必须归一化")
+    q.normalize()
+    def bound(field,lo,hi):
+        v=data.get(field)
+        require(type(v) in (int,float) and math.isfinite(v) and lo<=v<=hi,"视口距离、焦距或裁剪范围无效")
+        return v
+    distance=bound('distance',.0001,100000)
+    lens=bound('lens',1,250)
+    start=bound('clipStart',.000001,1000)
+    end=bound('clipEnd',.001,1000000)
+    require(start<end,"裁剪起点必须小于终点")
+    near=lambda a,b: math.isclose(a,b,rel_tol=2e-6,abs_tol=2e-6)
+    require(not (r.view_perspective==projection and abs(r.view_rotation.dot(q))>=1-1e-7
+                 and (r.view_location-target).length<=2e-6 and near(r.view_distance,distance) and
+                 near(sp.lens,lens) and near(sp.clip_start,start) and near(sp.clip_end,end)),"视角没有变化")
+    r.view_perspective=projection
+    r.view_rotation=q
+    r.view_location=target
+    r.view_distance=distance
+    sp.lens=lens
+    sp.clip_start=start
+    sp.clip_end=end
+    require(r.view_perspective==projection and abs(r.view_rotation.dot(q))>=1-1e-6
+            and (r.view_location-target).length<=.00001 and near(r.view_distance,distance)
+            and near(sp.lens,lens) and near(sp.clip_start,start) and near(sp.clip_end,end),
+            "原生 Blender 未精确接受视角参数，未保存")
+
+
+def ui_layout():
+    layouts = []
+    for ws in bpy.data.workspaces:
+        for sc in list(ws.screens)[:1]:
+            areas = [{"kind": a.type, "ui": a.ui_type, "x": a.x, "y": a.y,
+                      "w": a.width, "h": a.height} for a in sc.areas]
+            viewport = next((a for a in sc.areas if a.type=="VIEW_3D"),None)
+            view = None
+            if viewport and viewport.spaces.active.region_3d:
+                sp=viewport.spaces.active
+                r=sp.region_3d
+                view={"rotation":list(r.view_rotation),"target":list(r.view_location),"distance":r.view_distance,
+                      "projection":r.view_perspective,"shading":sp.shading.type,"lens":sp.lens,"clipStart":sp.clip_start,"clipEnd":sp.clip_end,
+                      "localCamera":scene_camera(sp.camera) if sp.use_local_camera and sp.camera else None,
+                      "regions":{"sidebar":bool(sp.show_region_ui),"toolbar":bool(sp.show_region_toolbar),
+                                 "sidebarWidth":next((r.width for r in viewport.regions if r.type=='UI'),None),
+                                 "toolbarWidth":next((r.width for r in viewport.regions if r.type=='TOOLS'),None)}}
+            layouts.append({"name": ws.name, "screen": sc.name, "areas": areas,"view":view})
+    return layouts
+
+def scene_camera(ob=None):
+    scene=bpy.context.scene
+    ob=ob if ob is not None else scene.camera
+    if not ob or ob.type!='CAMERA':
+        return None
+    dg=bpy.context.evaluated_depsgraph_get()
+    ev=ob.evaluated_get(dg)
+    data=ev.data
+    result={"name":ob.name,"type":data.type,"lens":data.lens,
+            "shift":[data.shift_x,data.shift_y],"clip":[data.clip_start,data.clip_end],"orthoScale":data.ortho_scale if data.type=="ORTHO" else None}
+    if data.type not in {'PERSP','ORTHO'}:
+        return result
+    r=scene.render
+    width,height=max(1,r.resolution_x),max(1,r.resolution_y)
+    proj=ev.calc_matrix_camera(dg,x=width,y=height,scale_x=r.pixel_aspect_x,scale_y=r.pixel_aspect_y)
+    matrix=[x for row in ev.matrix_world.normalized() for x in row]
+    flat=[x for row in proj for x in row]
+    if not all(math.isfinite(x) for x in matrix+flat):
+        return result
+    result.update(matrix=matrix,projection=flat,
+                  aspect=(width*r.pixel_aspect_x)/(height*r.pixel_aspect_y),frame=scene.frame_current)
+    return result
+
+def timeline_metadata(scene):
+    return {
+        "first":scene.frame_start, "last":scene.frame_end,
+        "preview":[scene.frame_preview_start,scene.frame_preview_end] if scene.use_preview_range else None,
+        "frame":scene.frame_current, "subframe":scene.frame_subframe,
+        "fps":scene.render.fps, "fpsBase":scene.render.fps_base,
+        "markers":[{"frame":m.frame,"name":m.name} for m in sorted(scene.timeline_markers,key=lambda m:m.frame)[:256]],
+    }
+
+INSPECTABLE={'CAMERA','LIGHT','EMPTY'}
+
+def inspect_scene_object(ob, scene):
+    if ob.type not in INSPECTABLE:
+        return None
+    props={"location":list(ob.location), "scale":list(ob.scale)}
+    data=ob.data
+    if ob.type=='CAMERA':
+        props.update(type=data.type,sceneCamera=ob==scene.camera,lens=data.lens,orthoScale=data.ortho_scale,
+                     shift=[data.shift_x,data.shift_y],clip=[data.clip_start,data.clip_end])
+    elif ob.type=='LIGHT':
+        props.update(type=data.type,energy=data.energy,color=list(data.color))
+        if data.type=='AREA':
+            props["area"]={"shape":data.shape,"size":data.size,
+                           "sizeY":data.size_y if data.shape in {'RECTANGLE','ELLIPSE'} else None}
+    else:
+        props.update(type=ob.empty_display_type,size=ob.empty_display_size)
+    return props
+
+def small_context_modifier_stack(ob):
+    """Bound object-mode context evaluation to small ordinary modeling stacks."""
+    if ob.type != 'MESH' or not (1 <= len(ob.modifiers) <= 2):
+        return False
+    if sum(sizes(ob.data)) > 3000 or len(ob.data.loops) > 4000:
+        return False
+    for m in ob.modifiers:
+        if m.type == 'BOOLEAN':
+            cutter=m.object
+            if (m.operand_type != 'OBJECT' or cutter is None or cutter.type != 'MESH'
+                or len(cutter.modifiers) or sum(sizes(cutter.data)) > 3000
+                or len(cutter.data.loops) > 4000):
+                return False
+        elif m.type != 'MIRROR':
+            return False
+    return True
+
+def snapshot(name=None, preview=False):
+    obs = sorted((ob for ob in bpy.context.view_layer.objects if ob.type == 'MESH'), key=lambda ob: ob.name)
+    ob = next((x for x in obs if x.name == name), None)
+    if ob is None:
+        active = bpy.context.view_layer.objects.active
+        ob = active if active in obs else next(iter(obs), None)
+    scene=bpy.context.scene
+    active_object=bpy.context.view_layer.objects.active
+    native_selection={"active":active_object.name if active_object else None,
+                      "selected":[o.name for o in bpy.context.view_layer.objects if o.select_get()]}
+    dg=bpy.context.evaluated_depsgraph_get() if preview else None
+    selectable_objects = {o.name for o in bpy.context.selectable_objects}
+    build_hash = bpy.app.build_hash
+    if isinstance(build_hash, bytes):
+        build_hash = build_hash.decode("ascii", errors="replace")
+    if not isinstance(build_hash, str) or not (7 <= len(build_hash) <= 40
+            and all(c in "0123456789abcdefABCDEF" for c in build_hash)):
+        build_hash = None
+    result = {"version": bpy.app.version_string, "buildHash": build_hash, "scene": scene.name,
+              "timeline":timeline_metadata(scene), "objectSelection":native_selection,
+              "transformPivot": {"mode": scene.tool_settings.transform_pivot_point,
+                                 "cursorWorld": list(scene.cursor.location)},
+              "objects": [{"name": x.name, "kind": x.type, "collections": [c.name for c in x.users_collection],
+                           "parent": x.parent.name if x.parent else None, "hidden":x.hide_get() or x.hide_viewport,
+                           "selectableInView":x.name in selectable_objects,
+                           "viewportHidden":x.hide_get(), "viewportGloballyHidden":x.hide_viewport,
+                           "renderHidden":x.hide_render, "renderVisibilityEditable":editable_render_visibility(x),
+                           "inspection":inspect_scene_object(x,scene),
+                           "count": sizes(x.data) if x.type == 'MESH' else None,
+                           "editable": bool(editable(x)) if x.type == 'MESH' else False}
+                          for x in sorted(bpy.context.view_layer.objects, key=lambda ob: ob.name)],
+              "frame": bpy.context.scene.frame_current, "layout": ui_layout(), "sceneCamera":scene_camera(),
+              "mesh": None}
+    from mathutils import Matrix
+    context=[]
+    budget=12000
+    eval_budget=6
+    context_dg=None
+    for other in bpy.context.view_layer.objects:
+        if other==ob or other.hide_get() or other.hide_viewport: continue
+        if other.type not in {'MESH','CAMERA','LIGHT','EMPTY'}: continue
+        target=other.evaluated_get(dg) if preview else other
+        ref={"name":other.name,"kind":other.type,"matrix":[x for row in target.matrix_world for x in row]}
+        if other.type=='MESH':
+            display_mesh=target.data
+            if not preview and eval_budget and budget and small_context_modifier_stack(other):
+                eval_budget-=1
+                if context_dg is None:
+                    context_dg=bpy.context.evaluated_depsgraph_get()
+                candidate=other.evaluated_get(context_dg).data
+                if candidate is not None and sum(sizes(candidate)) <= budget and len(candidate.loops) <= 18000:
+                    display_mesh=candidate
+            nv,ne,nf=sizes(display_mesh)
+            if nv+ne+nf>budget or len(display_mesh.loops)>18000:continue
+            ref.update(bits(display_mesh,Matrix.Identity(4)))
+            budget-=nv+ne+nf
+        context.append(ref)
+        if len(context)>=24:break
+    result["context"] = context
+    if ob is None:
+        return result
+    target=ob.evaluated_get(dg) if preview else ob
+    # Like Blender Item > Dimensions, read Blender's evaluated object dimensions,
+    # not the world-axis box used to frame the Three.js viewport.
+    units=scene.unit_settings
+    raw_dims=list(ob.evaluated_get(dg if preview else bpy.context.evaluated_depsgraph_get()).dimensions)
+    dimension_display={"raw":raw_dims,"system":units.system,"lengthUnit":units.length_unit,
+                       "scaleLength":float(units.scale_length)} if all(math.isfinite(x) and x>=0 for x in raw_dims) else None
+    base = {
+        "name": ob.name, "count": sizes(target.data), "editable": not preview and bool(editable(ob)),
+        "meshUsers":ob.data.users-int(ob.data.use_fake_user),
+        "sharedObjectTransform":not preview and shared_transform_allowed(ob),
+        "matrix": [x for row in target.matrix_world for x in row],
+        "position": list(ob.location), "scale": list(ob.scale), "dimensions":dimension_display,
+        "dimensionsEditBlock": dimensions_edit_block(ob,dimension_display) if not preview else "预览状态下不能写入尺寸",
+        "transformLocks":{"position":list(ob.lock_location),"rotation":list(ob.lock_rotation),"scale":list(ob.lock_scale)},
+        "objectHidden":ob.hide_get(),
+        "rotation": [math.degrees(x) for x in ob.rotation_euler]
+                    if ob.rotation_mode not in {'QUATERNION','AXIS_ANGLE'} else None,
+        "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
+        "modifiers": [m.type for m in ob.modifiers],
+        "modifierInfo": [
+            {"name": m.name, "kind": m.type,
+             "showViewport":bool(m.show_viewport),"showRender":bool(m.show_render),
+             "solver":m.solver if m.type=='BOOLEAN' else None,
+             "operation": m.operation if m.type == 'BOOLEAN' else None,
+             "operand": m.object.name if m.type == 'BOOLEAN' and m.object else None,
+             "mirror":mirror_settings(m) if m.type=='MIRROR' else None}
+            for m in ob.modifiers
+        ],
+        "evaluated": None,
+    }
+    if max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4:
+        base["tooLarge"] = True
+    else:
+        from mathutils import Matrix
+        base.update(bits(target.data, Matrix.Identity(4)))
+        if base["editable"]:
+            base.update(visible_mesh_diagnostics(target.data))
+            # Map identical resolved materials to the same transient ordinal.
+            # Native FACE_MATERIAL reads the mesh material array, not object overrides.
+            # No pointer is serialized.
+            ordinal = {}
+            slot_keys = []
+            for material in target.data.materials:
+                slot_keys.append(None if material is None else
+                                 ordinal.setdefault(material.as_pointer(), len(ordinal)))
+            base["faceMaterialKeys"] = [slot_keys[p.material_index] if
+                                       0 <= p.material_index < len(slot_keys) else None
+                                       for p in target.data.polygons]
+        # Evaluate small modeling modifiers only, to avoid evaluating arbitrary heavy pipelines.
+        if not preview and ob.modifiers and all(m.type in {'MIRROR','BOOLEAN'} for m in ob.modifiers):
+            ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            if max(sizes(ev.data)) <= LIMIT and len(ev.data.loops) <= LIMIT * 4:
+                data = bits(ev.data, Matrix.Identity(4))
+                base["evaluated"] = data
+    result["mesh"] = base
+    return result
+
+def active(ob):
+    bpy.context.view_layer.objects.active = ob
+    ob.select_set(True)
+
+def save(path):
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=path, compress=True, relative_remap=True)
+    require(os.path.getsize(path) > 0, "Blender 未生成存档")
+
+FILL=('NGON','TRIFAN','NOTHING')
+def numeric(raw, low, high, whole=False):
+    require(type(raw) in (int,float) and math.isfinite(raw) and low<=raw<=high and
+            (not whole or type(raw) is int),"基本几何参数超出允许范围")
+    return raw
+
+def build_primitive(data):
+    kind=data.get('kind')
+    specs={
+        'cube':('cube',{'size':(2,.0001,1000)}),
+        'plane':('plane',{'size':(2,.0001,1000)}),
+        'circle':('circle',{'vertices':(32,3,256),'radius':(1.,.0001,1000),'fill_type':('NOTHING',FILL)}),
+        'grid':('grid',{'x_subdivisions':(10,2,64),'y_subdivisions':(10,2,64),'size':(2,.0001,1000)}),
+        'uv_sphere':('uv_sphere',{'segments':(32,3,96),'ring_count':(16,3,64),'radius':(1.,.0001,1000)}),
+        'ico_sphere':('ico_sphere',{'subdivisions':(2,1,5),'radius':(1.,.0001,1000)}),
+        'cylinder':('cylinder',{'vertices':(32,3,256),'radius':(1.,.0001,1000),'depth':(2,.0001,1000),'end_fill_type':('NGON',FILL)}),
+        'cone':('cone',{'vertices':(32,3,256),'radius1':(1.,0,1000),'radius2':(0.,0,1000),'depth':(2,.0001,1000),'end_fill_type':('NGON',FILL)}),
+        'monkey':('monkey',{'size':(2,.0001,1000)}),
+        'torus':('torus',{'major_segments':(48,3,96),'minor_segments':(12,3,64),'major_radius':(1.,.0001,1000),'minor_radius':(.25,.0001,1000)}),
+    }
+    require(isinstance(kind,str) and kind in specs,"不支持的基本几何体")
+    prop, schema=specs[kind]
+    raw=data.get('params',{})
+    require(isinstance(raw,dict) and set(raw)<=set(schema)|{'uv'},"几何参数名无效")
+    options={}
+    for key,spec in schema.items():
+        default=spec[0]
+        val=raw.get(key,default)
+        if len(spec)==2:require(val in spec[1],"封口类型无效")
+        else:val=numeric(val,spec[1],spec[2],
+                         key in {'vertices','segments','ring_count','subdivisions','x_subdivisions','y_subdivisions','major_segments','minor_segments'})
+        options[key]=val
+    if kind=='cone':require(options['radius1']>0 or options['radius2']>0,"圆锥两端不能同时为零")
+    make_uv=raw.get('uv',True)
+    require(type(make_uv) is bool,"UV 选项无效")
+    pos=coords(data.get('at',list(bpy.context.scene.cursor.location)))
+    rot=coords(data.get('rotation',[0,0,0]))
+    fn=getattr(bpy.ops.mesh,'primitive_'+prop+'_add')
+    status=fn(location=pos,rotation=tuple(math.radians(v) for v in rot),
+              **options,**{('generate_uvs' if kind=='torus' else 'calc_uvs'):make_uv})
+    require('FINISHED' in status,"Blender 未创建几何体")
+    ob=bpy.context.object
+    require(max(sizes(ob.data))<=LIMIT,"几何数据超过编辑上限")
+    return ob, {"kind":kind,"params":{**options,"uv":make_uv},"at":list(pos),"rotation":list(rot)}
+
+def primitive_into_edit_mesh(ob, data):
+    require(editable(ob) and not ob.hide_get() and not ob.hide_viewport,"此网格处于只读或隐藏状态")
+    require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过编辑上限")
+    require(abs(ob.matrix_world.to_3x3().determinant())>=1e-12,"对象变换不可逆，不能放置几何体")
+    mode=data.get('selectMode','v')
+    require(mode in {'v','e','f'},"编辑选择模式无效")
+    previous=[other for other in bpy.context.selected_objects if other!=ob]
+    tool=bpy.context.tool_settings
+    mode_before=tuple(tool.mesh_select_mode)
+    for other in previous:other.select_set(False)
+    active(ob)
+    tool.mesh_select_mode=tuple(mode==key for key in 'vef')
+    try:
+        require('FINISHED' in bpy.ops.object.mode_set(mode='EDIT'),"不能进入该网格的编辑模式")
+        bpy.ops.mesh.select_all(action='DESELECT')
+        result,settings=build_primitive(data)
+        require(result==ob and bpy.context.mode=='EDIT_MESH',"Blender 未在活动网格中创建几何体")
+    finally:
+        if bpy.context.mode=='EDIT_MESH':bpy.ops.object.mode_set(mode='OBJECT')
+        tool.mesh_select_mode=mode_before
+        for other in previous:other.select_set(True)
+    require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格结果超过编辑上限")
+    selected_seq={'v':ob.data.vertices,'e':ob.data.edges,'f':ob.data.polygons}[mode]
+    selection=[el.index for el in selected_seq if el.select and not el.hide]
+    return settings,selection
+
+def snap_edit_vertices(ob,data):
+    require(editable(ob) and ob.visible_get(),"此网格无法吸附")
+    mesh=ob.data
+    require(max(sizes(mesh))<=LIMIT and len(mesh.loops)<=LIMIT*4,"网格超过编辑上限")
+    mode=data.get('mode')
+    require(mode in ('v','e','f'),"无效选择模式")
+    seq={'v':mesh.vertices,'e':mesh.edges,'f':mesh.polygons}[mode]
+    elements=pick(seq,data.get('ids'))
+    ids=sorted({e.index for e in elements} if mode=='v' else {i for e in elements for i in e.vertices})
+    require(bool(ids) and not any(mesh.vertices[i].hide for i in ids),"没有可用的可见顶点")
+    return [mesh.vertices[i] for i in ids], [e.index for e in elements]
+
+def snap_object_set(data):
+    names=data.get('objects')
+    require(isinstance(names,list) and 0<len(names)<=64 and
+            all(isinstance(n,str) and 0<len(n)<=256 for n in names),"无效对象选择")
+    objects=[bpy.context.view_layer.objects.get(n) for n in sorted(set(names))]
+    require(all(o and o.visible_get() for o in objects),"选中对象不可用或隐藏")
+    return objects
+
+def root_object_snap_plan(data):
+    objects=snap_object_set(data)
+    for o in objects:
+        require(o.type=='MESH' and o.library is None and not o.override_library,
+                "只支持本地可见网格对象")
+        require(o.parent is None and not o.children and not o.constraints and
+                o.animation_data is None and o.rigid_body is None and not any(o.lock_location),
+                "选中对象含父子关系、约束、动画、刚体或位置锁，未移动整组")
+    origins={o:o.matrix_world.translation.copy() for o in objects}
+    center=sum(origins.values(),Vector())/len(origins)
+    delta=coords(list(bpy.context.scene.cursor.location))-center
+    require(delta.length_squared>1e-12,"所选对象已在游标处，未生成存档")
+    plan={o:coords(list(o.location+delta)) for o in objects}
+    require(any((p-o.location).length_squared>1e-12 for o,p in plan.items()),"对象位置没有变化")
+    return plan,delta
+
+def item_center_move_plan(ob,data):
+    require(isinstance(data,dict) and data.get('space') in ('LOCAL','WORLD'),"坐标空间无效")
+    vertices,selected=snap_edit_vertices(ob,data)
+    local=sum((v.co for v in vertices),Vector())/len(vertices)
+    matrix=ob.matrix_world
+    linear=matrix.to_3x3()
+    world=data['space']=='WORLD'
+    require(not world or abs(linear.determinant())>1e-10,"对象变换不可逆")
+    center=matrix@local if world else local
+    target=coords(data.get('target'))
+    delta=target-center
+    require(delta.length_squared>1e-12,"选区中心位置没有变化")
+    local_delta=linear.inverted()@delta if world else delta
+    planes=clip_planes(ob)
+    proposed=[]
+    for v in vertices:
+        next_co=coords(list(v.co+local_delta))
+        require((mirror_clip(v.co,next_co,planes)-next_co).length_squared<=1e-12,
+                "镜像裁剪会改变选区相对位置，未移动选区")
+        proposed.append((v,next_co))
+    require(any((v.co-pos).length_squared>1e-12 for v,pos in proposed),"网格没有位移，未生成存档")
+    return proposed,selected,list(center),list(target)
+
+
+def cursor_snap_position(data):
+    kind=data.get('target')
+    if kind=='ORIGIN':
+        return Vector((0,0,0))
+    if kind=='EDIT_SELECTION':
+        ob=obj_named(data.get('object'))
+        vertices,_=snap_edit_vertices(ob,data)
+        return sum((ob.matrix_world @ v.co for v in vertices),Vector())/len(vertices)
+    if kind=='OBJECT_ACTIVE':
+        objects=snap_object_set(data)
+        active_name=data.get('active')
+        require(isinstance(active_name,str) and 0<len(active_name)<=256,"无效活动对象")
+        active=next((o for o in objects if o.name==active_name),None)
+        require(active is not None and not active.hide_select,"活动对象未选中或不可选择")
+        return active.matrix_world.translation.copy()
+    if kind=='OBJECT_SELECTION':
+        objects=snap_object_set(data)
+        return sum((o.matrix_world.translation for o in objects),Vector())/len(objects)
+    raise ValueError("无效的游标吸附目标")
+
+def execute(p):
+    op = p['op']
+    if op == 'load':
+        bpy.ops.wm.open_mainfile(filepath=p['path'], use_scripts=False)
+        if bpy.context.mode != 'OBJECT':
+            bpy.ops.object.mode_set(mode='OBJECT')
+        return snapshot(p.get('object'))
+    if op == 'read':
+        return snapshot(p.get('object'))
+    if op == 'preview_linear':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and not ob.hide_get() and not ob.hide_viewport,"此网格无法预览")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过预览上限")
+        data=p.get('data')
+        require(isinstance(data,dict),"预览参数无效")
+        mode=data.get('mode')
+        require(mode in ('v','e','f'),"无效选择模式")
+        bm=bmesh.new()
+        try:
+            bm.from_mesh(ob.data)
+            elements={'v':bm.verts,'e':bm.edges,'f':bm.faces}[mode]
+            elements.ensure_lookup_table()
+            picked=pick(elements,data.get('ids'))
+            moved=mesh_transform_coords(ob,picked,mode,data)
+            return {"object":ob.name,"vertices":[[v.index,list(co)] for v,co in moved.items()],
+                    "modifiersOmitted":any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
+    if op == 'preview_bevel':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),"此网格无法预览倒角")
+        require(max(sizes(ob.data))<=256,"网格超过倒角预览上限")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            _,longitudinal,spokes=bevel_from_request(ob,bm,p.get('data'))
+            def segments(edges):
+                return [[list(v.co) for v in e.verts] for e in edges]
+            return {"object":ob.name,"inner":segments(longitudinal),"spokes":segments(spokes),
+                    "modifiersOmitted":any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
+    if op == 'preview_delete':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),"此网格无法预览删除")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过预览上限")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            return {"object":ob.name,**delete_from_request(ob,bm,p.get('data'),True),
+                    "modifiersOmitted":any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
+    if op == 'preview_dissolve':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),"此网格无法预览溶解边")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过预览上限")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            return {"object":ob.name,**dissolve_from_request(ob,bm,p.get('data')),
+                    "modifiersOmitted":any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
+    if op == 'preview_single_user_mesh':
+        return single_user_mesh_plan(obj_named(p.get('object')))
+    if op == 'preview_origin_to_cursor':
+        return origin_to_cursor_plan(obj_named(p.get('object')))
+    if op == 'preview_apply_transform':
+        return apply_transform_plan(obj_named(p.get('object')),p.get('data'))
+    if op == 'preview_duplicate':
+        ob=obj_named(p.get('object'))
+        params=p.get('data')
+        require(isinstance(params,dict) and type(params.get('linked',False)) is bool,'复制类型无效')
+        plan,dest=duplicate_mesh_plan(ob,params,params.get('linked',False))
+        plan['segments']=[[round(v,7) for i in edge.vertices for v in dest@ob.data.vertices[i].co]
+                          for edge in ob.data.edges]
+        if not plan['segments']:
+            plan['points']=[[round(v,7) for v in dest@vertex.co] for vertex in ob.data.vertices]
+        return plan
+    if op == 'preview_join':
+        return join_meshes_plan(obj_named(p.get('object')),p.get('data'))[1]
+    if op == 'preview_separate':
+        return separate_islands_plan(obj_named(p.get('object')),p.get('data'))
+    if op == 'preview_normals':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,
+                "此网格无法预览法线")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            _,plan=edit_face_winding(ob,bm,p.get('data'))
+            return {"object":ob.name,**plan}
+        finally:
+            bm.free()
+    if op == 'preview_vertex_slide':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),"此网格无法预览顶点滑移")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过预览上限")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            _,result=vertex_slide_from_request(ob,bm,p.get('data'))
+            return {'object':ob.name,**result}
+        finally:
+            bm.free()
+    if op == 'preview_weld':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),"此网格无法预览按距离合并")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过预览上限")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            data=p.get('data')
+            processor=merge_target_from_request if isinstance(data,dict) and data.get('kind') in ('CENTER','CURSOR','FIRST','LAST') else weld_from_request
+            _,moves,before,after=processor(ob,bm,data)
+            return {"object":ob.name,"moves":moves,"before":before,"after":after,
+                    "modifiersOmitted":any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
+    if op == 'select_region':
+        return native_select_region(obj_named(p.get('object')),p.get('data'))
+    if op == 'preview_item_center':
+        ob=obj_named(p.get('object'))
+        proposed,_,center,target=item_center_move_plan(ob,p.get('data'))
+        updated={v.index:pos for v,pos in proposed}
+        vertices=ob.data.vertices
+        def edge_points(edge):
+            return [list(updated[i] if i in updated else vertices[i].co) for i in edge.vertices]
+        visible_edges=[e for e in ob.data.edges if not e.hide and
+                       any(i in updated for i in e.vertices) and
+                       all(not vertices[i].hide for i in e.vertices)]
+        return {'object':ob.name,'moves':[[list(v.co),list(pos)] for v,pos in proposed],
+                'resultEdges':[edge_points(e) for e in visible_edges],
+                'center':center,'target':target,'count':len(proposed),
+                'modifiersOmitted':any(m.show_viewport for m in ob.modifiers)}
+    if op == 'preview_join_tri_pair':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),"无法合并隐藏、共享或链接的网格")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"原网格超过预览上限")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            for seq in (bm.verts,bm.edges,bm.faces):seq.index_update()
+            _,seam,before,count=join_tri_pair_from_request(ob,bm,p.get('data'))
+            return {'object':ob.name,'removedEdges':[seam],'removedTriangles':[],'removedPoints':[],
+                    'before':before,'count':count,'modifiersOmitted':any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
+    if op == 'preview_triangulate_faces':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),"无法三角化隐藏、共享或链接的网格")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"原网格超过预览上限")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            for seq in (bm.verts,bm.edges,bm.faces):seq.index_update()
+            faces,edges,before,count,targets=triangulate_faces_from_request(ob,bm,p.get('data'))
+            return {'object':ob.name,'inner':[[list(v.co) for v in e.verts] for e in edges],'spokes':[],
+                    'before':before,'count':count,'trianglesMade':len(faces),'targets':targets,
+                    'modifiersOmitted':any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
+    if op == 'preview_fill_rim':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),"无法补面隐藏、共享或链接的网格")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"原网格超过预览上限")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            for seq in (bm.verts,bm.edges,bm.faces):seq.index_update()
+            edges,face,before,count,area=fill_rim_from_request(ob,bm,p.get('data'))
+            triangles=[[list(loop.vert.co) for loop in tri] for tri in bm.calc_loop_triangles() if tri[0].face==face]
+            require(len(triangles)==len(face.verts)-2,"无法计算补面三角预览")
+            return {'object':ob.name,'inner':[[list(v.co) for v in e.verts] for e in edges],'spokes':[],
+                    'triangles':triangles,'before':before,'count':count,'sides':len(face.verts),'area':area,
+                    'modifiersOmitted':any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
+    if op == 'preview_bridge_rims':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),"无法桥接隐藏、共享或链接的网格")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"原网格超过预览上限")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            for seq in (bm.verts,bm.edges,bm.faces):seq.index_update()
+            new,faces,before,count=bridge_rims_from_request(ob,bm,p.get('data'))
+            return {'object':ob.name,'inner':[[list(v.co) for v in e.verts] for e in new],
+                    'spokes':[],'before':before,'count':count,'faces':len(faces),
+                    'modifiersOmitted':any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
+    if op == 'preview_split_faces':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),"无法拆分隐藏、共享或链接的网格")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"原网格超过预览上限")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            for seq in (bm.verts,bm.edges,bm.faces):seq.index_update()
+            keep,seam,before,count=split_faces_from_request(ob,bm,p.get('data'))
+            return {'object':ob.name,'inner':seam,'spokes':[],'before':before,'count':count,
+                    'faces':len(keep),'modifiersOmitted':any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
+    if op == 'preview_duplicate_elements':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),"无法复制隐藏、共享或链接的网格")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"原网格超过预览上限")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            _,(verts,edges,faces)=duplicate_elements_from_request(ob,bm,p.get('data'))
+            wires={v for e in edges for v in e.verts}
+            world=lambda v:list(ob.matrix_world@v.co)
+            return {'object':ob.name,'before':sizes(ob.data),'count':list(map(len,(bm.verts,bm.edges,bm.faces))),
+                    'added':list(map(len,(verts,edges,faces))),
+                    'segments':[[*world(e.verts[0]),*world(e.verts[1])] for e in edges],
+                    'points':[world(v) for v in verts if v not in wires],
+                    'modifiersOmitted':any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
+    if op == 'preview_extrude':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),"无法挤出隐藏、共享或链接的网格")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"原网格超过预览上限")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            for seq in (bm.verts,bm.edges,bm.faces):
+                seq.ensure_lookup_table()
+            keep,new=extrude_from_request(ob,bm,p.get('data'))
+            count=[len(bm.verts),len(bm.edges),len(bm.faces)]
+            require(max(count)<=LIMIT and sum(len(f.verts) for f in bm.faces)<=LIMIT*4,"结果超过编辑上限")
+            new_edges={e for v in new for e in v.link_edges}
+            line=lambda e:[list(v.co) for v in e.verts]
+            return {'object':ob.name,'count':count,'before':sizes(ob.data),
+                    'inner':[line(e) for e in bm.edges if e in new_edges and all(v in new for v in e.verts)],
+                    'spokes':[line(e) for e in bm.edges if e in new_edges and any(v not in new for v in e.verts)],
+                    'modifiersOmitted':any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
+    if op == 'preview_inset':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),"此网格无法预览内插")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过预览上限")
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            inner=inset_from_request(ob,bm,p.get('data'))
+            inner_edges={e for f in inner for e in f.edges}
+            spokes={e for f in inner for v in f.verts for e in v.link_edges}-inner_edges
+            def segments(edges):
+                return [[list(v.co) for v in e.verts] for e in edges]
+            return {"object":ob.name,"inner":segments(inner_edges),"spokes":segments(spokes),
+                    "modifiersOmitted":any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
+    if op == 'preview_frame':
+        frame=numeric(p.get('frame'),-1048574,1048574)
+        whole=math.floor(frame)
+        scene=bpy.context.scene
+        saved=(scene.frame_current,scene.frame_subframe)
+        try:
+            scene.frame_set(whole,subframe=frame-whole)
+            return snapshot(p.get('object'), preview=True)
+        finally:
+            scene.frame_set(saved[0],subframe=saved[1])
+    if op == 'preview_bake_mirror':
+        return prepare_mirror_bake(obj_named(p.get('object')),p.get('data'))[0]
+    if op == 'preview_reorder_pair':
+        return reorder_pair_preview(obj_named(p.get('object')),p.get('data'))
+    if op == 'preview_bake_boolean':
+        return prepare_boolean_bake(obj_named(p.get('object')),p.get('data'))[0]
+    if op == 'preview_pair_boolean':
+        return quick_boolean_plan(obj_named(p.get('object')),obj_named(p.get('operand')),p.get('selected'),p.get('operation'))
+    if op == 'preview_boolean':
+        target=obj_named(p.get('object'))
+        cutter=obj_named(p.get('operand'))
+        if len(target.modifiers)==1 and target.modifiers[0].type=='MIRROR':
+            return preview_difference_after_mirror(target,cutter,p.get('operation'))
+        return boolean_readonly(target,cutter,p.get('operation'))
+    if op == 'boolean_diagnostics':
+        return boolean_diagnostics(obj_named(p.get('object')),obj_named(p.get('operand')))
+    if op == 'save':
+        save(p['output'])
+        return None
+    data = p.get('data', {})
+    if op=='mirror_bake':
+        ob=obj_named(p.get('object'))
+        bake_mirror(ob,data)
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='boolean_bake':
+        ob=obj_named(p.get('object'))
+        bake_boolean(ob,data)
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op in ('boolean_pair_difference','boolean_pair_operation'):
+        require(isinstance(data,dict),"快速布尔参数无效")
+        ob=obj_named(p.get('object'))
+        cutter=obj_named(data.get('operand'))
+        operation='DIFFERENCE' if op=='boolean_pair_difference' else data.get('operation')
+        quick_boolean_plan(ob,cutter,data.get('selected'),operation)
+        modifier=ob.modifiers.new('Web Boolean','BOOLEAN')
+        modifier.solver='EXACT'
+        modifier.operation=operation
+        modifier.object=cutter
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='make_single_user_mesh':
+        ob=obj_named(p.get('object'))
+        make_single_user_mesh(ob)
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='origin_to_cursor':
+        ob=obj_named(p.get('object'))
+        origin_to_cursor(ob)
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='apply_mesh_transform':
+        ob=obj_named(p.get('object'))
+        apply_mesh_transform(ob,data)
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='rename_mesh':
+        ob=rename_mesh(obj_named(p.get('object')),data)
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op in ('duplicate_mesh','duplicate_linked_mesh'):
+        ob=duplicate_mesh(obj_named(p.get('object')),data,op=='duplicate_linked_mesh')
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='join_meshes':
+        ob=obj_named(p.get('object'))
+        join_meshes(ob,data)
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='separate_islands':
+        ob=obj_named(p.get('object'))
+        new_name=separate_islands(ob,data)
+        result=snapshot(ob.name)
+        result['separatedObject']=new_name
+        save(p['output'])
+        return result
+    if op=='viewport_pose':
+        save_viewport_pose(data)
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
+    if op=='boolean_visibility':
+        ob=obj_named(p.get('object'))
+        require(isinstance(data,dict) and set(data)=={'modifier','channel','enabled'} and
+                data['modifier']=='Web Boolean' and isinstance(data['channel'],str) and data['channel'] in {'viewport','render'} and
+                type(data['enabled']) is bool, "无效的布尔显示开关")
+        require(editable(ob) and ob.visible_get() and ob.mode=='OBJECT' and
+                not ob.animation_data and not ob.constraints and not ob.parent,
+                "普通本地可见网格才支持修改器显示开关")
+        mod=ob.modifiers.get(data['modifier'])
+        require(mod is not None and mod.type=='BOOLEAN' and mod.operation=='DIFFERENCE' and mod.solver=='EXACT'
+                and mod.operand_type=='OBJECT' and mod.object is not None and mod.object.type=='MESH'
+                and len(ob.modifiers)<=2 and all(m==mod or m.type=='MIRROR' for m in ob.modifiers),
+                "仅支持一个网页 EXACT 差集，可带一个镜像")
+        prop='show_viewport' if data['channel']=='viewport' else 'show_render'
+        require(not mod.is_property_readonly(prop) and getattr(mod,prop)!=data['enabled'],
+                "显示开关没有变化或为只读")
+        if data['enabled']:
+            raw=input_measure(ob)
+            if raw['boundary']:
+                stack=list(ob.modifiers)
+                upstream=stack[:stack.index(mod)]
+                mirror=next((m for m in upstream if m.type=='MIRROR' and getattr(m,prop) and not m.mirror_object),None)
+                require(mirror is not None,"原笼子仍开放；须先启用该通道的上游镜像，才能恢复布尔")
+                require(not raw['noFaces'] and not any(raw[key] for key in ('nonManifold','inconsistent','isolated','degenerate')),
+                        "开放笼子拓扑异常，不能恢复布尔")
+                open_local_seam(ob,mirror)
+        setattr(mod,prop,data['enabled'])
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='mirror_visibility':
+        ob=obj_named(p.get('object'))
+        require(isinstance(data,dict) and set(data)=={'modifier','channel','enabled'} and
+                isinstance(data['modifier'],str) and isinstance(data['channel'],str) and
+                data['channel'] in {'viewport','render'} and type(data['enabled']) is bool,
+                "无效的镜像显示开关")
+        require(editable(ob) and ob.visible_get() and ob.mode=='OBJECT' and
+                not ob.animation_data and not ob.constraints and not ob.parent,
+                "普通本地可见网格才支持镜像显示开关")
+        mod=ob.modifiers.get(data['modifier'])
+        require(mod is not None and mod.type=='MIRROR' and not mod.mirror_object and
+                len(ob.modifiers)<=2 and all(m==mod or m.type=='BOOLEAN' and m.solver=='EXACT'
+                                             and m.operation=='DIFFERENCE' and m.object for m in ob.modifiers),
+                "仅支持一个普通内部镜像，可带一个 EXACT 差集")
+        prop='show_viewport' if data['channel']=='viewport' else 'show_render'
+        require(not mod.is_property_readonly(prop) and getattr(mod,prop)!=data['enabled'],
+                "显示开关没有变化或为只读")
+        if not data['enabled'] and any(m.type=='BOOLEAN' and getattr(m,prop) for m in ob.modifiers):
+            raw=input_measure(ob)
+            require(not raw['boundary'] and not raw['nonManifold'] and not raw['inconsistent'],
+                    "此通道的布尔需要镜像封口；先暂停该通道的布尔，不能直接关闭镜像")
+        setattr(mod,prop,data['enabled'])
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='reorder_pair':
+        ob=obj_named(p.get('object'))
+        commit_reorder_pair(ob,data)
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='object_hide_unselected':
+        require(isinstance(data,dict) and set(data)=={'keep','active'},"无效的隐藏未选网格设置")
+        names=data['keep']
+        require(isinstance(names,list) and 1<=len(names)<=64 and
+                all(type(n) is str and 0<len(n)<=63 for n in names) and len(set(names))==len(names)
+                and (data['active'] is None or data['active'] in names),
+                "请保留 1–64 个不同且可选的网格")
+        selected=set(bpy.context.selectable_objects)
+        keep={obj_named(n) for n in names}
+        require(all(o in selected and editable(o) for o in keep),
+                "传入网格包含隐藏、禁选或只读对象，未修改任何对象")
+        layer=bpy.context.view_layer
+        targets=[o for o in bpy.context.visible_objects if o.type=='MESH' and editable(o) and o not in keep]
+        require(1<=len(targets)<=64,"需要 1–64 个可隐藏的未选本地网格")
+        for target in targets:
+            target.hide_set(True)
+        for o in keep:
+            o.select_set(True,view_layer=layer)
+        if data['active'] is not None:
+            layer.objects.active=layer.objects[data['active']]
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
+    if op=='object_reveal_hidden':
+        require(data=={},"无效的显示隐藏对象设置")
+        layer=bpy.context.view_layer
+        targets=[o for o in layer.objects if o.type=='MESH' and editable(o) and o.hide_get()
+                 and not o.hide_viewport]
+        require(1<=len(targets)<=64,"需要 1–64 个仅在当前视图层隐藏的本地网格")
+        for target in targets:
+            target.hide_set(False)
+        layer.update()
+        revealed=[o for o in targets if o.visible_get(view_layer=layer)]
+        for target in targets:
+            if target not in revealed:
+                target.hide_set(True)
+        require(revealed,"没有可恢复显示的网格")
+        layer.update()
+        selectable=set(bpy.context.selectable_objects)
+        select_names=[]
+        for target in revealed:
+            if target in selectable:
+                target.select_set(True,view_layer=layer)
+                select_names.append(target.name)
+        result=snapshot(p.get('object'))
+        result['revealedSelection']=select_names
+        save(p['output'])
+        return result
+    if op=='object_hide_selected':
+        require(isinstance(data,dict) and set(data)=={'targets'},"无效的隐藏对象设置")
+        names=data['targets']
+        require(isinstance(names,list) and 1<=len(names)<=64 and
+                all(type(n) is str and 0<len(n)<=63 for n in names) and len(set(names))==len(names),
+                "请选择 1–64 个不同的网格对象")
+        targets=[obj_named(n) for n in names]
+        selectable=set(bpy.context.selectable_objects)
+        require(all(t in selectable and editable(t) and not t.hide_get() and not t.hide_viewport
+                    for t in targets), "选择包含隐藏、禁选或只读网格，未修改任何对象")
+        for target in targets:
+            target.hide_set(True)
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
+    if op=='visibility':
+        require(isinstance(data,dict) and set(data) in ({'hidden'},{'target','hidden'},{'target','hidden','requireSelectable'}) and
+                type(data['hidden']) is bool, "无效的视口可见性设置")
+        select_intent='requireSelectable' in data
+        require(not select_intent or (data['requireSelectable'] is True and data['hidden'] is False),
+                "无效的显示并选择设置")
+        requested=data.get('target',p.get('object'))
+        require(isinstance(requested,str) and 0<len(requested)<=63,"找不到待切换的网格对象")
+        target=obj_named(requested)
+        require(editable(target) and not target.hide_viewport,
+                "只允许切换普通本地且未全局禁用的网格")
+        require(target.hide_get()!=data['hidden'],"视口可见性没有改变")
+        target.hide_set(data['hidden'])
+        if select_intent:
+            bpy.context.view_layer.update()
+            if not target.visible_get() or target not in bpy.context.selectable_objects:
+                target.hide_set(True)
+                bpy.context.view_layer.update()
+                require(False,"切割体在此视图层不可选，未更改可见性")
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
+    if op=='render_visibility':
+        require(isinstance(data,dict) and set(data)=={'target','hidden'} and
+                isinstance(data['target'],str) and 0<len(data['target'])<=63 and type(data['hidden']) is bool,
+                "无效的渲染可见性设置")
+        target=obj_named(data['target'])
+        require(editable_render_visibility(target),"只允许修改普通本地网格的渲染可见性")
+        require(target.hide_render!=data['hidden'],"渲染可见性没有改变")
+        target.hide_render=data['hidden']
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
+    if op=='cursor_place':
+        require(isinstance(data,dict),"无效的 3D 游标输入")
+        raw=list(cursor_snap_position(data)) if 'target' in data else data.get('position')
+        pos=coords(raw)
+        cursor=bpy.context.scene.cursor
+        require((pos-cursor.location).length_squared>1e-12,"3D 游标位置没有变化")
+        cursor.location=pos
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
+    if op=='objects_to_cursor':
+        require(isinstance(data,dict),"无效的对象组选区")
+        plan,offset=root_object_snap_plan(data)
+        view_layer=bpy.context.view_layer
+        before={o:o.matrix_world.copy() for o in view_layer.objects}
+        for o,location in plan.items():
+            o.location=location
+        view_layer.update()
+        for o,original in before.items():
+            expected=original.copy()
+            if o in plan:
+                expected.translation=original.translation+offset
+            actual=o.matrix_world
+            require(all(abs(actual[r][c]-expected[r][c])<=2e-6 for r in range(4) for c in range(4)),
+                    "组平移未精确生效，或影响到其他对象变换，未保存")
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
+    if op=='item_center':
+        ob=obj_named(p.get('object'))
+        proposed,selected,_,_=item_center_move_plan(ob,data)
+        for v,pos in proposed:
+            v.co=pos
+        ob.data.update()
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result['selected']=selected
+        save(p['output'])
+        return result
+    if op=='selection_to_cursor':
+        require(isinstance(data,dict),"无效的选区输入")
+        ob=obj_named(p.get('object'))
+        vertices,selected=snap_edit_vertices(ob,data)
+        matrix=ob.matrix_world
+        linear=matrix.to_3x3()
+        require(abs(linear.determinant())>1e-10,"对象变换不可逆")
+        center=sum((matrix @ v.co for v in vertices),Vector())/len(vertices)
+        cursor=coords(list(bpy.context.scene.cursor.location))
+        delta=cursor-center
+        require(delta.length_squared>1e-12,"选区已在游标处，未生成存档")
+        local_delta=linear.inverted() @ delta
+        planes=clip_planes(ob)
+        proposed=[]
+        for v in vertices:
+            next_co=coords(list(v.co+local_delta))
+            if planes:
+                require((mirror_clip(v.co,next_co,planes)-next_co).length_squared<=1e-12,
+                        "镜像裁剪会改变选区相对位置，未移动选区")
+            proposed.append((v,next_co))
+        require(any((v.co-pos).length_squared>1e-12 for v,pos in proposed),"网格没有位移，未生成存档")
+        for v,pos in proposed:
+            v.co=pos
+        ob.data.update()
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result['selected']=selected
+        save(p['output'])
+        return result
+    selected = []
+    primitive=None
+    if op in {'primitive','adjust_primitive'} and data.get('geometryMode')=='edit':
+        ob=obj_named(p.get('object'))
+        primitive,selected=primitive_into_edit_mesh(ob,data)
+        primitive.update(name=ob.name,geometryMode='edit',selectMode=data.get('selectMode','v'))
+    elif op in {'cube','primitive','adjust_primitive'}:
+        require(data.get('geometryMode','object')=='object',"创建模式无效")
+        current=obj_named(p.get('object')) if op=='adjust_primitive' else None
+        if current:
+            require(editable(current) and not current.modifiers and not current.parent,"已更改对象不能继续调整创建参数")
+        ob,primitive=build_primitive({**data,**({'kind':'cube'} if op=='cube' else {})})
+        if current:
+            old=current.data
+            current.data=ob.data
+            current.location=ob.location
+            current.rotation_euler=ob.rotation_euler
+            bpy.data.objects.remove(ob,do_unlink=True)
+            if old.users==0:bpy.data.meshes.remove(old)
+            ob=current
+        primitive['name']=ob.name
+    elif op=='empty':
+        mesh=bpy.data.meshes.new('Web Mesh')
+        ob=bpy.data.objects.new('Web Mesh',mesh)
+        ob.location=bpy.context.scene.cursor.location
+        bpy.context.collection.objects.link(ob)
+        active(ob)
+    else:
+        ob = obj_named(p.get('object'))
+        require(editable(ob) or op=='object_transform' and shared_transform_allowed(ob),
+                "共享网格几何、链接对象和形态键暂时只读")
+        if op == 'object_dimensions':
+            apply_object_dimensions(ob,data)
+        elif op == 'object_transform':
+            pos, scale = coords(data.get('position')), coords(data.get('scale'))
+            require(all(abs(v) >= 0.0001 for v in scale), "缩放不能为零")
+            rotation = data.get('rotation')
+            def channels(values,previous,locks,label):
+                checked=list(values)
+                for i,locked in enumerate(locks):
+                    if locked:
+                        require(math.isclose(values[i],previous[i],rel_tol=1e-7,abs_tol=1e-7),
+                                "此对象的 "+label+" "+"XYZ"[i]+" 轴已锁定")
+                        checked[i]=previous[i]
+                return checked
+            pos=channels(pos,ob.location,ob.lock_location,"位置")
+            scale=channels(scale,ob.scale,ob.lock_scale,"缩放")
+            pending_rotation=None
+            if rotation is not None:
+                require(ob.rotation_mode not in {'QUATERNION','AXIS_ANGLE'}, "四元数或轴角对象暂不允许覆盖旋转")
+                degrees=coords(rotation)
+                pending_rotation=channels([math.radians(v) for v in degrees],ob.rotation_euler,ob.lock_rotation,"旋转")
+            if pending_rotation is not None:ob.rotation_euler=pending_rotation
+            ob.location=pos
+            ob.scale=scale
+        elif op == 'boolean':
+            method=data.get('method')
+            name="Web Boolean"
+            mod=next((m for m in ob.modifiers if m.name==name and m.type=='BOOLEAN'),None)
+            if method in ('configure','configure_mirror_preview'):
+                other = obj_named(data.get('operand'))
+                require(other != ob, "布尔对象不能引用自身")
+                require(max(sizes(ob.data)+sizes(other.data))<=LIMIT, "布尔输入超过大小上限")
+                require(data.get('operation') in {'DIFFERENCE','UNION','INTERSECT'}, "布尔模式无效")
+                mirror_plan=None
+                if method=='configure_mirror_preview':
+                    require(mod is None,"镜像差集预览已过期")
+                    mirror_plan=preview_difference_after_mirror(ob,other,data.get('operation'))
+                    require(data.get('mirrorInput')==mirror_plan['mirrorInput'],"镜像差集预览已过期")
+                visited=set()
+                check=[other]
+                while check:
+                    dependency=check.pop()
+                    require(dependency!=ob,"布尔对象依赖会形成循环")
+                    if dependency in visited:continue
+                    visited.add(dependency)
+                    check.extend(x.object for x in dependency.modifiers if x.type=='BOOLEAN' and x.object)
+                    check.extend(x.mirror_object for x in dependency.modifiers if x.type=='MIRROR' and x.mirror_object)
+                if mod is None:
+                    require(ob.modifiers.get(name) is None, "已有同名的非布尔修改器")
+                    mod=ob.modifiers.new(name,'BOOLEAN')
+                mod.solver='EXACT'
+                mod.operation=data['operation']
+                mod.object=other
+                if mirror_plan:
+                    from mathutils import Matrix
+                    bpy.context.view_layer.update()
+                    evaluated=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+                    require([m.name for m in ob.modifiers]==[mirror_plan['mirrorInput'],name] and
+                            bits(evaluated,Matrix.Identity(4))==mirror_plan['mesh'],
+                            "原生差集与镜像预览不符，未保存")
+            else:
+                require(mod is not None, "没有此网页添加的布尔修改器")
+                if method=='remove': ob.modifiers.remove(mod)
+                elif method=='apply':
+                    active(ob)
+                    result=bpy.ops.object.modifier_apply(modifier=mod.name)
+                    require('FINISHED' in result,"无法应用此布尔修改器")
+                else: raise ValueError("无效布尔操作")
+        elif op == 'mirror':
+            mirrors=[m for m in ob.modifiers if m.type=='MIRROR']
+            web=next((m for m in mirrors if m.name=='Web X Mirror'),None)
+            method=data.get('method')
+            if method=='configure':
+                axes=bool_triplet(data.get('axes'))
+                bisect=bool_triplet(data.get('bisect'))
+                flip=bool_triplet(data.get('flip'))
+                require(any(axes),"至少启用一个镜像轴")
+                require(type(data.get('clipping')) is bool and type(data.get('merge')) is bool,"镜像焊缝选项格式错误")
+                d1=distance(data.get('mergeDistance'))
+                d2=distance(data.get('bisectDistance'))
+                target=data.get('modifier')
+                if target is not None:
+                    require(isinstance(target,str),"镜像修改器名称无效")
+                    mod=next((m for m in mirrors if m.name==target),None)
+                    require(mod is not None,"镜像修改器已变化，请重新选择")
+                else:
+                    mod=web or ob.modifiers.new("Web X Mirror",'MIRROR')
+                mod.use_axis=axes
+                mod.use_bisect_axis=tuple(a and b for a,b in zip(axes,bisect))
+                mod.use_bisect_flip_axis=tuple(a and b and c for a,b,c in zip(axes,bisect,flip))
+                mod.use_clip=data['clipping'];mod.use_mirror_merge=data['merge']
+                mod.merge_threshold=d1;mod.bisect_threshold=d2
+            elif method=='apply':
+                require(web is not None,"只应用此网页创建的镜像修改器")
+                active(ob)
+                result=bpy.ops.object.modifier_apply(modifier=web.name)
+                require('FINISHED' in result,"无法应用镜像修改器")
+            else:
+                require(type(data.get('enabled')) is bool,"无效的镜像开关")
+                if data['enabled'] and not mirrors:
+                    mod=ob.modifiers.new("Web X Mirror",'MIRROR')
+                    mod.use_axis=(True,False,False)
+                    mod.use_clip=True
+                    mod.use_mirror_merge=True
+                elif not data['enabled']:
+                    require(web is not None,"不会删除原文件中的镜像修改器")
+                    ob.modifiers.remove(web)
+        else:
+            require(max(sizes(ob.data)) <= LIMIT and len(ob.data.loops) <= LIMIT * 4, "网格超过编辑上限")
+            bm = bmesh.new(use_operators=True)
+            try:
+                bm.from_mesh(ob.data)
+                for seq in (bm.verts, bm.edges, bm.faces):
+                    seq.ensure_lookup_table()
+                ids = data.get('ids', [])
+                mode = data.get('mode', 'v')
+                require(mode in ('v','e','f'), "无效选择模式")
+                seq = {'v': bm.verts, 'e': bm.edges, 'f': bm.faces}[mode]
+                keep = []
+                if op == 'add':
+                    mode = 'v'
+                    keep = [bm.verts.new(coords(data.get('at')))]
+                elif op == 'make':
+                    require(mode == 'v', "请按顺序选择顶点")
+                    vs = pick(bm.verts, ids, 2, 64)
+                    if len(vs) == 2:
+                        require(bm.edges.get(vs) is None, "这两个点已经有边")
+                        bm.edges.new(vs)
+                    else:
+                        require(bm.faces.get(vs) is None, "这个面已存在")
+                        f = bm.faces.new(vs)
+                        f.normal_update()
+                        require(f.calc_area() > 1e-10, "零面积的面不能建立")
+                    keep = vs
+                elif op == 'move':
+                    picked = pick(seq, ids)
+                    vs = set(picked) if mode == 'v' else {v for el in picked for v in el.verts}
+                    movement = coords(data.get('delta'))
+                    planes=clip_planes(ob)
+                    for v in vs:
+                        v.co=coords(list(mirror_clip(v.co,v.co+movement,planes)))
+                    keep = picked
+                elif op == 'mesh_linear':
+                    keep=pick(seq,ids)
+                    for v,pos in mesh_transform_coords(ob,keep,mode,data).items():v.co=pos
+                elif op == 'mesh_visibility':
+                    keep=mesh_visibility_from_request(bm,data)
+                elif op == 'delete':
+                    delete_from_request(ob,bm,data)
+                elif op == 'join_tri_pair':
+                    keep,_,_,_=join_tri_pair_from_request(ob,bm,data)
+                    bm.select_history.clear()
+                    for sequence in (bm.faces,bm.edges,bm.verts):
+                        for element in sequence:
+                            if element.select:element.select_set(False)
+                    keep[0].select_set(True)
+                    bm.faces.active=keep[0]
+                    bpy.context.scene.tool_settings.mesh_select_mode=(False,False,True)
+                elif op == 'triangulate_faces':
+                    keep,_,_,_,_=triangulate_faces_from_request(ob,bm,data)
+                    bm.select_history.clear()
+                    for sequence in (bm.faces,bm.edges,bm.verts):
+                        for element in sequence:
+                            if element.select:element.select_set(False)
+                    for face in keep:face.select_set(True)
+                    bm.faces.active=keep[-1]
+                    bpy.context.scene.tool_settings.mesh_select_mode=(False,False,True)
+                elif op == 'fill_rim':
+                    keep,_,_,_,_=fill_rim_from_request(ob,bm,data)
+                    bm.select_history.clear()
+                    for sequence in (bm.faces,bm.edges,bm.verts):
+                        for element in sequence:
+                            if element.select:element.select_set(False)
+                    for edge in keep:edge.select_set(True)
+                    bpy.context.scene.tool_settings.mesh_select_mode=(False,True,False)
+                elif op == 'bridge_rims':
+                    keep,_,_,_=bridge_rims_from_request(ob,bm,data)
+                    bm.select_history.clear()
+                    for sequence in (bm.faces,bm.edges,bm.verts):
+                        for element in sequence:
+                            if element.select:element.select_set(False)
+                    for edge in keep:edge.select_set(True)
+                    bpy.context.scene.tool_settings.mesh_select_mode=(False,True,False)
+                elif op == 'split_faces':
+                    keep,_,_,_=split_faces_from_request(ob,bm,data)
+                    bm.select_history.clear()
+                    for sequence in (bm.faces,bm.edges,bm.verts):
+                        for element in sequence:
+                            if element.select:element.select_set(False)
+                    for face in keep:face.select_set(True)
+                    bm.faces.active=keep[-1]
+                    bpy.context.scene.tool_settings.mesh_select_mode=(False,False,True)
+                elif op == 'duplicate_elements':
+                    keep,added=duplicate_elements_from_request(ob,bm,data)
+                    bm.select_history.clear()
+                    for sequence in (bm.faces,bm.edges,bm.verts):
+                        for element in sequence:
+                            if element.select:
+                                element.select_set(False)
+                    # Select each new supported domain without promoting
+                    # any source elements back into the selection.
+                    for group in added:
+                        for element in group:
+                            element.select_set(True)
+                    bm.faces.active=added[2][-1] if added[2] else None
+                    bpy.context.scene.tool_settings.mesh_select_mode=tuple(mode==m for m in 'vef')
+                elif op == 'extrude':
+                    keep,_=extrude_from_request(ob,bm,data)
+                elif op == 'dissolve_edge':
+                    dissolve_from_request(ob,bm,data)
+                elif op == 'vertex_slide':
+                    v,_=vertex_slide_from_request(ob,bm,data)
+                    keep=[v]
+                elif op == 'merge_target':
+                    keep,_,_,_=merge_target_from_request(ob,bm,data)
+                elif op == 'weld_distance':
+                    keep,_,_,_=weld_from_request(ob,bm,data)
+                elif op == 'bevel_edge':
+                    _,keep,_=bevel_from_request(ob,bm,data)
+                elif op == 'inset_face':
+                    keep=inset_from_request(ob,bm,data)
+                elif op == 'loopcut':
+                    require(mode=='e', "请切到边模式并选一条起始边")
+                    start, = pick(bm.edges, ids, 1, 1)
+                    count=data.get('cuts',1)
+                    require(type(count) is int and 1<=count<=4, '环切刀数必须为 1–4 的整数')
+                    factor=data.get('factor',.5)
+                    require(type(factor) in (int,float) and math.isfinite(factor) and .01<=factor<=.99,
+                            "滑移比例必须在 1% 至 99% 之间")
+                    require(count==1 or factor==.5, '多刀环切仅支持等距位置')
+                    anchor=data.get('anchor',start.verts[0].index)
+                    require(type(anchor) is int and any(v.index==anchor for v in start.verts), "起始端点无效")
+                    starts={start:next(v for v in start.verts if v.index==anchor)}
+                    frontier, seen, routes = [start], set(), {}
+                    while frontier:
+                        edge = frontier.pop()
+                        if edge in seen: continue
+                        seen.add(edge)
+                        if count>1:
+                            require(len(edge.link_faces)<=2 and all(not f.hide for f in edge.link_faces),
+                                    '多刀环切不可沿隐藏面边界或非流形边')
+                        incident=[f for f in edge.link_faces if not f.hide]
+                        require(len(incident)<=2, "环切遇到非流形边，未修改网格")
+                        for f in incident:
+                            if len(f.verts)!=4: continue
+                            ring=list(f.edges)
+                            opposite=ring[(ring.index(edge)+2)%4]
+                            if opposite.hide:continue
+                            if f in routes:
+                                require({edge,opposite}==set(routes[f]), "环切路径交叉，未修改网格")
+                            else:
+                                routes[f]=(edge,opposite)
+                            adjacent=[e.other_vert(starts[edge]) for e in ring if e!=edge and starts[edge] in e.verts]
+                            require(len(adjacent)==1 and adjacent[0] in opposite.verts,"无法计算环切方向")
+                            if opposite in starts:
+                                require(starts[opposite]==adjacent[0],"扭转的环无法保持同一滑移方向")
+                            else:
+                                starts[opposite]=adjacent[0]
+                            if opposite not in seen: frontier.append(opposite)
+                    require(routes, "起始边必须相邻至少一个四边面")
+                    if count>1:
+                        require(max(len(bm.verts)+count*len(seen),
+                                    len(bm.edges)+count*(len(seen)+len(routes)),
+                                    len(bm.faces)+count*len(routes))<=LIMIT,
+                                "多刀环切将超过网格编辑上限")
+                        mids={}
+                        ends={e:e.other_vert(starts[e]) for e in seen}
+                        for e in sorted(seen,key=lambda el:el.index):
+                            near,end=starts[e],ends[e]
+                            remaining=e
+                            mids[e]=[]
+                            for i in range(count):
+                                _,mid=bmesh.utils.edge_split(remaining,near,1/(count+1-i))
+                                mids[e].append(mid)
+                                near=mid
+                                remaining=bm.edges.get((near,end))
+                                require(remaining is not None,"无法定位多刀环切剩余边")
+                        for base,(ea,eb) in routes.items():
+                            f=base
+                            for va,vb in zip(mids[ea],mids[eb]):
+                                f2,_=bmesh.utils.face_split(f,va,vb)
+                                require(f2 is not None,"多刀环切无法划分四边面")
+                                edge=bm.edges.get((va,vb))
+                                candidates=[z for z in (f,f2) if ends[ea] in z.verts and ends[eb] in z.verts]
+                                require(edge is not None and len(candidates)==1,"多刀环切带出现重合或无效面")
+                                f=candidates[0]
+                                keep.append(edge)
+                    else:
+                        mids={}
+                        # Stable edge order keeps generated indices repeatable for the same edit revision.
+                        for edge in sorted(seen,key=lambda e:e.index):
+                            _, mid=bmesh.utils.edge_split(edge,starts[edge],factor)
+                            mids[edge]=mid
+                        for f,(ea,eb) in routes.items():
+                            a,b=(mids.get(e) for e in (ea,eb))
+                            require(a is not None and b is not None and f.is_valid,"无法精确定位环切中点")
+                            split=bmesh.utils.face_split(f,a,b)
+                            require(split and split[0] is not None,"环切分面失败")
+                            e=bm.edges.get((a,b))
+                            require(e is not None,"环切边生成失败")
+                            keep.append(e)
+                elif op == 'normals':
+                    keep,_=edit_face_winding(ob,bm,data)
+                else:
+                    raise ValueError('不支持的建模操作')
+                require(max(len(bm.verts),len(bm.edges),len(bm.faces)) <= LIMIT and
+                        sum(len(f.verts) for f in bm.faces) <= LIMIT*4, "结果超过编辑上限")
+                bm.normal_update()
+                for seq in (bm.verts,bm.edges,bm.faces):
+                    seq.index_update()
+                selected = [el.index for el in keep if el.is_valid]
+                bm.to_mesh(ob.data)
+                ob.data.update()
+            finally:
+                bm.free()
+    active(ob)
+    bpy.context.view_layer.update()
+    result = snapshot(ob.name)
+    result["selected"] = selected
+    if primitive: result["primitive"] = primitive
+    save(p['output'])
+    return result
+
+PREFIX = "@@BLENDER_WEB@@"
+print(PREFIX + json.dumps({"ready": True}), flush=True)
+for line in sys.stdin:
+    req = {}
+    try:
+        req = json.loads(line)
+        answer = {"id": req['id'], "ok": True, "payload": execute(req)}
+        print(PREFIX + json.dumps(answer, allow_nan=False, separators=(',', ':')), flush=True)
+    except Exception as exc:
+        print(PREFIX + json.dumps({"id": req.get('id'), "ok": False, "error": str(exc)[:350]}), flush=True)

@@ -1,0 +1,725 @@
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import { createReadStream } from 'node:fs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { blendDownloadName, blendDisposition } from '../src/blend-filename.mjs';
+const root = fileURLToPath(new URL('../',import.meta.url));
+const dist = path.join(root,'dist');
+const dir = path.resolve(process.env.MODELER_DATA || path.join(root,'workspace'));
+const record = path.join(dir,'history.json');
+const lock = path.join(dir,'server.lock');
+const source = process.env.BLEND_SOURCE && path.resolve(process.env.BLEND_SOURCE);
+const binArg = process.env.BLENDER_BIN || 'blender';
+const binary = binArg.includes('/') || binArg.includes('\\') ? path.resolve(binArg) : binArg;
+const token = randomBytes(32).toString('hex');
+const portFlag=process.argv.indexOf('--port');
+const port = Number(portFlag<0 ? (process.env.PORT ?? 8787) : process.argv[portFlag+1]);
+const PREFIX = '@@BLENDER_WEB@@';
+const allowed = new Set(['cube','empty','add','make','move','mesh_linear','cursor_place','viewport_pose','selection_to_cursor','item_center','objects_to_cursor','delete','extrude','duplicate_elements','split_faces','bridge_rims','fill_rim','triangulate_faces','join_tri_pair','inset_face','bevel_edge','vertex_slide','dissolve_edge','weld_distance','merge_target','normals','mirror','undo','redo','history','object_transform','object_dimensions','primitive','boolean','boolean_pair_difference','boolean_pair_operation','boolean_bake','boolean_visibility','mirror_visibility','mirror_bake','reorder_pair','loopcut','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','mesh_visibility','separate_islands','join_meshes','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','rename_mesh','apply_mesh_transform','origin_to_cursor','adjust_primitive']);
+const fail = (status,msg) => Object.assign(new Error(msg),{status});
+let info, client, serial = 0, cache, pendingCount = 0;
+let queue = Promise.resolve(), importing=false;
+await fs.access(path.join(dist,'index.html'));
+await fs.mkdir(dir,{recursive:true,mode:0o700});
+async function acquire(){
+  try{
+    await fs.writeFile(lock,String(process.pid),{flag:'wx',mode:0o600});
+  } catch(e) {
+    if(e.code !== 'EEXIST') throw e;
+    const pid = Number(await fs.readFile(lock,'utf8'));
+    if (!Number.isSafeInteger(pid) || pid<2) throw Error('Invalid workspace lock; verify no modeler is running before removing it.');
+    try{process.kill(pid,0); throw Error('Workspace is already open.');}
+    catch(err){if(err.code !== 'ESRCH') throw err;}
+    const stale = lock + '.' + randomUUID();
+    await fs.rename(lock,stale); await fs.rm(stale,{force:true});
+    await fs.writeFile(lock,String(process.pid),{flag:'wx',mode:0o600});
+  }
+}
+await acquire();
+const idRE = /^[0-9a-f-]{36}$/;
+const versionFile = id => {
+  if(!idRE.test(id)) throw Error('Invalid checkpoint ID');
+  return path.join(dir,id+'.blend');
+};
+async function journal(next){
+  const tmp = record+'.'+randomUUID();
+  try{
+    const f = await fs.open(tmp,'wx',0o600);
+    try{await f.writeFile(JSON.stringify(next)); await f.sync();}
+    finally{await f.close();}
+    await fs.rename(tmp,record);
+    info = next;
+  } finally{await fs.rm(tmp,{force:true});}
+}
+async function boot(){
+  if (client) return client;
+  const child = spawn(binary,['--factory-startup','-b','-Y','--python-exit-code','17','-t','2','--python',path.join(root,'server/worker.py')],{
+    cwd:dir, stdio:['pipe','pipe','pipe'], windowsHide:true, env:{...process.env,PYTHONUNBUFFERED:'1'}
+  });
+  const pending=new Map();
+  const worker={child,pending};
+  const close = err => {
+    for(const p of pending.values()) p.reject(err);
+    pending.clear();
+    if(client === worker) client = null;
+  };
+  child.stderr.on('data',b=>process.stderr.write(b));
+  child.on('error',e=>close(fail(503,'Blender 启动失败：'+e.message)));
+  child.stdin.on('error',()=>{});
+  child.on('exit',(code,sig)=>close(fail(503,'Blender 无头进程退出：'+(sig||code))));
+  createInterface({input:child.stdout,crlfDelay:Infinity}).on('line',line=>{
+    if(!line.startsWith(PREFIX)) return;
+    try{
+      const msg=JSON.parse(line.slice(PREFIX.length));
+      const key=msg.ready ? 'ready' : msg.id;
+      const slot=pending.get(key);
+      if(slot){pending.delete(key);msg.ok||msg.ready ? slot.resolve(msg.payload) : slot.reject(fail(422,msg.error));}
+    }catch(err){close(fail(503,'Blender 返回了无法解析的数据'));child.kill('SIGKILL');}
+  });
+  const ready = wait(worker,'ready',25000);
+  client=worker;
+  await ready;
+  return worker;
+}
+function wait(worker,id,ms=25000){
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{worker.pending.delete(id);worker.child.kill('SIGKILL');reject(fail(503,'Blender 执行超时，已保留上一个成功存档'));},ms);
+    worker.pending.set(id,{resolve:v=>{clearTimeout(timer);resolve(v);},reject:e=>{clearTimeout(timer);reject(e);}});
+  });
+}
+function rpc(worker,cmd){
+  const id=++serial;
+  const received=wait(worker,id);
+  worker.child.stdin.write(JSON.stringify({...cmd,id})+'\n');
+  return received;
+}
+async function live(){
+  if(client) return client;
+  const w=await boot();
+  try{
+    if(info) await rpc(w,{op:'load',path:versionFile(info.entries[info.cursor])});
+    return w;
+  }catch(err){w.child.kill('SIGKILL');throw err;}
+}
+const events = {cube:'添加立方体',empty:'新建空网格',add:'加点',make:'建边／面',move:'移动顶点组',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',
+delete:'删除所选',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',weld_distance:'按距离合并',merge_target:'合并到目标',normals:'重算法线',normals_flip:'翻转所选面法线',mirror:'X 镜像',import:'打开 Blender 文件',object_transform:'对象变换',object_dimensions:'调整对象尺寸', primitive:'添加几何体', boolean:'布尔', boolean_pair_difference:'快速差集修改器', boolean_pair_operation:'快速布尔修改器', boolean_bake:'应用原生布尔至网格', boolean_visibility:'布尔显示开关', mirror_visibility:'镜像显示开关', mirror_bake:'应用原生镜像至网格', reorder_pair:'调整镜像与布尔顺序', loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',visibility:'对象可见性',render_visibility:'对象渲染可见性',mesh_visibility:'网格元素可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用旋转／缩放',origin_to_cursor:'原点到 3D 游标'};
+function labels(){
+  return info.entries.map((_,i)=>typeof info.labels?.[i]==='string'?info.labels[i]:(i===0?'初始场景':'历史存档 '+i));
+}
+function shape(payload){
+  return {...payload,revision:info.revision,undo:info.cursor>0,redo:info.cursor<info.entries.length-1,
+    cursor:info.cursor,history:labels(),lastAdd:info.lastAdd?.id===info.entries[info.cursor]?info.lastAdd?.settings:null};
+}
+// The edge is anchored to two actual history entries, not localized labels or mesh names.
+function historyRename(from,to){
+  if(Math.abs(from-to)!==1)return null;
+  const index=Math.max(from,to);
+  const edge=info.renames?.[info.entries[index]];
+  if(!edge||edge.previous!==info.entries[index-1]||
+     typeof edge.from!=='string'||typeof edge.to!=='string'||edge.from===edge.to)return null;
+  return from<to?{from:edge.from,to:edge.to}:{from:edge.to,to:edge.from};
+}
+async function commit(id,result,event,rename=null){
+  const file=await fs.open(versionFile(id),'r+');
+  try{await file.sync();}finally{await file.close();}
+  const revise=event==='adjust_primitive';
+  const end=info.cursor+(revise?0:1);
+  const entries=info.entries.slice(0,end).concat(id).slice(-32);
+  const removed=info.entries.filter(value=>!entries.includes(value));
+  const lastAdd=result.primitive?{id,settings:result.primitive}:null;
+  const renames=Object.fromEntries(entries.slice(1).flatMap((entry,i)=>{
+    const edge=info.renames?.[entry];
+    return edge?.previous===entries[i]?[[entry,edge]]:[];
+  }));
+  if(rename&&entries.length>1)renames[id]={...rename,previous:entries.at(-2)};
+  await journal({entries,labels:labels().slice(0,end).concat(revise?'添加几何体':events[event]).slice(-32),
+    cursor:entries.length-1,revision:info.revision+1,lastAdd,renames});
+  cache=result;
+  for(const value of removed) await fs.rm(versionFile(value),{force:true}).catch(()=>{});
+  return {...shape(result),...(rename?{selectionRename:rename}:{})};
+}
+async function importBlend(req){
+  const revision=Number(req.headers['x-modeler-revision']);
+  if(!Number.isSafeInteger(revision)||revision!==info.revision) throw fail(409,'场景已变化，请重新同步后打开文件');
+  const cap=64*1024*1024;
+  const sizeHeader=Number(req.headers['content-length']);
+  if(Number.isFinite(sizeHeader)&&sizeHeader>cap)throw fail(413,'本机上传上限为 64 MiB；更大的文件用 BLEND_SOURCE 打开');
+  const staging=path.join(dir,'.upload-'+randomUUID()+'.blend');
+  const fd=await fs.open(staging,'wx',0o600);
+  try{
+    let size=0, signature=Buffer.alloc(0);
+    try{
+      for await(const chunk of req){
+        size+=chunk.length;
+        if(size>cap) throw fail(413,'上传超过 64 MiB');
+        if(signature.length<12)signature=Buffer.concat([signature,chunk.subarray(0,12-signature.length)]);
+        await fd.writeFile(chunk);
+      }
+    } finally{await fd.close();}
+    const valid=signature.toString('ascii',0,7)==='BLENDER' || signature.subarray(0,4).equals(Buffer.from([0x28,0xb5,0x2f,0xfd])) ||
+      signature.subarray(0,2).equals(Buffer.from([0x1f,0x8b]));
+    if(!valid||size<12)throw fail(422,'不是可识别的 .blend 文件');
+    return await enqueue(async()=>{
+      if(revision!==info.revision) throw fail(409,'场景已变化，请重新同步后打开文件');
+      const w=await live(), old=versionFile(info.entries[info.cursor]), id=randomUUID();
+      try{
+        const result=await rpc(w,{op:'load',path:staging});
+        await rpc(w,{op:'save',output:versionFile(id)});
+        return await commit(id,result,'import');
+      }catch(e){
+        await fs.rm(versionFile(id),{force:true}).catch(()=>{});
+        if(client===w)await rpc(w,{op:'load',path:old}).catch(()=>w.child.kill('SIGKILL'));
+        throw e;
+      }
+    });
+  }finally{await fs.rm(staging,{force:true});}
+}
+async function op(raw){
+  if(!raw || typeof raw!=='object'||!allowed.has(raw.op)||!Number.isSafeInteger(raw.revision)||
+    (raw.object !== null && raw.object !== undefined && (typeof raw.object !== 'string'||raw.object.length>256)))
+    throw fail(400,'不支持的指令');
+  if(raw.revision!==info.revision) throw fail(409,'另一个窗口已修改场景，已重新同步，请重选。');
+  const w=await live();
+  const old=versionFile(info.entries[info.cursor]);
+  if(raw.op==='undo'||raw.op==='redo'||raw.op==='history'){
+    const cursor=raw.op==='history'?raw.data?.index:info.cursor+(raw.op==='undo'?-1:1);
+    if(!Number.isSafeInteger(cursor)||cursor<0||cursor>=info.entries.length) throw fail(422,'没有可用的历史版本');
+    if(cursor===info.cursor) return shape(cache);
+    try{
+      const rename=historyRename(info.cursor,cursor);
+      const object=rename&&raw.object===rename.from?rename.to:raw.object;
+      const r=await rpc(w,{op:'load',path:versionFile(info.entries[cursor]),object});
+      await journal({...info,cursor,revision:info.revision+1}); cache=r;
+      return {...shape(r),...(rename?{selectionRename:rename}:{})};
+    }catch(e){await rpc(w,{op:'load',path:old}).catch(()=>w.child.kill('SIGKILL'));throw e;}
+  }
+  const adjust=raw.op==='adjust_primitive'?info.lastAdd?.settings:null;
+  if(raw.op==='adjust_primitive'&&(!adjust||info.lastAdd.id!==info.entries[info.cursor]||
+       adjust.name!==raw.object||adjust.kind!==raw.data?.kind||
+       (adjust.geometryMode||'object')!==(raw.data?.geometryMode||'object')))
+    throw fail(409,'只可以调整当前最后一次添加的几何体');
+  const vid=randomUUID();
+  const output=versionFile(vid);
+  try{
+    if(adjust?.geometryMode==='edit'){
+      if(info.cursor<1)throw fail(409,'没有保留创建前的存档，不能调整当前添加');
+      await rpc(w,{op:'load',path:versionFile(info.entries[info.cursor-1]),object:raw.object});
+    }
+    const r=await rpc(w,{op:raw.op,object:raw.object,data:raw.data,output});
+    return await commit(vid,r,raw.op==='normals'&&raw.data?.method==='FLIP'?'normals_flip':raw.op,raw.op==='rename_mesh'?{from:raw.object,to:r.mesh.name}:null);
+  }catch(e){
+    await fs.rm(output,{force:true}).catch(()=>{});
+    if(client===w) await rpc(w,{op:'load',path:old}).catch(()=>w.child.kill('SIGKILL'));
+    throw e;
+  }
+}
+function enqueue(job){
+  if(pendingCount>=16) throw fail(503,'操作队列已满，请稍候');
+  pendingCount++;
+  const out=queue.then(job);
+  queue=out.then(()=>{},()=>{}).finally(()=>pendingCount--);
+  return out;
+}
+function send(res,status,value){
+  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+  res.end(JSON.stringify(value));
+}
+async function payload(req){
+  let size=0;
+  const chunks=[];
+  for await(const chunk of req){
+    size+=chunk.length;
+    if(size>65536) throw fail(413,'指令过长');
+    chunks.push(chunk);
+  }
+  try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw fail(400,'无效 JSON');}
+}
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml'};
+function protect(res){
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('X-Frame-Options','DENY');
+  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+}
+async function handle(req,res){
+  protect(res);
+  const host=req.headers.host;
+  if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host||'')) throw fail(403,'仅允许本机访问');
+  const url=new URL(req.url,'http://'+host);
+  const p=url.pathname;
+  if(p==='/api/version'&&req.method==='GET') return send(res,200,{revision:info.revision});
+  if(p==='/api/state'&&req.method==='GET') {
+    const name=url.searchParams.get('object');
+    const v=await enqueue(async()=>shape(name && cache?.mesh?.name!==name ? await rpc(await live(),{op:'read',object:name}) : cache));
+    return send(res,200,{...v,token});
+  }
+  if(p==='/api/preview-linear'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+      !data.transform||typeof data.transform!=='object')throw fail(400,'变换预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_linear',object:data.object,data:data.transform});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-inset'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.inset||typeof data.inset!=='object')throw fail(400,'内插预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_inset',object:data.object,data:data.inset});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-delete'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.delete||typeof data.delete!=='object')throw fail(400,'删除预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_delete',object:data.object,data:data.delete});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-single-user-mesh'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256)throw fail(400,'解除共享预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_single_user_mesh',object:data.object});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-normals'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.normals||typeof data.normals!=='object')throw fail(400,'重算法线预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_normals',object:data.object,data:data.normals});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-apply-transform'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.transform||typeof data.transform!=='object')throw fail(400,'应用变换预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_apply_transform',object:data.object,data:data.transform});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-origin-to-cursor'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256)throw fail(400,'设置原点预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_origin_to_cursor',object:data.object});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-duplicate'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.duplicate||typeof data.duplicate!=='object')throw fail(400,'复制对象预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_duplicate',object:data.object,data:data.duplicate});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/select-region'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'选区请求未获本机授权');
+    const data=await payload(req);
+    if(!data||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.selection||typeof data.selection!=='object')throw fail(400,'选区扩展参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'select_region',object:data.object,data:data.selection});
+      return {...value,revision:info.revision};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-item-center'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.center||typeof data.center!=='object')throw fail(400,'选区中心预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_item_center',object:data.object,data:data.center});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-join-tri-pair'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.triPair||typeof data.triPair!=='object')throw fail(400,'三角对预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_join_tri_pair',object:data.object,data:data.triPair});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-duplicate-elements'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.duplicate||typeof data.duplicate!=='object')throw fail(400,'复制网格选区预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_duplicate_elements',object:data.object,data:data.duplicate});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-triangulate-faces'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.triangulate||typeof data.triangulate!=='object')throw fail(400,'三角化预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_triangulate_faces',object:data.object,data:data.triangulate});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-fill-rim'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.fill||typeof data.fill!=='object')throw fail(400,'补面预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_fill_rim',object:data.object,data:data.fill});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-bridge-rims'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.bridge||typeof data.bridge!=='object')throw fail(400,'桥接预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_bridge_rims',object:data.object,data:data.bridge});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-split-faces'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.split||typeof data.split!=='object')throw fail(400,'原地拆分预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_split_faces',object:data.object,data:data.split});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-extrude'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.extrude||typeof data.extrude!=='object')throw fail(400,'挤出预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_extrude',object:data.object,data:data.extrude});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-join'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.join||typeof data.join!=='object')throw fail(400,'合并对象预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_join',object:data.object,data:data.join});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-vertex-slide'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.slide||typeof data.slide!=='object')throw fail(400,'顶点滑移预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_vertex_slide',object:data.object,data:data.slide});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-separate'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.separate||typeof data.separate!=='object')throw fail(400,'分离预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_separate',object:data.object,data:data.separate});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-dissolve'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.dissolve||typeof data.dissolve!=='object')throw fail(400,'溶解边预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_dissolve',object:data.object,data:data.dissolve});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-weld'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.weld||typeof data.weld!=='object')throw fail(400,'按距离合并预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_weld',object:data.object,data:data.weld});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-bevel'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.bevel||typeof data.bevel!=='object')throw fail(400,'倒角预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_bevel',object:data.object,data:data.bevel});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-frame'&&req.method==='POST') {
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+      req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data || typeof data.frame!=='number'||!Number.isFinite(data.frame)||Math.abs(data.frame)>1048574||
+       !Number.isSafeInteger(data.sequence)||data.sequence<1||
+       (data.object!=null&&(typeof data.object!=='string'||data.object.length>256)))throw fail(400,'预览帧参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新读取');
+      const value=await rpc(await live(),{op:'preview_frame',frame:data.frame,object:data.object});
+      return {...shape(value),sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-reorder-pair'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    const validName=x=>typeof x==='string'&&x.length>0&&x.length<=63;
+    if(!data||!validName(data.object)||!Array.isArray(data.order)||data.order.length!==2||
+        !data.order.every(validName)||data.order[0]===data.order[1])throw fail(400,'堆栈预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新预览');
+      const value=await rpc(await live(),{op:'preview_reorder_pair',object:data.object,data:{order:data.order}});
+      return {...value,revision:info.revision};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-bake-mirror'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    const validName=x=>typeof x==='string'&&x.length>0&&x.length<=256;
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||!validName(data.object)||
+       !validName(data.bake?.modifier))throw fail(400,'应用镜像预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新预览');
+      const value=await rpc(await live(),{op:'preview_bake_mirror',object:data.object,data:data.bake});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-bake-boolean'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    const validName=x=>typeof x==='string'&&x.length>0&&x.length<=256;
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||!validName(data.object)||
+       !validName(data.bake?.operand)||data.bake.modifier!=='Web Boolean'||
+       !['DIFFERENCE','UNION','INTERSECT'].includes(data.bake.operation))throw fail(400,'应用布尔预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新预览');
+      const value=await rpc(await live(),{op:'preview_bake_boolean',object:data.object,data:data.bake});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-boolean'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    const validName=x=>typeof x==='string'&&x.length>0&&x.length<=256;
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||!validName(data.object)||
+       !validName(data.operand)||!['DIFFERENCE','UNION','INTERSECT'].includes(data.operation))throw fail(400,'布尔预览参数无效');
+    const pair=data.selected!==undefined;
+    if(pair&&(!Array.isArray(data.selected)||data.selected.length!==2||!data.selected.every(validName)))throw fail(400,'快速布尔预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:pair?'preview_pair_boolean':'preview_boolean',object:data.object,operand:data.operand,operation:data.operation,selected:data.selected});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/boolean-diagnostics'&&req.method==='GET'){
+    const target=url.searchParams.get('object'),operand=url.searchParams.get('operand');
+    if(!target||!operand||target.length>256||operand.length>256)throw fail(400,'请选择目标与切割体');
+    const result=await enqueue(async()=>({...await rpc(await live(),{op:'boolean_diagnostics',object:target,operand}),revision:info.revision}));
+    return send(res,200,result);
+  }
+  if(p==='/api/import'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+      req.headers['content-type']!=='application/octet-stream') throw fail(403,'导入请求未获本机授权');
+    if(importing)throw fail(409,'已有文件正在打开');
+    importing=true;
+    try{return send(res,200,await importBlend(req));}finally{importing=false;}
+  }
+  if(p==='/api/edit'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+      req.headers['content-type']?.split(';')[0]!=='application/json') throw fail(403,'编辑请求未获本机授权');
+    const data=await payload(req);
+    const out=await enqueue(()=>op(data));
+    return send(res,200,out);
+  }
+  if(p==='/api/download'&&req.method==='GET'){
+    const revision=info.revision;
+    const names=url.searchParams.getAll('name'), versions=url.searchParams.getAll('rev'), slots=url.searchParams.getAll('slot');
+    if(names.length>1||versions.length>1||slots.length>1)throw fail(400,'下载参数重复');
+    let named=names.length===1?blendDownloadName(names[0]):null;
+    if(names.length===1&&!named)throw fail(400,'无效的 .blend 文件名');
+    if(versions.length){
+      const requested=Number(versions[0]);
+      if(!/^\d+$/.test(versions[0])||!Number.isSafeInteger(requested))throw fail(400,'无效的保存版本');
+      if(requested!==revision)throw fail(409,'当前版本已变，请重新打开另存为');
+    }
+    let slot=info.cursor;
+    if(slots.length){
+      const requested=Number(slots[0]);
+      if(!versions.length||!/^\d+$/.test(slots[0])||!Number.isSafeInteger(requested)||requested>=info.entries.length)
+        throw fail(400,'无效的历史存档位置');
+      slot=requested;
+      if(!named)named='model-history-'+(slot+1)+'.blend';
+    }
+    const filename=versionFile(info.entries[slot]);
+    // Open before responding: concurrent history cleanup cannot invalidate this handle.
+    const f=await fs.open(filename,'r');
+    const s=await f.stat();
+    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':s.size,
+      'Content-Disposition':blendDisposition(named,revision),'Cache-Control':'no-store'});
+    const stream=f.createReadStream();
+    res.on('close',()=>stream.destroy());
+    return stream.pipe(res);
+  }
+  if(req.method!=='GET') throw fail(405,'方法不支持');
+  const asset=p==='/'?'index.html':/^\/assets\/[\w.-]+$/.test(p)?p.slice(1):null;
+  if(!asset) throw fail(404,'找不到资源');
+  const file=path.join(dist,asset);
+  const f=await fs.open(file,'r').catch(()=>{throw fail(404,'找不到资源');});
+  res.writeHead(200,{'Content-Type':mime[path.extname(asset)]||'application/octet-stream',
+    'Cache-Control':asset==='index.html'?'no-store':'public, max-age=31536000, immutable'});
+  const stream=f.createReadStream();
+  res.on('close',()=>stream.destroy());
+  stream.pipe(res);
+}
+const server=http.createServer((req,res)=>{
+  handle(req,res).catch(e=>{
+    if(res.headersSent){res.destroy();return;}
+    if(!e.status) console.error(e);
+    send(res,e.status||500,{error:e.status?e.message:'服务端错误，未提交操作'});
+  });
+});
+server.requestTimeout=25000;
+server.headersTimeout=10000;
+async function close(){
+  server.close();
+  if(client){client.child.stdin.end(); const timer=setTimeout(()=>client?.child.kill('SIGKILL'),1500); timer.unref();}
+  await queue.catch(()=>{});
+  await fs.rm(lock,{force:true});
+}
+for(const signal of ['SIGINT','SIGTERM']) process.once(signal,()=>close().then(()=>process.exit(0)));
+try{
+  try{info=JSON.parse(await fs.readFile(record,'utf8'));}
+  catch(e){if(e.code!=='ENOENT') throw e;}
+  if(info){
+    if(!Array.isArray(info.entries)||!info.entries.length||!info.entries.every(id=>idRE.test(id))||
+      !Number.isSafeInteger(info.cursor)||!info.entries[info.cursor]||!Number.isSafeInteger(info.revision))
+      throw Error('Invalid workspace history');
+    const w=await boot();
+    cache=await rpc(w,{op:'load',path:versionFile(info.entries[info.cursor])});
+  }else{
+    const w=await boot();
+    if(source) cache=await rpc(w,{op:'load',path:source});
+    else cache=await rpc(w,{op:'read'});
+    const id=randomUUID();
+    await rpc(w,{op:'save',output:versionFile(id)});
+    await journal({entries:[id],labels:[source?'原始工程副本':'初始场景'],cursor:0,revision:0});
+  }
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});
+  console.log('MODELER_READY http://127.0.0.1:'+server.address().port);
+}catch(e){console.error(e.message);await close();process.exitCode=1;}
