@@ -32,3 +32,18 @@ export function switchMeshSelection(mesh,from,to,ids){
   for(const id of valid)faces[id].forEach((v,j,face)=>edgeKeys.add(key(v,face[(j+1)%face.length])))
   return edges.flatMap(([a,b],i)=>!hiddenEdges.has(i)&&vertexIds.has(a)&&vertexIds.has(b)&&edgeKeys.has(key(a,b))?[i]:[])
 }
+
+// The ordered history is only direct picks, not the order of a bulk result.
+// Match SET/XOR selection history, not Blender's separate active-face cache.
+export function pickMeshElement(mesh,mode,selected,history,id,toggle){
+  if(!Object.hasOwn(channels,mode))return null
+  const items=mesh?.[channels[mode]]
+  if(id===null)return toggle?null:{selected:[],history:[]}
+  if(!Array.isArray(items)||!Number.isInteger(id)||id<0||id>=items.length||
+    mesh.hidden?.[mode]?.includes(id))return null
+  if(!toggle)return {selected:[id],history:[id]}
+  const prior=history.filter(p=>p!==id&&selected.includes(p)&&!mesh.hidden?.[mode]?.includes(p))
+  return selected.includes(id)
+    ? {selected:selected.filter(p=>p!==id),history:prior}
+    : {selected:[...selected,id],history:[...prior,id]}
+}

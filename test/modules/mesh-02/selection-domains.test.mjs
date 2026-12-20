@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {test} from 'node:test'
-import {switchMeshSelection} from '../../../src/mesh-selection-domains.mjs'
+import {pickMeshElement,switchMeshSelection} from '../../../src/mesh-selection-domains.mjs'
 
 const mesh={
   vertices:Array.from({length:6},(_,i)=>[i%3,Math.floor(i/3),0]),
@@ -32,6 +32,11 @@ test('ordinary selection domain switches match installed Blender on directed cas
     seen.add(name)
   }
   assert.deepEqual([...seen].sort(),Object.keys(cases).sort())
+  const hiddenLine=out.split('\n').find(line=>line.startsWith('MESH02_HIDDEN '))
+  assert.ok(hiddenLine,'missing Blender hidden-selection case')
+  const [v,edgePairs,f]=JSON.parse(hiddenLine.slice('MESH02_HIDDEN '.length))
+  const e=mesh.edges.flatMap((edge,i)=>edgePairs.some(pair=>pair.every(x=>edge.includes(x)))?[i]:[])
+  assert.deepEqual(switchMeshSelection({...mesh,hidden:{v,e,f}},'v','f',[0,1,2,4,5]),[1])
 })
 
 test('selection domain switch excludes hidden source and target elements',()=>{
@@ -39,4 +44,17 @@ test('selection domain switch excludes hidden source and target elements',()=>{
   assert.deepEqual(switchMeshSelection(masked,'v','e',[0,1,2,4]),[1])
   assert.deepEqual(switchMeshSelection(masked,'f','v',[1]),[])
   assert.deepEqual(switchMeshSelection(masked,'e','v',[4,5]),[2,5])
+})
+
+test('point, edge and face explicit history survives only valid SET and XOR picks',()=>{
+  for(const mode of ['v','e','f']){
+    const first=pickMeshElement(mesh,mode,[],[],0,false)
+    const added=pickMeshElement(mesh,mode,first.selected,first.history,1,true)
+    assert.deepEqual(added,{selected:[0,1],history:[0,1]},mode)
+    assert.deepEqual(pickMeshElement(mesh,mode,added.selected,added.history,1,true),first,mode)
+    assert.deepEqual(pickMeshElement(mesh,mode,[0],[],1,true),{selected:[0,1],history:[1]},mode)
+    assert.equal(pickMeshElement({...mesh,hidden:{[mode]:[1]}},mode,[0],[0],1,true),null,mode)
+    assert.equal(pickMeshElement(mesh,mode,[0],[0],null,true),null,mode)
+    assert.deepEqual(pickMeshElement(mesh,mode,[0],[0],null,false),{selected:[],history:[]},mode)
+  }
 })
