@@ -35,4 +35,17 @@ env -u DISPLAY -u WAYLAND_DISPLAY npm test
   --python qa/core-01/verify_browser.py -- /absolute/path/to/locked.blend /absolute/path/to/ring.blend /absolute/path/to/plate.blend
 ~~~
 
-两份夹具由浏览器实际操作，独立 Blender 从下载文件读回；不将两场景合称单一连续建模验收。CORE-01 的公共契约和同场景全链路仍是后续工作；待同构建原生截图和像素对照到位，才判定 UI 一比一。
+上述两个用例各自验收；单场景补验见下一节。CORE-01 的公共契约仍待统一；待同构建原生截图和像素对照到位，才判定 UI 一比一。
+
+## 同一场景闭环补验
+
+另用随仓合成夹具 `qa/core-01/closed-by-mirror-start.blend` 补跑了完整链路。夹具只有无修改器的开放半板和隐藏刀具，无脚本与外链资源。
+
+1. 顶视进入顶点编辑，选右上角原始顶点，沿 X 增加 0.1。对上方横边执行 Ctrl+R，滑移居中。正确环切后原网格 12 点、20 边、9 个四边面；先选择侧边得到不同拓扑时撤销后重新选边。
+2. 回到物体模式，添加 X 镜像。先比较布尔只读预览，得到镜像焊合的 4 条 X=0 边；关闭预览确认版本不变，再保存 EXACT 差集。刀具保留隐藏且渲染关闭状态。
+3. 下载 `saved.blend`，从文件菜单重新打开为工作副本并再次下载 `reopened.blend`。两份下载字节一致。独立 Blender 重开确认原网格和两个修改器仍可编辑，最终求值网格闭合为 32/54/22；正反射线都穿过目标孔，孔外仍击中实体板。
+
+~~~sh
+"$BLENDER_BIN" --factory-startup -b -Y --python-exit-code 17 -t 2 \
+  --python qa/core-01/verify_single_scene.py -- qa/core-01/closed-by-mirror-start.blend /absolute/path/to/saved.blend /absolute/path/to/reopened.blend
+~~~
