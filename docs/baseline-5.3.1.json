@@ -1,0 +1,687 @@
+{
+  "build": "6dba84d904e6",
+  "version": "5.3.1",
+  "workspaces": {
+    "Animation": [
+      {
+        "screen": "Animation",
+        "areas": [
+          {
+            "type": "PROPERTIES",
+            "ui": "PROPERTIES",
+            "rect": [
+              1579,
+              23,
+              339,
+              839
+            ]
+          },
+          {
+            "type": "OUTLINER",
+            "ui": "OUTLINER",
+            "rect": [
+              1579,
+              865,
+              339,
+              189
+            ]
+          },
+          {
+            "type": "VIEW_3D",
+            "ui": "VIEW_3D",
+            "rect": [
+              2,
+              459,
+              559,
+              595
+            ]
+          },
+          {
+            "type": "DOPESHEET_EDITOR",
+            "ui": "DOPESHEET",
+            "rect": [
+              2,
+              23,
+              1574,
+              433
+            ]
+          },
+          {
+            "type": "VIEW_3D",
+            "ui": "VIEW_3D",
+            "rect": [
+              564,
+              459,
+              1012,
+              595
+            ]
+          }
+        ]
+      }
+    ],
+    "Compositing": [
+      {
+        "screen": "Compositing",
+        "areas": [
+          {
+            "type": "PROPERTIES",
+            "ui": "PROPERTIES",
+            "rect": [
+              1579,
+              580,
+              339,
+              474
+            ]
+          },
+          {
+            "type": "IMAGE_EDITOR",
+            "ui": "IMAGE_EDITOR",
+            "rect": [
+              2,
+              580,
+              1574,
+              474
+            ]
+          },
+          {
+            "type": "DOPESHEET_EDITOR",
+            "ui": "TIMELINE",
+            "rect": [
+              2,
+              23,
+              1916,
+              49
+            ]
+          },
+          {
+            "type": "NODE_EDITOR",
+            "ui": "CompositorNodeTree",
+            "rect": [
+              2,
+              75,
+              1916,
+              502
+            ]
+          }
+        ]
+      }
+    ],
+    "Geometry Nodes": [
+      {
+        "screen": "Geometry Nodes",
+        "areas": [
+          {
+            "type": "PROPERTIES",
+            "ui": "PROPERTIES",
+            "rect": [
+              1579,
+              23,
+              339,
+              839
+            ]
+          },
+          {
+            "type": "NODE_EDITOR",
+            "ui": "GeometryNodeTree",
+            "rect": [
+              2,
+              100,
+              1574,
+              477
+            ]
+          },
+          {
+            "type": "VIEW_3D",
+            "ui": "VIEW_3D",
+            "rect": [
+              659,
+              580,
+              917,
+              474
+            ]
+          },
+          {
+            "type": "SPREADSHEET",
+            "ui": "SPREADSHEET",
+            "rect": [
+              2,
+              580,
+              654,
+              474
+            ]
+          },
+          {
+            "type": "OUTLINER",
+            "ui": "OUTLINER",
+            "rect": [
+              1579,
+              865,
+              339,
+              189
+            ]
+          },
+          {
+            "type": "DOPESHEET_EDITOR",
+            "ui": "TIMELINE",
+            "rect": [
+              2,
+              23,
+              1574,
+              74
+            ]
+          }
+        ]
+      }
+    ],
+    "Layout": [
+      {
+        "screen": "Layout",
+        "areas": [
+          {
+            "type": "PROPERTIES",
+            "ui": "PROPERTIES",
+            "rect": [
+              1579,
+              23,
+              339,
+              839
+            ]
+          },
+          {
+            "type": "OUTLINER",
+            "ui": "OUTLINER",
+            "rect": [
+              1579,
+              865,
+              339,
+              189
+            ]
+          },
+          {
+            "type": "DOPESHEET_EDITOR",
+            "ui": "TIMELINE",
+            "rect": [
+              2,
+              23,
+              1574,
+              74
+            ]
+          },
+          {
+            "type": "VIEW_3D",
+            "ui": "VIEW_3D",
+            "rect": [
+              2,
+              100,
+              1574,
+              954
+            ]
+          }
+        ]
+      }
+    ],
+    "Modeling": [
+      {
+        "screen": "Modeling",
+        "areas": [
+          {
+            "type": "PROPERTIES",
+            "ui": "PROPERTIES",
+            "rect": [
+              1579,
+              23,
+              339,
+              839
+            ]
+          },
+          {
+            "type": "OUTLINER",
+            "ui": "OUTLINER",
+            "rect": [
+              1579,
+              865,
+              339,
+              189
+            ]
+          },
+          {
+            "type": "VIEW_3D",
+            "ui": "VIEW_3D",
+            "rect": [
+              2,
+              23,
+              1574,
+              1031
+            ]
+          }
+        ]
+      }
+    ],
+    "Rendering": [
+      {
+        "screen": "Rendering",
+        "areas": [
+          {
+            "type": "PROPERTIES",
+            "ui": "PROPERTIES",
+            "rect": [
+              1579,
+              23,
+              339,
+              1031
+            ]
+          },
+          {
+            "type": "DOPESHEET_EDITOR",
+            "ui": "TIMELINE",
+            "rect": [
+              2,
+              23,
+              1574,
+              74
+            ]
+          },
+          {
+            "type": "IMAGE_EDITOR",
+            "ui": "IMAGE_EDITOR",
+            "rect": [
+              2,
+              100,
+              1574,
+              954
+            ]
+          }
+        ]
+      }
+    ],
+    "Scripting": [
+      {
+        "screen": "Scripting",
+        "areas": [
+          {
+            "type": "PROPERTIES",
+            "ui": "PROPERTIES",
+            "rect": [
+              1579,
+              23,
+              339,
+              605
+            ]
+          },
+          {
+            "type": "OUTLINER",
+            "ui": "OUTLINER",
+            "rect": [
+              1579,
+              852,
+              339,
+              202
+            ]
+          },
+          {
+            "type": "INFO",
+            "ui": "INFO",
+            "rect": [
+              2,
+              23,
+              558,
+              169
+            ]
+          },
+          {
+            "type": "OUTLINER",
+            "ui": "OUTLINER",
+            "rect": [
+              1579,
+              631,
+              339,
+              218
+            ]
+          },
+          {
+            "type": "TEXT_EDITOR",
+            "ui": "TEXT_EDITOR",
+            "rect": [
+              563,
+              23,
+              1013,
+              1031
+            ]
+          },
+          {
+            "type": "VIEW_3D",
+            "ui": "VIEW_3D",
+            "rect": [
+              2,
+              661,
+              558,
+              393
+            ]
+          },
+          {
+            "type": "CONSOLE",
+            "ui": "CONSOLE",
+            "rect": [
+              2,
+              195,
+              558,
+              463
+            ]
+          }
+        ]
+      }
+    ],
+    "Sculpting": [
+      {
+        "screen": "Sculpting",
+        "areas": [
+          {
+            "type": "PROPERTIES",
+            "ui": "PROPERTIES",
+            "rect": [
+              1579,
+              23,
+              339,
+              839
+            ]
+          },
+          {
+            "type": "OUTLINER",
+            "ui": "OUTLINER",
+            "rect": [
+              1579,
+              865,
+              339,
+              189
+            ]
+          },
+          {
+            "type": "VIEW_3D",
+            "ui": "VIEW_3D",
+            "rect": [
+              2,
+              23,
+              1574,
+              1031
+            ]
+          }
+        ]
+      }
+    ],
+    "Shading": [
+      {
+        "screen": "Shading",
+        "areas": [
+          {
+            "type": "PROPERTIES",
+            "ui": "PROPERTIES",
+            "rect": [
+              1579,
+              23,
+              339,
+              839
+            ]
+          },
+          {
+            "type": "OUTLINER",
+            "ui": "OUTLINER",
+            "rect": [
+              1579,
+              865,
+              339,
+              189
+            ]
+          },
+          {
+            "type": "IMAGE_EDITOR",
+            "ui": "IMAGE_EDITOR",
+            "rect": [
+              2,
+              23,
+              289,
+              514
+            ]
+          },
+          {
+            "type": "NODE_EDITOR",
+            "ui": "ShaderNodeTree",
+            "rect": [
+              294,
+              23,
+              1282,
+              514
+            ]
+          },
+          {
+            "type": "FILE_BROWSER",
+            "ui": "FILES",
+            "rect": [
+              2,
+              540,
+              289,
+              514
+            ]
+          },
+          {
+            "type": "VIEW_3D",
+            "ui": "VIEW_3D",
+            "rect": [
+              294,
+              540,
+              1282,
+              514
+            ]
+          }
+        ]
+      }
+    ],
+    "Texture Paint": [
+      {
+        "screen": "Texture Paint",
+        "areas": [
+          {
+            "type": "PROPERTIES",
+            "ui": "PROPERTIES",
+            "rect": [
+              1579,
+              23,
+              339,
+              839
+            ]
+          },
+          {
+            "type": "OUTLINER",
+            "ui": "OUTLINER",
+            "rect": [
+              1579,
+              865,
+              339,
+              189
+            ]
+          },
+          {
+            "type": "IMAGE_EDITOR",
+            "ui": "IMAGE_EDITOR",
+            "rect": [
+              2,
+              23,
+              786,
+              1031
+            ]
+          },
+          {
+            "type": "VIEW_3D",
+            "ui": "VIEW_3D",
+            "rect": [
+              791,
+              23,
+              785,
+              1031
+            ]
+          }
+        ]
+      }
+    ],
+    "UV Editing": [
+      {
+        "screen": "UV Editing",
+        "areas": [
+          {
+            "type": "PROPERTIES",
+            "ui": "PROPERTIES",
+            "rect": [
+              1579,
+              23,
+              339,
+              839
+            ]
+          },
+          {
+            "type": "OUTLINER",
+            "ui": "OUTLINER",
+            "rect": [
+              1579,
+              865,
+              339,
+              189
+            ]
+          },
+          {
+            "type": "IMAGE_EDITOR",
+            "ui": "UV",
+            "rect": [
+              2,
+              23,
+              786,
+              1031
+            ]
+          },
+          {
+            "type": "VIEW_3D",
+            "ui": "VIEW_3D",
+            "rect": [
+              791,
+              23,
+              785,
+              1031
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "modifiers": [
+    "GREASE_PENCIL_VERTEX_WEIGHT_PROXIMITY",
+    "DATA_TRANSFER",
+    "MESH_CACHE",
+    "MESH_SEQUENCE_CACHE",
+    "NORMAL_EDIT",
+    "WEIGHTED_NORMAL",
+    "UV_PROJECT",
+    "UV_WARP",
+    "VERTEX_WEIGHT_EDIT",
+    "VERTEX_WEIGHT_MIX",
+    "VERTEX_WEIGHT_PROXIMITY",
+    "GREASE_PENCIL_COLOR",
+    "GREASE_PENCIL_TINT",
+    "GREASE_PENCIL_OPACITY",
+    "GREASE_PENCIL_VERTEX_WEIGHT_ANGLE",
+    "GREASE_PENCIL_TIME",
+    "GREASE_PENCIL_TEXTURE",
+    "ARRAY",
+    "BEVEL",
+    "BOOLEAN",
+    "BUILD",
+    "DECIMATE",
+    "EDGE_SPLIT",
+    "NODES",
+    "MASK",
+    "MIRROR",
+    "MESH_TO_VOLUME",
+    "MULTIRES",
+    "REMESH",
+    "SCREW",
+    "SKIN",
+    "SOLIDIFY",
+    "SUBSURF",
+    "TRIANGULATE",
+    "VOLUME_TO_MESH",
+    "WELD",
+    "WIREFRAME",
+    "GREASE_PENCIL_ARRAY",
+    "GREASE_PENCIL_BUILD",
+    "GREASE_PENCIL_LENGTH",
+    "LINEART",
+    "GREASE_PENCIL_MIRROR",
+    "GREASE_PENCIL_MULTIPLY",
+    "GREASE_PENCIL_SIMPLIFY",
+    "GREASE_PENCIL_SUBDIV",
+    "GREASE_PENCIL_ENVELOPE",
+    "GREASE_PENCIL_OUTLINE",
+    "ARMATURE",
+    "CAST",
+    "CURVE",
+    "DISPLACE",
+    "HOOK",
+    "LAPLACIANDEFORM",
+    "LATTICE",
+    "MESH_DEFORM",
+    "SHRINKWRAP",
+    "SIMPLE_DEFORM",
+    "SMOOTH",
+    "CORRECTIVE_SMOOTH",
+    "LAPLACIANSMOOTH",
+    "SURFACE_DEFORM",
+    "WARP",
+    "WAVE",
+    "VOLUME_DISPLACE",
+    "GREASE_PENCIL_HOOK",
+    "GREASE_PENCIL_NOISE",
+    "GREASE_PENCIL_OFFSET",
+    "GREASE_PENCIL_SMOOTH",
+    "GREASE_PENCIL_THICKNESS",
+    "GREASE_PENCIL_LATTICE",
+    "GREASE_PENCIL_DASH",
+    "GREASE_PENCIL_ARMATURE",
+    "GREASE_PENCIL_SHRINKWRAP",
+    "CLOTH",
+    "COLLISION",
+    "DYNAMIC_PAINT",
+    "EXPLODE",
+    "FLUID",
+    "OCEAN",
+    "PARTICLE_INSTANCE",
+    "PARTICLE_SYSTEM",
+    "SOFT_BODY",
+    "SURFACE"
+  ],
+  "mirror": {
+    "use_axis": [
+      true,
+      false,
+      false
+    ],
+    "use_bisect_axis": [
+      false,
+      false,
+      false
+    ],
+    "use_bisect_flip_axis": [
+      false,
+      false,
+      false
+    ],
+    "use_clip": false,
+    "use_mirror_vertex_groups": true,
+    "use_mirror_merge": true,
+    "use_mirror_u": false,
+    "use_mirror_v": false,
+    "use_mirror_udim": false,
+    "mirror_offset_u": 0,
+    "mirror_offset_v": 0,
+    "offset_u": 0,
+    "offset_v": 0,
+    "merge_threshold": 0.0010000000474974513,
+    "bisect_threshold": 0.0010000000474974513
+  }
+}
