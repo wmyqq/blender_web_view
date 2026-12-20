@@ -175,10 +175,10 @@ export function viewport(host, handlers){
     const src=mesh.vertices[i], moved=blender(convert(src).add(d))
     for(const mod of mesh.modifierInfo||[]){
       const m=mod.mirror
-      if(!m||!m.clipping||m.mirrorObject)continue
+      if(!m||!mod.showViewport||!m.clipping||m.mirrorObject)continue
       const old=src
       m.axes.forEach((on,k)=>{
-        if(on&&(Math.abs(old[k])<=1e-7||(m.merge&&Math.abs(old[k])<=m.mergeDistance)||old[k]*moved[k]<0))moved[k]=0
+        if(on&&(Math.abs(old[k])<=m.mergeDistance||old[k]*moved[k]<0))moved[k]=0
       })
     }
     return convert(moved)

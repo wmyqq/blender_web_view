@@ -7,6 +7,13 @@ import os
 import sys
 from mathutils import Matrix, Vector, Quaternion
 
+# Module ownership directories use hyphens and are not Python packages.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-01"))
+try:
+    from mirror_clipping import capture_planes as clip_planes, clip_coordinate as mirror_clip
+finally:
+    sys.path.pop(0)
+
 LIMIT = 30000
 def require(ok, message):
     if not ok:
@@ -126,28 +133,6 @@ def bool_triplet(raw):
 def distance(raw):
     require(type(raw) in (int,float) and math.isfinite(raw) and 0 <= raw <= 100,"镜像容差必须在 0–100 之间")
     return raw
-
-def clip_planes(ob):
-    transforms=[]
-    for m in ob.modifiers:
-        if m.type!='MIRROR' or not m.use_clip or not m.show_viewport:continue
-        inverse=forward=None
-        if m.mirror_object:
-            forward=m.mirror_object.matrix_world.inverted_safe() @ ob.matrix_world
-            inverse=forward.inverted_safe()
-        transforms.append((tuple(m.use_axis),float(m.merge_threshold),bool(m.use_mirror_merge),forward,inverse))
-    return transforms
-
-def mirror_clip(previous,moved,transforms):
-    result=moved.copy()
-    for axes,threshold,merge,forward,inverse in transforms:
-        old,new=(forward @ previous,forward @ result) if forward is not None else (previous,result.copy())
-        for idx,on in enumerate(axes):
-            if not on:continue
-            if abs(old[idx])<=1e-7 or (merge and abs(old[idx])<=threshold) or old[idx]*new[idx]<0:
-                new[idx]=0
-        result=inverse @ new if inverse is not None else new
-    return result
 
 def mesh_transform_coords(ob, picked, mode, data):
     vertices = set(picked) if mode=='v' else {v for el in picked for v in el.verts}
