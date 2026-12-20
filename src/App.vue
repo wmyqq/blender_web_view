@@ -36,6 +36,7 @@ import {frameQueue,latestQueue} from './frame-queue.js'
 import {activeSelected,emptySelection,pickObject,invertVisibleObjects,setObjectSelectionAll} from './object-selection.js'
 import ReadOnlyObject from './ReadOnlyObject.vue'
 import {canSelectObject,isVisibleSupportedObject,outlinerRange,rowKey,visibleObjectRows} from './outliner-range.js'
+import {booleanReturnTarget} from './boolean-return.mjs'
 import {derivePanels,findWorkspace,panelBounds} from './native-layout.js'
 import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,
   MenubarRoot,MenubarMenu,MenubarTrigger,MenubarPortal,MenubarContent,MenubarItem,MenubarSeparator,MenubarSub,MenubarSubTrigger,MenubarSubContent,
@@ -130,6 +131,22 @@ const boundsLabels={DISJOINT:'不重叠',TOUCHING:'接触或重叠体积接近�
 const checks=[['boundary','开口边'],['nonManifold','其他非流形边'],['inconsistent','绕序冲突边'],
   ['isolated','孤立点'],['degenerate','退化面']]
 const webBool=computed(()=>mesh.value?.modifierInfo?.find(m=>m.kind==='BOOLEAN'&&m.name==='Web Boolean'))
+const cutterRoute=shallowRef(null)
+watch(()=>objectSelection.value.active,active=>{
+  if(cutterRoute.value&&active!==cutterRoute.value.cutter)cutterRoute.value=null
+},{flush:'sync'})
+const cutterReturnTarget=computed(()=>booleanReturnTarget(cutterRoute.value,state.value?.objects,objectSelection.value))
+const canReturnFromCutter=computed(()=>!!cutterReturnTarget.value&&online.value&&!busy.value&&display.value==='object'&&
+  !previewing.value&&!inCamera.value&&!localTarget.value&&!numericTransform.value)
+async function returnFromCutter(){
+  if(!canReturnFromCutter.value||vp?.hasGrab())return
+  const owner=cutterReturnTarget.value
+  await openObject(owner)
+  if(name.value===owner&&objectSelection.value.active===owner){
+    propTab.value='mods'
+    host.value?.querySelector('canvas')?.focus({preventScroll:true})
+  }
+}
 const savedCutter=computed(()=>operands.value.find(o=>o.name===webBool.value?.operand))
 const canOpenSavedCutter=computed(()=>{
   const o=savedCutter.value
@@ -138,10 +155,11 @@ const canOpenSavedCutter=computed(()=>{
 })
 async function openSavedCutter(){
   if(!canOpenSavedCutter.value||vp?.hasGrab())return
-  const target=savedCutter.value.name
+  const target=savedCutter.value.name,owner=name.value
   if(savedCutter.value.viewportHidden&&!(await edit('visibility',{target,hidden:false,requireSelectable:true})))return
   await openObject(target)
   if(name.value===target&&objectSelection.value.active===target){
+    cutterRoute.value={owner,cutter:target}
     propTab.value='object'
     host.value?.querySelector('canvas')?.focus()
   }
@@ -580,7 +598,7 @@ async function importFile(event){
   try{
     const r=await api('/api/import',{method:'POST',headers:{'Content-Type':'application/octet-stream',
       'X-Modeler-Token':auth,'X-Modeler-Revision':String(state.value.revision)},body:file})
-    viewportRegionOverrides.value={};pivotOverride.value=null;quickBoolDisplay.value=null;accept(r,true);status.value='已打开为工作副本 · '+file.name;restoreNative();resetPanels()
+    viewportRegionOverrides.value={};pivotOverride.value=null;quickBoolDisplay.value=null;cutterRoute.value=null;accept(r,true);status.value='已打开为工作副本 · '+file.name;restoreNative();resetPanels()
   }catch(e){err.value=e.message;status.value='打开失败';if(e.code===409)try{await refresh()}catch{}}
   finally{busy.value=false}
 }
@@ -607,6 +625,7 @@ async function edit(op,data={},objectName=name.value){
     const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility'].includes(op)||
       op==='visibility'&&data.target!==name.value
     accept(r,['cube','empty','primitive'].includes(op)&&data.geometryMode!=='edit',preserveMeshSelection?[...sel.value]:r.selected??[])
+    if(['undo','redo','history'].includes(op))cutterRoute.value=null
     if(op==='object_reveal_hidden'&&Array.isArray(r.revealedSelection)){
       const selected=[...new Set([...objectSelection.value.selected,...r.revealedSelection])]
       const restored=r.revealedSelection.includes(r.objectSelection?.active)&&r.mesh?.name===r.objectSelection.active?r.objectSelection.active:null
@@ -4086,6 +4105,9 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
                 </fieldset>
               </TabsContent>
               <TabsContent value="object" class="content">
+                <button v-if="cutterReturnTarget" class="wide" :disabled="!canReturnFromCutter" @click="returnFromCutter">
+                  返回布尔目标：{{cutterReturnTarget}}
+                </button>
                 <h3>变换</h3>
                 <p v-if="mesh?.meshUsers>1" class="hint">{{mesh.meshUsers}} 个对象共享网格，几何编辑已锁定。</p>
                 <button v-if="mesh?.meshUsers>1" :disabled="!canMakeSingleUser" class="wide" @click="openSingleUserMesh">解除网格共享…</button>
