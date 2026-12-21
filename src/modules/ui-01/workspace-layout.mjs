@@ -70,3 +70,10 @@ export function joinPair(root,path,keep){
     throw new RangeError('Unknown panel');
   });
 }
+
+export function treeFromPanels(p,showTimeline=p.timeline!==null){
+  const valid=(value,fallback)=>Number.isFinite(value)&&value>0&&value<100?value/100:fallback;
+  const left=showTimeline?split('y',1-valid(p.timeline,64/882),viewport,panel('timeline')):viewport;
+  return split('x',valid(p.left,1122/1363),left,
+    split('y',valid(p.outliner,160/882),panel('outliner'),panel('properties')));
+}
