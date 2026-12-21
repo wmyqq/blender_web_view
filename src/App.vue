@@ -1149,9 +1149,15 @@ function applyBakeBoolean(){
   return edit('boolean_bake',params.bake,params.object)
 }
 const bakeMirrorDialog=ref(false),bakeMirrorDraft=shallowRef(null),bakeMirrorResult=shallowRef(null),bakeMirrorStage=ref('')
-const mirrorToBake=computed(()=>mesh.value?.modifierInfo?.[0])
+const mirrorStack=computed(()=>mesh.value?.modifierInfo??[])
+const mirrorToBake=computed(()=>mirrorStack.value.find(m=>m.kind==='MIRROR'&&m.name===mirrorId.value))
+const mirrorStackCanBake=computed(()=>{
+  const [first,second]=mirrorStack.value
+  return !!first&&first===mirrorToBake.value&&(mirrorStack.value.length===1||
+    mirrorStack.value.length===2&&second.kind==='ARRAY')
+})
 const canBakeMirror=computed(()=>writable.value&&display.value==='object'&&!localTarget.value&&
-  mesh.value?.modifierInfo?.length===1&&mirrorToBake.value?.kind==='MIRROR'&&
+  mirrorStackCanBake.value&&
   !mirrorToBake.value.mirror?.mirrorObject&&!vp?.hasGrab())
 const bakeMirrorParams=computed(()=>{
   const d=bakeMirrorDraft.value
@@ -3693,9 +3699,10 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
         <form @submit.prevent="applyBakeMirror">
           <p class="inset-stage" role="status">{{bakeMirrorStage}}</p>
           <template v-if="bakeMirrorResult">
-            <p>点／边／面：{{bakeMirrorResult.before.join('／')}} → {{bakeMirrorResult.after.join('／')}}</p>
+            <p>原网格 点／边／面：{{bakeMirrorResult.before.join('／')}} → {{bakeMirrorResult.after.join('／')}}</p>
             <p>镜像轴 {{mirrorBakeAxes}} · 焊缝 {{bakeMirrorResult.settings.merge?'开启':'关闭'}} · 裁剪 {{bakeMirrorResult.settings.clipping?'开启':'关闭'}}</p>
             <p>位于局部镜像平面：{{mirrorBakePlanes}}</p>
+            <p v-if="bakeMirrorResult.retained?.length">保留后续可编辑修改器：{{bakeMirrorResult.retained.join("、")}}</p>
           </template>
           <div class="dialog-actions">
             <DialogClose as-child><button type="button">取消</button></DialogClose>

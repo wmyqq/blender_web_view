@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod_03"))
+try:
+    from mirror_stack import array_signature, read_mirror_only
+finally:
+    sys.path.pop(0)
 from mathutils import Matrix, Vector, Quaternion
 
 # Module ownership directories use hyphens and are not Python packages.
@@ -1498,24 +1503,30 @@ def prepare_mirror_bake(ob,data):
     require(isinstance(data,dict) and type(data.get('modifier')) is str,"镜像应用参数无效")
     require(editable(ob) and ob.visible_get() and not ob.hide_select and ob.mode=='OBJECT',
             "只支持可见、可选并可编辑的本地目标")
-    require(len(ob.modifiers)==1,"应用预览只支持目标上唯一一个镜像修改器")
+    require(len(ob.modifiers)>0,"没有可应用的镜像")
     mod=ob.modifiers[0]
     require(mod.type=='MIRROR' and mod.show_viewport and mod.name==data['modifier'] and
             mod.mirror_object is None and any(mod.use_axis),
             "镜像设置已变化，或使用了当前不支持的独立参考对象")
     require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"镜像输入超过编辑上限")
-    target=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
-    result=sizes(target)
-    require(0<result[0] and max(result)<=LIMIT and len(target.loops)<=LIMIT*4,"镜像结果为空或超过编辑上限")
-    on_plane=[sum(abs(v.co[i])<1e-6 for v in target.vertices) if active else None
-              for i,active in enumerate(mod.use_axis)]
-    return {'object':ob.name,'modifier':mod.name,'settings':mirror_settings(mod),
-            'before':sizes(ob.data),'after':result,'onPlane':on_plane,
-            'mesh':bits(target,Matrix.Identity(4))},mod
+    def describe(target):
+        result=sizes(target)
+        require(0<result[0] and max(result)<=LIMIT and len(target.loops)<=LIMIT*4,"镜像结果为空或超过编辑上限")
+        on_plane=[sum(abs(v.co[i])<1e-6 for v in target.vertices) if active else None
+                  for i,active in enumerate(mod.use_axis)]
+        return {'object':ob.name,'modifier':mod.name,'settings':mirror_settings(mod),
+                'before':sizes(ob.data),'after':result,'onPlane':on_plane,
+                'retained':[m.name for m in list(ob.modifiers)[1:]],'mesh':bits(target,Matrix.Identity(4))}
+    if len(ob.modifiers)>1:
+        return read_mirror_only(ob,mod.name,describe,limit=LIMIT),mod
+    return describe(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data),mod
 
 
 def bake_mirror(ob,data):
     plan,mod=prepare_mirror_bake(ob,data)
+    tail=list(ob.modifiers)[1:]
+    saved_tail=[(m.as_pointer(),array_signature(m)) for m in tail]
+    full_before=bits(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data,Matrix.Identity(4)) if tail else None
     matrix=ob.matrix_world.copy()
     layer=bpy.context.view_layer
     selected=[obj.name for obj in layer.objects if obj.select_get()]
@@ -1523,7 +1534,9 @@ def bake_mirror(ob,data):
     with bpy.context.temp_override(object=ob,active_object=ob,selected_objects=[ob],selected_editable_objects=[ob]):
         require(bpy.ops.object.modifier_apply(modifier=mod.name)=={'FINISHED'},"Blender 无法应用当前镜像")
     layer.update()
-    require(not ob.modifiers and sizes(ob.data)==plan['after'] and
+    require([(m.as_pointer(),array_signature(m)) for m in ob.modifiers]==saved_tail and
+            (not tail or bits(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data,Matrix.Identity(4))==full_before) and
+            sizes(ob.data)==plan['after'] and
             bits(ob.data,Matrix.Identity(4))==plan['mesh'] and ob.matrix_world==matrix and
             selected==[obj.name for obj in layer.objects if obj.select_get()] and
             active_name==(layer.objects.active.name if layer.objects.active else None),
@@ -3155,7 +3168,7 @@ def execute(p):
                 mod.use_clip=data['clipping'];mod.use_mirror_merge=data['merge']
                 mod.merge_threshold=d1;mod.bisect_threshold=d2
             elif method=='apply':
-                require(web is not None,"只应用此网页创建的镜像修改器")
+                require(web is not None and len(ob.modifiers)==1,"旧入口只支持唯一一个网页创建的镜像；多项请用预览确认")
                 active(ob)
                 result=bpy.ops.object.modifier_apply(modifier=web.name)
                 require('FINISHED' in result,"无法应用镜像修改器")
