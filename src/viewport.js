@@ -388,9 +388,9 @@ export function viewport(host, handlers){
     const key=JSON.stringify(axes)
     if(key!==gizmoKey){gizmoKey=key;handlers.gizmo?.(axes)}
   }
-  function nativeView(v){
+  function nativeView(v,view='iso'){
     if(!v?.rotation||!v?.target||v.distance<=0||!['ORTHO','PERSP'].includes(v.projection))return false
-    viewKey='iso';gridView(viewKey)
+    viewKey=['front','back','left','side','top','bottom'].includes(view)?view:'iso';gridView(viewKey)
     lens=Math.max(1,v.lens||50)
     clipStart=Math.max(.000001,v.clipStart||.01)
     clipEnd=Math.max(clipStart+.001,v.clipEnd||1000)
