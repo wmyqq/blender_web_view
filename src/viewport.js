@@ -1,5 +1,6 @@
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface} from './loop-depth-pick.mjs'
+import {cageDepthAt,pickDepthReason,visibleDepthSurfaces} from './edit-pick-depth.mjs'
 import {fitProjectedExtents,preserveOrthoFrameScale,worldBoundsCorners} from './view-frame-all.mjs'
 import {extrusionDrag} from './extrude-pointer.mjs'
 import {duplicateDrag} from './duplicate-placement.mjs'
@@ -1071,9 +1072,16 @@ export function viewport(host, handlers){
       return
     }
     const loopPicking=tool==='loop'&&mode==='e'
-    const hit=loopPicking?null:rc.intersectObject(solid,false)[0]
-    if(mode==='f'&&!preview&&!xray){handlers.select(hit?triPicker[hit.faceIndex][3]:null,e.shiftKey||e.ctrlKey||e.metaKey);return}
-    const depthPoint=xray?null:loopPicking?nearestLoopSurface(rc,solid):hit?.point
+    const hit=mode==='f'&&!preview&&!xray?rc.intersectObject(solid,false)[0]:null
+    const occluders=!xray&&!loopPicking?visibleDepthSurfaces(surroundings):[]
+    if(mode==='f'&&!preview&&!xray){
+      const depthAt=cageDepthAt(camera,null,r.width,r.height,occluders)
+      const canPick=hit&&pickDepthReason(screen(hit.point,r),{depthAt,slack:2e-7})==='visible'
+      handlers.select(canPick?triPicker[hit.faceIndex]?.[3]??null:null,e.shiftKey||e.ctrlKey||e.metaKey)
+      return
+    }
+    const depthPoint=!xray&&loopPicking?nearestLoopSurface(rc,solid):null
+    const candidateDepth=!xray&&!loopPicking&&mode!=='f'?cageDepthAt(camera,solid,r.width,r.height,occluders):null
     const world=loopPicking?null:mesh.vertices.map(p=>convert(p).applyMatrix4(g.matrixWorld))
     const project=loopPicking?projectLoopPoints(r):world.map(w=>screen(w,r))
     const hitZ=depthPoint?screen(depthPoint,r).z:Infinity
@@ -1083,10 +1091,15 @@ export function viewport(host, handlers){
     let best=null, bd=max
     const near=(p,i)=>{
       if(hidden[mode]?.has(i))return
-      if(p.z>Math.min(1,hitZ+slack)||p.z< -1)return
+      if(!candidateDepth&&(p.z>Math.min(1,hitZ+slack)||p.z< -1))return
       const d=Math.hypot(p.x-x,p.y-y)
       if(loopPicking&&d>max)return
-      if(d<bd-0.25||(Math.abs(d-bd)<=.25&&best&&p.z<best.z)){bd=d;best={i,z:p.z}}
+      if(!(d<bd-0.25||(Math.abs(d-bd)<=.25&&best&&p.z<best.z)))return
+      if(candidateDepth){
+        const reason=pickDepthReason(p,{depthAt:candidateDepth,slack:2e-7})
+        if(reason!=='visible')return
+      }
+      bd=d;best={i,z:p.z}
     }
     if(mode==='v') project.forEach(near)
     else if(mode==='f')mesh.faces.forEach((ids,i)=>{
