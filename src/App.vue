@@ -39,10 +39,11 @@ import {activeSelected,emptySelection,pickObject,invertVisibleObjects,setObjectS
 import ReadOnlyObject from './ReadOnlyObject.vue'
 import {canSelectObject,isVisibleSupportedObject,outlinerRange,rowKey,visibleObjectRows} from './outliner-range.js'
 import {booleanReturnTarget} from './boolean-return.mjs'
-import {derivePanels,findWorkspace,panelBounds} from './native-layout.js'
+import {derivePanels,findWorkspace} from './native-layout.js'
+import AreaDock from './modules/ui-01/AreaDock.vue'
 import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,
   MenubarRoot,MenubarMenu,MenubarTrigger,MenubarPortal,MenubarContent,MenubarItem,MenubarSeparator,MenubarSub,MenubarSubTrigger,MenubarSubContent,
-  TabsRoot,TabsList,TabsTrigger,TabsContent,SplitterGroup,SplitterPanel,SplitterResizeHandle,
+  TabsRoot,TabsList,TabsTrigger,TabsContent,
   DialogRoot,DialogTrigger,DialogPortal,DialogOverlay,DialogContent,DialogTitle,DialogDescription,DialogClose,
   CollapsibleRoot,CollapsibleTrigger,CollapsibleContent} from 'reka-ui'
 const filePicker=ref(null),host=ref(null), state=shallowRef(null), busy=ref(false), status=ref('正在连接 Blender…'), err=ref('')
@@ -89,16 +90,13 @@ const layouts=computed(()=>state.value?.layout||[])
 const nativeLayout=computed(()=>findWorkspace(layouts.value,referenceSpace.value))
 const activeLayout=computed(()=>findWorkspace(layouts.value,workspace.value==='model'?'Modeling':'Layout'))
 const panels=computed(()=>derivePanels(activeLayout.value))
+const dock=ref(null),maxViewport=ref(false)
 const paneKey=computed(()=>JSON.stringify([workspace.value,activeLayout.value?.screen,panels.value]))
-const leftPanel=ref(null),outlinerPanel=ref(null),timelinePanel=ref(null),maxViewport=ref(false)
-async function resetPanels(){
-  await nextTick()
-  const p=panels.value
-  leftPanel.value?.resize(p.left)
-  outlinerPanel.value?.resize(p.outliner)
-  if(p.timeline!==null)timelinePanel.value?.resize(p.timeline)
-}
-watch(paneKey,resetPanels,{flush:'post'})
+function canChangeDock(){return !busy.value&&!numericTransform.value&&!insetActive.value&&
+  !extrudeGesture.value&&!slideVertexGesture.value&&!duplicatePlacement.value&&
+  tool.value!=='loop'&&tool.value!=='box'&&!vp?.hasGrab()}
+function resetPanels(){return dock.value?.reset()}
+function mergeTimelinePanel(){return !previewing.value&&dock.value?.mergeTimeline()}
 const collapsedCollections=shallowRef(new Set()),outlinerAnchor=ref(null)
 const outliner=computed(()=>{
   const q=query.value.trim().toLowerCase(), map=new Map()
@@ -601,7 +599,7 @@ async function importFile(event){
   try{
     const r=await api('/api/import',{method:'POST',headers:{'Content-Type':'application/octet-stream',
       'X-Modeler-Token':auth,'X-Modeler-Revision':String(state.value.revision)},body:file})
-    viewportRegionOverrides.value={};pivotOverride.value=null;quickBoolDisplay.value=null;cutterRoute.value=null;accept(r,true);status.value='已打开为工作副本 · '+file.name;restoreNative();resetPanels()
+    viewportRegionOverrides.value={};pivotOverride.value=null;quickBoolDisplay.value=null;cutterRoute.value=null;accept(r,true);status.value='已打开为工作副本 · '+file.name;restoreNative();dock.value?.resetDocument()
   }catch(e){err.value=e.message;status.value='打开失败';if(e.code===409)try{await refresh()}catch{}}
   finally{busy.value=false}
 }
@@ -937,7 +935,7 @@ function applyItemCenter(){
   return edit('item_center',p.center,p.object)
 }
 function ws(key){
-  if(workspace.value===key)return
+  if(workspace.value===key||!canChangeDock())return
   maxViewport.value=false
   resetNumericPreview()
   numericTransform.value=null
@@ -2525,9 +2523,9 @@ function numericTransformKey(e){
   }
   return true
 }
-const canMaximizeView=computed(()=>tool.value==='select'&&!busy.value&&!numericTransform.value&&!insetActive.value)
+const canMaximizeView=computed(()=>tool.value==='select'&&!busy.value&&!previewing.value&&!numericTransform.value&&!insetActive.value)
 function toggleMaxViewport(){
-  if(!canMaximizeView.value||vp?.hasGrab())return false
+  if(!canMaximizeView.value||!canChangeDock())return false
   maxViewport.value=!maxViewport.value
   nextTick(()=>host.value?.querySelector('canvas')?.focus({preventScroll:true}))
   return true
@@ -3851,10 +3849,9 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
     </DialogPortal>
   </DialogRoot>
 
-  <SplitterGroup class="areas" direction="horizontal">
-    <SplitterPanel ref="leftPanel" :order="1" :default-size="panels.left" :min-size="panelBounds.left[0]" class="leftarea">
-      <SplitterGroup direction="vertical">
-        <SplitterPanel class="viewport-pane" :order="1" :default-size="100-(panels.timeline??0)" :min-size="100-panelBounds.timeline[1]">
+  <AreaDock ref="dock" :workspace-key="paneKey" :baseline="panels" :show-timeline="workspace!=='model'&&panels.timeline!==null"
+    :max-viewport="maxViewport" :can-change="canChangeDock">
+    <template #viewport>
           <div class="viewport-panel">
             <div class="editorbar">
               <Icon name="scene"/>
@@ -4023,18 +4020,14 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
               <div v-if="tool==='place'&&display==='edit'" class="viewcue">点画布，在当前视平面创建顶点</div><div v-if="tool==='loop'" class="viewcue">{{slip===null?('环切 '+loopCount+' 刀 · 滚轮或 1–4 调刀数 · '+(loopCount===1?'左键或 Enter 进入滑移':'左键或 Enter 等分确认')+' · 右键／Esc 取消'):(slipInvalid?'无效百分比：'+slipDigits+' · 输入 1–99':'滑移 '+Math.round(slip*100)+'% · '+(slipDigits?'数字锁定 · Backspace 清除':'可键入百分比')+' · Enter 确认 · 右键居中 · Esc 放弃')}}</div>
             </div>
           </div>
-        </SplitterPanel>
-        <SplitterResizeHandle v-if="panels.timeline!==null" class="divider horizontal timeline-divider" aria-label="调整底栏区域高度"/>
-        <SplitterPanel v-if="panels.timeline!==null" ref="timelinePanel" class="timeline-pane" :order="2" :default-size="panels.timeline" :min-size="panelBounds.timeline[0]">
-          <Timeline :timeline="state?.timeline" :shown="shownFrame" :pending="pendingFrame" :previewing="previewing"
-            :disabled="!online||busy" @frame="previewFrame" @restore="restoreProjectFrame"/>
-        </SplitterPanel>
-      </SplitterGroup>
-    </SplitterPanel>
-    <SplitterResizeHandle class="divider vertical editor-divider" aria-label="调整右栏宽度"/>
-    <SplitterPanel :order="2" :default-size="100-panels.left" :min-size="100-panelBounds.left[1]" class="rightarea">
-      <SplitterGroup direction="vertical">
-        <SplitterPanel ref="outlinerPanel" :order="1" :default-size="panels.outliner" :min-size="panelBounds.outliner[0]">
+    </template>
+    <template #timeline>
+      <Timeline :timeline="state?.timeline" :shown="shownFrame" :pending="pendingFrame" :previewing="previewing"
+        :disabled="!online||busy" @frame="previewFrame" @restore="restoreProjectFrame">
+        <template #actions><button type="button" class="dock-join" :disabled="previewing" @click="mergeTimelinePanel" :title="previewing?'先回到存档帧，再合并时间线':'将时间线合并到 3D 视口'">合并到视口</button></template>
+      </Timeline>
+    </template>
+    <template #outliner>
           <div class="outliner">
             <div class="editorbar"><Icon name="tree"/><b>大纲</b><div class="space"></div><label class="search"><Icon name="search"/><input v-model="query" placeholder="搜索" aria-label="搜索场景对象"></label></div>
             <div class="tree"><div class="treehead"><Icon name="scene"/>{{state?.scene||'Scene'}} Collection</div>
@@ -4054,9 +4047,8 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
               <p v-if="!outliner.length" class="empty">没有匹配的对象</p>
             </div>
           </div>
-        </SplitterPanel>
-        <SplitterResizeHandle class="divider horizontal" aria-label="调整大纲区域高度"/>
-        <SplitterPanel :order="2" :default-size="100-panels.outliner" :min-size="100-panelBounds.outliner[1]">
+    </template>
+    <template #properties>
           <div class="properties">
             <div class="editorbar"><Icon name="wrench"/><b>属性</b><div class="space"></div><span class="dim ellipsis">{{activeUnselected?activeName+' · 活跃但未选':pickedName||'未选对象'}}</span></div>
             <ReadOnlyObject v-if="readOnlyObject" :object="readOnlyObject"/>
@@ -4183,10 +4175,8 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
               </TabsContent>
             </TabsRoot>
           </div>
-        </SplitterPanel>
-      </SplitterGroup>
-    </SplitterPanel>
-  </SplitterGroup>
+    </template>
+  </AreaDock>
   <footer class="statusline"><span role="status" :class="{warn:err}">{{err||status}}</span>
   <small v-if="mesh">点 {{mesh.count[0]}} · 边 {{mesh.count[1]}} · 面 {{mesh.count[2]}}</small><small v-if="state">R{{state.revision}} / 自动保存</small></footer>
 </div>
@@ -4204,8 +4194,6 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
 </style>
 
 <style>
-.viewport-max .areas .rightarea,.viewport-max .areas .editor-divider,
-.viewport-max .areas .timeline-divider,.viewport-max .areas .timeline-pane{display:none!important}
-.viewport-max .areas .leftarea,.viewport-max .areas .viewport-pane{flex:1 1 100%!important;max-width:none;max-height:none}
+
 .restore-areas{position:absolute;right:74px;top:12px;z-index:5;padding:4px 8px}
 </style>

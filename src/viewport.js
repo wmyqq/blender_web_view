@@ -160,7 +160,12 @@ export function viewport(host, handlers){
     orthographic.updateProjectionMatrix();perspective.aspect=w/h;perspective.fov=verticalFov(lens,w,h)
     perspective.near=clipStart;perspective.far=clipEnd;perspective.updateProjectionMatrix()
   }
+  let aspectWidth=0,aspectHeight=0
   function aspect(){
+    const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight)
+    if(w===aspectWidth&&h===aspectHeight)return
+    aspectWidth=w;aspectHeight=h
+    if(grab)endGrab(false)
     if(handlers.linearActive?.())handlers.linearPointer?.('cancel')
     frustum();renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),false);frame()
   }

@@ -33,6 +33,7 @@ const fmt=n=>Number(n.toFixed(3)).toString()
       <input type="number" step="any" min="-1048574" max="1048574" aria-label="预览帧"
         :value="pending??shown??fileFrame" :disabled="disabled" @change="choose($event.target)" @keydown.enter.prevent="choose($event.target)">
       <button :disabled="!previewing" @click="emit('restore')">回到存档帧</button>
+      <slot name="actions"/>
     </div>
     <div class="timeline-body">
       <div class="ruler">
