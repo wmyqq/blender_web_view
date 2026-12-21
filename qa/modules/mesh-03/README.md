@@ -8,4 +8,10 @@
 - Blender 后台没有正常的 3D 编辑视口，变换对照显式传入世界空间枢轴，避免无视口时默认使用包围盒中心。对照的是 Blender 原生变换内核，不代表原生快捷键的 UI 验收。
 - Chrome 5.3.1 中选同样三个点，数值输入 R Z 30，预览 R0，确认得到 R1。下载用 Blender 5.3.1 重开，对比世界坐标最大欧式偏差小于 1e-6。
 
-运行：先 `npm run build`，再 `BLENDER_BIN=/path/to/blender node --test test/modules/mesh-03/native-transform.test.mjs`。G 和局部轴仍待单独验收。
+运行：先 `npm run build`，再 `BLENDER_BIN=/path/to/blender node --test test/modules/mesh-03/native-transform.test.mjs`。局部轴旋转和缩放仍待单独验收。
+
+## G：世界／局部轴约束
+
+初始方向是世界轴。移动时同一轴键第一次锁定世界，第二次锁定局部，第三次解除。局部方向取保留正负号的单位方向，保持输入距离的世界单位。剪切或不可逆的局部矩阵不提交，页面提示；不宣称支持剪切场景。
+
+Chrome 5.3.1 在上述夹具从相同字节的初始网格分别运行 G X 0.75、G X X 0.75。MESH-03 原生脚本同版对照重开：世界位移 (+0.75,0,0)，局部 X 的世界位移约 (-0.693784,-0.273868,+0.078484)；下载的世界顶点误差均小于 1e-6，未选点、拓扑和父子矩阵均不变。世界移动 R0→R1，撤销 R2 回到原字节；局部输入预览和 Esc 仍 R2 且字节不变，确认一次到 R3。

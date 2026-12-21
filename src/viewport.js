@@ -1,3 +1,4 @@
+import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface} from './loop-depth-pick.mjs'
 import {fitProjectedExtents,preserveOrthoFrameScale,worldBoundsCorners} from './view-frame-all.mjs'
 import {extrusionDrag} from './extrude-pointer.mjs'
@@ -925,7 +926,7 @@ export function viewport(host, handlers){
     for(const id of ids)pivot.add(convert(mesh.vertices[id]))
     pivot.multiplyScalar(1/ids.length).applyMatrix4(g.matrixWorld)
     const plane=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()),pivot)
-    grab={ids:new Set(ids),p0:{...p},pointer:{...p},pivot,plane,axis:null,digits:'',shift:false,delta:new T.Vector3()}
+    grab={ids:new Set(ids),p0:{...p},pointer:{...p},pivot,plane,axis:null,space:'GLOBAL',digits:'',shift:false,delta:new T.Vector3()}
     ctxGrab()
     return true
   }
@@ -933,7 +934,9 @@ export function viewport(host, handlers){
     if(!grab)return
     const r=renderer.domElement.getBoundingClientRect(), g1=grab
     const w=new T.Vector3()
-    const axis=g1.axis?worldAxes[g1.axis]:null
+    const basis=g1.axis?worldAxes[g1.axis]:null
+    const axis=basis&&g1.space==='LOCAL'?localAxisDirection(g.matrixWorld,basis):basis
+    const unavailable=!!basis&&!axis
     const precision=g1.shift?.1:1
     if(axis){
       const a=screen(g1.pivot,r),b=screen(g1.pivot.clone().add(axis),r)
@@ -941,7 +944,7 @@ export function viewport(host, handlers){
       const val=g1.digits?(Number.isFinite(Number(g1.digits))?Number(g1.digits):0):
         n<.01?0:((g1.pointer.x-g1.p0.x)*dx+(g1.pointer.y-g1.p0.y)*dy)/n*precision
       w.copy(axis).multiplyScalar(Math.max(-10000,Math.min(10000,val)))
-    }else{
+    }else if(!unavailable){
       const a=rayAt(g1.p0,r).intersectPlane(g1.plane,new T.Vector3())
       const b=rayAt(g1.pointer,r).intersectPlane(g1.plane,new T.Vector3())
       if(a&&b)w.copy(b).sub(a).multiplyScalar(precision)
@@ -961,7 +964,7 @@ export function viewport(host, handlers){
     lines.geometry.attributes.position.needsUpdate=true
     if(selected)selected.visible=false
     if(evaluated)evaluated.visible=false
-    handlers.grabPreview?.(g1.axis,blender(w));frame()
+    handlers.grabPreview?.(g1.axis,blender(w),g1.space,unavailable);frame()
   }
   function endGrab(commit){
     if(!grab)return
@@ -977,7 +980,7 @@ export function viewport(host, handlers){
     if(k==='escape'){endGrab(false);return true}
     if(k==='enter'){endGrab(true);return true}
     if(['x','y','z'].includes(k)&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
-      grab.axis=grab.axis===k?null:k;grab.digits='';ctxGrab();return true
+      Object.assign(grab,cycleTransformAxis(grab.axis,grab.space,k),{digits:''});ctxGrab();return true
     }
     if(grab.axis){
       if(/^[0-9.-]$/.test(k)&&grab.digits.length<15&&/^-?\d*\.?\d*$/.test(grab.digits+k)){grab.digits+=k;ctxGrab()}
