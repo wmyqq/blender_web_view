@@ -66,6 +66,8 @@ export function viewport(host, handlers){
   const orbit=new OrbitControls(camera,renderer.domElement)
   orbit.mouseButtons={LEFT:null,MIDDLE:T.MOUSE.ROTATE,RIGHT:T.MOUSE.PAN}
   orbit.enableDamping=false
+  // Keep the model point under the wheel fixed in both viewport projections.
+  orbit.zoomToCursor=true
   const tx=new TransformControls(camera,renderer.domElement)
   tx.setMode('translate');tx.setSize(.72);tx.setSpace('local')
   scene.add(tx.getHelper())
