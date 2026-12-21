@@ -1,0 +1,923 @@
+{
+  "schema": "qa04-browser-v1",
+  "profile": "full",
+  "status": "measured",
+  "environment": {
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.112 Safari/537.36",
+    "platform": "Linux x86_64",
+    "logicalProcessors": 9,
+    "threeRevision": "181",
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "unmaskedRendererAvailable": true,
+    "softwareRequested": true,
+    "renderingClass": "software",
+    "visibility": "visible"
+  },
+  "plan": {
+    "triangleCounts": [
+      10000,
+      100000,
+      1000000
+    ],
+    "repeats": 3,
+    "warmupFrames": 4,
+    "sampleIntervals": 20,
+    "idleSampleIntervals": 24,
+    "maxDirtyVertices": 128,
+    "width": 640,
+    "height": 360,
+    "pixelRatio": 1
+  },
+  "idleCadence": {
+    "sampleIntervals": 24,
+    "periodMs": 16.7,
+    "requestAnimationFrameMs": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "max": 16.7
+    }
+  },
+  "cases": [
+    {
+      "triangleCount": 10000,
+      "repetition": 1,
+      "phase": "baseline-render-only",
+      "sampleIntervals": 20,
+      "vertexCount": 5184,
+      "dirtyVertices": 0,
+      "submittedTriangles": 10000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8
+      },
+      "estimatedMissedRefreshIntervals": 0,
+      "updateJsMs": {
+        "p50": 0,
+        "p95": 0,
+        "max": 0.8
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.3,
+        "p95": 1.5,
+        "max": 1.6
+      },
+      "intervalSamplesMs": [
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.8,
+        16.5,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7
+      ]
+    },
+    {
+      "triangleCount": 10000,
+      "repetition": 1,
+      "phase": "dirty-position-plus-render",
+      "sampleIntervals": 20,
+      "vertexCount": 5184,
+      "dirtyVertices": 128,
+      "submittedTriangles": 10000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8
+      },
+      "estimatedMissedRefreshIntervals": 0,
+      "updateJsMs": {
+        "p50": 3.6,
+        "p95": 16,
+        "max": 17.3
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.3,
+        "p95": 3.5,
+        "max": 12.1
+      },
+      "intervalSamplesMs": [
+        16.8,
+        16.6,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.8,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.6
+      ]
+    },
+    {
+      "triangleCount": 10000,
+      "repetition": 2,
+      "phase": "dirty-position-plus-render",
+      "sampleIntervals": 20,
+      "vertexCount": 5184,
+      "dirtyVertices": 128,
+      "submittedTriangles": 10000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8
+      },
+      "estimatedMissedRefreshIntervals": 0,
+      "updateJsMs": {
+        "p50": 2.3,
+        "p95": 4.8,
+        "max": 4.9
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.2,
+        "p95": 1.1,
+        "max": 1.5
+      },
+      "intervalSamplesMs": [
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.8,
+        16.6,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.8
+      ]
+    },
+    {
+      "triangleCount": 10000,
+      "repetition": 2,
+      "phase": "baseline-render-only",
+      "sampleIntervals": 20,
+      "vertexCount": 5184,
+      "dirtyVertices": 0,
+      "submittedTriangles": 10000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 16.7,
+        "p95": 33.3,
+        "max": 33.3
+      },
+      "estimatedMissedRefreshIntervals": 2,
+      "updateJsMs": {
+        "p50": 0,
+        "p95": 0,
+        "max": 0.2
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.2,
+        "p95": 1.5,
+        "max": 1.7
+      },
+      "intervalSamplesMs": [
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.7,
+        16.7,
+        33.3,
+        16.7,
+        33.3,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6
+      ]
+    },
+    {
+      "triangleCount": 10000,
+      "repetition": 3,
+      "phase": "baseline-render-only",
+      "sampleIntervals": 20,
+      "vertexCount": 5184,
+      "dirtyVertices": 0,
+      "submittedTriangles": 10000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 33.3
+      },
+      "estimatedMissedRefreshIntervals": 1,
+      "updateJsMs": {
+        "p50": 0,
+        "p95": 0,
+        "max": 0.1
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.3,
+        "p95": 1.7,
+        "max": 1.8
+      },
+      "intervalSamplesMs": [
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        33.3,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7
+      ]
+    },
+    {
+      "triangleCount": 10000,
+      "repetition": 3,
+      "phase": "dirty-position-plus-render",
+      "sampleIntervals": 20,
+      "vertexCount": 5184,
+      "dirtyVertices": 128,
+      "submittedTriangles": 10000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8
+      },
+      "estimatedMissedRefreshIntervals": 0,
+      "updateJsMs": {
+        "p50": 1.7,
+        "p95": 4.2,
+        "max": 11.7
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.3,
+        "p95": 1.5,
+        "max": 3.3
+      },
+      "intervalSamplesMs": [
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.7,
+        16.7,
+        16.5,
+        16.7,
+        16.7,
+        16.6,
+        16.8,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7
+      ]
+    },
+    {
+      "triangleCount": 100000,
+      "repetition": 1,
+      "phase": "baseline-render-only",
+      "sampleIntervals": 20,
+      "vertexCount": 50700,
+      "dirtyVertices": 0,
+      "submittedTriangles": 100000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8
+      },
+      "estimatedMissedRefreshIntervals": 0,
+      "updateJsMs": {
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.2,
+        "p95": 0.7,
+        "max": 1.5
+      },
+      "intervalSamplesMs": [
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.8,
+        16.6,
+        16.7,
+        16.6,
+        16.7
+      ]
+    },
+    {
+      "triangleCount": 100000,
+      "repetition": 1,
+      "phase": "dirty-position-plus-render",
+      "sampleIntervals": 20,
+      "vertexCount": 50700,
+      "dirtyVertices": 128,
+      "submittedTriangles": 100000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 50.1,
+        "p95": 100,
+        "max": 100
+      },
+      "estimatedMissedRefreshIntervals": 49,
+      "updateJsMs": {
+        "p50": 10.7,
+        "p95": 30.9,
+        "max": 34.2
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.3,
+        "p95": 0.7,
+        "max": 1.2
+      },
+      "intervalSamplesMs": [
+        16.7,
+        16.7,
+        16.7,
+        83.3,
+        50,
+        83.3,
+        83.3,
+        66.7,
+        33.3,
+        83.3,
+        33.4,
+        33.3,
+        83.3,
+        33.4,
+        66.6,
+        50.1,
+        66.5,
+        50.1,
+        100,
+        100
+      ]
+    },
+    {
+      "triangleCount": 100000,
+      "repetition": 2,
+      "phase": "dirty-position-plus-render",
+      "sampleIntervals": 20,
+      "vertexCount": 50700,
+      "dirtyVertices": 128,
+      "submittedTriangles": 100000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 50,
+        "p95": 100,
+        "max": 100
+      },
+      "estimatedMissedRefreshIntervals": 47,
+      "updateJsMs": {
+        "p50": 8.9,
+        "p95": 28.2,
+        "max": 38.3
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.4,
+        "p95": 3,
+        "max": 6.6
+      },
+      "intervalSamplesMs": [
+        100,
+        50,
+        100,
+        66.7,
+        50,
+        16.6,
+        16.7,
+        33.3,
+        100,
+        50,
+        50,
+        50,
+        50,
+        50,
+        66.6,
+        66.8,
+        66.6,
+        33.3,
+        50.1,
+        49.9
+      ]
+    },
+    {
+      "triangleCount": 100000,
+      "repetition": 2,
+      "phase": "baseline-render-only",
+      "sampleIntervals": 20,
+      "vertexCount": 50700,
+      "dirtyVertices": 0,
+      "submittedTriangles": 100000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 33.3,
+        "p95": 83.4,
+        "max": 100
+      },
+      "estimatedMissedRefreshIntervals": 35,
+      "updateJsMs": {
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.2,
+        "p95": 0.7,
+        "max": 2.2
+      },
+      "intervalSamplesMs": [
+        83.4,
+        50.1,
+        33.2,
+        83.4,
+        100,
+        33.3,
+        66.7,
+        83.3,
+        33.3,
+        33.4,
+        16.6,
+        16.7,
+        33.3,
+        33.4,
+        50,
+        33.3,
+        50,
+        33.3,
+        16.7,
+        33.3
+      ]
+    },
+    {
+      "triangleCount": 100000,
+      "repetition": 3,
+      "phase": "baseline-render-only",
+      "sampleIntervals": 20,
+      "vertexCount": 50700,
+      "dirtyVertices": 0,
+      "submittedTriangles": 100000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 16.7,
+        "p95": 33.3,
+        "max": 66.7
+      },
+      "estimatedMissedRefreshIntervals": 5,
+      "updateJsMs": {
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.2,
+        "p95": 0.4,
+        "max": 0.7
+      },
+      "intervalSamplesMs": [
+        16.8,
+        16.6,
+        16.6,
+        16.7,
+        66.7,
+        33.3,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.8,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        33.3,
+        16.7,
+        16.7,
+        16.7,
+        16.6
+      ]
+    },
+    {
+      "triangleCount": 100000,
+      "repetition": 3,
+      "phase": "dirty-position-plus-render",
+      "sampleIntervals": 20,
+      "vertexCount": 50700,
+      "dirtyVertices": 128,
+      "submittedTriangles": 100000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 16.7,
+        "p95": 50,
+        "max": 116.6
+      },
+      "estimatedMissedRefreshIntervals": 14,
+      "updateJsMs": {
+        "p50": 7.4,
+        "p95": 13.2,
+        "max": 22.6
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.3,
+        "p95": 0.7,
+        "max": 1
+      },
+      "intervalSamplesMs": [
+        16.7,
+        50,
+        49.9,
+        16.8,
+        33.2,
+        16.8,
+        116.6,
+        16.7,
+        50,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        33.4,
+        16.7,
+        16.6
+      ]
+    },
+    {
+      "triangleCount": 1000000,
+      "repetition": 1,
+      "phase": "baseline-render-only",
+      "sampleIntervals": 20,
+      "vertexCount": 502208,
+      "dirtyVertices": 0,
+      "submittedTriangles": 1000000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.7
+      },
+      "estimatedMissedRefreshIntervals": 0,
+      "updateJsMs": {
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.2,
+        "p95": 0.3,
+        "max": 0.3
+      },
+      "intervalSamplesMs": [
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6
+      ]
+    },
+    {
+      "triangleCount": 1000000,
+      "repetition": 1,
+      "phase": "dirty-position-plus-render",
+      "sampleIntervals": 20,
+      "vertexCount": 502208,
+      "dirtyVertices": 128,
+      "submittedTriangles": 1000000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 116.7,
+        "p95": 266.7,
+        "max": 2416.5
+      },
+      "estimatedMissedRefreshIntervals": 278,
+      "updateJsMs": {
+        "p50": 72,
+        "p95": 119.2,
+        "max": 122.9
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.9,
+        "p95": 1.3,
+        "max": 1.6
+      },
+      "intervalSamplesMs": [
+        116.7,
+        116.6,
+        66.7,
+        66.7,
+        83.3,
+        66.7,
+        100,
+        133.3,
+        2416.5,
+        216.8,
+        183.2,
+        266.7,
+        200,
+        150,
+        166.6,
+        100.1,
+        166.6,
+        116.7,
+        100,
+        133.3
+      ]
+    },
+    {
+      "triangleCount": 1000000,
+      "repetition": 2,
+      "phase": "dirty-position-plus-render",
+      "sampleIntervals": 20,
+      "vertexCount": 502208,
+      "dirtyVertices": 128,
+      "submittedTriangles": 1000000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 166.7,
+        "p95": 449.9,
+        "max": 533.4
+      },
+      "estimatedMissedRefreshIntervals": 238,
+      "updateJsMs": {
+        "p50": 75.7,
+        "p95": 141.1,
+        "max": 145.2
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.9,
+        "p95": 1.9,
+        "max": 3.4
+      },
+      "intervalSamplesMs": [
+        150,
+        183.4,
+        316.5,
+        533.4,
+        449.9,
+        200,
+        166.7,
+        166.7,
+        150,
+        216.7,
+        216.6,
+        166.6,
+        166.7,
+        166.6,
+        216.7,
+        183.4,
+        150,
+        149.9,
+        150.1,
+        200
+      ]
+    },
+    {
+      "triangleCount": 1000000,
+      "repetition": 2,
+      "phase": "baseline-render-only",
+      "sampleIntervals": 20,
+      "vertexCount": 502208,
+      "dirtyVertices": 0,
+      "submittedTriangles": 1000000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 16.7,
+        "p95": 150,
+        "max": 166.7
+      },
+      "estimatedMissedRefreshIntervals": 46,
+      "updateJsMs": {
+        "p50": 0,
+        "p95": 0,
+        "max": 0.1
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.2,
+        "p95": 0.9,
+        "max": 1
+      },
+      "intervalSamplesMs": [
+        16.6,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        33.3,
+        133.4,
+        100,
+        100,
+        166.7,
+        116.6,
+        100,
+        150
+      ]
+    },
+    {
+      "triangleCount": 1000000,
+      "repetition": 3,
+      "phase": "baseline-render-only",
+      "sampleIntervals": 20,
+      "vertexCount": 502208,
+      "dirtyVertices": 0,
+      "submittedTriangles": 1000000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 83.3,
+        "p95": 150,
+        "max": 199.9
+      },
+      "estimatedMissedRefreshIntervals": 83,
+      "updateJsMs": {
+        "p50": 0,
+        "p95": 0,
+        "max": 0.1
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.2,
+        "p95": 1.5,
+        "max": 3.6
+      },
+      "intervalSamplesMs": [
+        150,
+        100,
+        199.9,
+        83.3,
+        66.8,
+        66.6,
+        66.7,
+        116.6,
+        66.7,
+        83.4,
+        99.9,
+        16.7,
+        116.6,
+        83.4,
+        16.6,
+        50,
+        83.4,
+        100,
+        66.6,
+        83.3
+      ]
+    },
+    {
+      "triangleCount": 1000000,
+      "repetition": 3,
+      "phase": "dirty-position-plus-render",
+      "sampleIntervals": 20,
+      "vertexCount": 502208,
+      "dirtyVertices": 128,
+      "submittedTriangles": 1000000,
+      "drawCalls": 1,
+      "requestAnimationFrameMs": {
+        "p50": 133.3,
+        "p95": 199.9,
+        "max": 1300
+      },
+      "estimatedMissedRefreshIntervals": 210,
+      "updateJsMs": {
+        "p50": 69,
+        "p95": 91.2,
+        "max": 102.7
+      },
+      "renderSubmitJsMs": {
+        "p50": 0.9,
+        "p95": 1.1,
+        "max": 1.9
+      },
+      "intervalSamplesMs": [
+        83.3,
+        133.3,
+        83.3,
+        150.1,
+        116.6,
+        100.1,
+        116.6,
+        183.3,
+        1300,
+        100,
+        133.3,
+        133.3,
+        166.7,
+        166.6,
+        150.1,
+        199.9,
+        150,
+        133.4,
+        116.6,
+        116.7
+      ]
+    }
+  ],
+  "limitations": [
+    "Synthetic local viewport. No Blender, network, user model, native UI or presentation trace.",
+    "rAF gaps estimate skipped opportunities relative to measured idle cadence, not compositor drops or displayed FPS.",
+    "JS times include synchronous CPU work and renderer submission only, not GPU completion.",
+    "Dirty workload uses VIEW-03 fallback normal and bounds recalculation; baseline only renders static buffers."
+  ],
+  "host": {
+    "os": "linux",
+    "kernel": "6.18.64",
+    "architecture": "x64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "logicalProcessors": 9,
+    "node": "v24.24.0"
+  },
+  "browserVersion": "Google Chrome for Testing 159.0.8154.112",
+  "runnerBackendRequested": "swiftshader"
+}
