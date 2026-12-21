@@ -19,3 +19,20 @@ test('object and timeline modes do not display edit selection',()=>{
   assert.equal(selectionStatus(mesh,'f',[0],{editing:true,previewing:true}).selected,null)
   assert.equal(selectionStatus({...mesh,editable:false},'f',[0],editing).selected,null)
 })
+
+test('face counts agree with domain switches across hidden and shared boundaries',async()=>{
+  const {switchMeshSelection}=await import('../../../src/mesh-selection-domains.mjs')
+  const graph={...mesh,count:[6,7,2],
+    vertices:[...mesh.vertices,[2,0,0],[2,1,0]],
+    edges:[...mesh.edges,[3,4],[4,5],[5,2]],
+    faces:[mesh.faces[0],[3,4,5,2]],
+  }
+  for(const hidden of [{},{e:[2]},{v:[2],f:[1]},{v:[0,3],e:[4],f:[0]}]){
+    const snapshot={...graph,hidden}
+    for(const ids of [[],[0],[1],[0,1,0,23,-1]]){
+      const valid=[...new Set(switchMeshSelection(snapshot,'f','f',ids))]
+      const expected=['v','e','f'].map(to=>switchMeshSelection(snapshot,'f',to,valid).length)
+      assert.deepEqual(selectionStatus(snapshot,'f',ids,editing).selected,expected)
+    }
+  }
+})
