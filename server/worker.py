@@ -31,6 +31,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-08"))
+try:
+    from dissolve_vertices import dissolve_vertices
+finally:
+    sys.path.pop(0)
+
 LIMIT = 30000
 def require(ok, message):
     if not ok:
@@ -3325,6 +3331,10 @@ def execute(p):
                     bpy.context.scene.tool_settings.mesh_select_mode=tuple(mode==m for m in 'vef')
                 elif op == 'extrude':
                     keep,_=extrude_from_request(ob,bm,data)
+                elif op == 'dissolve_vertices':
+                    require(mode=='v', '溶解顶点仅支持顶点选择模式')
+                    require(ob.visible_get() and editable(ob), '此网格无法溶解顶点')
+                    dissolve_vertices(bm, pick(bm.verts, ids))
                 elif op == 'limited_dissolve':
                     require(mode=='f', '有限溶解仅支持面选择模式')
                     require(ob.visible_get() and editable(ob), '此网格无法有限溶解')
