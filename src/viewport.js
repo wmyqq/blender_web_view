@@ -1255,6 +1255,8 @@ export function viewport(host, handlers){
   }
   canvas.addEventListener('wheel',e=>{
     if(handlers.linearActive?.()){e.preventDefault();e.stopImmediatePropagation();handlers.linearWheel?.(e);return}
+    // G's drag origin and preview use the current projection until confirm.
+    if(grab){e.preventDefault();e.stopImmediatePropagation();return}
     if(tool==='loop'&&!sceneView){
       e.preventDefault();e.stopImmediatePropagation()
       if(!loopSlide&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&Math.abs(e.deltaY)>=Math.abs(e.deltaX))
