@@ -112,3 +112,23 @@ test('an already committed edit with an invalid patch acks and instructs resync,
     assert.deepEqual(initial,replay);
   }
 });
+
+test('an unencodable preview does not advance its gesture sequence or the revision', async () => {
+  for (const unusable of [new Map([['temporary',true]]), {text:'x'.repeat(66000)}]) {
+    let attempts=0;
+    const valid={positions:[[1,2,3]]};
+    const {machine,effects}=setup({preview:()=>++attempts===1 ? unusable : valid});
+    const request=msg({phase:'preview',gestureId:'g1',seq:1});
+    assert.equal((await machine.dispatch(request)).code,'APPLY_FAILED');
+    assert.equal(machine.revision,40);
+    const retry=await machine.dispatch(request);
+    assert.equal(retry.kind,'preview');
+    assert.deepEqual(retry.result,{positions:[[1,2,3]]});
+    valid.positions[0][0]=9;
+    assert.deepEqual(retry.result,{positions:[[1,2,3]]});
+    assert.equal((await machine.dispatch(request)).code,'STALE_PREVIEW');
+    assert.equal(attempts,2);
+    assert.equal(effects.commits,0);
+    assert.equal(machine.revision,40);
+  }
+});

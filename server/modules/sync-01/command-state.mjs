@@ -19,6 +19,12 @@ function canonical(x, depth = 0) {
   throw TypeError('Expected a JSON value');
 }
 
+function snapshotReply(value) {
+  const json = canonical(value);
+  if (Buffer.byteLength(json) > 64 * 1024) throw RangeError('Reply payload larger than 64 KiB');
+  return JSON.parse(json);
+}
+
 function decode(x) {
   if (!record(x) || !Object.keys(x).every(k => allowed.has(k)) || x.v !== 2 ||
       x.kind !== 'command' || !ident(x.id) || !ident(x.session) || !ident(x.op) ||
@@ -73,7 +79,8 @@ export function createCommandState({session, generation, rev: initialRev = 0,
       const priorSeq = previews.get(c.gestureId);
       if (priorSeq !== undefined && c.seq <= priorSeq) return error(c.id, 'STALE_PREVIEW');
       if (priorSeq === undefined && previews.size >= maxIds) return error(c.id, 'COMMAND_LIMIT');
-      const result = clone(await preview(c));
+      // Do not consume a preview sequence until the full result can be sent as JSON.
+      const result = snapshotReply(await preview(c));
       previews.set(c.gestureId, c.seq);
       return {v:2,kind:'preview',session,generation,id:c.id,rev,gestureId:c.gestureId,seq:c.seq,result};
     }
@@ -92,9 +99,7 @@ export function createCommandState({session, generation, rev: initialRev = 0,
     // Advance the persistent revision once and require a fresh snapshot in that case.
     let patch = null, resyncRequired = false;
     try {
-      const json = canonical(rawPatch);
-      if (Buffer.byteLength(json) > 64 * 1024) throw RangeError('Patch larger than 64 KiB');
-      patch = JSON.parse(json);
+      patch = snapshotReply(rawPatch);
     } catch {
       resyncRequired = true;
     }
