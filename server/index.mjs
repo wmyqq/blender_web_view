@@ -515,6 +515,19 @@ async function handle(req,res){
     });
     return send(res,200,result);
   }
+  if(p==='/api/preview-limited-dissolve'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    const data=await payload(req);
+    if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
+       !data.dissolve||typeof data.dissolve!=='object')throw fail(400,'有限溶解预览参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'preview_limited_dissolve',object:data.object,data:data.dissolve});
+      return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
   if(p==='/api/preview-dissolve'&&req.method==='POST'){
     if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
        req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');

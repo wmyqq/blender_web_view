@@ -2306,16 +2306,49 @@ function applyDissolveVertices(){
 const limitedDissolveOpen=ref(false), limitedDissolveAngle=ref(5), limitedDissolveDraft=shallowRef(null)
 const canLimitedDissolve=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>1)
 const validLimitedAngle=computed(()=>typeof limitedDissolveAngle.value==='number'&&Number.isFinite(limitedDissolveAngle.value)&&limitedDissolveAngle.value>=0&&limitedDissolveAngle.value<=180)
+const limitedDissolveResult=shallowRef(null), limitedDissolveStage=ref('')
+const limitedDissolveMatching=computed(()=>{
+  const d=limitedDissolveDraft.value
+  return !!d&&canLimitedDissolve.value&&d.object===name.value&&d.revision===state.value?.revision&&
+      d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])
+})
+const limitedDissolveQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-limited-dissolve',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(!limitedDissolveOpen.value||!limitedDissolveMatching.value||!validLimitedAngle.value)return
+  const ready=result?.object===limitedDissolveDraft.value.object&&result.angle===limitedDissolveAngle.value
+  limitedDissolveResult.value=ready?result:null
+  vp?.insetPreview(ready?{object:result.object,spokes:result.removed,inner:[]}:null,false,0xef916c)
+  limitedDissolveStage.value=ready?'预览就绪 · 未写入存档':error?.message||'无法预览有限溶解'
+})
+watch([limitedDissolveOpen, limitedDissolveMatching, limitedDissolveAngle],([open])=>{
+  limitedDissolveQueue.invalidate()
+  limitedDissolveResult.value=null
+  if(!open){if(!insetActive.value)vp?.insetPreview(null);return}
+  vp?.insetPreview(null)
+  if(!limitedDissolveMatching.value){
+    limitedDissolveOpen.value=false
+    status.value='场景或选择已变化，未溶解'
+    return
+  }
+  if(!validLimitedAngle.value){
+    limitedDissolveStage.value='请输入 0 至 180 度之间的角度'
+    return
+  }
+  const d=limitedDissolveDraft.value
+  limitedDissolveStage.value='正在计算原生预览…'
+  limitedDissolveQueue.submit({object:d.object,dissolve:{mode:'f',ids:d.ids,angle:limitedDissolveAngle.value}})
+},{flush:'sync'})
 function openLimitedDissolve(){
-  if(!canLimitedDissolve.value||vp?.hasGrab())return false
+  if(!canLimitedDissolve.value||limitedDissolveOpen.value||insetActive.value||vp?.hasGrab())return false
   limitedDissolveDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
   limitedDissolveOpen.value=true
   return true
 }
 function applyLimitedDissolve(){
   const d=limitedDissolveDraft.value
-  if(!d||!validLimitedAngle.value||!canLimitedDissolve.value||d.object!==name.value||
-      d.revision!==state.value?.revision||d.ids.length!==sel.value.length||d.ids.some((id,i)=>id!==sel.value[i]))return
+  if(!limitedDissolveOpen.value||!limitedDissolveMatching.value||!validLimitedAngle.value||
+     !limitedDissolveResult.value||limitedDissolveResult.value.angle!==limitedDissolveAngle.value)return
   limitedDissolveOpen.value=false
   return edit('limited_dissolve',{mode:'f',ids:d.ids,angle:limitedDissolveAngle.value},d.object)
 }
@@ -3927,12 +3960,16 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
       <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
         <DialogTitle>有限溶解</DialogTitle>
-        <DialogDescription>按角度溶解选中面之间的边，保护材质分界、接缝、锐边和 UV 分界。</DialogDescription>
+        <DialogDescription>橙线标出将移除的边。保护材质分界、接缝、锐边和 UV 分界；确认前不写入存档。</DialogDescription>
         <form @submit.prevent="applyLimitedDissolve">
           <label>角度阈值（°） <input v-model.number="limitedDissolveAngle" aria-label="有限溶解角度（度）" type="number" min="0" max="180" step="any" required /></label>
+          <p class="inset-stage" role="status">{{limitedDissolveStage}}</p>
+          <p v-if="limitedDissolveResult">点／边／面 {{limitedDissolveResult.before.join('／')}} → {{limitedDissolveResult.after.join('／')}}</p>
+          <p v-if="limitedDissolveResult?.markersTruncated">只显示部分移除边，计数覆盖完整结果。</p>
+          <p v-if="limitedDissolveResult?.modifiersOmitted">仅预览原网格，修改器确认后重新计算。</p>
           <div class="dialog-actions">
             <DialogClose as-child><button type="button">取消</button></DialogClose>
-            <button class="apply" type="submit" :disabled="!validLimitedAngle||!canLimitedDissolve">应用有限溶解</button>
+            <button class="apply" type="submit" :disabled="!validLimitedAngle||!limitedDissolveMatching||!limitedDissolveResult">应用有限溶解</button>
           </div>
         </form>
       </DialogContent>
