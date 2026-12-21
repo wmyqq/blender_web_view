@@ -115,6 +115,54 @@ class ReplayEvidenceTests(unittest.TestCase):
         _,out=self.run_case()
         self.assertEqual(out["steps"][-1]["status"],"fail")
 
+    def capture_diagnostics(self):
+        preview=self.by("loop-preview-cancel")["observed"]
+        (self.root/"modal-after.png").write_bytes(png())
+        self.evidence["modalRoutingDiagnostic"]=dict(action="Ctrl+R",before=dict(preview),
+            after=dict(preview),screenshot="modal-after.png")
+        document=self.by("reopen")["observed"]["document"]
+        self.evidence["focusRoutingDiagnostic"]=dict(revisionUnchanged=True,bytesUnchanged=True,
+            observations=[dict(case="native text input focus, pointer over canvas",pointerOnCanvas=True,
+                typedValue="Open",before=dict(focus="INPUT",mode="EDIT",document=document),
+                after=dict(focus="BUTTON",mode="EDIT",document=document))])
+
+    def formal_shape(self):
+        # Authored browser-shaped negative controls do not prove actual capture.
+        self.evidence["scope"]="full"
+        meta=self.evidence["metadata"]
+        meta.update(captureKind="browser",ui03Integrated=True,testedCommit=meta["mainCommit"])
+
+    def test_full_form_cannot_pass_without_product_routing_diagnostics(self):
+        self.formal_shape()
+        rc,out=self.run_case()
+        self.assertEqual((rc,out["status"]),(2,"BLOCKED"))
+        self.assertEqual(out["counts"],{"pass":11,"fail":0,"blocked":0})
+        self.assertEqual(out["diagnostics"]["modalRouting"]["status"],"blocked")
+        self.assertEqual(out["diagnostics"]["focusRouting"]["status"],"blocked")
+
+    def test_modal_repeat_must_not_reload_even_if_native_bytes_unchanged(self):
+        self.formal_shape()
+        self.capture_diagnostics()
+        self.evidence["modalRoutingDiagnostic"]["after"]["document"]="same-url-new-doc"
+        rc,out=self.run_case()
+        self.assertEqual((rc,out["status"]),(1,"FAIL"))
+        self.assertIn("document",out["diagnostics"]["modalRouting"]["reason"])
+
+    def test_text_focused_tab_cannot_switch_modeling_mode(self):
+        self.formal_shape()
+        self.capture_diagnostics()
+        self.evidence["focusRoutingDiagnostic"]["observations"][0]["after"]["mode"]="OBJECT"
+        rc,out=self.run_case()
+        self.assertEqual((rc,out["status"]),(1,"FAIL"))
+        self.assertIn("changed modeling mode",out["diagnostics"]["focusRouting"]["reason"])
+
+    def test_complete_diagnostics_do_not_upgrade_exploratory_fixture(self):
+        self.capture_diagnostics()
+        rc,out=self.run_case()
+        self.assertEqual((rc,out["status"]),(2,"EXPLORATORY"))
+        self.assertEqual(out["diagnostics"]["modalRouting"]["status"],"pass")
+        self.assertEqual(out["diagnostics"]["focusRouting"]["status"],"pass")
+
     def test_duplicate_and_unknown_steps_not_silently_accepted(self):
         self.evidence["steps"].append(self.by("focus"))
         rc,out=self.run_case()
