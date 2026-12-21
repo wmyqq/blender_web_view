@@ -15,6 +15,7 @@ import {nativeDimensions,printLength,dimensionDraftValues,dimensionDraftToNative
 import {itemSelectionCenter} from './item-selection-center.mjs'
 import {orientationAvailable} from './face-orientation.mjs'
 import {pickMeshElement,switchMeshSelection} from './mesh-selection-domains.mjs'
+import {loopRegion} from './modules/mesh-06/loop-region.mjs'
 import {regionBoundary} from './modules/mesh-05/region-boundary.mjs'
 import {selectionStatus} from './modules/core-05/selection-status.mjs'
 import {invertMeshSelection} from './invert-selection.mjs'
@@ -384,6 +385,16 @@ function selectFaceRegionBoundary(){
   sel.value=boundary
   err.value=''
   status.value='面选区转边界边：'+boundary.length+' 条边 · 未写入存档'
+  return true
+}
+const canSelectLoopRegion=computed(()=>canInvertMeshSelection.value&&mode.value==='e'&&sel.value.length>0&&
+  !regionPending.value&&!insetActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value)
+function selectLoopRegion(larger=false){
+  if(!canSelectLoopRegion.value||vp?.hasGrab())return false
+  const edges=loopRegion(mesh.value,sel.value,larger)
+  sel.value=edges
+  err.value=''
+  status.value=(larger?'边界环选择较大区域':'边界环选内部区域')+'：'+edges.length+' 条边 · 未写入存档'
   return true
 }
 function selectAll(){
@@ -2632,6 +2643,8 @@ const opCatalog=computed(()=>{
   add('select-loose','选择松散几何',['Select Loose Geometry','Select Loose'],'选择 › 按特征全选',canSelectLoose.value,selectLooseGeometry)
   add('select-non-manifold','选择非流形边',['Select Non-Manifold','Non Manifold'],'选择 › 按特征全选',canSelectNonManifold.value,selectNonManifoldEdges)
   add('select-boundary','扩展到闭合边界环',['Select Boundary Loops','Expand Boundary'],'选择 › 边界',canSelectBoundary.value,selectBoundaryLoops)
+  add('select-loop-region','边界环选内部区域',['Loop to Region','Select Loop Inner-Region'],'选择 › 选择循环',canSelectLoopRegion.value,()=>selectLoopRegion())
+  add('select-loop-region-larger','边界环选择较大区域',['Select Bigger Loop Region'],'选择 › 选择循环',canSelectLoopRegion.value,()=>selectLoopRegion(true))
   add('select-face-region-boundary','面选区转边界边',['Region to Loop','Select Boundary Loop'],'选择 › 选择循环',canConvertFaceRegion.value,selectFaceRegionBoundary)
   add('invert-object-selection','反选可选对象',['Invert Object Selection','Select Inverse'],'选择 › 反选',canInvertObjectSelection.value,invertCurrentObjectSelection,'Ctrl+I')
   add('invert-mesh-selection','反选网格元素',['Invert Selection','Select Inverse'],'选择 › 反选',canInvertMeshSelection.value,invertCurrentMeshSelection,'Ctrl+I')
@@ -4142,6 +4155,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
                   <button class="wide" :disabled="!canSelectLoose" @click="selectLooseGeometry">选择松散几何</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectNonManifold" @click="selectNonManifoldEdges">选择非流形边</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectBoundary" @click="selectBoundaryLoops">扩展到闭合边界环</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectLoopRegion" @click="selectLoopRegion()">边界环选内部区域</button>
                   <button v-if="mode==='f'" class="wide" :disabled="!canConvertFaceRegion" @click="selectFaceRegionBoundary">面选区转边界边</button>
                   <button v-if="mode==='v'" class="wide" :disabled="!canSeparate" @click="openSeparate">分离所选部件 P</button>
                   <div v-if="mode==='e'" class="row">
