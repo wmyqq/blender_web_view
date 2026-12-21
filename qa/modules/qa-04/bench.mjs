@@ -2,7 +2,7 @@
 /** Serial, fresh-process CPU / protocol / filesystem measurements. No browser or network. */
 import assert from 'node:assert/strict';
 import {execFileSync,spawnSync} from 'node:child_process';
-import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
+import {mkdtemp,readFile,rm,stat,statfs,writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {performance} from 'node:perf_hooks';
@@ -113,8 +113,8 @@ function transportFixture(mesh) {
   };
 }
 
-async function checkpoint(mesh) {
-  const directory=await mkdtemp(path.join(os.tmpdir(),'blender-link-qa04-'));
+async function checkpoint(mesh,checkpointDir) {
+  const directory=await mkdtemp(path.join(checkpointDir,'blender-link-qa04-'));
   try {
     const store=await openCheckpointStore({directory});
     // File size follows the case, but these are synthetic mesh bytes, not a
@@ -133,7 +133,7 @@ async function checkpoint(mesh) {
   }
 }
 
-async function runTrial({triangles,rttMs,trial,samples}) {
+async function runTrial({triangles,rttMs,trial,samples,checkpointDir}) {
   warmup();
   const rssStartBytes=process.memoryUsage().rss;
   const mesh=meshFixture(triangles);
@@ -162,7 +162,7 @@ async function runTrial({triangles,rttMs,trial,samples}) {
     assert.equal(adapter.getState().geometry,initial.geometry);
     const observedTriangles=initial.geometry.getIndex().count/3;
     assert.equal(observedTriangles,triangles);
-    const saved=await checkpoint(mesh);
+    const saved=await checkpoint(mesh,checkpointDir);
     const memory=process.memoryUsage();
     return {triangles,observedTriangles,rttMs,trial,vertices,dirtyVertices,initialGeometryMs,adapterDirtyMs,backendConfirmMs,
       simulatedConfirmMs,sceneAssemblyMs,...saved,memory:{rssStartBytes,rssEndBytes:memory.rss,
@@ -216,6 +216,14 @@ async function memoryLimit() {
   return null;
 }
 
+async function filesystem(directory) {
+  if (process.platform !== 'linux') return {checkpointFilesystem:null,checkpointFilesystemMagic:null};
+  const magic=`0x${(await statfs(directory,{bigint:true})).type.toString(16)}`;
+  const known={'0x1021994':'tmpfs','0x794c7630':'overlay','0xef53':'ext family',
+    '0x9123683e':'btrfs','0x58465342':'xfs'};
+  return {checkpointFilesystem:known[magic] ?? null,checkpointFilesystemMagic:magic};
+}
+
 async function main() {
   const {values}=parseArgs({options:{
     triangles:{type:'string',default:'10000,100000,1000000'},
@@ -223,22 +231,26 @@ async function main() {
     trials:{type:'string',default:'3'},
     samples:{type:'string',default:'12'},
     out:{type:'string'},
+    'checkpoint-dir':{type:'string'},
     help:{type:'boolean',short:'h'},
   }});
   if (values.help) {
     process.stdout.write('Usage: node qa/modules/qa-04/bench.mjs [--triangles 10000,100000,1000000] '+
-      '[--rtts 0,50,150] [--trials 3] [--samples 12] [--out new-file.json]\n');
+      '[--rtts 0,50,150] [--trials 3] [--samples 12] [--checkpoint-dir existing-dir] [--out new-file.json]\n');
     return;
   }
+  const checkpointDir=path.resolve(values['checkpoint-dir'] ?? os.tmpdir());
+  if (!(await stat(checkpointDir)).isDirectory()) throw new TypeError('Checkpoint path is not a directory');
   const config={triangles:list(values.triangles,1,1_000_000,'triangles'),rtts:list(values.rtts,0,300,'RTT'),
     trials:int(values.trials,1,8,'trials'),samples:int(values.samples,1,32,'samples'),warmupTriangles,
     requestedDirtyVertices,objects:1,trialIsolation:'fresh-child-process',rttSimulation:'two local timer delays',
+    checkpointLocation:values['checkpoint-dir']===undefined ? 'system-temp' : 'explicit-dir',
     checkpointPayload:'synthetic indexed mesh bytes, not a Blender file',percentiles:'nearest rank'};
   const trials=[];
   for (const triangles of config.triangles) {
     for (const rttMs of config.rtts) {
       for (let trial=1; trial<=config.trials; ++trial) {
-        const args={triangles,rttMs,trial,samples:config.samples};
+        const args={triangles,rttMs,trial,samples:config.samples,checkpointDir};
         const child=spawnSync(process.execPath,['--expose-gc',entry,'--internal-trial',JSON.stringify(args)],
           {encoding:'utf8',timeout:120_000,maxBuffer:1024*1024,killSignal:'SIGKILL'});
         if (child.error || child.status !== 0)
@@ -254,7 +266,8 @@ async function main() {
   const lock=JSON.parse(await readFile(path.join(repository,'package-lock.json'),'utf8'));
   const environment={node:process.version,platform:process.platform,release:os.release(),arch:process.arch,
     cpu:os.cpus()[0]?.model ?? null,logicalCpus:os.cpus().length,availableParallelism:os.availableParallelism(),
-    memoryBytes:os.totalmem(),memoryLimitBytes:await memoryLimit(),threeRevision:REVISION,threeLockVersion:lock.packages['node_modules/three'].version,sourceCommit};
+    memoryBytes:os.totalmem(),memoryLimitBytes:await memoryLimit(),...await filesystem(checkpointDir),
+    threeRevision:REVISION,threeLockVersion:lock.packages['node_modules/three'].version,sourceCommit};
   const report={schemaVersion:1,environment,config,trials,summary:summarize(trials,config)};
   const json=JSON.stringify(report,null,2)+'\n';
   if (values.out) await writeFile(values.out,json,{flag:'wx'});
