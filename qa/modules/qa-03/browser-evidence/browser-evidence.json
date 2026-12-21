@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 1,
+  "planId": "qa-03-modeling-v1",
+  "scope": "exploratory",
+  "metadata": {
+    "captureKind": "browser",
+    "testedCommit": "b9a24fdd563ace9f31f7adabb7a1fde89103e416",
+    "mainCommit": "b9a24fdd563ace9f31f7adabb7a1fde89103e416",
+    "ui03Integrated": false,
+    "browser": "HeadlessChrome/159.0.8154.112",
+    "fixture": "qa/core-01/closed-by-mirror-start.blend",
+    "viewport": [
+      1440,
+      900
+    ],
+    "devicePixelRatio": 1,
+    "inputTransport": "CDP Input keyboard and mouse; browser file chooser selected a throwaway native download",
+    "blender": "Blender 4.3.2",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "renderingClass": "software",
+    "fixtureUnchanged": true
+  },
+  "steps": [
+    {
+      "id": "focus",
+      "status": "pass",
+      "screenshot": "focus.png",
+      "observed": {
+        "revision": 0,
+        "meshSha256": "a77a91e105b594213f23f3fd4a98d0cbfd3a8de38505f255ca40fc58315a1352",
+        "vertices": 8,
+        "edges": 12,
+        "faces": 5,
+        "mirror": false,
+        "sceneSha256": "183498a0fd7adc049cd899e504a452ee3b09f27fd8882d03ddf8229115cb7df4",
+        "session": "source-session",
+        "document": "1797844275072.9",
+        "viewportFocused": true,
+        "mode": "OBJECT"
+      }
+    },
+    {
+      "id": "edit-mode",
+      "status": "pass",
+      "screenshot": "edit-mode.png",
+      "observed": {
+        "revision": 0,
+        "meshSha256": "a77a91e105b594213f23f3fd4a98d0cbfd3a8de38505f255ca40fc58315a1352",
+        "vertices": 8,
+        "edges": 12,
+        "faces": 5,
+        "mirror": false,
+        "sceneSha256": "183498a0fd7adc049cd899e504a452ee3b09f27fd8882d03ddf8229115cb7df4",
+        "session": "source-session",
+        "document": "1797844275072.9",
+        "mode": "EDIT"
+      }
+    },
+    {
+      "id": "select-vertex",
+      "status": "pass",
+      "screenshot": "select-vertex.png",
+      "observed": {
+        "revision": 0,
+        "meshSha256": "a77a91e105b594213f23f3fd4a98d0cbfd3a8de38505f255ca40fc58315a1352",
+        "vertices": 8,
+        "edges": 12,
+        "faces": 5,
+        "mirror": false,
+        "sceneSha256": "183498a0fd7adc049cd899e504a452ee3b09f27fd8882d03ddf8229115cb7df4",
+        "session": "source-session",
+        "document": "1797844275072.9",
+        "mode": "EDIT",
+        "selectedVertices": [
+          7
+        ]
+      }
+    },
+    {
+      "id": "loop-preview-cancel",
+      "status": "pass",
+      "screenshot": "loop-preview-cancel.png",
+      "observed": {
+        "revision": 0,
+        "meshSha256": "a77a91e105b594213f23f3fd4a98d0cbfd3a8de38505f255ca40fc58315a1352",
+        "vertices": 8,
+        "edges": 12,
+        "faces": 5,
+        "mirror": false,
+        "sceneSha256": "183498a0fd7adc049cd899e504a452ee3b09f27fd8882d03ddf8229115cb7df4",
+        "session": "source-session",
+        "document": "1797844275072.9",
+        "guidePixelsInCenterROI": 180,
+        "loopPreviewVisible": true
+      }
+    },
+    {
+      "id": "cancel-loop",
+      "status": "pass",
+      "screenshot": "cancel-loop.png",
+      "observed": {
+        "revision": 0,
+        "meshSha256": "a77a91e105b594213f23f3fd4a98d0cbfd3a8de38505f255ca40fc58315a1352",
+        "vertices": 8,
+        "edges": 12,
+        "faces": 5,
+        "mirror": false,
+        "sceneSha256": "183498a0fd7adc049cd899e504a452ee3b09f27fd8882d03ddf8229115cb7df4",
+        "session": "source-session",
+        "document": "1797844275072.9",
+        "guidePixelsInCenterROI": 0,
+        "loopPreviewVisible": false
+      }
+    },
+    {
+      "id": "loop-preview-commit",
+      "status": "pass",
+      "screenshot": "loop-preview-commit.png",
+      "observed": {
+        "revision": 0,
+        "meshSha256": "a77a91e105b594213f23f3fd4a98d0cbfd3a8de38505f255ca40fc58315a1352",
+        "vertices": 8,
+        "edges": 12,
+        "faces": 5,
+        "mirror": false,
+        "sceneSha256": "183498a0fd7adc049cd899e504a452ee3b09f27fd8882d03ddf8229115cb7df4",
+        "session": "source-session",
+        "document": "1797844275072.9",
+        "guidePixelsInCenterROI": 180,
+        "loopPreviewVisible": true
+      }
+    },
+    {
+      "id": "commit-loop",
+      "status": "pass",
+      "screenshot": "commit-loop.png",
+      "observed": {
+        "revision": 1,
+        "meshSha256": "18121a6145eab0712deefa52aadd5234a4ad2f8d95bbda7b4c63e53ed75afa8b",
+        "vertices": 12,
+        "edges": 20,
+        "faces": 9,
+        "mirror": false,
+        "sceneSha256": "d821a30c10ae26a168740d190658d4c20b5df96b8f9c9d28a226f033792f1e81",
+        "session": "source-session",
+        "document": "1797844275072.9",
+        "slidePercent": 50
+      }
+    },
+    {
+      "id": "add-mirror",
+      "status": "pass",
+      "screenshot": "add-mirror.png",
+      "observed": {
+        "revision": 2,
+        "meshSha256": "18121a6145eab0712deefa52aadd5234a4ad2f8d95bbda7b4c63e53ed75afa8b",
+        "vertices": 12,
+        "edges": 20,
+        "faces": 9,
+        "mirror": true,
+        "sceneSha256": "ad31532d82719a41f3eca2486fe7fa836c17cdfc163db3bd7cc37ec3d2d8cde9",
+        "session": "source-session",
+        "document": "1797844275072.9"
+      }
+    },
+    {
+      "id": "undo-mirror",
+      "status": "pass",
+      "screenshot": "undo-mirror.png",
+      "observed": {
+        "revision": 3,
+        "meshSha256": "18121a6145eab0712deefa52aadd5234a4ad2f8d95bbda7b4c63e53ed75afa8b",
+        "vertices": 12,
+        "edges": 20,
+        "faces": 9,
+        "mirror": false,
+        "sceneSha256": "d821a30c10ae26a168740d190658d4c20b5df96b8f9c9d28a226f033792f1e81",
+        "session": "source-session",
+        "document": "1797844275072.9"
+      }
+    },
+    {
+      "id": "download",
+      "status": "pass",
+      "screenshot": "download.png",
+      "observed": {
+        "revision": 3,
+        "meshSha256": "18121a6145eab0712deefa52aadd5234a4ad2f8d95bbda7b4c63e53ed75afa8b",
+        "vertices": 12,
+        "edges": 20,
+        "faces": 9,
+        "mirror": false,
+        "sceneSha256": "d821a30c10ae26a168740d190658d4c20b5df96b8f9c9d28a226f033792f1e81",
+        "session": "source-session",
+        "document": "1797844275072.9",
+        "downloadPath": "downloads/model-r3.blend"
+      }
+    },
+    {
+      "id": "reopen",
+      "status": "pass",
+      "screenshot": "reopen.png",
+      "observed": {
+        "session": "fresh-session",
+        "revision": 1,
+        "sceneSha256": "ac0baf7fb2f46b33f0cb538a0ba477b85cae37755d02d265de1ca2a3fa33caa5",
+        "meshSha256": "18121a6145eab0712deefa52aadd5234a4ad2f8d95bbda7b4c63e53ed75afa8b",
+        "vertices": 12,
+        "edges": 20,
+        "faces": 9,
+        "mirror": false,
+        "meshCheck": "independent native Blender read-back of the browser-imported checkpoint",
+        "document": "1797844287253",
+        "freshSession": true,
+        "reopenMethod": "browser-import",
+        "beforeImportRevision": 0,
+        "sourceSha256": "d821a30c10ae26a168740d190658d4c20b5df96b8f9c9d28a226f033792f1e81"
+      }
+    }
+  ],
+  "focusRoutingDiagnostic": {
+    "observations": [
+      {
+        "case": "canvas focus, pointer over properties",
+        "pointerOnPanel": true,
+        "before": {
+          "focus": "canvas",
+          "mode": "OBJECT",
+          "document": "1797844287253"
+        },
+        "after": {
+          "focus": "canvas",
+          "mode": "EDIT",
+          "document": "1797844287253"
+        }
+      },
+      {
+        "case": "native text input focus, pointer over canvas",
+        "pointerOnCanvas": true,
+        "typedValue": "Open",
+        "before": {
+          "focus": "INPUT",
+          "mode": "EDIT",
+          "document": "1797844287253"
+        },
+        "after": {
+          "focus": "BUTTON",
+          "mode": "EDIT",
+          "document": "1797844287253"
+        }
+      }
+    ],
+    "revisionUnchanged": true,
+    "bytesUnchanged": true,
+    "scope": "Browser only, not a native Blender or merged UI-03 verdict."
+  }
+}
