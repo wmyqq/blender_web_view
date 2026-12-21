@@ -259,6 +259,70 @@ def check_header(record,plan):
     return scope,metadata,by_id
 
 
+def integration_diagnostics(record,metadata,known,root,used_screenshots):
+    """Check product-specific probes separately from the 11 baseline modeling steps."""
+    modal_key="modalRoutingDiagnostic"
+    focus_key="focusRoutingDiagnostic"
+    diagnostics={}
+    if modal_key not in record:
+        diagnostics["modalRouting"]=dict(status="blocked",reason="No discrete repeated Ctrl+R probe supplied")
+    elif "loop-preview-cancel" not in known:
+        diagnostics["modalRouting"]=dict(status="blocked",reason="First loop preview is not verified")
+    else:
+        try:
+            modal=record[modal_key]
+            check(isinstance(modal,dict) and modal.get("action") == "Ctrl+R",
+                  "Expected a discrete Ctrl+R during an active loop preview")
+            before=checkpoint(modal.get("before"))
+            after=checkpoint(modal.get("after"))
+            check(before.get("loopPreviewVisible") is True and after.get("loopPreviewVisible") is True,
+                  "The loop guide must remain visible across repeated Ctrl+R")
+            fields=("session","document",*UNCHANGED)
+            same(before,known["loop-preview-cancel"],fields)
+            same(after,before,fields)
+            screenshot=check_screenshot(modal.get("screenshot"),root,metadata)
+            check(screenshot not in used_screenshots,"Repeated Ctrl+R must have a distinct screenshot file")
+        except (OSError,ValueError,RuntimeError,OverflowError) as exc:
+            diagnostics["modalRouting"]=dict(status="fail",reason=str(exc))
+        else:
+            diagnostics["modalRouting"]=dict(status="pass",screenshot=modal["screenshot"])
+
+    if focus_key not in record:
+        diagnostics["focusRouting"]=dict(status="blocked",reason="No text-focus Tab probe supplied")
+    elif "reopen" not in known:
+        diagnostics["focusRouting"]=dict(status="blocked",reason="Fresh session checkpoint is not verified")
+    else:
+        try:
+            focus=record[focus_key]
+            check(isinstance(focus,dict),"Invalid focus diagnostic")
+            check(focus.get("revisionUnchanged") is True and focus.get("bytesUnchanged") is True,
+                  "Text-focus probe must not write a revision or native bytes")
+            rows=focus.get("observations")
+            check(isinstance(rows,list),"Expected browser focus observations")
+            cases=[row for row in rows if isinstance(row,dict) and
+                   row.get("case") == "native text input focus, pointer over canvas"]
+            if not cases:
+                diagnostics["focusRouting"]=dict(status="blocked",reason="No text-input Tab observation")
+                return diagnostics
+            check(len(cases) == 1,"Expected one text-input focus probe with pointer on the viewport")
+            case=cases[0]
+            check(case.get("pointerOnCanvas") is True and text(case.get("typedValue")),
+                  "Expected typed text while pointer was on the real canvas for Tab")
+            before,after=case.get("before"),case.get("after")
+            check(isinstance(before,dict) and isinstance(after,dict),"Expected focus before and after Tab")
+            check(before.get("focus") in ("INPUT","TEXTAREA") and text(after.get("focus")),
+                  "Expected native text-input focus before Tab and an observed focus afterwards")
+            check(before.get("mode") in ("OBJECT","EDIT") and before["mode"] == after.get("mode"),
+                  "Text-focus Tab unexpectedly changed modeling mode")
+            check(before.get("document") == known["reopen"]["document"] == after.get("document"),
+                  "Text-focus probe left the fresh browser document")
+        except (ValueError,RuntimeError) as exc:
+            diagnostics["focusRouting"]=dict(status="fail",reason=str(exc))
+        else:
+            diagnostics["focusRouting"]=dict(status="pass")
+    return diagnostics
+
+
 def verify(record,plan,root):
     scope,metadata,entries=check_header(record,plan)
     known={}
@@ -297,21 +361,26 @@ def verify(record,plan,root):
                     result["downloadBytes"]=length
         results.append(result)
 
+    diagnostics=integration_diagnostics(record,metadata,known,root,used_screenshots)
     formal=(metadata["captureKind"] == "browser" and metadata["ui03Integrated"] and
             metadata["testedCommit"] == metadata["mainCommit"])
     if not formal:
         issues.append("Full browser acceptance requires a browser run on the observed main commit with UI-03 integrated.")
     counts={name:sum(r["status"] == name for r in results) for name in ("pass","fail","blocked")}
+    if scope == "full":
+        issues.extend(f"{key}: {entry['reason']}" for key,entry in diagnostics.items() if entry["status"] != "pass")
+    diagnostic_fail=any(entry["status"] == "fail" for entry in diagnostics.values())
+    all_diagnostics=all(entry["status"] == "pass" for entry in diagnostics.values())
     if scope == "exploratory":
         status="EXPLORATORY"
-    elif counts["fail"]:
+    elif counts["fail"] or (formal and diagnostic_fail):
         status="FAIL"
-    elif not formal or counts["blocked"]:
+    elif not formal or counts["blocked"] or not all_diagnostics:
         status="BLOCKED"
     else:
         status="PASS"
     return dict(schemaVersion=SCHEMA,planId=plan["id"],scope=scope,status=status,
-                fullPassed=status == "PASS",counts=counts,issues=issues,steps=results)
+                fullPassed=status == "PASS",counts=counts,issues=issues,steps=results,diagnostics=diagnostics)
 
 
 def main(argv=None):

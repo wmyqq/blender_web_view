@@ -2,6 +2,20 @@
   "schemaVersion": 1,
   "id": "qa-03-modeling-v1",
   "prerequisite": "UI-03",
+  "formalProbes": [
+    {
+      "id": "modalRouting",
+      "observation": "modalRoutingDiagnostic",
+      "when": "First loop guide is already active, before Esc",
+      "expect": "A discrete second Ctrl+R leaves the guide visible in the same browser document and does not change the confirmed revision, original mesh or native bytes."
+    },
+    {
+      "id": "focusRouting",
+      "observation": "focusRoutingDiagnostic",
+      "when": "Fresh reopened model, native text input focused and pointer over the canvas",
+      "expect": "Tab follows control focus without switching modeling mode or writing the confirmed scene."
+    }
+  ],
   "fixture": "Isolated native half-mesh fixture, open quad strip with one visible valid ring and no initial Mirror modifier.",
   "steps": [
     {
