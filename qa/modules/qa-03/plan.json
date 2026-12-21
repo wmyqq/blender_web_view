@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "qa-03-modeling-v1",
+  "prerequisite": "UI-03",
+  "fixture": "Isolated native half-mesh fixture, open quad strip with one visible valid ring and no initial Mirror modifier.",
+  "steps": [
+    {
+      "id": "focus",
+      "requires": [],
+      "inputs": ["Select the designated fixture mesh in the viewport.", "Click/focus the viewport, not a panel or input."],
+      "expect": "Viewport has input focus; object mode and no Mirror modifier; record revision, saved bytes and base mesh."
+    },
+    {
+      "id": "edit-mode",
+      "requires": ["focus"],
+      "inputs": ["With viewport focused, press Tab."],
+      "expect": "Editor enters edit mode without durable scene change."
+    },
+    {
+      "id": "select-vertex",
+      "requires": ["edit-mode"],
+      "inputs": ["Switch to vertices if necessary (1), then click a visible original vertex, not a generated point."],
+      "expect": "One actual, in-range vertex index is selected without any persistent edit."
+    },
+    {
+      "id": "loop-preview-cancel",
+      "requires": ["select-vertex"],
+      "inputs": ["Aim at the designated original edge, press Ctrl+R, and hover until the cut guide appears."],
+      "expect": "Visible guide in the same browser document, with no revision/byte/base-mesh change."
+    },
+    {
+      "id": "cancel-loop",
+      "requires": ["loop-preview-cancel"],
+      "inputs": ["Press Esc before first confirmation."],
+      "expect": "Guide disappears without navigation; revision, downloaded bytes and base mesh stay unchanged."
+    },
+    {
+      "id": "loop-preview-commit",
+      "requires": ["cancel-loop"],
+      "inputs": ["Return to the same original edge and use Ctrl+R to show a fresh loop guide."],
+      "expect": "Guide reappears, with the same still-confirmed revision and saved bytes."
+    },
+    {
+      "id": "commit-loop",
+      "requires": ["loop-preview-commit"],
+      "inputs": ["Confirm the edge loop.", "Center/confirm the slide through the viewport and wait for the durable revision."],
+      "expect": "Exactly one new durable revision; point, edge and face counts increase; base geometry and file both change."
+    },
+    {
+      "id": "add-mirror",
+      "requires": ["commit-loop"],
+      "inputs": ["Open the object's modifier controls through the browser UI and add an unapplied Mirror."],
+      "expect": "Mirror exists at exactly the next revision; native file changes but original topology does not."
+    },
+    {
+      "id": "undo-mirror",
+      "requires": ["add-mirror"],
+      "inputs": ["Use the browser undo action (Ctrl+Z when the viewport is active)."],
+      "expect": "Monotonically advances one revision; Mirror is absent and exact saved/base geometry matches the loop-cut checkpoint."
+    },
+    {
+      "id": "download",
+      "requires": ["undo-mirror"],
+      "inputs": ["Use the browser .blend download command.", "Collect the actual downloaded artifact."],
+      "expect": "Download is read-only; its local bytes match the confirmed saved revision."
+    },
+    {
+      "id": "reopen",
+      "requires": ["download"],
+      "inputs": ["Start a fresh modeler backend and fresh browser document.", "Use browser Open/Ctrl+O to import the download, or start the fresh backend directly from those bytes."],
+      "expect": "New backend and new browser document, R0 for direct source or exactly R0 to R1 for browser import. Same source bytes/base mesh, and no resurrected Mirror."
+    }
+  ]
+}
