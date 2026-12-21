@@ -21,7 +21,21 @@ cage = make("Depth_Cage",
 # Separate mesh flush in XY with the upper right of the editable surface.
 make("Other_Occluder", [(.6,.1,2), (1.7,.1,2), (1.7,1.1,2), (.6,1.1,2)], [(0,1,2,3)])
 args=sys.argv[sys.argv.index("--") + 1:]
-if "context" in args:
+if "mirror" in args or "applied" in args:
+    bpy.data.objects.remove(bpy.data.objects["Other_Occluder"],do_unlink=True)
+    bpy.data.objects.remove(cage,do_unlink=True)
+    # Offset half-cage leaves an empty gap across the mirror plane.
+    cage=make("Mirror_Source",[(.35,-1,0),(1.55,-1,0),(1.55,.9,0),(.35,.9,0),
+         (-2.25,-1.45,0),(2.25,1.45,0)],[(0,1,2,3)])
+    mirror=cage.modifiers.new("Native_Mirror","MIRROR")
+    mirror.show_viewport=True
+    mirror.show_in_editmode=True
+    mirror.show_on_cage=False
+    if "applied" in args:
+        cage.select_set(True)
+        bpy.context.view_layer.objects.active=cage
+        assert bpy.ops.object.modifier_apply(modifier=mirror.name)=={'FINISHED'}
+elif "context" in args:
     blocker=bpy.data.objects["Other_Occluder"]
     bpy.data.objects.remove(blocker,do_unlink=True)
     bpy.data.objects.remove(cage,do_unlink=True)
