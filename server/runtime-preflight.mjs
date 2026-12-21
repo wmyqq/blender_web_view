@@ -11,8 +11,13 @@ export function readBlenderVersion(banner){
     .map(x=>/^Blender\s+(\d+\.\d+\.\d+)(?:\s.*)?$/.exec(x)?.[1])
     .find(Boolean)||null
 }
+const testedVersions=['4.3.2','5.3.1']
 export function blenderMatch(version){
-  return version==='4.3.2'?'matched':'unverified'
+  return testedVersions.includes(version)?'matched':'unverified'
+}
+export function testedBlenderBanner(banner,version=readBlenderVersion(banner)){
+  const line=String(banner??'').split(/\r?\n/).map(s=>s.trim()).find(s=>/^Blender\s+\d+\.\d+\.\d+(?:\s.*)?$/.test(s))
+  return blenderMatch(version)==='matched'&&line===`Blender ${version}`
 }
 export function runPreflight(){
   if(!supportedNode(process.version)){
@@ -21,7 +26,7 @@ export function runPreflight(){
   }
   for(const file of ['../dist/index.html','./worker.py']){
     try{accessSync(fileURLToPath(new URL(file,import.meta.url)),constants.R_OK)}
-    catch{console.error('Missing release files. Extract all the ZIP contents before starting Blender Link.');return 1}
+    catch{console.error('Missing build files. From a source checkout, run npm ci and npm run build; for a release ZIP, extract all contents.');return 1}
   }
   const command=process.env.BLENDER_BIN||'blender'
   const found=spawnSync(command,['--version'],{encoding:'utf8',timeout:10000,maxBuffer:262144,windowsHide:true})
@@ -31,7 +36,7 @@ export function runPreflight(){
     return 1
   }
   console.log(`Node.js ${process.version} | Blender ${version}`)
-  if(blenderMatch(version)==='unverified')console.warn('Compatibility with this Blender version has not been verified. The tested reference is Blender 4.3.2.')
-  else console.log('Detected the tested Blender runtime version (4.3.2).')
+  if(!testedBlenderBanner(found.stdout,version))console.warn(`This Blender build has not been verified. Tested backend versions: ${testedVersions.join(', ')}.`)
+  else console.log(`Detected tested Blender backend version ${version}; this does not verify the operating system or hardware.`)
   return 0
 }
