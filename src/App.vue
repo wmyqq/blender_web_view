@@ -639,7 +639,7 @@ async function importFile(event){
   }catch(e){err.value=e.message;status.value='打开失败';if(e.code===409)try{await refresh()}catch{}}
   finally{busy.value=false}
 }
-const desc={cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',limited_dissolve:'有限溶解',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value){
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
@@ -2276,6 +2276,22 @@ function applySeparate(){
   separateDialog.value=false
   return edit('separate_islands',{mode:'v',ids:d.ids,name:n},d.object)
 }
+const limitedDissolveOpen=ref(false), limitedDissolveAngle=ref(5), limitedDissolveDraft=shallowRef(null)
+const canLimitedDissolve=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>1)
+const validLimitedAngle=computed(()=>typeof limitedDissolveAngle.value==='number'&&Number.isFinite(limitedDissolveAngle.value)&&limitedDissolveAngle.value>=0&&limitedDissolveAngle.value<=180)
+function openLimitedDissolve(){
+  if(!canLimitedDissolve.value||vp?.hasGrab())return false
+  limitedDissolveDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
+  limitedDissolveOpen.value=true
+  return true
+}
+function applyLimitedDissolve(){
+  const d=limitedDissolveDraft.value
+  if(!d||!validLimitedAngle.value||!canLimitedDissolve.value||d.object!==name.value||
+      d.revision!==state.value?.revision||d.ids.length!==sel.value.length||d.ids.some((id,i)=>id!==sel.value[i]))return
+  limitedDissolveOpen.value=false
+  return edit('limited_dissolve',{mode:'f',ids:d.ids,angle:limitedDissolveAngle.value},d.object)
+}
 const dissolveDialog=ref(false),dissolveStage=ref(''),dissolveDraft=shallowRef(null),dissolveResult=shallowRef(null)
 const dissolveMatching=computed(()=>{
   const d=dissolveDraft.value
@@ -2610,6 +2626,7 @@ const opCatalog=computed(()=>{
   }
   const editMesh=canTopologyPreview.value
   add('loop','环切',['Loop Cut','Ctrl+R'],'网格 › 边',editMesh,quickCut,'Ctrl+R')
+  add('limited-dissolve','有限溶解',['Limited Dissolve'],'网格 › 删除',canLimitedDissolve.value,openLimitedDissolve)
   add('bevel','边倒角',['Bevel','Ctrl+B'],'网格 › 边',canBevel.value,
     ()=>openInset(host.value.querySelector('canvas'),false,'bevel_edge'),'Ctrl+B')
   add('extrude','挤出选中边／面',['Extrude Region','Extrude Edges','Extrude'],'网格 › 挤出',canExtrude.value,openExtrude,'E')
@@ -2792,7 +2809,7 @@ watch(activeOp,row=>{
 
 function openOperatorSearch(){
   if(busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
-      weldDialog.value||deleteDialog.value||dissolveDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
+      limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
       addDialog.value||vp?.hasGrab()||tool.value!=='select')return false
   opSearchQuery.value='';opSearchIndex.value=0;opSearchOpen.value=true
   return true
@@ -2840,7 +2857,7 @@ function keyboard(e){
       !e.target.closest('input,select,textarea,[role="dialog"]')&&openOperatorSearch()){
     e.preventDefault();return
   }
-  if(sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value)return
+  if(limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value)return
   if(numericTransform.value&&!e.target.closest('input,select,textarea,[role="menu"],[role="dialog"]')){if(numericTransformKey(e))e.preventDefault();return}
   const keypadPan=e.target.matches('canvas')&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
     ['Numpad2','Numpad4','Numpad6','Numpad8'].includes(e.code)
@@ -3860,6 +3877,21 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
     </DialogPortal>
   </DialogRoot>
 
+  <DialogRoot v-model:open="limitedDissolveOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>有限溶解</DialogTitle>
+        <DialogDescription>按角度溶解选中面之间的边，保护材质分界、接缝、锐边和 UV 分界。</DialogDescription>
+        <form @submit.prevent="applyLimitedDissolve">
+          <label>角度阈值（°） <input v-model.number="limitedDissolveAngle" aria-label="有限溶解角度（度）" type="number" min="0" max="180" step="any" required /></label>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!validLimitedAngle||!canLimitedDissolve">应用有限溶解</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
   <DialogRoot v-model:open="dissolveDialog">
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
       <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
@@ -4173,6 +4205,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
                   <h4>拓扑</h4>
                   <button class="wide" :disabled="!canInset" @click="openInset($event.currentTarget)">面内插 I</button>
                   <button class="wide" :disabled="!canBevel" @click="openInset($event.currentTarget,false,'bevel_edge')">边倒角 Ctrl+B</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canLimitedDissolve" @click="openLimitedDissolve">有限溶解…</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canBevel" @click="openDissolve">溶解边</button>
                   <button v-if="mode==='v'" class="wide" :disabled="!canSlideVertex" @click="openSlideVertex">顶点滑移 Shift+V</button>
                   <div class="row"><button :disabled="!canWeld" @click="openWeld(true)">按距离合并 M</button></div>

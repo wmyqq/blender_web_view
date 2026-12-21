@@ -25,6 +25,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-07"))
+try:
+    from limited_dissolve import dissolve_faces as limited_dissolve_faces
+finally:
+    sys.path.pop(0)
+
 LIMIT = 30000
 def require(ok, message):
     if not ok:
@@ -3319,6 +3325,10 @@ def execute(p):
                     bpy.context.scene.tool_settings.mesh_select_mode=tuple(mode==m for m in 'vef')
                 elif op == 'extrude':
                     keep,_=extrude_from_request(ob,bm,data)
+                elif op == 'limited_dissolve':
+                    require(mode=='f', '有限溶解仅支持面选择模式')
+                    require(ob.visible_get() and editable(ob), '此网格无法有限溶解')
+                    limited_dissolve_faces(bm, pick(bm.faces, ids), data.get('angle'))
                 elif op == 'dissolve_edge':
                     dissolve_from_request(ob,bm,data)
                 elif op == 'vertex_slide':
