@@ -1,6 +1,6 @@
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface} from './loop-depth-pick.mjs'
-import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
+import {cageDepthAt,pickDepthReason,visibleDepthSurfaces} from './edit-pick-depth.mjs'
 import {fitProjectedExtents,preserveOrthoFrameScale,worldBoundsCorners} from './view-frame-all.mjs'
 import {extrusionDrag} from './extrude-pointer.mjs'
 import {duplicateDrag} from './duplicate-placement.mjs'
@@ -1073,9 +1073,15 @@ export function viewport(host, handlers){
     }
     const loopPicking=tool==='loop'&&mode==='e'
     const hit=mode==='f'&&!preview&&!xray?rc.intersectObject(solid,false)[0]:null
-    if(mode==='f'&&!preview&&!xray){handlers.select(hit?triPicker[hit.faceIndex][3]:null,e.shiftKey||e.ctrlKey||e.metaKey);return}
+    const occluders=!xray&&!loopPicking?visibleDepthSurfaces(surroundings):[]
+    if(mode==='f'&&!preview&&!xray){
+      const depthAt=cageDepthAt(camera,null,r.width,r.height,occluders)
+      const canPick=hit&&pickDepthReason(screen(hit.point,r),{depthAt,slack:2e-7})==='visible'
+      handlers.select(canPick?triPicker[hit.faceIndex]?.[3]??null:null,e.shiftKey||e.ctrlKey||e.metaKey)
+      return
+    }
     const depthPoint=!xray&&loopPicking?nearestLoopSurface(rc,solid):null
-    const candidateDepth=!xray&&!loopPicking&&mode!=='f'?cageDepthAt(camera,solid,r.width,r.height):null
+    const candidateDepth=!xray&&!loopPicking&&mode!=='f'?cageDepthAt(camera,solid,r.width,r.height,occluders):null
     const world=loopPicking?null:mesh.vertices.map(p=>convert(p).applyMatrix4(g.matrixWorld))
     const project=loopPicking?projectLoopPoints(r):world.map(w=>screen(w,r))
     const hitZ=depthPoint?screen(depthPoint,r).z:Infinity

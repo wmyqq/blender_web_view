@@ -20,7 +20,14 @@ cage = make("Depth_Cage",
     [(0,1,2,3), (4,5,6,7)])
 # Separate mesh flush in XY with the upper right of the editable surface.
 make("Other_Occluder", [(.6,.1,2), (1.7,.1,2), (1.7,1.1,2), (.6,1.1,2)], [(0,1,2,3)])
-if len(sys.argv[sys.argv.index("--") + 1:]) > 1:
+args=sys.argv[sys.argv.index("--") + 1:]
+if "context" in args:
+    blocker=bpy.data.objects["Other_Occluder"]
+    bpy.data.objects.remove(blocker,do_unlink=True)
+    bpy.data.objects.remove(cage,do_unlink=True)
+    cage=make("Edit_Cage",[(-1,-1,0),(1,-1,0),(1,1,0),(-1,1,0)],[(0,1,2,3)])
+    make("Other_Occluder",[(-1.4,-1.4,1),(.4,-1.4,1),(.4,.48,1),(-1.4,.48,1)],[(0,1,2,3)])
+elif "silhouette" in args:
     bpy.data.objects.remove(cage, do_unlink=True)
     bpy.data.objects.remove(bpy.data.objects["Other_Occluder"], do_unlink=True)
     # Looking down +Z: at y=.45 a loose point just under the right
