@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "status": "unverified",
+  "scope": "Native GUI framebuffer and matched browser screenshot for the repository target build",
+  "target": {
+    "version": "5.3.1",
+    "buildHash": "6dba84d904e6"
+  },
+  "installedHeadlessProbe": {
+    "version": "4.3.2",
+    "buildHash": null,
+    "background": true,
+    "os": "Linux",
+    "architecture": "x86_64",
+    "displayEnvironmentPresent": false,
+    "hashNote": "The distro build reports Unknown."
+  },
+  "isolatedDisplayProbe": {
+    "unixSocketCreation": "EPERM, including the approved dedicated local GUI probe",
+    "xorgVersion": "1.21.1.16",
+    "xorgDummyDriverPresent": true,
+    "xorgLocalListeners": "failed to open local/unix listeners; no display assigned",
+    "xvfbOnPath": false
+  },
+  "existingReference": {
+    "path": "docs/baseline-5.3.1.json",
+    "scope": "Build-tagged headless saved-layout metadata; not a native client screenshot",
+    "nativeScreenshot": null
+  },
+  "nativeScreenshot": null,
+  "matchedWebCandidate": null,
+  "clientSize": null,
+  "devicePixelRatio": null,
+  "dpi": null,
+  "theme": null,
+  "renderBackend": null,
+  "pixelParityVerified": false
+}
