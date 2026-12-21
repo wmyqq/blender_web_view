@@ -15,6 +15,7 @@ import {nativeDimensions,printLength,dimensionDraftValues,dimensionDraftToNative
 import {itemSelectionCenter} from './item-selection-center.mjs'
 import {orientationAvailable} from './face-orientation.mjs'
 import {pickMeshElement,switchMeshSelection} from './mesh-selection-domains.mjs'
+import {selectionStatus} from './modules/core-05/selection-status.mjs'
 import {invertMeshSelection} from './invert-selection.mjs'
 import {similarEdgeFaceCounts} from './edge-by-face-count.mjs'
 import {similarEdgeDirections} from './edge-by-direction.mjs'
@@ -200,6 +201,9 @@ const axisViewGroups=[
   [['side','右视',['Right View','侧视'],'Num3'],['left','左视',['Left View'],'Ctrl Num3']],
 ]
 const mesh=computed(()=>state.value?.mesh)
+const statusMeshCounts=computed(()=>selectionStatus(mesh.value,mode.value,sel.value,{
+  editing:display.value==='edit'&&objectPicked.value,previewing:previewing.value,
+}))
 const writable=computed(()=>!!mesh.value?.editable&&!mesh.value?.tooLarge&&online.value&&!busy.value&&!inCamera.value&&!previewing.value&&objectPicked.value)
 const canWriteObjectTransform=computed(()=>writable.value||!!mesh.value?.sharedObjectTransform&&!mesh.value?.tooLarge&&
   display.value==='object'&&online.value&&!busy.value&&!inCamera.value&&!previewing.value&&objectPicked.value&&!modelLocked.value)
@@ -4240,7 +4244,9 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
     </template>
   </AreaDock>
   <footer class="statusline"><span role="status" :class="{warn:err}">{{err||status}}</span>
-  <small v-if="mesh">点 {{mesh.count[0]}} · 边 {{mesh.count[1]}} · 面 {{mesh.count[2]}}</small><small v-if="state">R{{state.revision}} / 自动保存</small></footer>
+  <small v-if="statusMeshCounts" :title="statusMeshCounts.selected ? '原始网格 · 选中数／总数' : '原始网格总数'">
+    <template v-for="([,label],i) in modes" :key="label">{{i?' · ':''}}{{label}} {{statusMeshCounts.selected ? statusMeshCounts.selected[i]+' / ' : ''}}{{statusMeshCounts.totals[i]}}</template>
+  </small><small v-if="state">R{{state.revision}} / 自动保存</small></footer>
 </div>
 </template>
 
