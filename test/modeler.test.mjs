@@ -3602,3 +3602,35 @@ test('limited dissolve validates native angle and protected boundaries, saves an
   assert.deepEqual(await download(),before);
   assert.deepEqual(await fs.readFile(source),original);
 });
+
+test('dissolve vertices follows Blender defaults and publishes an undoable edit',{timeout:90000},async t=>{
+  const dir=await fs.mkdtemp(path.join(tmpdir(),'blender-dissolve-vertices-'));
+  const source=path.join(dir,'source.blend');
+  run(['--python-exit-code','13','--python-expr',
+    `import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); m=bpy.data.meshes.new('Boundary'); m.from_pydata([(0,0,0),(1,0,0),(2,0,0),(2,1,0),(0,1,0)],[],[(0,1,2,3,4)]); o=bpy.data.objects.new('Boundary',m); bpy.context.collection.objects.link(o); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.wm.save_as_mainfile(filepath=${JSON.stringify(source)})`]);
+  const app=await start(path.join(dir,'work'),source);
+  t.after(async()=>{await app.close();await fs.rm(dir,{recursive:true,force:true});});
+  const state=async()=>await (await fetch(app.url+'/api/state')).json();
+  const download=async()=>Buffer.from(await (await fetch(app.url+'/api/download')).arrayBuffer());
+  const s=await state(), before=await download();
+  const headers={origin:app.url,'content-type':'application/json','x-modeler-token':s.token};
+  const post=async (op, data, revision, expected)=>{
+    const response=await fetch(app.url+'/api/edit',{method:'POST',headers,body:JSON.stringify({op,object:'Boundary',revision,data})});
+    const body=await response.json();
+    assert.equal(response.status,expected,JSON.stringify(body).slice(0,500));return body;
+  };
+  for(const data of [{mode:'e',ids:[1]},{mode:'v',ids:[]},{mode:'v',ids:[99]}]){
+    await post('dissolve_vertices',data,0,422);
+    assert.equal((await state()).revision,0);
+    assert.deepEqual(await download(),before);
+  }
+  await post('dissolve_vertices',{mode:'v',ids:[1]},2,409);
+  const written=await post('dissolve_vertices',{mode:'v',ids:[1]},0,200);
+  assert.deepEqual(written.mesh.count,[4,4,1]);assert.equal(written.revision,1);
+  const result=path.join(dir,'result.blend');
+  await fs.writeFile(result,await download());
+  run([result,'--python-exit-code','13','--python-expr',
+    'import bpy; m=bpy.data.objects["Boundary"].data; assert (len(m.vertices),len(m.edges),len(m.polygons))==(4,4,1); assert (1.0,0.0,0.0) not in [tuple(v.co) for v in m.vertices]']);
+  await post('undo',{},1,200);
+  assert.deepEqual(await download(),before);
+});
