@@ -14,7 +14,7 @@ const native=(...args)=>JSON.parse(run(...args).split('\n').find(l=>l.startsWith
 const close=(a,b,label)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<1e-5,`${label}: ${a} != ${b}`))
 const ids=[0,1,4]
 
-test('parented negative-scale edit mesh: GLOBAL R/S match native preview, save and reopen', {timeout:90000},async t=>{
+test('parented negative-scale edit mesh: GLOBAL and LOCAL R/S match native preview, save and reopen', {timeout:90000},async t=>{
   const dir=await fs.mkdtemp(path.join(tmpdir(),'mesh03-native-'))
   const source=path.join(dir,'fixture.blend')
   run('fixture',source)
@@ -37,14 +37,19 @@ test('parented negative-scale edit mesh: GLOBAL R/S match native preview, save a
   const before=await dl()
   const headers={origin:url,'content-type':'application/json','x-modeler-token':initial.token}
   const object=initial.mesh.name
-  const post=async (route,data)=>{
+  const post=async (route,data,status=200)=>{
     const r=await fetch(url+route,{method:'POST',headers,body:JSON.stringify({object,...data})})
-    const json=await r.json();assert.equal(r.status,200,JSON.stringify(json).slice(0,300));return json
+    const json=await r.json();assert.equal(r.status,status,JSON.stringify(json).slice(0,300));return json
   }
+  const r0={kind:'rotate',axis:'X',value:30,pivot:'MEDIAN_POINT',ids,mode:'v'}
+  await post('/api/preview-linear',{revision:0,sequence:1,transform:{...r0,space:'VIEW'}},422)
+  await post('/api/edit',{revision:0,op:'mesh_linear',data:{...r0,space:'LOCAL',axis:[1,0,0]}},422)
+  assert.equal((await (await get('/api/state')).json()).revision,0)
+  assert.deepEqual(await dl(),before)
   let revision=0
-  for(const [kind,axis,value,pivot] of [['rotate','Z',30,'MEDIAN_POINT'],['scale','X',.6,'CURSOR']]){
-    const expected=native('native',source,kind,axis,String(value),pivot,'GLOBAL')
-    const transform={kind,axis,value,pivot,ids,mode:'v'}
+  for(const [kind,axis,value,pivot,space] of [['rotate','Z',30,'MEDIAN_POINT','GLOBAL'],['scale','X',.6,'CURSOR','GLOBAL'],['rotate','X',30,'MEDIAN_POINT','LOCAL'],['scale','X',.6,'CURSOR','LOCAL']]){
+    const expected=native('native',source,kind,axis,String(value),pivot,space)
+    const transform={kind,axis,value,pivot,space,ids,mode:'v'}
     const p=await post('/api/preview-linear',{revision,sequence:revision+1,transform})
     p.vertices.forEach(([i,co])=>close(co,expected.vertices[i],kind+' preview '+i))
     assert.deepEqual(await dl(),before)

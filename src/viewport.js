@@ -734,7 +734,7 @@ export function viewport(host, handlers){
     return (bevel?bevelPointer:insetPointer)({center,start,worldPerPixel:1/Math.abs(q.x-projected.x),
       objectScale:mesh.matrix?insetScale(mesh.matrix):1})
   }
-  function linearPointerBasis(worldPivot=null){
+  function linearPointerBasis(worldPivot=null,space='GLOBAL'){
     const ids=idsOfSelection()
     if(!ids.length||!mesh?.vertices)return null
     const r=renderer.domElement.getBoundingClientRect(), world=new T.Vector3()
@@ -752,7 +752,10 @@ export function viewport(host, handlers){
     // orthographic constraint axis yields a zero-length screen vector.
     const depth=-world.clone().applyMatrix4(camera.matrixWorldInverse).z
     const span=camera.isPerspectiveCamera?fullSpan(lens,depth):apparentSpan()
-    const axes=Object.fromEntries(Object.entries(worldAxes).map(([axis,d])=>{
+    const useAxes=Object.entries(worldAxes).map(([axis,d])=>
+      [axis,space==='LOCAL'?localAxisDirection(g.matrixWorld,d):d])
+    const axes=Object.fromEntries(useAxes.map(([axis,d])=>{
+      if(!d)return [axis.toUpperCase(),null]
       const q=screen(world.clone().addScaledVector(d,span*.05),r)
       const delta=[q.x-p.x,q.y-p.y]
       return [axis.toUpperCase(),Math.hypot(...delta)>=2&&delta.every(Number.isFinite)?delta:null]
@@ -766,7 +769,8 @@ export function viewport(host, handlers){
       caster.setFromCamera(ndc,frozen)
       return planeHandle(caster.ray.origin.toArray(),caster.ray.direction.toArray(),center,n)
     }
-    const rotations=Object.fromEntries(Object.entries(worldAxes).map(([axis,d])=>{
+    const rotations=Object.fromEntries(useAxes.map(([axis,d])=>{
+      if(!d)return [axis.toUpperCase(),null]
       const n=d.toArray()
       const gesture=(from,to)=>{
         if(Math.min(Math.hypot(from[0]-p.x,from[1]-p.y),Math.hypot(to[0]-p.x,to[1]-p.y))<8)return null
