@@ -7,7 +7,7 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod_03"))
 try:
-    from mirror_stack import array_signature, read_mirror_only
+    from mirror_stack import array_signature, bounded_selected_pair, read_mirror_only
 finally:
     sys.path.pop(0)
 from mathutils import Matrix, Vector, Quaternion
@@ -1499,6 +1499,34 @@ def commit_reorder_pair(ob,data):
             and next(m for m in ob.modifiers if m.type=='BOOLEAN').object==cutter
             and bits(ev.data,Matrix.Identity(4))==plan['mesh'],"确实写入的几何与预览不同，未保存")
 
+def reorder_selected_mirror(ob,data):
+    require(isinstance(data,dict) and set(data)=={'modifier','order','direction'} and
+            type(data['modifier']) is str and data['direction'] in ('UP','DOWN'),"镜像顺序参数无效")
+    require(editable(ob) and ob.visible_get() and not ob.hide_select,"只支持可见、可选的本地网格")
+    slots,mirror,array,array_before=bounded_selected_pair(ob,data['modifier'],LIMIT)
+    names=[m.name for m in slots]
+    require(data['order']==names,"修改器顺序已变化，请重新选择")
+    current=slots.index(mirror)
+    dest=current+(-1 if data['direction']=='UP' else 1)
+    require(0<=dest<len(slots),"所选镜像已位于该边界")
+    layer=bpy.context.view_layer
+    identity=[m.as_pointer() for m in slots]
+    original_mesh=ob.data
+    original_matrix=ob.matrix_world.copy()
+    original_mirror=mirror_settings(mirror)
+    selected=[o.name for o in layer.objects if o.select_get()]
+    old_active=layer.objects.active
+    with bpy.context.temp_override(object=ob,active_object=ob,selected_objects=[ob],selected_editable_objects=[ob]):
+        require(bpy.ops.object.modifier_move_to_index(modifier=mirror.name,index=dest)=={'FINISHED'},
+                "Blender 未能移动所选镜像")
+    layer.update()
+    require([m.as_pointer() for m in ob.modifiers]==list(reversed(identity)) and ob.data==original_mesh and
+            ob.matrix_world==original_matrix and mirror_settings(mirror)==original_mirror and
+            array_signature(array)==array_before and layer.objects.active==old_active and
+            selected==[o.name for o in layer.objects if o.select_get()],
+            "修改器顺序以外的状态发生变化，未保存")
+
+
 def prepare_mirror_bake(ob,data):
     require(isinstance(data,dict) and type(data.get('modifier')) is str,"镜像应用参数无效")
     require(editable(ob) and ob.visible_get() and not ob.hide_select and ob.mode=='OBJECT',
@@ -2870,6 +2898,12 @@ def execute(p):
                     "此通道的布尔需要镜像封口；先暂停该通道的布尔，不能直接关闭镜像")
         setattr(mod,prop,data['enabled'])
         bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='mirror_reorder':
+        ob=obj_named(p.get('object'))
+        reorder_selected_mirror(ob,data)
         result=snapshot(ob.name)
         save(p['output'])
         return result
