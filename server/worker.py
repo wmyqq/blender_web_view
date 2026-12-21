@@ -37,6 +37,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-09"))
+try:
+    from connect_vertex_path import connect_vertex_path
+finally:
+    sys.path.pop(0)
+
 LIMIT = 30000
 def require(ok, message):
     if not ok:
@@ -3331,6 +3337,10 @@ def execute(p):
                     bpy.context.scene.tool_settings.mesh_select_mode=tuple(mode==m for m in 'vef')
                 elif op == 'extrude':
                     keep,_=extrude_from_request(ob,bm,data)
+                elif op == 'connect_vertex_path':
+                    require(data.get('mode')=='v', '连接顶点路径仅支持顶点选择模式')
+                    require(ob.visible_get() and editable(ob), '此网格无法连接顶点路径')
+                    keep = connect_vertex_path(bm, pick(bm.verts, ids, 2, 2))
                 elif op == 'dissolve_vertices':
                     require(mode=='v', '溶解顶点仅支持顶点选择模式')
                     require(ob.visible_get() and editable(ob), '此网格无法溶解顶点')
