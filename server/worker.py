@@ -148,17 +148,32 @@ def mesh_transform_coords(ob, picked, mode, data):
     inv=matrix.inverted()
     kind,axis=data.get('kind'),data.get('axis')
     basis={'X':(1,0,0),'Y':(0,1,0),'Z':(0,0,1)}
+    space=data.get('space','GLOBAL')
+    require(isinstance(space,str) and space in ('GLOBAL','LOCAL'), "无效的变换坐标空间")
+    local_axis=None
+    if space=='LOCAL':
+        require(isinstance(axis,str) and axis in basis,"局部变换必须指定 X、Y 或 Z")
+        linear=matrix.to_3x3()
+        axes=[linear.col[i].normalized() for i in range(3)]
+        require(all(abs(axes[i].dot(axes[j]))<=1e-6 for i in range(3) for j in range(i+1,3)),
+                "局部轴不可用：对象矩阵存在剪切")
+        local_axis=axes['XYZ'.index(axis)]
     if kind=='rotate':
         angle=numeric(data.get('value'),-36000,36000)
         require(abs(angle%360)>1e-8,"旋转没有变化")
-        direct=coords(list(basis[axis])) if isinstance(axis,str) and axis in basis else coords(axis)
+        direct=local_axis if space=='LOCAL' else coords(list(basis[axis])) if isinstance(axis,str) and axis in basis else coords(axis)
         require(abs(direct.length-1)<1e-4,"旋转轴必须是单位向量")
         change=Matrix.Rotation(math.radians(angle),3,direct.normalized())
     elif kind=='scale':
         factor=numeric(data.get('value'),-1000,1000)
         require(abs(factor-1)>1e-8,"缩放没有变化")
         require(isinstance(axis,str) and axis in ('X','Y','Z','ALL'),"缩放轴必须是 X、Y、Z 或全轴")
-        change=Matrix.Diagonal(Vector([factor if axis in ('ALL',a) else 1 for a in 'XYZ']))
+        if space=='LOCAL':
+            # Scale the component parallel to the signed world-space local axis.
+            change=Matrix([[float(i==j)+(factor-1)*local_axis[i]*local_axis[j]
+                            for j in range(3)] for i in range(3)])
+        else:
+            change=Matrix.Diagonal(Vector([factor if axis in ('ALL',a) else 1 for a in 'XYZ']))
     else:
         raise ValueError("只支持旋转或缩放")
     # Average unique world-space vertices, even when selected edges/faces share vertices.

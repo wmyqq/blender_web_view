@@ -1,4 +1,5 @@
 <script setup>
+import {cycleTransformAxis} from './mesh-transform-axis.mjs'
 import {version as appRelease} from '../package.json'
 import {blenderReference,blenderSourceLink,runtimeSummary,runtimeBuildSummary} from './release-meta.mjs'
 import {duplicateTypedOffset} from './duplicate-placement.mjs'
@@ -2403,7 +2404,7 @@ function startNumericTransform(kind){
   tool.value='select'
   const worldPivot=pivotMode.value==='CURSOR'?[...cursorWorld.value]:null
   const pointer=vp?.linearPointerBasis(worldPivot)
-  numericTransform.value={kind,axis:null,text:'',typed:false,mouse:null,pivot:pointer?.pivot,axes:pointer?.axes,rotations:pointer?.rotations,start:pointer?.start,
+  numericTransform.value={kind,axis:null,space:'GLOBAL',text:'',typed:false,mouse:null,pivot:pointer?.pivot,axes:pointer?.axes,rotations:pointer?.rotations,start:pointer?.start,
     pivotMode:pivotMode.value,worldPivot,
     revision:state.value.revision,object:name.value,mode:mode.value,ids:[...sel.value],view:vp?.viewAxis()||[0,0,1]}
   return true
@@ -2446,7 +2447,7 @@ function numericPayload(job){
   const value=job.text?Number(job.text):job.mouse??(job.kind==='rotate'?0:1)
   const limit=job.kind==='rotate'?36000:1000
   if(!Number.isFinite(value)||Math.abs(value)>limit)return null
-  return {kind:job.kind,axis:job.axis||(job.kind==='rotate'?job.view:'ALL'),value,mode:job.mode,ids:job.ids,pivot:job.pivotMode}
+  return {kind:job.kind,axis:job.axis||(job.kind==='rotate'?job.view:'ALL'),value,space:job.space,mode:job.mode,ids:job.ids,pivot:job.pivotMode}
 }
 function neutralTransform({kind,value}){return kind==='rotate'?value%360===0:value===1}
 function resetNumericPreview(){
@@ -2510,13 +2511,14 @@ function numericTransformKey(e){
     const k=e.key.toUpperCase()
     if(['X','Y','Z'].includes(k)){
       if(e.repeat)return true
-      const next=j.axis===k?null:k
-      const direction=next&&j.kind==='scale'?j.axes?.[next]:null
-      const start=vp?.linearPointerBasis(j.worldPivot)?.start
-      const rotate=next&&j.kind==='rotate'?j.rotations?.[next]:null
+      const {axis:next,space}=cycleTransformAxis(j.axis,j.space,k)
+      const pointer=vp?.linearPointerBasis(j.worldPivot,space)
+      const direction=next&&j.kind==='scale'?pointer?.axes?.[next]:null
+      const start=pointer?.start
+      const rotate=next&&j.kind==='rotate'?pointer?.rotations?.[next]:null
       const ok=!next||(start&&((direction&&axisScaleProjection(j.pivot,direction,start,start)!==null)||
         (rotate&&rotate(start,start)!==null)))
-      numericTransform.value={...j,axis:next,mouse:null,start:ok?start:null}
+      numericTransform.value={...j,axis:next,space,axes:pointer?.axes,rotations:pointer?.rotations,mouse:null,start:ok?start:null}
     }else if(k==='BACKSPACE')numericTransform.value={...j,typed:true,mouse:null,text:j.text.slice(0,-1)}
     else if(/^[.0-9-]$/.test(k)&&j.text.length<14&&/^-?\d*\.?\d*$/.test(j.text+k))numericTransform.value={...j,typed:true,mouse:null,text:j.text+k}
     if(j!==numericTransform.value)requestNumericPreview()
@@ -2906,7 +2908,7 @@ function keyboard(e){
   if(k==='escape'){if(tool.value==='loop')cancelCut();else if(tool.value==='box')cancelBox();else{sel.value=[];tool.value='select'}}
 }
 onMounted(async()=>{
-  try{vp=viewport(host.value,{select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d)=>{status.value='移动'+(axis?' '+axis.toUpperCase():'')+' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · Enter 确认，Esc 取消'},
+  try{vp=viewport(host.value,{select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d,space,unavailable)=>{status.value=unavailable?'局部轴不可用：对象矩阵存在剪切或不可逆 · Esc 取消':'移动'+(axis?' '+(space==='LOCAL'?'局部 ':'世界 ')+axis.toUpperCase():'')+' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · Enter 确认，Esc 取消'},
     contextMenu:openMeshContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
   try{await refresh();status.value='Blender 已连接'}catch(e){err.value=e.message}
   window.addEventListener('keydown',keyboard)
@@ -4012,7 +4014,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
               <div v-if="numericTransform?.pivot" class="linear-pivot" :class="{'cursor-pivot':numericTransform.pivotMode==='CURSOR'}" aria-hidden="true"
                 :style="{left:numericTransform.pivot[0]+'px',top:numericTransform.pivot[1]+'px'}"></div>
               <div v-if="numericTransform" class="viewcue numeric-transform" role="status">
-                {{numericTransform.kind==='rotate'?'旋转 R':'缩放 S'}} · {{numericTransform.axis||(numericTransform.kind==='rotate'?'视轴':'全轴')}} ·
+                {{numericTransform.kind==='rotate'?'旋转 R':'缩放 S'}} · {{numericTransform.axis?(numericTransform.space==='LOCAL'?'局部 ':'世界 ')+numericTransform.axis:(numericTransform.kind==='rotate'?'视轴':'全轴')}} ·
                 {{numericTransform.text||(numericTransform.mouse??(numericTransform.kind==='rotate'?0:1))}}{{numericTransform.kind==='rotate'?'°':' 倍'}} ·
                 {{numericTransform.pivotMode==='CURSOR'?'3D 游标':'选点中心'}} · {{linearPointerLabel(numericTransform)}} · 左键/Enter 确认 · 右键/Esc 取消
                 <span v-if="numericStage"> · {{numericStage}}</span>
