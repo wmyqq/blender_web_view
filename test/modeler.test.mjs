@@ -12,6 +12,14 @@ const script=path.join(root,'test/fixture.py');
 const bin=process.env.BLENDER_BIN||'blender';
 const run=(args)=>execFileSync(bin,['--factory-startup','-b','-Y','-t','2',...args],{encoding:'utf8',timeout:25000});
 const checksum=(bytes)=>createHash('sha256').update(bytes).digest('hex');
+// Native Blender probes below use execFileSync. While Node is blocked, its
+// keep-alive pool can retain a socket the test server already closed. Give
+// each HTTP assertion a fresh connection; never retry an edit request.
+function fetch(url, options) {
+  const headers = new Headers(options?.headers);
+  headers.set('Connection','close');
+  return globalThis.fetch(url,{...options,headers});
+}
 async function start(dir,source){
   const child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env:{...process.env,MODELER_DATA:dir,BLEND_SOURCE:source,PORT:'0'}});
   let msg='';
@@ -3711,11 +3719,11 @@ test('native solidify edits only the named modifier and preserves the base and u
   t.after(async()=>{await app.close();await fs.rm(dir,{recursive:true,force:true});});
   const s=await (await fetch(app.url+'/api/state')).json();
   const download=async()=>{
-    const response=await fetch(app.url+'/api/download',{headers:{connection:'close'}});
+    const response=await fetch(app.url+'/api/download');
     assert.equal(response.status,200);return Buffer.from(await response.arrayBuffer());
   };
   const before=await download();
-  const headers={origin:app.url,'content-type':'application/json','x-modeler-token':s.token,connection:'close'};
+  const headers={origin:app.url,'content-type':'application/json','x-modeler-token':s.token};
   const post=async (data,revision,expected,op='solidify')=>{
     const response=await fetch(app.url+'/api/edit',{method:'POST',headers,body:JSON.stringify({op,object:s.mesh.name,revision,data})});
     const body=await response.json();
