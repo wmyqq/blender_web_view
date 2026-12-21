@@ -1,6 +1,6 @@
 # PHY-01 · Blender 原生刚体落体与保存重开
 
-本卡覆盖刚体对象/世界参数。下面是**原生 Blender 探针**，不经过生产 HTTP、浏览器或替身物理；独立测试再覆盖适配器。还没有生产播放、缓存生命周期、时间线或物理 UI 接线。
+本卡覆盖刚体对象/世界参数。下面是**原生 Blender 探针**，不经过生产 HTTP、浏览器或替身物理；原生缓存正控之后另测适配器保护。还没有生产播放、缓存生命周期、时间线或物理 UI 接线。
 
 ## 安全复测
 
@@ -16,7 +16,7 @@ python3 qa/modules/phy-01/native-probe.py --blender /absolute/path/to/blender \
   --require-target-build --output /tmp/new-phy01-pinned-report.json
 ```
 
-`--output` 只接受尚不存在的文件。报告记录实际 Blender 版本及其自报 build hash，锁定目标为仓库 `docs/baseline-5.3.1.json` 的 5.3.1 / `6dba84d904e6`。默认允许运行另一个构建作独立证据，但 `targetBuildVerified` 必须为 false；显式要求锁定构建时不匹配即失败并不产生报告。
+默认还运行同仓库适配器的原生已烘焙只读保护；若只想跑 Blender 对照，可加 `--native-only`，此时报告明确标为未运行适配器保护。`--output` 只接受尚不存在的文件。报告记录实际 Blender 版本及其自报 build hash，锁定目标为仓库 `docs/baseline-5.3.1.json` 的 5.3.1 / `6dba84d904e6`。默认允许运行另一个构建作独立证据，但 `targetBuildVerified` 必须为 false；显式要求锁定构建时不匹配即失败并不产生报告。
 
 ## 场景与断言
 
@@ -30,5 +30,5 @@ python3 qa/modules/phy-01/native-probe.py --blender /absolute/path/to/blender \
 本机 Linux 的 Blender 4.3.2，原生 `bpy.app.build_hash` 返回 `Unknown`；未在可用本机路径发现目标 5.3.1 构建，`targetBuildVerified=false`。文档中的锁定构建哈希只是目标，不替代本轮实际版本。
 
 - 48 帧独立重开重算的矩阵最大绝对误差 **0**。立方体求值 Z：F1 4.0000，F8 3.5762，F16 2.0955，F24 1.0495，F32 1.0100，F40 1.0100，F48 1.0100。原始位置始终 Z=4；被动平面恒为单位矩阵；源文件保持不变。
-- 原生 `ptcache.bake` 返回 `FINISHED`，点缓存从未烘焙变为 `is_baked=true`；此时刚体 `object_remove.poll()` **仍为 true**，质量和世界时间倍率的 RNA `is_property_readonly` **仍为 false**。这些原生标记不能代替调用方显式拒绝已烘焙世界的写入。未执行破坏性试写，也未改写临时源文件。
+- 原生 `ptcache.bake` 返回 `FINISHED`，点缓存从未烘焙变为 `is_baked=true`；此时刚体 `object_remove.poll()` **仍为 true**，质量和世界时间倍率的 RNA `is_property_readonly` **仍为 false**。这些原生标记不能代替调用方显式拒绝已烘焙世界的写入。没有调用原生写操作来试探限制，也未改写临时源文件。随后实际调用适配器的 `apply_body`、`remove_body`、`apply_world`，三个都返回同一个已烘焙只读策略错误；直接 RNA 对照确认世界、刚体、缓存标记、活动对象和选择均未变化。
 - 仅证明该构建的本地原生读回和顺序求值。没有覆盖 Blender 5.3.1、跨平台误差、修改后缓存失效、倒拖/取消、烘焙释放、浏览器或持久化服务接线。

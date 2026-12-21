@@ -1,5 +1,6 @@
 """Use trusted, sequential Blender processes to record a native rigid-body roundtrip."""
 import argparse
+import importlib.util
 import json
 import math
 import os
@@ -166,7 +167,45 @@ def probe_native_bake_boundary(bpy, scene):
                 before=before, after=after, bakePoll=True, operatorResult=outcome)
 
 
-def native_child(mode, scene_path, output):
+def verify_adapter_baked_guard(bpy, scene, adapter_path, bake_probe):
+    if adapter_path is None:
+        return dict(status="not-run-native-only")
+    require(bake_probe["status"] == "native-baked", "adapter guard needs an actual baked native fixture")
+    spec = importlib.util.spec_from_file_location("phy01_qa_adapter", adapter_path)
+    require(spec is not None and spec.loader is not None, "cannot locate the rigid-body adapter")
+    adapter = importlib.util.module_from_spec(spec)
+    old_bytecode = sys.dont_write_bytecode
+    try:
+        sys.dont_write_bytecode = True
+        spec.loader.exec_module(adapter)
+    finally:
+        sys.dont_write_bytecode = old_bytecode
+    cube = scene.objects[CUBE]
+
+    def state():
+        active = bpy.context.view_layer.objects.active
+        return dict(native=settings(scene), selection=sorted(obj.name for obj in bpy.context.selected_objects),
+                    active=active.name if active is not None else None)
+    prior = state()
+    require(prior["native"]["world"]["cacheBaked"], "fixture cache did not remain baked")
+    outcomes = []
+    for name, attempt in (
+        ("apply_body", lambda: adapter.apply_body(bpy, cube, {"mass": 9.0, "friction": .2})),
+        ("remove_body", lambda: adapter.remove_body(bpy, cube)),
+        ("apply_world", lambda: adapter.apply_world(bpy, {"gravity": [0,0,-4], "time_scale": .8})),
+    ):
+        try:
+            attempt()
+        except ValueError as error:
+            require("Baked rigid-body world is read-only" in str(error), f"{name} hit the wrong policy: {error}")
+        else:
+            raise RuntimeError(f"{name} mutated or accepted the baked native fixture")
+        require(state() == prior, f"{name} changed native world/body state or selection before rejection")
+        outcomes.append({"operation": name, "status": "rejected-before-mutation"})
+    return dict(status="verified-native-baked-guard", operations=outcomes)
+
+
+def native_child(mode, scene_path, output, adapter_path):
     import bpy
 
     if mode == "create":
@@ -181,11 +220,12 @@ def native_child(mode, scene_path, output):
     old, info = scene_path.read_bytes(), scene_path.stat()
     samples, plane = frames(bpy, scene, initial)
     bake_probe = probe_native_bake_boundary(bpy, scene) if mode == "reopen" else None
+    guard = verify_adapter_baked_guard(bpy, scene, adapter_path, bake_probe) if mode == "reopen" else None
     unchanged(scene_path, old, info)
     build = bpy.app.build_hash
     build = build.decode("ascii", "replace") if isinstance(build, bytes) else str(build)
     record = dict(build=dict(version=bpy.app.version_string, build=build, background=bpy.app.background),
-                  before=initial, samples=samples, passiveMatrix=plane, nativeBakeProbe=bake_probe)
+                  before=initial, samples=samples, passiveMatrix=plane, nativeBakeProbe=bake_probe, adapterBakeGuard=guard)
     with output.open("x", encoding="utf-8") as handle:
         json.dump(record, handle, allow_nan=False)
 
@@ -196,8 +236,11 @@ def outer(argv):
     parser.add_argument("--output", type=Path, help="Write report to a new JSON file instead of stdout")
     parser.add_argument("--require-target-build", action="store_true",
                         help="Require the repository's exact 5.3.1 Blender target build")
+    parser.add_argument("--native-only", action="store_true", help="Skip the adapter policy acceptance control")
     args = parser.parse_args(argv)
     script = Path(__file__).resolve()
+    adapter = script.parents[3] / "server" / "modules" / "phy-01" / "rigid_bodies.py"
+    require(args.native_only or adapter.is_file(), "PHY-01 adapter missing; only --native-only can omit it")
     with tempfile.TemporaryDirectory(prefix="phy01-native-") as temp:
         root = Path(temp)
         (root/"cache").mkdir()
@@ -210,7 +253,7 @@ def outer(argv):
             output = root/(mode+".json")
             command = [args.blender, "--background", "--factory-startup", "--disable-autoexec",
                        "--python-exit-code", "17", "-t", "2", "--python", str(script),
-                       "--", "--native-child", mode, str(scene_path), str(output)]
+                       "--", "--native-child", mode, str(scene_path), str(output), str(adapter) if not args.native_only else ""]
             child = subprocess.run(command, env=env, cwd=root, capture_output=True, text=True, timeout=50)
             require(child.returncode == 0, "native Blender " + mode + " failed:\n" + child.stdout + child.stderr)
             return json.loads(output.read_text(encoding="utf-8"))
@@ -251,14 +294,15 @@ def outer(argv):
                     sceneBefore=before, evaluatedFrames=reopened["samples"], staticPassiveMatrix=reopened["passiveMatrix"],
                     replayMatrixMaximumAbsoluteError=error, sourceFileUnchanged=True,
                     authoredChannelsUnchanged=True, finalEvaluatedZ=z[-1], lowestSampledZ=min(z),
-                    nativeBakeBoundary=reopened["nativeBakeProbe"])
+                    nativeBakeBoundary=reopened["nativeBakeProbe"],
+                    adapterBakeGuard=reopened["adapterBakeGuard"])
         return report, args.output
 
 
 if __name__ == "__main__":
     if "--" in sys.argv and sys.argv[sys.argv.index("--")+1:sys.argv.index("--")+2] == ["--native-child"]:
-        mode, blend_file, json_file = sys.argv[sys.argv.index("--")+2:]
-        native_child(mode, Path(blend_file), Path(json_file))
+        mode, blend_file, json_file, adapter_file = sys.argv[sys.argv.index("--")+2:]
+        native_child(mode, Path(blend_file), Path(json_file), Path(adapter_file) if adapter_file else None)
     else:
         probe, destination = outer(sys.argv[1:])
         text = json.dumps(probe, allow_nan=False, indent=2) + "\n"
