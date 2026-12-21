@@ -114,6 +114,7 @@ def set_direct_blender(cube, ground):
 
 
 def load_api():
+    sys.dont_write_bytecode = True  # Keep the source checkout read-only during the native run.
     root = pathlib.Path(__file__).resolve().parents[3]
     path = root / "server/modules/phy-01/rigid_bodies.py"
     spec = importlib.util.spec_from_file_location("phy01_module_under_test", path)
@@ -159,7 +160,7 @@ def set_via_module(cube, ground, api):
         "exists": True, "gravity": SCENE_GRAVITY, "use_gravity": True, **WORLD,
     }
     assert scene.rigidbody_world is not None
-    assert not scene.rigidbody_world.collection.objects
+    assert scene.rigidbody_world.collection is None or not scene.rigidbody_world.collection.objects
     for obj, data in ((ground, BODY_PASSIVE), (cube, BODY_ACTIVE)):
         receipt = api.apply_body(bpy, obj, data)
         assert receipt == api.read_body(obj)
