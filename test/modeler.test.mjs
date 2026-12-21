@@ -3634,3 +3634,36 @@ test('dissolve vertices follows Blender defaults and publishes an undoable edit'
   await post('undo',{},1,200);
   assert.deepEqual(await download(),before);
 });
+
+test('connect vertex path splits across two faces without changing material regions or planar UV',{timeout:90000},async t=>{
+  const dir=await fs.mkdtemp(path.join(tmpdir(),'blender-connect-vertex-path-'));
+  const source=path.join(dir,'source.blend');
+  run(['--python-exit-code','13','--python',path.join(root,'test/modules/mesh-09/path-fixture.py'),'--',source]);
+  const app=await start(path.join(dir,'work'),source);
+  t.after(async()=>{await app.close();await fs.rm(dir,{recursive:true,force:true});});
+  const state=async()=>await (await fetch(app.url+'/api/state')).json();
+  const download=async()=>Buffer.from(await (await fetch(app.url+'/api/download')).arrayBuffer());
+  const s=await state(), before=await download();
+  const headers={origin:app.url,'content-type':'application/json','x-modeler-token':s.token};
+  const post=async (op,data,revision,expected)=>{
+    const response=await fetch(app.url+'/api/edit',{method:'POST',headers,body:JSON.stringify({op,object:s.mesh.name,revision,data})});
+    const body=await response.json();
+    assert.equal(response.status,expected,JSON.stringify(body).slice(0,600));return body;
+  };
+  for(const data of [{mode:'e',ids:[0,5]},{mode:'v',ids:[0,1]},{mode:'v',ids:[0,0]},{mode:'v',ids:[0,1,5]}]){
+    await post('connect_vertex_path',data,0,422);
+    assert.equal((await state()).revision,0);
+    assert.deepEqual(await download(),before);
+  }
+  const edit={mode:'v',ids:[0,5]};
+  await post('connect_vertex_path',edit,3,409);
+  const written=await post('connect_vertex_path',edit,0,200);
+  assert.deepEqual(written.mesh.count,[7,10,4]);
+  assert.equal(written.revision,1);
+  const result=path.join(dir,'result.blend');
+  await fs.writeFile(result,await download());
+  run([result,'--python-exit-code','13','--python-expr',
+    'import bpy; m=bpy.data.objects["Path Strip"].data; assert (len(m.vertices),len(m.edges),len(m.polygons))==(7,10,4); assert (1,0.5,0) in [tuple(v.co) for v in m.vertices]; assert sorted(f.material_index for f in m.polygons)==[0,0,1,1]; assert all(abs(m.uv_layers.active.data[l.index].uv.x-m.vertices[l.vertex_index].co.x/2)<1e-6 and abs(m.uv_layers.active.data[l.index].uv.y-m.vertices[l.vertex_index].co.y)<1e-6 for l in m.loops)']);
+  await post('undo',{},1,200);
+  assert.deepEqual(await download(),before);
+});
