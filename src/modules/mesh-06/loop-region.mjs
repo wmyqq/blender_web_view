@@ -41,7 +41,9 @@ export function loopRegion(mesh, selectedEdges, preferLarger=false){
     for(const e of ordered){
       if(consumed.has(e))continue
       let best=-1
-      for(const f of adjacent[e]){
+      for(let k=0, n=adjacent[e].length;k<n;k++){
+        // On mesh-to-BMesh conversion the last added face anchors the radial ring.
+        const f=adjacent[e][(k+n-1)%n]
         const id=groupId[f]
         if(visited.has(id))continue
         visited.add(id)

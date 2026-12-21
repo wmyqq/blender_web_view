@@ -13,3 +13,10 @@ for(const {fixture,bigger,mesh,selected,expected} of cases){
     assert.equal(JSON.stringify({mesh,selected}),before)
   })
 }
+
+const ties=JSON.parse(readFileSync(new URL('./native-432-ties.json',import.meta.url)))
+for(const {kind,larger,mesh,selected,expected} of ties){
+  test(kind+' / bigger='+larger,()=>{
+    assert.deepEqual(loopRegion(mesh,selected,larger),expected)
+  })
+}
