@@ -1005,7 +1005,11 @@ function readMirror(id,source=mesh.value){
   mirrorId.value=m?.name||''
   mirrorDraft.value=m?JSON.parse(JSON.stringify(m.mirror)):mirrorDefaults()
 }
+const mirrorDistanceValid=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100
+const mirrorDraftValid=computed(()=>mirrorDraft.value.axes.some(Boolean)&&
+  mirrorDistanceValid(mirrorDraft.value.mergeDistance)&&mirrorDistanceValid(mirrorDraft.value.bisectDistance))
 function commitMirror(){
+  if(!writable.value||!mirrorDraftValid.value)return
   const d=mirrorDraft.value
   edit('mirror',{method:'configure',modifier:mirrorId.value||null,axes:d.axes,bisect:d.bisect,flip:d.flip,
     clipping:d.clipping,merge:d.merge,mergeDistance:Number(d.mergeDistance),bisectDistance:Number(d.bisectDistance)})
@@ -4146,11 +4150,13 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
                   </div>
                   <div v-if="mirrorDetails" class="mirror-settings">
                     <select v-if="mirrorOptions.length" class="wide" aria-label="镜像修改器" :value="mirrorId" @change="readMirror($event.target.value)"><option v-for="m in mirrorOptions" :key="m.name">{{m.name}}</option></select>
-                    <div v-for="[field,label] in [['axes','轴'],['bisect','切分'],['flip','反向']]" :key="field" class="mirror-row"><span>{{label}}</span><label v-for="(letter,i) in ['X','Y','Z']" :key="letter"><input type="checkbox" :aria-label="label+' '+letter" v-model="mirrorDraft[field][i]" :disabled="field==='bisect'&&!mirrorDraft.axes[i]||field==='flip'&&(!mirrorDraft.axes[i]||!mirrorDraft.bisect[i])">{{letter}}</label></div>
+                    <form @submit.prevent="commitMirror">
+                    <div v-for="[field,label] in [['axes','轴'],['bisect','切分'],['flip','反向']]" :key="field" class="mirror-row"><span>{{label}}</span><label v-for="(letter,i) in ['X','Y','Z']" :key="letter"><input type="checkbox" :aria-label="label+' '+letter" v-model="mirrorDraft[field][i]" :disabled="field==='flip'&&!mirrorDraft.bisect.some(Boolean)">{{letter}}</label></div>
                     <div class="row"><label><input type="checkbox" v-model="mirrorDraft.clipping">裁剪锁缝</label><label><input type="checkbox" v-model="mirrorDraft.merge">合并焊缝</label></div>
-                    <h4>合并距离</h4><input class="wide" type="number" min="0" max="100" step=".001" aria-label="镜像合并距离" v-model.number="mirrorDraft.mergeDistance">
-                    <h4>切分距离</h4><input class="wide" type="number" min="0" max="100" step=".001" aria-label="镜像切分距离" v-model.number="mirrorDraft.bisectDistance">
-                    <button class="apply wide" :disabled="!mirrorDraft.axes.some(Boolean)" @click="commitMirror">提交镜像参数</button>
+                    <h4>合并距离</h4><input class="wide" type="number" min="0" max="100" step="any" required :disabled="!mirrorDraft.merge" aria-label="镜像合并距离" v-model.number="mirrorDraft.mergeDistance">
+                    <h4>切分距离</h4><input class="wide" type="number" min="0" max="100" step="any" required :disabled="!mirrorDraft.bisect.some(Boolean)" aria-label="镜像切分距离" v-model.number="mirrorDraft.bisectDistance">
+                    <button class="apply wide" type="submit" :disabled="!mirrorDraftValid">提交镜像参数</button>
+                    </form>
                     <div class="row"><button :disabled="!canBakeMirror" @click="openBakeMirror">应用镜像到网格…</button><button v-if="mirrorId==='Web X Mirror'" @click="edit('mirror',{enabled:false})">移除镜像</button></div>
                   </div>
                   <h4>布尔 <small>EXACT</small></h4>

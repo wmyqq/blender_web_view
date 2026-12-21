@@ -1309,7 +1309,7 @@ def open_local_seam(target,modifier):
     """The open cage must have one ring on its enabled local mirror axis."""
     axes=[i for i,on in enumerate(modifier.use_axis) if on]
     require(len(axes)==1 and modifier.use_mirror_merge and
-            not any(modifier.use_bisect_axis) and modifier.merge_threshold>0,
+            not any(a and b for a,b in zip(modifier.use_axis,modifier.use_bisect_axis)) and modifier.merge_threshold>0,
             "开放半网格仅支持单个本地轴镜像并启用焊缝合并")
     axis=axes[0]
     axis_label="XYZ"[axis]
@@ -3163,8 +3163,10 @@ def execute(p):
                 else:
                     mod=web or ob.modifiers.new("Web X Mirror",'MIRROR')
                 mod.use_axis=axes
-                mod.use_bisect_axis=tuple(a and b for a,b in zip(axes,bisect))
-                mod.use_bisect_flip_axis=tuple(a and b and c for a,b,c in zip(axes,bisect,flip))
+                # These stored Blender RNA bits are independent. Dormant axes
+                # are ignored by Blender during evaluation, not erased on save.
+                mod.use_bisect_axis=bisect
+                mod.use_bisect_flip_axis=flip
                 mod.use_clip=data['clipping'];mod.use_mirror_merge=data['merge']
                 mod.merge_threshold=d1;mod.bisect_threshold=d2
             elif method=='apply':
