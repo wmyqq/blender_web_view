@@ -1,4 +1,6 @@
 <script setup>
+import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
+import {routeShortcut} from './modules/ui-03/shortcut-router.mjs'
 import {cycleTransformAxis} from './mesh-transform-axis.mjs'
 import {version as appRelease} from '../package.json'
 import {blenderReference,blenderSourceLink,runtimeSummary,runtimeBuildSummary} from './release-meta.mjs'
@@ -2746,7 +2748,11 @@ function searchMenuKeys(e){
     if(activeOp.value)launchOperator(activeOp.value.id)
   }
 }
+const loopOwnedKeys=[{owner:'modal',modal:'loop',key:'r',ctrlKey:true,repeat:true,action:'hold-loop'}]
 function keyboard(e){
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229)return
+  const keyContext=getKeyboardContext(e)
+  if(['text','control','popup'].includes(keyContext.focus))return
   if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value)return
   if(duplicatePlacement.value){e.preventDefault();duplicatePlacementKey(e);return}
   if(extrudeGesture.value){e.preventDefault();extrudeKey(e);return}
@@ -2793,6 +2799,8 @@ function keyboard(e){
     return
   }
   if(tool.value==='loop'&&e.target.matches('canvas')){
+    // A second Ctrl+R is owned by the existing cut, not the browser.
+    if(routeShortcut(e,{...keyContext,modal:'loop'},loopOwnedKeys).preventDefault){e.preventDefault();return}
     // Keep the whole gesture modal: unrelated edit/workspace shortcuts must
     // never replace a live cut or cause an unrelated native write.
     if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey){
@@ -2811,6 +2819,7 @@ function keyboard(e){
     // further Blender Link shortcut dispatch while the ring is staged.
     return
   }
+  if(vp?.grabKey(e)){e.preventDefault();return}
   if(e.code==='Space'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
       e.target.matches('canvas')&&toggleMaxViewport()){
     e.preventDefault();return
@@ -2820,7 +2829,6 @@ function keyboard(e){
   if(e.code==='Numpad0'&&!e.altKey&&!e.metaKey&&!e.ctrlKey){e.preventDefault();toggleSceneCamera();return}
   if(inCamera.value&&e.code==='Escape'){e.preventDefault();leaveSceneCamera();return}
   if(inCamera.value&&!(e.code.startsWith('Numpad')&&!['Numpad2','Numpad4','Numpad6','Numpad8','NumpadDecimal'].includes(e.code)))return
-  if(vp?.grabKey(e)){e.preventDefault();return}
   if(keypadPan||keypadRoll){
     if(!previewing.value&&!busy.value&&tool.value!=='box'&&
        (keypadPan?vp?.stepPan(e.code):vp?.stepRoll(e.code)))e.preventDefault()

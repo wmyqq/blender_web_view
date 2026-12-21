@@ -988,6 +988,7 @@ export function viewport(host, handlers){
   }
   function grabKey(e){
     if(!grab)return false
+    if(e.ctrlKey||e.altKey||e.metaKey)return true
     const k=e.key.toLowerCase()
     if(k==='escape'){endGrab(false);return true}
     if(k==='enter'){endGrab(true);return true}
