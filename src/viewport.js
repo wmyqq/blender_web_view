@@ -66,6 +66,8 @@ export function viewport(host, handlers){
   const orbit=new OrbitControls(camera,renderer.domElement)
   orbit.mouseButtons={LEFT:null,MIDDLE:T.MOUSE.ROTATE,RIGHT:T.MOUSE.PAN}
   orbit.enableDamping=false
+  // Keep the model point under the wheel fixed in both viewport projections.
+  orbit.zoomToCursor=true
   const tx=new TransformControls(camera,renderer.domElement)
   tx.setMode('translate');tx.setSize(.72);tx.setSpace('local')
   scene.add(tx.getHelper())
@@ -1253,6 +1255,8 @@ export function viewport(host, handlers){
   }
   canvas.addEventListener('wheel',e=>{
     if(handlers.linearActive?.()){e.preventDefault();e.stopImmediatePropagation();handlers.linearWheel?.(e);return}
+    // G's drag origin and preview use the current projection until confirm.
+    if(grab){e.preventDefault();e.stopImmediatePropagation();return}
     if(tool==='loop'&&!sceneView){
       e.preventDefault();e.stopImmediatePropagation()
       if(!loopSlide&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&Math.abs(e.deltaY)>=Math.abs(e.deltaX))
