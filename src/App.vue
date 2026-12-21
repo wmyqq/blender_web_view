@@ -1,6 +1,8 @@
 <script setup>
 import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
 import {routeShortcut} from './modules/ui-03/shortcut-router.mjs'
+import MirrorNumberField from './modules/ui-02/NumberField.vue'
+import {mirrorDistanceDragMax} from './modules/mod-03/mirror-distance.mjs'
 import {cycleTransformAxis} from './mesh-transform-axis.mjs'
 import {version as appRelease} from '../package.json'
 import {blenderReference,blenderSourceLink,runtimeSummary,runtimeBuildSummary} from './release-meta.mjs'
@@ -1005,9 +1007,12 @@ function readMirror(id,source=mesh.value){
   mirrorId.value=m?.name||''
   mirrorDraft.value=m?JSON.parse(JSON.stringify(m.mirror)):mirrorDefaults()
 }
+const mirrorMergeField=ref(null),mirrorBisectField=ref(null)
+const mirrorDistanceContext=computed(()=>JSON.stringify([name.value,mirrorId.value,state.value?.revision]))
 const mirrorDistanceValid=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100
 const mirrorDraftValid=computed(()=>mirrorDraft.value.axes.some(Boolean)&&
-  mirrorDistanceValid(mirrorDraft.value.mergeDistance)&&mirrorDistanceValid(mirrorDraft.value.bisectDistance))
+  mirrorDistanceValid(mirrorDraft.value.mergeDistance)&&mirrorDistanceValid(mirrorDraft.value.bisectDistance)&&
+  mirrorMergeField.value?.draftValid!==false&&mirrorBisectField.value?.draftValid!==false)
 function commitMirror(){
   if(!writable.value||!mirrorDraftValid.value)return
   const d=mirrorDraft.value
@@ -4163,8 +4168,12 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
                     <form @submit.prevent="commitMirror">
                     <div v-for="[field,label] in [['axes','轴'],['bisect','切分'],['flip','反向']]" :key="field" class="mirror-row"><span>{{label}}</span><label v-for="(letter,i) in ['X','Y','Z']" :key="letter"><input type="checkbox" :aria-label="label+' '+letter" v-model="mirrorDraft[field][i]" :disabled="field==='flip'&&!mirrorDraft.bisect.some(Boolean)">{{letter}}</label></div>
                     <div class="row"><label><input type="checkbox" v-model="mirrorDraft.clipping">裁剪锁缝</label><label><input type="checkbox" v-model="mirrorDraft.merge">合并焊缝</label></div>
-                    <h4>合并距离</h4><input class="wide" type="number" min="0" max="100" step="any" required :disabled="!mirrorDraft.merge" aria-label="镜像合并距离" v-model.number="mirrorDraft.mergeDistance">
-                    <h4>切分距离</h4><input class="wide" type="number" min="0" max="100" step="any" required :disabled="!mirrorDraft.bisect.some(Boolean)" aria-label="镜像切分距离" v-model.number="mirrorDraft.bisectDistance">
+                    <MirrorNumberField ref="mirrorMergeField" label="镜像合并距离" :min="0" :max="100" :step=".01" :precision-step=".001"
+                      :context-key="mirrorDistanceContext" :drag-max="mirrorDistanceDragMax(mirrorDraft.mergeDistance)"
+                      :disabled="!mirrorDraft.merge" v-model="mirrorDraft.mergeDistance" />
+                    <MirrorNumberField ref="mirrorBisectField" label="镜像切分距离" :min="0" :max="100" :step=".01" :precision-step=".001"
+                      :context-key="mirrorDistanceContext" :drag-max="mirrorDistanceDragMax(mirrorDraft.bisectDistance)"
+                      :disabled="!mirrorDraft.bisect.some(Boolean)" v-model="mirrorDraft.bisectDistance" />
                     <button class="apply wide" type="submit" :disabled="!mirrorDraftValid">提交镜像参数</button>
                     </form>
                     <div v-if="canMoveSelectedMirror" class="row">
