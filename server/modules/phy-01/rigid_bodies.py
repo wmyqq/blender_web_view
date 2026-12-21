@@ -107,6 +107,9 @@ def _body_context(bpy, obj):
     _require(_editable_local(obj) and getattr(obj,"type",None) == "MESH", "Expected an editable local mesh object")
     _require(scene.objects.get(obj.name) == obj and context.view_layer.objects.get(obj.name) == obj,
              "Rigid-body target must be in the current scene and view layer")
+    # The rigid-body RNA lives on the Object datablock, not on the scene.
+    # Editing a shared object here would also edit every other scene using it.
+    _require(len(obj.users_scene) == 1, "Rigid-body edits require a single-scene object")
     return context, scene
 
 

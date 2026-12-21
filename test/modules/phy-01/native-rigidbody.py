@@ -215,6 +215,16 @@ def reject_bad_operations(cube, ground, api):
     ):
         require_rejected(lambda: api.apply_world(bpy, settings))
         assert state() == expect_scene and selection() == before
+    # Object RNA is shared across scenes: reject edits rather than changing both scenes.
+    other_scene = bpy.data.scenes.new("OtherScene")
+    other_scene.collection.objects.link(cube)
+    assert len(cube.users_scene) == 2
+    require_rejected(lambda: api.apply_body(bpy, cube, {"mass": 8.0}))
+    require_rejected(lambda: api.remove_body(bpy, cube))
+    assert state() == expect_scene and selection() == before
+    assert other_scene.objects[CUBE].rigid_body.mass == 2.25
+    other_scene.collection.objects.unlink(cube)
+    bpy.data.scenes.remove(other_scene)
     # Update an existing body (type omitted), leave the second body untouched.
     assert api.apply_body(bpy, cube, {"mass": 3.25})["mass"] == cube.rigid_body.mass == 3.25
     assert api.apply_body(bpy, cube, {"mass": 2.25})["mass"] == cube.rigid_body.mass == 2.25
