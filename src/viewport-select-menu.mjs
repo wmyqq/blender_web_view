@@ -9,7 +9,7 @@ export const selectionMenuOrder=[
     'select-similar-material','select-similar-area','select-similar-perimeter','select-similar-normal']),
   group('traits','按特征选择',['select-non-manifold','select-loose','select-faces-by-sides']),
   group('linked','选择相连',['select-linked','select-shortest-path']),
-  group('loops','选择循环',['select-edge-loop','select-edge-ring','select-boundary']),'|',
+  group('loops','选择循环',['select-edge-loop','select-edge-ring','select-face-region-boundary','select-boundary']),'|',
   'select-sharp-mesh','select-axis-mesh','|','select-by-attribute'
 ]
 const unavailable={
