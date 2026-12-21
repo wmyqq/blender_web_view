@@ -67,6 +67,9 @@ const workspace=ref('layout'), propTab=ref('object'), query=ref(''), display=ref
 const mirrorDefaults=()=>({axes:[true,false,false],bisect:[false,false,false],flip:[false,false,false],clipping:true,merge:true,mergeDistance:.001,bisectDistance:.001})
 const mirrorDraft=ref(mirrorDefaults())
 const mirrorOptions=computed(()=>mesh.value?.modifierInfo?.filter(m=>m.kind==='MIRROR')||[])
+// Panel preferences are local to the open document; they are not saved in the .blend.
+const workspacePanelState=new Map()
+const defaultPropertyTab=key=>key==='model'?'tool':key==='inspect'?'mods':'object'
 const workspaces=[['layout','布局'],['model','建模'],['inspect','检查']]
 const primitives=[['plane','平面'],['cube','立方体'],['circle','圆轮廓'],['uv_sphere','UV 球体'],['ico_sphere','棱角球'],
   ['cylinder','圆柱体'],['cone','圆锥体'],['torus','圆环体'],['grid','网格平面'],['monkey','猴头（Suzanne）'],['empty','空网格']]
@@ -603,6 +606,7 @@ async function importFile(event){
   try{
     const r=await api('/api/import',{method:'POST',headers:{'Content-Type':'application/octet-stream',
       'X-Modeler-Token':auth,'X-Modeler-Revision':String(state.value.revision)},body:file})
+    workspacePanelState.clear();query.value='';propTab.value=defaultPropertyTab(workspace.value)
     viewportRegionOverrides.value={};pivotOverride.value=null;quickBoolDisplay.value=null;cutterRoute.value=null;accept(r,true);status.value='已打开为工作副本 · '+file.name;restoreNative();dock.value?.resetDocument()
   }catch(e){err.value=e.message;status.value='打开失败';if(e.code===409)try{await refresh()}catch{}}
   finally{busy.value=false}
@@ -944,11 +948,14 @@ function ws(key){
   resetNumericPreview()
   numericTransform.value=null
   restoreProjectFrame()
+  workspacePanelState.set(workspace.value,{query:query.value,propTab:propTab.value})
   workspace.value=key
   referenceSpace.value=activeLayout.value?.name||'Layout'
   restoreNative()
   display.value=key==='model'&&objectPicked.value?'edit':'object'
-  propTab.value=key==='model'?'tool':key==='inspect'?'mods':'object'
+  const panel=workspacePanelState.get(key)
+  query.value=panel?.query??''
+  propTab.value=panel?.propTab??defaultPropertyTab(key)
   sel.value=[];tool.value='select'
 }
 function setDisplay(value){if(numericTransform.value)return;if(previewing.value||value==='edit'&&!objectPicked.value)return;leaveSceneCamera();display.value=value;sel.value=[];tool.value='select';propTab.value=value==='edit'?'tool':'object'}
