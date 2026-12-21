@@ -30,6 +30,17 @@ function decimalSum(base, units) {
   return Number(String(sum) + 'e' + power);
 }
 
+// One step spans eight CSS pixels. /8 is 125*10^-3, so preserve the
+// product's intended decimal through mixed paths of small pointer moves.
+export function dragPixelDelta(pixels, step) {
+  if (!Number.isFinite(pixels) || !Number.isFinite(step)) throw new TypeError('Drag pixels and step must be finite numbers');
+  if (pixels === 0 || step === 0) return 0;
+  const [p, pPower] = decimalParts(pixels);
+  const [s, sPower] = decimalParts(step);
+  const number = Number(String(p * s * 125n) + 'e' + (pPower + sPower - 3));
+  return Math.min(Number.MAX_VALUE, Math.max(-Number.MAX_VALUE, number));
+}
+
 export function dragNumber(base, units, { min = -Infinity, max = Infinity, integer = false } = {}) {
   if (!Number.isFinite(base) || !Number.isFinite(units)) throw new TypeError('Drag base and delta must be finite numbers');
   const lo = Math.max(-Number.MAX_VALUE, integer ? Math.ceil(min) : min);

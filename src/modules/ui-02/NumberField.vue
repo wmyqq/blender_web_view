@@ -1,6 +1,6 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, ref, useId, watch} from 'vue';
-import {dragNumber, parseNumberText} from './number-math.mjs';
+import {dragNumber, dragPixelDelta, parseNumberText} from './number-math.mjs';
 
 const props = defineProps({
   modelValue: {type: Number, required: true},
@@ -121,7 +121,7 @@ function advance(e) {
   if (!current || current.id !== e.pointerId) return;
   if (!current.active && Math.abs(e.clientX - current.initialX) < 4) return;
   current.active = true;
-  const units = (e.clientX - current.x) * (e.shiftKey ? fine.value : step.value) / 8;
+  const units = dragPixelDelta(e.clientX - current.x, e.shiftKey ? fine.value : step.value);
   // Keep the intermediate fraction when integer output or precision drag would round it.
   current.value = dragNumber(current.value, units, {...options.value, integer: false});
   current.x = e.clientX;

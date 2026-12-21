@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dragNumber, parseNumberText } from '../../../src/modules/ui-02/number-math.mjs';
+import { dragNumber, dragPixelDelta, parseNumberText } from '../../../src/modules/ui-02/number-math.mjs';
 
 test('parses whole decimals and scientific notation, normalizing negative zero', () => {
   for (const [raw, value] of [[' +.5 ', .5], ['-12.', -12], ['2.5e-3', .0025], ['-0.0', 0], ['001e+1', 10]]) {
@@ -46,4 +46,12 @@ test('rounds integral motion within integral endpoints', () => {
   assert.equal(dragNumber(0, -.4, { integer: true }), 0);
   assert.throws(() => dragNumber(1, 1, { integer: true, min: .2, max: .4 }), RangeError);
   assert.throws(() => dragNumber(1, Infinity), TypeError);
+});
+
+test('pixel motion is independent of pointer event subdivision', () => {
+  assert.equal(dragPixelDelta(6, .1), .075);
+  assert.equal(dragPixelDelta(-2.5, .01), -.003125);
+  const route = [5, 6, 4, 11, 6, 7, 9, 16];
+  assert.equal(route.reduce((n, dx) => dragNumber(n, dragPixelDelta(dx, .1)), 0), .8);
+  assert.equal(dragPixelDelta(80, Number.MAX_VALUE), Number.MAX_VALUE);
 });
