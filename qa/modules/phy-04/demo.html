@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PHY-04 · 刚体时间轴独立演示</title>
+  <style>
+    body{background:#171717;color:#ebebeb;margin:0;font:15px/1.5 system-ui,sans-serif}
+    main{display:grid;gap:1rem;max-width:56rem;margin:2rem auto;padding:0 1rem}
+    h1,p{margin:0}
+    .mock-space{position:relative;overflow:hidden;height:12rem;background:#252a31;border:1px solid #555;border-radius:.4rem}
+    .mock-floor{position:absolute;inset:auto 0 1.6rem;height:1px;background:#9ca3b0}
+    .mock-body{position:absolute;width:2rem;height:2rem;left:calc(50% - 1rem);background:#8bb6f5;border:1px solid #aacaff;bottom:1.65rem}
+    .demo-tools{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
+    .demo-tools button{font:inherit;color:inherit;background:#414141;border:1px solid #888;border-radius:.3rem;padding:.2rem .55rem}
+    .demo-tools button:focus-visible{outline:2px solid #acd0ff;outline-offset:2px}
+    .muted{color:#ccc}
+  </style>
+</head>
+<body>
+  <div id="demo"></div>
+  <script type="module" src="./demo-entry.mjs"></script>
+</body>
+</html>
