@@ -31,7 +31,8 @@ function choose(id){if(id!==selected.value)emit('update:workspace',id);}
       </template>
     </header>
     <template v-for="pane in panes" :key="pane.id">
-      <AreaDock v-if="visited.has(pane.id)" :hidden="selected!==pane.id"
+      <AreaDock v-if="visited.has(pane.id)" :inert="selected!==pane.id"
+        :aria-hidden="selected!==pane.id || undefined"
         :aria-label="pane.label+'区域'" :data-workspace-dock="pane.id" class="shell-dock"
         :workspace-key="pane.id" :baseline="baseline[pane.id]" :show-timeline="pane.id==='Layout'"
         :can-change="canChange[pane.id]">
@@ -63,5 +64,7 @@ function choose(id){if(id!==selected.value)emit('update:workspace',id);}
 .shell-navigation button:focus-visible{outline:2px solid #86b7f1;outline-offset:-2px}
 .shell-toolbar,.shell-status{flex:1;min-width:0}
 .shell-dock{grid-column:1;grid-row:2}
-.shell-dock[hidden]{display:none}
+/* Keep retained docks measured; display:none sends a zero-size resize,
+   briefly removing their slots on return. inert excludes hidden controls. */
+.shell-dock[aria-hidden=true]{visibility:hidden;pointer-events:none}
 </style>
