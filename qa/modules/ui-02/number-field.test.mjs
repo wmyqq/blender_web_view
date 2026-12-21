@@ -26,7 +26,7 @@ const renderer=createRenderer({
   nextSibling:el=>el.parent?.children[el.parent.children.indexOf(el)+1]
 });
 test('NumberField gesture, cancellation, focus and IME contract (Vue renderer)', async () => {
-const props=reactive({modelValue:0,label:'Location X',step:.1,min:-1,max:1,contextKey:'a',disabled:false});
+const props=reactive({modelValue:0,label:'Location X',step:.1,min:-1,max:1,dragMax:undefined,contextKey:'a',disabled:false});
 const events=[];
 const container=node('root');
 renderer.createApp({render:()=>h(NumberField,{...props,'onUpdate:modelValue':n=>{events.push(n);props.modelValue=n}})}).mount(container);
@@ -107,4 +107,26 @@ await action(wrapper,'onLostpointercapture');
 await action(wrapper,'onPointerup',{clientX:60});
 assert.deepEqual(events, []);
 assert.equal(input.props.value, '0');
+
+// Pointer-only opt-in: freeze the ceiling for one gesture, never limit typing.
+props.max=100;props.dragMax=1;props.modelValue=.95;await nextTick();events.length=0;
+await action(wrapper,'onPointerdown');
+await action(wrapper,'onPointermove',{clientX:80});
+props.dragMax=5;await nextTick();
+await action(wrapper,'onPointerup',{clientX:160});
+assert.deepEqual(events,[1]);
+await action(input,'onKeydown',{key:'Enter'});
+input.value='1.25';await action(input,'onInput');
+await action(input,'onKeydown',{key:'Enter'});
+assert.deepEqual(events,[1,1.25]);
+props.dragMax=2;await nextTick();
+await drag([{clientX:8}],{clientX:8});
+assert.deepEqual(events,[1,1.25,1.35]);
+await drag([{clientX:160}],{clientX:160});
+assert.deepEqual(events,[1,1.25,1.35,2]);
+await action(wrapper,'onPointerdown');
+await action(wrapper,'onPointermove',{clientX:-80});
+await action(input,'onKeydown',{key:'Escape'});
+await action(wrapper,'onPointerup',{clientX:-80});
+assert.deepEqual(events,[1,1.25,1.35,2]);
 });

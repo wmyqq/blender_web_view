@@ -9,6 +9,7 @@ const props = defineProps({
   max: {type: Number, default: Infinity},
   step: {type: Number, default: 0.1},
   precisionStep: Number,
+  dragMax: Number,
   integer: Boolean,
   disabled: Boolean,
   contextKey: [String, Number, Symbol],
@@ -25,6 +26,9 @@ const step = computed(() => Number.isFinite(props.step) && props.step > 0 ? prop
 const fine = computed(() => Number.isFinite(props.precisionStep) && props.precisionStep > 0
   ? props.precisionStep : step.value / 10);
 const options = computed(() => ({min: props.min, max: props.max, integer: props.integer}));
+const draftValid = computed(() => props.disabled ||
+  (!editing.value || parseNumberText(text.value, options.value).ok));
+defineExpose({draftValid});
 const display = computed(() => editing.value ? text.value : String(preview.value ?? props.modelValue));
 const accessibleValue = computed(() => {
   const parsed = editing.value ? parseNumberText(text.value, options.value) : null;
@@ -113,7 +117,11 @@ function pointerDown(e) {
   const target = e.currentTarget;
   field.value?.focus({preventScroll: true});
   target.setPointerCapture(e.pointerId);
-  gesture = {target, id: e.pointerId, initialX: e.clientX, x: e.clientX, value: props.modelValue, active: false};
+  const max = Number.isFinite(props.dragMax)
+    ? Math.min(props.max, Math.max(props.modelValue, props.dragMax))
+    : props.max;
+  gesture = {target, id: e.pointerId, initialX: e.clientX, x: e.clientX, value: props.modelValue,
+    bounds: {...options.value, max}, active: false};
   ignoreClick = false;
 }
 function advance(e) {
@@ -123,9 +131,9 @@ function advance(e) {
   current.active = true;
   const units = dragPixelDelta(e.clientX - current.x, e.shiftKey ? fine.value : step.value);
   // Keep the intermediate fraction when integer output or precision drag would round it.
-  current.value = dragNumber(current.value, units, {...options.value, integer: false});
+  current.value = dragNumber(current.value, units, {...current.bounds, integer: false});
   current.x = e.clientX;
-  preview.value = dragNumber(current.value, 0, options.value);
+  preview.value = dragNumber(current.value, 0, current.bounds);
 }
 function pointerUp(e) {
   if (gesture?.id !== e.pointerId) return;

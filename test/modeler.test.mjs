@@ -228,6 +228,20 @@ test('mirror properties, exact seam clip, and welded native apply', {timeout:900
   await edit('mirror',{...opts,axes:[true,false,true],bisect:[false,false,true],flip:[false,false,true]});
   assert.deepEqual(state.mesh.modifierInfo[0].mirror.bisect,[false,false,true]);
   assert.deepEqual(state.mesh.modifierInfo[0].mirror.flip,[false,false,true]);
+  const dormant={...opts,bisect:[false,true,false],flip:[false,true,false],mergeDistance:.0025,bisectDistance:.0035};
+  await edit('mirror',dormant);
+  const rnaBefore=state.mesh.modifierInfo[0].mirror;
+  assert.deepEqual(rnaBefore.bisect,dormant.bisect);
+  assert.deepEqual(rnaBefore.flip,dormant.flip);
+  await edit('mirror',{method:'configure',modifier:state.mesh.modifierInfo[0].name,...rnaBefore,clipping:false});
+  assert.deepEqual(state.mesh.modifierInfo[0].mirror,{...rnaBefore,clipping:false});
+  const dormantPath=path.join(tmp,'dormant-mirror.blend');
+  const dormantDownload=await fetch(app.url+'/api/download');assert.equal(dormantDownload.status,200);
+  await fs.writeFile(dormantPath,new Uint8Array(await dormantDownload.arrayBuffer()));
+  const reopenedDormant=run([dormantPath,'--python-exit-code','13','--python-expr',
+    "import bpy,json; m=next(m for o in bpy.context.scene.objects for m in o.modifiers if m.type=='MIRROR'); print('MIRROR_RNA '+json.dumps(dict(axes=list(m.use_axis),bisect=list(m.use_bisect_axis),flip=list(m.use_bisect_flip_axis),clipping=m.use_clip,merge=m.use_mirror_merge,mergeDistance=m.merge_threshold,bisectDistance=m.bisect_threshold,mirrorObject=m.mirror_object and m.mirror_object.name)))"]);
+  const reopenedSettings=JSON.parse(reopenedDormant.split('\n').find(l=>l.startsWith('MIRROR_RNA ')).slice(11));
+  assert.deepEqual(reopenedSettings,{...rnaBefore,clipping:false});
   await edit('mirror',{...opts,clipping:false});
   await edit('move',{mode:'v',ids:[0,3],delta:[.45,0,0]});
   assert.ok(Math.abs(state.mesh.vertices[0][0]-.45)<1e-6);

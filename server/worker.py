@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod_03"))
+try:
+    from mirror_stack import array_signature, bounded_selected_pair, read_mirror_only
+finally:
+    sys.path.pop(0)
 from mathutils import Matrix, Vector, Quaternion
 
 # Module ownership directories use hyphens and are not Python packages.
@@ -1304,7 +1309,7 @@ def open_local_seam(target,modifier):
     """The open cage must have one ring on its enabled local mirror axis."""
     axes=[i for i,on in enumerate(modifier.use_axis) if on]
     require(len(axes)==1 and modifier.use_mirror_merge and
-            not any(modifier.use_bisect_axis) and modifier.merge_threshold>0,
+            not any(a and b for a,b in zip(modifier.use_axis,modifier.use_bisect_axis)) and modifier.merge_threshold>0,
             "开放半网格仅支持单个本地轴镜像并启用焊缝合并")
     axis=axes[0]
     axis_label="XYZ"[axis]
@@ -1494,28 +1499,62 @@ def commit_reorder_pair(ob,data):
             and next(m for m in ob.modifiers if m.type=='BOOLEAN').object==cutter
             and bits(ev.data,Matrix.Identity(4))==plan['mesh'],"确实写入的几何与预览不同，未保存")
 
+def reorder_selected_mirror(ob,data):
+    require(isinstance(data,dict) and set(data)=={'modifier','order','direction'} and
+            type(data['modifier']) is str and data['direction'] in ('UP','DOWN'),"镜像顺序参数无效")
+    require(editable(ob) and ob.visible_get() and not ob.hide_select,"只支持可见、可选的本地网格")
+    slots,mirror,array,array_before=bounded_selected_pair(ob,data['modifier'],LIMIT)
+    names=[m.name for m in slots]
+    require(data['order']==names,"修改器顺序已变化，请重新选择")
+    current=slots.index(mirror)
+    dest=current+(-1 if data['direction']=='UP' else 1)
+    require(0<=dest<len(slots),"所选镜像已位于该边界")
+    layer=bpy.context.view_layer
+    identity=[m.as_pointer() for m in slots]
+    original_mesh=ob.data
+    original_matrix=ob.matrix_world.copy()
+    original_mirror=mirror_settings(mirror)
+    selected=[o.name for o in layer.objects if o.select_get()]
+    old_active=layer.objects.active
+    with bpy.context.temp_override(object=ob,active_object=ob,selected_objects=[ob],selected_editable_objects=[ob]):
+        require(bpy.ops.object.modifier_move_to_index(modifier=mirror.name,index=dest)=={'FINISHED'},
+                "Blender 未能移动所选镜像")
+    layer.update()
+    require([m.as_pointer() for m in ob.modifiers]==list(reversed(identity)) and ob.data==original_mesh and
+            ob.matrix_world==original_matrix and mirror_settings(mirror)==original_mirror and
+            array_signature(array)==array_before and layer.objects.active==old_active and
+            selected==[o.name for o in layer.objects if o.select_get()],
+            "修改器顺序以外的状态发生变化，未保存")
+
+
 def prepare_mirror_bake(ob,data):
     require(isinstance(data,dict) and type(data.get('modifier')) is str,"镜像应用参数无效")
     require(editable(ob) and ob.visible_get() and not ob.hide_select and ob.mode=='OBJECT',
             "只支持可见、可选并可编辑的本地目标")
-    require(len(ob.modifiers)==1,"应用预览只支持目标上唯一一个镜像修改器")
+    require(len(ob.modifiers)>0,"没有可应用的镜像")
     mod=ob.modifiers[0]
     require(mod.type=='MIRROR' and mod.show_viewport and mod.name==data['modifier'] and
             mod.mirror_object is None and any(mod.use_axis),
             "镜像设置已变化，或使用了当前不支持的独立参考对象")
     require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"镜像输入超过编辑上限")
-    target=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
-    result=sizes(target)
-    require(0<result[0] and max(result)<=LIMIT and len(target.loops)<=LIMIT*4,"镜像结果为空或超过编辑上限")
-    on_plane=[sum(abs(v.co[i])<1e-6 for v in target.vertices) if active else None
-              for i,active in enumerate(mod.use_axis)]
-    return {'object':ob.name,'modifier':mod.name,'settings':mirror_settings(mod),
-            'before':sizes(ob.data),'after':result,'onPlane':on_plane,
-            'mesh':bits(target,Matrix.Identity(4))},mod
+    def describe(target):
+        result=sizes(target)
+        require(0<result[0] and max(result)<=LIMIT and len(target.loops)<=LIMIT*4,"镜像结果为空或超过编辑上限")
+        on_plane=[sum(abs(v.co[i])<1e-6 for v in target.vertices) if active else None
+                  for i,active in enumerate(mod.use_axis)]
+        return {'object':ob.name,'modifier':mod.name,'settings':mirror_settings(mod),
+                'before':sizes(ob.data),'after':result,'onPlane':on_plane,
+                'retained':[m.name for m in list(ob.modifiers)[1:]],'mesh':bits(target,Matrix.Identity(4))}
+    if len(ob.modifiers)>1:
+        return read_mirror_only(ob,mod.name,describe,limit=LIMIT),mod
+    return describe(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data),mod
 
 
 def bake_mirror(ob,data):
     plan,mod=prepare_mirror_bake(ob,data)
+    tail=list(ob.modifiers)[1:]
+    saved_tail=[(m.as_pointer(),array_signature(m)) for m in tail]
+    full_before=bits(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data,Matrix.Identity(4)) if tail else None
     matrix=ob.matrix_world.copy()
     layer=bpy.context.view_layer
     selected=[obj.name for obj in layer.objects if obj.select_get()]
@@ -1523,7 +1562,9 @@ def bake_mirror(ob,data):
     with bpy.context.temp_override(object=ob,active_object=ob,selected_objects=[ob],selected_editable_objects=[ob]):
         require(bpy.ops.object.modifier_apply(modifier=mod.name)=={'FINISHED'},"Blender 无法应用当前镜像")
     layer.update()
-    require(not ob.modifiers and sizes(ob.data)==plan['after'] and
+    require([(m.as_pointer(),array_signature(m)) for m in ob.modifiers]==saved_tail and
+            (not tail or bits(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data,Matrix.Identity(4))==full_before) and
+            sizes(ob.data)==plan['after'] and
             bits(ob.data,Matrix.Identity(4))==plan['mesh'] and ob.matrix_world==matrix and
             selected==[obj.name for obj in layer.objects if obj.select_get()] and
             active_name==(layer.objects.active.name if layer.objects.active else None),
@@ -2860,6 +2901,12 @@ def execute(p):
         result=snapshot(ob.name)
         save(p['output'])
         return result
+    if op=='mirror_reorder':
+        ob=obj_named(p.get('object'))
+        reorder_selected_mirror(ob,data)
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
     if op=='reorder_pair':
         ob=obj_named(p.get('object'))
         commit_reorder_pair(ob,data)
@@ -3150,12 +3197,14 @@ def execute(p):
                 else:
                     mod=web or ob.modifiers.new("Web X Mirror",'MIRROR')
                 mod.use_axis=axes
-                mod.use_bisect_axis=tuple(a and b for a,b in zip(axes,bisect))
-                mod.use_bisect_flip_axis=tuple(a and b and c for a,b,c in zip(axes,bisect,flip))
+                # These stored Blender RNA bits are independent. Dormant axes
+                # are ignored by Blender during evaluation, not erased on save.
+                mod.use_bisect_axis=bisect
+                mod.use_bisect_flip_axis=flip
                 mod.use_clip=data['clipping'];mod.use_mirror_merge=data['merge']
                 mod.merge_threshold=d1;mod.bisect_threshold=d2
             elif method=='apply':
-                require(web is not None,"只应用此网页创建的镜像修改器")
+                require(web is not None and len(ob.modifiers)==1,"旧入口只支持唯一一个网页创建的镜像；多项请用预览确认")
                 active(ob)
                 result=bpy.ops.object.modifier_apply(modifier=web.name)
                 require('FINISHED' in result,"无法应用镜像修改器")

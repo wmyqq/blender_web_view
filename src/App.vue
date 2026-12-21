@@ -1,6 +1,8 @@
 <script setup>
 import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
 import {routeShortcut} from './modules/ui-03/shortcut-router.mjs'
+import MirrorNumberField from './modules/ui-02/NumberField.vue'
+import {mirrorDistanceDragMax} from './modules/mod-03/mirror-distance.mjs'
 import {cycleTransformAxis} from './mesh-transform-axis.mjs'
 import {version as appRelease} from '../package.json'
 import {blenderReference,blenderSourceLink,runtimeSummary,runtimeBuildSummary} from './release-meta.mjs'
@@ -605,7 +607,7 @@ async function importFile(event){
   }catch(e){err.value=e.message;status.value='打开失败';if(e.code===409)try{await refresh()}catch{}}
   finally{busy.value=false}
 }
-const desc={cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',reorder_pair:'调整镜像与布尔顺序'}
+const desc={cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value){
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
@@ -1005,7 +1007,14 @@ function readMirror(id,source=mesh.value){
   mirrorId.value=m?.name||''
   mirrorDraft.value=m?JSON.parse(JSON.stringify(m.mirror)):mirrorDefaults()
 }
+const mirrorMergeField=ref(null),mirrorBisectField=ref(null)
+const mirrorDistanceContext=computed(()=>JSON.stringify([name.value,mirrorId.value,state.value?.revision]))
+const mirrorDistanceValid=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100
+const mirrorDraftValid=computed(()=>mirrorDraft.value.axes.some(Boolean)&&
+  mirrorDistanceValid(mirrorDraft.value.mergeDistance)&&mirrorDistanceValid(mirrorDraft.value.bisectDistance)&&
+  mirrorMergeField.value?.draftValid!==false&&mirrorBisectField.value?.draftValid!==false)
 function commitMirror(){
+  if(!writable.value||!mirrorDraftValid.value)return
   const d=mirrorDraft.value
   edit('mirror',{method:'configure',modifier:mirrorId.value||null,axes:d.axes,bisect:d.bisect,flip:d.flip,
     clipping:d.clipping,merge:d.merge,mergeDistance:Number(d.mergeDistance),bisectDistance:Number(d.bisectDistance)})
@@ -1149,9 +1158,25 @@ function applyBakeBoolean(){
   return edit('boolean_bake',params.bake,params.object)
 }
 const bakeMirrorDialog=ref(false),bakeMirrorDraft=shallowRef(null),bakeMirrorResult=shallowRef(null),bakeMirrorStage=ref('')
-const mirrorToBake=computed(()=>mesh.value?.modifierInfo?.[0])
+const mirrorStack=computed(()=>mesh.value?.modifierInfo??[])
+const mirrorToBake=computed(()=>mirrorStack.value.find(m=>m.kind==='MIRROR'&&m.name===mirrorId.value))
+const currentMirrorIndex=computed(()=>mirrorStack.value.indexOf(mirrorToBake.value))
+const canMoveSelectedMirror=computed(()=>writable.value&&display.value==='object'&&!localTarget.value&&
+  !vp?.hasGrab()&&currentMirrorIndex.value>=0&&mirrorStack.value.length===2&&
+  mirrorStack.value.some(m=>m.kind==='ARRAY'))
+function moveSelectedMirror(direction){
+  if(!canMoveSelectedMirror.value)return
+  const next=currentMirrorIndex.value+(direction==='UP'?-1:1)
+  if(next<0||next>=mirrorStack.value.length)return
+  return edit('mirror_reorder',{modifier:mirrorId.value,order:mirrorStack.value.map(m=>m.name),direction})
+}
+const mirrorStackCanBake=computed(()=>{
+  const [first,second]=mirrorStack.value
+  return !!first&&first===mirrorToBake.value&&(mirrorStack.value.length===1||
+    mirrorStack.value.length===2&&second.kind==='ARRAY')
+})
 const canBakeMirror=computed(()=>writable.value&&display.value==='object'&&!localTarget.value&&
-  mesh.value?.modifierInfo?.length===1&&mirrorToBake.value?.kind==='MIRROR'&&
+  mirrorStackCanBake.value&&
   !mirrorToBake.value.mirror?.mirrorObject&&!vp?.hasGrab())
 const bakeMirrorParams=computed(()=>{
   const d=bakeMirrorDraft.value
@@ -3693,9 +3718,10 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
         <form @submit.prevent="applyBakeMirror">
           <p class="inset-stage" role="status">{{bakeMirrorStage}}</p>
           <template v-if="bakeMirrorResult">
-            <p>点／边／面：{{bakeMirrorResult.before.join('／')}} → {{bakeMirrorResult.after.join('／')}}</p>
+            <p>原网格 点／边／面：{{bakeMirrorResult.before.join('／')}} → {{bakeMirrorResult.after.join('／')}}</p>
             <p>镜像轴 {{mirrorBakeAxes}} · 焊缝 {{bakeMirrorResult.settings.merge?'开启':'关闭'}} · 裁剪 {{bakeMirrorResult.settings.clipping?'开启':'关闭'}}</p>
             <p>位于局部镜像平面：{{mirrorBakePlanes}}</p>
+            <p v-if="bakeMirrorResult.retained?.length">保留后续可编辑修改器：{{bakeMirrorResult.retained.join("、")}}</p>
           </template>
           <div class="dialog-actions">
             <DialogClose as-child><button type="button">取消</button></DialogClose>
@@ -4139,11 +4165,22 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
                   </div>
                   <div v-if="mirrorDetails" class="mirror-settings">
                     <select v-if="mirrorOptions.length" class="wide" aria-label="镜像修改器" :value="mirrorId" @change="readMirror($event.target.value)"><option v-for="m in mirrorOptions" :key="m.name">{{m.name}}</option></select>
-                    <div v-for="[field,label] in [['axes','轴'],['bisect','切分'],['flip','反向']]" :key="field" class="mirror-row"><span>{{label}}</span><label v-for="(letter,i) in ['X','Y','Z']" :key="letter"><input type="checkbox" :aria-label="label+' '+letter" v-model="mirrorDraft[field][i]" :disabled="field==='bisect'&&!mirrorDraft.axes[i]||field==='flip'&&(!mirrorDraft.axes[i]||!mirrorDraft.bisect[i])">{{letter}}</label></div>
+                    <form @submit.prevent="commitMirror">
+                    <div v-for="[field,label] in [['axes','轴'],['bisect','切分'],['flip','反向']]" :key="field" class="mirror-row"><span>{{label}}</span><label v-for="(letter,i) in ['X','Y','Z']" :key="letter"><input type="checkbox" :aria-label="label+' '+letter" v-model="mirrorDraft[field][i]" :disabled="field==='flip'&&!mirrorDraft.bisect.some(Boolean)">{{letter}}</label></div>
                     <div class="row"><label><input type="checkbox" v-model="mirrorDraft.clipping">裁剪锁缝</label><label><input type="checkbox" v-model="mirrorDraft.merge">合并焊缝</label></div>
-                    <h4>合并距离</h4><input class="wide" type="number" min="0" max="100" step=".001" aria-label="镜像合并距离" v-model.number="mirrorDraft.mergeDistance">
-                    <h4>切分距离</h4><input class="wide" type="number" min="0" max="100" step=".001" aria-label="镜像切分距离" v-model.number="mirrorDraft.bisectDistance">
-                    <button class="apply wide" :disabled="!mirrorDraft.axes.some(Boolean)" @click="commitMirror">提交镜像参数</button>
+                    <MirrorNumberField ref="mirrorMergeField" label="镜像合并距离" :min="0" :max="100" :step=".01" :precision-step=".001"
+                      :context-key="mirrorDistanceContext" :drag-max="mirrorDistanceDragMax(mirrorDraft.mergeDistance)"
+                      :disabled="!mirrorDraft.merge" v-model="mirrorDraft.mergeDistance" />
+                    <MirrorNumberField ref="mirrorBisectField" label="镜像切分距离" :min="0" :max="100" :step=".01" :precision-step=".001"
+                      :context-key="mirrorDistanceContext" :drag-max="mirrorDistanceDragMax(mirrorDraft.bisectDistance)"
+                      :disabled="!mirrorDraft.bisect.some(Boolean)" v-model="mirrorDraft.bisectDistance" />
+                    <button class="apply wide" type="submit" :disabled="!mirrorDraftValid">提交镜像参数</button>
+                    </form>
+                    <div v-if="canMoveSelectedMirror" class="row">
+                      <button type="button" :disabled="currentMirrorIndex===0" @click="moveSelectedMirror('UP')">上移所选镜像</button>
+                      <button type="button" :disabled="currentMirrorIndex===mirrorStack.length-1" @click="moveSelectedMirror('DOWN')">下移所选镜像</button>
+                    </div>
+                    <p v-if="canMoveSelectedMirror&&currentMirrorIndex!==0" class="hint">只支持应用栈首镜像。可先将所选项上移。</p>
                     <div class="row"><button :disabled="!canBakeMirror" @click="openBakeMirror">应用镜像到网格…</button><button v-if="mirrorId==='Web X Mirror'" @click="edit('mirror',{enabled:false})">移除镜像</button></div>
                   </div>
                   <h4>布尔 <small>EXACT</small></h4>
