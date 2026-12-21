@@ -101,6 +101,7 @@ def seed():
             target.rotation_mode = "XYZ"
             target.rotation_euler = (0.25, -0.5, 1.0)
     select_only(obj(FIXED_BODY))
+    obj(HINGE_BODY).select_set(True)
 
 
 def set_by_native():
@@ -117,6 +118,8 @@ def set_by_native():
             c.use_limit_ang_z = True
             c.limit_ang_z_lower, c.limit_ang_z_upper = LIMITS
     select_only(obj(original_selection[0]))
+    for name in original_selection[1]:
+        obj(name).select_set(True)
     assert selection() == original_selection
 
 
@@ -141,7 +144,7 @@ def expected_readback(kind, second):
 def set_by_module():
     api = api_module()
     before = selection()
-    assert before == (FIXED_BODY, [FIXED_BODY], "OBJECT")
+    assert before == (FIXED_BODY, [FIXED_BODY, HINGE_BODY], "OBJECT")
     assert api.read_constraint(obj(FIXED)) is None
     assert api.read_constraint(obj(HINGE)) is None
 
@@ -190,6 +193,7 @@ def reject_bad():
         {**valid, "limit_ang_z_lower": 0.5, "limit_ang_z_upper": -0.5},
         {**valid, "limit_ang_z_lower": float("nan")},
         {**valid, "limit_ang_z_upper": True},
+        {**valid, "limit_ang_z_upper": 10.0},
         {**valid, "use_limit_ang_z": 1},
         {**valid, "type": "FIXED", "use_limit_ang_z": False},
     ):
