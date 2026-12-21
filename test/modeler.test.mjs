@@ -3667,3 +3667,37 @@ test('connect vertex path splits across two faces without changing material regi
   await post('undo',{},1,200);
   assert.deepEqual(await download(),before);
 });
+
+test('limited dissolve preview uses the native transaction without writing until confirmation',{timeout:90000},async t=>{
+  const dir=await fs.mkdtemp(path.join(tmpdir(),'blender-limited-preview-'));
+  const source=path.join(dir,'source.blend');
+  run(['--python-exit-code','13','--python',path.join(root,'test/modules/mesh-07/native-limited.py'),'--',source]);
+  const app=await start(path.join(dir,'work'),source);
+  t.after(async()=>{await app.close();await fs.rm(dir,{recursive:true,force:true});});
+  const state=async()=>await (await fetch(app.url+'/api/state')).json();
+  const download=async()=>Buffer.from(await (await fetch(app.url+'/api/download')).arrayBuffer());
+  const s=await state(), before=await download();
+  const headers={origin:app.url,'content-type':'application/json','x-modeler-token':s.token};
+  const post=async (path,body,expected)=>{
+    const response=await fetch(app.url+path,{method:'POST',headers,body:JSON.stringify(body)});
+    const result=await response.json();
+    assert.equal(response.status,expected,JSON.stringify(result).slice(0,600)); return result;
+  };
+  const preview=(angle,sequence,revision=0,expected=200)=>post('/api/preview-limited-dissolve',
+    {object:s.mesh.name,revision,sequence,dissolve:{mode:'f',ids:[0,1,2],angle}},expected);
+  const p5=await preview(5,1);
+  const p60=await preview(60,2);
+  assert.deepEqual([p5.sequence,p5.revision,p5.angle,p5.before,p5.after],[1,0,5,[8,10,3],[6,7,2]]);
+  assert.deepEqual([p60.sequence,p60.revision,p60.angle,p60.after],[2,0,60,[4,4,1]]);
+  assert.ok(p60.removedCount>p5.removedCount&&p60.removed.length===p60.removedCount&&!p60.markersTruncated);
+  await preview(181,3,0,422);
+  await preview(60,4,4,409);
+  assert.equal((await state()).revision,0);
+  assert.deepEqual(await download(),before);
+  const written=await post('/api/edit',{op:'limited_dissolve',object:s.mesh.name,revision:0,data:{mode:'f',ids:[0,1,2],angle:60}},200);
+  assert.equal(written.revision,1);
+  assert.deepEqual(written.mesh.count,p60.after);
+  await preview(60,5,0,409);
+  await post('/api/edit',{op:'undo',object:s.mesh.name,revision:1,data:{}},200);
+  assert.deepEqual(await download(),before);
+});

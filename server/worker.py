@@ -43,6 +43,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-10"))
+try:
+    from limited_dissolve_preview import preview_limited_dissolve
+finally:
+    sys.path.pop(0)
+
 LIMIT = 30000
 def require(ok, message):
     if not ok:
@@ -2554,6 +2560,21 @@ def execute(p):
                     "modifiersOmitted":any(m.show_viewport for m in ob.modifiers)}
         finally:
             bm.free()
+    if op == 'preview_limited_dissolve':
+        ob=obj_named(p.get('object'))
+        data=p.get('data')
+        require(isinstance(data, dict) and data.get('mode')=='f','有限溶解仅支持面选择模式')
+        require(editable(ob) and ob.visible_get(),'此网格无法预览有限溶解')
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,'网格超过预览上限')
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            bm.faces.ensure_lookup_table()
+            result=preview_limited_dissolve(bm, pick(bm.faces, data.get('ids'), 2),
+                                            data.get('angle'), limited_dissolve_faces)
+            return {"object":ob.name, **result, "modifiersOmitted":any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
     if op == 'preview_dissolve':
         ob=obj_named(p.get('object'))
         require(editable(ob) and ob.visible_get(),"此网格无法预览溶解边")
@@ -3348,7 +3369,7 @@ def execute(p):
                 elif op == 'limited_dissolve':
                     require(mode=='f', '有限溶解仅支持面选择模式')
                     require(ob.visible_get() and editable(ob), '此网格无法有限溶解')
-                    limited_dissolve_faces(bm, pick(bm.faces, ids), data.get('angle'))
+                    limited_dissolve_faces(bm, pick(bm.faces, ids, 2), data.get('angle'))
                 elif op == 'dissolve_edge':
                     dissolve_from_request(ob,bm,data)
                 elif op == 'vertex_slide':
