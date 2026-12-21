@@ -1073,7 +1073,7 @@ export function viewport(host, handlers){
     }
     const loopPicking=tool==='loop'&&mode==='e'
     const hit=mode==='f'&&!preview&&!xray?rc.intersectObject(solid,false)[0]:null
-    const occluders=!xray&&!loopPicking?visibleDepthSurfaces(surroundings):[]
+    const occluders=!xray?visibleDepthSurfaces(surroundings):[]
     if(mode==='f'&&!preview&&!xray){
       const depthAt=cageDepthAt(camera,null,r.width,r.height,occluders)
       const canPick=hit&&pickDepthReason(screen(hit.point,r),{depthAt,slack:2e-7})==='visible'
@@ -1081,6 +1081,8 @@ export function viewport(host, handlers){
       return
     }
     const depthPoint=!xray&&loopPicking?nearestLoopSurface(rc,solid):null
+    // Keep the cached cage test; only consult external surfaces for a viable anchor.
+    const anchorDepth=loopPicking&&occluders.length?cageDepthAt(camera,null,r.width,r.height,occluders):null
     const candidateDepth=!xray&&!loopPicking&&mode!=='f'?cageDepthAt(camera,solid,r.width,r.height,occluders):null
     const world=loopPicking?null:mesh.vertices.map(p=>convert(p).applyMatrix4(g.matrixWorld))
     const project=loopPicking?projectLoopPoints(r):world.map(w=>screen(w,r))
@@ -1095,6 +1097,7 @@ export function viewport(host, handlers){
       const d=Math.hypot(p.x-x,p.y-y)
       if(loopPicking&&d>max)return
       if(!(d<bd-0.25||(Math.abs(d-bd)<=.25&&best&&p.z<best.z)))return
+      if(anchorDepth&&pickDepthReason(p,{depthAt:anchorDepth,slack:2e-7})!=='visible')return
       if(candidateDepth){
         const reason=pickDepthReason(p,{depthAt:candidateDepth,slack:2e-7})
         if(reason!=='visible')return
