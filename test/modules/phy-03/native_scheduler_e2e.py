@@ -48,9 +48,53 @@ def verify_matrices(outputs, native):
                     assert math.isclose(cols[c * 4 + r], expected_rows[r][c], abs_tol=1e-5), (frame, name, r, c, cols)
 
 
+
+def verify_failed_worker_exit_fences_completed_payload(core, native):
+    # These POSIX-only stand-ins exercise the real subprocess wrapper's exit
+    # handling deterministically. No Blender simulation is claimed for them.
+    if os.name != "posix":
+        return
+    with TemporaryDirectory(prefix="phy03-exit-test-") as work:
+        source = Path(work, "placeholder.blend")
+        source.write_bytes(b"Placeholder read only by the private-copy wrapper")
+        worker_code = '''
+import json
+import sys
+def send(data):
+    print("PHY03 " + json.dumps(data), flush=True)
+send({"kind": "ready", "startFrame": 1, "endFrame": 3, "objects": ["Probe"],
+      "matrixLayout": "column-major", "blender": {"version": "test-worker", "build": "mock"}})
+for line in sys.stdin:
+    message = json.loads(line)
+    result = [1.,0.,0.,0.,0.,1.,0.,0.,0.,0.,1.,0.,0.,0.,float(MARKER),1.]
+    send({"kind": "frame", "frame": message["frame"],
+          "objects": [{"name": "Probe", "matrixWorld": result}]})
+sys.exit(EXIT_STATUS)
+'''
+        executables = []
+        for filename, code, marker in (("failing-worker", 23, 99), ("healthy-worker", 0, 42)):
+            worker = Path(work, filename)
+            worker.write_text(f"#!{sys.executable}\nEXIT_STATUS = {code}\nMARKER = {marker}\n" + worker_code)
+            worker.chmod(0o700)
+            executables.append(worker)
+
+        s = core.FrameBatchScheduler()
+        token = s.activate(source_id="clean-exit-fixture", document_revision=0,
+                           parameter_identity="test-only", source_start=1)
+        try:
+            s.run(token, [1], lambda: native.open_blender_session(executables[0], source, timeout=10))
+        except native.BlenderEvaluationError as error:
+            assert error.code == "WORKER_EXITED", error
+        else:
+            raise AssertionError("Worker returned a complete payload but exited nonzero; batch published")
+        fresh = s.run(token, [1], lambda: native.open_blender_session(executables[1], source, timeout=10))
+        assert fresh[1]["Probe"][14] == 42.0, "Failed cleanup leaked previously returned frame into cache"
+        print("Mock worker nonzero exit fenced; same-token retry recovered from a new process")
+
 def main():
     core = load("phy03_native_scheduler_test", "frame_batch.py")
     native = load("phy03_native_session_test", "blender_evaluator.py")
+    verify_failed_worker_exit_fences_completed_payload(core, native)
     with TemporaryDirectory(prefix="phy03-native-e2e-") as work:
         original = Path(work, "untouched.blend")
         authored = fixture("setup", original)
