@@ -17,7 +17,7 @@ The independent demo uses deliberately delayed, synthetic matrices to move a box
 node qa/modules/phy-04/browser-check.mjs --chrome /path/to/chromium
 ```
 
-The executable must already be installed. The runner uses a private browser profile and an ephemeral loopback-only Vite server, emits JSON, and exits nonzero on assertion, startup or result-timeout failure. It uses the actual browser to mount and interact with the component, while controlling transport replies and playback ticks deterministically. It exercises initial controls, requested/actual divergence, requests resolved out of order, pause during a pending tick, late results from the previous document, manual seek during playback, and current failures without clearing the previous pose. This is not a browser-to-Blender acceptance, playback-timing measurement, actual hardware/GPU benchmark, or pixel-level Blender UI comparison.
+The executable must already be installed. The runner uses a private browser profile and an ephemeral loopback-only Vite server, emits JSON, and exits nonzero on assertion, startup or result-timeout failure. It uses the actual browser to mount and interact with the component, while controlling transport replies and playback ticks deterministically. It exercises initial controls, requested/actual divergence, requests resolved out of order, pause during a pending tick, late results from the previous document, manual seek during playback, current failures without clearing the previous pose, and end-of-range controls. This is not a browser-to-Blender acceptance, playback-timing measurement, actual hardware/GPU benchmark, or pixel-level Blender UI comparison.
 
 ## Integration boundary
 

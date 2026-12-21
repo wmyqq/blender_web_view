@@ -176,6 +176,16 @@ async function runChecks() {
     ensure(phase() === 'error' && requested() === '30' && actual() === '29' && poseFrame() === '29',
       'Failed current request did not retain prior pose and expose error')
     checks.push('transport errors show status and keep the last evaluated pose')
+    await move(38)
+    reply(38)
+    await flush()
+    ensure(actual() === '38' && poseFrame() === '38' && by('physics-play').disabled && by('physics-pause').disabled,
+      'Timeline exposed unusable playback controls at the evaluated end frame')
+    await move(36)
+    ensure(!by('physics-play').disabled, 'Playback did not become available after scrubbing away from the end')
+    reply(36)
+    await flush()
+    checks.push('play is disabled at the evaluated end and restored after scrubbing away')
     await finish(checks)
   } catch (error) {
     await finish(checks, error)

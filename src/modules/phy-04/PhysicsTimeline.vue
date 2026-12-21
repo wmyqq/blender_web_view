@@ -22,6 +22,9 @@ const target = computed(() => requested.value ?? actual.value ?? source.value?.s
 const playing = computed(() => state.value?.playing === true)
 const phase = computed(() => state.value?.status ?? 'idle')
 const pending = computed(() => phase.value === 'loading')
+const canPlay = computed(() => source.value && !playing.value && !(
+  phase.value === 'ready' && actual.value === source.value.endFrame && requested.value === actual.value
+))
 const status = computed(() => {
   if (!source.value) return '无物理数据'
   if (phase.value === 'error') return '求值失败，未替换当前画面'
@@ -57,7 +60,7 @@ async function seek(event) {
     <header class="physics-toolbar">
       <h2>刚体时间轴</h2>
       <div class="physics-controls" role="group" aria-label="播放控制">
-        <button type="button" data-testid="physics-play" :disabled="!source || playing" @click="timeline.play()">
+        <button type="button" data-testid="physics-play" :disabled="!canPlay" @click="timeline.play()">
           <span aria-hidden="true">▶</span> 播放
         </button>
         <button type="button" data-testid="physics-pause" :disabled="!playing" @click="timeline.pause()">
