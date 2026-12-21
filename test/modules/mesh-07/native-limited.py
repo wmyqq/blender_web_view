@@ -28,6 +28,11 @@ if '--' in sys.argv:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mesh=bpy.data.meshes.new('Fold Strip')
     bm=make()
+    if 'material' in sys.argv[sys.argv.index('--')+2:]:
+        for name in ('Copper','Steel'):
+            mesh.materials.append(bpy.data.materials.new(name))
+        for f in bm.faces:
+            f.material_index=int(f.index>0)
     bm.to_mesh(mesh)
     bm.free()
     ob=bpy.data.objects.new('Fold Strip',mesh)
@@ -63,4 +68,25 @@ else:
     dissolve_faces(bm,list(bm.faces)[:2],60)
     assert third.is_valid and tuple(tuple(v.co) for v in third.verts)==before
     bm.free()
-    print('MESH-07 native checks: 6 passed')
+    for mode in ('seam','sharp','uv'):
+        bm=make()
+        left,right=list(bm.faces)[:2]
+        inner=next(e for e in left.edges if right in e.link_faces)
+        if mode=='seam':
+            inner.seam=True
+        elif mode=='sharp':
+            inner.smooth=False
+        else:
+            uv=bm.loops.layers.uv.new()
+            for f in (left,right):
+                for loop in f.loops:
+                    x,y,_=loop.vert.co
+                    loop[uv].uv=(x+int(f==right)*2,y)
+        try:
+            dissolve_faces(bm,[left,right],5)
+        except ValueError:
+            assert counts(bm)==(8,10,3) and inner.is_valid
+        else:
+            raise AssertionError(mode)
+        bm.free()
+    print('MESH-07 native checks: 9 passed')

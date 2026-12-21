@@ -3564,3 +3564,41 @@ test('opening a saved hidden cutter validates selectability without changing ren
  await post('undo',{},1,200);
  assert.deepEqual(await (await read('/api/download')).arrayBuffer(),original);
 });
+
+test('limited dissolve validates native angle and protected boundaries, saves and undoes atomically',{timeout:120000},async t=>{
+  const probe=path.join(root,'test/modules/mesh-07/native-limited.py');
+  assert.match(run(['--python-exit-code','13','--python',probe]),/9 passed/);
+  const dir=await fs.mkdtemp(path.join(tmpdir(),'blender-limited-'));
+  const source=path.join(dir,'source.blend');
+  run(['--python-exit-code','13','--python',probe,'--',source,'material']);
+  const original=await fs.readFile(source);
+  const app=await start(path.join(dir,'work'),source);
+  t.after(async()=>{await app.close();await fs.rm(dir,{recursive:true,force:true});});
+  const read=async()=>await (await fetch(app.url+'/api/state')).json();
+  const s=await read();
+  const headers={origin:app.url,'content-type':'application/json','x-modeler-token':s.token};
+  const download=async()=>Buffer.from(await (await fetch(app.url+'/api/download')).arrayBuffer());
+  const before=await download();
+  const post=async(body,code)=>{
+    const response=await fetch(app.url+'/api/edit',{method:'POST',headers,body:JSON.stringify({object:s.mesh.name,revision:s.revision,...body})});
+    const out=await response.json();assert.equal(response.status,code,JSON.stringify(out).slice(0,300));return out;
+  };
+  assert.deepEqual(s.mesh.count,[8,10,3]);
+  for(const data of [{mode:'e',ids:[0,1],angle:5},{mode:'f',ids:[0,1,2],angle:181},{mode:'f',ids:[0,1,2],angle:5}]){
+    await post({op:'limited_dissolve',data},422);
+    assert.equal((await read()).revision,0);
+    assert.deepEqual(await download(),before);
+  }
+  const data={mode:'f',ids:[0,1,2],angle:60};
+  await post({op:'limited_dissolve',data,revision:9},409);
+  const written=await post({op:'limited_dissolve',data},200);
+  assert.equal(written.revision,1);
+  assert.deepEqual(written.mesh.count,[6,7,2]);
+  const result=path.join(dir,'result.blend');
+  await fs.writeFile(result,await download());
+  run([result,'--python-exit-code','13','--python-expr',
+    'import bpy; m=bpy.data.objects["Fold Strip"].data; assert (len(m.vertices),len(m.edges),len(m.polygons))==(6,7,2); assert sorted(p.material_index for p in m.polygons)==[0,1]']);
+  await post({op:'undo',revision:1,data:{}},200);
+  assert.deepEqual(await download(),before);
+  assert.deepEqual(await fs.readFile(source),original);
+});
