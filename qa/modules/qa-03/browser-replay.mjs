@@ -17,12 +17,26 @@ const {values}=parseArgs({options:{
   artifacts:{type:'string'},
   'app-root':{type:'string'},
   software:{type:'boolean',default:false},
+  integrated:{type:'boolean',default:false},
   calibrate:{type:'boolean',default:false}
 }});
 const repo=values['app-root']?resolve(values['app-root']):fileURLToPath(new URL('../../../',import.meta.url));
 const tested=spawnSync('git',['rev-parse','HEAD'],{cwd:repo,encoding:'utf8'}).stdout.trim();
-const base='b9a24fdd563ace9f31f7adabb7a1fde89103e416';
+const historical='b9a24fdd563ace9f31f7adabb7a1fde89103e416';
+const integratedMain='7ce1c75cb70145e86c1eeefecb91c1e0319a49f4';
+const ui03Commit='b46e2846fd048793a6fa5bdb9a6afe84bd826ed1';
+const base=values.integrated?integratedMain:historical;
 assert.equal(tested,base,'This browser evidence is base-specific; run against a checkout of the recorded main commit');
+if(values.integrated){
+  const git=(...args)=>spawnSync('git',args,{cwd:repo,encoding:'utf8'});
+  assert.equal(git('merge-base','--is-ancestor',ui03Commit,base).status,0,'UI-03 is not in this main ancestry');
+  const app=git('show',base+':src/App.vue').stdout;
+  assert.ok(app.includes("from './modules/ui-03/keyboard-context.mjs'")&&
+    app.includes("from './modules/ui-03/shortcut-router.mjs'")&&
+    app.includes('getKeyboardContext(e)')&&
+    app.includes("routeShortcut(e,{...keyContext,modal:'loop'},loopOwnedKeys)"),
+  'UI-03 production keyboard context and modal loop call site not found');
+}
 const relativeFixture='qa/core-01/closed-by-mirror-start.blend';
 const source=join(repo,relativeFixture);
 const width=1440,height=900;
@@ -37,8 +51,9 @@ const sha=value=>createHash('sha256').update(value).digest('hex');
 const initialSourceSha=sha(await readFile(source));
 const safeText=text=>String(text).replaceAll(work,'[temporary]').replaceAll(repo,'[checkout]').replaceAll(artifacts,'[artifacts]');
 const evidence={
-  schemaVersion:1,planId:'qa-03-modeling-v1',scope:'exploratory',
-  metadata:{captureKind:'browser',testedCommit:tested,mainCommit:base,ui03Integrated:false,
+  schemaVersion:1,planId:'qa-03-modeling-v1',scope:values.integrated?'full':'exploratory',
+  metadata:{captureKind:'browser',testedCommit:tested,mainCommit:base,ui03Integrated:values.integrated,
+    ...(values.integrated?{ui03Commit,ui03Wiring:'App.vue native-input guard uses getKeyboardContext; an active loop routes repeated Ctrl+R through routeShortcut'}:{}),
     browser:'unverified',fixture:relativeFixture,viewport:[width,height],devicePixelRatio:1,
     inputTransport:'CDP Input keyboard and mouse; browser file chooser selected a throwaway native download'},
   steps:[]
@@ -160,6 +175,14 @@ async function key(which,ctrl=false){
   await cdp.call('Input.dispatchKeyEvent',{type:'rawKeyDown',...event});
   await cdp.call('Input.dispatchKeyEvent',{type:'keyUp',...event});
   if(ctrl)await cdp.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:0});
+}
+async function typeText(text){
+  for(const character of text){
+    const [,code,windowsVirtualKeyCode]=keyParts(character);
+    const event={key:character,code,windowsVirtualKeyCode};
+    await cdp.call('Input.dispatchKeyEvent',{type:'keyDown',...event,text:character});
+    await cdp.call('Input.dispatchKeyEvent',{type:'keyUp',...event});
+  }
 }
 async function move(x,y){
   await cdp.call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,button:'none',buttons:0});
@@ -305,7 +328,7 @@ async function focusDiagnostic(scenario){
     })()`);
     if(input){
       await click(...input);
-      await cdp.call('Input.insertText',{text:'Open'});
+      await typeText('Open');
       const text=await evaluate(`document.querySelector('input[placeholder="搜索"]')?.value`);
       await move(600,400);
       const second=await inspect();
@@ -317,7 +340,7 @@ async function focusDiagnostic(scenario){
   }catch(error){outcomes.push({warning:safeText(error.message)});}
   const after=await journal(scenario);
   evidence.focusRoutingDiagnostic={observations:outcomes,revisionUnchanged:prior.revision===after.revision,
-    bytesUnchanged:prior.sceneSha256===after.sceneSha256,scope:'Browser only, not a native Blender or merged UI-03 verdict.'};
+    bytesUnchanged:prior.sceneSha256===after.sceneSha256,scope:values.integrated?'Browser diagnostics on integrated main, not native Blender hover parity.':'Browser only, not a native Blender or merged UI-03 verdict.'};
 }
 async function open(scenario){
   lastScenario=scenario;
@@ -377,7 +400,24 @@ async function run(){
   }
   lastStep='loop-preview-cancel';
   await showLoop();
-  await step('loop-preview-cancel',first,0,{},true);
+  const previewBeforeRepeat=await step('loop-preview-cancel',first,0,{},true);
+  if(values.integrated){
+    // Initial Ctrl+R starts the local tool. A separate second chord exercises
+    // the integrated UI-03 branch while the first preview still owns the keys.
+    await key('R',true);
+    const screenshot=await png('repeat-loop-preview.png');
+    const after={
+      ...await observe(first,0),document:await evaluate('String(performance.timeOrigin)'),
+      guidePixelsInCenterROI:guidePixels(screenshot)
+    };
+    after.loopPreviewVisible=after.guidePixelsInCenterROI>45;
+    const loopStatus=(await ui()).roleStatus.some(t=>/环切 1 刀/.test(t));
+    evidence.modalRoutingDiagnostic={action:'Ctrl+R',before:previewBeforeRepeat,after,screenshot,loopStatus};
+    assert.ok(after.loopPreviewVisible&&loopStatus,'Second Ctrl+R must retain the same active ring preview');
+    for(const key of ['document','session','revision','sceneSha256','meshSha256','vertices','edges','faces','mirror']){
+      assert.equal(after[key],previewBeforeRepeat[key],`Second Ctrl+R changed preview checkpoint ${key}`);
+    }
+  }
   lastStep='cancel-loop';
   await key('Escape');
   await waitFor('the cancel hint and the ring mode to be cleared',async()=>{
@@ -457,8 +497,21 @@ async function run(){
   const reopenedNative=await readBack(next,1);
   assert.equal(reopenedNative.meshSha256,saved.meshSha256);
   assert.equal(reopenedNative.mirror,false);
+  const reopenedEvidence={};
+  if(values.integrated){
+    // Preserve a separate, actual backend checkpoint for independent native
+    // scene comparison with the bytes obtained by the browser download.
+    const imported=await journal(next);
+    const dir=join(artifacts,'reopened');
+    await mkdir(dir);
+    const archived=join(dir,'fresh-r1.blend');
+    await copyFile(imported.nativeFile,archived);
+    assert.equal(sha(await readFile(archived)),reopenedNative.sceneSha256);
+    reopenedEvidence.reopenedPath='reopened/fresh-r1.blend';
+  }
   const reopened=await step('reopen',next,1,{
-    freshSession:true,reopenMethod:'browser-import',beforeImportRevision:0,sourceSha256:download.hash
+    freshSession:true,reopenMethod:'browser-import',beforeImportRevision:0,sourceSha256:download.hash,
+    ...reopenedEvidence
   },undefined,reopenedNative);
   assert.notEqual(reopened.document,saved.document);
   assert.equal(reopened.meshSha256,saved.meshSha256);
@@ -483,7 +536,9 @@ try {
 } finally {
   if(!values.calibrate)for(const id of allStepIds)if(!evidence.steps.some(row=>row.id===id))
     evidence.steps.push({id,status:'blocked',reason:'A preceding observed browser step did not pass.'});
-  evidence.metadata.fixtureUnchanged=sha(await readFile(source))===initialSourceSha;
+  const finalSourceSha=sha(await readFile(source));
+  evidence.metadata.fixtureUnchanged=finalSourceSha===initialSourceSha;
+  if(values.integrated)evidence.metadata.fixtureInspection={beforeSha256:initialSourceSha,afterSha256:finalSourceSha};
   await writeFile(join(artifacts,'browser-evidence.json'),JSON.stringify(evidence,null,2)+'\n',{flag:'wx'});
   console.log('QA-03 artifacts at '+artifacts);
   cdp?.close();

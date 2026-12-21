@@ -25,3 +25,23 @@ python3 qa/modules/qa-03/verify.py /tmp/qa03-new-browser-evidence/browser-eviden
 ```
 
 输出目录不能已存在。脚本只认固定基线和固定客户区坐标；如果渲染或窗口状态不满足，会保留此前证据并明确停止后续步骤，不用直接状态写入补齐失败。当前探索记录的验证器正常返回 2（`EXPLORATORY`），不是正式通过。
+
+## UI-03 合并后的正式复测
+
+本次使用独立检出 `7ce1c75cb70145e86c1eeefecb91c1e0319a49f4`，其祖先包含 UI-03 `b46e2846fd048793a6fa5bdb9a6afe84bd826ed1`。锁定依赖重新安装和构建。生产入口 `App.vue` 的窗口键盘事件先用 `getKeyboardContext` 保护文本、表单和弹出控件，现有环切中的第二次 Ctrl+R 调用 `routeShortcut`；并非所有旧快捷键都迁入通用路由。
+
+- 含全部 11 步原始 PNG 和实际下载的合成 `.blend`：[集成主线观察记录](browser-evidence-ui03/browser-evidence.json)。使用同样的 Chromium 159、1440×900/DPR 1、SwiftShader WebGL2 软件渲染和 Blender 4.3.2 后端。输入为一次性夹具副本，原始夹具前后摘要一致。
+- 首次 Ctrl+R 与环切中的独立第二次 Ctrl+R 均在固定区域观测到 180 个导线像素；指南仍可见，文档身份、R0、确认文件字节、网格及 Mirror 状态均未变。之后 Esc 使导线像素降至 0，仍是同一文档和 R0。这验证了生产 modal Ctrl+R 调用路径，不推论其他浏览器的保留快捷键。
+- 重新预览后确认居中环切，网格从 8/12/5 变到 12/20/9（R1）；添加未应用的 X Mirror（R2），撤销（R3）后返回 R1 的精确字节和网格。Ctrl+S 的实际下载与 R3 字节一致；用 Ctrl+O 在另一个会话重新导入（R0→R1），Blender 独立读回其原始网格为 12/20/9，Mirror 未恢复。这里分开保留[浏览器下载](browser-evidence-ui03/downloads/model-r3.blend)和[重开后实际确认文件](browser-evidence-ui03/reopened/fresh-r1.blend)，两者不是同一份字节。
+- 焦点与悬停不是一回事：只把光标挪到属性栏、仍让画布聚焦，Tab 切换到 Edit；搜索框聚焦时用真实按键输入 `Open`，光标移回画布再按 Tab，浏览器焦点从 INPUT 移到 BUTTON，建模保持 Edit。同一文档，未更改版本或文件。不是原生 Blender 桌面悬停行为、像素级一致性或硬件 GPU 的证明。
+
+从包含本脚本的检出运行；`APP` 必须是该生产主线的独立检出和重新构建（历史探索证据仍用上面的命令）：
+
+```sh
+git worktree add --detach /tmp/qa03-ui03-app 7ce1c75cb70145e86c1eeefecb91c1e0319a49f4
+(cd /tmp/qa03-ui03-app && npm ci && npm run build)
+node qa/modules/qa-03/browser-replay.mjs --integrated --app-root /tmp/qa03-ui03-app \
+  --chrome /path/to/chrome-headless-shell --blender /path/to/blender --software \
+  --artifacts /tmp/qa03-new-integrated-evidence
+python3 qa/modules/qa-03/verify.py /tmp/qa03-new-integrated-evidence/browser-evidence.json
+```
