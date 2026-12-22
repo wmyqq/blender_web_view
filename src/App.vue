@@ -1,6 +1,7 @@
 <script setup>
 import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
 import {routeShortcut} from './modules/ui-03/shortcut-router.mjs'
+import ArrayPanel from './modules/mod-06/ArrayPanel.vue'
 import BevelPanel from './modules/mod-05/BevelPanel.vue'
 import MirrorNumberField from './modules/ui-02/NumberField.vue'
 import {mirrorDistanceDragMax} from './modules/mod-03/mirror-distance.mjs'
@@ -240,6 +241,12 @@ function writeBevel(modifier,settings){
   if(!canSolidify.value||vp?.hasGrab())return
   mirror.value=true
   return edit('bevel_modifier',modifier?{method:'update',modifier,settings}:{method:'add'})
+}
+const arrayModifiers=computed(()=>mesh.value?.modifierInfo?.filter(m=>m.kind==='ARRAY')??[])
+function writeArray(modifier,settings){
+  if(!canSolidify.value||vp?.hasGrab())return
+  mirror.value=true
+  return edit('array_modifier',modifier?{method:'update',modifier,settings}:{method:'add'})
 }
 const statusMeshCounts=computed(()=>selectionStatus(mesh.value,mode.value,sel.value,{
   editing:display.value==='edit'&&objectPicked.value,previewing:previewing.value,
@@ -4359,6 +4366,8 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
               <TabsContent value="mods" class="content">
                 <h3>修改器</h3>
                 <p class="hint" v-if="mesh?.modifierInfo?.length">{{mesh.modifierInfo.map(m=>m.name+' ['+m.kind+']').join(' · ')}}</p>
+                <ArrayPanel :options="arrayModifiers" :object-name="name" :revision="state?.revision??0"
+                  :disabled="!canSolidify" :preview-block="mesh?.arrayPreviewBlock" @add="writeArray()" @update="writeArray"/>
                 <BevelPanel :options="bevelModifiers" :object-name="name" :revision="state?.revision??0"
                   :disabled="!canSolidify" @add="writeBevel()" @update="writeBevel"/>
                 <fieldset :disabled="!canSolidify">
