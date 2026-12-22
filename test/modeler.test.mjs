@@ -3767,3 +3767,44 @@ test('native solidify edits only the named modifier and preserves the base and u
   assert.deepEqual(await download(),before);
   assert.deepEqual(await fs.readFile(source),original);
 });
+
+test('native bevel modifier edits designated amount types without applying the original mesh',{timeout:120000},async t=>{
+  const dir=await fs.mkdtemp(path.join(tmpdir(),'blender-bevel-stack-'));
+  const source=path.join(dir,'source.blend');
+  run(['--python-exit-code','13','--python',path.join(root,'test/modules/mod-05/fixture.py'),'--',source,'mixed']);
+  const app=await start(path.join(dir,'work'),source);
+  t.after(async()=>{await app.close();await fs.rm(dir,{recursive:true,force:true});});
+  const s=await (await fetch(app.url+'/api/state')).json();
+  const headers={origin:app.url,'content-type':'application/json','x-modeler-token':s.token};
+  const download=async()=>{const r=await fetch(app.url+'/api/download');assert.equal(r.status,200);return Buffer.from(await r.arrayBuffer());};
+  const before=await download(),original=await fs.readFile(source);
+  const post=async (data,revision,expected,op='bevel_modifier')=>{
+    const response=await fetch(app.url+'/api/edit',{method:'POST',headers,body:JSON.stringify({op,object:s.mesh.name,revision,data})});
+    const body=await response.json();assert.equal(response.status,expected,JSON.stringify(body).slice(0,450));return body;
+  };
+  const update=(modifier,settings)=>({method:'update',modifier,settings});
+  const existing=s.mesh.modifierInfo.map(m=>m.bevel);
+  assert.deepEqual(existing.map(m=>m.offsetType),['PERCENT','OFFSET']);
+  assert.equal(existing[0].width,12);
+  assert.ok(Math.abs(existing[1].width-.2)<1e-6);
+  for(const data of [update('Keep Percent',{width:101}),update('Keep Percent',{width:25,segments:13}),
+    update('Keep Percent',{width:12}),update('Missing',{width:.1}),{method:'add'}]){
+    await post(data,0,422);assert.deepEqual(await download(),before);
+  }
+  await post(update('Keep Percent',{width:25}),3,409);
+  const changed=await post(update('Keep Percent',{width:25}),0,200);
+  assert.equal(changed.mesh.modifierInfo[0].bevel.width,25);
+  assert.deepEqual(changed.mesh.modifierInfo[1].bevel,existing[1]);
+  const r1=await download();
+  const r2=await post(update('Visible Offset',{segments:3,clampOverlap:false}),1,200);
+  const ev=r2.mesh.evaluated;
+  assert.deepEqual(r2.mesh.count,[8,12,6]);
+  assert.deepEqual([ev.vertices.length,ev.edges.length,ev.faces.length],[96,192,98]);
+  const archive=path.join(dir,'reopen.blend');
+  await fs.writeFile(archive,await download());
+  run([archive,'--python-exit-code','13','--python-expr',
+    'import bpy; o=bpy.data.objects["Bevel Workpiece"]; a,b=o.modifiers; assert (len(o.data.vertices),len(o.data.edges),len(o.data.polygons))==(8,12,6); assert a.offset_type=="PERCENT" and a.width_pct==25 and a.segments==1 and not a.show_viewport and not a.show_render; assert b.offset_type=="OFFSET" and abs(b.width-.2)<1e-6 and b.segments==3 and b.limit_method=="ANGLE" and not b.use_clamp_overlap']);
+  await post({},2,200,'undo'); assert.deepEqual(await download(),r1);
+  await post({},3,200,'undo'); assert.deepEqual(await download(),before);
+  assert.deepEqual(await fs.readFile(source),original);
+});
