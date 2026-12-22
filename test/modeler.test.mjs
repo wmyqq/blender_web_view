@@ -3808,3 +3808,47 @@ test('native bevel modifier edits designated amount types without applying the o
   await post({},3,200,'undo'); assert.deepEqual(await download(),before);
   assert.deepEqual(await fs.readFile(source),original);
 });
+
+test('native array modifier publishes evaluated copies and fences cumulative budgets',{timeout:120000},async t=>{
+  const dir=await fs.mkdtemp(path.join(tmpdir(),'blender-array-stack-')),source=path.join(dir,'source.blend');
+  run(['--python-exit-code','13','--python',path.join(root,'test/modules/mod-06/fixture.py'),'--',source,'wide']);
+  const app=await start(path.join(dir,'work'),source);
+  t.after(async()=>{await app.close();await fs.rm(dir,{recursive:true,force:true});});
+  const read=async()=>await (await fetch(app.url+'/api/state')).json();
+  const s=await read(), headers={origin:app.url,'content-type':'application/json','x-modeler-token':s.token};
+  const download=async()=>{const r=await fetch(app.url+'/api/download');assert.equal(r.status,200);return Buffer.from(await r.arrayBuffer());};
+  const post=async (data,revision,expected,op='array_modifier')=>{
+    const response=await fetch(app.url+'/api/edit',{method:'POST',headers,body:JSON.stringify({op,object:s.mesh.name,revision,data})});
+    const body=await response.json();assert.equal(response.status,expected,JSON.stringify(body).slice(0,430));return body;
+  };
+  const before=await download(),original=await fs.readFile(source);
+  const counts=m=>[m.vertices.length,m.edges.length,m.faces.length];
+  const update=(modifier,settings)=>({method:'update',modifier,settings});
+  const add={method:'add'};
+  assert.deepEqual(s.mesh.count,[40,60,30]);
+  const r1=await post(add,0,200), first=r1.configuredArray??r1.mesh.modifierInfo[0].name;
+  assert.deepEqual(counts(r1.mesh.evaluated),[80,120,60]);
+  const r2=await post(update(first,{count:3,useConstantOffset:true,constantOffset:[1,0,0]}),1,200);
+  assert.deepEqual(r2.mesh.count,[40,60,30]);
+  assert.deepEqual(counts(r2.mesh.evaluated),[120,180,90]);
+  const xs=r2.mesh.evaluated.vertices.map(v=>v[0]);
+  assert.deepEqual([Math.min(...xs),Math.max(...xs)],[-1,7]);
+  assert.equal(r2.mesh.matrix[0],2);
+  const bytes2=await download(), archive=path.join(dir,'reopen.blend');
+  await fs.writeFile(archive,bytes2);
+  run([archive,'--python-exit-code','13','--python-expr',
+    'import bpy; o=bpy.data.objects["Array Workpiece"]; a=o.modifiers[0]; assert a.type=="ARRAY" and a.count==3 and a.use_relative_offset and a.use_constant_offset and len(o.data.edges)==60; e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; assert len(e.edges)==180; assert min((o.matrix_world@v.co).x for v in e.vertices)==-2 and max((o.matrix_world@v.co).x for v in e.vertices)==14']);
+  const r3=await post(add,2,200), second=r3.mesh.modifierInfo[1].name;
+  const r4=await post(update(first,{count:32}),3,200);
+  assert.deepEqual(counts(r4.mesh.evaluated),[2560,3840,1920]);
+  const bytes4=await download();
+  for(const patch of [{count:32},{count:3,constantOffset:[1,2]}, {count:2}]){
+    const invalid=await post(update(second,patch),4,422);
+    if(patch.count===32)assert.match(JSON.stringify(invalid),/上限/);
+    assert.equal((await read()).revision,4);assert.deepEqual(await download(),bytes4);
+  }
+  await post({},4,200,'undo');
+  await post({},5,200,'undo');assert.deepEqual(await download(),bytes2);
+  await post({},6,200,'undo');await post({},7,200,'undo');
+  assert.deepEqual(await download(),before);assert.deepEqual(await fs.readFile(source),original);
+});

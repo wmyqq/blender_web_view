@@ -20,6 +20,11 @@ try:
     from bevel import configure_bevel
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-06"))
+try:
+    from array_modifier import configure_array, array_preview_block
+finally:
+    sys.path.pop(0)
 from mathutils import Matrix, Vector, Quaternion
 
 # Module ownership directories use hyphens and are not Python packages.
@@ -2227,6 +2232,8 @@ def small_context_modifier_stack(ob):
         return False
     if sum(sizes(ob.data)) > 3000 or len(ob.data.loops) > 4000:
         return False
+    if any(m.type == 'ARRAY' and m.show_viewport for m in ob.modifiers):
+        return array_preview_block(ob, 3000) is None
     extended_modifier_stack=any(m.type in {'SOLIDIFY','BEVEL'} for m in ob.modifiers)
     for m in ob.modifiers:
         if extended_modifier_stack and not m.show_viewport:
@@ -2306,9 +2313,10 @@ def snapshot(name=None, preview=False):
     # Like Blender Item > Dimensions, read Blender's evaluated object dimensions,
     # not the world-axis box used to frame the Three.js viewport.
     units=scene.unit_settings
-    raw_dims=list(ob.evaluated_get(dg if preview else bpy.context.evaluated_depsgraph_get()).dimensions)
+    array_block=array_preview_block(ob, LIMIT)
+    raw_dims=list(ob.evaluated_get(dg if preview else bpy.context.evaluated_depsgraph_get()).dimensions) if not array_block else None
     dimension_display={"raw":raw_dims,"system":units.system,"lengthUnit":units.length_unit,
-                       "scaleLength":float(units.scale_length)} if all(math.isfinite(x) and x>=0 for x in raw_dims) else None
+                       "scaleLength":float(units.scale_length)} if raw_dims is not None and all(math.isfinite(x) and x>=0 for x in raw_dims) else None
     base = {
         "name": ob.name, "count": sizes(target.data), "editable": not preview and bool(editable(ob)),
         "meshUsers":ob.data.users-int(ob.data.use_fake_user),
@@ -2334,10 +2342,15 @@ def snapshot(name=None, preview=False):
              **({"bevel": {"width":m.width_pct if m.offset_type=='PERCENT' else m.width,
                           "segments":m.segments,"clampOverlap":bool(m.use_clamp_overlap),
                           "offsetType":m.offset_type,"limitMethod":m.limit_method}}
-                if m.type=='BEVEL' else {})}
+                if m.type=='BEVEL' else {}),
+             **({"array": {"fitType":m.fit_type,"count":m.count,"useRelativeOffset":bool(m.use_relative_offset),
+                          "relativeOffset":list(m.relative_offset_displace),"useConstantOffset":bool(m.use_constant_offset),
+                          "constantOffset":list(m.constant_offset_displace)}}
+                if m.type=='ARRAY' else {})}
             for m in ob.modifiers
         ],
         "evaluated": None,
+        **({"arrayPreviewBlock":array_block} if array_block else {}),
     }
     if max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4:
         base["tooLarge"] = True
@@ -2359,9 +2372,10 @@ def snapshot(name=None, preview=False):
                                        for p in target.data.polygons]
         # Evaluate small modeling modifiers only, to avoid evaluating arbitrary heavy pipelines.
         extended_modifier_stack=any(m.type in {'SOLIDIFY','BEVEL'} for m in ob.modifiers)
-        if not preview and ob.modifiers and all(
-                (extended_modifier_stack and not m.show_viewport) or m.type in {'MIRROR','BOOLEAN','SOLIDIFY','BEVEL'}
-                for m in ob.modifiers):
+        arrays_active=any(m.type == 'ARRAY' and m.show_viewport for m in ob.modifiers)
+        if not preview and ob.modifiers and not array_block and (arrays_active or all(
+                (not m.show_viewport and (extended_modifier_stack or m.type=='ARRAY')) or
+                m.type in {'MIRROR','BOOLEAN','SOLIDIFY','BEVEL'} for m in ob.modifiers)):
             ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
             if max(sizes(ev.data)) <= LIMIT and len(ev.data.loops) <= LIMIT * 4:
                 data = bits(ev.data, Matrix.Identity(4))
@@ -2945,6 +2959,17 @@ def execute(p):
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
         result['configuredSolidify']=configured.name
+        save(p['output'])
+        return result
+    if op=='array_modifier':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get() and ob.mode=='OBJECT' and not ob.animation_data,
+                "阵列修改器仅支持普通本地可见网格的物体模式")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过编辑上限")
+        configured=configure_array(ob,data,evaluate_limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result['configuredArray']=configured.name
         save(p['output'])
         return result
     if op=='bevel_modifier':
