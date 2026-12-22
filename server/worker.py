@@ -41,6 +41,11 @@ try:
     from ordered_preview import mixed_array_subsurf_preview
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-10"))
+try:
+    from weld_modifier import configure_weld, weld_preview_block
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-07"))
 try:
     from import_diagnostics import unpacked_relative_images
@@ -2284,6 +2289,8 @@ def small_context_modifier_stack(ob):
         return mixed[1] is None
     if not (1 <= len(ob.modifiers) <= 2):
         return False
+    if any(m.type == 'WELD' and m.show_viewport for m in ob.modifiers):
+        return weld_preview_block(ob, 3000) is None
     if any(m.type == 'TRIANGULATE' and m.show_viewport for m in ob.modifiers):
         return triangulate_preview_block(ob, 3000) is None
     if any(m.type == 'SUBSURF' and m.show_viewport for m in ob.modifiers):
@@ -2376,7 +2383,8 @@ def snapshot(name=None, preview=False):
         array_block=array_preview_block(ob, LIMIT)
         subdivision_block=subdivision_preview_block(ob, LIMIT)
     triangulate_block=triangulate_preview_block(ob, LIMIT)
-    raw_dims=list(ob.evaluated_get(dg if preview else bpy.context.evaluated_depsgraph_get()).dimensions) if not (array_block or subdivision_block or triangulate_block) else None
+    weld_block=weld_preview_block(ob, LIMIT)
+    raw_dims=list(ob.evaluated_get(dg if preview else bpy.context.evaluated_depsgraph_get()).dimensions) if not (array_block or subdivision_block or triangulate_block or weld_block) else None
     dimension_display={"raw":raw_dims,"system":units.system,"lengthUnit":units.length_unit,
                        "scaleLength":float(units.scale_length)} if raw_dims is not None and all(math.isfinite(x) and x>=0 for x in raw_dims) else None
     base = {
@@ -2414,13 +2422,15 @@ def snapshot(name=None, preview=False):
                 if m.type=='SUBSURF' else {}),
              **({"triangulate": {"quadMethod":m.quad_method,"ngonMethod":m.ngon_method,
                                 "minVertices":m.min_vertices}}
-                if m.type=='TRIANGULATE' else {})}
+                if m.type=='TRIANGULATE' else {}),
+             **({'weld':{'mode':m.mode,'mergeThreshold':m.merge_threshold}} if m.type=='WELD' else {})}
             for m in ob.modifiers
         ],
         "evaluated": None,
         **({"arrayPreviewBlock":array_block} if array_block else {}),
         **({"subdivisionPreviewBlock":subdivision_block} if subdivision_block else {}),
         **({"triangulatePreviewBlock":triangulate_block} if triangulate_block else {}),
+        **({"weldPreviewBlock":weld_block} if weld_block else {}),
     }
     if max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4:
         base["tooLarge"] = True
@@ -2444,8 +2454,9 @@ def snapshot(name=None, preview=False):
         extended_modifier_stack=any(m.type in {'SOLIDIFY','BEVEL'} for m in ob.modifiers)
         arrays_active=any(m.type == 'ARRAY' and m.show_viewport for m in ob.modifiers)
         subdivision_active=any(m.type == 'SUBSURF' and m.show_viewport for m in ob.modifiers)
+        weld_active=any(m.type == 'WELD' and m.show_viewport for m in ob.modifiers)
         triangulate_active=any(m.type == 'TRIANGULATE' and m.show_viewport for m in ob.modifiers)
-        if not preview and ob.modifiers and not (array_block or subdivision_block or triangulate_block) and (arrays_active or subdivision_active or triangulate_active or all(
+        if not preview and ob.modifiers and not (array_block or subdivision_block or triangulate_block or weld_block) and (arrays_active or subdivision_active or triangulate_active or weld_active or all(
                 (not m.show_viewport and (extended_modifier_stack or m.type in {'ARRAY','SUBSURF'})) or
                 m.type in {'MIRROR','BOOLEAN','SOLIDIFY','BEVEL'} for m in ob.modifiers)):
             ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
@@ -3037,6 +3048,19 @@ def execute(p):
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
         result['configuredSolidify']=configured.name
+        save(p['output'])
+        return result
+    if op=='weld_modifier':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get() and ob.mode=='OBJECT' and not ob.animation_data,
+                "焊接修改器仅支持普通本地可见网格的物体模式")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过编辑上限")
+        configured=configure_weld(ob,data,evaluate_limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        if configured.show_viewport:
+            require(result.get('mesh',{}).get('evaluated') is not None,"焊接结果超过视口上限，未写入")
+        result['configuredWeld']=configured.name
         save(p['output'])
         return result
     if op=='triangulate_modifier':
