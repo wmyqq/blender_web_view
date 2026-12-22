@@ -7,13 +7,14 @@ import {MESH_PRIMITIVES, searchObjectAdd, visibleViewport, fitPopup, fitMenuPair
 const props = defineProps({enabled:{type:Boolean, default:true}})
 const emit = defineEmits(['add'])
 const width = 192
+const meshPairWidth = width * 2 + 8
 const categories = ['曲线','曲面','融球','文本','毛发曲线','点云','体积','蜡笔',
   '骨架','晶格','空物体','图像','灯光','光照探头','摄像机','扬声器','力场','集合实例']
 const open = ref(false), stage = ref('root'), active = ref(1), rootActive = ref(1), query = ref('')
 const shell = ref(null), main = ref(null), sub = ref(null), meshButton = ref(null), search = ref(null)
 const bounds = shallowRef(null), mainPosition = shallowRef(null), subPosition = shallowRef(null)
 const results = computed(() => searchObjectAdd(query.value))
-const narrow = computed(() => (bounds.value?.width ?? 0) < width * 2 + 8)
+const narrow = computed(() => (bounds.value?.width ?? 0) < meshPairWidth)
 let viewport = null, anchor = null, observer = null, generation = 0
 
 function pixelStyle(box) {
@@ -61,6 +62,9 @@ async function reflow() {
   }
   const rect = viewBounds(viewport)
   if (!rect) { close({restoreFocus:false}); return false }
+  // Crossing the narrow threshold replaces the focused Mesh button's DOM node.
+  const restoreMeshFocus = stage.value === 'mesh' &&
+    narrow.value !== (rect.width < meshPairWidth) && shell.value?.contains(document.activeElement)
   bounds.value = rect
   await nextTick()
   if (!open.value || ticket !== generation || !main.value) return false
@@ -75,11 +79,13 @@ async function reflow() {
         x:pair.side === 'right' ? pair.main.x + panel.width : pair.main.x - submenu.width,
         y:pair.main.y + meshButton.value.offsetTop - main.value.scrollTop,
       }, submenu, rect)
+      if (restoreMeshFocus) void focusRow({scrollIntoView:true, afterMeshReflow:true})
       return true
     }
   }
   mainPosition.value = fitPopup(anchor, panel, rect)
   subPosition.value = null
+  if (restoreMeshFocus) void focusRow({scrollIntoView:true, afterMeshReflow:true})
   return true
 }
 function openAt({viewport: element, clientX, clientY} = {}) {
@@ -109,10 +115,11 @@ function openAt({viewport: element, clientX, clientY} = {}) {
   return true
 }
 
-async function focusRow({scrollIntoView = false} = {}) {
+async function focusRow({scrollIntoView = false, afterMeshReflow = false} = {}) {
   const ticket = generation
   await nextTick()
   if (!open.value || ticket !== generation) return
+  if (afterMeshReflow && (stage.value !== 'mesh' || document.activeElement !== document.body)) return
   if (stage.value === 'search') {
     search.value?.focus({preventScroll:true})
     if (scrollIntoView) main.value?.querySelector('[data-result-active]')?.scrollIntoView({block:'nearest'})
