@@ -3852,3 +3852,46 @@ test('native array modifier publishes evaluated copies and fences cumulative bud
   await post({},6,200,'undo');await post({},7,200,'undo');
   assert.deepEqual(await download(),before);assert.deepEqual(await fs.readFile(source),original);
 });
+
+test('native subdivision modifier keeps the cage and bounds stacked viewport levels',{timeout:120000},async t=>{
+  const dir=await fs.mkdtemp(path.join(tmpdir(),'blender-subdivision-stack-')),source=path.join(dir,'source.blend');
+  run(['--python-exit-code','13','--python',path.join(root,'test/modules/mod-07/fixture.py'),'--',source]);
+  const app=await start(path.join(dir,'work'),source);
+  t.after(async()=>{await app.close();await fs.rm(dir,{recursive:true,force:true});});
+  const read=async()=>await (await fetch(app.url+'/api/state')).json();
+  const s=await read(),headers={origin:app.url,'content-type':'application/json','x-modeler-token':s.token};
+  const download=async()=>{const r=await fetch(app.url+'/api/download');assert.equal(r.status,200);return Buffer.from(await r.arrayBuffer());};
+  const post=async(data,revision,status,op='subdivision_modifier')=>{
+    const res=await fetch(app.url+'/api/edit',{method:'POST',headers,body:JSON.stringify({op,object:s.mesh.name,revision,data})});
+    const body=await res.json();assert.equal(res.status,status,JSON.stringify(body).slice(0,410));return body;
+  };
+  const before=await download(), original=await fs.readFile(source), add={method:'add'};
+  const patch=(modifier,settings)=>({method:'update',modifier,settings});
+  const counts=e=>[e.vertices.length,e.edges.length,e.faces.length];
+  const r1=await post(add,0,200), a=r1.mesh.modifierInfo[0].name;
+  assert.deepEqual(counts(r1.mesh.evaluated),[26,48,24]);
+  assert.deepEqual(r1.mesh.modifierInfo[0].subdivision,{algorithm:'CATMULL_CLARK',levels:1,renderLevels:2});
+  const r2=await post(patch(a,{levels:2}),1,200);
+  assert.deepEqual(counts(r2.mesh.evaluated),[98,192,96]);
+  assert.ok(Math.max(...r2.mesh.evaluated.vertices.map(v=>v[0]))<.9);
+  const r3=await post(patch(a,{algorithm:'SIMPLE'}),2,200);
+  assert.deepEqual(counts(r3.mesh.evaluated),[98,192,96]);
+  assert.ok(Math.abs(Math.max(...r3.mesh.evaluated.vertices.map(v=>v[0]))-1)<1e-6);
+  assert.deepEqual(r3.mesh.count,[8,12,6]);
+  const bytes3=await download(),archive=path.join(dir,'witness.blend');
+  await fs.writeFile(archive,bytes3);
+  run([archive,'--python-exit-code','13','--python-expr',
+    'import bpy; o=bpy.data.objects["Subdivision Workpiece"]; a=o.modifiers[0]; assert a.type=="SUBSURF" and a.subdivision_type=="SIMPLE" and a.levels==2 and a.render_levels==2; assert len(o.data.polygons)==6 and len(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons)==96']);
+  await post(patch(a,{levels:3}),3,200);
+  const r5=await post(add,4,200),b=r5.mesh.modifierInfo[1].name;
+  assert.deepEqual(counts(r5.mesh.evaluated),[1538,3072,1536]);
+  const beforeReject=await download();
+  for(const invalid of [patch(b,{levels:3}),patch(b,{levels:4}),patch(b,{renderLevels:1}),patch(b,{levels:1}),add]){
+    const denied=await post(invalid,5,422);
+    if(invalid.settings?.levels===3)assert.match(JSON.stringify(denied),/上限/);
+    assert.deepEqual(await download(),beforeReject);assert.equal((await read()).revision,5);
+  }
+  await post({},5,200,'undo');await post({},6,200,'undo');assert.deepEqual(await download(),bytes3);
+  for(let rev=7;rev<10;rev++)await post({},rev,200,'undo');
+  assert.deepEqual(await download(),before);assert.deepEqual(await fs.readFile(source),original);
+});

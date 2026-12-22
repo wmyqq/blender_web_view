@@ -3,12 +3,16 @@ MAX_LEVELS = 3
 _FIELDS = {"algorithm": "subdivision_type", "levels": "levels", "showViewport": "show_viewport"}
 
 
-def configure_subdivision(obj, data):
+def configure_subdivision(obj, data, *, evaluate_limit=None):
     if not isinstance(data, dict):
         raise ValueError("细分曲面参数无效")
     if data == {"method": "add"}:
         if sum(m.type == "SUBSURF" for m in obj.modifiers) >= 2:
             raise ValueError("最多添加两个细分曲面修改器")
+        if evaluate_limit is not None:
+            block = subdivision_preview_block(obj, evaluate_limit, adding=True)
+            if block:
+                raise ValueError(block)
         return obj.modifiers.new("Web Subdivision", "SUBSURF")
     if set(data) != {"method", "modifier", "settings"} or data["method"] != "update":
         raise ValueError("细分曲面参数无效")
@@ -29,6 +33,10 @@ def configure_subdivision(obj, data):
                if key in patch and getattr(mod, field) != patch[key]}
     if not changed:
         raise ValueError("细分曲面属性未变化")
+    if evaluate_limit is not None:
+        block = subdivision_preview_block(obj, evaluate_limit, target=mod, patch=patch)
+        if block:
+            raise ValueError(block)
     for field, value in changed.items():
         setattr(mod, field, value)
     return mod
@@ -40,3 +48,30 @@ def subdivided_upper_bound(sizes, levels):
     for _ in range(levels):
         v, e, f, loops = v + e + f, 2*e + loops, loops, 4*loops
     return v, e, f, loops
+
+
+def subdivision_preview_block(obj, limit=30000, *, target=None, patch=None, adding=False):
+    """Check the proposed visible stack without requesting a depsgraph."""
+    patch = patch or {}
+    mesh = obj.data
+    size = tuple(map(len, (mesh.vertices, mesh.edges, mesh.polygons, mesh.loops)))
+    if not adding and not any(m.type == "SUBSURF" and
+        (patch.get("showViewport", m.show_viewport) if m == target else m.show_viewport)
+        for m in obj.modifiers):
+        return None
+    levels = [1] if adding else []
+    for m in obj.modifiers:
+        edit = patch if m == target else {}
+        if not edit.get("showViewport", m.show_viewport):
+            continue
+        if m.type != "SUBSURF":
+            return "暂不支持预览带其他活动修改器的细分曲面栈"
+        level = edit.get("levels", m.levels)
+        if type(level) is not int or not 0 <= level <= MAX_LEVELS:
+            return "细分曲面级别超过网页预览范围"
+        levels.append(level)
+    for level in levels:
+        size = subdivided_upper_bound(size, level)
+        if max(size[:3]) > limit or size[3] > limit * 4:
+            return "叠加细分曲面超过网页网格上限"
+    return None
