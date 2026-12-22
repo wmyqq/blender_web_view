@@ -9,14 +9,15 @@ _FIELDS = dict(count="count", useRelativeOffset="use_relative_offset",
 _VECTORS = {"relativeOffset", "constantOffset"}
 
 
-def configure_array(obj, data, *, evaluate_limit=None):
+def configure_array(obj, data, *, evaluate_limit=None, preview_guard=None):
+    guard = preview_guard if preview_guard is not None else array_preview_block
     if not isinstance(data, dict):
         raise ValueError("阵列参数无效")
     if data == {"method": "add"}:
         if sum(m.type == "ARRAY" for m in obj.modifiers) >= 2:
             raise ValueError("最多添加两个阵列修改器")
         if evaluate_limit is not None:
-            block = array_preview_block(obj, evaluate_limit, adding=True)
+            block = guard(obj, evaluate_limit, adding=True)
             if block:
                 raise ValueError(block)
         return obj.modifiers.new("Web Array", "ARRAY")
@@ -51,7 +52,7 @@ def configure_array(obj, data, *, evaluate_limit=None):
     if not changed:
         raise ValueError("阵列属性未变化")
     if evaluate_limit is not None:
-        block = array_preview_block(obj, evaluate_limit, target=mod, patch=patch)
+        block = guard(obj, evaluate_limit, target=mod, patch=patch)
         if block:
             raise ValueError(block)
     for field, value in changed.items():

@@ -3,14 +3,15 @@ MAX_LEVELS = 3
 _FIELDS = {"algorithm": "subdivision_type", "levels": "levels", "showViewport": "show_viewport"}
 
 
-def configure_subdivision(obj, data, *, evaluate_limit=None):
+def configure_subdivision(obj, data, *, evaluate_limit=None, preview_guard=None):
+    guard = preview_guard if preview_guard is not None else subdivision_preview_block
     if not isinstance(data, dict):
         raise ValueError("细分曲面参数无效")
     if data == {"method": "add"}:
         if sum(m.type == "SUBSURF" for m in obj.modifiers) >= 2:
             raise ValueError("最多添加两个细分曲面修改器")
         if evaluate_limit is not None:
-            block = subdivision_preview_block(obj, evaluate_limit, adding=True)
+            block = guard(obj, evaluate_limit, adding=True)
             if block:
                 raise ValueError(block)
         return obj.modifiers.new("Web Subdivision", "SUBSURF")
@@ -34,7 +35,7 @@ def configure_subdivision(obj, data, *, evaluate_limit=None):
     if not changed:
         raise ValueError("细分曲面属性未变化")
     if evaluate_limit is not None:
-        block = subdivision_preview_block(obj, evaluate_limit, target=mod, patch=patch)
+        block = guard(obj, evaluate_limit, target=mod, patch=patch)
         if block:
             raise ValueError(block)
     for field, value in changed.items():
