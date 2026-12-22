@@ -167,9 +167,15 @@ async function importBlend(req){
       if(revision!==info.revision) throw fail(409,'场景已变化，请重新同步后打开文件');
       const w=await live(), old=versionFile(info.entries[info.cursor]), id=randomUUID();
       try{
-        const result=await rpc(w,{op:'load',path:staging});
+        const {importDiagnostics,...result}=await rpc(w,{op:'load',path:staging,importDiagnostics:true}).catch(e=>{
+          if(e.status===422)throw fail(422,'Blender 无法打开此 .blend 文件');
+          throw e;
+        });
+        const count=importDiagnostics?.unpackedRelativeImages;
         await rpc(w,{op:'save',output:versionFile(id)});
-        return await commit(id,result,'import');
+        const committed=await commit(id,result,'import');
+        return Number.isSafeInteger(count)&&count>0
+          ? {...committed,importDiagnostics:{unpackedRelativeImages:count}} : committed;
       }catch(e){
         await fs.rm(versionFile(id),{force:true}).catch(()=>{});
         if(client===w)await rpc(w,{op:'load',path:old}).catch(()=>w.child.kill('SIGKILL'));

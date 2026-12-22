@@ -1,4 +1,6 @@
 <script setup>
+import ImportImageNotice from './modules/core-07/ImportImageNotice.vue'
+import {importImageWarning} from './modules/core-07/import-diagnostics.mjs'
 import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
 import {routeShortcut} from './modules/ui-03/shortcut-router.mjs'
 import SubdivisionPanel from './modules/mod-07/SubdivisionPanel.vue'
@@ -58,6 +60,7 @@ import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuCont
   DialogRoot,DialogTrigger,DialogPortal,DialogOverlay,DialogContent,DialogTitle,DialogDescription,DialogClose,
   CollapsibleRoot,CollapsibleTrigger,CollapsibleContent} from 'reka-ui'
 const filePicker=ref(null),host=ref(null), state=shallowRef(null), busy=ref(false), status=ref('正在连接 Blender…'), err=ref('')
+const importNotice=ref('')
 const online=ref(false), mode=ref('v'), tool=ref('select'), sel=ref([]), multi=ref(false)
 const xray=ref(false),wire=ref(true), mirror=ref(true), camera=ref('iso'), axis=ref('Z'), amount=ref(.5)
 const coord=ref([0,0,0]), name=ref(''), menu=ref(false), objectSelection=shallowRef(emptySelection())
@@ -690,10 +693,11 @@ async function importFile(event){
   exitLocalView()
   busy.value=true;err.value='';status.value='Blender 正在打开文件…'
   try{
-    const r=await api('/api/import',{method:'POST',headers:{'Content-Type':'application/octet-stream',
+    const {importDiagnostics,...r}=await api('/api/import',{method:'POST',headers:{'Content-Type':'application/octet-stream',
       'X-Modeler-Token':auth,'X-Modeler-Revision':String(state.value.revision)},body:file})
     workspacePanelState.clear();workspaceViewportState.clear();query.value='';propTab.value=defaultPropertyTab(workspace.value)
     viewportRegionOverrides.value={};pivotOverride.value=null;quickBoolDisplay.value=null;cutterRoute.value=null;accept(r,true);status.value='已打开为工作副本 · '+file.name;restoreNative();dock.value?.resetDocument()
+    importNotice.value=importImageWarning(importDiagnostics)
   }catch(e){err.value=e.message;status.value='打开失败';if(e.code===409)try{await refresh()}catch{}}
   finally{busy.value=false}
 }
@@ -720,7 +724,7 @@ async function edit(op,data={},objectName=name.value){
     const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility'].includes(op)||
       op==='visibility'&&data.target!==name.value
     accept(r,['cube','empty','primitive'].includes(op)&&data.geometryMode!=='edit',preserveMeshSelection?[...sel.value]:r.selected??[])
-    if(['undo','redo','history'].includes(op))cutterRoute.value=null
+    if(['undo','redo','history'].includes(op)){cutterRoute.value=null;importNotice.value=''}
     if(op==='object_reveal_hidden'&&Array.isArray(r.revealedSelection)){
       const selected=[...new Set([...objectSelection.value.selected,...r.revealedSelection])]
       const restored=r.revealedSelection.includes(r.objectSelection?.active)&&r.mesh?.name===r.objectSelection.active?r.objectSelection.active:null
@@ -4475,6 +4479,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
   <small v-if="statusMeshCounts" :title="statusMeshCounts.selected ? '原始网格 · 选中数／总数' : '原始网格总数'">
     <template v-for="([,label],i) in modes" :key="label">{{i?' · ':''}}{{label}} {{statusMeshCounts.selected ? statusMeshCounts.selected[i]+' / ' : ''}}{{statusMeshCounts.totals[i]}}</template>
   </small><small v-if="state">R{{state.revision}} / 自动保存</small></footer>
+  <ImportImageNotice v-if="importNotice" :message="importNotice" @dismiss="importNotice=''"/>
 </div>
 </template>
 
