@@ -2,6 +2,7 @@
 import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
 import {routeShortcut} from './modules/ui-03/shortcut-router.mjs'
 import SubdivisionPanel from './modules/mod-07/SubdivisionPanel.vue'
+import TriangulatePanel from './modules/mod-08/TriangulatePanel.vue'
 import ArrayPanel from './modules/mod-06/ArrayPanel.vue'
 import BevelPanel from './modules/mod-05/BevelPanel.vue'
 import MirrorNumberField from './modules/ui-02/NumberField.vue'
@@ -248,6 +249,11 @@ function writeArray(modifier,settings){
   if(!canSolidify.value||vp?.hasGrab())return
   mirror.value=true
   return edit('array_modifier',modifier?{method:'update',modifier,settings}:{method:'add'})
+}
+const triangulateModifiers=computed(()=>mesh.value?.modifierInfo?.filter(m=>m.kind==='TRIANGULATE')??[])
+function writeTriangulate(modifier,settings){
+  if(!canSolidify.value)return
+  return edit('triangulate_modifier',modifier?{method:'update',modifier,settings}:{method:'add'})
 }
 const subdivisionModifiers=computed(()=>mesh.value?.modifierInfo?.filter(m=>m.kind==='SUBSURF')??[])
 function writeSubdivision(modifier,settings){
@@ -4373,6 +4379,8 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
               <TabsContent value="mods" class="content">
                 <h3>修改器</h3>
                 <p class="hint" v-if="mesh?.modifierInfo?.length">{{mesh.modifierInfo.map(m=>m.name+' ['+m.kind+']').join(' · ')}}</p>
+                <TriangulatePanel :options="triangulateModifiers" :object-name="name" :revision="state?.revision??0"
+                  :disabled="!canSolidify" :preview-block="mesh?.triangulatePreviewBlock" @add="writeTriangulate()" @update="writeTriangulate"/>
                 <SubdivisionPanel :options="subdivisionModifiers" :object-name="name" :revision="state?.revision??0"
                   :disabled="!canSolidify" :preview-block="mesh?.subdivisionPreviewBlock" @add="writeSubdivision()" @update="writeSubdivision"/>
                 <ArrayPanel :options="arrayModifiers" :object-name="name" :revision="state?.revision??0"

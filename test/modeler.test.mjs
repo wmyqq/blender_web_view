@@ -3895,3 +3895,62 @@ test('native subdivision modifier keeps the cage and bounds stacked viewport lev
   for(let rev=7;rev<10;rev++)await post({},rev,200,'undo');
   assert.deepEqual(await download(),before);assert.deepEqual(await fs.readFile(source),original);
 });
+
+test('native triangulate modifier changes topology without rewriting the cage',{timeout:120000},async t=>{
+  const dir=await fs.mkdtemp(path.join(tmpdir(),'blender-triangulate-test-'))
+  const src=path.join(dir,'reference.blend')
+  run(['--python-exit-code','13','--python',path.join(root,'test/modules/mod-08/fixture.py'),'--',src])
+  const app=await start(path.join(dir,'project'),src)
+  t.after(async()=>{await app.close();await fs.rm(dir,{recursive:true,force:true})})
+  const read=async()=>await (await fetch(app.url+'/api/state')).json()
+  const download=async()=>Buffer.from(await (await fetch(app.url+'/api/download')).arrayBuffer())
+  let state=await read()
+  const token=state.token, object='Triangulate Workpiece'
+  const cage=structuredClone({vertices:state.mesh.vertices,edges:state.mesh.edges,faces:state.mesh.faces})
+  const archive=await download()
+  const post=async(op,data,status=200,target=object)=>{
+    const res=await fetch(app.url+'/api/edit',{method:'POST',headers:{origin:app.url,'content-type':'application/json','x-modeler-token':token},
+      body:JSON.stringify({op,data,object:target,revision:state.revision})})
+    const out=await res.json()
+    assert.equal(res.status,status,JSON.stringify(out).slice(0,400))
+    if(status===200)state=out
+    return out
+  }
+  const command=(data,status,target)=>post('triangulate_modifier',data,status,target)
+  await command({method:'add'},422,'Triangulate Budget')
+  assert.deepEqual(await download(),archive)
+  await command({method:'add'})
+  const mod=state.mesh.modifierInfo.find(m=>m.kind==='TRIANGULATE')
+  assert.deepEqual(mod.triangulate,{quadMethod:'SHORTEST_DIAGONAL',ngonMethod:'BEAUTY',minVertices:4})
+  assert.deepEqual([state.mesh.evaluated.vertices.length,state.mesh.evaluated.edges.length,state.mesh.evaluated.faces.length],[9,12,5])
+  const afterAdd=await download()
+  const update=(settings,status)=>command({method:'update',modifier:mod.name,settings},status)
+  const hasEdge=(a,b)=>state.mesh.evaluated.edges.some(edge=>edge.includes(a)&&edge.includes(b))
+  await update({quadMethod:'FIXED'})
+  assert.equal(hasEdge(0,2),true);assert.equal(hasEdge(1,3),false)
+  await update({quadMethod:'FIXED_ALTERNATE'})
+  assert.equal(hasEdge(0,2),false);assert.equal(hasEdge(1,3),true)
+  await update({minVertices:5,ngonMethod:'CLIP'})
+  assert.deepEqual([state.mesh.evaluated.vertices.length,state.mesh.evaluated.edges.length,state.mesh.evaluated.faces.length],[9,11,4])
+  assert.deepEqual({vertices:state.mesh.vertices,edges:state.mesh.edges,faces:state.mesh.faces},cage)
+  const native=path.join(dir,'saved.blend'), good=await download(), revision=state.revision
+  await fs.writeFile(native,good)
+  const report=run([native,'--python-exit-code','13','--python-expr',
+    "import bpy; o=bpy.data.objects['Triangulate Workpiece']; m=o.modifiers[0]; assert (m.quad_method,m.ngon_method,m.min_vertices,m.show_render)==('FIXED_ALTERNATE','CLIP',5,True); assert sorted(p.loop_total for p in o.data.polygons)==[4,5]; e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; assert sorted(p.loop_total for p in e.polygons)==[3,3,3,4]; print('MOD08_NATIVE_REOPEN')"])
+  assert.match(report,/MOD08_NATIVE_REOPEN/)
+  await update({minVertices:5},422)
+  await update({minVertices:true,quadMethod:'BEAUTY'},422)
+  await update({showRender:false},422)
+  await command({method:'add'},422)
+  assert.equal((await read()).revision,revision)
+  assert.deepEqual(await download(),good)
+  await update({showViewport:false})
+  assert.equal(state.mesh.modifierInfo.find(m=>m.name===mod.name).showViewport,false)
+  assert.equal(state.mesh.evaluated,null)
+  await post('undo',{})
+  assert.deepEqual(await download(),good)
+  for(let i=0;i<3;i++)await post('undo',{})
+  assert.deepEqual(await download(),afterAdd)
+  await post('undo',{})
+  assert.deepEqual(await download(),archive)
+})
