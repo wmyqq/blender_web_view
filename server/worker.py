@@ -85,6 +85,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-11"))
+try:
+    from symmetrize import symmetrize_faces
+finally:
+    sys.path.pop(0)
+
 LIMIT = 30000
 def require(ok, message):
     if not ok:
@@ -3529,6 +3535,12 @@ def execute(p):
                     require(mode=='v', '溶解顶点仅支持顶点选择模式')
                     require(ob.visible_get() and editable(ob), '此网格无法溶解顶点')
                     dissolve_vertices(bm, pick(bm.verts, ids))
+                elif op == 'symmetrize':
+                    require(mode=='f', '对称化仅支持面选择模式')
+                    require(ob.visible_get() and editable(ob), '此网格无法对称化')
+                    result = symmetrize_faces(bm, pick(bm.faces, ids, 1, 2000),
+                                              data.get('direction'), data.get('distance'))
+                    keep = [el for el in result['geom'] if isinstance(el, bmesh.types.BMFace)]
                 elif op == 'limited_dissolve':
                     require(mode=='f', '有限溶解仅支持面选择模式')
                     require(ob.visible_get() and editable(ob), '此网格无法有限溶解')
