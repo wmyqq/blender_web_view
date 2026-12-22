@@ -10,6 +10,11 @@ try:
     from mirror_stack import array_signature, bounded_selected_pair, read_mirror_only
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-04"))
+try:
+    from solidify import configure_solidify
+finally:
+    sys.path.pop(0)
 from mathutils import Matrix, Vector, Quaternion
 
 # Module ownership directories use hyphens and are not Python packages.
@@ -2217,14 +2222,17 @@ def small_context_modifier_stack(ob):
         return False
     if sum(sizes(ob.data)) > 3000 or len(ob.data.loops) > 4000:
         return False
+    solidify_stack=any(m.type=='SOLIDIFY' for m in ob.modifiers)
     for m in ob.modifiers:
+        if solidify_stack and not m.show_viewport:
+            continue
         if m.type == 'BOOLEAN':
             cutter=m.object
             if (m.operand_type != 'OBJECT' or cutter is None or cutter.type != 'MESH'
                 or len(cutter.modifiers) or sum(sizes(cutter.data)) > 3000
                 or len(cutter.data.loops) > 4000):
                 return False
-        elif m.type != 'MIRROR':
+        elif m.type not in {'MIRROR','SOLIDIFY'}:
             return False
     return True
 
@@ -2315,7 +2323,9 @@ def snapshot(name=None, preview=False):
              "solver":m.solver if m.type=='BOOLEAN' else None,
              "operation": m.operation if m.type == 'BOOLEAN' else None,
              "operand": m.object.name if m.type == 'BOOLEAN' and m.object else None,
-             "mirror":mirror_settings(m) if m.type=='MIRROR' else None}
+             "mirror":mirror_settings(m) if m.type=='MIRROR' else None,
+             **({"solidify": {"thickness":m.thickness,"offset":m.offset,"rim":bool(m.use_rim)}}
+                if m.type=='SOLIDIFY' else {})}
             for m in ob.modifiers
         ],
         "evaluated": None,
@@ -2339,7 +2349,10 @@ def snapshot(name=None, preview=False):
                                        0 <= p.material_index < len(slot_keys) else None
                                        for p in target.data.polygons]
         # Evaluate small modeling modifiers only, to avoid evaluating arbitrary heavy pipelines.
-        if not preview and ob.modifiers and all(m.type in {'MIRROR','BOOLEAN'} for m in ob.modifiers):
+        solidify_stack=any(m.type=='SOLIDIFY' for m in ob.modifiers)
+        if not preview and ob.modifiers and all(
+                (solidify_stack and not m.show_viewport) or m.type in {'MIRROR','BOOLEAN','SOLIDIFY'}
+                for m in ob.modifiers):
             ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
             if max(sizes(ev.data)) <= LIMIT and len(ev.data.loops) <= LIMIT * 4:
                 data = bits(ev.data, Matrix.Identity(4))
@@ -2912,6 +2925,17 @@ def execute(p):
         setattr(mod,prop,data['enabled'])
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='solidify':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get() and ob.mode=='OBJECT' and not ob.animation_data,
+                "实体化仅支持普通本地可见网格的物体模式")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过编辑上限")
+        configured=configure_solidify(ob,data)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result['configuredSolidify']=configured.name
         save(p['output'])
         return result
     if op=='mirror_visibility':

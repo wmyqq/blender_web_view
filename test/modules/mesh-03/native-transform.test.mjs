@@ -30,12 +30,13 @@ test('parented negative-scale edit mesh: GLOBAL and LOCAL R/S match native previ
     })
     child.once('exit',code=>{clearTimeout(timer);reject(Error(`Server exit ${code}: ${err}`))})
   })
-  const get=async route=>{const r=await fetch(url+route);assert.ok(r.ok);return r}
+  // Synchronous native probes can outlive an idle HTTP connection.
+  const get=async route=>{const r=await fetch(url+route,{headers:{connection:'close'}});assert.ok(r.ok);return r}
   const dl=async()=>Buffer.from(await (await get('/api/download')).arrayBuffer())
   const initial=await (await get('/api/state')).json()
   const original=native('read',source)
   const before=await dl()
-  const headers={origin:url,'content-type':'application/json','x-modeler-token':initial.token}
+  const headers={origin:url,'content-type':'application/json','x-modeler-token':initial.token,connection:'close'}
   const object=initial.mesh.name
   const post=async (route,data,status=200)=>{
     const r=await fetch(url+route,{method:'POST',headers,body:JSON.stringify({object,...data})})

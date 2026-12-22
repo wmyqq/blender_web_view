@@ -12,6 +12,14 @@ const script=path.join(root,'test/fixture.py');
 const bin=process.env.BLENDER_BIN||'blender';
 const run=(args)=>execFileSync(bin,['--factory-startup','-b','-Y','-t','2',...args],{encoding:'utf8',timeout:25000});
 const checksum=(bytes)=>createHash('sha256').update(bytes).digest('hex');
+// Native Blender probes below use execFileSync. While Node is blocked, its
+// keep-alive pool can retain a socket the test server already closed. Give
+// each HTTP assertion a fresh connection; never retry an edit request.
+function fetch(url, options) {
+  const headers = new Headers(options?.headers);
+  headers.set('Connection','close');
+  return globalThis.fetch(url,{...options,headers});
+}
 async function start(dir,source){
   const child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env:{...process.env,MODELER_DATA:dir,BLEND_SOURCE:source,PORT:'0'}});
   let msg='';
@@ -3700,4 +3708,62 @@ test('limited dissolve preview uses the native transaction without writing until
   await preview(60,5,0,409);
   await post('/api/edit',{op:'undo',object:s.mesh.name,revision:1,data:{}},200);
   assert.deepEqual(await download(),before);
+});
+
+test('native solidify edits only the named modifier and preserves the base and undo bytes',{timeout:90000},async t=>{
+  const dir=await fs.mkdtemp(path.join(tmpdir(),'blender-solidify-'));
+  const source=path.join(dir,'source.blend');
+  run(['--python-exit-code','13','--python',path.join(root,'test/modules/mod-04/fixture.py'),'--',source,'with-existing']);
+  const original=await fs.readFile(source);
+  const app=await start(path.join(dir,'work'),source);
+  t.after(async()=>{await app.close();await fs.rm(dir,{recursive:true,force:true});});
+  const s=await (await fetch(app.url+'/api/state')).json();
+  const download=async()=>{
+    const response=await fetch(app.url+'/api/download');
+    assert.equal(response.status,200);return Buffer.from(await response.arrayBuffer());
+  };
+  const before=await download();
+  const headers={origin:app.url,'content-type':'application/json','x-modeler-token':s.token};
+  const post=async (data,revision,expected,op='solidify')=>{
+    const response=await fetch(app.url+'/api/edit',{method:'POST',headers,body:JSON.stringify({op,object:s.mesh.name,revision,data})});
+    const body=await response.json();
+    assert.equal(response.status,expected,JSON.stringify(body).slice(0,600));return body;
+  };
+  const add={method:'add'};
+  await post(add,2,409);
+  await post({...add,thickness:1},0,422);
+  assert.deepEqual(await download(),before);
+  let r=await post(add,0,200);
+  const snapshot=(mesh)=>[mesh.vertices.length,mesh.edges.length,mesh.faces.length];
+  const close=(value,expected)=>assert.ok(Math.abs(value-expected)<1e-6);
+  assert.deepEqual(r.mesh.count,[4,4,1]);
+  assert.deepEqual(snapshot(r.mesh.evaluated),[8,12,6]);
+  const m=r.mesh.modifierInfo.at(-1);
+  assert.equal(m.name,'Web Solidify');close(m.solidify.thickness,.01);
+  assert.deepEqual([m.solidify.offset,m.solidify.rim,m.showViewport],[-1,true,true]);
+  const update=(settings,modifier=m.name)=>({method:'update',modifier,settings});
+  const afterAdd=await download();
+  for(const invalid of [update({thickness:1,offset:2}),update({thickness:true}),
+    update({rim:0}),update({thickness:.01}),update({offset:0},'Keep Array'),update({offset:0},'Missing')]){
+    await post(invalid,1,422);assert.deepEqual(await download(),afterAdd);
+  }
+  r=await post(update({thickness:-.2,offset:0,rim:false}),1,200);
+  assert.deepEqual(r.mesh.count,[4,4,1]);
+  assert.deepEqual(snapshot(r.mesh.evaluated),[8,8,2]);
+  close(r.mesh.modifierInfo[1].solidify.thickness,.125);
+  assert.equal(r.mesh.modifierInfo[1].showViewport,false);
+  const result=path.join(dir,'result.blend');
+  const signed=await download();
+  await fs.writeFile(result,signed);
+  run([result,'--python-exit-code','13','--python-expr',
+    'import bpy; o=bpy.data.objects["Solidify Plane"]; assert (len(o.data.vertices),len(o.data.edges),len(o.data.polygons))==(4,4,1); a,k,m=o.modifiers; assert a.count==3 and not a.show_viewport and not a.show_render; assert k.thickness==.125 and not k.show_viewport and not k.show_render; assert m.type=="SOLIDIFY" and abs(m.thickness+.2)<1e-6 and m.offset==0 and not m.use_rim; e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; assert (len(e.vertices),len(e.edges),len(e.polygons))==(8,8,2); assert sorted(set(round(v.co.z,6) for v in e.vertices))==[-.1,.1]']);
+  r=await post(update({showViewport:false}),2,200);
+  assert.deepEqual(snapshot(r.mesh.evaluated),[4,4,1]);
+  await post({},3,200,'undo');
+  assert.deepEqual(await download(),signed);
+  await post({},4,200,'undo');
+  assert.deepEqual(await download(),afterAdd);
+  await post({},5,200,'undo');
+  assert.deepEqual(await download(),before);
+  assert.deepEqual(await fs.readFile(source),original);
 });
