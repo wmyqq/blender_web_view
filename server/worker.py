@@ -22,17 +22,23 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-06"))
 try:
-    from array_modifier import configure_array, array_preview_block
+    from array_modifier import MAX_COUNT as ARRAY_MAX_COUNT, configure_array, array_preview_block
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-07"))
 try:
-    from subdivision import configure_subdivision, subdivision_preview_block
+    from subdivision import (MAX_LEVELS as SUBDIVISION_MAX_LEVELS, configure_subdivision,
+                             subdivision_preview_block, subdivided_upper_bound)
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-08"))
 try:
     from triangulate import configure_triangulate, triangulate_preview_block
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-09"))
+try:
+    from ordered_preview import mixed_array_subsurf_preview
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-07"))
@@ -2241,11 +2247,36 @@ def inspect_scene_object(ob, scene):
         props.update(type=ob.empty_display_type,size=ob.empty_display_size)
     return props
 
+def mixed_array_subsurf(ob, limit, *, target=None, patch=None, adding_kind=None):
+    return mixed_array_subsurf_preview(
+        ob, limit, max_count=ARRAY_MAX_COUNT, max_levels=SUBDIVISION_MAX_LEVELS,
+        subdivide=subdivided_upper_bound, target=target, patch=patch, adding_kind=adding_kind)
+
+
+def array_with_subsurf_block(ob, limit, *, target=None, patch=None, adding=False):
+    mixed = mixed_array_subsurf(ob, limit, target=target, patch=patch,
+                               adding_kind='ARRAY' if adding else None)
+    return (mixed[1] if mixed is not None else
+            array_preview_block(ob, limit, target=target, patch=patch, adding=adding))
+
+
+def subsurf_with_array_block(ob, limit, *, target=None, patch=None, adding=False):
+    mixed = mixed_array_subsurf(ob, limit, target=target, patch=patch,
+                               adding_kind='SUBSURF' if adding else None)
+    return (mixed[1] if mixed is not None else
+            subdivision_preview_block(ob, limit, target=target, patch=patch, adding=adding))
+
+
 def small_context_modifier_stack(ob):
     """Bound object-mode context evaluation to small ordinary modeling stacks."""
-    if ob.type != 'MESH' or not (1 <= len(ob.modifiers) <= 2):
+    if ob.type != 'MESH':
         return False
     if sum(sizes(ob.data)) > 3000 or len(ob.data.loops) > 4000:
+        return False
+    mixed = mixed_array_subsurf(ob, 3000)
+    if mixed is not None:
+        return mixed[1] is None
+    if not (1 <= len(ob.modifiers) <= 2):
         return False
     if any(m.type == 'TRIANGULATE' and m.show_viewport for m in ob.modifiers):
         return triangulate_preview_block(ob, 3000) is None
@@ -2332,8 +2363,12 @@ def snapshot(name=None, preview=False):
     # Like Blender Item > Dimensions, read Blender's evaluated object dimensions,
     # not the world-axis box used to frame the Three.js viewport.
     units=scene.unit_settings
-    array_block=array_preview_block(ob, LIMIT)
-    subdivision_block=subdivision_preview_block(ob, LIMIT)
+    mixed=mixed_array_subsurf(ob, LIMIT)
+    if mixed is not None:
+        array_block=subdivision_block=mixed[1]
+    else:
+        array_block=array_preview_block(ob, LIMIT)
+        subdivision_block=subdivision_preview_block(ob, LIMIT)
     triangulate_block=triangulate_preview_block(ob, LIMIT)
     raw_dims=list(ob.evaluated_get(dg if preview else bpy.context.evaluated_depsgraph_get()).dimensions) if not (array_block or subdivision_block or triangulate_block) else None
     dimension_display={"raw":raw_dims,"system":units.system,"lengthUnit":units.length_unit,
@@ -3014,7 +3049,7 @@ def execute(p):
         require(editable(ob) and ob.visible_get() and ob.mode=='OBJECT' and not ob.animation_data,
                 "细分曲面仅支持普通本地可见网格的物体模式")
         require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过编辑上限")
-        configured=configure_subdivision(ob,data,evaluate_limit=LIMIT)
+        configured=configure_subdivision(ob,data,evaluate_limit=LIMIT,preview_guard=subsurf_with_array_block)
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
         result['configuredSubdivision']=configured.name
@@ -3025,7 +3060,7 @@ def execute(p):
         require(editable(ob) and ob.visible_get() and ob.mode=='OBJECT' and not ob.animation_data,
                 "阵列修改器仅支持普通本地可见网格的物体模式")
         require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过编辑上限")
-        configured=configure_array(ob,data,evaluate_limit=LIMIT)
+        configured=configure_array(ob,data,evaluate_limit=LIMIT,preview_guard=array_with_subsurf_block)
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
         result['configuredArray']=configured.name
