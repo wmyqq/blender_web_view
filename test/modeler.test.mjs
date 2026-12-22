@@ -34,6 +34,49 @@ async function start(dir,source){
   });
   return {url,async close(){if(child.exitCode===null){child.kill();await once(child,'exit');}}};
 }
+test('CORE-07: import image advisory does not persist or expose paths', {timeout:65000}, async t=>{
+  const tmp=await fs.mkdtemp(path.join(tmpdir(),'blender-web-core-07-'));
+  const dir=path.join(tmp,'work');
+  let app;
+  t.after(async()=>{await app?.close();await fs.rm(tmp,{recursive:true,force:true});});
+  run(['--python-exit-code','13','--python',path.join(root,'test/modules/core-07/fixture.py'),'--',tmp]);
+  const source=path.join(tmp,'unpacked.blend'), packed=path.join(tmp,'packed.blend');
+  const unpackedBytes=await fs.readFile(source), packedBytes=await fs.readFile(packed);
+  app=await start(dir,packed);
+  const read=async()=>await (await fetch(app.url+'/api/state')).json();
+  const download=async()=>Buffer.from(await (await fetch(app.url+'/api/download')).arrayBuffer());
+  async function upload(bytes,revision,token){
+    return fetch(app.url+'/api/import',{method:'POST',headers:{origin:app.url,'content-type':'application/octet-stream',
+      'x-modeler-token':token,'x-modeler-revision':String(revision)},body:bytes});
+  }
+  let state=await read();
+  const initial=await download();
+  const invalid=await upload(Buffer.from('BLENDER-v430'+'0'.repeat(128)),state.revision,state.token);
+  assert.equal(invalid.status,422);
+  assert.deepEqual(await invalid.json(),{error:'Blender 无法打开此 .blend 文件'});
+  assert.equal((await read()).revision,state.revision);
+  assert.deepEqual(await download(),initial);
+  assert.ok((await fs.readdir(dir)).every(name=>!name.startsWith('.upload-')));
+  for(const [input,expected,label] of [[unpackedBytes,1,'unpacked'],[packedBytes,0,'packed'],[unpackedBytes,1,'repeat']]){
+    const response=await upload(input,state.revision,state.token);
+    const body=await response.json();
+    assert.equal(response.status,200,JSON.stringify(body));
+    assert.equal(body.revision,state.revision+1);
+    assert.deepEqual(body.mesh.count,[4,4,1]);
+    if(expected) assert.deepEqual(body.importDiagnostics,{unpackedRelativeImages:1});
+    else assert.equal(Object.hasOwn(body,'importDiagnostics'),false);
+    assert.doesNotMatch(JSON.stringify(body),/core07-panel\.png|\.upload-/);
+    state=await read();
+    assert.equal(state.revision,body.revision);
+    assert.equal(Object.hasOwn(state,'importDiagnostics'),false);
+    const target=path.join(tmp,'work-'+label+'.blend');
+    await fs.writeFile(target,await download());
+    assert.match(run([target,'--python-exit-code','13','--python-expr',
+      'import bpy; i=[x for x in bpy.data.images if x.source=="FILE"]; assert len(i)==1; assert bool(i[0].packed_file)=='+(expected?'False':'True')+'; print("CORE07_NATIVE_REOPEN")']),/CORE07_NATIVE_REOPEN/);
+  }
+  assert.deepEqual(await fs.readFile(source),unpackedBytes);
+  assert.deepEqual(await fs.readFile(packed),packedBytes);
+});
 test('real Blender: topology mapping, scoped edits, recovery, native reopen', {timeout:120000}, async t=>{
   const tmp=await fs.mkdtemp(path.join(tmpdir(),'blender-web-test-'));
   t.after(()=>fs.rm(tmp,{recursive:true,force:true}));

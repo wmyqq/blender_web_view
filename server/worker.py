@@ -35,6 +35,11 @@ try:
     from triangulate import configure_triangulate, triangulate_preview_block
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-07"))
+try:
+    from import_diagnostics import unpacked_relative_images
+finally:
+    sys.path.pop(0)
 from mathutils import Matrix, Vector, Quaternion
 
 # Module ownership directories use hyphens and are not Python packages.
@@ -2572,10 +2577,16 @@ def cursor_snap_position(data):
 def execute(p):
     op = p['op']
     if op == 'load':
-        bpy.ops.wm.open_mainfile(filepath=p['path'], use_scripts=False)
+        opened = bpy.ops.wm.open_mainfile(filepath=p['path'], use_scripts=False)
+        require('FINISHED' in opened, "Blender 无法打开此 .blend 文件")
         if bpy.context.mode != 'OBJECT':
             bpy.ops.object.mode_set(mode='OBJECT')
-        return snapshot(p.get('object'))
+        result = snapshot(p.get('object'))
+        if p.get('importDiagnostics') is True:
+            count = unpacked_relative_images(bpy.data.images)
+            if count:
+                result['importDiagnostics'] = {'unpackedRelativeImages': count}
+        return result
     if op == 'read':
         return snapshot(p.get('object'))
     if op == 'preview_linear':
