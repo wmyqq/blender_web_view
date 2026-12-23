@@ -9,6 +9,7 @@ import EdgeSplitPanel from './modules/mod-11/EdgeSplitPanel.vue'
 import WeldPanel from './modules/mod-10/WeldPanel.vue'
 import TriangulatePanel from './modules/mod-08/TriangulatePanel.vue'
 import VertexGroupsPanel from './modules/mesh-20/VertexGroupsPanel.vue'
+import MaterialSlotsPanel from './modules/mat-01/MaterialSlotsPanel.vue'
 import UvViewer from './modules/uv-01/UvViewer.vue'
 import UvResetDialog from './modules/uv-09/UvResetDialog.vue'
 import {uvResetEligibility,sameUvResetScope,uvResetCommand} from './modules/uv-09/uv-reset.mjs'
@@ -124,7 +125,7 @@ const frameCamera=computed(()=>{
 })
 const addOptionEntries=computed(()=>Object.entries(addDraft.value?.params||{}).filter(([k])=>k!=='uv'))
 const addName=computed(()=>primitives.find(([kind])=>kind===addDraft.value?.kind)?.[1]||'几何体')
-const contextTabs=[['tool','wrench','工具'],['object','logo','对象'],['mesh','grid','网格数据'],['mods','stack','修改器']]
+const contextTabs=[['tool','wrench','工具'],['object','logo','对象'],['mesh','grid','网格数据'],['mods','stack','修改器'],['material','material','材质']]
 const nativeNames={VIEW_3D:'3D 视口',OUTLINER:'大纲视图',PROPERTIES:'属性编辑器',DOPESHEET_EDITOR:'动画摄影表',
   TIMELINE:'时间轴',IMAGE_EDITOR:'图像编辑器',TEXT_EDITOR:'文本编辑器',NODE_EDITOR:'节点编辑器'}
 const gizmo=shallowRef({}), slip=ref(null), slipDigits=ref(""), slipInvalid=ref(false), loopCount=ref(1), numericTransform=shallowRef(null), numericStage=ref('')
@@ -4959,6 +4960,9 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
                   :object-name="name" :revision="state?.revision??0" :disabled="!canVertexGroup"
                   :vertex-editing="vertexGroupEditing" :selected-ids="sel" :hidden-ids="mesh?.hidden?.v??[]"
                   @write="writeVertexGroup" @select="selectVertexGroup"/>
+              </TabsContent>
+              <TabsContent value="material" class="content">
+                <MaterialSlotsPanel :key="name" :info="objectPicked?mesh?.materialSlotInfo:null"/>
               </TabsContent>
               <TabsContent value="mods" class="content">
                 <h3>修改器</h3>

@@ -10,6 +10,7 @@ const paths={
  cameraOff:'M4 4l16 16M9 7h6v4m0 4v3H3V8m15 .5 3-1.5v8',
  light:'M9 18h6m-5 4h4m-2-20a6 6 0 0 0-4 10l1 3h6l1-3a6 6 0 0 0-4-10z',
  scene:'M4 4h16v16H4zM7 16l4-5 3 3 2-2 3 4m-6-9h1',
+ material:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M4 6l16 12M3 12l9 9M12 3l9 9',
  stack:'M2 10 12 4l10 6-10 6z M3 14l9 5 9-5',
  tree:'M4 4h6v4H4zm10 8h6v4h-6zm0 6h6v4h-6zM7 8v12h7m-7-6h7',
  search:'M21 21l-5-5M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0',

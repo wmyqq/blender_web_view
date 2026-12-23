@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-01"))
+try:
+    from material_slots import material_slot_state
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-09"))
 try:
     from uv_reset import uv_reset_block, reset_uv_faces
@@ -2531,6 +2536,7 @@ def snapshot(name=None, preview=False):
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
         "vertexGroupInfo": ({"groups":[],"block":"预览状态下不能编辑顶点组"} if preview else vertex_group_state(ob,LIMIT)),
         "uvInfo": ({"maps":[],"active":None,"block":"预览帧不读取原始 UV 图层"} if preview else uv_metadata(ob,LIMIT*4)),
+        "materialSlotInfo": ({"slots":[],"activeIndex":None,"block":"预览帧不读取原始材质槽"} if preview else material_slot_state(ob)),
         "uvResetBlock": ("预览帧不可重置 UV" if preview else uv_reset_block(ob,LIMIT,uv_metadata=uv_metadata)),
         "uvPinBlock": ("预览帧不可设置 UV 固定点" if preview else uv_pin_block(ob,LIMIT,uv_metadata=uv_metadata)),
         "uvRenameBlock": ("预览帧不可重命名 UV 图层" if preview else uv_rename_block(ob,LIMIT,uv_metadata=uv_metadata)),
