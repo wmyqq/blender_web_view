@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-25"))
+try:
+    from grid_fill import grid_fill_block, apply_grid_fill
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-11"))
 try:
     from mesh_write_diagnostic import mesh_write_block
@@ -2687,6 +2692,7 @@ def snapshot(name=None, preview=False):
     base = {
         "name": ob.name, "count": sizes(target.data), "editable": not preview and bool(editable(ob)),
         "meshWriteBlock": mesh_write_block(ob,editable=editable,preview=preview,too_large=mesh_too_large),
+        "gridFillBlock":grid_fill_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "proportionalMoveBlock":proportional_move_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "knifeBlock":knife_reason,
         "knifePathBlock":knife_reason,
@@ -3716,6 +3722,16 @@ def execute(p):
         result=snapshot(ob.name)
         result["uvUnwrap"]=summary
         result["selected"]=sorted(data["ids"])
+        save(p['output'])
+        return result
+    if op=='grid_fill':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        receipt=apply_grid_fill(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["gridFill"]=receipt
+        result["selected"]=receipt["faces"]
         save(p['output'])
         return result
     if op=='knife_folded_path':

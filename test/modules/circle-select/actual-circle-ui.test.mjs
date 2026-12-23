@@ -17,7 +17,7 @@ test('actual App scope and selection use current geometry, no edit transaction, 
     tool:ref('select'),shading:ref('SOLID'),inCamera:ref(false),previewing:ref(false),localTarget:ref(null),
     numericTransform:ref(null),insetActive:ref(false),extrudeActive:ref(false),duplicateElementsActive:ref(false),
     slideVertexActive:ref(false),regionPending:ref(false),knifeScope:ref(null),proportionalSession:ref(null),meshContextOpen:ref(false),
-    opSearchOpen:ref(false),mesh:ref({vertices:[[0,0,0],[1,0,0],[2,0,0]],edges:[[0,1],[1,2]],faces:[],tri:[],modifierInfo:[]}),
+    opSearchOpen:ref(false),gridFillOpen:ref(false),mesh:ref({vertices:[[0,0,0],[1,0,0],[2,0,0]],edges:[[0,1],[1,2]],faces:[],tri:[],modifierInfo:[]}),
     state:ref({revision:3}),vertexGroupDocumentEpoch:ref(2),name:ref('原生模型'),xray:ref(false),busy:ref(false),
     workspace:ref('layout'),objectSelection:ref({selected:['原生模型']}),status:ref(''),sel:ref([0]),
     meshPickHistory:ref([0]),labels:{e:'边'},host:ref(null),
@@ -27,7 +27,7 @@ test('actual App scope and selection use current geometry, no edit transaction, 
   const scope=effectScope();t.after(()=>scope.stop())
   const c=scope.run(()=>new Function(...Object.keys(args),js.slice(start,end)+
     '\nreturn {circleSelectionState,canCircleSelect,startCircleSelect,acceptCircleSelection,finishCircleSelection}')( ...Object.values(args)))
-  for(const flag of ['knifeScope','proportionalSession','insetActive','numericTransform','opSearchOpen']){
+  for(const flag of ['knifeScope','proportionalSession','insetActive','numericTransform','opSearchOpen','gridFillOpen']){
     args[flag].value={};assert(!c.canCircleSelect());args[flag].value=null
   }
   args.shading.value='WIREFRAME';assert(!c.canCircleSelect());args.shading.value='SOLID'
