@@ -11,9 +11,10 @@ const props=defineProps({
   selection:{type:Object,default:null}, selectionPending:{type:Object,default:null},
   createEnabled:Boolean, createReason:{type:String,default:null},
   attachEnabled:Boolean, attachReason:{type:String,default:null},
+  removal:{type:Object,default:null},
   colorEnabled:Boolean, colorReason:{type:String,default:null},
 })
-const emit=defineEmits(['slot-selection','activate','assign','create','edit-color','attach'])
+const emit=defineEmits(['remove-slot','slot-selection','activate','assign','create','edit-color','attach'])
 const showActions=computed(()=>props.activation!==null)
 const canActivate=index=>props.pendingIndex===null&&props.activation?.scope&&
   index!==props.activation.scope.fromIndex&&typeof props.activation.scope.signatures?.[index]==="string"
@@ -25,6 +26,14 @@ function activate(index){
 const table=computed(()=>readMaterialSlots(props.info))
 const visible=computed(()=>table.value.slots.map(slot=>({...slot,color:materialColorSample(slot.material?.diffuseColor)})))
 const active=computed(()=>table.value.activeIndex===null?null:visible.value[table.value.activeIndex])
+const removable=computed(()=>!!active.value&&
+  props.removal?.scope?.index===active.value.index&&
+  props.removal.scope.link===active.value.link&&
+  props.removal.scope.materialName===(active.value.material?.name??null)&&
+  props.removal.scope.dataMaterialName===active.value.dataMaterialName)
+function requestRemove(event){
+  if(removable.value)emit('remove-slot',{scope:props.removal.scope,trigger:event.currentTarget})
+}
 const assignedFaceCount=computed(()=>props.assignment?.scope?.ids?.length??0)
 const canAssign=computed(()=>!props.assignPending&&!!active.value&&
   props.assignment?.scope?.index===active.value.index&&
@@ -74,6 +83,12 @@ function assign(){
           </component>
         </li>
       </ol>
+      <div v-if="removal" class="material-remove-entry">
+        <button type="button" class="wide" :disabled="!removable"
+          :title="removal.reason??'只移除未使用的活动材质槽，不删除项目材质'"
+          @click="requestRemove">− 移除活动槽…</button>
+        <p v-if="!removable&&removal.reason" class="hint">{{removal.reason}}</p>
+      </div>
       <template v-if="active">
         <h4>原生活动槽 #{{active.index}}</h4>
         <dl class="material-details">
