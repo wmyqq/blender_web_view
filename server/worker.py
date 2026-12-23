@@ -46,6 +46,11 @@ try:
     from weld_modifier import configure_weld, weld_preview_block
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-12"))
+try:
+    from planar_decimate import configure_planar_decimate, planar_decimate_preview_block
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-11"))
 try:
     from edge_split import configure_edge_split, edge_split_preview_block
@@ -2390,7 +2395,8 @@ def snapshot(name=None, preview=False):
     triangulate_block=triangulate_preview_block(ob, LIMIT)
     weld_block=weld_preview_block(ob, LIMIT)
     edge_split_block=edge_split_preview_block(ob, LIMIT)
-    raw_dims=list(ob.evaluated_get(dg if preview else bpy.context.evaluated_depsgraph_get()).dimensions) if not (array_block or subdivision_block or triangulate_block or weld_block or edge_split_block) else None
+    planar_decimate_block=planar_decimate_preview_block(ob, LIMIT)
+    raw_dims=list(ob.evaluated_get(dg if preview else bpy.context.evaluated_depsgraph_get()).dimensions) if not (array_block or subdivision_block or triangulate_block or weld_block or edge_split_block or planar_decimate_block) else None
     dimension_display={"raw":raw_dims,"system":units.system,"lengthUnit":units.length_unit,
                        "scaleLength":float(units.scale_length)} if raw_dims is not None and all(math.isfinite(x) and x>=0 for x in raw_dims) else None
     base = {
@@ -2430,11 +2436,16 @@ def snapshot(name=None, preview=False):
                                 "minVertices":m.min_vertices}}
                 if m.type=='TRIANGULATE' else {}),
              **({'weld':{'mode':m.mode,'mergeThreshold':m.merge_threshold}} if m.type=='WELD' else {}),
+             **({'planarDecimate':{'angleDegrees':min(180,round(math.degrees(m.angle_limit),5)),
+                                    'allBoundaries':m.use_dissolve_boundaries,
+                                    'delimit':sorted(m.delimit)}}
+                if m.type=='DECIMATE' and m.decimate_type=='DISSOLVE' else {}),
              **({'edgeSplit':{'angleDegrees':min(180, round(math.degrees(m.split_angle), 5)),
                               'useAngle':m.use_edge_angle,'useSharp':m.use_edge_sharp}} if m.type=='EDGE_SPLIT' else {})}
             for m in ob.modifiers
         ],
         "evaluated": None,
+        **({"planarDecimatePreviewBlock":planar_decimate_block} if planar_decimate_block else {}),
         **({"arrayPreviewBlock":array_block} if array_block else {}),
         **({"subdivisionPreviewBlock":subdivision_block} if subdivision_block else {}),
         **({"triangulatePreviewBlock":triangulate_block} if triangulate_block else {}),
@@ -2463,10 +2474,11 @@ def snapshot(name=None, preview=False):
         extended_modifier_stack=any(m.type in {'SOLIDIFY','BEVEL'} for m in ob.modifiers)
         arrays_active=any(m.type == 'ARRAY' and m.show_viewport for m in ob.modifiers)
         subdivision_active=any(m.type == 'SUBSURF' and m.show_viewport for m in ob.modifiers)
+        planar_decimate_active=any(m.type=='DECIMATE' and m.decimate_type=='DISSOLVE' and m.show_viewport for m in ob.modifiers)
         edge_split_active=any(m.type == 'EDGE_SPLIT' and m.show_viewport for m in ob.modifiers)
         weld_active=any(m.type == 'WELD' and m.show_viewport for m in ob.modifiers)
         triangulate_active=any(m.type == 'TRIANGULATE' and m.show_viewport for m in ob.modifiers)
-        if not preview and ob.modifiers and not (array_block or subdivision_block or triangulate_block or weld_block or edge_split_block) and (arrays_active or subdivision_active or triangulate_active or weld_active or edge_split_active or all(
+        if not preview and ob.modifiers and not (array_block or subdivision_block or triangulate_block or weld_block or edge_split_block or planar_decimate_block) and (arrays_active or subdivision_active or triangulate_active or weld_active or edge_split_active or planar_decimate_active or all(
                 (not m.show_viewport and (extended_modifier_stack or m.type in {'ARRAY','SUBSURF'})) or
                 m.type in {'MIRROR','BOOLEAN','SOLIDIFY','BEVEL'} for m in ob.modifiers)):
             ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
@@ -3071,6 +3083,19 @@ def execute(p):
         if configured.show_viewport:
             require(result.get('mesh',{}).get('evaluated') is not None,"焊接结果超过视口上限，未写入")
         result['configuredWeld']=configured.name
+        save(p['output'])
+        return result
+    if op=='planar_decimate_modifier':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get() and ob.mode=='OBJECT' and not ob.animation_data,
+                "平面简化修改器仅支持普通本地可见网格的物体模式")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过编辑上限")
+        configured=configure_planar_decimate(ob,data,evaluate_limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        if configured.show_viewport:
+            require(result.get('mesh',{}).get('evaluated') is not None,"平面简化结果超过视口上限，未写入")
+        result['configuredPlanarDecimate']=configured.name
         save(p['output'])
         return result
     if op=='edge_split_modifier':
