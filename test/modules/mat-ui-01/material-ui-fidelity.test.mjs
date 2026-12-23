@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
 import * as row from '../../../src/modules/mat-01/material-slots-ui.mjs'
 import {captureMaterialMove,materialMoveDirectionBlock} from '../../../src/modules/mat-14/material-slot-move.mjs'
+import {captureMaterialLinkMode,materialLinkModeControlBlock} from '../../../src/modules/mat-15/material-slot-link-mode.mjs'
 import {captureMaterialSlotActivation} from '../../../src/modules/mat-02/material-slot-activation.mjs'
 import {captureMaterialSlotSelection} from '../../../src/modules/mat-08/material-slot-selection.mjs'
 
@@ -17,11 +18,11 @@ const source=original
 const selectionSource=await readFile(new URL('src/modules/mat-08/MaterialSlotSelectionControls.vue',base),'utf8')
 
 const columnProps=['info','activation','pendingIndex','assignment','assignPending','selection','selectionPending',
-  'createEnabled','createReason','attachEnabled','attachReason','removal','renameAvailability','colorEnabled','colorReason','moveControls','movePending']
+  'createEnabled','createReason','attachEnabled','attachReason','removal','renameAvailability','colorEnabled','colorReason','moveControls','movePending','linkModeControls','linkModePending']
 const columnEvents=['rename-material','remove-slot','slot-selection','activate','assign','create','edit-color','attach']
 const exposed=['showActions','canActivate','activate','table','visible','active','materialRenameAvailable',
   'requestMaterialRename','removable','requestRemove','assignedFaceCount','canAssign','assign','blockerGroups','emit',
-  'showMoves','moveDirs','moveImplication','moveBlocks','requestMove']
+  'showMoves','moveDirs','moveImplication','moveBlocks','requestMove','linkModeBlock','requestLinkMode']
 
 function sfcComponent(sfc,filename,props,emits,variables,injected){
   const {descriptor,errors}=parse(sfc,{filename})
@@ -40,7 +41,7 @@ function sfcComponent(sfc,filename,props,emits,variables,injected){
   }})
 }
 
-const panel=sfcComponent(source,'MaterialSlotsPanel.vue',columnProps,columnEvents,exposed,{...row,captureMaterialSlotActivation,captureMaterialMove,materialMoveDirectionBlock})
+const panel=sfcComponent(source,'MaterialSlotsPanel.vue',columnProps,columnEvents,exposed,{...row,captureMaterialSlotActivation,captureMaterialMove,materialMoveDirectionBlock,captureMaterialLinkMode,materialLinkModeControlBlock})
 const chooser=sfcComponent(selectionSource,'MaterialSlotSelectionControls.vue',['availability','activeIndex','pending'],
   ['pick'],['ready','activate'],{captureMaterialSlotSelection})
 
@@ -81,7 +82,7 @@ const activation={scope:{fromIndex:0,epoch:9,object:'Mat Target',revision:5,geom
   JSON.stringify([0,'DATA',blue.name,'LOCAL',blue.name]),JSON.stringify([1,'DATA',gold.name,'LOCAL',gold.name]),JSON.stringify([2,'OBJECT',null,null,gold.name]),
 ]},reason:null}
 const info={slots:[dataBlue,dataGold,objectEmpty],activeIndex:0,block:null}
-const def={info,activation,pendingIndex:null,moveControls:null,movePending:null,assignment:null,assignPending:false,selection:null,selectionPending:null,
+const def={info,activation,pendingIndex:null,moveControls:null,movePending:null,linkModeControls:null,linkModePending:false,assignment:null,assignPending:false,selection:null,selectionPending:null,
   createEnabled:true,createReason:null,attachEnabled:true,attachReason:null,
   removal:{scope:{index:0,link:'DATA',materialName:blue.name,dataMaterialName:blue.name},reason:null},
   renameAvailability:{scope:{index:0,fromName:blue.name},reason:null},colorEnabled:true,colorReason:null}
