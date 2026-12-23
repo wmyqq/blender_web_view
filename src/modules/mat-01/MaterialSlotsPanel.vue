@@ -8,8 +8,9 @@ const props=defineProps({
   pendingIndex:{type:Number,default:null},
   assignment:{type:Object,default:null}, assignPending:Boolean,
   createEnabled:Boolean, createReason:{type:String,default:null},
+  colorEnabled:Boolean, colorReason:{type:String,default:null},
 })
-const emit=defineEmits(['activate','assign','create'])
+const emit=defineEmits(['activate','assign','create','edit-color'])
 const showActions=computed(()=>props.activation!==null)
 const canActivate=index=>props.pendingIndex===null&&props.activation?.scope&&
   index!==props.activation.scope.fromIndex&&typeof props.activation.scope.signatures?.[index]==="string"
@@ -32,7 +33,7 @@ function assign(){
 
 <template>
   <section class="material-slots" aria-label="原生材质槽" data-ui-region="properties">
-    <h3>材质 <span>{{canAssign||assignPending?"可分配":activation?.scope?"活动槽可切换":createEnabled?"可新建":"只读"}}</span></h3>
+    <h3>材质 <span>{{canAssign||assignPending?"可分配":activation?.scope?"活动槽可切换":createEnabled?"可新建":colorEnabled?"可改颜色":"只读"}}</span></h3>
     <p v-if="table.block" class="hint" role="status">{{table.block}}</p>
     <template v-else>
       <h4>材质槽（{{visible.length}}）</h4>
@@ -99,6 +100,10 @@ function assign(){
           </template>
           <p v-else class="hint">此材质的原生颜色无法读取。</p>
           <p class="hint">色块仅示意视口显示颜色，不是着色器、贴图或材质渲染预览。</p>
+          <button type="button" class="wide" :disabled="!colorEnabled"
+            :title="colorReason??'修改此纯色材质的视口显示色和 Principled 基础色'"
+            @click="colorEnabled&&emit('edit-color')">修改纯色…</button>
+          <p v-if="!colorEnabled&&colorReason" class="hint">{{colorReason}}</p>
         </details>
       </template>
       <p v-else-if="visible.length" class="hint">当前没有可读取的原生活动槽。</p>
