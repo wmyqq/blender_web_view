@@ -29,6 +29,15 @@ if args[0]=='create':
         conflict.select_set(False)
     bpy.context.view_layer.objects.active=ob
     ob.select_set(True)
+    if args[0]=='create' and len(args)>3:
+        crease=ob.data.attributes.new('crease_edge','FLOAT','EDGE')
+        for i,v in enumerate((.2,.8,.625)):
+            crease.data[i].value=v
+        weight=ob.data.attributes.new('bevel_weight_edge','FLOAT','EDGE')
+        for i,v in enumerate((.125,.375,.75)):
+            weight.data[i].value=v
+        ob.data.edges[0].use_edge_sharp=True
+        ob.data.edges[1].use_seam=True
     for elem in (*ob.data.vertices,*ob.data.edges,*ob.data.polygons):
         elem.select=False
     bpy.ops.wm.save_as_mainfile(filepath=args[1])
@@ -39,6 +48,7 @@ else:
     o=ob.evaluated_get(dep)
     ev=o.to_mesh()
     a=m.attributes.get('crease_edge')
+    w=m.attributes.get('bevel_weight_edge')
     try:
         print('MESH15 '+json.dumps(dict(base=[len(x) for x in (m.vertices,m.edges,m.polygons)],
              evaluated=[len(x) for x in (ev.vertices,ev.edges,ev.polygons)],
@@ -47,6 +57,9 @@ else:
              selected=[e.index for e in m.edges if e.select],
              crease=[x.value for x in a.data] if a else None,
              attribute=[a.domain,a.data_type] if a else None,
+             bevel=[v.value for v in w.data] if w else None,
+             seam=[x.use_seam for x in m.edges],
+             sharp=[x.use_edge_sharp for x in m.edges],
              coords=[list(v.co) for v in m.vertices],
              edges=[list(e.vertices) for e in m.edges],
              faces=[list(p.vertices) for p in m.polygons],

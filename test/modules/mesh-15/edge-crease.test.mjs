@@ -101,6 +101,35 @@ test('MESH-15: native edge crease round trip, subdivision and atomic rejection',
     await edit('undo',object,{})
     assert.deepEqual(await archive(),initial)
     assert.deepEqual(await fs.readFile(source),sourceBefore)
+
+    const existing=path.join(project,'existing.blend')
+    native(['--python-exit-code','13','--python',fixture,'--','create',existing,'guards','seed'])
+    const existingBytes=await fs.readFile(existing)
+    const importResponse=await fetchLocal('/api/import',{method:'POST',
+      headers:{origin:args,'content-type':'application/octet-stream','x-modeler-token':status.token,
+               'x-modeler-revision':String(revision),'x-modeler-filename':'existing.blend'},
+      body:existingBytes})
+    const imported=await importResponse.json()
+    assert.equal(importResponse.status,200,JSON.stringify(imported))
+    assert.equal(imported.revision,++revision)
+    const preseed=await archive()
+    const seed=await inspect(preseed)
+    assert.deepEqual(seed.crease.slice(0,3),[Math.fround(.2),Math.fround(.8),.625])
+    assert.deepEqual(seed.bevel.slice(0,3),[.125,.375,.75])
+    assert.equal(seed.sharp[0],true)
+    assert.equal(seed.seam[1],true)
+    await edit('edge_crease',object,{mode:'e',ids:[0,1],value:.4})
+    const updated=await archive()
+    const mixed=await inspect(updated)
+    assert.deepEqual(mixed.crease,[Math.fround(.4),Math.fround(.4),...seed.crease.slice(2)])
+    for(const field of ['base','evaluated','coords','edges','faces','uv','mods','bevel','seam','sharp'])
+      assert.deepEqual(mixed[field],seed[field])
+    assert.deepEqual(mixed.selected,[0,1])
+    await edit('edge_crease',object,{mode:'e',ids:[0,1],value:.4},422)
+    assert.deepEqual(await archive(),updated)
+    await edit('undo',object,{})
+    assert.deepEqual(await archive(),preseed)
+    assert.deepEqual(await fs.readFile(existing),existingBytes)
   } finally{
     child.kill()
     await done

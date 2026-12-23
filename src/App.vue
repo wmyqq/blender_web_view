@@ -4153,7 +4153,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
       <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
         <DialogTitle>边折痕</DialogTitle>
-        <DialogDescription>设置选中边的细分折痕。0 清除，1 完全保留边形；确认前不写入存档。</DialogDescription>
+        <DialogDescription>将所有选中边设为同一数值。0 清除折痕，1 使用最大细分折痕。确认前不写入存档。</DialogDescription>
         <form @submit.prevent="applyEdgeCrease">
           <label>折痕（0–1） <input v-model.number="edgeCreaseValue" aria-label="边折痕强度" type="number" min="0" max="1" step="any" required /></label>
           <p v-if="!edgeCreaseMatching" class="inset-stage" role="status">场景或选择已变化，请关闭后重试。</p>
