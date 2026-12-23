@@ -15,6 +15,8 @@ const props=defineProps({
   error:{type:String,default:null},
   renderMap:{type:String,default:null},
   cloneMap:{type:String,default:null},
+  resetEnabled:Boolean,
+  resetReason:{type:String,default:null},
   pinEnabled:Boolean,
   pinReason:{type:String,default:null},
   renameEnabled:Boolean,
@@ -30,7 +32,7 @@ const props=defineProps({
   unwrapEnabled:Boolean,
   unwrapReason:{type:String,default:null},
 })
-const emit=defineEmits(['map','close','unwrap','create','activate','pack','average','rename','pin'])
+const emit=defineEmits(['map','close','unwrap','create','activate','pack','average','rename','pin','reset'])
 const surface=ref(null), backdrop=ref(null), selection=ref(null)
 const selectedCount=ref(0), pinnedCount=ref(0), hasView=ref(false)
 const canUnwrap=computed(()=>props.unwrapEnabled&&!props.unwrapReason&&!props.block&&!props.error&&!props.loading&&
@@ -288,6 +290,7 @@ onBeforeUnmount(()=>{
       <span :title="unwrapTitle">
         <button type="button" :title="unwrapTitle" :disabled="!canUnwrap" @click="openUnwrap">展开所选面…</button>
       </span>
+      <span :title="resetReason??'将明确3D所选面重置为各面原生默认UV布局'"><button type="button" aria-label="重置所选面 UV" :disabled="!resetEnabled" @click="emit('reset')">重置 UV…</button></span>
       <span :title="pinReason??'固定明确3D选面的活动UV角点'"><button type="button" aria-label="固定所选面 UV" :disabled="!pinEnabled" @click="emit('pin',true)">固定…</button></span>
       <span :title="pinReason??'取消固定明确3D选面的活动UV角点'"><button type="button" aria-label="取消固定所选面 UV" :disabled="!pinEnabled" @click="emit('pin',false)">取消固定…</button></span>
       <span :title="packReason??'打包整个原生活动图层，不限选面'"><button type="button" aria-label="打包活动 UV 图层" :disabled="!packEnabled" @click="emit('pack')">打包 UV…</button></span>
