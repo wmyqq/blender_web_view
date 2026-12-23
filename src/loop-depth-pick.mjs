@@ -72,10 +72,10 @@ function build(pos,idx){
   return split(0,n)
 }
 
-export function nearestLoopSurface(raycaster,mesh){
+export function nearestLoopHit(raycaster,mesh){
   const {geometry:g,material,matrixWorld}=mesh
   const idx=g.index,pos=g.attributes.position
-  const stock=()=>raycaster.intersectObject(mesh,false)[0]?.point??null
+  const stock=()=>raycaster.intersectObject(mesh,false)[0]??null
   if(!pos||!idx||idx.count<minTriangles*3||idx.count%3||material?.side!==DoubleSide||
     mesh.isSkinnedMesh||mesh.isInstancedMesh||g.morphAttributes.position?.length||
     g.drawRange.start!==0||g.drawRange.count<idx.count)return stock()
@@ -105,5 +105,9 @@ export function nearestLoopSurface(raycaster,mesh){
     }
   }
   visit(entry.root)
-  return best
+  return best?{point:best,faceIndex:offset/3}:null
+}
+
+export function nearestLoopSurface(raycaster,mesh){
+  return nearestLoopHit(raycaster,mesh)?.point??null
 }

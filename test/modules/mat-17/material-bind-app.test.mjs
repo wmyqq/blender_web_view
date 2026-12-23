@@ -9,7 +9,7 @@ import * as reuse from '../../../src/modules/mat-09/material-slot-attach.mjs'
 const base=new URL('../../../',import.meta.url)
 const require=createRequire(new URL('package.json',base))
 const {ref,shallowRef,computed,watch,effectScope}=require('vue')
-const {parse}=require('@vue/compiler-sfc')
+const {parse,babelParse}=require('@vue/compiler-sfc')
 const read=path=>readFileSync(new URL(path,base),'utf8')
 const app=read('src/App.vue')
 const dialog=read('src/modules/mat-17/MaterialBindDialog.vue')
@@ -90,7 +90,17 @@ test('checkout App and Material panel/dialog wire independent MAT17 and MAT09 ac
   assert.match(app,/@bind-existing="openMaterialBind"/)
   assert.match(app,/@return-focus="returnMaterialBindFocus"/)
   assert.match(app,/\|\|materialBindOpen.value\|\|/)
-  assert.match(app,/onUnmounted\(\(\)=>\{invalidateMaterialBindCatalog\(\);invalidateMaterialAttachCatalog\(\);/)
+  // Both catalog invalidators must be direct calls in the same actual unmount callback.
+  // Additional independent cleanup may precede them without changing that contract.
+  const cleanup=babelParse(main,{sourceType:'module'}).program.body.filter(node=>
+    node.type==='ExpressionStatement'&&node.expression.type==='CallExpression'&&node.expression.callee.name==='onUnmounted')
+  assert(cleanup.some(({expression})=>{
+    const statements=expression.arguments[0]?.body?.body
+    if(!Array.isArray(statements))return false
+    const calls=statements.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='CallExpression'&&
+      node.expression.callee.type==='Identifier'&&node.expression.arguments.length===0).map(node=>node.expression.callee.name)
+    return calls.includes('invalidateMaterialBindCatalog')&&calls.includes('invalidateMaterialAttachCatalog')
+  }),'both catalog invalidators must execute in the same onUnmounted callback')
   assert.match(app,/const preserveMeshSelection=.*'material_slot_bind'/)
   assert.match(app,/const uvPickBefore=.*'material_slot_bind'/)
   assert.match(dialog,/emit\('confirm',props.session\)/)
