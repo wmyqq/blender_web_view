@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-07"))
+try:
+    from material_slot_color import material_slot_color_block, color_material_slot
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-06"))
 try:
     from material_slot_create import material_slot_create_block, create_material_slot
@@ -2557,6 +2562,7 @@ def snapshot(name=None, preview=False):
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
         "vertexGroupInfo": ({"groups":[],"block":"预览状态下不能编辑顶点组"} if preview else vertex_group_state(ob,LIMIT)),
         "uvInfo": ({"maps":[],"active":None,"block":"预览帧不读取原始 UV 图层"} if preview else uv_metadata(ob,LIMIT*4)),
+        "materialSlotColorBlock": ("预览帧不可修改材质颜色" if preview else material_slot_color_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info)),
         "materialSlotCreateBlock": ("预览帧不可新建材质" if preview else material_slot_create_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info)),
         "materialSlotAssignBlock": ("预览帧不可分配面材质" if preview else material_slot_assign_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info)),
         "materialSlotActivateBlock": ("预览帧不可切换活动材质槽" if preview else material_slot_activate_block(ob,material_slot_state=material_slot_state,state=material_slot_info)),
@@ -3357,6 +3363,15 @@ def execute(p):
         setattr(mod,prop,data['enabled'])
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='material_slot_color':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        summary=color_material_slot(ob,data,LIMIT,material_slot_state=material_slot_state)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["materialSlotColor"]=summary
         save(p['output'])
         return result
     if op=='material_slot_create':
