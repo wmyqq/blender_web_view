@@ -1,4 +1,5 @@
 import {moveCornerVertex,nativeCornerSurface} from './native-corner-normals.mjs'
+import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS} from './edge-wire-groups.mjs'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason,visibleDepthSurfaces} from './edit-pick-depth.mjs'
@@ -246,15 +247,9 @@ export function viewport(host, handlers){
       triangleIds?.push(i)
       return true
     })
-    const regularEdges=[],sharpEdges=[]
-    const sharp=editMask&&mesh.sharpEdges?.length?new Set(mesh.sharpEdges):null
-    mesh.edges.forEach((edge,i)=>{
-      if(editMask&&(hidden.e.has(i)||edge.some(v=>hidden.v.has(v))))return
-      const group=sharp?.has(i)?sharpEdges:regularEdges
-      group.push(edge)
-    })
-    // A single position buffer serves both line styles and all live moves.
-    visibleEdges=sharpEdges.length?regularEdges.concat(sharpEdges):regularEdges
+    const wire=edgeWireGroups(mesh.edges,editMask,hidden,mesh.sharpEdges,mesh.seamEdges)
+    // A single position buffer serves every line style and all live moves.
+    visibleEdges=wire.edges
     geometry=surfaceGeometry(mesh,triPicker,triangleIds)
     solid=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0xa1a1a1,roughness:.89,metalness:.04,
       side:T.DoubleSide,flatShading:!geometry.userData.cornerVertexCopies,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2}))
@@ -262,12 +257,15 @@ export function viewport(host, handlers){
     solid.userData.name=mesh.name
     activeOutline=selectionOutline(geometry)
     const wireGeometry=geo(vertices(visibleEdges.flat()))
-    const wireMaterial=new T.LineBasicMaterial({color:0x202020})
-    if(sharpEdges.length){
-      if(regularEdges.length)wireGeometry.addGroup(0,regularEdges.length*2,0)
-      wireGeometry.addGroup(regularEdges.length*2,sharpEdges.length*2,1)
-      lines=new T.LineSegments(wireGeometry,[wireMaterial,new T.LineBasicMaterial({color:0x58d4f4})])
-    }else lines=new T.LineSegments(wireGeometry,wireMaterial)
+    const wireMaterials=wire.groups.map(({start,count,kind},i)=>{
+      if(wire.groups.length>1)wireGeometry.addGroup(start,count,i)
+      const markerColor=EDGE_WIRE_MARKER_COLORS[kind]
+      const material=new T.LineBasicMaterial({color:markerColor??0x202020})
+      material.userData.markerColor=markerColor
+      return material
+    })
+    lines=new T.LineSegments(wireGeometry,wireMaterials.length>1?wireMaterials:
+      wireMaterials[0]??new T.LineBasicMaterial({color:0x202020}))
     points=new T.Points(geo(vertices(mesh.vertices.map((_,i)=>i))),new T.PointsMaterial({color:0xffa34f,size:4,sizeAttenuation:false}))
     const faceCenters=mesh.faces.flatMap(ids=>{
       const c=new T.Vector3()
@@ -345,8 +343,7 @@ export function viewport(host, handlers){
     lines.visible=!useSolved&&(wireframe||wire||edit&&mode==='e')
     const wireColorHex=wireframe?(edit?0xa9adb0:wireColor(mesh.name)):0x202020
     const wireMaterials=Array.isArray(lines.material)?lines.material:[lines.material]
-    wireMaterials[0].color.setHex(wireColorHex)
-    if(wireMaterials[1])wireMaterials[1].color.setHex(edit?0x58d4f4:wireColorHex)
+    for(const material of wireMaterials)material.color.setHex(edit?(material.userData.markerColor??wireColorHex):wireColorHex)
     points.visible=edit&&mode==='v'
     const through=edit&&xray
     facePoints.visible=through&&mode==='f'
