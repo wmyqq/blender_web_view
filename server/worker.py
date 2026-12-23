@@ -55,6 +55,11 @@ try:
     from material_slot_assign import material_slot_assign_block, assign_material_slot
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-14"))
+try:
+    from material_slot_move import material_slot_move_block, move_material_slot
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-02"))
 try:
     from material_slot_activate import material_slot_activate_block, activate_material_slot
@@ -2641,6 +2646,7 @@ def snapshot(name=None, preview=False):
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
         "vertexGroupInfo": ({"groups":[],"block":"预览状态下不能编辑顶点组"} if preview else vertex_group_state(ob,LIMIT)),
         "uvInfo": ({"maps":[],"active":None,"block":"预览帧不读取原始 UV 图层"} if preview else uv_metadata(ob,LIMIT*4)),
+        "materialSlotMoveBlock": material_slot_move_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview),
         "materialSlotRenameBlock": ("预览帧不可重命名材质" if preview else material_slot_rename_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info)),
         "materialSlotRemoveBlock": material_slot_remove_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview,full=True),
         "materialSlotAttachBlock": material_slot_attach_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview),
@@ -3461,6 +3467,15 @@ def execute(p):
         setattr(mod,prop,data['enabled'])
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='material_slot_move':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        summary=move_material_slot(ob,data,LIMIT,material_slot_state=material_slot_state)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["materialSlotMove"]=summary
         save(p['output'])
         return result
     if op=='material_slot_rename':
