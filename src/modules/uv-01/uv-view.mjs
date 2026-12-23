@@ -1,5 +1,7 @@
 // Standalone UI draft. Each row indexes an original Blender polygon and
 // contains its ordered UV corners, independent of Three.js render triangles.
+import {validUvPinnedRow} from './uv-pins.mjs'
+
 export const UV_VIEW_MAX_LOOPS = 120_000
 
 const idValid = (id, faces) => Number.isInteger(id) && id >= 0 && id < faces.length
@@ -8,6 +10,9 @@ export const unitUVBox = Object.freeze(box(0,0,1,1))
 
 export function readUvGeometry(data, baseFaces, hiddenIds=null, baseFaceCount=null) {
   const rows = data?.faces
+  const hasPinWarning=Object.hasOwn(data??{},"pinWarning")
+  const pinWarning=hasPinWarning?data.pinWarning:null
+  if(hasPinWarning&&(typeof pinWarning!=="string"||!pinWarning.trim()))return null
   const withTopology=Array.isArray(baseFaces)
   const faceCount=withTopology?baseFaces.length:baseFaceCount
   if (!Number.isSafeInteger(faceCount)||faceCount<0||!Array.isArray(rows)||rows.length>faceCount||rows.length>UV_VIEW_MAX_LOOPS/3) return null
@@ -23,7 +28,10 @@ export function readUvGeometry(data, baseFaces, hiddenIds=null, baseFaceCount=nu
     seen.add(id)
     loops += uv.length
     if (loops>UV_VIEW_MAX_LOOPS) return null
-    visible.push({id,uv})
+    if(Object.hasOwn(row,"pinned")){
+      if(pinWarning||!validUvPinnedRow(row.pinned,uv.length))return null
+      visible.push({id,uv,pinned:row.pinned})
+    }else visible.push({id,uv})
     for (const corner of uv) {
       if (!Array.isArray(corner)||corner.length!==2||!Number.isFinite(corner[0])||!Number.isFinite(corner[1])) return null
       const [u,v]=corner
@@ -31,7 +39,8 @@ export function readUvGeometry(data, baseFaces, hiddenIds=null, baseFaceCount=nu
       minV=Math.min(minV,v); maxV=Math.max(maxV,v)
     }
   }
-  return {visible,bounds:visible.length ? box(minU,minV,maxU,maxV) : null}
+  return {visible,bounds:visible.length ? box(minU,minV,maxU,maxV) : null,
+    ...(pinWarning?{pinWarning}:{})}
 }
 
 export function visibleFaceHighlight({display,mode,ids,faces,hiddenIds=[]}) {

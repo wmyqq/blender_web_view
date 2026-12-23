@@ -46,7 +46,7 @@ def uv_metadata(obj, loop_limit):
     return {"maps": names, "active": active, "block": None}
 
 
-def read_uv_layout(obj, map_name, loop_limit):
+def read_uv_layout(obj, map_name, loop_limit, *, include_pins=False):
     """Read a single original UV layer, with native face IDs and corner order."""
     if not _exact_name(map_name):
         raise ValueError("UV 图层名称无效")
@@ -63,6 +63,20 @@ def read_uv_layout(obj, map_name, loop_limit):
     coords = layer.uv
     if len(coords) != loops:
         raise ValueError("UV 角点数据与网格拓扑不一致")
+    # Pin overlay is an explicit opt-in; old layout clients receive the
+    # exact original response. The specialized UV pin getter lazily creates
+    # missing flags, so inspect only the existing typed corner attribute.
+    pin = None
+    pin_warning = None
+    if include_pins:
+        key = ".pn." + map_name
+        attr = mesh.attributes.get(key)
+        if attr is not None:
+            if (attr.name == key and attr.domain == "CORNER"
+                    and attr.data_type == "BOOLEAN" and len(attr.data) == loops):
+                pin = attr.data
+            else:
+                pin_warning = "原生 UV 固定点属性的类型或域无效，未显示固定点"
     faces = []
     for f in mesh.polygons:
         if f.hide:
@@ -76,5 +90,11 @@ def read_uv_layout(obj, map_name, loop_limit):
             if not math.isfinite(u) or not math.isfinite(v):
                 raise ValueError("UV 图层存在非有限坐标，未返回布局")
             uv.append([u, v])
-        faces.append({"id": f.index, "uv": uv})
-    return {"map": map_name, "faces": faces}
+        row = {"id": f.index, "uv": uv}
+        if pin is not None:
+            row["pinned"] = [bool(pin[j].value) for j in range(start, start + count)]
+        faces.append(row)
+    result = {"map": map_name, "faces": faces}
+    if pin_warning is not None:
+        result["pinWarning"] = pin_warning
+    return result

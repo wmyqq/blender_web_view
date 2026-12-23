@@ -1,6 +1,7 @@
 <script setup>
 import {computed,onBeforeUnmount,onMounted,ref,watch} from 'vue'
 import {fitUv,panUv,projectUv,zoomUv} from './uv-view.mjs'
+import {collectUvPinCorners,screenUvPinDots,UV_PIN_DOT_RADIUS} from './uv-pins.mjs'
 
 const props=defineProps({
   maps:{type:Array,default:()=>[]},
@@ -14,6 +15,8 @@ const props=defineProps({
   error:{type:String,default:null},
   renderMap:{type:String,default:null},
   cloneMap:{type:String,default:null},
+  pinEnabled:Boolean,
+  pinReason:{type:String,default:null},
   renameEnabled:Boolean,
   renameReason:{type:String,default:null},
   averageEnabled:Boolean,
@@ -27,9 +30,9 @@ const props=defineProps({
   unwrapEnabled:Boolean,
   unwrapReason:{type:String,default:null},
 })
-const emit=defineEmits(['map','close','unwrap','create','activate','pack','average','rename'])
+const emit=defineEmits(['map','close','unwrap','create','activate','pack','average','rename','pin'])
 const surface=ref(null), backdrop=ref(null), selection=ref(null)
-const selectedCount=ref(0), hasView=ref(false)
+const selectedCount=ref(0), pinnedCount=ref(0), hasView=ref(false)
 const canUnwrap=computed(()=>props.unwrapEnabled&&!props.unwrapReason&&!props.block&&!props.error&&!props.loading&&
   !!props.map&&props.map===props.activeMap&&!!props.geometry&&selectedCount.value>0)
 const unwrapTitle=computed(()=>canUnwrap.value?'Unwrap：确认后，展开原生活动图层中的所选面。':
@@ -41,6 +44,7 @@ let width=0, height=0, dpr=1, view=null, panning=null, observer=null
 let animation=0, dirty=0, customView=false
 let originU=0, originV=0, basePath=null, selectedPath=null, fillPaths=[]
 let selectedDots=[], baseDot=null, rows=new Map()
+let pinCorners=[], pinPath=null, pinPathView=null
 
 function appendFace(path,uv){
   path.moveTo(uv[0][0]-originU,uv[0][1]-originV)
@@ -61,6 +65,9 @@ function buildGeometry(){
     rows.set(row.id,row.uv)
     appendFace(basePath,row.uv)
   }
+  pinCorners=collectUvPinCorners(props.geometry)
+  pinnedCount.value=pinCorners.length
+  pinPath=null;pinPathView=null
   buildSelection()
   redraw(BASE)
 }
@@ -146,16 +153,36 @@ function drawBase(){
   }
   if(baseDot)dot(ctx,baseDot,'#a8aeb9',2.2)
 }
+function drawPinMarkers(ctx){
+  if(!pinCorners.length)return
+  if(pinPathView!==view){
+    pinPath=new Path2D()
+    for(const [x,y] of screenUvPinDots(pinCorners,view,projectUv)){
+      pinPath.moveTo(x+UV_PIN_DOT_RADIUS,y)
+      pinPath.arc(x,y,UV_PIN_DOT_RADIUS,0,Math.PI*2)
+    }
+    pinPathView=view
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0)
+  ctx.lineWidth=1.3
+  ctx.strokeStyle='#211520'
+  ctx.fillStyle='#ff5485'
+  ctx.stroke(pinPath)
+  ctx.fill(pinPath)
+}
 function drawOverlay(){
   const ctx=context(selection.value)
-  if(!ctx||!selectedPath||!selectedCount.value)return
-  pathTransform(ctx)
-  ctx.lineWidth=1.8/view.scale
-  ctx.strokeStyle='#ffaa59'
-  ctx.fillStyle='#ffaa592c'
-  for(const path of fillPaths)ctx.fill(path)
-  ctx.stroke(selectedPath)
-  for(const point of selectedDots)dot(ctx,point,'#ffaa59',3)
+  if(!ctx)return
+  if(selectedPath&&selectedCount.value){
+    pathTransform(ctx)
+    ctx.lineWidth=1.8/view.scale
+    ctx.strokeStyle='#ffaa59'
+    ctx.fillStyle='#ffaa592c'
+    for(const path of fillPaths)ctx.fill(path)
+    ctx.stroke(selectedPath)
+    for(const point of selectedDots)dot(ctx,point,'#ffaa59',3)
+  }
+  drawPinMarkers(ctx)
 }
 function fit(){
   customView=false
@@ -261,6 +288,8 @@ onBeforeUnmount(()=>{
       <span :title="unwrapTitle">
         <button type="button" :title="unwrapTitle" :disabled="!canUnwrap" @click="openUnwrap">展开所选面…</button>
       </span>
+      <span :title="pinReason??'固定明确3D选面的活动UV角点'"><button type="button" aria-label="固定所选面 UV" :disabled="!pinEnabled" @click="emit('pin',true)">固定…</button></span>
+      <span :title="pinReason??'取消固定明确3D选面的活动UV角点'"><button type="button" aria-label="取消固定所选面 UV" :disabled="!pinEnabled" @click="emit('pin',false)">取消固定…</button></span>
       <span :title="packReason??'打包整个原生活动图层，不限选面'"><button type="button" aria-label="打包活动 UV 图层" :disabled="!packEnabled" @click="emit('pack')">打包 UV…</button></span>
       <span :title="renameReason??'重命名当前查看的原生 UV 图层'"><button type="button" aria-label="重命名查看的 UV 图层" :disabled="!renameEnabled" @click="emit('rename')">重命名 UV…</button></span>
       <span :title="averageReason??'统一活动UV岛比例，不自动打包'"><button type="button" aria-label="统一活动 UV 岛比例" :disabled="!averageEnabled" @click="emit('average')">统一岛比例…</button></span>
@@ -280,7 +309,7 @@ onBeforeUnmount(()=>{
       <p v-else-if="geometry&&!geometry.visible.length" class="uv-viewer-status" role="status">此 UV 图层没有可查看的面。</p>
       <span class="uv-viewer-axes" aria-hidden="true">U →　V ↑</span>
     </div>
-    <footer class="uv-viewer-footer">浏览不写入 · {{selectedCount}} 个选面 <span v-if="activeMap!==null">· 活动：<code>{{activeMap}}</code></span></footer>
+    <footer class="uv-viewer-footer">浏览不写入 · {{selectedCount}} 个选面 <span v-if="pinnedCount" class="uv-pin-legend" title="原生 UV 固定角点；同位置的标记可能重合"><i aria-hidden="true"/> {{pinnedCount}} 个固定角点</span> <span v-if="activeMap!==null">· 活动：<code>{{activeMap}}</code></span><p v-if="geometry?.pinWarning" class="uv-pin-warning" role="status">{{geometry.pinWarning}}</p></footer>
   </section>
 </template>
 
@@ -295,4 +324,6 @@ onBeforeUnmount(()=>{
 .uv-viewer-axes { position:absolute; left:8px; top:6px; color:#bbb; font-size:11px; pointer-events:none; }
 .uv-viewer-footer { padding:4px; color:#c4c7cf; font-size:11px; overflow-wrap:anywhere; border-top:1px solid #3c3d44; }
 .uv-viewer-footer code { white-space:pre-wrap; }
+.uv-pin-legend i { display:inline-block; width:.55em; height:.55em; border-radius:50%; background:#ff5485; }
+.uv-pin-warning { margin:.25em 0 0; color:#f5bc96; }
 </style>
