@@ -100,6 +100,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-13"))
+try:
+    from poke_faces import poke_visible_faces
+finally:
+    sys.path.pop(0)
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-12"))
 try:
     from rotate_edge import rotate_visible_edge
@@ -3605,6 +3611,18 @@ def execute(p):
                     bpy.context.scene.tool_settings.mesh_select_mode=tuple(mode==m for m in 'vef')
                 elif op == 'extrude':
                     keep,_=extrude_from_request(ob,bm,data)
+                elif op == 'poke_faces':
+                    require(set(data)=={'mode','ids'} and mode=='f', "面中心细分只支持面选择模式")
+                    require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法做面中心细分")
+                    keep=poke_visible_faces(bm,pick(bm.faces,ids,1,2000),limit=LIMIT)
+                    bm.select_history.clear()
+                    for sequence in (bm.faces,bm.edges,bm.verts):
+                        for element in sequence:
+                            if element.select:element.select_set(False)
+                    for face in keep:
+                        face.select_set(True)
+                    bm.faces.active=keep[-1]
+                    bpy.context.scene.tool_settings.mesh_select_mode=(False,False,True)
                 elif op == 'rotate_edge':
                     require(set(data)=={'mode','ids','ccw'} and mode=='e', "仅支持边选择模式下旋转一条边")
                     require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法旋转边")
