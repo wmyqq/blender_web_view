@@ -42,9 +42,9 @@ function projectedEntry(raw,face){
   const pieces=p.slice(1,-1).map((v,i)=>[p[0],v,p[i+2]])
   return {face,raw,bounds,pieces}
 }
-function faceShape(mesh,index,view){
+function faceShape(mesh,index,view,minSides=4){
   const ids=mesh.faces[index]
-  if(!Array.isArray(ids)||ids.length<4||ids.length>32||new Set(ids).size!==ids.length||
+  if(!Array.isArray(ids)||ids.length<minSides||ids.length>32||new Set(ids).size!==ids.length||
     view.hidden.f.has(index)||ids.some(i=>view.hidden.v.has(i)||!inClip(view.clip[i])))return null
   const vertices=ids.map(i=>mesh.vertices[i])
   if(!vertices.every(p=>vector(p,3)))return null
@@ -188,15 +188,21 @@ export function knifeFaceShape(view,index){
   if(!view.shapes.has(index))view.shapes.set(index,faceShape(view.mesh,index,view))
   return view.shapes.get(index)
 }
-export function knifeAnchorAt(view,p,lockedFace=null){
+export function knifeFoldedFaceShape(view,index){
+  if(!Number.isSafeInteger(index)||index<0||index>=view.mesh.faces.length)return null
+  if(!view.foldedShapes)view.foldedShapes=new Map()
+  if(!view.foldedShapes.has(index))view.foldedShapes.set(index,faceShape(view.mesh,index,view,3))
+  return view.foldedShapes.get(index)
+}
+export function knifeFoldedAnchorAt(view,p,lockedFace=null){return knifeAnchorAt(view,p,lockedFace,true)}
+export function knifeAnchorAt(view,p,lockedFace=null,folded=false){
   if(!vector(p,2)||p[0]<0||p[0]>=view.width||p[1]<0||p[1]>=view.height)
     return denial('切点不在建模视口内。')
   const hit=sourceFaceAt(view,[2*p[0]/view.width-1,1-2*p[1]/view.height])
   if(hit.reason)return hit
   const index=hit.value
   if(lockedFace!==null&&lockedFace!==index)return denial('第二点必须位于同一个原始面。')
-  if(!view.shapes.has(index))view.shapes.set(index,faceShape(view.mesh,index,view))
-  const shape=view.shapes.get(index)
+  const shape=folded?knifeFoldedFaceShape(view,index):knifeFaceShape(view,index)
   if(!shape)return denial('仅支持完整在视口内、边界可用的 4–32 边严格凸平面。')
   const anchor=snapped(view,shape,p)
   if(anchor.reason)return anchor
