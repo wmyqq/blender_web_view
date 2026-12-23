@@ -105,6 +105,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-20"))
+try:
+    from vertex_groups import vertex_group_state, configure_vertex_group
+finally:
+    sys.path.pop(0)
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-19"))
 try:
     from bevel_weight import set_bevel_weight
@@ -2473,6 +2479,7 @@ def snapshot(name=None, preview=False):
         "rotation": [math.degrees(x) for x in ob.rotation_euler]
                     if ob.rotation_mode not in {'QUATERNION','AXIS_ANGLE'} else None,
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
+        "vertexGroupInfo": ({"groups":[],"block":"预览状态下不能编辑顶点组"} if preview else vertex_group_state(ob,LIMIT)),
         "modifierStackOrderBlock": ("预览状态下不能调整修改器" if preview else modifier_reorder_block(
             ob, LIMIT, max_count=ARRAY_MAX_COUNT, max_levels=SUBDIVISION_MAX_LEVELS,
             subdivide=subdivided_upper_bound)),
@@ -3248,6 +3255,13 @@ def execute(p):
             require(not raw['boundary'] and not raw['nonManifold'] and not raw['inconsistent'],
                     "此通道的布尔需要镜像封口；先暂停该通道的布尔，不能直接关闭镜像")
         setattr(mod,prop,data['enabled'])
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='vertex_group':
+        ob=obj_named(p.get('object'))
+        configure_vertex_group(ob,data,LIMIT)
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
         save(p['output'])
