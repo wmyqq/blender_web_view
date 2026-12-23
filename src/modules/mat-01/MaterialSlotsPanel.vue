@@ -1,25 +1,46 @@
 <script setup>
 import {computed} from 'vue'
 import {materialColorSample,materialLinkLabel,materialOriginLabel,readMaterialSlots} from './material-slots-ui.mjs'
+import {captureMaterialSlotActivation} from '../mat-02/material-slot-activation.mjs'
 
-const props=defineProps({info:{type:Object,default:null}})
+const props=defineProps({
+  info:{type:Object,default:null}, activation:{type:Object,default:null},
+  pendingIndex:{type:Number,default:null},
+})
+const emit=defineEmits(['activate'])
+const showActions=computed(()=>props.activation!==null)
+const canActivate=index=>props.pendingIndex===null&&props.activation?.scope&&
+  index!==props.activation.scope.fromIndex&&typeof props.activation.scope.signatures?.[index]==="string"
+function activate(index){
+  if(!canActivate(index))return
+  const intent=captureMaterialSlotActivation(props.activation.scope,index)
+  if(intent)emit('activate',intent)
+}
 const table=computed(()=>readMaterialSlots(props.info))
 const visible=computed(()=>table.value.slots.map(slot=>({...slot,color:materialColorSample(slot.material?.diffuseColor)})))
 const active=computed(()=>table.value.activeIndex===null?null:visible.value[table.value.activeIndex])
 </script>
 
 <template>
-  <section class="material-slots" aria-label="原生材质槽（只读）" data-ui-region="properties">
-    <h3>材质 <span>只读</span></h3>
+  <section class="material-slots" aria-label="原生材质槽" data-ui-region="properties">
+    <h3>材质 <span>{{activation?.scope?"活动槽可切换":"只读"}}</span></h3>
     <p v-if="table.block" class="hint" role="status">{{table.block}}</p>
     <template v-else>
       <h4>材质槽（{{visible.length}}）</h4>
+      <p v-if="pendingIndex!==null" class="hint" role="status">正在设置活动材质槽 #{{pendingIndex}}…</p>
+      <p v-else-if="visible.length&&activation?.reason" class="hint">{{activation.reason}}</p>
       <p v-if="!visible.length" class="hint">当前网格没有材质槽。</p>
       <ol v-else class="material-list" aria-label="材质槽，按 Blender 原生索引顺序"
         :tabindex="visible.length>5?0:undefined" @keydown.stop>
         <li v-for="slot in visible" :key="slot.index" :data-material-slot-index="slot.index"
           :class="{'is-active':slot.index===table.activeIndex}"
           :aria-current="slot.index===table.activeIndex?'true':undefined">
+          <component :is="showActions?'button':'div'" class="slot-row"
+            v-bind="showActions?{type:'button'}:{}"
+            :aria-disabled="showActions&&!canActivate(slot.index)?'true':undefined"
+            :tabindex="showActions&&!canActivate(slot.index)?-1:undefined"
+            :aria-label="canActivate(slot.index)?'设置活动材质槽 #'+slot.index+'：'+(slot.material?.name??'空槽'):undefined"
+            @click="activate(slot.index)">
           <span class="slot-index" title="Blender 原生槽位索引（从 0 开始）">#{{slot.index}}</span>
           <code v-if="slot.material" class="slot-name" :title="slot.material.name"><bdi>{{slot.material.name}}</bdi></code>
           <span v-else class="slot-name slot-empty">空槽</span>
@@ -30,6 +51,7 @@ const active=computed(()=>table.value.activeIndex===null?null:visible.value[tabl
             {{materialLinkLabel(slot.link)}} <strong v-if="slot.index===table.activeIndex">· 活动</strong>
             <span v-if="slot.link==='OBJECT'&&slot.dataMaterialName" class="row-data-name">网格数据：<code><bdi>{{slot.dataMaterialName}}</bdi></code></span>
           </small>
+          </component>
         </li>
       </ol>
       <template v-if="active">
@@ -66,7 +88,12 @@ const active=computed(()=>table.value.activeIndex===null?null:visible.value[tabl
 .material-slots { min-width:0; overflow-wrap:anywhere; }
 .material-list { list-style:none; max-height:12em; overflow:auto; margin:0; padding:0; border:1px solid #4b4b4b; background:#292a2c; }
 .material-list:focus-visible,.material-viewport summary:focus-visible { outline:2px solid #87aaf0; outline-offset:1px; }
-.material-list li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; gap:2px 5px; padding:4px 3px; min-width:0; border-left:2px solid transparent; }
+.material-list li { min-width:0; border-left:2px solid transparent; }
+.slot-row { display:grid; width:100%; box-sizing:border-box; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; gap:2px 5px; padding:4px 3px; min-width:0; border:0; border-radius:0; background:none; color:inherit; text-align:left; }
+button.slot-row[aria-disabled=true] { cursor:default; }
+button.slot-row:not([aria-disabled=true]) { cursor:pointer; }
+button.slot-row:not([aria-disabled=true]):hover { background:#393e4b; }
+button.slot-row:focus-visible { outline:2px solid #87aaf0; outline-offset:-2px; }
 .material-list li:nth-child(even) { background:#303236; }
 .material-list li.is-active { border-left-color:#ffa05c; background:#494b55; }
 .slot-index,.slot-empty { color:#bfc3cc; }
