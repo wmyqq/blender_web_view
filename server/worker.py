@@ -100,6 +100,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-15"))
+try:
+    from edge_crease import set_edge_crease
+finally:
+    sys.path.pop(0)
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-14"))
 try:
     from smooth_vertices import smooth_visible_vertices
@@ -3617,6 +3623,24 @@ def execute(p):
                     bpy.context.scene.tool_settings.mesh_select_mode=tuple(mode==m for m in 'vef')
                 elif op == 'extrude':
                     keep,_=extrude_from_request(ob,bm,data)
+                elif op == 'edge_crease':
+                    require(set(data)=={'mode','ids','value'} and mode=='e', "边折痕仅支持边选择模式")
+                    require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法设置边折痕")
+                    attribute=ob.data.attributes.get('crease_edge')
+                    require(attribute is None or (attribute.domain=='EDGE' and attribute.data_type=='FLOAT'),
+                            "原文件的边折痕属性类型不匹配")
+                    require(set_edge_crease(bm,pick(bm.edges,ids,1,2000),data['value'])>0,
+                            "选中边的折痕没有变化，未写入")
+                    bm.edges.ensure_lookup_table()
+                    keep=pick(bm.edges,ids,1,2000)
+                    bm.select_history.clear()
+                    for sequence in (bm.faces,bm.edges,bm.verts):
+                        for element in sequence:
+                            if element.select:element.select_set(False)
+                    for edge in keep:
+                        edge.select_set(True)
+                    bm.select_history.add(keep[-1])
+                    bpy.context.scene.tool_settings.mesh_select_mode=(False,True,False)
                 elif op == 'smooth_vertices':
                     require(set(data)=={'mode','ids'} and mode=='v', "平滑顶点仅支持顶点选择模式")
                     require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法平滑顶点")
