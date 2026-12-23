@@ -11,7 +11,7 @@ finally:
     sys.path.pop(0)
 
 
-def validate_bevel_limits(mod, patch):
+def validate_bevel_limits(mod, patch, _base_patch=None, *, affect=None):
     if not patch.keys() <= {"limitMethod", "angleLimit"}:
         raise ValueError("倒角修改器属性无效")
     fields = {}
@@ -23,7 +23,7 @@ def validate_bevel_limits(mod, patch):
         fields["limit_method"] = method
     if "angleLimit" in patch:
         value = patch["angleLimit"]
-        if method != "ANGLE" or mod.affect != "EDGES":
+        if method != "ANGLE" or (affect if affect is not None else mod.affect) != "EDGES":
             raise ValueError("仅边倒角的角度限制方式可设置倒角角度")
         if type(value) not in (int, float) or not 0 <= value <= 180:
             raise ValueError("倒角角度必须在 0 到 180 度之间")
@@ -34,4 +34,4 @@ def validate_bevel_limits(mod, patch):
 
 
 def configure_bevel_limit(obj, data):
-    return configure_bevel(obj, data, validate_limits=validate_bevel_limits)
+    return configure_bevel(obj, data, validate_extensions=validate_bevel_limits)

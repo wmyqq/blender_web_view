@@ -15,9 +15,9 @@ try:
     from solidify import configure_solidify
 finally:
     sys.path.pop(0)
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-13"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-14"))
 try:
-    from bevel_limit import configure_bevel_limit as configure_bevel
+    from bevel_scope import configure_bevel_scope as configure_bevel
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-06"))
