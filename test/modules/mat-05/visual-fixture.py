@@ -1,5 +1,5 @@
 """Visual-only MAT-05 candidate fixture; not a project production asset."""
-import bpy, sys
+import bpy, os, sys
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 def material(name, rgba):
@@ -44,4 +44,19 @@ c=add('MAT05 · 评估网格灰回退',(5,0,0),mesh.copy())
 c.modifiers.new('独立镜像示例','MIRROR')
 bpy.context.view_layer.objects.active=a
 a.select_set(True)
+if os.environ.get("MAT12_BUDGET_FIXTURE")=="1":
+    # Each mesh is tiny, but a deliberately large slot table can exceed the
+    # scene's material budget before the unchanged context geometry cap.
+    for i,(name,count) in enumerate((
+        ("MAT12 · 1 slots112",112),("MAT12 · 2 slots112",112),
+        ("MAT12 · 3 slots40 灰回退",40),("MAT12 · 4 slots2 仍着色",2),
+    )):
+        tile=bpy.data.meshes.new(name)
+        tile.from_pydata(((-1,-1,0),(1,-1,0),(1,1,0),(-1,1,0)),(),((0,1,2),(0,2,3)))
+        for j in range(count):
+            tile.materials.append(navy if j%2==0 else gold)
+        tile.polygons[1].material_index=1
+        add(name,(i*2.4,5,0),tile)
+    hidden=add("MAT12 · 隐藏",(-3,0,0),mesh)
+    hidden.hide_set(True)
 bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1])

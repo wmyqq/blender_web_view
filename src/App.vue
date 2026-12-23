@@ -363,7 +363,7 @@ const faceOrientation=ref(false),solidColorType=ref('SINGLE'),solidColorOpen=ref
 const canShowFaceOrientation=computed(()=>objectPicked.value&&!mesh.value?.objectHidden&&!!mesh.value?.tri?.length&&
   orientationAvailable(mesh.value?.matrix,{shading:shading.value,camera:inCamera.value,timeline:previewing.value,xray:display.value==='edit'&&xray.value}))
 function toggleFaceOrientation(){if(canShowFaceOrientation.value)faceOrientation.value=!faceOrientation.value}
-function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,tool:tool.value,wire:wire.value,shading:shading.value,materialType:objectPicked.value?solidColorType.value:'SINGLE',previewing:previewing.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
+function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,tool:tool.value,wire:wire.value,shading:shading.value,materialType:solidColorType.value,previewing:previewing.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
 watch([mode,sel,tool,wire,shading,solidColorType,objectPicked,faceOrientation,canShowFaceOrientation,mirror,busy,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
 function setMode(m){
   if(numericTransform.value||mode.value===m)return
@@ -1281,13 +1281,12 @@ function setShading(value){
   status.value='着色：'+(value==='WIREFRAME'?'线框':'实心')+' · 未写入存档'
 }
 const solidColorReason=computed(()=>{
-  if(!objectPicked.value)return '请先选择一个原始网格。'
   if(inCamera.value||previewing.value)return '预览和相机视图保持原着色。'
   if(faceOrientation.value&&canShowFaceOrientation.value)return '面朝向检查优先，不显示材质颜色。'
   if(display.value==='edit'&&xray.value)return '穿透选择优先，不显示材质颜色。'
-  if(display.value!=='edit'&&mirror.value&&mesh.value?.evaluated?.tri)return '当前显示评估网格；不将原始材质索引套到评估面。'
-  if(!mesh.value?.materialColors)return '未取得原始材质显示色。'
-  return mesh.value.materialColors.block??'仅当前原始网格；使用视口显示 RGB，不显示着色器或贴图。'
+  if(display.value!=='edit'&&mirror.value&&mesh.value?.evaluated?.tri)
+    return '原始网格显示材质色；当前评估网格保持灰色。'
+  return '已载入的原始网格显示视口材质 RGB；评估网格及超出容量的网格保持灰色。不显示着色器或贴图。'
 })
 const canOpenSolidColorSettings=computed(()=>shading.value==='SOLID'&&!busy.value&&
   !inCamera.value&&!previewing.value&&!numericTransform.value&&tool.value!=='box'&&tool.value!=='loop')
@@ -1595,7 +1594,7 @@ async function openStackPair(){
     if(g!==stackPairGeneration||!stackPairOpen.value||state.value.revision!==revision||name.value!==object)return
     if(result?.object!==object||result?.revision!==revision)return
     stackPairPreview.value=result
-    vp?.setMesh({...state.value.mesh,...result.mesh,triNormals:result.mesh.triNormals??null,sharpEdges:result.mesh.sharpEdges??[],seamEdges:result.mesh.seamEdges??[],count:result.after,evaluated:null},false,
+    vp?.setMesh({...state.value.mesh,...result.mesh,triNormals:result.mesh.triNormals??null,sharpEdges:result.mesh.sharpEdges??[],seamEdges:result.mesh.seamEdges??[],count:result.after,evaluated:null,materialColors:null},false,
         (state.value.context||[]).filter(o=>o.name!==result.operand))
     syncViewport()
     stackPairStatus.value='预览就绪 · 未写入存档'
@@ -1625,7 +1624,7 @@ const boolPreviewQueue=latestQueue(()=>state.value?.revision,job=>api('/api/prev
   const d=boolPreviewDraft.value
   boolPreviewResult.value=(result?.object===d.object&&result.operand===d.operand&&result.operation===d.operation)?result:null
   if(boolPreviewResult.value){
-    vp?.setMesh({...state.value.mesh,...result.mesh,triNormals:result.mesh.triNormals??null,sharpEdges:result.mesh.sharpEdges??[],seamEdges:result.mesh.seamEdges??[],count:result.count,evaluated:null},false,
+    vp?.setMesh({...state.value.mesh,...result.mesh,triNormals:result.mesh.triNormals??null,sharpEdges:result.mesh.sharpEdges??[],seamEdges:result.mesh.seamEdges??[],count:result.count,evaluated:null,materialColors:null},false,
         (state.value.context||[]).filter(o=>o.name!==d.operand))
     syncViewport()
   }

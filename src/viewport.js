@@ -1,10 +1,11 @@
 import {createSolidMaterialSurface} from './modules/mat-05/solid-material-surface.mjs'
 import {wantsSolidMaterialPreview} from './modules/mat-05/solid-material-layout.mjs'
+import {contextDepthSurfaces,mountContextSurface,wantsContextColors} from './modules/mat-12/context-surface.mjs'
 import {moveCornerVertex,nativeCornerSurface} from './native-corner-normals.mjs'
 import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS} from './edge-wire-groups.mjs'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface} from './loop-depth-pick.mjs'
-import {cageDepthAt,pickDepthReason,visibleDepthSurfaces} from './edit-pick-depth.mjs'
+import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
 import {fitProjectedExtents,preserveOrthoFrameScale,worldBoundsCorners} from './view-frame-all.mjs'
 import {extrusionDrag} from './extrude-pointer.mjs'
 import {duplicateDrag} from './duplicate-placement.mjs'
@@ -66,6 +67,7 @@ export function viewport(host, handlers){
   g.add(meshGroup);scene.add(g)
   const anchor=new T.Object3D();g.add(anchor)
   const surroundings=new T.Group();scene.add(surroundings)
+  const contextColorSurfaces=new Map()
   let lens=50, clipStart=.01, clipEnd=1000, longSpan=5, viewKey='iso', gizmoKey=''
   const orbit=new OrbitControls(camera,renderer.domElement)
   orbit.mouseButtons={LEFT:null,MIDDLE:T.MOUSE.ROTATE,RIGHT:T.MOUSE.PAN}
@@ -308,6 +310,9 @@ export function viewport(host, handlers){
   function choose(){
     const objectVisual=display!=='edit'&&!sceneView
     const wireframe=shading==='WIREFRAME'&&!sceneView
+    const edit=display==='edit'&&!sceneView,through=edit&&xray
+    const orientationOn=faceOrientation&&!wireframe&&!sceneView
+    const contextColor=wantsContextColors({materialType,wireframe,orientationOn,through,sceneView,previewing})
     const wireColor=name=>objectSelection.selected.includes(name)
       ? (objectSelection.active===name?0xffc867:0xef792e):0x929b9f
     for(const o of surroundings.children){
@@ -324,7 +329,10 @@ export function viewport(host, handlers){
       }
       if(o.userData.operandSolid){
         o.visible=o.userData.name!==operandWire
-        o.material.visible=!wireframe
+        const cached=contextColorSurfaces.get(o), useColor=contextColor&&o.visible&&surroundings.visible
+        if(cached?.surface===undefined&&cached&&useColor)cached.surface=mountContextSurface(T,o,cached.entry)
+        if(cached?.surface)cached.surface.apply(useColor,!wireframe)
+        else o.material.visible=!wireframe
       }
       if(o.userData.selectionName)styleSelection(o,o.userData.selectionName,objectVisual&&!wireframe&&o.userData.selectionName!==operandWire)
     }
@@ -332,13 +340,11 @@ export function viewport(host, handlers){
     if(selected){meshGroup.remove(selected);selected.geometry.dispose();selected.material.dispose();selected=null}
     if(!geometry){frame();return}
     meshGroup.visible=!mesh.objectHidden
-    const edit=display==='edit'&&!sceneView
     const useSolved=!!solved&&mirror&&!edit
     if(solved)solved.visible=useSolved
     styleSelection(activeOutline,mesh.name,objectVisual&&!wireframe&&!useSolved)
     styleSelection(solvedOutline,mesh.name,objectVisual&&!wireframe&&useSolved)
     solid.visible=!useSolved
-    const orientationOn=faceOrientation&&!wireframe&&!sceneView
     solid.material.userData.faceOrientation.value=Number(orientationOn)
     if(solved)solved.material.userData.faceOrientation.value=Number(orientationOn)
     if(solved)solved.material.visible=!wireframe
@@ -347,7 +353,6 @@ export function viewport(host, handlers){
     const wireMaterials=Array.isArray(lines.material)?lines.material:[lines.material]
     for(const material of wireMaterials)material.color.setHex(edit?(material.userData.markerColor??wireColorHex):wireColorHex)
     points.visible=edit&&mode==='v'
-    const through=edit&&xray
     const wantsMaterial=wantsSolidMaterialPreview({materialType,wireframe,orientationOn,through,
       sceneView,previewing,useSolved,hiddenObject:mesh.objectHidden})
     if(wantsMaterial&&!solidMaterial){
@@ -385,6 +390,8 @@ export function viewport(host, handlers){
     frame()
   }
   function clearContext(){
+    for(const cached of contextColorSurfaces.values())cached.surface?.dispose()
+    contextColorSurfaces.clear()
     for(const x of [...surroundings.children]){surroundings.remove(x);x.geometry.dispose();x.material.dispose()}
   }
   function setContext(entries){
@@ -396,6 +403,8 @@ export function viewport(host, handlers){
         item=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0x888888,roughness:.91,side:T.DoubleSide,
           flatShading:!geometry.userData.cornerVertexCopies}))
         item.userData.name=d.name;item.userData.operandSolid=true
+        if(d.surfaceSource==='ORIGINAL'&&d.materialColors?.block===null)
+          contextColorSurfaces.set(item,{entry:d})
         const pickOutline=selectionOutline(geometry)
         pickOutline.userData.selectionName=d.name
         pickOutline.matrixAutoUpdate=false
@@ -1136,7 +1145,7 @@ export function viewport(host, handlers){
     }
     const loopPicking=tool==='loop'&&mode==='e'
     const hit=mode==='f'&&!preview&&!xray?rc.intersectObject(solid,false)[0]:null
-    const occluders=!xray?visibleDepthSurfaces(surroundings):[]
+    const occluders=!xray?contextDepthSurfaces(surroundings):[]
     if(mode==='f'&&!preview&&!xray){
       const depthAt=cageDepthAt(camera,null,r.width,r.height,occluders)
       const canPick=hit&&pickDepthReason(screen(hit.point,r),{depthAt,slack:2e-7})==='visible'
