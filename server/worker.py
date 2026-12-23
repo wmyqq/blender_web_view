@@ -15,9 +15,9 @@ try:
     from solidify import configure_solidify
 finally:
     sys.path.pop(0)
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-05"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-13"))
 try:
-    from bevel import configure_bevel
+    from bevel_limit import configure_bevel_limit as configure_bevel
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-06"))
@@ -2480,7 +2480,9 @@ def snapshot(name=None, preview=False):
                 if m.type=='SOLIDIFY' else {}),
              **({"bevel": {"width":m.width_pct if m.offset_type=='PERCENT' else m.width,
                           "segments":m.segments,"clampOverlap":bool(m.use_clamp_overlap),
-                          "offsetType":m.offset_type,"limitMethod":m.limit_method}}
+                          "offsetType":m.offset_type,"limitMethod":m.limit_method,
+                          "angleLimit":max(0.0,min(180.0,math.degrees(m.angle_limit))),
+                          "affect":m.affect,"edgeWeight":m.edge_weight,"vertexWeight":m.vertex_weight}}
                 if m.type=='BEVEL' else {}),
              **({"array": {"fitType":m.fit_type,"count":m.count,"useRelativeOffset":bool(m.use_relative_offset),
                           "relativeOffset":list(m.relative_offset_displace),"useConstantOffset":bool(m.use_constant_offset),
