@@ -3,6 +3,7 @@ import {computed} from 'vue'
 import MaterialSlotSelectionControls from '../mat-08/MaterialSlotSelectionControls.vue'
 import {materialColorSample,materialLinkLabel,materialOriginLabel,readMaterialSlots} from './material-slots-ui.mjs'
 import {captureMaterialSlotActivation} from '../mat-02/material-slot-activation.mjs'
+import {captureMaterialMove,materialMoveDirectionBlock} from '../mat-14/material-slot-move.mjs'
 
 const props=defineProps({
   info:{type:Object,default:null}, activation:{type:Object,default:null},
@@ -12,10 +13,11 @@ const props=defineProps({
   createEnabled:Boolean, createReason:{type:String,default:null},
   attachEnabled:Boolean, attachReason:{type:String,default:null},
   removal:{type:Object,default:null},
+  moveControls:{type:Object,default:null}, movePending:{type:Object,default:null},
   renameAvailability:{type:Object,default:null},
   colorEnabled:Boolean, colorReason:{type:String,default:null},
 })
-const emit=defineEmits(['rename-material','remove-slot','slot-selection','activate','assign','create','edit-color','attach'])
+const emit=defineEmits(['rename-material','remove-slot','slot-selection','activate','assign','create','edit-color','attach','move-slot'])
 const showActions=computed(()=>props.activation!==null)
 const canActivate=index=>props.pendingIndex===null&&props.activation?.scope&&
   index!==props.activation.scope.fromIndex&&typeof props.activation.scope.signatures?.[index]==="string"
@@ -49,6 +51,19 @@ function assign(){
   if(canAssign.value)emit('assign',props.assignment.scope)
 }
 
+const moveDirs=Object.freeze([
+  {value:'UP',label:'上移活动材质槽',glyph:'▲'},
+  {value:'DOWN',label:'下移活动材质槽',glyph:'▼'},
+])
+const showMoves=computed(()=>props.moveControls!==null&&visible.value.length>1)
+const moveImplication='重排槽顺序和相应的面索引；原有面的材质绑定不变。'
+const moveBlocks=computed(()=>Object.fromEntries(moveDirs.map(d=>[d.value,
+  materialMoveDirectionBlock(props.moveControls,table.value,d.value,props.movePending)])))
+function requestMove(direction){
+  const intent=captureMaterialMove(props.moveControls,table.value,direction,props.movePending)
+  if(intent)emit('move-slot',intent)
+}
+
 const blockerGroups=computed(()=>{
   if(props.pendingIndex!==null)return []
   const groups=new Map()
@@ -60,6 +75,10 @@ const blockerGroups=computed(()=>{
   add('新建纯色材质',props.createReason,!props.createEnabled)
   add('追加已有材质',props.attachReason,!props.attachEnabled)
   add('移除活动槽',props.removal?.reason,!removable.value)
+  if(showMoves.value&&!props.movePending&&props.moveControls?.reason){
+    add('上移活动槽',props.moveControls.reason,!props.moveControls.scope)
+    add('下移活动槽',props.moveControls.reason,!props.moveControls.scope)
+  }
   if(active.value?.material)add('重命名材质',props.renameAvailability?.reason,!materialRenameAvailable.value)
   return [...groups].map(([reason,actions])=>({reason,actions}))
 })
@@ -72,7 +91,7 @@ const blockerGroups=computed(()=>{
     <template v-else>
       <h4 class="material-list-title">材质槽 <small>（{{visible.length}}）</small></h4>
       <div class="material-slot-listbox" :data-rows="visible.length>1?5:3">
-        <div class="material-slot-actions" role="group" aria-label="材质槽增减">
+        <div class="material-slot-actions" role="group" aria-label="材质槽操作">
           <button type="button" :disabled="!createEnabled"
             aria-label="新建纯色材质…" aria-haspopup="dialog" :title="createReason??'新建纯色材质并追加 DATA 槽，不会添加空槽'"
             @click="createEnabled&&emit('create')">
@@ -84,6 +103,16 @@ const blockerGroups=computed(()=>{
             <span aria-hidden="true" class="material-rail-glyph">−</span>
             <span class="material-sr">− 移除活动槽…</span>
           </button>
+          <template v-if="showMoves">
+            <span class="material-slot-rail-separator" aria-hidden="true"/>
+            <button v-for="direction in moveDirs" :key="direction.value" type="button" class="material-slot-move"
+              :aria-label="direction.label" :aria-disabled="moveBlocks[direction.value]!==null?'true':undefined"
+              :aria-description="moveBlocks[direction.value]??moveImplication"
+              :title="direction.label+' · '+(moveBlocks[direction.value]??moveImplication)"
+              @click="requestMove(direction.value)">
+              <span aria-hidden="true">{{direction.glyph}}</span>
+            </button>
+          </template>
         </div>
         <p v-if="!visible.length" class="material-list material-empty">当前网格没有材质槽。</p>
         <ol v-else class="material-list" aria-label="材质槽，按 Blender 原生索引顺序"
@@ -112,7 +141,8 @@ const blockerGroups=computed(()=>{
           </li>
         </ol>
       </div>
-      <p v-if="pendingIndex!==null" class="hint material-feedback" role="status">正在设置活动材质槽 #{{pendingIndex}}…</p>
+      <p v-if="movePending" class="hint material-feedback" role="status">正在{{movePending.direction==='UP'?'上移':'下移'}}材质槽 #{{movePending.index}}，等待 Blender 读回…</p>
+      <p v-else-if="pendingIndex!==null" class="hint material-feedback" role="status">正在设置活动材质槽 #{{pendingIndex}}…</p>
       <p v-else-if="visible.length&&activation?.reason" class="hint material-feedback">{{activation.reason}}</p>
 
       <div class="material-id-section" role="group" aria-label="活动材质数据块">
@@ -203,6 +233,9 @@ const blockerGroups=computed(()=>{
 .material-slot-actions{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:stretch;gap:1px;min-width:0}
 .material-slot-actions button,.material-rename-button{min-inline-size:24px;min-block-size:24px;justify-content:center;padding:0}
 .material-rail-glyph{font-size:16px;line-height:1}
+.material-slot-rail-separator{block-size:4px}
+.material-slot-move{font-size:10px}
+.material-slot-move[aria-disabled="true"]{opacity:.55;cursor:default}
 .material-list li{position:relative;min-width:0;border-left:2px solid transparent}
 .slot-row{display:grid;width:100%;height:var(--slot-height);grid-template-columns:13px minmax(0,1fr) auto;align-items:center;gap:4px;min-width:0;padding:2px 3px;border:0;border-radius:0;background:none;color:inherit;text-align:left}
 button.slot-row[aria-disabled=true]{cursor:default}
