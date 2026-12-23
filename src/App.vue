@@ -3750,6 +3750,7 @@ const opCatalog=computed(()=>{
     add('select-all-mesh','全选网格元素',['Select All Mesh Elements'],'选择',canInvertMeshSelection.value,selectAll,'A')
     add('select-none-mesh','取消全选网格元素',['Deselect All Mesh Elements','Select None'],'选择',canInvertMeshSelection.value,deselectAll,'Alt+A')
     add('select-box-mesh','框选',['Box Select'],'选择',canInvertMeshSelection.value,boxTool,'B')
+    add('select-circle-mesh','刷选',['Circle Select'],'选择',canCircleSelect(),startCircleSelect,'C','单原始网格点／边／面；仅可见或X-ray；不写存档')
     add('select-edge-loop','边循环',['Edge Loops'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'loop',true))
     add('select-edge-ring','边环',['Edge Rings'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'ring',true))
     add('select-mirror-mesh','选择镜像元素',['Select Mirror','Mirror Selection'],'选择',canSelectRegion.value,()=>selectRegion('MIRROR'))
@@ -3978,6 +3979,7 @@ function keyboard(e){
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
+  if(vp?.isCircleSelecting()){if(e.target.matches('canvas')){e.preventDefault();vp.circleSelectKey(e)}return}
   if(proportionalSession.value){
     if(proportionalSession.value.phase!=='COMMITTING'&&!vp?.checkProportionalViewGuard()){if(e.target.matches('canvas'))e.preventDefault();return}
     if(e.code==='Escape'){e.preventDefault();proportionalController.cancel('escape');return}
@@ -4162,6 +4164,7 @@ function keyboard(e){
   if(e.code==='Tab'&&e.target.matches('canvas')){e.preventDefault();setDisplay(display.value==='edit'?'object':'edit');return}
   if(k==='z'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openShadeMenu(e.target)){e.preventDefault();return}
   if(e.altKey&&k==='z'&&e.target.matches('canvas')){e.preventDefault();xray.value=!xray.value;return}
+  if(e.code==='KeyC'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.target.matches('canvas')&&display.value==='edit'){e.preventDefault();if(!startCircleSelect())status.value='刷选 C 仅支持普通单网格编辑、实心视图、无修改器';return}
   if(k==='b'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.matches('canvas')){e.preventDefault();boxTool();return}
   if(e.ctrlKey&&k==='r'&&e.target.matches('canvas')){e.preventDefault();quickCut();return}
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();edit(e.shiftKey?'redo':'undo');return}
@@ -4431,8 +4434,48 @@ function proportionalOutside(e){if(proportionalSession.value&&e.target!==host.va
 function proportionalBlur(){proportionalController.cancel('blur')}
 function proportionalWindowResize(){proportionalController.cancel('viewport-resize')}
 
+function circleSelectionState(){
+  if(!writable.value||modelLocked.value||display.value!=='edit'||!['v','e','f'].includes(mode.value)||
+    !['select','circle'].includes(tool.value)||shading.value!=='SOLID'||inCamera.value||previewing.value||localTarget.value||
+    numericTransform.value||insetActive.value||extrudeActive.value||duplicateElementsActive.value||slideVertexActive.value||
+    regionPending.value||knifeScope.value||proportionalSession.value||meshContextOpen.value||opSearchOpen.value||
+    mesh.value?.objectHidden||mesh.value?.modifierInfo?.length||vp?.hasGrab()||
+    ![mesh.value?.vertices?.length,mesh.value?.edges?.length,mesh.value?.faces?.length].every(n=>Number.isSafeInteger(n)&&n<=8000)||
+    !Number.isSafeInteger(mesh.value?.tri?.length)||mesh.value.tri.length>12000)return null
+  return {epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,mode:mode.value,xray:xray.value}
+}
+function canCircleSelect(){return tool.value==='select'&&!!circleSelectionState()}
+function startCircleSelect(){
+  if(!canCircleSelect())return false
+  tool.value='circle'
+  if(!vp?.beginCircleSelect()){tool.value='select';status.value='当前网格或视角不能开始刷选 C';return false}
+  status.value='刷选 C：左键加，Shift 左键或中键减，滚轮调半径，Esc/右键/Enter结束 · 未写入存档'
+  return true
+}
+function acceptCircleSelection(result){
+  if(tool.value!=='circle'||!circleSelectionState())return
+  const count=mode.value==='v'?mesh.value.vertices.length:mode.value==='e'?mesh.value.edges.length:mesh.value.faces.length
+  if(!Array.isArray(result?.selected)||!Array.isArray(result?.history)||new Set(result.selected).size!==result.selected.length||
+    !result.selected.every(id=>Number.isSafeInteger(id)&&id>=0&&id<count))return
+  const selected=new Set(result.selected),history=meshPickHistory.value.filter(id=>selected.has(id))
+  if(history.length!==result.history.length||!history.every((id,i)=>id===result.history[i]))return
+  sel.value=result.selected;meshPickHistory.value=history
+  status.value='圈选 · 已选 '+sel.value.length+' '+labels[mode.value]+' · 未写入存档'
+}
+function finishCircleSelection(reason){
+  if(tool.value==='circle')tool.value='select'
+  status.value=(reason==='scope-changed'?'视口、对象或编辑状态已变化，刷选已结束':'刷选已结束')+' · 原选区保留 · 未写入存档'
+}
+function circleOutside(e){
+  if(vp?.isCircleSelecting()&&e.target!==host.value?.querySelector('canvas'))vp.finishCircleSelect()
+}
+function circleBlur(){vp?.finishCircleSelect()}
+watch([state,display,mode,tool,shading,xray,busy,localTarget,workspace,objectSelection],()=>{vp?.checkCircleSelect()},{flush:'sync'})
+
 onMounted(async()=>{
   try{vp=viewport(host.value,{select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d,space,unavailable)=>{status.value=unavailable?'局部轴不可用：对象矩阵存在剪切或不可逆 · Esc 取消':'移动'+(axis?' '+(space==='LOCAL'?'局部 ':'世界 ')+axis.toUpperCase():'')+' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · Enter 确认，Esc 取消'},
+    circleScope:()=>tool.value==='circle'?circleSelectionState():null,circleSelection:()=>({selected:sel.value,history:meshPickHistory.value}),
+    circleApply:acceptCircleSelection,circleFinish:finishCircleSelection,circleBudget:message=>{status.value=message},
     proportionalActive:()=>!!proportionalSession.value,
     proportionalReady:()=>proportionalSession.value?.phase==='READY',
     proportionalWheel,proportionalCancel:reason=>proportionalController.cancel(reason||'escape'),
@@ -4442,6 +4485,8 @@ onMounted(async()=>{
   window.addEventListener('keydown',keyboard)
   window.addEventListener('blur',insetBlur)
   window.addEventListener('blur',knifeBlur)
+  window.addEventListener('blur',circleBlur)
+  window.addEventListener('pointerdown',circleOutside,true)
   window.addEventListener('blur',proportionalBlur)
   window.addEventListener('resize',proportionalWindowResize)
   window.addEventListener('pointerdown',proportionalOutside,true)
@@ -4478,7 +4523,7 @@ watch(materialRemoveEligible,eligible=>{
   if(materialRemoveOpen.value&&!sameMaterialRemoveScope(materialRemoveSession.value,eligible.scope))
     materialRemoveStale.value=true
 },{flush:'sync'})
-onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();proportionalController.cancel();window.removeEventListener('blur',proportionalBlur);window.removeEventListener('resize',proportionalWindowResize);window.removeEventListener('pointerdown',proportionalOutside,true);materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('blur',knifeBlur);window.removeEventListener('pointerdown',knifeOutside,true);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
+onUnmounted(()=>{vp?.finishCircleSelect();window.removeEventListener('blur',circleBlur);window.removeEventListener('pointerdown',circleOutside,true);invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();proportionalController.cancel();window.removeEventListener('blur',proportionalBlur);window.removeEventListener('resize',proportionalWindowResize);window.removeEventListener('pointerdown',proportionalOutside,true);materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('blur',knifeBlur);window.removeEventListener('pointerdown',knifeOutside,true);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
 </script>
 
 <template>
@@ -5766,7 +5811,7 @@ onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog
                 <p v-else-if="hiddenElementCount" class="hint">隐藏 {{mesh.hidden?.v?.length||0}} 点 · {{mesh.hidden?.e?.length||0}} 边 · {{mesh.hidden?.f?.length||0}} 面</p>
                 <p v-if="display==='edit'&&activeMeshElement!==null" class="hint">活动{{labels[mode]}} #{{activeMeshElement}}</p>
                 <fieldset :disabled="!writable||display!=='edit'">
-                  <div class="row"><button :aria-pressed="tool==='box'" @click="boxTool">框选 B</button><button :aria-pressed="multi" @click="multi=!multi">连续多选</button><button @click="selectAll">全选</button></div>
+                  <div class="row"><button :aria-pressed="tool==='box'" @click="boxTool">框选 B</button><button :aria-pressed="tool==='circle'" :disabled="!canCircleSelect()" @click="startCircleSelect">刷选 C</button><button :aria-pressed="multi" @click="multi=!multi">连续多选</button><button @click="selectAll">全选</button></div>
                   <button class="wide" :disabled="!canInvertMeshSelection" @click="invertCurrentMeshSelection">反选 Ctrl+I</button>
                   <button class="wide" :disabled="!canSelectLinked" @click="selectLinkedMesh">选择相连元素</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectEdgeLength" @click="openSimilarEdgeLength">按相似边长选边…</button>

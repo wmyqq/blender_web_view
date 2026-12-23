@@ -33,7 +33,14 @@ test('actual Vue App integration does not start ordinary G or move before native
   args.api=(path,options)=>new Promise(resolve=>reads.push({path,body:JSON.parse(options.body),resolve}))
   args.edit=(...call)=>new Promise(resolve=>writes.push({call,resolve}))
   const scope=effectScope();t.after(()=>scope.stop())
-  const c=scope.run(()=>new Function(...Object.keys(args),block(descriptor.scriptSetup.content,'const proportionalOn=','onMounted(async()=>{')+
+  // Isolate proportional setup before the independent Circle controller/watchers.
+  // The shared session ref can live in this section or be declared early for modal interlocks.
+  const main=descriptor.scriptSetup.content
+  const implementation=block(main,'const proportionalOn=','function circleSelectionState(){')
+  const declarations=[...main.matchAll(/^const proportionalSession=shallowRef\(null\)$/gm)]
+  assert.equal(declarations.length,1)
+  const sessionLine=declarations[0][0]
+  const c=scope.run(()=>new Function(...Object.keys(args),(implementation.includes(sessionLine)?'':sessionLine+'\n')+implementation+
     '\nreturn {proportionalOn,proportionalSession,proportionalController,startProportionalGrab,toggleProportional,changeProportionalRadius}')( ...Object.values(args)))
   assert(!c.startProportionalGrab());assert.equal(reads.length,0)
   c.toggleProportional();assert(c.startProportionalGrab())
