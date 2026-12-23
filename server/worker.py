@@ -17,7 +17,12 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-15"))
 try:
-    from bevel_profile import configure_bevel_profile as configure_bevel
+    from bevel_profile import configure_bevel as configure_bevel_base, validate_bevel_profile
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-17"))
+try:
+    from bevel_vgroup import configure_bevel_vgroup
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-06"))
@@ -2496,6 +2501,7 @@ def snapshot(name=None, preview=False):
              **({"bevel": {"width":m.width_pct if m.offset_type=='PERCENT' else m.width,
                           "segments":m.segments,"clampOverlap":bool(m.use_clamp_overlap),
                           "offsetType":m.offset_type,"limitMethod":m.limit_method,
+                          "vertexGroup":m.vertex_group,"invertVertexGroup":bool(m.invert_vertex_group),
                           "angleLimit":max(0.0,min(180.0,math.degrees(m.angle_limit))),
                           "affect":m.affect,"edgeWeight":m.edge_weight,"vertexWeight":m.vertex_weight,
                           "profileType":m.profile_type,"profile":m.profile,"hardenNormals":bool(m.harden_normals),
@@ -3227,7 +3233,8 @@ def execute(p):
         require(editable(ob) and ob.visible_get() and ob.mode=='OBJECT' and not ob.animation_data,
                 "倒角修改器仅支持普通本地可见网格的物体模式")
         require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过编辑上限")
-        configured=configure_bevel(ob,data)
+        configured=configure_bevel_vgroup(ob,data,LIMIT,configure_base=configure_bevel_base,
+                                         validate_old=validate_bevel_profile,group_state=vertex_group_state)
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
         result['configuredBevel']=configured.name
