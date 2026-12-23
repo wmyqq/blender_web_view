@@ -1,3 +1,5 @@
+import {createSolidMaterialSurface} from './modules/mat-05/solid-material-surface.mjs'
+import {wantsSolidMaterialPreview} from './modules/mat-05/solid-material-layout.mjs'
 import {moveCornerVertex,nativeCornerSurface} from './native-corner-normals.mjs'
 import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS} from './edge-wire-groups.mjs'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
@@ -100,7 +102,7 @@ export function viewport(host, handlers){
   const ndc = new T.Vector2()
   let mesh=null, meshBase=null, sel=[], mode='v', wire=true, shading='SOLID', mirror=true, tool='select', moving=false, busy=false
   let span=5, geometry, solid, lines, points, selected, evaluated, solved, display='edit', loopLine=null, loopIndex=null, loopRoute=null, loopSlide=null, navGesture=null, rightModalUntil=0, dragStart, scheduled=0, pointer=null
-  let faceOrientation=false
+  let faceOrientation=false,materialType='SINGLE',previewing=false,solidMaterial=null
   let forbiddenObjectPicks=new Set()
   let operandWire='',activeOutline=null,solvedOutline=null,objectSelection={selected:[],active:null}
   const floatAttr = arr=>new T.Float32BufferAttribute(arr,3)
@@ -206,6 +208,7 @@ export function viewport(host, handlers){
       meshGroup.remove(o);o.geometry.dispose()
       for(const material of [].concat(o.material))material.dispose()
     }
+    solidMaterial=null
     geometry=solid=lines=points=facePoints=selected=evaluated=solved=activeOutline=solvedOutline=loopLine=null;loopIndex=null;loopRoute=null;loopSlide=null
   }
   function bindFaceOrientation(material){
@@ -338,7 +341,6 @@ export function viewport(host, handlers){
     const orientationOn=faceOrientation&&!wireframe&&!sceneView
     solid.material.userData.faceOrientation.value=Number(orientationOn)
     if(solved)solved.material.userData.faceOrientation.value=Number(orientationOn)
-    solid.material.visible=!wireframe
     if(solved)solved.material.visible=!wireframe
     lines.visible=!useSolved&&(wireframe||wire||edit&&mode==='e')
     const wireColorHex=wireframe?(edit?0xa9adb0:wireColor(mesh.name)):0x202020
@@ -346,6 +348,14 @@ export function viewport(host, handlers){
     for(const material of wireMaterials)material.color.setHex(edit?(material.userData.markerColor??wireColorHex):wireColorHex)
     points.visible=edit&&mode==='v'
     const through=edit&&xray
+    const wantsMaterial=wantsSolidMaterialPreview({materialType,wireframe,orientationOn,through,
+      sceneView,previewing,useSolved,hiddenObject:mesh.objectHidden})
+    if(wantsMaterial&&!solidMaterial){
+      solidMaterial=createSolidMaterialSurface(T,solid,triPicker,mesh.faces.length,mesh.materialColors)
+      if(solidMaterial.visual)meshGroup.add(solidMaterial.visual)
+    }
+    if(solidMaterial)solidMaterial.apply(wantsMaterial,!wireframe)
+    else solid.material.visible=!wireframe
     facePoints.visible=through&&mode==='f'
     if(solid.material.transparent!==through){solid.material.transparent=through;solid.material.needsUpdate=true}
     solid.material.opacity=through?.23:1
@@ -549,7 +559,7 @@ export function viewport(host, handlers){
     mesh={...meshBase,vertices:positions,triNormals:null,evaluated:null}
     draw()
   }
-  function setState(next){const displayChanged=next.display!==display;const leftLoop=tool==='loop'&&next.tool!=='loop';if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool))endGrab(false);mode=next.mode;sel=next.sel;tool=next.tool;wire=next.wire;shading=next.shading||'SOLID';faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
+  function setState(next){const displayChanged=next.display!==display;const leftLoop=tool==='loop'&&next.tool!=='loop';if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool))endGrab(false);mode=next.mode;sel=next.sel;tool=next.tool;wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
   function project(type){
     const next=type==='ortho'?orthographic:perspective
     if(next===camera)return
@@ -727,6 +737,7 @@ export function viewport(host, handlers){
   }
   function moveSurfacePoint(id,v){
     moveCornerVertex(geometry.attributes.position,geometry.userData.cornerVertexCopies,id,v.x,v.y,v.z)
+    solidMaterial?.move(id,v.x,v.y,v.z)
   }
   function refreshMovedSurface(){
     // Native normals belong to the last saved positions. Use geometric
@@ -736,6 +747,7 @@ export function viewport(host, handlers){
       solid.material.needsUpdate=true
     }
     geometry.attributes.position.needsUpdate=true
+    solidMaterial?.positionsChanged()
     points.geometry.attributes.position.needsUpdate=true
   }
   orbit.addEventListener('change',()=>{gizmo();frame()})

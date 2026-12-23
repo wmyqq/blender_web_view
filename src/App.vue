@@ -348,12 +348,12 @@ const edgeSelectReady=computed(()=>writable.value&&display.value==='edit'&&mode.
 const edgeSelectionSeed=computed(()=>edgeSelectReady.value&&sel.value.length===1?sel.value[0]:null)
 const labels={v:'点',e:'边',f:'面'}
 let vp, auth, ticker
-const faceOrientation=ref(false)
+const faceOrientation=ref(false),solidColorType=ref('SINGLE'),solidColorOpen=ref(false)
 const canShowFaceOrientation=computed(()=>objectPicked.value&&!mesh.value?.objectHidden&&!!mesh.value?.tri?.length&&
   orientationAvailable(mesh.value?.matrix,{shading:shading.value,camera:inCamera.value,timeline:previewing.value,xray:display.value==='edit'&&xray.value}))
 function toggleFaceOrientation(){if(canShowFaceOrientation.value)faceOrientation.value=!faceOrientation.value}
-function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,tool:tool.value,wire:wire.value,shading:shading.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
-watch([mode,sel,tool,wire,shading,faceOrientation,canShowFaceOrientation,mirror,busy,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
+function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,tool:tool.value,wire:wire.value,shading:shading.value,materialType:objectPicked.value?solidColorType.value:'SINGLE',previewing:previewing.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
+watch([mode,sel,tool,wire,shading,solidColorType,objectPicked,faceOrientation,canShowFaceOrientation,mirror,busy,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
 function setMode(m){
   if(numericTransform.value||mode.value===m)return
   const ids=display.value==='edit'?switchMeshSelection(mesh.value,mode.value,m,sel.value):[]
@@ -969,6 +969,7 @@ function toggleSceneCamera(){
 function setCam(view,fit=false){if(numericTransform.value)return;leaveSceneCamera();vp?.view(view,fit);camera.value=view;projection.value=view==='iso'?'persp':'ortho'}
 function restoreNative(){
   exitLocalView()
+  solidColorType.value='SINGLE'
   shading.value=nativeLayout.value?.view?.shading==='WIREFRAME'?'WIREFRAME':'SOLID'
   if(nativeLayout.value?.view){
     leaveSceneCamera();
@@ -1024,6 +1025,27 @@ function setShading(value){
   shadeMenu.value=false
   shading.value=value
   status.value='着色：'+(value==='WIREFRAME'?'线框':'实心')+' · 未写入存档'
+}
+const solidColorReason=computed(()=>{
+  if(!objectPicked.value)return '请先选择一个原始网格。'
+  if(inCamera.value||previewing.value)return '预览和相机视图保持原着色。'
+  if(faceOrientation.value&&canShowFaceOrientation.value)return '面朝向检查优先，不显示材质颜色。'
+  if(display.value==='edit'&&xray.value)return '穿透选择优先，不显示材质颜色。'
+  if(display.value!=='edit'&&mirror.value&&mesh.value?.evaluated?.tri)return '当前显示评估网格；不将原始材质索引套到评估面。'
+  if(!mesh.value?.materialColors)return '未取得原始材质显示色。'
+  return mesh.value.materialColors.block??'仅当前原始网格；使用视口显示 RGB，不显示着色器或贴图。'
+})
+const canOpenSolidColorSettings=computed(()=>shading.value==='SOLID'&&!busy.value&&
+  !inCamera.value&&!previewing.value&&!numericTransform.value&&tool.value!=='box'&&tool.value!=='loop')
+function setSolidColorOpen(open){
+  if(open&&(!canOpenSolidColorSettings.value||vp?.hasGrab()))return
+  solidColorOpen.value=open
+}
+function setSolidColorType(e){
+  const value=e.target.value
+  if(!solidColorOpen.value||!canOpenSolidColorSettings.value||!['SINGLE','MATERIAL'].includes(value))return
+  solidColorType.value=value
+  status.value='实心颜色：'+(value==='MATERIAL'?'材质显示色':'单色')+' · 未写入存档'
 }
 const localEligible=computed(()=>localViewTarget({
   selected:objectSelection.value.selected,active:activeSelected(objectSelection.value),
@@ -1205,7 +1227,7 @@ function ws(key){
   exitLocalView()
   leaveSceneCamera()
   const pose=vp?.currentNativePose()
-  if(pose)workspaceViewportState.set(workspace.value,{pose,view:camera.value,shading:shading.value})
+  if(pose)workspaceViewportState.set(workspace.value,{pose,view:camera.value,shading:shading.value,materialType:solidColorType.value})
   workspacePanelState.set(workspace.value,{query:query.value,propTab:propTab.value})
   workspace.value=key
   referenceSpace.value=activeLayout.value?.name||'Layout'
@@ -1214,6 +1236,7 @@ function ws(key){
     camera.value=saved.view
     projection.value=saved.pose.projection==='ORTHO'?'ortho':'persp'
     shading.value=saved.shading
+    solidColorType.value=saved.materialType??'SINGLE'
   }else restoreNative()
   display.value=key==='model'&&objectPicked.value?'edit':'object'
   const panel=workspacePanelState.get(key)
@@ -3505,7 +3528,7 @@ function keyboard(e){
     if((e.code==='Enter'||e.code==='NumpadEnter')&&!e.repeat)applySlideVertex()
     return
   }
-  if(stackPairOpen.value||namedBlendOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||triangulateDialog.value||triPairDialog.value||bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value)return
+  if(stackPairOpen.value||namedBlendOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||triangulateDialog.value||triPairDialog.value||bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value)return
   if(e.code==='F3'&&!e.shiftKey&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&
       !e.target.closest('input,select,textarea,[role="dialog"]')&&openOperatorSearch()){
     e.preventDefault();return
@@ -4760,7 +4783,24 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
                 @click="toggleFaceOrientation" title="仅检查当前网格：蓝色正面、红色背面" aria-label="面朝向检查">面向</button>
               <button :aria-pressed="grid" @click="grid=!grid" title="网格"><Icon name="grid"/></button>
               <button :aria-pressed="wire" @click="wire=!wire" title="几何布线覆盖；青色：锐边，红色：UV 接缝，紫色：锐边＋接缝" aria-label="线框"><Icon name="stack"/></button>
-              <button @click="openShadeMenu($event.currentTarget)" :disabled="inCamera||previewing" aria-label="视口着色" title="视口着色 Z">{{shading==='WIREFRAME'?'线框':'实心'}}</button>
+              <button @click="openShadeMenu($event.currentTarget)" :disabled="inCamera||previewing" aria-label="视口着色" title="视口着色 Z">{{shading==='WIREFRAME'?'线框':solidColorType==='MATERIAL'?'实心·材质':'实心'}}</button>
+              <DialogRoot :open="solidColorOpen" @update:open="setSolidColorOpen">
+                <DialogTrigger class="square" :disabled="!canOpenSolidColorSettings" aria-label="实心颜色设置" title="实心颜色设置（非材质渲染）"><Icon name="chevron" :size="12"/></DialogTrigger>
+                <DialogPortal><DialogOverlay class="veil"/>
+                  <DialogContent class="help shade-list">
+                    <DialogTitle>实心颜色设置</DialogTitle>
+                    <DialogDescription>仅改变网页实心视口，不写入 Blender 存档。</DialogDescription>
+                    <p><label>实心颜色类型
+                      <select aria-label="实心颜色类型" :value="solidColorType" @change="setSolidColorType">
+                        <option value="SINGLE">单色（灰色）</option>
+                        <option value="MATERIAL">材质显示色</option>
+                      </select>
+                    </label></p>
+                    <p class="hint">{{solidColorReason}}</p>
+                    <DialogClose as-child><button type="button">关闭</button></DialogClose>
+                  </DialogContent>
+                </DialogPortal>
+              </DialogRoot>
               <button v-if="display==='edit'" :aria-pressed="xray" aria-label="穿透选择" title="穿透选择 Alt+Z" @click="xray=!xray"><Icon name="bool"/></button>
               <button @click="toggleProjection" title="透视／正交">{{projection==='persp'?'透视':'正交'}}</button>
             </div>

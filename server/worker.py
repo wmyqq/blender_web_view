@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-05"))
+try:
+    from material_display import original_material_colors, material_display_block
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-03"))
 try:
     from material_slot_assign import material_slot_assign_block, assign_material_slot
@@ -2610,9 +2615,12 @@ def snapshot(name=None, preview=False):
     }
     if max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4:
         base["tooLarge"] = True
+        base["materialColors"] = (original_material_colors(ob, preview=True, face_limit=LIMIT) if preview else
+                                  material_display_block("原始网格超过材质显示色读取上限"))
     else:
         from mathutils import Matrix
         base.update(display_bits(target.data))
+        base["materialColors"] = original_material_colors(ob, preview=preview, face_limit=LIMIT)
         if base["editable"]:
             base.update(visible_mesh_diagnostics(target.data))
             base["sharpEdges"] = [e.index for e in target.data.edges if e.use_edge_sharp]
