@@ -3,6 +3,7 @@ import ImportImageNotice from './modules/core-07/ImportImageNotice.vue'
 import {importImageWarning} from './modules/core-07/import-diagnostics.mjs'
 import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
 import {routeShortcut} from './modules/ui-03/shortcut-router.mjs'
+import {captureKnifeScope,knifeCommand,validKnifeReceipt,knifeContextBlock} from './modules/mesh-21/knife-write.mjs'
 import SubdivisionPanel from './modules/mod-07/SubdivisionPanel.vue'
 import PlanarDecimatePanel from './modules/mod-12/PlanarDecimatePanel.vue'
 import EdgeSplitPanel from './modules/mod-11/EdgeSplitPanel.vue'
@@ -1236,8 +1237,8 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
-async function edit(op,data={},objectName=name.value){
+const desc={knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
       ['primitive','adjust_primitive'].includes(op)&&data.geometryMode!=='edit')){
@@ -1256,6 +1257,14 @@ async function edit(op,data={},objectName=name.value){
   try{
     const r=await api('/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
       body:JSON.stringify({op,revision:state.value.revision,object:objectName||null,data})})
+    if(op==='knife_segment'){
+      if(!validKnifeReceipt(r,knifeSource,data)){
+        err.value='Blender 返回的切边回执不一致，请检查当前存档，不要重复提交。'
+        status.value='单面切割结果需核验'
+        return false
+      }
+      mode.value='e'
+    }
     const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
       op==='visibility'&&data.target!==name.value
     const uvSelectionContext=()=>({epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
@@ -3888,11 +3897,63 @@ function acceptPointerAdd(kind){
   if(allowPointerAdd.value&&!vp?.hasGrab()&&primitives.some(([key])=>key===kind))shape(kind)
 }
 
+const knifeScope=shallowRef(null)
+function knifeLiveState(){
+  const contextBlock=knifeContextBlock(state.value,name.value,operandWire.value)
+  return {object:name.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,mesh:mesh.value,contextBlock,
+    enabled:!contextBlock&&writable.value&&display.value==='edit'&&(tool.value==='select'||tool.value==='knife')&&
+      !modelLocked.value&&!mesh.value?.objectHidden&&shading.value==='SOLID'&&!xray.value&&
+      !previewing.value&&!inCamera.value&&!localTarget.value&&pendingFrame.value===null&&!vp?.hasGrab()&&
+      !insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&!duplicatePlacement.value&&
+      !duplicateElementsActive.value&&!numericTransform.value&&!meshContextOpen.value&&!opSearchOpen.value&&
+      !regionPending.value}
+}
+const knifeCanStart=computed(()=>!!captureKnifeScope(knifeLiveState())&&!knifeScope.value&&tool.value==='select')
+function knifeModalPresent(){
+  return !!globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
+}
+function startKnife(){
+  if(!vp||knifeScope.value||tool.value!=='select'||knifeModalPresent())return
+  const live=knifeLiveState(),captured=captureKnifeScope(live)
+  if(!captured){
+    status.value=live.mesh?.knifeBlock||live.contextBlock||'单面切割需在可写原始网格的编辑模式和实心视口启动；关闭 X-Ray。'
+    return
+  }
+  const reason=vp.beginKnife()
+  if(reason){status.value=reason;return}
+  tool.value='knife';knifeScope.value=captured
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+}
+function stopKnife(reason='已取消单面切割，未写入存档。'){
+  if(!knifeScope.value)return
+  knifeScope.value=null;vp?.clearKnife()
+  if(tool.value==='knife')tool.value='select'
+  status.value=reason
+}
+function knifeOutside(event){
+  if(knifeScope.value&&event.target!==host.value?.querySelector('canvas'))stopKnife()
+}
+function knifeBlur(){if(knifeScope.value)stopKnife()}
+async function writeKnife(payload){
+  const scope=knifeScope.value
+  const request=!knifeModalPresent()&&knifeCommand(scope,knifeLiveState(),payload)
+  stopKnife(request?'正在写入原生切边…':'原始网格或编辑状态已变化，未写入切边。')
+  if(request)await edit(request.op,request.data,request.object,scope)
+}
+
 function keyboard(e){
   if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen())return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
+  if(knifeScope.value){
+    if(e.code==='Tab'){stopKnife();return}
+    if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target===host.value?.querySelector('canvas')){
+      if(e.code==='Escape'){e.preventDefault();stopKnife();return}
+      if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat)vp?.confirmKnife();return}
+    }
+    return
+  }
   if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value)return
   if(duplicatePlacement.value){e.preventDefault();duplicatePlacementKey(e);return}
   if(extrudeGesture.value){e.preventDefault();extrudeKey(e);return}
@@ -3916,6 +3977,10 @@ function keyboard(e){
     ['Numpad4','Numpad6'].includes(e.code)
   if(e.repeat&&e.target.matches('canvas')&&['KeyS','KeyO'].includes(e.code)&&e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();return}
   if(e.target.closest('input,select,textarea,[role="menu"],[role="dialog"]')||e.repeat&&!(keypadPan||keypadRoll))return
+  if(e.code==='KeyK'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&
+    e.target===host.value?.querySelector('canvas')&&display.value==='edit'&&mesh.value?.knifeBlock!==undefined){
+    e.preventDefault();startKnife();return
+  }
   const k=e.key.toLowerCase()
   const wantsOpen=e.target.matches('canvas')&&blendOpenKey(e)
   if(wantsOpen){
@@ -4180,10 +4245,12 @@ async function confirmMaterialBind(captured){
 
 onMounted(async()=>{
   try{vp=viewport(host.value,{select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d,space,unavailable)=>{status.value=unavailable?'局部轴不可用：对象矩阵存在剪切或不可逆 · Esc 取消':'移动'+(axis?' '+(space==='LOCAL'?'局部 ':'世界 ')+axis.toUpperCase():'')+' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · Enter 确认，Esc 取消'},
-    contextMenu:openMeshContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
+    knifeFeedback:text=>{status.value=text},knifeCanceled:stopKnife,knifeCommit:writeKnife,contextMenu:openMeshContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
   try{await refresh();status.value='Blender 已连接'}catch(e){err.value=e.message}
   window.addEventListener('keydown',keyboard)
   window.addEventListener('blur',insetBlur)
+  window.addEventListener('blur',knifeBlur)
+  window.addEventListener('pointerdown',knifeOutside,true)
   window.addEventListener('resize',cancelTopologyOnResize)
   window.addEventListener('pointerdown',insetOuterPointer,true)
   window.addEventListener('resize',dismissSnapOnResize)
@@ -4198,6 +4265,10 @@ onMounted(async()=>{
     }catch{online.value=false;status.value='连接中断，等待恢复'}
   },2200)
 })
+watch([mesh,()=>state.value?.revision,vertexGroupDocumentEpoch,workspace,display,mode,shading,xray,tool,
+    previewing,inCamera,localTarget,busy,objectSelection,operandWire],()=>{
+  if(knifeScope.value)stopKnife('编辑范围或视图已变化，单面切割已取消。')
+},{flush:'sync'})
 watch([materialSlotFaceSelection,workspace,propTab,objectSelection],()=>materialSlotFacesReader.invalidate(),{flush:'sync'})
 watch(materialLinkModeEligible,eligible=>{
   if(materialLinkModeOpen.value&&!materialLinkModeConfirmationCurrent(materialLinkModeSession.value,eligible))
@@ -4211,7 +4282,7 @@ watch(materialRemoveEligible,eligible=>{
   if(materialRemoveOpen.value&&!sameMaterialRemoveScope(materialRemoveSession.value,eligible.scope))
     materialRemoveStale.value=true
 },{flush:'sync'})
-onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
+onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('blur',knifeBlur);window.removeEventListener('pointerdown',knifeOutside,true);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
 </script>
 
 <template>
@@ -5349,6 +5420,8 @@ onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog
                 <button :aria-pressed="tool==='move'" :disabled="!writable" @click="setTool('move')" aria-label="移动手柄" title="移动 G"><Icon name="move"/></button>
                 <button :aria-pressed="tool==='place'" :disabled="!writable" @click="setTool('place')" aria-label="放置顶点" title="放置顶点"><Icon name="vertex"/></button>
                 <button :disabled="!writable" @click="quickCut" :aria-pressed="tool==='loop'" aria-label="环切工具" title="环切 Ctrl+R"><Icon name="cut"/></button>
+                <button v-if="mesh?.knifeBlock!==undefined" type="button" :disabled="!knifeCanStart" @click="startKnife"
+                  aria-label="单面切割 Knife（K）" :title="mesh.knifeBlock??'单面切割 Knife：同一可见严格凸平面的两个边界点 · K'">K</button>
               </div>
               <div class="navigation" aria-label="视口导航">
                 <div class="gizmo">
@@ -5430,6 +5503,7 @@ onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog
                 <span v-if="numericStage"> · {{numericStage}}</span>
               </div>
               <button v-if="(sharpAdjustment||mirrorAdjustment||state?.lastAdd)&&tool==='select'" class="viewcue adjust-last" @click="sharpAdjustment?showSharpAdjustment():mirrorAdjustment?showMirrorAdjustment():configureLastAdd()">调整上一步 <kbd>F9</kbd></button>
+              <div v-if="knifeScope" class="viewcue" aria-hidden="true">{{status}}</div>
               <div v-if="tool==='place'&&display==='edit'" class="viewcue">点画布，在当前视平面创建顶点</div><div v-if="tool==='loop'" class="viewcue">{{slip===null?('环切 '+loopCount+' 刀 · 滚轮或 1–4 调刀数 · '+(loopCount===1?'左键或 Enter 进入滑移':'左键或 Enter 等分确认')+' · 右键／Esc 取消'):(slipInvalid?'无效百分比：'+slipDigits+' · 输入 1–99':'滑移 '+Math.round(slip*100)+'% · '+(slipDigits?'数字锁定 · Backspace 清除':'可键入百分比')+' · Enter 确认 · 右键居中 · Esc 放弃')}}</div>
             </div>
           </div>
