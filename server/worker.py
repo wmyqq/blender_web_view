@@ -100,6 +100,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-16"))
+try:
+    from face_shading import set_face_shading
+finally:
+    sys.path.pop(0)
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-15"))
 try:
     from edge_crease import set_edge_crease
@@ -1787,6 +1793,15 @@ def bits(me, matrix):
         "tri": [[*list(t.vertices), t.polygon_index] for t in me.loop_triangles],
     }
 
+def display_bits(me):
+    """Snapshot-only corner normals. Keep geometry-equivalence comparisons unchanged."""
+    from mathutils import Matrix
+    result = bits(me, Matrix.Identity(4))
+    if me.has_custom_normals or any(p.use_smooth for p in me.polygons):
+        normals = [tuple(round(float(x), 7) for x in n.vector) for n in me.corner_normals]
+        result["triNormals"] = [[normals[i] for i in t.loops] for t in me.loop_triangles]
+    return result
+
 def protect_direct_mesh_transform(ob):
     require(editable(ob) and ob.visible_get() and not ob.hide_select and ob.mode=='OBJECT',
             "只支持可选、可见、本地独立网格的物体模式")
@@ -2399,7 +2414,7 @@ def snapshot(name=None, preview=False):
                     display_mesh=candidate
             nv,ne,nf=sizes(display_mesh)
             if nv+ne+nf>budget or len(display_mesh.loops)>18000:continue
-            ref.update(bits(display_mesh,Matrix.Identity(4)))
+            ref.update(display_bits(display_mesh))
             budget-=nv+ne+nf
         context.append(ref)
         if len(context)>=24:break
@@ -2480,7 +2495,7 @@ def snapshot(name=None, preview=False):
         base["tooLarge"] = True
     else:
         from mathutils import Matrix
-        base.update(bits(target.data, Matrix.Identity(4)))
+        base.update(display_bits(target.data))
         if base["editable"]:
             base.update(visible_mesh_diagnostics(target.data))
             # Map identical resolved materials to the same transient ordinal.
@@ -2507,7 +2522,7 @@ def snapshot(name=None, preview=False):
                 m.type in {'MIRROR','BOOLEAN','SOLIDIFY','BEVEL'} for m in ob.modifiers)):
             ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
             if max(sizes(ev.data)) <= LIMIT and len(ev.data.loops) <= LIMIT * 4:
-                data = bits(ev.data, Matrix.Identity(4))
+                data = display_bits(ev.data)
                 base["evaluated"] = data
     result["mesh"] = base
     return result
@@ -3623,6 +3638,19 @@ def execute(p):
                     bpy.context.scene.tool_settings.mesh_select_mode=tuple(mode==m for m in 'vef')
                 elif op == 'extrude':
                     keep,_=extrude_from_request(ob,bm,data)
+                elif op == 'face_shading':
+                    require(set(data)=={'mode','ids','smooth'} and mode=='f', "面着色仅支持面选择模式")
+                    require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法设置面着色")
+                    keep=pick(bm.faces,ids,1,2000)
+                    require(set_face_shading(keep,data['smooth'])>0, "选中面的着色没有变化，未写入")
+                    bm.select_history.clear()
+                    for sequence in (bm.faces,bm.edges,bm.verts):
+                        for element in sequence:
+                            if element.select:element.select_set(False)
+                    for face in keep:
+                        face.select_set(True)
+                    bm.faces.active=keep[-1]
+                    bpy.context.scene.tool_settings.mesh_select_mode=(False,False,True)
                 elif op == 'edge_crease':
                     require(set(data)=={'mode','ids','value'} and mode=='e', "边折痕仅支持边选择模式")
                     require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法设置边折痕")

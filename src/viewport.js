@@ -1,3 +1,4 @@
+import {moveCornerVertex,nativeCornerSurface} from './native-corner-normals.mjs'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason,visibleDepthSurfaces} from './edit-pick-depth.mjs'
@@ -223,17 +224,31 @@ export function viewport(host, handlers){
     outline.visible=false;outline.renderOrder=4
     return outline
   }
+  function surfaceGeometry(data,triangles=data.tri,triangleIds=null){
+    const native=data.triNormals&&nativeCornerSurface(data.vertices,data.tri,data.triNormals,
+      triangleIds??data.tri.map((_,id)=>id))
+    const out=geo(native?native.positions:data.vertices.flatMap(p=>convert(p).toArray()))
+    out.setIndex(native?native.indices:triangles.flatMap(t=>t.slice(0,3)))
+    if(native){
+      out.setAttribute('normal',floatAttr(native.normals))
+      out.userData.cornerVertexCopies=native.copies
+    }else out.computeVertexNormals()
+    return out
+  }
   function draw(){
     clear()
     if(!mesh?.vertices) {choose();frame();return}
-    geometry=geo(mesh.vertices.flatMap(p=>convert(p).toArray()))
     const editMask=display==='edit'&&!sceneView
-    triPicker=mesh.tri.filter(t=>!editMask||!hidden.f.has(t[3]))
+    const triangleIds=mesh.triNormals?[]:null
+    triPicker=mesh.tri.filter((t,i)=>{
+      if(editMask&&hidden.f.has(t[3]))return false
+      triangleIds?.push(i)
+      return true
+    })
     visibleEdges=mesh.edges.map((e,i)=>[e,i]).filter(([,i])=>!editMask||!hidden.e.has(i)).map(([e])=>e)
-    geometry.setIndex(triPicker.flatMap(t=>t.slice(0,3)))
-    geometry.computeVertexNormals()
+    geometry=surfaceGeometry(mesh,triPicker,triangleIds)
     solid=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0xa1a1a1,roughness:.89,metalness:.04,
-      side:T.DoubleSide,flatShading:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2}))
+      side:T.DoubleSide,flatShading:!geometry.userData.cornerVertexCopies,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2}))
     bindFaceOrientation(solid.material)
     solid.userData.name=mesh.name
     activeOutline=selectionOutline(geometry)
@@ -254,10 +269,9 @@ export function viewport(host, handlers){
         new T.LineBasicMaterial({color:0x45b8af,transparent:true,opacity:.48,depthWrite:false}))
       evaluated.renderOrder=1;meshGroup.add(evaluated)
       if(ev.tri){
-        const solvedGeo=geo(ev.vertices.flatMap(p=>convert(p).toArray()))
-        solvedGeo.setIndex(ev.tri.flatMap(t=>t.slice(0,3))); solvedGeo.computeVertexNormals()
+        const solvedGeo=surfaceGeometry(ev)
         solved=new T.Mesh(solvedGeo,new T.MeshStandardMaterial({color:0xb4b4b4,roughness:.89,
-          side:T.DoubleSide,flatShading:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2}))
+          side:T.DoubleSide,flatShading:!solvedGeo.userData.cornerVertexCopies,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2}))
         bindFaceOrientation(solved.material)
         solved.userData.name=mesh.name
         solvedOutline=selectionOutline(solvedGeo)
@@ -352,9 +366,9 @@ export function viewport(host, handlers){
     for(const d of entries){
       let item
       if(d.kind==='MESH'){
-        const geometry=geo(d.vertices.flatMap(p=>convert(p).toArray()))
-        geometry.setIndex(d.tri.flatMap(t=>t.slice(0,3)));geometry.computeVertexNormals()
-        item=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0x888888,roughness:.91,side:T.DoubleSide,flatShading:true}))
+        const geometry=surfaceGeometry(d)
+        item=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0x888888,roughness:.91,side:T.DoubleSide,
+          flatShading:!geometry.userData.cornerVertexCopies}))
         item.userData.name=d.name;item.userData.operandSolid=true
         const pickOutline=selectionOutline(geometry)
         pickOutline.userData.selectionName=d.name
@@ -516,7 +530,7 @@ export function viewport(host, handlers){
     if(!changes){if(mesh!==meshBase){mesh=meshBase;draw()}return}
     const positions=meshBase.vertices.slice()
     for(const [index,p] of changes)if(index>=0&&index<positions.length)positions[index]=p
-    mesh={...meshBase,vertices:positions,evaluated:null}
+    mesh={...meshBase,vertices:positions,triNormals:null,evaluated:null}
     draw()
   }
   function setState(next){const displayChanged=next.display!==display;const leftLoop=tool==='loop'&&next.tool!=='loop';if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool))endGrab(false);mode=next.mode;sel=next.sel;tool=next.tool;wire=next.wire;shading=next.shading||'SOLID';faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
@@ -695,6 +709,19 @@ export function viewport(host, handlers){
     const {back,up}=presetAxes(kind)
     applyPose(kind==='iso'?perspective:orthographic,back,up,scale)
   }
+  function moveSurfacePoint(id,v){
+    moveCornerVertex(geometry.attributes.position,geometry.userData.cornerVertexCopies,id,v.x,v.y,v.z)
+  }
+  function refreshMovedSurface(){
+    // Native normals belong to the last saved positions. Use geometric
+    // triangle normals during the gesture, then redraw on cancel/native save.
+    if(!solid.material.flatShading){
+      solid.material.flatShading=true
+      solid.material.needsUpdate=true
+    }
+    geometry.attributes.position.needsUpdate=true
+    points.geometry.attributes.position.needsUpdate=true
+  }
   orbit.addEventListener('change',()=>{gizmo();frame()})
   tx.addEventListener('dragging-changed',({value})=>{moving=value;orbit.enabled=!value;frame()})
   tx.addEventListener('mouseDown',()=>{dragStart=anchor.position.clone()})
@@ -704,10 +731,10 @@ export function viewport(host, handlers){
     const affected=new Set(idsOfSelection())
     for(const i of affected){
       const v=translated(i,d)
-      geometry.attributes.position.setXYZ(i,v.x,v.y,v.z)
+      moveSurfacePoint(i,v)
       points.geometry.attributes.position.setXYZ(i,v.x,v.y,v.z)
     }
-    geometry.attributes.position.needsUpdate=true;points.geometry.attributes.position.needsUpdate=true
+    refreshMovedSurface()
     const l=lines.geometry.attributes.position
     visibleEdges.forEach((e,k)=>e.forEach((id,j)=>{if(affected.has(id)){const v=translated(id,d);l.setXYZ(k*2+j,v.x,v.y,v.z)}}))
     l.needsUpdate=true
@@ -966,10 +993,10 @@ export function viewport(host, handlers){
     g1.delta.copy(d)
     for(const id of g1.ids){
       const p=translated(id,d)
-      geometry.attributes.position.setXYZ(id,p.x,p.y,p.z)
+      moveSurfacePoint(id,p)
       points.geometry.attributes.position.setXYZ(id,p.x,p.y,p.z)
     }
-    geometry.attributes.position.needsUpdate=true;points.geometry.attributes.position.needsUpdate=true
+    refreshMovedSurface()
     visibleEdges.forEach(([a,b],i)=>[a,b].forEach((id,j)=>{
       if(g1.ids.has(id)){const p=translated(id,d);lines.geometry.attributes.position.setXYZ(i*2+j,p.x,p.y,p.z)}
     }))
