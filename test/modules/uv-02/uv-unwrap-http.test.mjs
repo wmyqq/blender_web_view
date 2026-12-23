@@ -17,7 +17,7 @@ const HUGE_SELECTION = 'Too many selected faces';
 const PINNED = 'Selected pin workpiece';
 const ALL_PINNED = 'All selected corners pinned';
 const ACTIVE = ' 主图 · 展开 ';
-const OTHER = '第二地图 +#';
+const OTHER = '图'.repeat(21);
 const SELECTION = [0, 1];
 const OBJECTS = [ANGLE, CONFORMAL, PINNED];
 const request = (method, ids = SELECTION, extra = {}) => ({method, mode: 'f', ids, uvMap: ACTIVE, ...extra});
@@ -51,6 +51,26 @@ test('UV-02: selected-only original UV loops from both Blender algorithms, with 
   native([], ['create', source, 'guards']);
   const sourceBytes = await fs.readFile(source);
   const initialNative = nativeJson(source, ['inspect', ...OBJECTS]);
+  const companionNames = ['.pn.', '.vs.', '.es.'].map(prefix => prefix + ACTIVE);
+  function assertFlagsAreAbsent(scene) {
+    for (const name of companionNames) {
+      assert.equal(Object.hasOwn(scene[ANGLE].mesh_attributes, name), false,
+        'reading an absent native flag must not materialize '+name);
+    }
+  }
+  assertFlagsAreAbsent(initialNative);
+  for (const name of companionNames) assert.ok(Object.hasOwn(initialNative[CONFORMAL].mesh_attributes, name));
+  for (const prefix of ['.pn.', '.vs.', '.es.']) {
+    const longFlag = prefix + OTHER;
+    assert.equal(Buffer.byteLength(longFlag, 'utf8'), 67);
+    assert.ok(initialNative[ANGLE].mesh_attributes[longFlag].values.some(Boolean),
+      '67-byte native companion must be found under its exact full name');
+  }
+  assert.equal(initialNative[ANGLE].layer_state.flags[OTHER].pinned[10], true);
+  assert.equal(initialNative[ANGLE].layer_state.flags[OTHER].vertex_selection[0], true);
+  assert.equal(initialNative[ANGLE].layer_state.flags[OTHER].edge_selection[2], true);
+
+
   const expected = {
     [ANGLE]: nativeJson(source, ['oracle', ANGLE, 'ANGLE_BASED', '0', '1']),
     [CONFORMAL]: nativeJson(source, ['oracle', CONFORMAL, 'CONFORMAL', '0', '1']),
@@ -190,7 +210,10 @@ test('UV-02: selected-only original UV loops from both Blender algorithms, with 
     // Native Blender may round a pinned corner by one float32 ULP. The web
     // transaction's stronger contract is to retain the exact source pin.
     const finalUV = oracle.after.map((value, i) => pins[i] ? oracle.before[i] : value);
-    current[object] = {...initialNative[object], uv: {...initialNative[object].uv, [ACTIVE]: finalUV}};
+    const attrs = initialNative[object].mesh_attributes;
+    current[object] = {...initialNative[object], uv: {...initialNative[object].uv, [ACTIVE]: finalUV},
+      mesh_attributes: {...attrs, [ACTIVE]: {...attrs[ACTIVE], values: finalUV}}};
+    assertFlagsAreAbsent(result);
     assert.deepEqual(result, current,
       'only selected active-layer loop UV coordinates may differ, exactly as independent native Edit Mode oracle');
     const touched = ids.flatMap(faceId => result[object].base.faces[faceId][1]);
@@ -203,6 +226,13 @@ test('UV-02: selected-only original UV loops from both Blender algorithms, with 
       await reject(object, request(method, ids), bytes); // Repeating this unpinned solve is an exact no-op.
     }
     if (object === ANGLE) {
+      const afterNoOp = await reopen(await archive());
+      assertFlagsAreAbsent(afterNoOp);
+      assert.deepEqual(afterNoOp, current);
+      const stages = [initialNative, result, afterNoOp];
+      const counts = stages.map(scene => Object.keys(scene[ANGLE].mesh_attributes).length);
+      const flags = stages.map(scene => companionNames.filter(name => Object.hasOwn(scene[ANGLE].mesh_attributes, name)).length);
+      t.diagnostic(`bare source / success / no-op reopen: ${counts.join('/')} attributes, ${flags.join('/')} active UV flag attributes`);
       await reject(ANGLE, request(method, ids), bytes, {expectedStatus: 409, at: initial.revision});
     }
     archives.push(bytes);

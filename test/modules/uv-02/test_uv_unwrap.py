@@ -25,7 +25,7 @@ OTHER = "Other UV"
 LIMIT = 30_000
 
 
-def make_mesh(name, *, maps=True, seam=False, selected_pin=False):
+def make_mesh(name, *, maps=True, seam=False, selected_pin=False, with_flags=True):
     points = []
     for x, height, z in [(0, 1, 0), (1, 1.2, 0), (1.5, 1.4, 1), (2.4, .65, 1.7)]:
         points.extend(((x, 0, z), (x, height, z)))
@@ -53,9 +53,10 @@ def make_mesh(name, *, maps=True, seam=False, selected_pin=False):
                     vector = (.375, -.75)
                 # Reacquire by name: creating the first flag storage can invalidate a layer reference.
                 me.uv_layers[uv_name].uv[i].vector = vector
-                me.uv_layers[uv_name].vertex_selection[i].value = i in (0, 8)
-                me.uv_layers[uv_name].edge_selection[i].value = i in (2, 9)
-                me.uv_layers[uv_name].pin[i].value = i == 10 or (selected_pin and i == 0)
+                if with_flags:
+                    me.uv_layers[uv_name].vertex_selection[i].value = i in (0, 8)
+                    me.uv_layers[uv_name].edge_selection[i].value = i in (2, 9)
+                    me.uv_layers[uv_name].pin[i].value = i == 10 or (selected_pin and i == 0)
     me.update()
     ob.select_set(True)
     return ob
@@ -65,6 +66,23 @@ def uv(ob, map_name=MAP):
     return tuple(tuple(x.vector) for x in ob.data.uv_layers[map_name].uv)
 
 
+def uv_flag_values(mesh, name):
+    values = []
+    for prefix in (".pn.", ".vs.", ".es."):
+        flag = mesh.attributes.get(prefix + name)
+        if flag is None:
+            values.append(None)
+        elif flag.data_type == "BOOLEAN" and flag.domain == "CORNER":
+            values.append(tuple(value.value for value in flag.data))
+        else:
+            values.append((flag.domain, flag.data_type))
+    return tuple(values)
+
+
+def attr_schema(mesh):
+    return tuple((a.name, a.domain, a.data_type) for a in mesh.attributes)
+
+
 def flags(ob):
     me = ob.data
     return (tuple((v.index, tuple(v.co), v.hide, v.select) for v in me.vertices),
@@ -72,7 +90,8 @@ def flags(ob):
             tuple((f.index, tuple(f.vertices), f.hide, f.select, f.use_smooth, f.material_index)
                   for f in me.polygons),
             tuple((u.name, u.active, u.active_render, u.active_clone,
-                   tuple((d.pin_uv, d.select, d.select_edge) for d in u.data)) for u in me.uv_layers),
+                   uv_flag_values(me, u.name)) for u in me.uv_layers),
+            attr_schema(me),
             tuple(m.name for m in me.materials),
             uv(ob, OTHER) if OTHER in me.uv_layers else (),
             ob.mode, ctx.active_object.name, ctx.mode, tuple(o.name for o in ctx.selected_objects),
@@ -246,8 +265,66 @@ def multi_island_cases():
     print("NATIVE_UV_MULTI_ISLAND_ATOMIC_PASS")
 
 
+def flag_schema_cases():
+    ob = make_mesh("Flag-free active layer", with_flags=False)
+    alias = bpy.data.objects.new("Flag-free distinct Mesh ID alias", ob.data.copy())
+    ctx.scene.collection.objects.link(alias)
+    assert ob.data != alias.data and ob.data.users == alias.data.users == 1
+    assert uv_flag_values(ob.data, MAP) == (None, None, None)
+    assert uv_flag_values(ob.data, OTHER) == (None, None, None)
+    alias_before = uv(alias), flags(alias)
+    before = uv(ob), flags(ob), footprint()
+    assert run(ob)["changedLoops"] == 8
+    assert same_except_active_coordinates(ob, *before, set(range(8))) != before[0]
+    assert (uv(alias), flags(alias)) == alias_before
+
+    rejects(ob, "未变化", lambda: run(ob, solve=lambda *_: None))
+
+    def change_unselected(_, __, probe, ___, ____):
+        probe.data.attributes[MAP].data[8].vector = (0.21, 0.37)
+
+    rejects(ob, "未选", lambda: run(ob, solve=change_unselected))
+    assert (uv(alias), flags(alias)) == alias_before
+    assert uv_flag_values(ob.data, MAP) == (None, None, None)
+    assert uv_flag_values(ob.data, OTHER) == (None, None, None)
+
+    long_name = "组" * 21  # 63 UTF8 bytes, 67 with the native four-byte flag prefix.
+    long = make_mesh("UTF8 UV flags", with_flags=False)
+    other_long = "组" * 20 + "另"
+    long.data.uv_layers[MAP].name = long_name
+    long.data.uv_layers[OTHER].name = other_long
+    mark = long.data.attributes.new(name=".pn." + long_name, type="BOOLEAN", domain="CORNER")
+    assert mark.name == ".pn." + long_name and len(mark.name.encode("utf-8")) == 67
+    mark.data[0].value = True
+    other_mark = long.data.attributes.new(name=".pn." + other_long, type="BOOLEAN", domain="CORNER")
+    assert other_mark.name != ".pn." + long_name and len(other_mark.name.encode("utf-8")) == 67
+    other_mark.data[1].value = True
+    other_before = uv(long, other_long)
+    original_pin = uv(long, long_name)[0]
+    long_before = flags(long)
+    assert run(long, method="CONFORMAL", ids=[0], name=long_name)["changedLoops"] <= 3
+    assert uv(long, long_name)[0] == original_pin and flags(long) == long_before
+    assert uv(long, other_long) == other_before
+    imported_long = make_mesh("Imported 64-byte UV map outside safe flag namespace", with_flags=False)
+    imported_long.data.uv_layers.new(name="x" * 64, do_init=False)
+    rejects(imported_long, "UV 图层名称无效", lambda: run(imported_long, solve=no_native_solve))
+
+    inactive = make_mesh("Flags collide on an inactive map", with_flags=False)
+    inactive.data.attributes.new(name=".es." + OTHER, type="FLOAT", domain="CORNER")
+    rejects(inactive, "名称冲突", lambda: run(inactive, solve=no_native_solve))
+    collision = make_mesh("Flag naming collision", with_flags=False)
+    # Another original FLOAT2 corner layer occupies the active map's would-be pin name.
+    collision.data.uv_layers.new(name=".pn." + MAP, do_init=False)
+    rejects(collision, "名称冲突", lambda: run(collision, solve=no_native_solve))
+    assert uv_unwrap_block(collision, LIMIT, uv_metadata=uv_metadata) is not None
+    collision2 = make_mesh("Malformed vertex UV select domain", with_flags=False)
+    collision2.data.attributes.new(name=".vs." + MAP, type="BOOLEAN", domain="POINT")
+    rejects(collision2, "域无效", lambda: run(collision2, solve=no_native_solve))
+    print("NATIVE_UV_FLAG_SCHEMA_PASS")
+
+
 def archive_case():
-    ob = make_mesh("Archive candidate", selected_pin=True)
+    ob = make_mesh("Flag-free archive candidate", with_flags=False)
     original = uv(ob), flags(ob)
     # Validate native before/after archive payloads; actual worker undo remains an HTTP concern.
     with tempfile.TemporaryDirectory(prefix="uv02-native-") as directory:
@@ -270,5 +347,5 @@ def archive_case():
 
 case = os.environ.get("UV_UNWRAP_TEST", "native")
 {"native": native_cases, "invalid": invalid_cases,
- "islands": multi_island_cases, "archive": archive_case}[case]()
+ "islands": multi_island_cases, "flags": flag_schema_cases, "archive": archive_case}[case]()
 print("UV02_NATIVE_PASS", bpy.app.version_string, case, flush=True)

@@ -8,7 +8,7 @@ import bpy
 
 
 ACTIVE = ' 主图 · 展开 '
-OTHER = '第二地图 +#'
+OTHER = '图' * 21  # 63 UTF-8 bytes; native companions add four bytes.
 ANGLE = 'Angle workpiece'
 CONFORMAL = 'Conformal workpiece'
 HIDDEN = 'Hidden face workpiece'
@@ -33,7 +33,7 @@ def mesh_object(name, coords, faces, x=0):
     return ob
 
 
-def folded(name, x, *, maps=True, hide=False, pin_selected=False, pin_all=False):
+def folded(name, x, *, maps=True, hide=False, pin_selected=False, pin_all=False, missing_active_flags=False):
     coords = []
     for u, height, z in [(0, 1, 0), (1, 1.2, 0), (1.5, 1.4, 1), (2.4, .65, 1.7)]:
         coords.extend(((u, 0, z), (u, height, z)))
@@ -61,20 +61,21 @@ def folded(name, x, *, maps=True, hide=False, pin_selected=False, pin_all=False)
     ob.vertex_groups.active_index = locked.index
     if maps:
         for k, label in enumerate((ACTIVE, OTHER)):
-            layer = mesh.uv_layers.new(name=label)
+            layer = mesh.uv_layers.new(name=label, do_init=False)
             assert layer.name == label
             for i in range(len(mesh.loops)):
                 offset = 10 * k + 2 * (i // 4)
                 corner = mesh.attributes[layer.name].data[i]
                 corner.vector = (offset + (i % 4 in (1, 2)) * .29, 2 * k + (i % 4 in (2, 3)) * .43)
-                layer.pin[i].value = i == 10 or (pin_selected and i == 0)
-                if pin_selected and k == 0 and i == 0:
-                    corner.vector = (.375, -.75)
-                if pin_all and k == 0 and i < 4:
-                    corner.vector = ((0, 0), (.5, 0), (.5, .5), (0, .5))[i]
-                    layer.pin[i].value = True
-                layer.vertex_selection[i].value = i in (0, 8)
-                layer.edge_selection[i].value = i in (2, 9)
+                if not missing_active_flags or k != 0:
+                    layer.pin[i].value = i == 10 or (pin_selected and k == 0 and i == 0)
+                    if pin_selected and k == 0 and i == 0:
+                        corner.vector = (.375, -.75)
+                    if pin_all and k == 0 and i < 4:
+                        corner.vector = ((0, 0), (.5, 0), (.5, .5), (0, .5))[i]
+                        layer.pin[i].value = True
+                    layer.vertex_selection[i].value = i in (0, 8)
+                    layer.edge_selection[i].value = i in (2, 9)
         mesh.uv_layers.active_index = 0
         mesh.uv_layers[1].active_render = True
     return ob
@@ -94,7 +95,8 @@ def large_selection():
 
 def create(destination, guards=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    folded(ANGLE, 0)
+    bare = folded(ANGLE, 0, missing_active_flags=True)
+    assert all(prefix + ACTIVE not in bare.data.attributes for prefix in ('.pn.', '.vs.', '.es.'))
     folded(CONFORMAL, 5)
     if guards:
         folded(HIDDEN, 10, hide=True)
@@ -136,10 +138,38 @@ def topology(mesh):
     }
 
 
+def attribute_values_snapshot(mesh):
+    # Capture every existing RNA attribute (including hidden native UV flags)
+    # before any mesh readback, without lazy MeshUVLoopLayer flag access.
+    value_fields = {'BOOLEAN': 'value', 'FLOAT': 'value', 'INT': 'value',
+                    'INT8': 'value', 'INT32_2D': 'value', 'FLOAT_VECTOR': 'vector', 'FLOAT2': 'vector',
+                    'FLOAT_COLOR': 'color', 'BYTE_COLOR': 'color'}
+    result = {}
+    for attr in mesh.attributes:
+        field = value_fields[attr.data_type]
+        values = [getattr(item, field) for item in attr.data]
+        result[attr.name] = {'domain': attr.domain, 'data_type': attr.data_type,
+                             'values': [v if isinstance(v, (bool, int, float, str)) else list(v) for v in values]}
+    return result
+
+
+def uv_flag_values(mesh, attrs, name, prefix):
+    full = prefix + name
+    # Blender reserves four prefix bytes beyond the accepted 63-byte UV name.
+    # Never guess a truncated companion name (could be another map's flags).
+    existing = attrs.get(full) if len(full.encode('utf-8')) <= 67 else None
+    if existing is None:
+        return [False] * len(mesh.loops)
+    assert (existing['domain'], existing['data_type']) == ('CORNER', 'BOOLEAN')
+    return existing['values']
+
+
 def inspect(ob):
     mesh = ob.data
+    attrs = attribute_values_snapshot(mesh)
     return {
         'base': topology(mesh),
+        'mesh_attributes': attrs,
         'attributes': {
             'seams': [e.use_seam for e in mesh.edges],
             'sharp': [e.use_edge_sharp for e in mesh.edges],
@@ -156,9 +186,9 @@ def inspect(ob):
             'active': mesh.uv_layers.active.name if mesh.uv_layers.active else None,
             'render': [layer.active_render for layer in mesh.uv_layers],
             'flags': {layer.name: {
-                'pinned': [d.value for d in layer.pin],
-                'vertex_selection': [d.value for d in layer.vertex_selection],
-                'edge_selection': [d.value for d in layer.edge_selection],
+                'pinned': uv_flag_values(mesh, attrs, layer.name, '.pn.'),
+                'vertex_selection': uv_flag_values(mesh, attrs, layer.name, '.vs.'),
+                'edge_selection': uv_flag_values(mesh, attrs, layer.name, '.es.'),
             } for layer in mesh.uv_layers},
         },
         'element_state': {

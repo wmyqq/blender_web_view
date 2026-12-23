@@ -9,6 +9,7 @@ METHODS = ("ANGLE_BASED", "CONFORMAL")
 MAX_SELECTED_FACES = 2_000
 MAX_SELECTED_LOOPS = 12_000
 MAX_ABS_COORD = 1_000_000.0
+_UV_FLAG_PREFIXES = (".pn.", ".vs.", ".es.")
 
 
 def _require(ok, message):
@@ -44,6 +45,11 @@ def uv_unwrap_block(obj, limit, *, uv_metadata):
         if attribute is not None and (attribute.data_type != "BOOLEAN" or attribute.domain != domain
                                       or any(value.value for value in attribute.data)):
             return "网格含隐藏元素；请先显示全部再展开 UV"
+    try:
+        for name in info["maps"]:
+            _flag_attributes(me, name)
+    except ValueError as error:
+        return str(error)
     return None
 
 
@@ -72,11 +78,30 @@ def _coordinates(layer):
     return coordinates
 
 
-def _pins(layer, loops):
-    pins = layer.pin
-    n = len(pins)
-    _require(n in (0, loops), "UV 固定点数据与角点不一致")
-    return tuple(bool(p.value) for p in pins) if n else (False,) * loops
+def _flag_attributes(mesh, name):
+    # Blender 4.3.2 stores map flags in ordinary named CORNER BOOLEAN attributes.
+    # Iterating layer.pin/.vertex_selection/.edge_selection lazily creates absent
+    # attributes, so those RNA accessors must not be used to read source flags.
+    _require(not name.startswith(_UV_FLAG_PREFIXES) and len(name.encode("utf-8")) <= 63,
+             "活动 UV 图层名称与内置标记命名空间冲突或过长")
+    flags = []
+    for prefix in _UV_FLAG_PREFIXES:
+        key = prefix + name
+        flag = mesh.attributes.get(key)
+        _require(flag is None or (flag.name == key and flag.domain == "CORNER"
+                                 and flag.data_type == "BOOLEAN" and len(flag.data) == len(mesh.loops)),
+                 "原生 UV 标记属性名称冲突、类型或域无效，未写入")
+        flags.append(flag)
+    return tuple(flags)
+
+
+def _pins(mesh, name):
+    pin, _, _ = _flag_attributes(mesh, name)
+    return tuple(bool(p.value) for p in pin.data) if pin is not None else (False,) * len(mesh.loops)
+
+
+def _attribute_schema(mesh):
+    return tuple((a.name, a.domain, a.data_type) for a in mesh.attributes)
 
 
 def _signature(mesh):
@@ -198,7 +223,7 @@ def _solve_on_copy(mesh, name, faces, method, signature, pins, solve):
         if len(temp_attr.data):
             old_first = tuple(_uv_layer(temp_mesh, name).uv[0].vector)
             temp_attr.data[0].vector = old_first
-        _require(_pins(_uv_layer(temp_mesh, name), len(temp_mesh.loops)) == pins,
+        _require(_pins(temp_mesh, name) == pins,
                  "临时网格未保留原 UV 固定点，未写入")
         solve(context, scene, probe, faces, method)
         _require(probe.mode == "OBJECT" and _signature(temp_mesh) == signature,
@@ -286,7 +311,8 @@ def unwrap_selected_faces(obj, data, limit, *, uv_metadata, solve=None):
     _require(all(_coord_bounded(x) for coordinate in signature[0] for x in coordinate),
              "原始网格含非有限值或坐标超出范围")
     before = _coordinates(layer)
-    pins = _pins(layer, len(me.loops))
+    original_schema = _attribute_schema(me)
+    pins = _pins(me, uv_name)
     after = _solve_on_copy(me, uv_name, faces, data["method"], signature, pins,
                            _native_solve if solve is None else solve)
     output, changed = _plan_copyback(before, after, selected, pins)
@@ -296,10 +322,10 @@ def unwrap_selected_faces(obj, data, limit, *, uv_metadata, solve=None):
              "部分所选 UV 岛没有变化，未写入；请分开选择后重试")
     _require(all(_usable_uv_polygon(output, indices) for indices in loops_by_face),
              "展开结果包含退化 UV 面，未写入")
-    _require(obj.data == me and _signature(me) == signature,
+    _require(obj.data == me and _signature(me) == signature and _attribute_schema(me) == original_schema,
              "原始网格或 UV 图层在解算中已变化，未写入")
     layer = _uv_layer(me, uv_name)
-    _require(_coordinates(layer) == before and _pins(layer, len(me.loops)) == pins,
+    _require(_coordinates(layer) == before and _pins(me, uv_name) == pins,
              "原始 UV 坐标或固定点在解算中已变化，未写入")
     attribute = _writable_uv_attribute(me, uv_name)
     _require(all(not attribute.data[i].is_property_readonly("vector") for i, _, _ in changed),
