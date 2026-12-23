@@ -1,0 +1,17 @@
+# UV-05 native whole-layer pack
+
+From the workspace root with Blender 4.3.2:
+
+```sh
+for case in native invalid limits archive; do
+  UV_PACK_TEST="$case" timeout -k 1s 14s blender --factory-startup -b -t 1 --python-exit-code 1 --python test/modules/uv-05/test_uv_pack.py
+done
+```
+
+API: `uv_pack_block(obj,limit,*,uv_metadata)` and `pack_uv_islands(obj,{uvMap:exactActiveName,margin:number},limit,*,uv_metadata)` returning `{uvMap,margin,changedLoops,faces,loops}`. This concerns the entire existing, originally active layer, never the web map shown just for preview and never just the current 3D selection. It does not create, switch or unwrap UVs. Up to 2,000 faces and 12,000 corners; native writable local visible/selectable single-user OBJECT mesh, no hidden elements, modifiers, animation or shape keys, and no true pins on the destination active map. Nonactive maps may have pins. Existing private flags are read only through exact named attributes; active-pin rejection leaves pins and values unchanged.
+
+The fixed Blender call specifies `shape_method="AABB"` (native island bounding boxes, not silhouette-tight packing), `rotate=True, rotate_method="CARDINAL"`, `scale=True`, `merge_overlap=False`, `margin_method="FRACTION"`, `udim_source="ACTIVE_UDIM"`, `pin=False` (`pin_method="LOCKED"` is inert with pins disabled). Margin is a fraction of final UV dimensions, .001–.05, recommended .01. These are this command's settings, not Blender defaults. Headless image context uses 0–1; real negative, upper UDIM and mixed coordinates moved into 0–1 in the probe. Native grouping follows UV continuity: a geometry seam with continuous UVs stayed glued, while split UVs separated with or without a geometry seam. It does not re-unwrap or assign new island boundaries.
+
+The module opens Edit Mode only on disposable scratch data, copies effective object-linked material slots when present, and uses the native material/aspect behavior instead of approximating it. In a simple headless test, square 64×64 and non-square 256×64 active images produced exactly equal UVs; this is not a general claim about every material or other Blender contexts. After native computation the module checks finite output inside [-1e-6,1+1e-6], positive UV area for every face, and a real change (>1e-6 in at least one component). Below that tolerance it preserves the whole original layout and refuses a new write. A meaningful change copies the whole native result without clamping or rounding through the generic writable CORNER/FLOAT2 attribute API, never through the specialized UV RNA setter that can alias separate Mesh IDs.
+
+The probe demonstrated native `FINISHED` on both degenerate and impossible inputs; native status is not a sufficient postcondition. AABB native operator call measurements on this Blender 4.3.2 host (not whole-command timings): two tilted quads ~0.17ms vs tested CONCAVE ~9.55s; 200/500 simple-ish islands at .01 ~6.7ms; 2,000 at .01 ~14.5ms; 500 with .05 returned `FINISHED` but exceeded 4.38 in U and 4.25 in V, and the module rejects without copyback. One repeat of the fixed two-island fixture drifted only 2.98e-7 in one or more components and is classified no-op. With native pins disabled an existing fixed point moved; LOCKED kept the tested island exact but an outside-tile locked island stayed outside, so this command does not expose pin lock handling yet. The tests verify detached source/alias data, preserved flags, material linkage, invalid rejection, and real temporary pre/post archive reopen.
