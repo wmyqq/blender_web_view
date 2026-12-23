@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-01"))
+try:
+    from uv_read import uv_metadata, read_uv_layout
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod_03"))
 try:
     from mirror_stack import array_signature, bounded_selected_pair, read_mirror_only
@@ -2485,6 +2490,7 @@ def snapshot(name=None, preview=False):
                     if ob.rotation_mode not in {'QUATERNION','AXIS_ANGLE'} else None,
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
         "vertexGroupInfo": ({"groups":[],"block":"预览状态下不能编辑顶点组"} if preview else vertex_group_state(ob,LIMIT)),
+        "uvInfo": ({"maps":[],"active":None,"block":"预览帧不读取原始 UV 图层"} if preview else uv_metadata(ob,LIMIT*4)),
         "modifierStackOrderBlock": ("预览状态下不能调整修改器" if preview else modifier_reorder_block(
             ob, LIMIT, max_count=ARRAY_MAX_COUNT, max_levels=SUBDIVISION_MAX_LEVELS,
             subdivide=subdivided_upper_bound)),
@@ -2747,6 +2753,11 @@ def execute(p):
         return result
     if op == 'read':
         return snapshot(p.get('object'))
+    if op == 'read_uv':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        value=read_uv_layout(ob,p.get('map'),LIMIT*4)
+        return {"object":ob.name, **value}
     if op == 'preview_linear':
         ob=obj_named(p.get('object'))
         require(editable(ob) and not ob.hide_get() and not ob.hide_viewport,"此网格无法预览")
