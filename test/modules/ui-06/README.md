@@ -28,3 +28,14 @@ Last 双向走只读预览；First 实际 A→B 与 B→A 各写一次，原生�
 前两项只在面选择模式且实时目录启用 `shade-smooth-faces` 或 `shade-flat-faces` 时可选，分别以 `{id}` 走原有 handler；目录尚未提供、无效选区或切换模式时不分派。
 「平滑边／锐边」分别对应现有目录 `clear-sharp`／`mark-sharp`，仅在边选择模式且对应命令实时启用时以 `{id}` 分派。父层用目录中的 handler 零参数调用，不额外传入布尔值或 DOM 事件。
 顶点的锐度项仍是「未移植」，不会调用改变顶点位置的 `smooth-vertices`。本卡不提供着色后端，也不改生产入口。
+
+## 着色临时联动复验（2026-12-23）
+
+基础主线 `cd2f78e`、菜单叶文件 `72f1504`，未改生产入口。
+真实 Chromium 159 / SwiftShader 和 Blender 4.3.2，宽版 1440×900
+鼠标、窄版 880×800 键盘（含 Enter autorepeat）各四项操作恰一 POST。
+每项 Ctrl+S 下载并由独立 Blender 重开，共八份；平滑面、平直面仅变更指定面，
+标记与清除锐边仅变更共享边并保留另一个原有锐边。坐标、拓扑、材质、UV、接缝、
+折痕、倒角权重、显隐、修改器均未被误改；错误域、未移植项及 Esc 不写版本或存档。
+证据与复跑入口：[shading-browser-evidence](shading-browser-evidence/README.md)。
+这不是正式 App 接入或 5.3.1 同构建像素验证。
