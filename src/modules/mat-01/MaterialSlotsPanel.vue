@@ -1,5 +1,6 @@
 <script setup>
 import {computed} from 'vue'
+import MaterialSlotSelectionControls from '../mat-08/MaterialSlotSelectionControls.vue'
 import {materialColorSample,materialLinkLabel,materialOriginLabel,readMaterialSlots} from './material-slots-ui.mjs'
 import {captureMaterialSlotActivation} from '../mat-02/material-slot-activation.mjs'
 
@@ -7,10 +8,11 @@ const props=defineProps({
   info:{type:Object,default:null}, activation:{type:Object,default:null},
   pendingIndex:{type:Number,default:null},
   assignment:{type:Object,default:null}, assignPending:Boolean,
+  selection:{type:Object,default:null}, selectionPending:{type:Object,default:null},
   createEnabled:Boolean, createReason:{type:String,default:null},
   colorEnabled:Boolean, colorReason:{type:String,default:null},
 })
-const emit=defineEmits(['activate','assign','create','edit-color'])
+const emit=defineEmits(['slot-selection','activate','assign','create','edit-color'])
 const showActions=computed(()=>props.activation!==null)
 const canActivate=index=>props.pendingIndex===null&&props.activation?.scope&&
   index!==props.activation.scope.fromIndex&&typeof props.activation.scope.signatures?.[index]==="string"
@@ -92,6 +94,8 @@ function assign(){
           <p v-if="visible.length>1&&activation?.scope?.geometryMode==='edit'" class="hint">点击另一槽可切换分配目标，不会改变当前选面。</p>
           <p v-else-if="visible.length>1" class="hint">当前不能在编辑模式切槽；也可在物体模式切换活动槽后再选面。</p>
         </div>
+        <MaterialSlotSelectionControls v-if="selection" :availability="selection" :active-index="active.index"
+          :pending="selectionPending" @pick="emit('slot-selection',$event)"/>
         <details v-if="active.material" class="material-viewport">
           <summary>视口显示颜色</summary>
           <template v-if="active.color">

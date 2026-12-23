@@ -16,6 +16,7 @@ import MaterialCreateDialog from './modules/mat-06/MaterialCreateDialog.vue'
 import {DEFAULT_MATERIAL_CREATE_HEX,materialCreateEligibility,materialCreateCommand,sameMaterialCreateScope} from './modules/mat-06/material-slot-create.mjs'
 import MaterialColorDialog from './modules/mat-07/MaterialColorDialog.vue'
 import {materialColorEditEligibility,materialColorEditCommand,sameMaterialColorEditScope} from './modules/mat-07/material-slot-color.mjs'
+import {materialSlotSelectionEligibility,materialSlotSelectionUrl,createMaterialSlotSelectionReader} from './modules/mat-08/material-slot-selection.mjs'
 import MaterialSlotsPanel from './modules/mat-01/MaterialSlotsPanel.vue'
 import UvViewer from './modules/uv-01/UvViewer.vue'
 import UvResetDialog from './modules/uv-09/UvResetDialog.vue'
@@ -848,6 +849,46 @@ async function writeMaterialSlot(intent){
   if(!request)return
   materialPending.value=request.data.index
   try{await edit(request.op,request.data,request.object)}finally{materialPending.value=null}
+}
+
+const materialSlotFacesPending=shallowRef(null)
+function materialSlotFaceLiveState(recheckModal=false){
+  const modal=recheckModal&&globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
+  return {info:objectPicked.value?mesh.value?.materialSlotInfo:null,
+    selectBlock:mesh.value?.materialSlotSelectionBlock,object:name.value,
+    epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,display:display.value,mode:mode.value,
+    faces:mesh.value?.faces,edges:mesh.value?.edges,vertexCount:mesh.value?.vertices?.length,
+    hidden:mesh.value?.hidden,selectedIds:sel.value,history:meshPickHistory.value,
+    enabled:propTab.value==='material'&&canTopologyPreview.value&&!mesh.value?.objectHidden&&
+      !localTarget.value&&!insetActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&
+      !duplicatePlacement.value&&!regionPending.value&&!materialAssignPending.value&&materialPending.value===null&&
+      !vp?.hasGrab()&&!modal,
+    disabledReason:'当前状态不可按材质槽选面。'}
+}
+const materialSlotFaceSelection=computed(()=>display.value==='edit'?
+  materialSlotSelectionEligibility(materialSlotFaceLiveState(),readMaterialSlots):null)
+const materialSlotFacesReader=createMaterialSlotSelectionReader({
+  getState:()=>materialSlotFaceLiveState(true),readMaterialSlots,
+  read:(scope,signal)=>api(materialSlotSelectionUrl(scope),{headers:{'X-Modeler-Token':auth},
+    signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])}),
+  onPending:value=>{materialSlotFacesPending.value=value},
+  onResult:result=>{
+    if(result.changed){
+      sel.value=result.selected
+      // The sync sel watcher clears the old click history. Restore only
+      // surviving actual direct picks returned by the validated reader.
+      meshPickHistory.value=result.history
+    }
+    err.value=''
+    status.value='材质槽 #'+result.index+' · 匹配 '+result.matched+' 面 · '+
+      (result.changed?(result.action==='SELECT'?'新增 ':'移除 ')+result.changed+' 面':'选区未改变')+
+      ' · 共选 '+result.selected.length+' 面 · 未写入存档'
+  },
+  onError:message=>{err.value=message},
+})
+function readMaterialSlotFaces(intent){void materialSlotFacesReader.run(intent)}
+function cancelMaterialSlotReadFromViewport(){
+  if(materialSlotFacesPending.value)materialSlotFacesReader.invalidate()
 }
 const materialAssignPending=ref(false)
 function materialAssignLiveState(){
@@ -3762,7 +3803,8 @@ onMounted(async()=>{
     }catch{online.value=false;status.value='连接中断，等待恢复'}
   },2200)
 })
-onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
+watch([materialSlotFaceSelection,workspace,propTab,objectSelection],()=>materialSlotFacesReader.invalidate(),{flush:'sync'})
+onUnmounted(()=>{materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
 </script>
 
 <template>
@@ -4860,7 +4902,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
               <button @click="toggleProjection" title="透视／正交">{{projection==='persp'?'透视':'正交'}}</button>
             </div>
             <div class="canvasarea" :class="{'sidebar-visible':showViewportSidebar}" :style="{'--model-sidebar-size':viewportRegions.width+'px'}">
-              <div class="view" ref="host" @pointermove="rememberSnapPointer" @pointerleave="clearSnapPointer"></div>
+              <div class="view" ref="host" @pointerdown.capture="cancelMaterialSlotReadFromViewport" @keydown.capture="cancelMaterialSlotReadFromViewport" @pointermove="rememberSnapPointer" @pointerleave="clearSnapPointer"></div>
               <DropdownMenuRoot v-model:open="meshContextOpen">
                 <DropdownMenuTrigger as-child>
                   <button class="mesh-context-anchor" type="button" tabindex="-1" :style="meshContextStyle" aria-label="编辑网格上下文菜单"></button>
@@ -5095,6 +5137,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
                 <MaterialSlotsPanel :key="vertexGroupDocumentEpoch+':'+name" :info="objectPicked?mesh?.materialSlotInfo:null"
                   :activation="materialActivation" :pending-index="materialPending" @activate="writeMaterialSlot"
                   :assignment="materialAssignment" :assign-pending="materialAssignPending" @assign="assignMaterialSlot"
+                  :selection="materialSlotFaceSelection" :selection-pending="materialSlotFacesPending" @slot-selection="readMaterialSlotFaces"
                   :create-enabled="!!materialCreateEligible.scope" :create-reason="materialCreateEligible.reason" @create="openMaterialCreate"
                   :color-enabled="!!materialColorEligible.scope" :color-reason="materialColorEligible.reason" @edit-color="openMaterialColor"/>
               </TabsContent>

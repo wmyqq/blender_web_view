@@ -312,6 +312,25 @@ async function handle(req,res){
     const v=await enqueue(async()=>shape(name && cache?.mesh?.name!==name ? await rpc(await live(),{op:'read',object:name}) : cache));
     return send(res,200,{...v,token});
   }
+  if(p==='/api/material-slot-faces'&&req.method==='GET'){
+    if(req.headers['x-modeler-token']!==token||
+      (req.headers.origin!==undefined&&req.headers.origin!=='http://'+host))
+      throw fail(403,'按材质槽选面未获本机授权');
+    const params=url.searchParams,keys=['object','revision','index'];
+    if([...params.keys()].some(key=>!keys.includes(key))||keys.some(key=>params.getAll(key).length!==1))
+      throw fail(400,'材质槽选面读取参数无效');
+    const object=params.get('object'),rawRevision=params.get('revision'),rawIndex=params.get('index');
+    const revision=Number(rawRevision),index=Number(rawIndex);
+    if(!object||object.length>256||object.includes('\u0000')||!/^(0|[1-9][0-9]*)$/.test(rawRevision)||
+       !/^(0|[1-9][0-9]*)$/.test(rawIndex)||!Number.isSafeInteger(revision)||!Number.isSafeInteger(index)||index>=128)
+      throw fail(400,'材质槽选面读取参数无效');
+    const value=await enqueue(async()=>{
+      if(revision!==info.revision)throw fail(409,'存档版本已变化，请重新读取所选材质槽');
+      const native=await rpc(await live(),{op:'read_material_slot_faces',object,index});
+      return {...native,revision:info.revision};
+    });
+    return send(res,200,value);
+  }
   if(p==='/api/uv'&&req.method==='GET'){
     if(req.headers['x-modeler-token']!==token||
       (req.headers.origin!==undefined&&req.headers.origin!=='http://'+host))

@@ -10,7 +10,7 @@ import * as logic from '../../../src/modules/mat-02/material-slot-activation.mjs
 const base=new URL('../../../',import.meta.url)
 const require=createRequire(new URL('package.json',base))
 const {computed,ref,shallowRef,watch}=require('vue')
-const {parse,compileScript,compileTemplate}=require('@vue/compiler-sfc')
+const {parse,compileScript,compileTemplate,babelParse}=require('@vue/compiler-sfc')
 const source=fs.readFileSync(new URL('src/App.vue',base),'utf8')
 const {materialSlotActivationEligibility:eligible,captureMaterialSlotActivation:capture,materialSlotActivationCommand:command}=logic
 const obj='编辑网格'
@@ -43,10 +43,22 @@ test('edit scope requires independent writable selection, no exclusive action, n
     assert.equal(command(captured,{...staticState,...patch},readMaterialSlots),null)
 })
 
-function between(start,end){
-  const a=source.indexOf(start), b=source.indexOf(end,a+start.length)
-  assert(a>=0&&b>a,'missing app anchor '+start)
-  return source.slice(a,b)
+// Use the actual App declarations without evaluating unrelated module setup.
+const {descriptor:app,errors:appErrors}=parse(source,{filename:'App.vue'})
+assert.deepEqual(appErrors,[])
+assert(app.scriptSetup,'missing App.vue script setup')
+const appSetup=app.scriptSetup.content
+const appBody=babelParse(appSetup,{sourceType:'module'}).program.body
+function appDeclarations(names){
+  return names.map(name=>{
+    const matches=appBody.filter(node=>
+      node.type==='FunctionDeclaration'&&node.id?.name===name||
+      node.type==='VariableDeclaration'&&node.declarations.some(d=>d.id.type==='Identifier'&&d.id.name===name))
+    assert.equal(matches.length,1,'expected one App declaration for '+name)
+    const [node]=matches
+    if(node.type==='VariableDeclaration')assert.equal(node.declarations.length,1,'expected isolated App declaration for '+name)
+    return appSetup.slice(node.start,node.end)
+  }).join('\n')
 }
 function saved(revision=6,activeIndex=0){
   return {revision,mesh:{name:obj,editable:true,tooLarge:false,materialSlotActivateBlock:null,
@@ -77,7 +89,9 @@ function fixture(domain){
     deleteDialog:ref(false),regionPending:ref(false),meshContextOpen:ref(false),opSearchOpen:ref(false),vp:null,
     inCamera:ref(false),localTarget:ref(null),numericTransform:ref(null),duplicatePlacement:ref(null),readOnlyObject:ref(null),
     status:ref(''),err:ref(''),auth:'fake'}
-  const ui=new Function(...Object.keys(args),between('const materialPending=ref(null)','const materialAssignPending=ref(false)')+'\n'+between('const desc=','function add(at)')+
+  const ui=new Function(...Object.keys(args),appDeclarations([
+    'materialPending','materialSlotLiveState','materialActivation','writeMaterialSlot','desc','edit',
+  ])+
     '\nreturn {materialPending,materialActivation,writeMaterialSlot}')( ...Object.values(args))
   return {ui,posted,modal,slideVertexActive,state,busy,events,display,mode,sel,meshPickHistory,mesh,writable}
 }

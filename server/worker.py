@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-08"))
+try:
+    from material_slot_faces import material_slot_faces_block, material_slot_face_ids
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-07"))
 try:
     from material_slot_color import material_slot_color_block, color_material_slot
@@ -2562,6 +2567,7 @@ def snapshot(name=None, preview=False):
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
         "vertexGroupInfo": ({"groups":[],"block":"预览状态下不能编辑顶点组"} if preview else vertex_group_state(ob,LIMIT)),
         "uvInfo": ({"maps":[],"active":None,"block":"预览帧不读取原始 UV 图层"} if preview else uv_metadata(ob,LIMIT*4)),
+        "materialSlotSelectionBlock": material_slot_faces_block(ob,limit=LIMIT,preview=preview),
         "materialSlotColorBlock": ("预览帧不可修改材质颜色" if preview else material_slot_color_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info)),
         "materialSlotCreateBlock": ("预览帧不可新建材质" if preview else material_slot_create_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info)),
         "materialSlotAssignBlock": ("预览帧不可分配面材质" if preview else material_slot_assign_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info)),
@@ -2841,6 +2847,11 @@ def execute(p):
         return result
     if op == 'read':
         return snapshot(p.get('object'))
+    if op == 'read_material_slot_faces':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的原始网格对象")
+        value=material_slot_face_ids(ob,p.get('index'),limit=LIMIT)
+        return {"object":ob.name, **value}
     if op == 'read_uv':
         ob=obj_named(p.get('object'))
         require(ob.name==p.get('object'),"找不到指定的网格对象")
