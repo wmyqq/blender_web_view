@@ -1,0 +1,66 @@
+import {LASSO_MAX_POINTS,selectLasso,updateLassoSelection} from './lasso-select.mjs'
+const sameArray=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i])
+const sameScope=(a,b)=>!!a&&!!b&&['epoch','revision','object','mode','xray','viewKey','workspace','tool'].every(k=>a[k]===b[k])
+export function lassoMode(event,entry){
+  if(event?.pointerType!=='mouse'||event.altKey||event.metaKey)return null
+  if(entry==='shortcut')return event.button===2&&event.ctrlKey?(event.shiftKey?'SUB':'ADD'):null
+  if(entry==='tool'&&event.button===0&&!event.shiftKey&&!event.ctrlKey)return 'SET'
+  return null
+}
+export function createLassoGesture({getScope,makeProjection,getSelection,onPath=()=>{},onResult=()=>{},onFinish=()=>{}}){
+  let session=null
+  function finish(reason,message){
+    if(!session)return false
+    session=null;onPath(null);onFinish({reason,message});return true
+  }
+  function check(){
+    if(!session)return false
+    const now=getSelection()
+    if(!sameScope(session.scope,getScope())||!sameArray(session.selected,now.selected)||!sameArray(session.history,now.history)){
+      finish('stale','视图、对象或选区已变化，套索已取消。');return false
+    }
+    return true
+  }
+  const inBounds=(projection,p)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&
+    p.x>=0&&p.y>=0&&p.x<projection.width&&p.y<projection.height
+  function start(event,entry,p){
+    if(session)return false
+    const mode=lassoMode(event,entry),scope=getScope()
+    if(!mode||!scope)return false
+    if(mode==='SET'&&!scope.xray){
+      onFinish({reason:'unsupported-set',message:'实心模式仅支持加选/减选；穿透模式才支持替换。'});return false
+    }
+    const projection=makeProjection(scope)
+    if(!projection||!inBounds(projection,p))return false
+    const {selected,history}=getSelection()
+    session={mode,scope:{...scope},projection,selected:[...selected],history:[...history],
+      pointerId:event.pointerId,button:event.button,path:[{x:p.x,y:p.y}]}
+    onPath([...session.path],mode);return true
+  }
+  function append(p,force=false){
+    if(!inBounds(session.projection,p)){finish('outside','套索已离开视口，未改变选区。');return false}
+    const prev=session.path.at(-1)
+    if((p.x-prev.x)**2+(p.y-prev.y)**2<(force?1e-12:4))return true
+    if(session.path.length>=LASSO_MAX_POINTS){finish('path-limit','套索路径过长，未改变选区；请分成较短路径。');return false}
+    session.path.push({x:p.x,y:p.y});onPath([...session.path],session.mode);return true
+  }
+  function move(event,p){
+    if(!check()||event.pointerId!==session.pointerId)return false
+    if(!(event.buttons&(session.button===0?1:2))){finish('lost-button','拖动已中断，未改变选区。');return false}
+    return append(p)
+  }
+  function release(event,p){
+    if(!check()||event.pointerId!==session.pointerId||event.button!==session.button)return false
+    if(!append(p,true)||!check())return false
+    const current=session
+    const result=selectLasso(current.projection,current.path,{mode:current.mode,selected:current.selected})
+    if(!result.ok){finish(result.reason,result.message);return false}
+    const next=updateLassoSelection(current.selected,current.history,result,current.mode)
+    // Detach before updating Vue selection: a synchronous scope watcher
+    // must not interpret our own successful selection update as stale.
+    session=null
+    // The sole selection update happens after a fully accepted path.
+    onResult(next,result);onPath(null);onFinish({reason:'finished',message:result.note});return true
+  }
+  return {start,move,release,cancel:()=>finish('cancel','套索已取消，未改变选区。'),check,isActive:()=>!!session}
+}
