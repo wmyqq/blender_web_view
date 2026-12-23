@@ -40,6 +40,11 @@ try:
     from material_display import original_material_colors, material_display_block
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-12"))
+try:
+    from context_color_budget import ContextColorBudget
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-03"))
 try:
     from material_slot_assign import material_slot_assign_block, assign_material_slot
@@ -2523,6 +2528,20 @@ def snapshot(name=None, preview=False):
               "frame": bpy.context.scene.frame_current, "layout": ui_layout(), "sceneCamera":scene_camera(),
               "mesh": None}
     from mathutils import Matrix
+    color_budget=ContextColorBudget()
+    active_colors=None
+    if ob is not None:
+        raw=ob.data
+        if preview:
+            active_colors=original_material_colors(ob,preview=True,face_limit=LIMIT)
+        elif max(sizes(raw)) > LIMIT or len(raw.loops) > LIMIT*4:
+            active_colors=material_display_block("原始网格超过材质显示色读取上限")
+        else:
+            active_colors=original_material_colors(ob,face_limit=LIMIT)
+            if not active_colors["block"]:
+                # The current original cage has priority, even if solved geometry
+                # is temporarily visible; its display can switch without a reread.
+                color_budget.try_colors(ob,raw,source="ORIGINAL",read=lambda *_a,**_kw: active_colors)
     context=[]
     budget=12000
     eval_budget=6
@@ -2534,6 +2553,7 @@ def snapshot(name=None, preview=False):
         ref={"name":other.name,"kind":other.type,"matrix":[x for row in target.matrix_world for x in row]}
         if other.type=='MESH':
             display_mesh=target.data
+            surface_source="EVALUATED" if preview else "ORIGINAL"
             if not preview and eval_budget and budget and small_context_modifier_stack(other):
                 eval_budget-=1
                 if context_dg is None:
@@ -2541,9 +2561,14 @@ def snapshot(name=None, preview=False):
                 candidate=other.evaluated_get(context_dg).data
                 if candidate is not None and sum(sizes(candidate)) <= budget and len(candidate.loops) <= 18000:
                     display_mesh=candidate
+                    surface_source="EVALUATED"
             nv,ne,nf=sizes(display_mesh)
             if nv+ne+nf>budget or len(display_mesh.loops)>18000:continue
             ref.update(display_bits(display_mesh))
+            ref["surfaceSource"]=surface_source
+            colors,_=color_budget.try_colors(other,display_mesh,source=surface_source,read=original_material_colors)
+            if colors is not None:
+                ref["materialColors"]=colors
             budget-=nv+ne+nf
         context.append(ref)
         if len(context)>=24:break
@@ -2649,14 +2674,12 @@ def snapshot(name=None, preview=False):
         **({"weldPreviewBlock":weld_block} if weld_block else {}),
         **({"edgeSplitPreviewBlock":edge_split_block} if edge_split_block else {}),
     }
+    base["materialColors"] = active_colors
     if max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4:
         base["tooLarge"] = True
-        base["materialColors"] = (original_material_colors(ob, preview=True, face_limit=LIMIT) if preview else
-                                  material_display_block("原始网格超过材质显示色读取上限"))
     else:
         from mathutils import Matrix
         base.update(display_bits(target.data))
-        base["materialColors"] = original_material_colors(ob, preview=preview, face_limit=LIMIT)
         if base["editable"]:
             base.update(visible_mesh_diagnostics(target.data))
             base["sharpEdges"] = [e.index for e in target.data.edges if e.use_edge_sharp]
