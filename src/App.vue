@@ -3790,6 +3790,7 @@ const opCatalog=computed(()=>{
     add('select-none-mesh','取消全选网格元素',['Deselect All Mesh Elements','Select None'],'选择',canInvertMeshSelection.value,deselectAll,'Alt+A')
     add('select-box-mesh','框选',['Box Select'],'选择',canInvertMeshSelection.value,boxTool,'B')
     add('select-circle-mesh','刷选',['Circle Select'],'选择',canCircleSelect(),startCircleSelect,'C','单原始网格点／边／面；仅可见或X-ray；不写存档')
+    add('select-lasso-mesh','套索选取（穿透替换）',['Lasso Select','套索'],'选择',canLassoTool(),startLassoTool,'Ctrl+右键','Ctrl+右键加选，Ctrl+Shift+右键减选；实心不支持替换，穿透模式可用左键套索替换；未写入存档')
     add('select-edge-loop','边循环',['Edge Loops'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'loop',true))
     add('select-edge-ring','边环',['Edge Rings'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'ring',true))
     add('select-mirror-mesh','选择镜像元素',['Select Mirror','Mirror Selection'],'选择',canSelectRegion.value,()=>selectRegion('MIRROR'))
@@ -4017,6 +4018,14 @@ function keyboard(e){
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
+  if(vp?.isLassoSelecting()||tool.value==='lasso'){
+    if(e.target===host.value?.querySelector('canvas')){
+      if(e.code==='Escape'){e.preventDefault();cancelLassoTool()}
+      else if(e.code==='Tab')cancelLassoTool()
+      else e.preventDefault()
+    }
+    return
+  }
   if(vp?.isCircleSelecting()){if(e.target.matches('canvas')){e.preventDefault();vp.circleSelectKey(e)}return}
   if(proportionalSession.value){
     if(proportionalSession.value.phase!=='COMMITTING'&&!vp?.checkProportionalViewGuard()){if(e.target.matches('canvas'))e.preventDefault();return}
@@ -4511,6 +4520,9 @@ watch([state,display,mode,tool,shading,xray,busy,localTarget,workspace,objectSel
 
 onMounted(async()=>{
   try{vp=viewport(host.value,{select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d,space,unavailable)=>{status.value=unavailable?'局部轴不可用：对象矩阵存在剪切或不可逆 · Esc 取消':'移动'+(axis?' '+(space==='LOCAL'?'局部 ':'世界 ')+axis.toUpperCase():'')+' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · Enter 确认，Esc 取消'},
+    lassoScope:()=>!knifeModalPresent()?lassoSelectionState():null,
+    lassoSelection:()=>({selected:sel.value,history:meshPickHistory.value}),
+    lassoApply:acceptLassoSelection,lassoFinish:finishLassoSelection,
     circleScope:()=>tool.value==='circle'?circleSelectionState():null,circleSelection:()=>({selected:sel.value,history:meshPickHistory.value}),
     circleApply:acceptCircleSelection,circleFinish:finishCircleSelection,circleBudget:message=>{status.value=message},
     proportionalActive:()=>!!proportionalSession.value,
@@ -4522,6 +4534,9 @@ onMounted(async()=>{
   window.addEventListener('keydown',keyboard)
   window.addEventListener('blur',insetBlur)
   window.addEventListener('blur',knifeBlur)
+  window.addEventListener('blur',lassoBlur)
+  window.addEventListener('resize',lassoBlur)
+  window.addEventListener('pointerdown',lassoOutside,true)
   window.addEventListener('blur',circleBlur)
   window.addEventListener('pointerdown',circleOutside,true)
   window.addEventListener('blur',proportionalBlur)
@@ -4563,7 +4578,57 @@ watch(materialRemoveEligible,eligible=>{
   if(materialRemoveOpen.value&&!sameMaterialRemoveScope(materialRemoveSession.value,eligible.scope))
     materialRemoveStale.value=true
 },{flush:'sync'})
-onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();vp?.finishCircleSelect();window.removeEventListener('blur',circleBlur);window.removeEventListener('pointerdown',circleOutside,true);proportionalController.cancel();window.removeEventListener('blur',proportionalBlur);window.removeEventListener('resize',proportionalWindowResize);window.removeEventListener('pointerdown',proportionalOutside,true);materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('blur',knifeBlur);window.removeEventListener('pointerdown',knifeOutside,true);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('resize',closeGridFill);window.removeEventListener('blur',closeGridFill);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
+onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();vp?.cancelLassoSelect();window.removeEventListener('blur',lassoBlur);window.removeEventListener('resize',lassoBlur);window.removeEventListener('pointerdown',lassoOutside,true);vp?.finishCircleSelect();window.removeEventListener('blur',circleBlur);window.removeEventListener('pointerdown',circleOutside,true);proportionalController.cancel();window.removeEventListener('blur',proportionalBlur);window.removeEventListener('resize',proportionalWindowResize);window.removeEventListener('pointerdown',proportionalOutside,true);materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('blur',knifeBlur);window.removeEventListener('pointerdown',knifeOutside,true);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('resize',closeGridFill);window.removeEventListener('blur',closeGridFill);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
+// Lasso is a one-shot browser-only selection. No mesh command is dispatched.
+function lassoSelectionState({menu=false}={}){
+  if(!writable.value||modelLocked.value||display.value!=='edit'||!['v','e','f'].includes(mode.value)||
+    !['select','lasso'].includes(tool.value)||shading.value!=='SOLID'||inCamera.value||previewing.value||localTarget.value||
+    numericTransform.value||insetActive.value||extrudeActive.value||duplicateElementsActive.value||slideVertexActive.value||
+    duplicatePlacement.value||regionPending.value||knifeScope.value||proportionalSession.value||gridFillOpen.value||
+    meshContextOpen.value||(!menu&&(opSearchOpen.value||modelingMenu.value))||pendingFrame.value!==null||
+    shadeMenu.value||snapDialog.value||cursorDialog.value||mesh.value?.objectHidden||mesh.value?.modifierInfo?.length||
+    vp?.hasGrab()||vp?.isCircleSelecting()||(tool.value==='lasso'&&!xray.value)||
+    ![mesh.value?.vertices?.length,mesh.value?.edges?.length,mesh.value?.faces?.length].every(n=>Number.isSafeInteger(n)&&n<=8000)||
+    !Number.isSafeInteger(mesh.value?.tri?.length)||mesh.value.tri.length>12000)return null
+  return {epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,mode:mode.value,
+    xray:xray.value,workspace:workspace.value,tool:tool.value}
+}
+function canLassoTool(){return xray.value&&tool.value==='select'&&!!lassoSelectionState({menu:true})}
+function startLassoTool(){
+  if(!canLassoTool())return false
+  tool.value='lasso'
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+  status.value='穿透套索替换：左键拖出简单闭合路径，松开确认，Esc 取消 · 未写入存档'
+  return true
+}
+function acceptLassoSelection(result,detail){
+  if(!lassoSelectionState()||knifeModalPresent())return
+  const count=mode.value==='v'?mesh.value.vertices.length:mode.value==='e'?mesh.value.edges.length:mesh.value.faces.length
+  const hidden=new Set(mesh.value.hidden?.[mode.value]||[])
+  if(!Array.isArray(result?.selected)||!Array.isArray(result?.history)||new Set(result.selected).size!==result.selected.length||
+    !result.selected.every(id=>Number.isSafeInteger(id)&&id>=0&&id<count&&!hidden.has(id)))return
+  const selected=new Set(result.selected),history=meshPickHistory.value.filter(id=>selected.has(id))
+  if(history.length!==result.history.length||!history.every((id,i)=>id===result.history[i]))return
+  sel.value=result.selected;meshPickHistory.value=history
+  status.value='套索 · 已选 '+sel.value.length+' '+labels[mode.value]+' · 未写入存档'
+}
+function finishLassoSelection({reason,message}={}){
+  if(tool.value==='lasso')tool.value='select'
+  if(reason==='finished')status.value+=' · '+(message||'')
+  else status.value=message||'套索已取消，未改变选区。'
+}
+function cancelLassoTool(){
+  if(!vp?.cancelLassoSelect()&&tool.value==='lasso')finishLassoSelection()
+}
+function lassoOutside(e){
+  if(e.target!==host.value?.querySelector('canvas')&&(vp?.isLassoSelecting()||tool.value==='lasso'))cancelLassoTool()
+}
+function lassoBlur(){cancelLassoTool();vp?.releaseLassoPointer?.()}
+watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>{
+  vp?.checkLassoSelect()
+  if(tool.value==='lasso'&&!lassoSelectionState())cancelLassoTool()
+},{flush:'sync'})
+
 </script>
 
 <template>
@@ -5806,7 +5871,7 @@ onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog
                 <span v-if="numericStage"> · {{numericStage}}</span>
               </div>
               <button v-if="(sharpAdjustment||mirrorAdjustment||state?.lastAdd)&&tool==='select'" class="viewcue adjust-last" @click="sharpAdjustment?showSharpAdjustment():mirrorAdjustment?showMirrorAdjustment():configureLastAdd()">调整上一步 <kbd>F9</kbd></button>
-              <div v-if="knifeScope" class="viewcue" aria-hidden="true">{{status}}</div>
+              <div v-if="knifeScope||tool==='lasso'" class="viewcue" aria-hidden="true">{{status}}</div>
               <div v-if="tool==='place'&&display==='edit'" class="viewcue">点画布，在当前视平面创建顶点</div><div v-if="tool==='loop'" class="viewcue">{{slip===null?('环切 '+loopCount+' 刀 · 滚轮或 1–4 调刀数 · '+(loopCount===1?'左键或 Enter 进入滑移':'左键或 Enter 等分确认')+' · 右键／Esc 取消'):(slipInvalid?'无效百分比：'+slipDigits+' · 输入 1–99':'滑移 '+Math.round(slip*100)+'% · '+(slipDigits?'数字锁定 · Backspace 清除':'可键入百分比')+' · Enter 确认 · 右键居中 · Esc 放弃')}}</div>
             </div>
           </div>
@@ -5854,6 +5919,7 @@ onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog
                 <p v-if="display==='edit'&&activeMeshElement!==null" class="hint">活动{{labels[mode]}} #{{activeMeshElement}}</p>
                 <fieldset :disabled="!writable||display!=='edit'">
                   <div class="row"><button :aria-pressed="tool==='box'" @click="boxTool">框选 B</button><button :aria-pressed="tool==='circle'" :disabled="!canCircleSelect()" @click="startCircleSelect">刷选 C</button><button :aria-pressed="multi" @click="multi=!multi">连续多选</button><button @click="selectAll">全选</button></div>
+                  <div class="row"><button :aria-pressed="tool==='lasso'" :disabled="!canLassoTool()&&tool!=='lasso'" title="穿透模式：左键套索替换；实心仅 Ctrl+右键加选、Ctrl+Shift+右键减选" @click="tool==='lasso'?cancelLassoTool():startLassoTool()">套索</button></div><div class="hint">Ctrl+右键套索加选；Ctrl+Shift+右键减选。替换需开启穿透。</div>
                   <button class="wide" :disabled="!canInvertMeshSelection" @click="invertCurrentMeshSelection">反选 Ctrl+I</button>
                   <button class="wide" :disabled="!canSelectLinked" @click="selectLinkedMesh">选择相连元素</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectEdgeLength" @click="openSimilarEdgeLength">按相似边长选边…</button>
