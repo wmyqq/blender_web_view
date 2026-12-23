@@ -9,6 +9,8 @@ import VertexBevelDialog from './modules/mesh-26/VertexBevelDialog.vue'
 import {vertexBevelEligibility,sameVertexBevelScope,vertexBevelDefaults,vertexBevelCommand,validVertexBevelReceipt} from './modules/mesh-26/vertex-bevel-ui.mjs'
 import {gridFillEligibility,sameGridScope,gridFillDefaults,gridFillCommand,validGridFillReceipt} from './modules/mesh-25/grid-fill-ui.mjs'
 import ModifierAddMenu from './modules/ui-07/ModifierAddMenu.vue'
+import ModifierControlLayout from './modules/ui-07/ModifierControlLayout.vue'
+import {missingModifierPanel} from './modules/ui-07/modifier-control-layout.mjs'
 import {dispatchModifierIntent} from './modules/ui-07/modifier-add-menu.mjs'
 import {captureKnifeScope,knifeCommand,validKnifeReceipt,knifeContextBlock} from './modules/mesh-21/knife-write.mjs'
 import {knifePathCommand,validKnifePathReceipt} from './modules/mesh-22/knife-path-write.mjs'
@@ -347,6 +349,11 @@ function modifierAddLiveState(){
     stack:mesh.value?.modifierInfo,faceCount:mesh.value?.count?.[2]}
 }
 const modifierAddState=computed(()=>modifierAddLiveState())
+const modifierMoreOpen=ref(false)
+watch([name,vertexGroupDocumentEpoch],()=>{modifierMoreOpen.value=false},{flush:'sync'})
+function revealModifierControls(kind){
+  if(missingModifierPanel(mesh.value?.modifierInfo,kind))modifierMoreOpen.value=true
+}
 function acceptModifierAdd(intent){
   if(globalThis.document?.querySelector('[role="alertdialog"][data-state="open"],[role="dialog"][data-state="open"],[role="menu"][data-state="open"]'))return
   return dispatchModifierIntent(intent,modifierAddLiveState,{
@@ -3862,10 +3869,10 @@ const opCatalog=computed(()=>{
   add('pair-difference','快速布尔（两个所选网格）',['快速差集','布尔差集','Quick Boolean','Quick Boolean Difference','Boolean Difference Selected'],'物体 › 布尔',!!quickBoolPair.value,()=>openQuickDifference())
   add('bake-boolean','应用布尔至原网格',['Apply Boolean','Bake Boolean Modifier'],'属性 › 修改器',canBakeBoolean.value,()=>{propTab.value='mods';openBakeBoolean()})
   add('bool','只读布尔预览',['Boolean','Exact Boolean'],'属性 › 修改器',boolReadOnlyOkay.value,
-    ()=>{propTab.value='mods';openBoolPreview()})
+    ()=>{propTab.value='mods';revealModifierControls('BOOLEAN');openBoolPreview()})
   add('bake-mirror','应用镜像至原网格',['Apply Mirror','Bake Mirror Modifier'],'属性 › 修改器',canBakeMirror.value,()=>{propTab.value='mods';mirrorDetails.value=true;openBakeMirror()})
   add('mirror','镜像参数',['Mirror','Mirror Modifier'],'属性 › 修改器',writable.value,
-    ()=>{setDisplay('object');propTab.value='mods';mirrorDetails.value=true})
+    ()=>{setDisplay('object');propTab.value='mods';mirrorDetails.value=true;revealModifierControls('MIRROR')})
   for(const [key,label] of primitives){
     const allowed=online.value&&!busy.value&&!previewing.value&&!modelLocked.value&&
       (display.value==='object'||(key!=='empty'&&writable.value))
@@ -6075,101 +6082,127 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
                 <ModifierStackPanel :options="mesh?.modifierInfo??[]" :object-name="name" :revision="state?.revision??0"
                   :disabled="!canSolidify" :block="mesh?.modifierStackOrderBlock??(mesh?.modifierStackOrderBlock===null?null:'当前无法调整')"
                   @move="moveModifierStack"/>
-                <PlanarDecimatePanel :options="planarDecimateModifiers" :object-name="name" :revision="state?.revision??0"
-                  :disabled="!canSolidify" :cannot-add="mesh?.modifierInfo?.some(m=>m.kind==='DECIMATE')"
-                  :preview-block="mesh?.planarDecimatePreviewBlock" @add="writePlanarDecimate()" @update="writePlanarDecimate"/>
-                <EdgeSplitPanel :options="edgeSplitModifiers" :object-name="name" :revision="state?.revision??0"
-                  :disabled="!canSolidify" :preview-block="mesh?.edgeSplitPreviewBlock" @add="writeEdgeSplit()" @update="writeEdgeSplit"/>
-                <WeldPanel :options="weldModifiers" :object-name="name" :revision="state?.revision??0"
-                  :disabled="!canSolidify" :preview-block="mesh?.weldPreviewBlock" @add="writeWeldModifier()" @update="writeWeldModifier"/>
-                <TriangulatePanel :options="triangulateModifiers" :object-name="name" :revision="state?.revision??0"
-                  :disabled="!canSolidify" :preview-block="mesh?.triangulatePreviewBlock" @add="writeTriangulate()" @update="writeTriangulate"/>
-                <SubdivisionPanel :options="subdivisionModifiers" :object-name="name" :revision="state?.revision??0"
-                  :disabled="!canSolidify" :preview-block="mesh?.subdivisionPreviewBlock" @add="writeSubdivision()" @update="writeSubdivision"/>
-                <ArrayPanel :options="arrayModifiers" :object-name="name" :revision="state?.revision??0"
-                  :disabled="!canSolidify" :preview-block="mesh?.arrayPreviewBlock" @add="writeArray()" @update="writeArray"/>
-                <BevelPanel :options="bevelModifiers" :object-name="name" :revision="state?.revision??0"
-                  :vertex-group-info="mesh?.vertexGroupInfo??null" :document-epoch="vertexGroupDocumentEpoch"
-                  :disabled="!canSolidify" @add="writeBevel()" @update="writeBevel"/>
-                <fieldset :disabled="!canSolidify">
-                  <h4>实体化 Solidify</h4>
-                  <button type="button" class="wide" :disabled="solidifyOptions.length>=3" @click="addSolidify">添加实体化</button>
-                  <template v-if="solidifyDraft&&selectedSolidify">
-                    <select class="wide" aria-label="实体化修改器" :value="selectedSolidify.name" @change="solidifyId=$event.target.value">
-                      <option v-for="m in solidifyOptions" :key="m.name" :value="m.name">{{m.name}}</option>
-                    </select>
-                    <MirrorNumberField ref="solidifyThickness" label="实体化厚度" :min="-1000" :max="1000" :step=".01" :precision-step=".001"
-                      :disabled="!canSolidify" :context-key="solidifyContext" v-model="solidifyDraft.thickness"/>
-                    <MirrorNumberField ref="solidifyOffset" label="实体化偏移" :min="-1" :max="1" :step=".1" :precision-step=".01"
-                      :disabled="!canSolidify" :context-key="solidifyContext" v-model="solidifyDraft.offset"/>
-                    <div class="row">
-                      <label><input type="checkbox" v-model="solidifyDraft.rim">填充边缘</label>
-                      <label><input type="checkbox" v-model="solidifyDraft.showViewport">视口启用</label>
-                    </div>
-                    <button type="button" class="apply wide" :disabled="!validSolidifyDraft||!Object.keys(solidifyPatch).length" @click="saveSolidify">写入实体化参数</button>
-                  </template>
-                </fieldset>
                 <button v-if="canSwapStackPair" class="wide" @click="openStackPair">预览调换镜像与布尔顺序…</button>
-                <fieldset :disabled="!writable">
-                  <h4>镜像</h4><div class="row"><button v-if="!mesh?.mirror" @click="edit('mirror',{enabled:true})"><Icon name="mirror"/> X 镜像</button><button :aria-pressed="mirrorDetails" @click="mirrorDetails=!mirrorDetails">镜像参数</button><button :aria-pressed="mirror" @click="mirror=!mirror">求值显示</button></div>
-                  <div class="row" v-if="mirrorTogglable">
-                    <button :aria-pressed="mirrorTogglable.showViewport" :disabled="!canChangeMirrorVisibility" aria-label="镜像修改器视口开关" @click="changeMirrorVisibility('viewport')">视口：{{mirrorTogglable.showViewport?'启用':'暂停'}}</button>
-                    <button :aria-pressed="mirrorTogglable.showRender" :disabled="!canChangeMirrorVisibility" aria-label="镜像修改器渲染开关" @click="changeMirrorVisibility('render')">渲染：{{mirrorTogglable.showRender?'启用':'暂停'}}</button>
-                  </div>
-                  <div v-if="mirrorDetails" class="mirror-settings">
-                    <select v-if="mirrorOptions.length" class="wide" aria-label="镜像修改器" :value="mirrorId" @change="readMirror($event.target.value)"><option v-for="m in mirrorOptions" :key="m.name">{{m.name}}</option></select>
-                    <form @submit.prevent="commitMirror">
-                    <div v-for="[field,label] in [['axes','轴'],['bisect','切分'],['flip','反向']]" :key="field" class="mirror-row"><span>{{label}}</span><label v-for="(letter,i) in ['X','Y','Z']" :key="letter"><input type="checkbox" :aria-label="label+' '+letter" v-model="mirrorDraft[field][i]" :disabled="field==='flip'&&!mirrorDraft.bisect.some(Boolean)">{{letter}}</label></div>
-                    <div class="row"><label><input type="checkbox" v-model="mirrorDraft.clipping">裁剪锁缝</label><label><input type="checkbox" v-model="mirrorDraft.merge">合并焊缝</label></div>
-                    <MirrorNumberField ref="mirrorMergeField" label="镜像合并距离" :min="0" :max="100" :step=".01" :precision-step=".001"
-                      :context-key="mirrorDistanceContext" :drag-max="mirrorDistanceDragMax(mirrorDraft.mergeDistance)"
-                      :disabled="!mirrorDraft.merge" v-model="mirrorDraft.mergeDistance" />
-                    <MirrorNumberField ref="mirrorBisectField" label="镜像切分距离" :min="0" :max="100" :step=".01" :precision-step=".001"
-                      :context-key="mirrorDistanceContext" :drag-max="mirrorDistanceDragMax(mirrorDraft.bisectDistance)"
-                      :disabled="!mirrorDraft.bisect.some(Boolean)" v-model="mirrorDraft.bisectDistance" />
-                    <button class="apply wide" type="submit" :disabled="!mirrorDraftValid">提交镜像参数</button>
-                    </form>
-                    <div v-if="canMoveSelectedMirror" class="row">
-                      <button type="button" :disabled="currentMirrorIndex===0" @click="moveSelectedMirror('UP')">上移所选镜像</button>
-                      <button type="button" :disabled="currentMirrorIndex===mirrorStack.length-1" @click="moveSelectedMirror('DOWN')">下移所选镜像</button>
-                    </div>
-                    <p v-if="canMoveSelectedMirror&&currentMirrorIndex!==0" class="hint">只支持应用栈首镜像。可先将所选项上移。</p>
-                    <div class="row"><button :disabled="!canBakeMirror" @click="openBakeMirror">应用镜像到网格…</button><button v-if="mirrorId==='Web X Mirror'" @click="edit('mirror',{enabled:false})">移除镜像</button></div>
-                  </div>
-                  <h4>布尔 <small>EXACT</small></h4>
-                  <p class="hint" v-if="mesh">目标：{{mesh.name}}</p>
-                  <select class="wide" aria-label="布尔操作" v-model="boolOp"><option value="DIFFERENCE">差集</option><option value="UNION">并集</option><option value="INTERSECT">交集</option></select>
-                  <label for="boolean-operand">切割体</label>
-                  <select id="boolean-operand" class="wide" aria-label="布尔操作对象" v-model="operand"><option disabled value="">选择另一个网格</option><option v-for="ob in operands" :key="ob.name">{{ob.name}}</option></select>
-                  <label><input type="checkbox" v-model="showCutter">切割体线框（青色，仅视口）</label>
-                  <p v-if="boolInspectState" class="hint">{{boolInspectState}}</p>
-                  <section class="bool-check" v-if="boolInspect" aria-label="布尔输入诊断" aria-live="polite">
-                    <p>包围盒：{{boundsLabels[boolInspect.boundsRelation]}} <small>（不等于实际网格相交）</small></p>
-                    <template v-for="[key,label] in [['target','目标'],['cutter','切割体']]" :key="key">
-                      <p><strong>{{label}}</strong>：{{boolInspect[key].name}}<template v-if="boolInspect[key].hidden">（场景中隐藏）</template></p>
-                      <p v-if="boolInspect[key].noFaces||checks.some(([k])=>boolInspect[key][k])" class="bool-warn">
-                        {{[...(boolInspect[key].noFaces?['无面']:[]),...checks.filter(([k])=>boolInspect[key][k]).map(([k,l])=>l+' '+boolInspect[key][k])].join(' · ')}}
-                      </p>
-                      <p v-else class="hint">未检出开口、非流形边、绕序冲突、孤点或退化面</p>
-                    </template>
-                    <p class="hint" v-if="boolInspect.target.hasModifiers||boolInspect.cutter.hasModifiers">只检查原始网格，不含其他修改器求值；不检查自交。</p>
-                  </section>
-                  <button class="apply wide" :disabled="!boolReadOnlyOkay" @click="openBoolPreview">只读布尔预览</button>
-                  <button class="wide" :disabled="!operand" @click="boolean('configure')">保存布尔修改器</button>
-                  <div v-if="webBool">
-                    <button v-if="savedCutter" class="wide" :disabled="!canOpenSavedCutter" @click="openSavedCutter">
-                      {{savedCutter.viewportHidden?'显示并选中':'选中'}}已保存切割体：{{savedCutter.name}}
-                    </button>
-                    <div v-if="webBool.operation==='DIFFERENCE'&&webBool.solver==='EXACT'" class="row">
-                      <button :aria-pressed="webBool.showViewport" :disabled="!canChangeBooleanVisibility" aria-label="布尔修改器视口开关" @click="changeBooleanVisibility('viewport')">视口：{{webBool.showViewport?'启用':'暂停'}}</button>
-                      <button :aria-pressed="webBool.showRender" :disabled="!canChangeBooleanVisibility" aria-label="布尔修改器渲染开关" @click="changeBooleanVisibility('render')">渲染：{{webBool.showRender?'启用':'暂停'}}</button>
-                    </div>
-                    <p v-if="!boolApplied" class="hint">这些参数尚未保存；保存为修改器后才可应用至网格。</p>
-                    <p v-else-if="boolCounts">当前求值：{{boolCounts.join(' / ')}}（点／边／面）<template v-if="!boolCounts[2]">，结果无面</template></p>
-                    <p v-else class="hint">此修改器栈无法在网页预览；未验证求值结果。</p>
-                    <div class="row"><button :aria-pressed="mirror" @click="setDisplay('object');mirror=!mirror">显示求值</button><button :disabled="!canBakeBoolean" @click="openBakeBoolean">应用至网格…</button><button @click="boolean('remove')">移除</button></div>
-                  </div>
-                </fieldset>
+                <ModifierControlLayout :stack="mesh?.modifierInfo??[]" v-model:expanded="modifierMoreOpen">
+                  <template #DECIMATE>
+                    <p v-if="mesh?.modifierInfo?.some(m=>m.kind==='DECIMATE')&&!planarDecimateModifiers.length" class="hint">已有其他模式的简化修改器；此面板仅支持平面简化，保留原生设置。</p>
+                    <PlanarDecimatePanel :options="planarDecimateModifiers" :object-name="name" :revision="state?.revision??0"
+                      :disabled="!canSolidify" :cannot-add="mesh?.modifierInfo?.some(m=>m.kind==='DECIMATE')"
+                      :preview-block="mesh?.planarDecimatePreviewBlock" @add="writePlanarDecimate()" @update="writePlanarDecimate"/>
+                  </template>
+                  <template #EDGE_SPLIT>
+                    <EdgeSplitPanel :options="edgeSplitModifiers" :object-name="name" :revision="state?.revision??0"
+                      :disabled="!canSolidify" :preview-block="mesh?.edgeSplitPreviewBlock" @add="writeEdgeSplit()" @update="writeEdgeSplit"/>
+                  </template>
+                  <template #WELD>
+                    <WeldPanel :options="weldModifiers" :object-name="name" :revision="state?.revision??0"
+                      :disabled="!canSolidify" :preview-block="mesh?.weldPreviewBlock" @add="writeWeldModifier()" @update="writeWeldModifier"/>
+                  </template>
+                  <template #TRIANGULATE>
+                    <TriangulatePanel :options="triangulateModifiers" :object-name="name" :revision="state?.revision??0"
+                      :disabled="!canSolidify" :preview-block="mesh?.triangulatePreviewBlock" @add="writeTriangulate()" @update="writeTriangulate"/>
+                  </template>
+                  <template #SUBSURF>
+                    <SubdivisionPanel :options="subdivisionModifiers" :object-name="name" :revision="state?.revision??0"
+                      :disabled="!canSolidify" :preview-block="mesh?.subdivisionPreviewBlock" @add="writeSubdivision()" @update="writeSubdivision"/>
+                  </template>
+                  <template #ARRAY>
+                    <ArrayPanel :options="arrayModifiers" :object-name="name" :revision="state?.revision??0"
+                      :disabled="!canSolidify" :preview-block="mesh?.arrayPreviewBlock" @add="writeArray()" @update="writeArray"/>
+                  </template>
+                  <template #BEVEL>
+                    <BevelPanel :options="bevelModifiers" :object-name="name" :revision="state?.revision??0"
+                      :vertex-group-info="mesh?.vertexGroupInfo??null" :document-epoch="vertexGroupDocumentEpoch"
+                      :disabled="!canSolidify" @add="writeBevel()" @update="writeBevel"/>
+                  </template>
+                  <template #SOLIDIFY>
+                    <fieldset :disabled="!canSolidify">
+                      <h4>实体化 Solidify</h4>
+                      <button type="button" class="wide" :disabled="solidifyOptions.length>=3" @click="addSolidify">添加实体化</button>
+                      <template v-if="solidifyDraft&&selectedSolidify">
+                        <select class="wide" aria-label="实体化修改器" :value="selectedSolidify.name" @change="solidifyId=$event.target.value">
+                          <option v-for="m in solidifyOptions" :key="m.name" :value="m.name">{{m.name}}</option>
+                        </select>
+                        <MirrorNumberField ref="solidifyThickness" label="实体化厚度" :min="-1000" :max="1000" :step=".01" :precision-step=".001"
+                          :disabled="!canSolidify" :context-key="solidifyContext" v-model="solidifyDraft.thickness"/>
+                        <MirrorNumberField ref="solidifyOffset" label="实体化偏移" :min="-1" :max="1" :step=".1" :precision-step=".01"
+                          :disabled="!canSolidify" :context-key="solidifyContext" v-model="solidifyDraft.offset"/>
+                        <div class="row">
+                          <label><input type="checkbox" v-model="solidifyDraft.rim">填充边缘</label>
+                          <label><input type="checkbox" v-model="solidifyDraft.showViewport">视口启用</label>
+                        </div>
+                        <button type="button" class="apply wide" :disabled="!validSolidifyDraft||!Object.keys(solidifyPatch).length" @click="saveSolidify">写入实体化参数</button>
+                      </template>
+                    </fieldset>
+                  </template>
+                  <template #MIRROR>
+                    <fieldset :disabled="!writable">
+                      <h4>镜像</h4><div class="row"><button v-if="!mesh?.mirror" @click="edit('mirror',{enabled:true})"><Icon name="mirror"/> X 镜像</button><button :aria-pressed="mirrorDetails" @click="mirrorDetails=!mirrorDetails">镜像参数</button><button :aria-pressed="mirror" @click="mirror=!mirror">求值显示</button></div>
+                      <div class="row" v-if="mirrorTogglable">
+                        <button :aria-pressed="mirrorTogglable.showViewport" :disabled="!canChangeMirrorVisibility" aria-label="镜像修改器视口开关" @click="changeMirrorVisibility('viewport')">视口：{{mirrorTogglable.showViewport?'启用':'暂停'}}</button>
+                        <button :aria-pressed="mirrorTogglable.showRender" :disabled="!canChangeMirrorVisibility" aria-label="镜像修改器渲染开关" @click="changeMirrorVisibility('render')">渲染：{{mirrorTogglable.showRender?'启用':'暂停'}}</button>
+                      </div>
+                      <div v-if="mirrorDetails" class="mirror-settings">
+                        <select v-if="mirrorOptions.length" class="wide" aria-label="镜像修改器" :value="mirrorId" @change="readMirror($event.target.value)"><option v-for="m in mirrorOptions" :key="m.name">{{m.name}}</option></select>
+                        <form @submit.prevent="commitMirror">
+                        <div v-for="[field,label] in [['axes','轴'],['bisect','切分'],['flip','反向']]" :key="field" class="mirror-row"><span>{{label}}</span><label v-for="(letter,i) in ['X','Y','Z']" :key="letter"><input type="checkbox" :aria-label="label+' '+letter" v-model="mirrorDraft[field][i]" :disabled="field==='flip'&&!mirrorDraft.bisect.some(Boolean)">{{letter}}</label></div>
+                        <div class="row"><label><input type="checkbox" v-model="mirrorDraft.clipping">裁剪锁缝</label><label><input type="checkbox" v-model="mirrorDraft.merge">合并焊缝</label></div>
+                        <MirrorNumberField ref="mirrorMergeField" label="镜像合并距离" :min="0" :max="100" :step=".01" :precision-step=".001"
+                          :context-key="mirrorDistanceContext" :drag-max="mirrorDistanceDragMax(mirrorDraft.mergeDistance)"
+                          :disabled="!mirrorDraft.merge" v-model="mirrorDraft.mergeDistance" />
+                        <MirrorNumberField ref="mirrorBisectField" label="镜像切分距离" :min="0" :max="100" :step=".01" :precision-step=".001"
+                          :context-key="mirrorDistanceContext" :drag-max="mirrorDistanceDragMax(mirrorDraft.bisectDistance)"
+                          :disabled="!mirrorDraft.bisect.some(Boolean)" v-model="mirrorDraft.bisectDistance" />
+                        <button class="apply wide" type="submit" :disabled="!mirrorDraftValid">提交镜像参数</button>
+                        </form>
+                        <div v-if="canMoveSelectedMirror" class="row">
+                          <button type="button" :disabled="currentMirrorIndex===0" @click="moveSelectedMirror('UP')">上移所选镜像</button>
+                          <button type="button" :disabled="currentMirrorIndex===mirrorStack.length-1" @click="moveSelectedMirror('DOWN')">下移所选镜像</button>
+                        </div>
+                        <p v-if="canMoveSelectedMirror&&currentMirrorIndex!==0" class="hint">只支持应用栈首镜像。可先将所选项上移。</p>
+                        <div class="row"><button :disabled="!canBakeMirror" @click="openBakeMirror">应用镜像到网格…</button><button v-if="mirrorId==='Web X Mirror'" @click="edit('mirror',{enabled:false})">移除镜像</button></div>
+                      </div>
+                    </fieldset>
+                  </template>
+                  <template #BOOLEAN>
+                    <fieldset :disabled="!writable">
+                      <h4>布尔 <small>EXACT</small></h4>
+                      <p v-if="mesh?.modifierInfo?.some(m=>m.kind==='BOOLEAN'&&m.name!=='Web Boolean')" class="hint">其他原生布尔仍保留；此面板只编辑 Web Boolean。</p>
+                      <p class="hint" v-if="mesh">目标：{{mesh.name}}</p>
+                      <select class="wide" aria-label="布尔操作" v-model="boolOp"><option value="DIFFERENCE">差集</option><option value="UNION">并集</option><option value="INTERSECT">交集</option></select>
+                      <label for="boolean-operand">切割体</label>
+                      <select id="boolean-operand" class="wide" aria-label="布尔操作对象" v-model="operand"><option disabled value="">选择另一个网格</option><option v-for="ob in operands" :key="ob.name">{{ob.name}}</option></select>
+                      <label><input type="checkbox" v-model="showCutter">切割体线框（青色，仅视口）</label>
+                      <p v-if="boolInspectState" class="hint">{{boolInspectState}}</p>
+                      <section class="bool-check" v-if="boolInspect" aria-label="布尔输入诊断" aria-live="polite">
+                        <p>包围盒：{{boundsLabels[boolInspect.boundsRelation]}} <small>（不等于实际网格相交）</small></p>
+                        <template v-for="[key,label] in [['target','目标'],['cutter','切割体']]" :key="key">
+                          <p><strong>{{label}}</strong>：{{boolInspect[key].name}}<template v-if="boolInspect[key].hidden">（场景中隐藏）</template></p>
+                          <p v-if="boolInspect[key].noFaces||checks.some(([k])=>boolInspect[key][k])" class="bool-warn">
+                            {{[...(boolInspect[key].noFaces?['无面']:[]),...checks.filter(([k])=>boolInspect[key][k]).map(([k,l])=>l+' '+boolInspect[key][k])].join(' · ')}}
+                          </p>
+                          <p v-else class="hint">未检出开口、非流形边、绕序冲突、孤点或退化面</p>
+                        </template>
+                        <p class="hint" v-if="boolInspect.target.hasModifiers||boolInspect.cutter.hasModifiers">只检查原始网格，不含其他修改器求值；不检查自交。</p>
+                      </section>
+                      <button class="apply wide" :disabled="!boolReadOnlyOkay" @click="openBoolPreview">只读布尔预览</button>
+                      <button class="wide" :disabled="!operand" @click="boolean('configure')">保存布尔修改器</button>
+                      <div v-if="webBool">
+                        <button v-if="savedCutter" class="wide" :disabled="!canOpenSavedCutter" @click="openSavedCutter">
+                          {{savedCutter.viewportHidden?'显示并选中':'选中'}}已保存切割体：{{savedCutter.name}}
+                        </button>
+                        <div v-if="webBool.operation==='DIFFERENCE'&&webBool.solver==='EXACT'" class="row">
+                          <button :aria-pressed="webBool.showViewport" :disabled="!canChangeBooleanVisibility" aria-label="布尔修改器视口开关" @click="changeBooleanVisibility('viewport')">视口：{{webBool.showViewport?'启用':'暂停'}}</button>
+                          <button :aria-pressed="webBool.showRender" :disabled="!canChangeBooleanVisibility" aria-label="布尔修改器渲染开关" @click="changeBooleanVisibility('render')">渲染：{{webBool.showRender?'启用':'暂停'}}</button>
+                        </div>
+                        <p v-if="!boolApplied" class="hint">这些参数尚未保存；保存为修改器后才可应用至网格。</p>
+                        <p v-else-if="boolCounts">当前求值：{{boolCounts.join(' / ')}}（点／边／面）<template v-if="!boolCounts[2]">，结果无面</template></p>
+                        <p v-else class="hint">此修改器栈无法在网页预览；未验证求值结果。</p>
+                        <div class="row"><button :aria-pressed="mirror" @click="setDisplay('object');mirror=!mirror">显示求值</button><button :disabled="!canBakeBoolean" @click="openBakeBoolean">应用至网格…</button><button @click="boolean('remove')">移除</button></div>
+                      </div>
+                    </fieldset>
+                  </template>
+                </ModifierControlLayout>
               </TabsContent>
             </TabsRoot>
           </div>

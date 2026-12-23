@@ -22,7 +22,7 @@ export function snapshotKey(s){
  return JSON.stringify([s.object,s.epoch,s.revision,s.stack.map(m=>[m.kind,m.name,m.showViewport]),s.enabled,s.faceCount,s.blockedKinds??{}])
 }
 export function modifierReason(row,s){
- if(!row.op)return row.kind==='BOOLEAN'?'现有布尔入口需要另一个切割体；请使用属性面板下方布尔设置。':'未实现'
+ if(!row.op)return row.kind==='BOOLEAN'?'布尔需选择另一个切割体；请使用下方布尔设置（未添加时展开「更多添加／布尔设置」）。':'未实现'
  if(!snapshotKey(s)||!s.enabled)return s?.reason||'需要可写的单选网格物体模式'
  if(!s.stack.every(m=>typeof m.kind==='string'))return '原生修改器栈未就绪'
  if(s.stack.filter(m=>m.kind===row.kind).length>=row.limit)return '已达到该操作的现有数量上限'
