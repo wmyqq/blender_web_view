@@ -1,5 +1,5 @@
 <script setup>
-import {onBeforeUnmount,onMounted,ref,watch} from 'vue'
+import {computed,onBeforeUnmount,onMounted,ref,watch} from 'vue'
 import {fitUv,panUv,projectUv,zoomUv} from './uv-view.mjs'
 
 const props=defineProps({
@@ -12,10 +12,18 @@ const props=defineProps({
   loading:Boolean,
   block:{type:String,default:null},
   error:{type:String,default:null},
+  unwrapEnabled:Boolean,
+  unwrapReason:{type:String,default:null},
 })
-const emit=defineEmits(['map','close'])
+const emit=defineEmits(['map','close','unwrap'])
 const surface=ref(null), backdrop=ref(null), selection=ref(null)
 const selectedCount=ref(0), hasView=ref(false)
+const canUnwrap=computed(()=>props.unwrapEnabled&&!props.unwrapReason&&!props.block&&!props.error&&!props.loading&&
+  !!props.map&&props.map===props.activeMap&&!!props.geometry&&selectedCount.value>0)
+const unwrapTitle=computed(()=>canUnwrap.value?'Unwrap：确认后，展开原生活动图层中的所选面。':
+  props.unwrapReason??props.block??(!props.activeMap||props.map!==props.activeMap?'只可展开原生活动 UV 图层。':
+    props.error?'无法读取活动 UV 图层。':props.loading||!props.geometry?'活动 UV 图层尚未读取。':
+      !selectedCount.value?'请先在 3D 视口选择要展开的面。':'当前状态不能展开 UV。'))
 const BASE=1, OVERLAY=2, BOTH=BASE|OVERLAY, FILL_LIMIT=192
 let width=0, height=0, dpr=1, view=null, panning=null, observer=null
 let animation=0, dirty=0, customView=false
@@ -205,6 +213,7 @@ function chooseMap(event){
   const name=event.target.value
   if(name!==props.map&&props.maps.includes(name))emit('map',name)
 }
+function openUnwrap(){if(canUnwrap.value)emit('unwrap')}
 watch(()=>props.viewKey,fit)
 watch(()=>props.geometry,()=>{buildGeometry();if(!customView)fit()})
 watch(()=>props.selectedFaceIds,buildSelection)
@@ -225,7 +234,7 @@ onBeforeUnmount(()=>{
 <template>
   <section class="uv-viewer" data-ui-region="uv-plane" aria-label="UV 查看器">
     <header class="uv-viewer-bar">
-      <strong title="UV Viewer：仅查看现有原生 UV 图层">UV 查看器</strong>
+      <strong title="UV Viewer：查看现有原生 UV 图层；展开需单独确认">UV 查看器</strong>
       <select aria-label="UV 图层" title="UV Map：切换仅影响网页查看" :value="map??''"
         :disabled="!!block||!maps.length" @change="chooseMap">
         <option v-if="map===null" value="" disabled>{{maps.length?'选择图层':'无 UV 图层'}}</option>
@@ -235,6 +244,9 @@ onBeforeUnmount(()=>{
         :disabled="!hasView" @click="fit">适配</button>
       <button type="button" aria-label="缩小 UV" :disabled="!hasView" @click="zoom(1/1.25)">−</button>
       <button type="button" aria-label="放大 UV" :disabled="!hasView" @click="zoom(1.25)">+</button>
+      <span :title="unwrapTitle">
+        <button type="button" :title="unwrapTitle" :disabled="!canUnwrap" @click="openUnwrap">展开所选面…</button>
+      </span>
       <button type="button" aria-label="关闭 UV 查看器" @click="emit('close')">关闭</button>
     </header>
     <div ref="surface" class="uv-viewer-surface" tabindex="0" aria-label="UV 平面。滚轮缩放，中键拖动，Home 适配。"
@@ -251,7 +263,7 @@ onBeforeUnmount(()=>{
       <p v-else-if="geometry&&!geometry.visible.length" class="uv-viewer-status" role="status">此 UV 图层没有可查看的面。</p>
       <span class="uv-viewer-axes" aria-hidden="true">U →　V ↑</span>
     </div>
-    <footer class="uv-viewer-footer">只读 · {{selectedCount}} 个选面 <span v-if="activeMap!==null">· 活动：<code>{{activeMap}}</code></span></footer>
+    <footer class="uv-viewer-footer">浏览不写入 · {{selectedCount}} 个选面 <span v-if="activeMap!==null">· 活动：<code>{{activeMap}}</code></span></footer>
   </section>
 </template>
 
