@@ -10,16 +10,18 @@ class ContextColorBudget:
     caps: tuple = CAPS
     used: tuple = (0, 0, 0, 0)
 
-    def try_colors(self, obj, displayed, *, source, read):
+    def try_colors(self, obj, displayed, *, source, read, verified_evaluated=False):
         """None = no payload. Never call the collector on a wrong face domain.
 
         Source must be selected alongside the actual display geometry.
         Caller prioritizes the active cage, then existing context order, and
         keeps ordinary gray geometry even when material colors are omitted.
         """
-        if (source != "ORIGINAL" or obj is None or obj.type != "MESH" or obj.is_evaluated
-                or displayed is None or displayed.is_evaluated or displayed != obj.data
-                or obj.mode != "OBJECT" or displayed.is_editmode):
+        if (obj is None or obj.type != "MESH" or displayed is None or displayed != obj.data
+                or obj.mode != "OBJECT" or displayed.is_editmode
+                or (source == "ORIGINAL" and (obj.is_evaluated or displayed.is_evaluated))
+                or (source == "EVALUATED" and (not verified_evaluated or not obj.is_evaluated))
+                or source not in {"ORIGINAL", "EVALUATED"}):
             return None, "domain"
         f = len(displayed.polygons)
         if f == 0:

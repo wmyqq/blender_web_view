@@ -5,9 +5,13 @@ export function wantsContextColors(state) {
   // Domain is determined for each context entry; active useSolved is irrelevant.
   return wantsSolidMaterialPreview({...state,useSolved:false,hiddenObject:false})
 }
+export function acceptsDisplayedColor(entry) {
+  const domain=entry.surfaceSource, colors=entry.materialColors
+  return colors?.block===null && ((domain==='ORIGINAL' && colors.surfaceSource===undefined) ||
+    (domain==='EVALUATED' && colors.surfaceSource==='EVALUATED'))
+}
 export function mountContextSurface(T,source,entry) {
-  if(entry.surfaceSource!=='ORIGINAL'||entry.materialColors?.block!==null||
-     !Array.isArray(entry.faces)||!Array.isArray(entry.tri))return null
+  if(!entry||!acceptsDisplayedColor(entry)||!Array.isArray(entry.faces)||!Array.isArray(entry.tri))return null
   const surface=createSolidMaterialSurface(T,source,entry.tri,entry.faces.length,entry.materialColors)
   if(surface.kind==='unavailable')return null
   if(surface.visual) {

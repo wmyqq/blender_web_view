@@ -32,19 +32,29 @@ def original_material_colors(obj, *, preview=False, face_limit=MAX_FACES):
     Workbench's evaluated rendering rule on the **original** cage: clamp a
     raw index; a null Object override falls back to the matching Mesh DATA
     material and then the empty default. MAT-01's slot inspector deliberately
-    has different null behavior. Never attach these colors to evaluated
-    polygons, preview frames, or a context object whose geometry is evaluated.
+    has different null behavior. Never attach an original mapping to evaluated faces.
+    A separately certified evaluated path reads the evaluated pair itself.
     """
     if preview:
         return material_display_block("预览帧不读取原始面的材质显示色")
+    if (obj is None or obj.type != "MESH" or obj.is_evaluated or obj.data is None
+            or obj.data.is_evaluated):
+        return material_display_block("只读取原始网格的面材质显示色")
+    return exact_mesh_material_colors(obj, obj.data, face_limit=face_limit)
+
+
+def exact_mesh_material_colors(obj, mesh, *, face_limit=MAX_FACES):
+    """Read palette/face slot order on the exact displayed native Mesh.
+
+    Object can be evaluated; caller must certify that evaluation is safe and
+    that this pair produced the view's triangles. Never looks up an original
+    object's slots on behalf of an evaluated surface.
+    """
     try:
-        if obj is None or obj.type != "MESH" or obj.is_evaluated:
-            return material_display_block("只读取原始网格的面材质显示色")
-        mesh = obj.data
-        if mesh is None or mesh.is_evaluated:
-            return material_display_block("只读取原始网格的面材质显示色")
+        if obj is None or obj.type != "MESH" or mesh is None or obj.data != mesh:
+            return material_display_block("对象与显示网格材质来源不一致")
         if obj.mode != "OBJECT" or mesh.is_editmode:
-            return material_display_block("Blender 原生编辑网格不能读取原始面的材质显示色")
+            return material_display_block("Blender 原生编辑网格不能读取面的材质显示色")
         if type(face_limit) is not int or face_limit < 1:
             return material_display_block("面材质显示读取上限无效")
         face_count = len(mesh.polygons)
