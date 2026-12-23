@@ -100,6 +100,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-14"))
+try:
+    from smooth_vertices import smooth_visible_vertices
+finally:
+    sys.path.pop(0)
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-13"))
 try:
     from poke_faces import poke_visible_faces
@@ -3611,6 +3617,22 @@ def execute(p):
                     bpy.context.scene.tool_settings.mesh_select_mode=tuple(mode==m for m in 'vef')
                 elif op == 'extrude':
                     keep,_=extrude_from_request(ob,bm,data)
+                elif op == 'smooth_vertices':
+                    require(set(data)=={'mode','ids'} and mode=='v', "平滑顶点仅支持顶点选择模式")
+                    require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法平滑顶点")
+                    require(not clip_planes(ob) and not any(getattr(ob.data, "use_mirror_"+a, False) or
+                                getattr(ob, "use_mesh_mirror_"+a, False) for a in "xyz"),
+                            "平滑顶点暂不支持编辑对称或镜像锁缝")
+                    keep=pick(bm.verts,ids,1,2000)
+                    require(smooth_visible_vertices(bm,keep)>0, "选中的顶点坐标没有变化，未写入")
+                    bm.select_history.clear()
+                    for sequence in (bm.faces,bm.edges,bm.verts):
+                        for element in sequence:
+                            if element.select:element.select_set(False)
+                    for vert in keep:
+                        vert.select_set(True)
+                    bm.select_history.add(keep[-1])
+                    bpy.context.scene.tool_settings.mesh_select_mode=(True,False,False)
                 elif op == 'poke_faces':
                     require(set(data)=={'mode','ids'} and mode=='f', "面中心细分只支持面选择模式")
                     require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法做面中心细分")
