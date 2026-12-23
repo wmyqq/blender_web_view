@@ -1,7 +1,8 @@
 <script setup>
 import {computed,onBeforeUnmount,onMounted,ref,watch} from 'vue'
 import {fitUv,panUv,projectUv,zoomUv} from './uv-view.mjs'
-import {collectUvPinCorners,screenUvPinDots,UV_PIN_DOT_RADIUS} from './uv-pins.mjs'
+import {collectUvPinCorners,UV_PIN_DOT_RADIUS} from './uv-pins.mjs'
+import {screenUvPinDotsOptimized} from '../uv-10/uv-pin-project.mjs'
 
 const props=defineProps({
   maps:{type:Array,default:()=>[]},
@@ -159,7 +160,7 @@ function drawPinMarkers(ctx){
   if(!pinCorners.length)return
   if(pinPathView!==view){
     pinPath=new Path2D()
-    for(const [x,y] of screenUvPinDots(pinCorners,view,projectUv)){
+    for(const [x,y] of screenUvPinDotsOptimized(pinCorners,view)){
       pinPath.moveTo(x+UV_PIN_DOT_RADIUS,y)
       pinPath.arc(x,y,UV_PIN_DOT_RADIUS,0,Math.PI*2)
     }
