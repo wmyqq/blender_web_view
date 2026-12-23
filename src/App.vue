@@ -10,6 +10,8 @@ import WeldPanel from './modules/mod-10/WeldPanel.vue'
 import TriangulatePanel from './modules/mod-08/TriangulatePanel.vue'
 import VertexGroupsPanel from './modules/mesh-20/VertexGroupsPanel.vue'
 import UvViewer from './modules/uv-01/UvViewer.vue'
+import UvRenameDialog from './modules/uv-07/UvRenameDialog.vue'
+import {uvRenameEligibility,sameUvRenameScope,uvRenameCommand,shouldFollowUvRename} from './modules/uv-07/uv-rename.mjs'
 import UvAverageScaleDialog from './modules/uv-06/UvAverageScaleDialog.vue'
 import {uvAverageScaleEligibility,sameUvAverageScaleScope,uvAverageScaleCommand} from './modules/uv-06/uv-average-scale.mjs'
 import UvPackDialog from './modules/uv-05/UvPackDialog.vue'
@@ -818,7 +820,7 @@ async function importFile(event){
   }catch(e){err.value=e.message;status.value='打开失败';if(e.code===409)try{await refresh()}catch{}}
   finally{busy.value=false}
 }
-const desc={edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value){
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
@@ -838,11 +840,11 @@ async function edit(op,data={},objectName=name.value){
   try{
     const r=await api('/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
       body:JSON.stringify({op,revision:state.value.revision,object:objectName||null,data})})
-    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
+    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
       op==='visibility'&&data.target!==name.value
     const uvSelectionContext=()=>({epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
       object:name.value,mode:mode.value,display:display.value,ids:[...sel.value],history:[...meshPickHistory.value]})
-    const uvPickBefore=(['uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
+    const uvPickBefore=(['uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
       uvSelectionContext():null
     accept(r,['cube','empty','primitive'].includes(op)&&data.geometryMode!=='edit',preserveMeshSelection?[...sel.value]:r.selected??[])
     if(uvPickBefore)meshPickHistory.value=preserveUvPickHistory(uvPickBefore,uvSelectionContext(),mesh.value)
@@ -1508,6 +1510,41 @@ const canTopologyPreview=computed(()=>writable.value&&!modelLocked.value&&!numer
 function uvFollowContext(){
   return {intent:uvViewIntent,epoch:vertexGroupDocumentEpoch.value,object:name.value,revision:state.value?.revision,
     viewerOpen:uvOpen.value,viewedMap:uvMap.value,active:uvInfo.value.active,maps:uvInfo.value.maps}
+}
+const uvRenameOpen=ref(false),uvRenameSession=shallowRef(null),uvRenameDraft=ref(''),uvRenameStale=ref(false)
+const uvRenameState=computed(()=>({
+  enabled:writable.value&&!modelLocked.value&&!numericTransform.value&&!insetActive.value&&!localTarget.value&&!inCamera.value&&tool.value==='select',
+  epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,intent:uvViewIntent,
+  renameBlock:mesh.value&&Object.hasOwn(mesh.value,'uvRenameBlock')?mesh.value.uvRenameBlock:'尚未取得重命名 UV 图层权限',
+  maps:uvInfo.value.maps,active:uvInfo.value.active,
+  render:mesh.value?.uvRoleInfo?.render,clone:mesh.value?.uvRoleInfo?.clone,
+  viewerOpen:uvVisible.value,viewedMap:uvMap.value
+}))
+const uvRenameEligible=computed(()=>uvRenameEligibility(uvRenameState.value))
+const canUvRename=computed(()=>!!uvRenameEligible.value.scope)
+watch(uvRenameEligible,eligible=>{
+  if(uvRenameOpen.value&&!sameUvRenameScope(uvRenameSession.value,eligible.scope))uvRenameStale.value=true
+},{flush:'sync'})
+function openUvRename(){
+  if(vp?.hasGrab())return false
+  const eligible=uvRenameEligible.value
+  if(!eligible.scope){status.value=eligible.reason??'当前无法重命名 UV 图层';return false}
+  uvRenameSession.value=eligible.scope;uvRenameDraft.value=eligible.scope.uvMap
+  uvRenameStale.value=false;uvRenameOpen.value=true
+  return true
+}
+function uvRenameAfterContext(){
+  return {intent:uvViewIntent,epoch:vertexGroupDocumentEpoch.value,object:name.value,revision:state.value?.revision,
+    viewerOpen:uvVisible.value,viewedMap:uvMap.value,active:uvInfo.value.active,maps:uvInfo.value.maps,
+    render:mesh.value?.uvRoleInfo?.render,clone:mesh.value?.uvRoleInfo?.clone}
+}
+async function confirmUvRename(){
+  if(!uvRenameOpen.value||uvRenameStale.value||vp?.hasGrab())return
+  const before=uvRenameSession.value
+  const command=uvRenameCommand({scope:before,newName:uvRenameDraft.value,invalidated:uvRenameStale.value},uvRenameState.value)
+  if(!command){uvRenameStale.value=true;return}
+  uvRenameOpen.value=false
+  if(await edit(command.op,command.data,command.object)&&shouldFollowUvRename(before,uvRenameAfterContext(),command.data.uvMap,command.data.newName))uvMap.value=command.data.newName
 }
 const uvAverageOpen=ref(false),uvAverageSession=shallowRef(null),uvAverageStale=ref(false)
 const uvAverageState=computed(()=>({
@@ -3112,6 +3149,7 @@ const opCatalog=computed(()=>{
   }
   const editMesh=canTopologyPreview.value
   add('uv-view','查看 UV',['UV Editor','UV Viewer','UV 图层'],'UV',canOpenUv.value,openUv,'','只读查看原始 UV 图层，3D 面选高亮；不写入存档。')
+  add('uv-rename','重命名 UV 图层…',['Rename UV Map','Rename UV Layer','UV 重命名'],'UV',canUvRename.value,openUvRename,'','显式重命名当前查看图层；查看器关闭时重命名活动编辑图层。不改变UV坐标或任何角色身份。')
   add('uv-average','统一活动 UV 岛比例…',['Average Islands Scale','Average UV Islands Scale','平均岛屿比例'],'UV',canUvAverage.value,openUvAverage,'','整张原生活动UV依据原始网格3D面积统一相对密度，仅均匀缩放，不自动打包。')
   add('uv-pack','打包整个活动 UV 图层…',['Pack Islands','UV Pack','打包UV'],'UV',canUvPack.value,openUvPack,'','整张现有活动 UV 包围盒打包到 0–1，不创建或重新展开。')
   add('uv-activate','设置活动编辑 UV 图层…',['Activate UV Map','Set Active UV Map'],'UV',canUvActivateChoose.value,()=>openUvActivate('CHOOSE'),'','显式切换原生活动编辑地图，不改变渲染／克隆及UV坐标。')
@@ -3358,7 +3396,7 @@ function keyboard(e){
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
-  if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value)return
+  if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value)return
   if(duplicatePlacement.value){e.preventDefault();duplicatePlacementKey(e);return}
   if(extrudeGesture.value){e.preventDefault();extrudeKey(e);return}
   if(insetGesture.value){e.preventDefault();insetKey(e);return}
@@ -4548,6 +4586,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
     </DialogPortal>
   </DialogRoot>
 
+  <UvRenameDialog v-model:open="uvRenameOpen" v-model:new-name="uvRenameDraft" :session="uvRenameSession" :disabled="!canUvRename||busy" :stale="uvRenameStale" :reason="uvRenameEligible.reason" @confirm="confirmUvRename"/>
   <UvAverageScaleDialog v-model:open="uvAverageOpen" :session="uvAverageSession" :disabled="!canUvAverage||busy" :stale="uvAverageStale" :reason="uvAverageEligible.reason" @confirm="confirmUvAverage"/>
   <UvPackDialog v-model:open="uvPackOpen" v-model:margin-text="uvPackMarginText" :session="uvPackSession" :options="uvPackOptions"
     :disabled="!canUvPack||busy" :stale="uvPackStale" :reason="uvPackEligible.reason" @confirm="confirmUvPack"/>
@@ -4565,7 +4604,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
           <UvViewer v-if="uvVisible" key="uv-viewer" :maps="uvInfo.maps" :active-map="uvInfo.active"
             :map="uvMap" :geometry="uvGeometry" :selected-face-ids="uvSelectedFaces" :view-key="uvViewKey"
             :loading="uvLoading" :block="uvInfo.block" :error="uvError" :unwrap-enabled="canUvUnwrap"
-            :unwrap-reason="uvUnwrapEligible.reason" :create-enabled="canUvCreate" :create-reason="uvCreateEligible.reason" @create="openUvCreate"  :render-map="uvRoleInfo.render" :clone-map="uvRoleInfo.clone" :activate-enabled="canUvActivateViewer" :activate-reason="uvActivateViewerEligible.reason" @activate="openUvActivate('VIEWER')" :pack-enabled="canUvPack" :pack-reason="uvPackEligible.reason" @pack="openUvPack" :average-enabled="canUvAverage" :average-reason="uvAverageEligible.reason" @average="openUvAverage" @unwrap="openUvUnwrap" @map="chooseUvMap" @close="closeUv"/>
+            :unwrap-reason="uvUnwrapEligible.reason" :create-enabled="canUvCreate" :create-reason="uvCreateEligible.reason" @create="openUvCreate"  :render-map="uvRoleInfo.render" :clone-map="uvRoleInfo.clone" :activate-enabled="canUvActivateViewer" :activate-reason="uvActivateViewerEligible.reason" @activate="openUvActivate('VIEWER')" :pack-enabled="canUvPack" :pack-reason="uvPackEligible.reason" @pack="openUvPack" :average-enabled="canUvAverage" :average-reason="uvAverageEligible.reason" @average="openUvAverage" :rename-enabled="canUvRename" :rename-reason="uvRenameEligible.reason" @rename="openUvRename" @unwrap="openUvUnwrap" @map="chooseUvMap" @close="closeUv"/>
           <div class="viewport-panel" key="main-3d-viewport">
             <div class="editorbar">
               <Icon name="scene"/>

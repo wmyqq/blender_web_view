@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-07"))
+try:
+    from uv_rename import uv_rename_block, rename_uv_layer
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-06"))
 try:
     from uv_average import uv_average_block, average_uv_islands
@@ -2516,6 +2521,7 @@ def snapshot(name=None, preview=False):
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
         "vertexGroupInfo": ({"groups":[],"block":"预览状态下不能编辑顶点组"} if preview else vertex_group_state(ob,LIMIT)),
         "uvInfo": ({"maps":[],"active":None,"block":"预览帧不读取原始 UV 图层"} if preview else uv_metadata(ob,LIMIT*4)),
+        "uvRenameBlock": ("预览帧不可重命名 UV 图层" if preview else uv_rename_block(ob,LIMIT,uv_metadata=uv_metadata)),
         "uvAverageBlock": ("预览帧不可统一活动 UV 岛比例" if preview else uv_average_block(ob,LIMIT,uv_metadata=uv_metadata)),
         "uvPackBlock": ("预览帧不可打包活动 UV" if preview else uv_pack_block(ob,LIMIT,uv_metadata=uv_metadata)),
         "uvActivateBlock": ("预览帧不可切换活动 UV" if preview else uv_activate_block(ob,LIMIT,uv_metadata=uv_metadata)),
@@ -3306,6 +3312,15 @@ def execute(p):
         setattr(mod,prop,data['enabled'])
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='uv_rename':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        summary=rename_uv_layer(ob,data,LIMIT,uv_metadata=uv_metadata)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["uvRename"]=summary
         save(p['output'])
         return result
     if op=='uv_average':
