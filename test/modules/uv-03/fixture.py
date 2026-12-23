@@ -16,6 +16,7 @@ MODIFIER = 'UV target with modifier'
 KEYED = 'UV target with shape keys'
 ANIMATED = 'UV target with animation'
 NO_FACES = 'UV target without faces'
+COLLECTION_LOCKED = 'Visible UV create target in locked collection'
 NATIVE_ACTIVE = 'Native active control'
 RENDER = '渲染图 + #%'
 ACTIVE = ' 当前图 · 原生 '
@@ -126,6 +127,17 @@ def create(destination):
     no_faces = bpy.data.meshes.new(NO_FACES + ' mesh')
     no_faces.from_pydata([(0, 0, 0), (1, 0, 0)], [(0, 1)], [])
     bpy.context.scene.collection.objects.link(bpy.data.objects.new(NO_FACES, no_faces))
+
+    locked = strip(COLLECTION_LOCKED, 44)
+    layer(locked.data, RENDER, 0)
+    hidden_selection = bpy.data.collections.new('Collection disallows selection')
+    bpy.context.scene.collection.children.link(hidden_selection)
+    hidden_selection.objects.link(locked)
+    bpy.context.scene.collection.objects.unlink(locked)
+    hidden_selection.hide_select = True
+    bpy.context.view_layer.update()
+    assert locked.visible_get() and not locked.hide_select and locked.data.users == 1
+    assert locked not in bpy.context.selectable_objects
 
     control = strip(NATIVE_ACTIVE, -4)
     bpy.context.view_layer.objects.active = control

@@ -3,7 +3,7 @@
 From the repository root with Blender 4.3.2:
 
 ```sh
-for case in native invalid islands flags archive; do
+for case in native invalid islands flags selection archive; do
   UV_UNWRAP_TEST="$case" blender --factory-startup -b -t 1 --python-exit-code 1 --python test/modules/uv-02/test_uv_unwrap.py
 done
 ```
@@ -15,3 +15,6 @@ Do not iterate `MeshUVLoopLayer.pin`, `.vertex_selection`, or `.edge_selection` 
 
 
 The [native RNA implementation](https://github.com/blender/blender/blob/v4.3.2/source/blender/makesrna/intern/rna_mesh.cc#L958-L1005) explains the lazy writes. The [derived-name implementation](https://github.com/blender/blender/blob/v4.3.2/source/blender/blenkernel/intern/attribute.cc#L1032-L1054) and [native name capacities](https://github.com/blender/blender/blob/v4.3.2/source/blender/makesdna/DNA_customdata_types.h#L47-L48) explain why a 63-byte UTF-8 map name plus its four-byte prefix fits. The regression probe verifies two different maximum-length UTF-8 names that share a leading prefix.
+
+
+The selection case uses Blender's native view-layer selectable objects: a directly or ancestrally restricted collection may contain a visible object whose own hide-select flag is false. Such a target is rejected without writing. The same hierarchy is accepted for a mesh with an independent unrestricted collection path.

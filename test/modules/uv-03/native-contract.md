@@ -15,3 +15,6 @@ The witness loads the existing UV-01 read helper without changing it.
 
 
 The generic active mesh attribute (Blender's Attributes list) is separate from the active UV map. In Blender 4.3.2 a newly allocated FLOAT2 attribute can shift the old active attribute's list index. Creation and rollback preserve the previous generic attribute by its exact name (or no selection when it was None), rather than by index. The native regression verifies existing CORNER Boolean focus, active/default/render color state, independence from UV active selection, and the same behavior on a separate Mesh ID sharing UV storage.
+
+
+Collection restrictions use Blender's native view-layer selectability, not just the object's direct hide-select flag. The test rejects direct and nested restrictions without changing the source schema, coordinates, or role markers, and accepts an object with a separate unrestricted collection path.

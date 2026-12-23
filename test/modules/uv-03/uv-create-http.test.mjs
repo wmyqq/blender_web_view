@@ -11,6 +11,7 @@ const ZERO = 'First UV in blank mesh';
 const COPY = 'Copy native active UV';
 const PEER = 'Independent mesh ID peer';
 const CAPPED = 'Native UV capacity boundary';
+const COLLECTION_LOCKED = 'Visible UV create target in locked collection';
 const RENDER = '渲染图 + #%';
 const ACTIVE = ' 当前图 · 原生 ';
 const ZERO_NAME = '图'.repeat(21);
@@ -155,6 +156,10 @@ test('UV-03: explicitly create zero and active-copy UV layers without native ali
     command('Wrong source from existing nonactive map', 'COPY_ACTIVE', RENDER),
   ]) await reject(COPY, malformed);
   await reject(ZERO, command('Nothing to copy', 'COPY_ACTIVE', ACTIVE));
+  const collectionLocked = await state(COLLECTION_LOCKED);
+  assert.equal(collectionLocked.mesh.uvInfo.block, null, 'collection select lock must not block UV reads');
+  assert.match(collectionLocked.mesh.uvCreateBlock, /选择|可选/, 'native collection select lock advertises a write block');
+  await reject(COLLECTION_LOCKED, command('Archive must not gain this UV'));
   for (const name of [
     'Copy native active UV ', 'Hidden UV target', 'Hidden UV element', 'Shared UV datablock',
     'UV target with modifier', 'UV target with shape keys', 'UV target with animation', 'UV target without faces',

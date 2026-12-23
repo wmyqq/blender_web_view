@@ -323,6 +323,34 @@ def flag_schema_cases():
     print("NATIVE_UV_FLAG_SCHEMA_PASS")
 
 
+def collection_selection_cases():
+    context = bpy.context
+    root = context.scene.collection
+    parent = bpy.data.collections.new("UV02 nonselectable parent")
+    root.children.link(parent)
+    child = bpy.data.collections.new("UV02 nested child")
+    parent.children.link(child)
+    direct = make_mesh("Direct restricted UV target")
+    nested = make_mesh("Nested restricted UV target")
+    available = make_mesh("Nested but independently selectable UV target")
+    for ob, collection in ((direct, parent), (nested, child), (available, child)):
+        collection.objects.link(ob)
+        if ob != available:
+            root.objects.unlink(ob)
+    parent.hide_select = True
+    context.view_layer.update()
+    assert available in context.selectable_objects
+    for ob in (direct, nested):
+        assert ob.visible_get() and not ob.hide_select and ob not in context.selectable_objects
+        assert "不可选" in uv_unwrap_block(ob, LIMIT, uv_metadata=uv_metadata)
+        rejects(ob, "不可选", lambda: run(ob, solve=no_native_solve))
+    old = uv(available), flags(available), footprint()
+    result = run(available)
+    assert result["changedLoops"] == 8
+    same_except_active_coordinates(available, *old, set(range(8)))
+    print("NATIVE_UV02_COLLECTION_SELECTION_PASS")
+
+
 def archive_case():
     ob = make_mesh("Flag-free archive candidate", with_flags=False)
     original = uv(ob), flags(ob)
@@ -347,5 +375,6 @@ def archive_case():
 
 case = os.environ.get("UV_UNWRAP_TEST", "native")
 {"native": native_cases, "invalid": invalid_cases,
- "islands": multi_island_cases, "flags": flag_schema_cases, "archive": archive_case}[case]()
+ "islands": multi_island_cases, "flags": flag_schema_cases,
+ "selection": collection_selection_cases, "archive": archive_case}[case]()
 print("UV02_NATIVE_PASS", bpy.app.version_string, case, flush=True)

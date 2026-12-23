@@ -42,6 +42,10 @@ def uv_create_block(obj, limit, *, uv_metadata):
             or obj.animation_data is not None or mesh.animation_data is not None
             or len(obj.modifiers)):
         return "新建 UV 图层仅支持可见、可选、单用户、无修改器、动画和形态键的本地网格"
+    # Native view-layer selectability includes restrictions from ancestor collections
+    # and still permits objects that have an unrestricted alternative collection path.
+    if obj not in bpy.context.selectable_objects:
+        return "当前视图层中的网格不可选；请解除对象或集合的禁选限制"
     if not mesh.polygons or len(mesh.loops) < 3:
         return "至少要有一个包含角点的面才能新建 UV 图层"
     if (max(len(mesh.vertices), len(mesh.edges), len(mesh.polygons)) > limit

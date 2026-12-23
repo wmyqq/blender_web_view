@@ -13,6 +13,7 @@ const ANGLE = 'Angle workpiece';
 const CONFORMAL = 'Conformal workpiece';
 const HIDDEN = 'Hidden face workpiece';
 const NO_MAP = 'No map workpiece';
+const COLLECTION_LOCKED = 'Visible unwrap target in locked collection';
 const HUGE_SELECTION = 'Too many selected faces';
 const PINNED = 'Selected pin workpiece';
 const ALL_PINNED = 'All selected corners pinned';
@@ -172,6 +173,11 @@ test('UV-02: selected-only original UV loops from both Blender algorithms, with 
   await reject(ANGLE, {mode: 'f', ids: [0], method: 'ANGLE_BASED'}, initialBytes);
   await reject(ANGLE + ' ', request('ANGLE_BASED'), initialBytes);
   await reject(NO_MAP, request('CONFORMAL'), initialBytes);
+  const lockedView = await get('/api/state?object='+encodeURIComponent(COLLECTION_LOCKED));
+  assert.equal(lockedView.mesh.name, COLLECTION_LOCKED);
+  assert.equal(lockedView.mesh.uvInfo.block, null, 'native collection select lock keeps read-only UV usable');
+  assert.match(lockedView.mesh.uvUnwrapBlock, /选择|可选/, 'native collection select lock advertises a write block');
+  await reject(COLLECTION_LOCKED, request('ANGLE_BASED'), initialBytes);
   await reject(ALL_PINNED, request('CONFORMAL', [0]), initialBytes);
   await reject(ALL_PINNED, request('CONFORMAL', [0, 1]), initialBytes); // Do not commit only the island with changes.
   await reject(HIDDEN, request('ANGLE_BASED', [0, 1]), initialBytes);

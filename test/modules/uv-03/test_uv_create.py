@@ -245,4 +245,33 @@ try:
 finally:
     uv_create._allocate_layer = native
 
+def collection_selection_checks():
+    context = bpy.context
+    root = context.scene.collection
+    parent = bpy.data.collections.new("UV03 nonselectable parent")
+    root.children.link(parent)
+    child = bpy.data.collections.new("UV03 nested child")
+    parent.children.link(child)
+    direct = make("Direct UV03 restricted")
+    nested = make("Nested UV03 restricted")
+    available = make("Nested UV03 but independently selectable", maps=True)
+    for ob, collection in ((direct, parent), (nested, child), (available, child)):
+        collection.objects.link(ob)
+        if ob != available:
+            root.objects.unlink(ob)
+    parent.hide_select = True
+    context.view_layer.update()
+    assert available in context.selectable_objects
+    for ob in (direct, nested):
+        assert ob.visible_get() and not ob.hide_select and ob not in context.selectable_objects
+        assert "不可选" in uv_create.uv_create_block(ob, LIMIT, uv_metadata=uv_metadata)
+        verify_reject(ob, "不可选", lambda: create(ob, "Denied"))
+    before = state(available)
+    assert create(available, "Allowed")["uvMap"] == "Allowed"
+    after = state(available)
+    assert after[2][:-1] == before[2] and after[3:] == before[3:]
+    print("NATIVE_UV03_COLLECTION_SELECTION_PASS")
+
+
+collection_selection_checks()
 print("UV03_NATIVE_CREATE_PASS", bpy.app.version_string, flush=True)
