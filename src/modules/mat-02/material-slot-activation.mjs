@@ -11,7 +11,11 @@ export function materialSlotActivationEligibility(state,readMaterialSlots){
   const info=readMaterialSlots(state.info)
   if(info.block)return deny(info.block)
   if(!info.slots.length)return deny('当前对象没有已有材质槽。')
-  if(state.display!=='object')return deny('请切换到物体模式再设置活动材质槽。')
+  if(state.display!=='object'&&state.display!=='edit')return deny('当前模式不可设置活动材质槽。')
+  const geometryMode=state.display, domain=geometryMode==='edit'?state.domain:null
+  if(geometryMode==='edit'&&!['v','e','f'].includes(domain))return deny('尚未确认编辑选择域。')
+  if(geometryMode==='edit'&&state.interactionBlocked)return deny('请先确认或取消当前编辑操作。')
+  if(geometryMode==='edit'&&state.editEnabled!==true)return deny('编辑模式只允许对独立、可写的网格设置活动材质槽。')
   if(state.enabled!==true||!count(state.epoch)||!count(state.revision)||!name(state.object))
     return deny(state.disabledReason||'仅可为单个可写的活动网格设置材质槽。')
   if(state.activateBlock!==null)
@@ -20,7 +24,7 @@ export function materialSlotActivationEligibility(state,readMaterialSlots){
   if(info.slots.length<2)return deny('只有一个材质槽，已经是原生活动槽。')
   const signatures=Object.freeze(info.slots.map(signature))
   return {reason:null,scope:Object.freeze({
-    epoch:state.epoch,revision:state.revision,object:state.object,fromIndex:info.activeIndex,
+    epoch:state.epoch,revision:state.revision,object:state.object,fromIndex:info.activeIndex,geometryMode,domain,
     signatures,
   })}
 }
@@ -29,7 +33,7 @@ export function captureMaterialSlotActivation(scope,index){
   if(!scope||!count(index)||index===scope.fromIndex||!Array.isArray(scope.signatures)||
       typeof scope.signatures[index]!=='string'||typeof scope.signatures[scope.fromIndex]!=='string')return null
   return Object.freeze({
-    epoch:scope.epoch,revision:scope.revision,object:scope.object,
+    epoch:scope.epoch,revision:scope.revision,object:scope.object,geometryMode:scope.geometryMode,domain:scope.domain,
     index,fromIndex:scope.fromIndex,sourceSignature:scope.signatures[scope.fromIndex],targetSignature:scope.signatures[index],
   })
 }
@@ -37,7 +41,7 @@ export function captureMaterialSlotActivation(scope,index){
 export function materialSlotActivationCommand(captured,state,readMaterialSlots){
   if(!captured)return null
   const live=captureMaterialSlotActivation(materialSlotActivationEligibility(state,readMaterialSlots).scope,captured.index)
-  const fields=['epoch','revision','object','index','fromIndex','sourceSignature','targetSignature']
+  const fields=['epoch','revision','object','index','fromIndex','sourceSignature','targetSignature','geometryMode','domain']
   if(!live||!fields.every(key=>captured[key]===live[key]))return null
   return {op:'material_slot_activate',object:live.object,revision:live.revision,data:{index:live.index,fromIndex:live.fromIndex}}
 }

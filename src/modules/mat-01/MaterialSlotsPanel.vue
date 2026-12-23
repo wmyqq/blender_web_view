@@ -83,7 +83,8 @@ function assign(){
           <p v-else-if="canAssign" class="hint">将给 {{assignedFaceCount}} 个所选面分配原生活动{{active.material?'槽':'空槽'}} #{{active.index}}。<span v-if="!active.material">该槽没有材质，不会新建材质。</span></p>
           <p v-else-if="assignment.reason" class="hint">{{assignment.reason}}</p>
           <p v-if="canAssign&&assignment.scope.edgeCheckDeferred" class="hint">Blender 会检查所选面关联的隐藏边；发现隐藏边时整次不写入。</p>
-          <p v-if="visible.length>1" class="hint">要换用其它槽，请在物体模式切换活动槽，再回到编辑模式选面。</p>
+          <p v-if="visible.length>1&&activation?.scope?.geometryMode==='edit'" class="hint">点击另一槽可切换分配目标，不会改变当前选面。</p>
+          <p v-else-if="visible.length>1" class="hint">当前不能在编辑模式切槽；也可在物体模式切换活动槽后再选面。</p>
         </div>
         <details v-if="active.material" class="material-viewport">
           <summary>视口显示颜色</summary>
