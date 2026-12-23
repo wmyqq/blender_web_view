@@ -13,7 +13,14 @@ const emit=defineEmits(['move'])
 const groupName=useId()
 const selectedName=ref('')
 const selected=computed(()=>stackSelection(props.options,selectedName.value))
-const readOnly=computed(()=>stackReorderReason(props.options,props.block))
+const reorderBlock=computed(()=>stackReorderReason(props.options,props.block))
+const reorderNoticeId=groupName+'-sort-notice'
+const reorderNotice=computed(()=>{
+  if(props.options.length===1)return '排序：仅有一个修改器，无其他项可调换。'
+  if(reorderBlock.value)return '此处排序不可用：'+reorderBlock.value
+  if(props.disabled)return '此处排序当前不可用。'
+  return ''
+})
 const hasLegacyPair=computed(()=>props.options.some(m=>['MIRROR','BOOLEAN'].includes(m.kind)))
 const state=computed(()=>({
   options:props.options,objectName:props.objectName,revision:props.revision,
@@ -61,14 +68,16 @@ const kindLabel={ARRAY:'阵列',SUBSURF:'细分曲面',BEVEL:'倒角',BOOLEAN:'�
           </label>
         </li>
       </ol>
-      <p v-if="readOnly" class="hint" role="status">
-        只读：{{readOnly}}<template v-if="hasLegacyPair"> 镜像与布尔请使用各自的控制项。</template>
+      <p v-if="reorderNotice" :id="reorderNoticeId" class="hint" role="status">
+        {{reorderNotice}}<template v-if="options.length>1&&reorderBlock">
+          此说明仅针对本列表的上移／下移；<template v-if="hasLegacyPair">镜像与布尔的专用操作、</template>各修改器参数请按下方对应控件的状态操作。
+        </template>
       </p>
       <div :key="context" class="modifier-stack-actions">
         <button type="button" aria-label="上移修改器" title="Move Up：在 Blender 堆栈中上移所选修改器。"
-          :disabled="!up.enabled" v-on="up.listeners">↑ 上移</button>
+          :disabled="!up.enabled" :aria-describedby="reorderNotice?reorderNoticeId:undefined" v-on="up.listeners">↑ 上移</button>
         <button type="button" aria-label="下移修改器" title="Move Down：在 Blender 堆栈中下移所选修改器。"
-          :disabled="!down.enabled" v-on="down.listeners">↓ 下移</button>
+          :disabled="!down.enabled" :aria-describedby="reorderNotice?reorderNoticeId:undefined" v-on="down.listeners">↓ 下移</button>
       </div>
     </template>
   </fieldset>
