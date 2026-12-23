@@ -3,6 +3,7 @@ import {computed,ref,watch} from 'vue'
 import NumberField from '../ui-02/NumberField.vue'
 import {bevelAngleApplies,bevelLimitOptions,bevelLimitPatch,bevelWeightInfo,displayBevelAngle} from '../mod-13/bevel-limit.mjs'
 import {bevelAffectOptions,bevelCrossesUnits,bevelMeasureDraft,bevelOffsetInfo,bevelOffsetOptions} from '../mod-14/bevel-measure.mjs'
+import {bevelDetailDraft,bevelDetailPatch} from '../mod-15/bevel-detail.mjs'
 
 const props=defineProps({
   options:{type:Array,required:true},
@@ -11,13 +12,14 @@ const props=defineProps({
   disabled:Boolean,
 })
 const emit=defineEmits(['add','update'])
-const selectedName=ref(''),draft=ref(null),widthField=ref(null),segmentsField=ref(null),angleField=ref(null)
+const selectedName=ref(''),draft=ref(null),widthField=ref(null),segmentsField=ref(null),angleField=ref(null),profileField=ref(null)
 const selected=computed(()=>props.options.find(m=>m.name===selectedName.value)??props.options[0])
 const context=computed(()=>JSON.stringify([props.objectName,props.revision,selected.value?.name]))
 const measure=computed(()=>selected.value&&draft.value?bevelMeasureDraft(selected.value.bevel,draft.value):null)
 const offsetInfo=computed(()=>bevelOffsetInfo(draft.value?.offsetType))
 const widthContext=computed(()=>JSON.stringify([context.value,draft.value?.offsetType]))
 const affect=computed(()=>draft.value?.affect)
+const vertexBevel=computed(()=>affect.value==='VERTICES')
 const affectDescription=computed(()=>bevelAffectOptions.find(option=>option.value===affect.value)?.description)
 const verticesAngle=computed(()=>affect.value==='VERTICES'&&draft.value?.limitMethod==='ANGLE')
 const limitDescription=computed(()=>verticesAngle.value?'Angle：角度限制只对边倒角生效；顶点模式不会按夹角筛选。':
@@ -36,7 +38,7 @@ watch([context,selected],()=>{
   const m=selected.value
   draft.value=m?{width:m.bevel.width,segments:m.bevel.segments,clampOverlap:m.bevel.clampOverlap,showViewport:m.showViewport,
     affect:m.bevel.affect,offsetType:m.bevel.offsetType,targetWidth:'',
-    limitMethod:m.bevel.limitMethod,angleLimit:displayBevelAngle(m.bevel.angleLimit)}:null
+    limitMethod:m.bevel.limitMethod,angleLimit:displayBevelAngle(m.bevel.angleLimit),...bevelDetailDraft(m.bevel)}:null
 },{immediate:true})
 function setOffsetType(value){
   if(!draft.value||draft.value.offsetType===value)return
@@ -47,7 +49,7 @@ function setOffsetType(value){
 const patch=computed(()=>{
   const m=selected.value,d=draft.value
   if(!m||!d)return {}
-  const p={...bevelLimitPatch({...m.bevel,affect:d.affect},d),...measure.value.patch}
+  const p={...bevelLimitPatch({...m.bevel,affect:d.affect},d),...measure.value.patch,...bevelDetailPatch(m.bevel,d)}
   if(d.segments!==m.bevel.segments)p.segments=d.segments
   if(d.clampOverlap!==m.bevel.clampOverlap)p.clampOverlap=d.clampOverlap
   if(d.showViewport!==m.showViewport)p.showViewport=d.showViewport
@@ -55,7 +57,7 @@ const patch=computed(()=>{
 })
 const canSave=computed(()=>!props.disabled&&!!selected.value&&measure.value?.valid&&Object.keys(patch.value).length>0&&
   (measure.value.crossingUnits||widthField.value?.draftValid!==false)&&segmentsField.value?.draftValid!==false&&
-  (!showAngle.value||angleField.value?.draftValid!==false))
+  (!showAngle.value||angleField.value?.draftValid!==false)&&profileField.value?.draftValid!==false)
 function save(){
   if(canSave.value)emit('update',selected.value.name,{...patch.value})
 }
@@ -121,6 +123,23 @@ function save(){
         :context-key="widthContext" :disabled="disabled" v-model="draft.width"/>
       <NumberField ref="segmentsField" label="倒角段数" :min="1" :max="12" :step="1" integer
         :context-key="context" :disabled="disabled" v-model="draft.segments"/>
+      <NumberField v-if="draft.profile!==null" ref="profileField" label="倒角轮廓" :min="0" :max="1"
+        :step=".05" :precision-step=".005" title="Superellipse Profile：调整倒角截面，范围 0–1。"
+        :context-key="context" :disabled="disabled" v-model="draft.profile"/>
+      <p v-else-if="selected.bevel.profileType==='CUSTOM'" class="hint"
+        title="Custom Profile：保留原 Blender 自定义曲线，不做转换。">自定义轮廓（保留导入曲线）</p>
+      <div class="bevel-detail-switches" role="group" aria-label="倒角着色与标记">
+        <label v-if="typeof draft.hardenNormals==='boolean'" title="Harden Normals：调整倒角面的法线，使其与相邻面衔接。">
+          <input type="checkbox" v-model="draft.hardenNormals">硬化法线
+        </label>
+        <label v-if="typeof draft.markSeam==='boolean'" title="Mark Seams：按 Blender 原生规则在通过倒角后的边上延续接缝。不修改原网格，不重展 UV。">
+          <input type="checkbox" v-model="draft.markSeam" :disabled="vertexBevel">标记接缝
+        </label>
+        <label v-if="typeof draft.markSharp==='boolean'" title="Mark Sharp：按 Blender 原生规则在通过倒角后的边上延续锐边标记。不修改原网格。">
+          <input type="checkbox" v-model="draft.markSharp" :disabled="vertexBevel">标记锐边
+        </label>
+      </div>
+      <p v-if="vertexBevel&&typeof draft.markSeam==='boolean'" class="hint">接缝和锐边标记仅用于边倒角，保留原设置。</p>
       <div class="row">
         <label><input type="checkbox" v-model="draft.clampOverlap">限制重叠</label>
         <label><input type="checkbox" v-model="draft.showViewport">倒角视口启用</label>
@@ -131,6 +150,7 @@ function save(){
 </template>
 
 <style scoped>
+.bevel-detail-switches { display: flex; flex-wrap: wrap; gap: 2px 10px; }
 .weight-info { overflow-wrap: anywhere; }
 .cross-width { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0; }
 .cross-width input { flex: 1 1 4em; min-width: 0; max-width: 100%; }
