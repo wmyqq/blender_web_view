@@ -7,8 +7,9 @@ const props=defineProps({
   info:{type:Object,default:null}, activation:{type:Object,default:null},
   pendingIndex:{type:Number,default:null},
   assignment:{type:Object,default:null}, assignPending:Boolean,
+  createEnabled:Boolean, createReason:{type:String,default:null},
 })
-const emit=defineEmits(['activate','assign'])
+const emit=defineEmits(['activate','assign','create'])
 const showActions=computed(()=>props.activation!==null)
 const canActivate=index=>props.pendingIndex===null&&props.activation?.scope&&
   index!==props.activation.scope.fromIndex&&typeof props.activation.scope.signatures?.[index]==="string"
@@ -31,10 +32,14 @@ function assign(){
 
 <template>
   <section class="material-slots" aria-label="原生材质槽" data-ui-region="properties">
-    <h3>材质 <span>{{canAssign||assignPending?"可分配":activation?.scope?"活动槽可切换":"只读"}}</span></h3>
+    <h3>材质 <span>{{canAssign||assignPending?"可分配":activation?.scope?"活动槽可切换":createEnabled?"可新建":"只读"}}</span></h3>
     <p v-if="table.block" class="hint" role="status">{{table.block}}</p>
     <template v-else>
       <h4>材质槽（{{visible.length}}）</h4>
+      <div class="material-create-entry" :title="createReason??'新建纯色材质并追加一个 DATA 槽'">
+        <button type="button" class="wide" :disabled="!createEnabled" @click="createEnabled&&emit('create')">＋ 新建纯色材质…</button>
+        <p v-if="!createEnabled&&createReason" class="hint">{{createReason}}</p>
+      </div>
       <p v-if="pendingIndex!==null" class="hint" role="status">正在设置活动材质槽 #{{pendingIndex}}…</p>
       <p v-else-if="visible.length&&activation?.reason" class="hint">{{activation.reason}}</p>
       <p v-if="!visible.length" class="hint">当前网格没有材质槽。</p>
