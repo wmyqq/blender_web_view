@@ -1,10 +1,11 @@
 import * as T from 'three'
-import {KNIFE_TRI_LIMIT,knifeAnchorAt,knifeChord,prepareKnifeProjection} from './knife-projection.mjs'
+import {KNIFE_TRI_LIMIT,knifeAnchorAt,prepareKnifeProjection} from './knife-projection.mjs'
+import {knifeRouteIntent} from '../mesh-22/knife-route-intent.mjs'
 
 export function createKnifeViewport({group,frame,readView,feedback,canceled,commit}){
   const overlay=new T.Group()
   group.add(overlay)
-  let active=null,pose=null,first=null,second=null,hover=null,lastMessage='',lastHoverAt=-Infinity
+  let active=null,pose=null,first=null,second=null,hover=null,lastMessage='',lastHoverAt=-Infinity,canPath=false,lockedCrossings=[]
   const point=p=>new T.Vector3(p[0],p[2],-p[1])
   function clearOverlay(){
     for(const o of [...overlay.children]){
@@ -13,15 +14,16 @@ export function createKnifeViewport({group,frame,readView,feedback,canceled,comm
   }
   function draw(){
     clearOverlay()
-    const candidate=second??hover
-    const pts=first?[first.local,...(candidate?[candidate.local]:[])]:[]
+    const candidate=second??hover?.anchor
+    const crossings=second?lockedCrossings:hover?.crossings??[]
+    const pts=first?[first.local,...crossings.map(x=>x.local),...(candidate?[candidate.local]:[])]:[]
     if(pts.length){
       const geometry=new T.BufferGeometry().setFromPoints(pts.map(point))
       const dots=new T.Points(geometry,new T.PointsMaterial({
         color:0xffb84d,size:10,sizeAttenuation:false,depthTest:false,depthWrite:false,toneMapped:false,
       }))
       dots.renderOrder=21;dots.raycast=()=>{};overlay.add(dots)
-      if(pts.length===2){
+      if(pts.length>=2){
         const line=new T.Line(geometry.clone(),new T.LineBasicMaterial({
           color:second?0x84dac1:0xffaf55,transparent:!second,opacity:second?1:.74,depthTest:false,depthWrite:false,toneMapped:false,
         }))
@@ -37,10 +39,10 @@ export function createKnifeViewport({group,frame,readView,feedback,canceled,comm
   function clear(){
     if(!active)return
     active=pose=first=second=hover=null
-    lastMessage='';lastHoverAt=-Infinity
+    lastMessage='';lastHoverAt=-Infinity;canPath=false;lockedCrossings=[]
     draw()
   }
-  function cancel(reason='已取消单面切割，未写入存档。'){
+  function cancel(reason='已取消 Knife 切割，未写入存档。'){
     if(!active)return
     clear();canceled?.(reason)
   }
@@ -57,7 +59,7 @@ export function createKnifeViewport({group,frame,readView,feedback,canceled,comm
   function check(){
     if(!active)return false
     if(unchanged())return true
-    cancel('视图或原始网格已变化，单面切割已取消。');return false
+    cancel('视图或原始网格已变化，Knife 已取消。');return false
   }
   function begin(){
     clear()
@@ -83,10 +85,12 @@ export function createKnifeViewport({group,frame,readView,feedback,canceled,comm
       width:rect.width,height:rect.height})
     if(prepared.reason)return prepared.reason
     active=prepared.value
+    canPath=mesh.knifePathBlock===null
     pose={mesh,camera,sourceTriangles,width:rect.width,height:rect.height,view:camera.matrixWorldInverse.clone(),
       world:group.matrixWorld.clone(),projection:camera.projectionMatrix.clone(),
       context:context.map(o=>[o,o.matrixWorld.clone()])}
-    tell('单面切割 Knife：从一个可见凸平面的内侧，靠近顶点或边点击第一点 · Esc 取消。')
+    tell(canPath?'Knife：同一面，或 2–8 个连续共面凸面。靠近可见原始顶点或边点击第一点 · Esc 取消。':
+      '单面切割 Knife：从一个可见凸平面的内侧，靠近顶点或边点击第一点 · Esc 取消。')
     return null
   }
   function leave(){if(hover){hover=null;draw()}}
@@ -94,31 +98,34 @@ export function createKnifeViewport({group,frame,readView,feedback,canceled,comm
     if(!active||!first||second||now-lastHoverAt<40)return
     lastHoverAt=now
     if(!check())return
-    const hit=knifeAnchorAt(active,p,first.face),candidate=hit.value
-    const next=candidate&&knifeChord(active,first,candidate).value?candidate:null
+    const hit=knifeAnchorAt(active,p,canPath?null:first.face),candidate=hit.value
+    const route=candidate&&knifeRouteIntent(active,first,candidate,canPath)
+    const next=route?.value?{anchor:candidate,crossings:route.crossings}:null
     if(!next&&!hover)return
     hover=next;draw()
   }
   function click(p){
     if(!check())return
     if(second){tell('两个切点已锁定 · Enter 写入 Blender，Esc 取消。');return}
-    const hit=knifeAnchorAt(active,p,first?.face??null)
+    const hit=knifeAnchorAt(active,p,canPath?null:first?.face??null)
     if(hit.reason){leave();tell(hit.reason);return}
     if(first){
-      const candidate=knifeChord(active,first,hit.value)
+      const candidate=knifeRouteIntent(active,first,hit.value,canPath)
       if(candidate.reason){leave();tell(candidate.reason);return}
-      second=hit.value
-      tell('单面候选线已核验 · Enter 写入 Blender，Esc 取消。')
+      second=hit.value;lockedCrossings=candidate.crossings
+      tell(candidate.value.faces?candidate.value.faces.length+' 个共面原始面的候选直线已核验 · Enter 写入 Blender，Esc 取消。':
+        '单面候选线已核验 · Enter 写入 Blender，Esc 取消。')
     }else{
       first=hit.value
-      tell('已锁定原始面 #'+first.face+'；在同一面的其他边或顶点选第二点。')
+      tell('已锁定原始面 #'+first.face+(canPath?'；在同一面或连续共面路径的另一端点选边界。':
+        '；在同一面的其他边或顶点选第二点。'))
     }
     hover=null;draw()
   }
   function confirm(){
     if(!check())return false
     if(!second){tell('还没有可写入的两点候选线。');return false}
-    const result=knifeChord(active,first,second)
+    const result=knifeRouteIntent(active,first,second,canPath)
     if(result.reason){tell(result.reason);return false}
     clear();commit?.(result.value)
     return true
