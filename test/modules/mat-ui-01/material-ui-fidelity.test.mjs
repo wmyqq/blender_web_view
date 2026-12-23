@@ -19,10 +19,10 @@ const source=original
 const selectionSource=await readFile(new URL('src/modules/mat-08/MaterialSlotSelectionControls.vue',base),'utf8')
 
 const columnProps=['info','activation','pendingIndex','assignment','assignPending','selection','selectionPending',
-  'createEnabled','createReason','attachEnabled','attachReason','removal','renameAvailability','colorEnabled','colorReason','moveControls','movePending','linkModeControls','linkModePending','emptyAddControls','emptyAddPending']
-const columnEvents=['rename-material','remove-slot','slot-selection','activate','assign','create','edit-color','attach']
+  'createEnabled','createReason','attachEnabled','attachReason','bindAvailability','bindPending','createBindAvailability','createBindPending','removal','renameAvailability','colorEnabled','colorReason','moveControls','movePending','linkModeControls','linkModePending','emptyAddControls','emptyAddPending']
+const columnEvents=['rename-material','remove-slot','slot-selection','activate','assign','create','edit-color','attach','move-slot','change-link-mode','add-empty-slot','bind-existing','create-bind']
 const exposed=['showActions','canActivate','activate','table','visible','active','materialRenameAvailable',
-  'requestMaterialRename','removable','requestRemove','assignedFaceCount','canAssign','assign','blockerGroups','emit',
+  'requestMaterialRename','removable','requestRemove','trueEmptyData','bindable','requestBindExisting','createBindable','requestCreateBind','assignedFaceCount','canAssign','assign','blockerGroups','emit',
   'showMoves','moveDirs','moveImplication','moveBlocks','requestMove','linkModeBlock','requestLinkMode','emptyAddBlock','emptyAddDescription','requestEmptyAdd']
 
 function sfcComponent(sfc,filename,props,emits,variables,injected){
@@ -85,6 +85,7 @@ const activation={scope:{fromIndex:0,epoch:9,object:'Mat Target',revision:5,geom
 const info={slots:[dataBlue,dataGold,objectEmpty],activeIndex:0,block:null}
 const def={info,activation,pendingIndex:null,moveControls:null,movePending:null,linkModeControls:null,linkModePending:false,emptyAddControls:null,emptyAddPending:false,assignment:null,assignPending:false,selection:null,selectionPending:null,
   createEnabled:true,createReason:null,attachEnabled:true,attachReason:null,
+  bindAvailability:null,bindPending:false,createBindAvailability:null,createBindPending:false,
   removal:{scope:{index:0,link:'DATA',materialName:blue.name,dataMaterialName:blue.name},reason:null},
   renameAvailability:{scope:{index:0,fromName:blue.name},reason:null},colorEnabled:true,colorReason:null}
 const button=(root,name)=>{
@@ -185,5 +186,30 @@ test('restrictions remain readable without fake operations; narrow-layout CSS co
   assert.match(source,/text-overflow:ellipsis/u)
   assert.match(source,/button:focus-visible/u)
   assert.doesNotMatch(source,/template_preview|material_slot_move|material_slot_remove_unused|material\.paste/u)
+  t.dispose()
+})
+
+
+test('MAT18 and MAT17 remain distinct real mounted actions only on a true empty active DATA row',async()=>{
+  const empty={index:1,link:'DATA',material:null,dataMaterialName:null}
+  const createScope={index:1,revision:5,object:'Mat Target'}
+  const bindScope={index:1,revision:5,object:'Mat Target'}
+  const blank={slots:[dataBlue,empty,objectEmpty],activeIndex:1,block:null}
+  const t=mount({...def,info:blank,
+    createBindAvailability:{scope:createScope,reason:null},bindAvailability:{scope:bindScope,reason:null}})
+  const create=button(t.root,'新建纯色材质并填入活动空槽…')
+  const bind=button(t.root,'绑定已有材质到活动空槽…')
+  assert.equal(create.props.disabled,false);assert.equal(bind.props.disabled,false)
+  click(bind);click(create)
+  assert.deepEqual(t.events.map(([name,value])=>[name,value.scope]),[['bind-existing',bindScope],['create-bind',createScope]])
+  assert.equal(t.events[0][1].trigger,bind);assert.equal(t.events[1][1].trigger,create)
+  assert.deepEqual(t.value.info,blank)
+  t.value.createBindPending=true;await Vue.nextTick()
+  assert.equal(create.props.disabled,true)
+  click(create);assert.equal(t.events.length,2)
+  assert.ok(text(t.root).includes('正在新建材质并填入此槽'))
+  t.value.createBindPending=false;t.value.info={...blank,activeIndex:2};await Vue.nextTick()
+  assert.equal(aria(t.root,'新建纯色材质并填入活动空槽…').length,0)
+  assert.equal(aria(t.root,'绑定已有材质到活动空槽…').length,0)
   t.dispose()
 })

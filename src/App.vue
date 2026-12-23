@@ -30,6 +30,8 @@ import {materialMoveEligibility,materialMoveCommand,matchesMaterialMoveReceipt} 
 import MaterialSlotLinkModeDialog from './modules/mat-15/MaterialSlotLinkModeDialog.vue'
 import {materialLinkModeEligibility,materialLinkModeConfirmationCurrent,materialLinkModeCommand,matchesMaterialLinkModeReceipt} from './modules/mat-15/material-slot-link-mode.mjs'
 import {materialEmptyAddEligibility,materialEmptyAddCommand,matchesMaterialEmptyAddReceipt} from './modules/mat-16/material-slot-empty-add.mjs'
+import MaterialCreateBindDialog from './modules/mat-18/MaterialCreateBindDialog.vue'
+import {materialCreateBindEligibility,sameMaterialCreateBindScope,materialCreateBindCommand,matchesMaterialCreateBindReceipt} from './modules/mat-18/material-slot-create-bind.mjs'
 import MaterialBindDialog from './modules/mat-17/MaterialBindDialog.vue'
 import {materialBindEligibility,sameMaterialBindScope,materialBindRequestContext,readMaterialBindCatalog,materialBindCommand,matchesMaterialBindReceipt} from './modules/mat-17/material-slot-bind.mjs'
 import MaterialSlotsPanel from './modules/mat-01/MaterialSlotsPanel.vue'
@@ -1239,7 +1241,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={proportional_move:'比例移动顶点',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
@@ -1268,11 +1270,11 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
       }
       mode.value='e'
     }
-    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','proportional_move','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
+    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','proportional_move','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
       op==='visibility'&&data.target!==name.value
     const uvSelectionContext=()=>({epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
       object:name.value,mode:mode.value,display:display.value,ids:[...sel.value],history:[...meshPickHistory.value]})
-    const uvPickBefore=(['proportional_move','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
+    const uvPickBefore=(['proportional_move','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
       uvSelectionContext():null
     accept(r,['cube','empty','primitive'].includes(op)&&data.geometryMode!=='edit',preserveMeshSelection?[...sel.value]:r.selected??[])
     if(uvPickBefore)meshPickHistory.value=preserveUvPickHistory(uvPickBefore,uvSelectionContext(),mesh.value)
@@ -3968,7 +3970,7 @@ function keyboard(e){
     }
     return
   }
-  if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value)return
+  if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value)return
   if(duplicatePlacement.value){e.preventDefault();duplicatePlacementKey(e);return}
   if(extrudeGesture.value){e.preventDefault();extrudeKey(e);return}
   if(insetGesture.value){e.preventDefault();insetKey(e);return}
@@ -4149,6 +4151,71 @@ function keyboard(e){
   if(k==='f'&&writable.value&&mode.value==='v'&&sel.value.length>=2)selectedOp('make')
   if(k==='escape'){if(tool.value==='loop')cancelCut();else if(tool.value==='box')cancelBox();else{sel.value=[];tool.value='select'}}
 }
+const materialCreateBindOpen=ref(false),materialCreateBindSession=shallowRef(null)
+const materialCreateBindStale=ref(false),materialCreateBindPending=ref(false)
+const materialCreateBindName=ref(''),materialCreateBindHex=ref(DEFAULT_MATERIAL_CREATE_HEX)
+let materialCreateBindTrigger=null
+function materialCreateBindLiveState(){
+  return {info:objectPicked.value?mesh.value?.materialSlotInfo:null,createBindBlock:mesh.value?.materialSlotCreateBindBlock,
+    object:name.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,display:display.value,
+    faceCount:mesh.value?.count?.[2],workspace:workspace.value,
+    enabled:propTab.value==='material'&&writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&
+      !localTarget.value&&!numericTransform.value&&!insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&
+      !duplicatePlacement.value&&!duplicateElementsActive.value&&!regionPending.value&&!meshContextOpen.value&&
+      !opSearchOpen.value&&!weldDialog.value&&!deleteDialog.value&&pendingFrame.value===null&&!vp?.hasGrab()&&
+      materialPending.value===null&&!materialAssignPending.value&&!materialSlotFacesPending.value&&
+      materialMovePending.value===null&&!materialLinkModePending.value&&!materialEmptyAddPending.value&&
+      !materialAttachOpen.value&&!materialCreateOpen.value&&!materialBindOpen.value&&!materialBindPending.value&&
+      !materialCreateBindPending.value&&!proportionalSession.value&&!knifeScope.value&&tool.value==='select',
+    disabledReason:'当前对象不满足在活动空槽新建材质的条件。'}
+}
+const materialCreateBindEligible=computed(()=>materialCreateBindEligibility(materialCreateBindLiveState(),readMaterialSlots))
+const materialCreateBindControls=computed(()=>{
+  const block=mesh.value?.materialSlotCreateBindBlock
+  return block===null||typeof block==='string'&&block.trim()?materialCreateBindEligible.value:null
+})
+function watchMaterialCreateBindScope(){
+  watch(materialCreateBindEligible,eligible=>{
+    if(materialCreateBindOpen.value&&!sameMaterialCreateBindScope(materialCreateBindSession.value,eligible.scope))
+      materialCreateBindStale.value=true
+  },{flush:'sync'})
+}
+function openMaterialCreateBind(gesture){
+  if(materialCreateBindOpen.value||globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'))return
+  const eligible=materialCreateBindEligibility(materialCreateBindLiveState(),readMaterialSlots)
+  if(!sameMaterialCreateBindScope(gesture?.scope,eligible.scope))return
+  materialCreateBindTrigger=gesture.trigger
+  materialCreateBindName.value='';materialCreateBindHex.value=DEFAULT_MATERIAL_CREATE_HEX
+  materialCreateBindSession.value=eligible.scope;materialCreateBindStale.value=false;materialCreateBindOpen.value=true
+}
+function returnMaterialCreateBindFocus(event){
+  event.preventDefault()
+  const target=materialCreateBindTrigger?.isConnected&&!materialCreateBindTrigger.disabled?
+    materialCreateBindTrigger:host.value?.querySelector('canvas')
+  materialCreateBindTrigger=null
+  target?.focus({preventScroll:true})
+}
+async function confirmMaterialCreateBind(captured){
+  if(!materialCreateBindOpen.value||captured!==materialCreateBindSession.value)return
+  const materialName=materialCreateBindName.value,hex=materialCreateBindHex.value
+  const request=materialCreateBindCommand({scope:captured,name:materialName,hex},
+    materialCreateBindLiveState(),readMaterialSlots,materialCreateBindStale.value)
+  if(!request)return
+  materialCreateBindOpen.value=false
+  materialCreateBindPending.value=true
+  try{
+    if(await edit(request.op,request.data,request.object)&&captured.epoch===vertexGroupDocumentEpoch.value&&
+      captured.object===name.value){
+      if(matchesMaterialCreateBindReceipt(state.value,captured,materialName,hex,readMaterialSlots)){
+        status.value='已新建 '+materialName+' 并填入材质槽 #'+captured.index+' · 未更改面索引'
+      }else{
+        err.value='已收到存档响应，但新建并绑定材质回执不一致。请核对活动槽，不要重复提交。'
+        status.value='空槽新建材质结果需核验'
+      }
+    }
+  }finally{materialCreateBindPending.value=false}
+}
+
 const materialBindOpen=ref(false),materialBindSession=shallowRef(null),materialBindStale=ref(false),materialBindPending=ref(false)
 const materialBindQuery=ref(''),materialBindSelected=ref(null),materialBindCatalog=shallowRef(null)
 const materialBindRequest=ref(0),materialBindLoading=ref(false),materialBindError=ref(null)
@@ -4373,6 +4440,7 @@ watch([mesh,()=>state.value?.revision,vertexGroupDocumentEpoch,workspace,display
     previewing,inCamera,localTarget,busy,objectSelection,operandWire],()=>{
   if(knifeScope.value)stopKnife('编辑范围或视图已变化，单面切割已取消。')
 },{flush:'sync'})
+watchMaterialCreateBindScope()
 watch([materialSlotFaceSelection,workspace,propTab,objectSelection],()=>materialSlotFacesReader.invalidate(),{flush:'sync'})
 watch(materialLinkModeEligible,eligible=>{
   if(materialLinkModeOpen.value&&!materialLinkModeConfirmationCurrent(materialLinkModeSession.value,eligible))
@@ -5394,6 +5462,10 @@ onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog
   <MaterialSlotRemoveDialog v-model:open="materialRemoveOpen" :session="materialRemoveSession"
     :disabled="!materialRemoveEligible.scope||busy" :stale="materialRemoveStale" :reason="materialRemoveEligible.reason"
     @confirm="confirmMaterialRemove" @return-focus="returnMaterialRemoveFocus"/>
+  <MaterialCreateBindDialog v-model:open="materialCreateBindOpen" v-model:name="materialCreateBindName" v-model:hex="materialCreateBindHex"
+    :session="materialCreateBindSession" :disabled="!materialCreateBindEligible.scope||busy"
+    :stale="materialCreateBindStale" :reason="materialCreateBindEligible.reason"
+    @confirm="confirmMaterialCreateBind" @return-focus="returnMaterialCreateBindFocus"/>
   <MaterialBindDialog v-model:open="materialBindOpen" v-model:query="materialBindQuery" v-model:selected-name="materialBindSelected"
     :session="materialBindSession" :catalog="materialBindCatalog" :request="materialBindRequest"
     :disabled="!materialBindEligible.scope||busy" :stale="materialBindStale" :reason="materialBindEligible.reason"
@@ -5756,6 +5828,7 @@ onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog
                   :selection="materialSlotFaceSelection" :selection-pending="materialSlotFacesPending" @slot-selection="readMaterialSlotFaces"
                   :create-enabled="!!materialCreateEligible.scope" :create-reason="materialCreateEligible.reason" @create="openMaterialCreate"
                   :color-enabled="!!materialColorEligible.scope" :color-reason="materialColorEligible.reason" @edit-color="openMaterialColor"
+                  :create-bind-availability="materialCreateBindControls" :create-bind-pending="materialCreateBindPending" @create-bind="openMaterialCreateBind"
                   :bind-availability="materialBindControls" :bind-pending="materialBindPending" @bind-existing="openMaterialBind"
                   :attach-enabled="!!materialAttachEligible.scope" :attach-reason="materialAttachEligible.reason" @attach="openMaterialAttach"
                   :removal="materialRemoveEligible" @remove-slot="openMaterialRemove"
