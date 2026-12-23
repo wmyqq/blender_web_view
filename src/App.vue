@@ -56,6 +56,8 @@ import {canSelectObject,isVisibleSupportedObject,outlinerRange,rowKey,visibleObj
 import {booleanReturnTarget} from './boolean-return.mjs'
 import {derivePanels,findWorkspace} from './native-layout.js'
 import AreaDock from './modules/ui-01/AreaDock.vue'
+import ObjectAddMenu from './modules/ui-05/ObjectAddMenu.vue'
+import {canOpenObjectAdd} from './modules/ui-05/add-menu.mjs'
 import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,
   MenubarRoot,MenubarMenu,MenubarTrigger,MenubarPortal,MenubarContent,MenubarItem,MenubarSeparator,MenubarSub,MenubarSubTrigger,MenubarSubContent,
   TabsRoot,TabsList,TabsTrigger,TabsContent,
@@ -3001,8 +3003,16 @@ function searchMenuKeys(e){
   }
 }
 const loopOwnedKeys=[{owner:'modal',modal:'loop',key:'r',ctrlKey:true,repeat:true,action:'hold-loop'}]
+const pointerAddMenu=ref(null)
+const allowPointerAdd=computed(()=>display.value==='object'&&online.value&&!busy.value&&
+  !!state.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&!modelLocked.value&&
+  !numericTransform.value&&tool.value!=='loop'&&tool.value!=='box')
+function acceptPointerAdd(kind){
+  if(allowPointerAdd.value&&!vp?.hasGrab()&&primitives.some(([key])=>key===kind))shape(kind)
+}
+
 function keyboard(e){
-  if(e.defaultPrevented||e.isComposing||e.keyCode===229)return
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen())return
   const keyContext=getKeyboardContext(e)
   if(['text','control','popup'].includes(keyContext.focus))return
   if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value)return
@@ -3123,7 +3133,17 @@ function keyboard(e){
   if(e.code==='F9'&&sharpAdjustment.value){e.preventDefault();showSharpAdjustment();return}
   if(e.code==='F9'&&mirrorAdjustment.value){e.preventDefault();showMirrorAdjustment();return}
   if(e.code==='F9'&&state.value?.lastAdd){e.preventDefault();configureLastAdd();return}
-  if(e.shiftKey&&k==='a'&&e.target.matches('canvas')){e.preventDefault();menubarValue.value='add';return}
+  if(e.shiftKey&&k==='a'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')){
+    if(display.value==='edit'){e.preventDefault();menubarValue.value='add';return}
+    const canvas=host.value?.querySelector('canvas')
+    const open=canOpenObjectAdd(e,{mode:display.value,viewport:canvas,blocked:!allowPointerAdd.value||!!vp?.hasGrab()})
+    e.preventDefault()
+    if(open){
+      menubarValue.value=''
+      pointerAddMenu.value?.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y})
+    }
+    return
+  }
   if(k==='g'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&tool.value!=='loop'&&tool.value!=='box'){
     if(vp?.beginGrab()){e.preventDefault();return}
   }
@@ -3190,6 +3210,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
 </script>
 
 <template>
+  <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" @add="acceptPointerAdd"/>
 <div :class="['workbench',{'viewport-max':maxViewport}]">
   <input ref="filePicker" type="file" hidden accept=".blend" @change="importFile">
   <header class="topbar">
