@@ -3950,13 +3950,27 @@ def execute(p):
     save(p['output'])
     return result
 
-PREFIX = "@@BLENDER_WEB@@"
-print(PREFIX + json.dumps({"ready": True}), flush=True)
+# Explicit binary framer: Blender native stdout logs are not protocol records.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-09"))
+try:
+    from worker_reply import emit_reply, worker_nonce, ReplyEncodingError
+finally:
+    sys.path.pop(0)
+
+RPC_NONCE = worker_nonce()
+emit_reply({"ready": True}, RPC_NONCE)
 for line in sys.stdin:
     req = {}
     try:
         req = json.loads(line)
         answer = {"id": req['id'], "ok": True, "payload": execute(req)}
-        print(PREFIX + json.dumps(answer, allow_nan=False, separators=(',', ':')), flush=True)
     except Exception as exc:
-        print(PREFIX + json.dumps({"id": req.get('id'), "ok": False, "error": str(exc)[:350]}), flush=True)
+        answer = {"id": req.get('id'), "ok": False, "error": str(exc)[:350]}
+    try:
+        emit_reply(answer, RPC_NONCE)
+    except ReplyEncodingError as exc:
+        # Serialization failed before any frame bytes were written. Do not
+        # re-execute the command; server rollback owns the unpublished output.
+        emit_reply({"id": req.get('id'), "ok": False, "error": str(exc)[:350]}, RPC_NONCE)
+    # BrokenPipe/OSError can mean a partial frame. Exit rather than write a
+    # second reply on a broken stream; the server retires this generation.
