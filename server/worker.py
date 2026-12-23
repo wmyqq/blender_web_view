@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-11"))
+try:
+    from mesh_write_diagnostic import mesh_write_block
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-23"))
 try:
     from proportional_move import proportional_move_block, proportional_preview, proportional_move
@@ -2673,8 +2678,10 @@ def snapshot(name=None, preview=False):
     material_bind_block = material_slot_bind_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview,full=True)
     material_create_bind_block = material_slot_create_bind_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview,full=True,verified_bind_block=material_bind_block)
     knife_reason=knife_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
+    mesh_too_large = max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4
     base = {
         "name": ob.name, "count": sizes(target.data), "editable": not preview and bool(editable(ob)),
+        "meshWriteBlock": mesh_write_block(ob,editable=editable,preview=preview,too_large=mesh_too_large),
         "proportionalMoveBlock":proportional_move_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "knifeBlock":knife_reason,
         "knifePathBlock":knife_reason,
@@ -2763,7 +2770,7 @@ def snapshot(name=None, preview=False):
         **({"edgeSplitPreviewBlock":edge_split_block} if edge_split_block else {}),
     }
     base["materialColors"] = active_colors
-    if max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4:
+    if mesh_too_large:
         base["tooLarge"] = True
     else:
         from mathutils import Matrix
