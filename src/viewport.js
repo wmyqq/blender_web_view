@@ -6,6 +6,7 @@ import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS} from './edge-wire-groups.mjs'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
+import {createKnifeViewport} from './modules/mesh-21/knife-viewport.mjs'
 import {fitProjectedExtents,preserveOrthoFrameScale,worldBoundsCorners} from './view-frame-all.mjs'
 import {extrusionDrag} from './extrude-pointer.mjs'
 import {duplicateDrag} from './duplicate-placement.mjs'
@@ -136,6 +137,7 @@ export function viewport(host, handlers){
     const mats=blenderCameraMatrices(data)
     if(!mats)return false
     if(grab)endGrab(false)
+    knife.cancel('切换相机视图，单面切割已取消。')
     clearBox();resetLoop();tx.detach();orbit.enabled=false
     if(!sceneView||sceneView.name!==data.name)film={zoom:1,x:0,y:0}
     sceneView=data;host.classList.add('show-film')
@@ -171,6 +173,7 @@ export function viewport(host, handlers){
     const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight)
     if(w===aspectWidth&&h===aspectHeight)return
     aspectWidth=w;aspectHeight=h
+    knife.cancel('视口尺寸已变化，单面切割已取消。')
     if(grab)endGrab(false)
     if(handlers.linearActive?.())handlers.linearPointer?.('cancel')
     frustum();renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),false);frame()
@@ -558,6 +561,7 @@ export function viewport(host, handlers){
     frame()
   }
   function setMesh(next,fit=false,entries=[]){
+    knife.cancel('原始网格已刷新，单面切割已取消。')
     indexedRing=null;loopProjection=null
     clearInsetPreview();weldPreview(null);grab=null;meshBase=mesh=next;hidden={v:new Set(next?.hidden?.v||[]),e:new Set(next?.hidden?.e||[]),f:new Set(next?.hidden?.f||[])};setContext(entries)
     g.matrix.identity()
@@ -764,7 +768,7 @@ export function viewport(host, handlers){
     solidMaterial?.positionsChanged()
     points.geometry.attributes.position.needsUpdate=true
   }
-  orbit.addEventListener('change',()=>{gizmo();frame()})
+  orbit.addEventListener('change',()=>{if(knife.isActive())knife.check();gizmo();frame()})
   tx.addEventListener('dragging-changed',({value})=>{moving=value;orbit.enabled=!value;frame()})
   tx.addEventListener('mouseDown',()=>{dragStart=anchor.position.clone()})
   tx.addEventListener('objectChange',()=>{
@@ -1241,6 +1245,15 @@ export function viewport(host, handlers){
     handlers.box?.(ids,start.subtract)
   }
   const canvas=renderer.domElement
+  const knife=createKnifeViewport({group:g,frame,readView(){
+    if(!mesh||mesh!==meshBase||mesh.objectHidden||!mesh.editable||mesh.knifeBlock!==null||
+        display!=='edit'||shading!=='SOLID'||xray||previewing||sceneView||grab||moving||busy||localPose||
+        !solid||(tool!=='select'&&tool!=='knife'))return null
+    g.updateWorldMatrix(true,false);camera.updateMatrixWorld()
+    const context=contextDepthSurfaces(surroundings)
+    for(const o of context)o.updateWorldMatrix(true,false)
+    return {mesh,camera,sourceTriangles:triPicker,context,rect:canvas.getBoundingClientRect()}
+  },feedback:handlers.knifeFeedback,canceled:handlers.knifeCanceled,commit:handlers.knifeCommit})
   let cursorClick=null
   function placeCursorAt(e){
     const r=canvas.getBoundingClientRect()
@@ -1255,6 +1268,13 @@ export function viewport(host, handlers){
   }
   const downCapture=e=>{
     modalClick=null
+    if(knife.isActive()&&e.button===1)knife.cancel('开始调整视角，单面切割已取消。')
+    if(knife.isActive()){
+      modalClick=e.pointerId;pointer=null;canvas.focus({preventScroll:true});e.preventDefault();e.stopImmediatePropagation()
+      if(e.button===2){rightModalUntil=performance.now()+900;knife.cancel()}
+      if(e.button===0&&e.pointerType==='mouse'&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&!e.altKey)knife.click(localPoint(e))
+      return
+    }
     if(handlers.linearActive?.()){
       modalClick=e.pointerId;pointer=null;canvas.focus({preventScroll:true});e.preventDefault();e.stopImmediatePropagation()
       if(e.button===2){rightModalUntil=performance.now()+900;handlers.linearPointer?.('cancel')}
@@ -1308,6 +1328,10 @@ export function viewport(host, handlers){
       e.stopImmediatePropagation();return
     }
     lastMouse={x:e.clientX,y:e.clientY,kind:e.pointerType}
+    if(knife.isActive()){
+      if(e.pointerType==='mouse'&&!e.buttons)knife.move(localPoint(e))
+      e.stopImmediatePropagation();return
+    }
     if(cursorClick?.id===e.pointerId){
       if(Math.hypot(e.clientX-cursorClick.x,e.clientY-cursorClick.y)>=5)cursorClick.blocked=true
       e.stopImmediatePropagation();return
@@ -1329,6 +1353,7 @@ export function viewport(host, handlers){
     pointer=null
   }
   canvas.addEventListener('wheel',e=>{
+    knife.cancel('调整视口缩放，单面切割已取消。')
     if(handlers.linearActive?.()){e.preventDefault();e.stopImmediatePropagation();handlers.linearWheel?.(e);return}
     // G's drag origin and preview use the current projection until confirm.
     if(grab){e.preventDefault();e.stopImmediatePropagation();return}
@@ -1362,10 +1387,10 @@ export function viewport(host, handlers){
   },true)
   canvas.addEventListener('pointerdown',down)
   canvas.addEventListener('pointerup',up)
-  canvas.addEventListener('pointercancel',()=>{modalClick=null;cursorClick=null;if(handlers.linearActive?.())handlers.linearPointer?.('cancel');endFilmDrag();navGesture=null;pointer=null;if(grab)endGrab(false);if(boxDrag){clearBox();handlers.cancelBox?.()}if(tool==='loop'){resetLoop();handlers.cancelCut?.()}})
+  canvas.addEventListener('pointercancel',()=>{knife.cancel();modalClick=null;cursorClick=null;if(handlers.linearActive?.())handlers.linearPointer?.('cancel');endFilmDrag();navGesture=null;pointer=null;if(grab)endGrab(false);if(boxDrag){clearBox();handlers.cancelBox?.()}if(tool==='loop'){resetLoop();handlers.cancelCut?.()}})
   canvas.addEventListener('pointermove',e=>{if(tool==='loop'&&!e.buttons) hits(e,true)})
   canvas.addEventListener('lostpointercapture',e=>{if(cursorClick?.id===e.pointerId)cursorClick=null})
-  canvas.addEventListener('pointerleave',()=>{if(tool==='loop'&&!loopSlide)ringPreview(null)})
+  canvas.addEventListener('pointerleave',()=>{knife.leave();if(tool==='loop'&&!loopSlide)ringPreview(null)})
   const size=new ResizeObserver(aspect);size.observe(host);aspect();view('iso',true)
   function currentNativePose(){
     if(sceneView)return null
@@ -1373,5 +1398,5 @@ export function viewport(host, handlers){
     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
       lens,clipStart,clipEnd,camera.isOrthographicCamera)
   }
-  return {setMesh,setState,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){size.disconnect();orbit.dispose();tx.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();cancelAnimationFrame(scheduled)}}
+  return {setMesh,setState,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){knife.close();size.disconnect();orbit.dispose();tx.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();cancelAnimationFrame(scheduled)}}
 }

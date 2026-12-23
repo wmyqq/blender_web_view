@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
+try:
+    from knife_segment import knife_block, apply_knife_request
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-08"))
 try:
     from material_slot_faces import material_slot_faces_block, material_slot_face_ids
@@ -2649,6 +2654,7 @@ def snapshot(name=None, preview=False):
     material_slot_info = ({"slots":[],"activeIndex":None,"block":"预览帧不读取原始材质槽"} if preview else material_slot_state(ob))
     base = {
         "name": ob.name, "count": sizes(target.data), "editable": not preview and bool(editable(ob)),
+        "knifeBlock":knife_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "meshUsers":ob.data.users-int(ob.data.use_fake_user),
         "sharedObjectTransform":not preview and shared_transform_allowed(ob),
         "matrix": [x for row in target.matrix_world for x in row],
@@ -3659,6 +3665,18 @@ def execute(p):
         result=snapshot(ob.name)
         result["uvUnwrap"]=summary
         result["selected"]=sorted(data["ids"])
+        save(p['output'])
+        return result
+    if op=='knife_segment':
+        ob=obj_named(p.get('object'))
+        receipt=apply_knife_request(ob,data,editable=editable,
+            selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        bpy.context.scene.tool_settings.mesh_select_mode=(False,True,False)
+        active(ob)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["selected"]=[receipt["edge"]]
+        result["knifeResult"]=receipt
         save(p['output'])
         return result
     if op=='vertex_group':
