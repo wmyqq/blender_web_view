@@ -5,6 +5,7 @@ import {materialColorSample,materialLinkLabel,materialOriginLabel,readMaterialSl
 import {captureMaterialSlotActivation} from '../mat-02/material-slot-activation.mjs'
 import {captureMaterialMove,materialMoveDirectionBlock} from '../mat-14/material-slot-move.mjs'
 import {captureMaterialLinkMode,materialLinkModeControlBlock} from '../mat-15/material-slot-link-mode.mjs'
+import {captureMaterialEmptyAdd,materialEmptyAddControlBlock} from '../mat-16/material-slot-empty-add.mjs'
 
 const props=defineProps({
   info:{type:Object,default:null}, activation:{type:Object,default:null},
@@ -16,10 +17,11 @@ const props=defineProps({
   removal:{type:Object,default:null},
   moveControls:{type:Object,default:null}, movePending:{type:Object,default:null},
   linkModeControls:{type:Object,default:null}, linkModePending:Boolean,
+  emptyAddControls:{type:Object,default:null}, emptyAddPending:Boolean,
   renameAvailability:{type:Object,default:null},
   colorEnabled:Boolean, colorReason:{type:String,default:null},
 })
-const emit=defineEmits(['rename-material','remove-slot','slot-selection','activate','assign','create','edit-color','attach','move-slot','change-link-mode'])
+const emit=defineEmits(['rename-material','remove-slot','slot-selection','activate','assign','create','edit-color','attach','move-slot','change-link-mode','add-empty-slot'])
 const showActions=computed(()=>props.activation!==null)
 const canActivate=index=>props.pendingIndex===null&&props.activation?.scope&&
   index!==props.activation.scope.fromIndex&&typeof props.activation.scope.signatures?.[index]==="string"
@@ -78,6 +80,13 @@ function requestLinkMode(event){
   if(intent)emit('change-link-mode',{intent,trigger})
 }
 
+const emptyAddBlock=computed(()=>materialEmptyAddControlBlock(props.emptyAddControls,table.value,props.emptyAddPending))
+const emptyAddDescription='在末尾添加原生空槽，不创建材质，不改变原有面的材质绑定。链接方式以 Blender 回读为准。'
+function requestEmptyAdd(){
+  const captured=captureMaterialEmptyAdd(props.emptyAddControls,table.value,props.emptyAddPending)
+  if(captured)emit('add-empty-slot',captured)
+}
+
 const blockerGroups=computed(()=>{
   if(props.pendingIndex!==null)return []
   const groups=new Map()
@@ -86,6 +95,8 @@ const blockerGroups=computed(()=>{
     if(!groups.has(reason))groups.set(reason,[])
     groups.get(reason).push(name)
   }
+  if(props.emptyAddControls&&!props.emptyAddPending)
+    add('添加空材质槽',props.emptyAddControls.reason,!props.emptyAddControls.scope)
   add('新建纯色材质',props.createReason,!props.createEnabled)
   add('追加已有材质',props.attachReason,!props.attachEnabled)
   add('移除活动槽',props.removal?.reason,!removable.value)
@@ -106,9 +117,11 @@ const blockerGroups=computed(()=>{
       <h4 class="material-list-title">材质槽 <small>（{{visible.length}}）</small></h4>
       <div class="material-slot-listbox" :data-rows="visible.length>1?5:3">
         <div class="material-slot-actions" role="group" aria-label="材质槽操作">
-          <button type="button" :disabled="!createEnabled"
-            aria-label="新建纯色材质…" aria-haspopup="dialog" :title="createReason??'新建纯色材质并追加 DATA 槽，不会添加空槽'"
-            @click="createEnabled&&emit('create')">
+          <button v-if="emptyAddControls" type="button" class="material-empty-add-button" aria-label="添加空材质槽"
+            :aria-disabled="emptyAddBlock!==null?'true':undefined"
+            :aria-description="emptyAddBlock??emptyAddDescription"
+            :title="emptyAddBlock??'添加空材质槽 · '+emptyAddDescription"
+            @click="requestEmptyAdd">
             <span aria-hidden="true" class="material-rail-glyph">＋</span>
           </button>
           <button v-if="removal" type="button" :disabled="!removable"
@@ -155,7 +168,8 @@ const blockerGroups=computed(()=>{
           </li>
         </ol>
       </div>
-      <p v-if="linkModePending" class="hint material-feedback" role="status">正在更改活动材质槽链接，等待 Blender 读回…</p>
+      <p v-if="emptyAddPending" class="hint material-feedback" role="status">正在添加空材质槽，等待 Blender 读回…</p>
+      <p v-else-if="linkModePending" class="hint material-feedback" role="status">正在更改活动材质槽链接，等待 Blender 读回…</p>
       <p v-else-if="movePending" class="hint material-feedback" role="status">正在{{movePending.direction==='UP'?'上移':'下移'}}材质槽 #{{movePending.index}}，等待 Blender 读回…</p>
       <p v-else-if="pendingIndex!==null" class="hint material-feedback" role="status">正在设置活动材质槽 #{{pendingIndex}}…</p>
       <p v-else-if="visible.length&&activation?.reason" class="hint material-feedback">{{activation.reason}}</p>
@@ -186,6 +200,10 @@ const blockerGroups=computed(()=>{
         <p v-if="active&&linkModeControls&&linkModeBlock&&!linkModePending" class="hint material-feedback material-link-reason">
           链接方式：{{linkModeBlock}}
         </p>
+        <button type="button" class="material-attach-button material-create-append" :disabled="!createEnabled" aria-haspopup="dialog"
+          aria-label="新建纯色材质并追加 DATA 槽…"
+          :title="createReason??'创建一个纯色材质并追加新的 DATA 槽，不会给当前槽（包括空槽）绑定或替换材质'"
+          @click="createEnabled&&emit('create')">新建纯色材质并追加 DATA 槽…</button>
         <button type="button" class="material-attach-button" :disabled="!attachEnabled"
           aria-label="追加已有材质…" aria-haspopup="dialog" :title="attachReason??'打开已有本地材质目录，追加到新槽，不替换当前槽'"
           @click="attachEnabled&&emit('attach')"><span aria-hidden="true">⌄</span>追加已有材质…</button>
@@ -260,7 +278,7 @@ const blockerGroups=computed(()=>{
 .material-rail-glyph{font-size:16px;line-height:1}
 .material-slot-rail-separator{block-size:4px}
 .material-slot-move{font-size:10px}
-.material-slot-move[aria-disabled="true"]{opacity:.55;cursor:default}
+.material-slot-move[aria-disabled="true"],.material-empty-add-button[aria-disabled="true"]{opacity:.55;cursor:default}
 .material-list li{position:relative;min-width:0;border-left:2px solid transparent}
 .slot-row{display:grid;width:100%;height:var(--slot-height);grid-template-columns:13px minmax(0,1fr) auto;align-items:center;gap:4px;min-width:0;padding:2px 3px;border:0;border-radius:0;background:none;color:inherit;text-align:left}
 button.slot-row[aria-disabled=true]{cursor:default}

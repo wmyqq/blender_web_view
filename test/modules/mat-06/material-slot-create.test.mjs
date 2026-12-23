@@ -112,9 +112,12 @@ test('actual dialog compiles and blocks IME partial/cancel/stale/invalid color, 
   props.session=admit(state()).scope;assert.equal(api.firstWithFaces.value,false)
 })
 
-test('candidate entry compiles before the empty-state, leaving all MAT01/02/03 operations in the panel',()=>{
+test('MAT06 entry compiles outside the native empty-slot rail and still exposes MAT01/02/03 operations',()=>{
   const source=fs.readFileSync(new URL('../../../src/modules/mat-01/MaterialSlotsPanel.vue',import.meta.url),'utf8')
-  assert(source.indexOf('新建纯色材质…')<source.indexOf('当前网格没有材质槽。'))
+  const create=source.indexOf('class="material-attach-button material-create-append"')
+  assert(create>source.indexOf('class="material-id-section"'))
+  assert.match(source.slice(create),/新建纯色材质并追加 DATA 槽…/u)
+  assert(source.indexOf('添加空材质槽')<source.indexOf('当前网格没有材质槽。'))
   assert(source.includes("emit('create')")&&source.includes("emit('activate'")&&source.includes("emit('assign'"))
   const {descriptor,errors}=parse(source,{filename:'MaterialSlotsPanel.vue'})
   assert.deepEqual(errors,[])
