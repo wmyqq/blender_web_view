@@ -60,3 +60,15 @@ test('Knife starts only in the unchanged live edit context after close',()=>{
   assert.equal(canDispatchMeshMenuIntent(intent,now,inputs('e',{catalog:[{id:'knife',enabled:false}]})),false);
   assert.equal(canDispatchMeshMenuIntent(intent,{...now,mode:'f'},inputs('f',{catalog:live.catalog})),false);
 });
+
+test('individual extrusion modal cannot cross a changed live selection or permission',()=>{
+  const action={id:'individual-extrude'};
+  const live=inputs('f',{catalog:[{id:action.id,enabled:true}]});
+  const state=scope({mode:'f',ids:[0,1],history:[]});
+  const intent=captureMeshMenuIntent(state,live,action);
+  assert.ok(intent);
+  assert.equal(canDispatchMeshMenuIntent(intent,state,live),true);
+  for(const patch of [{ids:[0]},{ids:[0,2]},{object:'Other'},{revision:8},{epoch:5},{mode:'e'}])
+    assert.equal(canDispatchMeshMenuIntent(intent,{...state,...patch},{...live,selectionMode:patch.mode??'f'}),false);
+  assert.equal(canDispatchMeshMenuIntent(intent,state,{...live,catalog:[{id:action.id,enabled:false}]}),false);
+});

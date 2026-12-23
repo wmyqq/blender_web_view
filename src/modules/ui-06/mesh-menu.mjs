@@ -17,7 +17,7 @@ const shapes = [
   group('extrude','挤出',[
     command('extrude-faces','挤出面',{catalog:'extrude',modes:'f',shortcut:'E'}),
     unavailable('extrude-along-normals','沿法线挤出面'),
-    unavailable('extrude-individual-faces','挤出独立面'),
+    command('extrude-individual-faces','挤出独立面',{catalog:'individual-extrude',modes:'f'}),
     unavailable('extrude-manifold','流形挤出'),
     command('extrude-edges','挤出边',{catalog:'extrude',modes:'e',shortcut:'E'}),
     unavailable('extrude-vertices','挤出顶点'),

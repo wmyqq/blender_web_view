@@ -147,3 +147,24 @@ test('Knife K is mapped only when the native modal starter is provided and enabl
   }
   assert.equal(canRunMeshMenuAction(inputs('object',{catalog:[{id:'knife',enabled:true}]}),{id:'knife'}),false);
 });
+
+test('individual face extrusion only opens its existing face-mode command',()=>{
+  const row='extrude-individual-faces',action={id:'individual-extrude'};
+  for(const mode of ['v','e','f','object']){
+    for(const catalog of [[],[{id:'individual-extrude',enabled:false}],
+      [{id:'individual-extrude',enabled:1}],[{id:'extrude_individual_faces',enabled:true}],
+      [{id:'extrude',enabled:true}],[{id:'individual-extrude',enabled:true}]]){
+      const live=inputs(mode,{catalog}),root=buildMeshMenu(live);
+      const expected=mode==='f'&&catalog.some(x=>x.id==='individual-extrude'&&x.enabled===true);
+      const child=root.find(x=>x.id==='extrude').children.find(x=>x.id===row);
+      assert.equal(child.shortcut,undefined);
+      assert.deepEqual(meshMenuAction(root,row),expected?action:null);
+      assert.equal(canRunMeshMenuAction(live,action),expected);
+      assert.equal(canRunMeshMenuAction(live,{id:'extrude_individual_faces'}),false);
+      assert.equal(canRunMeshMenuAction(live,{...action,kind:'apply'}),false);
+    }
+  }
+  const base=inputs('f',{catalog:[{id:'extrude',enabled:true},{id:'individual-extrude',enabled:true}]});
+  assert.deepEqual(meshMenuAction(buildMeshMenu(base),'extrude-faces'),{id:'extrude'});
+  assert.deepEqual(meshMenuAction(buildMeshMenu(base),row),action);
+});

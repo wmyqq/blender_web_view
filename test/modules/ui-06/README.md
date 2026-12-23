@@ -97,3 +97,16 @@ function requestMeshMenu(payload) {
 不宣称完整版 Blender Knife。新增测试覆盖三域、缺失/关闭/伪造目录、
 跨版本/跨域/失去许可，待 CORE 联动后实际验证 K 菜单→ Esc 零写、
 单面确认一次原生写入、多面确认一次写入及下载重开。
+
+## 独立面挤出接线（MESH-27）
+
+主线 `abfd990` 已提供真实 F3 目录 `individual-extrude`（挤出各个面）
+及原生参数对话框。Mesh → Extrude → 挤出独立面 只在面选择模式且
+该目录行实时启用时返回 `{id:'individual-extrude'}`。
+沿用既有 E 区域挤出；不给独立面添加 E 快捷键或直接调用后端操作
+`extrude_individual_faces`。父层捕获上下文，关闭菜单、恢复焦点后复验，
+再用原有 catalog handler 零参数打开 `openIndividualExtrude()`。
+该方法自检其他模态并重新计算 `individualExtrudeEligibility`；
+只支持 2–16 个独立凸平面开放四边面，不绕过原生限制。
+打开对话框不写档；仅由既有确认入口提交，取消及无效选区不写。
+本卡不修改 App 或 worker，不声称生产网格菜单已经接入。
