@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { createInterface } from 'node:readline';
+import { createRpcFrameDecoder } from './modules/core-09/rpc-frame.mjs';
 import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -18,7 +18,6 @@ const binary = binArg.includes('/') || binArg.includes('\\') ? path.resolve(binA
 const token = randomBytes(32).toString('hex');
 const portFlag=process.argv.indexOf('--port');
 const port = Number(portFlag<0 ? (process.env.PORT ?? 8787) : process.argv[portFlag+1]);
-const PREFIX = '@@BLENDER_WEB@@';
 const allowed = new Set(['cube','empty','add','make','move','mesh_linear','cursor_place','viewport_pose','selection_to_cursor','item_center','objects_to_cursor','delete','extrude','duplicate_elements','split_faces','bridge_rims','fill_rim','triangulate_faces','join_tri_pair','inset_face','bevel_edge','vertex_slide','dissolve_edge','connect_vertex_path','rotate_edge','poke_faces','smooth_vertices','edge_crease','edge_bevel_weight','vertex_group','edge_seam','edge_sharp','face_shading','dissolve_vertices','limited_dissolve','symmetrize','weld_distance','merge_target','normals','mirror','undo','redo','history','object_transform','object_dimensions','primitive','boolean','boolean_pair_difference','boolean_pair_operation','boolean_bake','boolean_visibility','mirror_visibility','solidify','bevel_modifier','array_modifier','subdivision_modifier','triangulate_modifier','weld_modifier','edge_split_modifier','planar_decimate_modifier','mirror_bake','modifier_stack_move','mirror_reorder','reorder_pair','loopcut','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','mesh_visibility','separate_islands','join_meshes','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','rename_mesh','apply_mesh_transform','origin_to_cursor','adjust_primitive']);
 const fail = (status,msg) => Object.assign(new Error(msg),{status});
 let info, client, serial = 0, cache, pendingCount = 0;
@@ -55,55 +54,105 @@ async function journal(next){
     info = next;
   } finally{await fs.rm(tmp,{force:true});}
 }
+// A worker is a generation. Retire synchronously before terminating it so a
+// delayed exit, pipe error, or old reply cannot become the next live worker.
+function retire(worker,error,kill=true){
+  if(!worker||worker.retired)return;
+  worker.retired=true;
+  if(client===worker)client=null;
+  for(const slot of worker.pending.values())slot.reject(error);
+  worker.pending.clear();
+  if(kill&&worker.child.exitCode===null&&worker.child.signalCode===null){
+    try{worker.child.kill('SIGKILL');}catch{}
+  }
+}
+function healthy(worker){
+  return !!worker&&!worker.retired&&!worker.child.killed&&worker.child.exitCode===null&&
+    worker.child.signalCode===null&&!worker.child.stdin.destroyed&&!worker.child.stdin.writableEnded;
+}
 async function boot(){
-  if (client) return client;
-  const child = spawn(binary,['--factory-startup','-b','-Y','--python-exit-code','17','-t','2','--python',path.join(root,'server/worker.py')],{
-    cwd:dir, stdio:['pipe','pipe','pipe'], windowsHide:true, env:{...process.env,PYTHONUNBUFFERED:'1'}
+  if(healthy(client))return client;
+  if(client)retire(client,fail(503,'Blender 无头进程不可用'));
+  const nonce=randomBytes(16).toString('hex');
+  const child=spawn(binary,['--factory-startup','-b','-Y','--python-exit-code','17','-t','2','--python',path.join(root,'server/worker.py')],{
+    cwd:dir,stdio:['pipe','pipe','pipe'],windowsHide:true,env:{...process.env,PYTHONUNBUFFERED:'1',MODELER_RPC_NONCE:nonce}
   });
-  const pending=new Map();
-  const worker={child,pending};
-  const close = err => {
-    for(const p of pending.values()) p.reject(err);
-    pending.clear();
-    if(client === worker) client = null;
-  };
+  const worker={child,pending:new Map(),retired:false,ready:false,closed:false,discard:new Set()};
+  const protocolFailure=()=>retire(worker,fail(503,'Blender 返回了无法解析的数据'));
+  const decoder=createRpcFrameDecoder({nonce,onReply:msg=>{
+    if(worker.retired)return;
+    const key=msg.ready?'ready':msg.id,slot=worker.pending.get(key);
+    if(!slot||(msg.ready?worker.ready:!worker.ready))throw Error('unexpected worker response');
+    worker.pending.delete(key);
+    if(msg.ready)worker.ready=true;
+    if(msg.ok||msg.ready)slot.resolve(msg.payload);
+    else slot.reject(fail(422,msg.error));
+  }});
   child.stderr.on('data',b=>process.stderr.write(b));
-  child.on('error',e=>close(fail(503,'Blender 启动失败：'+e.message)));
-  child.stdin.on('error',()=>{});
-  child.on('exit',(code,sig)=>close(fail(503,'Blender 无头进程退出：'+(sig||code))));
-  createInterface({input:child.stdout,crlfDelay:Infinity}).on('line',line=>{
-    if(!line.startsWith(PREFIX)) return;
-    try{
-      const msg=JSON.parse(line.slice(PREFIX.length));
-      const key=msg.ready ? 'ready' : msg.id;
-      const slot=pending.get(key);
-      if(slot){pending.delete(key);msg.ok||msg.ready ? slot.resolve(msg.payload) : slot.reject(fail(422,msg.error));}
-    }catch(err){close(fail(503,'Blender 返回了无法解析的数据'));child.kill('SIGKILL');}
+  child.on('error',e=>retire(worker,fail(503,'Blender 启动失败：'+e.message)));
+  child.on('exit',(code,sig)=>retire(worker,fail(503,'Blender 无头进程退出：'+(sig||code)),false));
+  child.on('close',()=>{
+    worker.closed=true;
+    for(const file of worker.discard)fs.rm(file,{force:true}).catch(()=>{});
+    worker.discard.clear();
+    retire(worker,fail(503,'Blender 无头进程已关闭'),false);
   });
-  const ready = wait(worker,'ready',25000);
+  child.stdin.on('error',()=>retire(worker,fail(503,'Blender 控制管道已断开')));
+  child.stdout.on('error',()=>retire(worker,fail(503,'Blender 响应管道已断开')));
+  child.stdout.on('data',bytes=>{
+    if(worker.retired)return;
+    try{decoder.push(bytes);}catch{protocolFailure();}
+  });
+  child.stdout.on('end',()=>{
+    if(worker.retired)return;
+    try{decoder.finish();}catch{protocolFailure();return;}
+    retire(worker,fail(503,'Blender 响应管道已关闭'));
+  });
+  const ready=wait(worker,'ready',25000);
   client=worker;
   await ready;
+  if(!healthy(worker))throw fail(503,'Blender 无头进程不可用');
   return worker;
 }
 function wait(worker,id,ms=25000){
   return new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>{worker.pending.delete(id);worker.child.kill('SIGKILL');reject(fail(503,'Blender 执行超时，已保留上一个成功存档'));},ms);
+    const timer=setTimeout(()=>retire(worker,fail(503,'Blender 执行超时，已保留上一个成功存档')),ms);
     worker.pending.set(id,{resolve:v=>{clearTimeout(timer);resolve(v);},reject:e=>{clearTimeout(timer);reject(e);}});
   });
 }
 function rpc(worker,cmd){
-  const id=++serial;
-  const received=wait(worker,id);
-  worker.child.stdin.write(JSON.stringify({...cmd,id})+'\n');
+  if(!healthy(worker)||!worker.ready){
+    const error=fail(503,'Blender 无头进程不可用');
+    retire(worker,error);
+    return Promise.reject(error);
+  }
+  const id=++serial,received=wait(worker,id);
+  try{
+    worker.child.stdin.write(JSON.stringify({...cmd,id})+'\n',error=>{
+      if(error)retire(worker,fail(503,'Blender 控制管道已断开'));
+    });
+  }catch{retire(worker,fail(503,'Blender 控制管道已断开'));}
   return received;
 }
 async function live(){
-  if(client) return client;
+  if(healthy(client))return client;
   const w=await boot();
   try{
-    if(info) await rpc(w,{op:'load',path:versionFile(info.entries[info.cursor])});
+    if(info)await rpc(w,{op:'load',path:versionFile(info.entries[info.cursor])});
     return w;
-  }catch(err){w.child.kill('SIGKILL');throw err;}
+  }catch(err){retire(w,err);throw err;}
+}
+async function restoreWorker(w,old){
+  if(client===w&&healthy(w)){
+    try{await rpc(w,{op:'load',path:old});}
+    catch(err){retire(w,err);}
+  }
+}
+async function discardOutput(w,file){
+  // A timed-out native operation could still be writing until its process
+  // closes. Remove now and once more on close; never touch a committed entry.
+  if(w.retired&&!w.closed)w.discard.add(file);
+  await fs.rm(file,{force:true}).catch(()=>{});
 }
 const events = {cube:'添加立方体',empty:'新建空网格',add:'加点',make:'建边／面',move:'移动顶点组',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',
 delete:'删除所选',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',rotate_edge:'旋转选中边',poke_faces:'面中心细分',smooth_vertices:'平滑顶点',edge_crease:'设置边折痕',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',face_shading:'设置面着色',edge_sharp:'设置锐边标记',edge_seam:'设置 UV 接缝',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',weld_distance:'按距离合并',merge_target:'合并到目标',normals:'重算法线',normals_flip:'翻转所选面法线',mirror:'X 镜像',import:'打开 Blender 文件',object_transform:'对象变换',object_dimensions:'调整对象尺寸', primitive:'添加几何体', boolean:'布尔', boolean_pair_difference:'快速差集修改器', boolean_pair_operation:'快速布尔修改器', boolean_bake:'应用原生布尔至网格', boolean_visibility:'布尔显示开关', mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',array_modifier:'阵列修改器',subdivision_modifier:'细分曲面修改器', weld_modifier:'焊接修改器', edge_split_modifier:'拆边修改器',planar_decimate_modifier:'平面简化修改器',triangulate_modifier:'三角化修改器', mirror_bake:'应用原生镜像至网格', modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像', reorder_pair:'调整镜像与布尔顺序', loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',visibility:'对象可见性',render_visibility:'对象渲染可见性',mesh_visibility:'网格元素可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用旋转／缩放',origin_to_cursor:'原点到 3D 游标'};
@@ -177,8 +226,8 @@ async function importBlend(req){
         return Number.isSafeInteger(count)&&count>0
           ? {...committed,importDiagnostics:{unpackedRelativeImages:count}} : committed;
       }catch(e){
-        await fs.rm(versionFile(id),{force:true}).catch(()=>{});
-        if(client===w)await rpc(w,{op:'load',path:old}).catch(()=>w.child.kill('SIGKILL'));
+        await restoreWorker(w,old);
+        await discardOutput(w,versionFile(id));
         throw e;
       }
     });
@@ -201,7 +250,7 @@ async function op(raw){
       const r=await rpc(w,{op:'load',path:versionFile(info.entries[cursor]),object});
       await journal({...info,cursor,revision:info.revision+1}); cache=r;
       return {...shape(r),...(rename?{selectionRename:rename}:{})};
-    }catch(e){await rpc(w,{op:'load',path:old}).catch(()=>w.child.kill('SIGKILL'));throw e;}
+    }catch(e){await restoreWorker(w,old);throw e;}
   }
   const adjust=raw.op==='adjust_primitive'?info.lastAdd?.settings:null;
   if(raw.op==='adjust_primitive'&&(!adjust||info.lastAdd.id!==info.entries[info.cursor]||
@@ -218,8 +267,8 @@ async function op(raw){
     const r=await rpc(w,{op:raw.op,object:raw.object,data:raw.data,output});
     return await commit(vid,r,raw.op==='normals'&&raw.data?.method==='FLIP'?'normals_flip':raw.op,raw.op==='rename_mesh'?{from:raw.object,to:r.mesh.name}:null);
   }catch(e){
-    await fs.rm(output,{force:true}).catch(()=>{});
-    if(client===w) await rpc(w,{op:'load',path:old}).catch(()=>w.child.kill('SIGKILL'));
+    await restoreWorker(w,old);
+    await discardOutput(w,output);
     throw e;
   }
 }
@@ -717,7 +766,7 @@ server.requestTimeout=25000;
 server.headersTimeout=10000;
 async function close(){
   server.close();
-  if(client){client.child.stdin.end(); const timer=setTimeout(()=>client?.child.kill('SIGKILL'),1500); timer.unref();}
+  if(client){const w=client; w.child.stdin.end(); const timer=setTimeout(()=>retire(w,fail(503,'Blender 服务已关闭')),1500); timer.unref();}
   await queue.catch(()=>{});
   await fs.rm(lock,{force:true});
 }
