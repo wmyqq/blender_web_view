@@ -2,6 +2,10 @@
 # Only native stacks verified by this card. Do not expand worker geometry
 # evaluation or traverse depsgraph instances just to discover colors.
 DIRECT_MESH_MODIFIERS = frozenset(("MIRROR", "BEVEL", "ARRAY", "SUBSURF"))
+# MAT-19: color-only extension for one active newly verified classic
+# modifier on a viewport mesh that was already evaluated by the worker.
+# Keep classic stack and geometry admission unchanged; no new mixed stacks.
+DIRECT_SINGLE_MODIFIERS = frozenset(("SOLIDIFY", "TRIANGULATE", "EDGE_SPLIT", "WELD"))
 
 
 def unknown_instance_domain(obj):
@@ -22,4 +26,6 @@ def evaluated_material_object(original, evaluated, displayed, *, preview=False):
     # In Blender 4.3.2 evaluated object's data.is_evaluated can be false.
     # Trust its exact owner and data relation, never face count or that flag.
     active = [m.type for m in original.modifiers if m.show_viewport]
-    return evaluated if active and all(m in DIRECT_MESH_MODIFIERS for m in active) else None
+    verified_classic = active and all(m in DIRECT_MESH_MODIFIERS for m in active)
+    verified_single = len(active) == 1 and active[0] in DIRECT_SINGLE_MODIFIERS
+    return evaluated if verified_classic or verified_single else None
