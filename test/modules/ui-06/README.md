@@ -73,3 +73,27 @@ function requestMeshMenu(payload) {
 目录权限也在派发前重新检查。空选区仍可用于显示隐藏项等已有操作。
 独立测试：`node --test test/modules/ui-06/menu*.test.mjs`。
 本节验证叶模块的上下文锁，不代表生产 App 已接线或浏览器竞态实测。
+
+## Knife (K) 接线：MESH-21 / MESH-22
+
+主线 `e71860d` 已有原生单面、连续共面多面切刀；`App.vue` 的
+`knifeCanStart` / `startKnife()` 是既有的工具入口（目前尚无 F3 catalog Knife 条目）。
+本卡将 Mesh → Knife 的原占位替换为仅在实时目录有
+`{id:'knife',enabled:true}` 时启用的 K 项；所有点、边、面选择域均允许，
+但不绕过原生启动守卫。CORE 可以在共享目录中注册以下项，或只在网格菜单的
+实时目录内注入相同项：
+
+```js
+{id:'knife',enabled:knifeCanStart.value,run:startKnife}
+```
+
+**不要**将 `knifeModalPresent()` 纳入菜单打开期间的显示启用条件：
+该函数会把菜单本身视为打开的模态，导致始终禁用。捕获操作上下文后，
+先关闭 Menubar，再恢复画布焦点并复验上下文与实时目录，然后零参数调用
+原有 `startKnife()`（该函数自身再次检查其他模态、工具、可写网格、
+遮挡状态和视口条件）。若仍有打开菜单，拒绝启动；不要移除原生守卫。
+此操作只启动现有模态，不能直接调用 `knife_segment` / `knife_path` 写入，
+只有实际选定两端并确认才由既有路径提交。Knife Project / Bisect 等仍禁用；
+不宣称完整版 Blender Knife。新增测试覆盖三域、缺失/关闭/伪造目录、
+跨版本/跨域/失去许可，待 CORE 联动后实际验证 K 菜单→ Esc 零写、
+单面确认一次原生写入、多面确认一次写入及下载重开。

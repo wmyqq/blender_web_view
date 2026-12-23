@@ -49,3 +49,14 @@ test('live permission, selection domain and invalid snapshots fail closed',()=>{
   const empty=scope({ids:[],history:[]});
   assert.ok(captureMeshMenuIntent(empty,inputs(),{id:'reveal-mesh'}));
 });
+
+test('Knife starts only in the unchanged live edit context after close',()=>{
+  const live=inputs('e',{catalog:[{id:'knife',enabled:true}]});
+  const now=scope({mode:'e',ids:[],history:[]});
+  const intent=captureMeshMenuIntent(now,live,{id:'knife'});
+  assert.ok(intent);
+  assert.equal(canDispatchMeshMenuIntent(intent,now,live),true);
+  assert.equal(canDispatchMeshMenuIntent(intent,{...now,revision:8},live),false);
+  assert.equal(canDispatchMeshMenuIntent(intent,now,inputs('e',{catalog:[{id:'knife',enabled:false}]})),false);
+  assert.equal(canDispatchMeshMenuIntent(intent,{...now,mode:'f'},inputs('f',{catalog:live.catalog})),false);
+});

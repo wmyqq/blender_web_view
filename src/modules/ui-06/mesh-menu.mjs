@@ -45,7 +45,7 @@ const shapes = [
   ],'P'),
   divider('parts-end'),
   unavailable('bisect','二等分'), unavailable('knife-project','投影切割'),
-  unavailable('knife','切刀'), unavailable('convex-hull','凸包'),
+  command('knife','切刀',{shortcut:'K'}), unavailable('convex-hull','凸包'),
   divider('cut-end'),
   command('symmetrize','对称化',{modes:'f'}),
   unavailable('symmetry-snap','吸附到对称'),

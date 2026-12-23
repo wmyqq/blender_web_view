@@ -125,3 +125,25 @@ test('vertex shading placeholders never invoke a geometry smoothing command',()=
     assert.equal(canRunMeshMenuAction(live,{id:'smooth-vertices'}),false);
   }
 });
+
+test('Knife K is mapped only when the native modal starter is provided and enabled',()=>{
+  for(const mode of ['v','e','f']){
+    const denied=[[],[{id:'knife',enabled:false}],[{id:'knife',enabled:1}],
+      [{id:'knife_segment',enabled:true}],[{id:'knife_path',enabled:true}]];
+    for(const catalog of denied){
+      const live=inputs(mode,{catalog});
+      const root=buildMeshMenu(live);
+      assert.equal(root.find(row=>row.id==='knife').shortcut,'K');
+      assert.equal(meshMenuAction(root,'knife'),null);
+      assert.equal(canRunMeshMenuAction(live,{id:'knife'}),false);
+    }
+    const live=inputs(mode,{catalog:[{id:'knife',enabled:true}]});
+    assert.deepEqual(meshMenuAction(buildMeshMenu(live),'knife'),{id:'knife'});
+    assert.equal(canRunMeshMenuAction(live,{id:'knife'}),true);
+    for(const id of ['knife-project','bisect','knife_segment','knife_path']){
+      assert.equal(meshMenuAction(buildMeshMenu(live),id),null);
+      assert.equal(canRunMeshMenuAction(live,{id}),false);
+    }
+  }
+  assert.equal(canRunMeshMenuAction(inputs('object',{catalog:[{id:'knife',enabled:true}]}),{id:'knife'}),false);
+});
