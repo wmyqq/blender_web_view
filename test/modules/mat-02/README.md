@@ -1,6 +1,6 @@
-# MAT-02 candidate: existing active material slot
+# MAT-02: existing active material slot
 
-Independent candidate, verified with Linux Blender 4.3.2. No repository writes.
+Verified with Linux Blender 4.3.2.
 
 - `material_slot_activate {index, fromIndex}` accepts the zero-based native target slot and the expected old active slot (integers only, both required). Returns those two indices on success. It only sets `Object.active_material_index`; it does **not** assign faces, activate or select an object in the scene, change shading or colors, add/remove/reorder slots, or cause any extra saves. A genuine empty DATA or empty OBJECT slot remains a selectable existing slot even when its material is null; selection does not create or resolve a fallback.
 - The snapshot can display `materialSlotActivateBlock` from `material_slot_activate_block(obj, *, material_slot_state, state=None)`. The integration may pass its already computed MAT-01 `materialSlotInfo` as `state`. The operation re-reads authoritative original MAT-01 state and uses its cap 128, exact object/data slot count checks and true active index. Missing slots, invalid/stale index or same-index requests reject without writes.
@@ -14,18 +14,11 @@ Source: [active index getter/setter and BMesh side effect](https://github.com/bl
 ## Native tests
 
 ```sh
-for case in object edit linked animation; do
-  MAT_ACTIVATE_PROBE=$case blender -b --factory-startup --threads 2 --python-exit-code 1 \
-    --python recovery/mat02-draft/native/probe_activate.py || exit
-done
-for case in native invalid edit linked; do
-  MAT_ACTIVATE_TEST=$case blender -b --factory-startup --threads 2 --python-exit-code 1 \
-    --python recovery/mat02-draft/native/test_material_slot_activate.py || exit
-done
+BLENDER_BIN=blender node --test test/modules/mat-02/*.test.mjs
 ```
 
 
-# MAT-02 original active material-slot selector: independent draft
+# MAT-02 original active material-slot selector: independent verification
 
 The fixture opens binary Blender witnesses using actual Blender, reads the exact native slots/materials/UVs/face assignment/selection and uses only the native property obj.active_material_index for the oracle. The web operation is material_slot_activate with {index,fromIndex}, exact chosen object/current revision, and two strict zero-based integer indexes. Matching material identity, links, color, or text is not a substitute for a slot index.
 
@@ -33,7 +26,7 @@ Measured under Linux Blender 4.3.2:
 * A target goes from slot 1 (OBJECT blue) to 4 (DATA pointing at the same blue ID), then 3 (OBJECT empty with nonempty DATA backing), then 2 (DATA empty), then 0. Another object sharing the same Mesh retains its independent active index/material. The original data slots, object-specific slot roles, empty override, faces and raw material_index values including 32767, original hidden/selected states, UV coordinates/roles/pins, topology, generic attribute, and active/selected objects are unchanged.
 * Native RNA silently clamps out-of-range 999 to 4 and -900 to 0, so protocol requests must reject invalid indexes instead of directly trusting Blender. Activating exact 127, an existing empty slot at total 128, is valid; 129 slots is the independent MAT-01 inspection/write cap.
 * A local object can activate a slot holding a linked Material or backed by a truly linked Mesh. This does not make the Mesh/Material editable or modify the source library. Linked/override Object and actual invisible or unselectable objects are read-only. A normal existing modifier and ordinary location animation remain intact; the native active index itself is non-animatable under 4.3.2 (keyframe_insert/driver_add reject it; a force-created FCurve does not evaluate, a direct invalid driver reports invalid/no change). Actual curve keys/handles/endpoints must remain identical through activation and history.
-* A mesh still in native Edit Mode is denied even if the requested alias Object reports OBJECT; separate native direct probe (../native/probe_activate.py) establishes the shared BMesh effect. Public /api/import and worker load normalize Edit Mode back to Object Mode, so the HTTP fixture does not pretend to reproduce edit mode through archive import.
+* A mesh still in native Edit Mode is denied even if the requested alias Object reports OBJECT; the native test in this directory establishes the shared BMesh effect. Public /api/import and worker load normalize Edit Mode back to Object Mode, so the HTTP fixture does not pretend to reproduce edit mode through archive import.
 
 Aggregate includes full payload shape, no-op/current revision with wrong fromIndex, stale revision, excluded objects, independent active object, preview state, authoritative native reopening after every accepted operation and all undo/redo archive bytes. No new material, assignment operation, or rendering is involved.
 
