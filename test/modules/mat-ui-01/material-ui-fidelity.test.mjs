@@ -5,6 +5,7 @@ import {createRequire} from 'node:module'
 import * as row from '../../../src/modules/mat-01/material-slots-ui.mjs'
 import {captureMaterialMove,materialMoveDirectionBlock} from '../../../src/modules/mat-14/material-slot-move.mjs'
 import {captureMaterialLinkMode,materialLinkModeControlBlock} from '../../../src/modules/mat-15/material-slot-link-mode.mjs'
+import {captureMaterialEmptyAdd,materialEmptyAddControlBlock} from '../../../src/modules/mat-16/material-slot-empty-add.mjs'
 import {captureMaterialSlotActivation} from '../../../src/modules/mat-02/material-slot-activation.mjs'
 import {captureMaterialSlotSelection} from '../../../src/modules/mat-08/material-slot-selection.mjs'
 
@@ -18,11 +19,11 @@ const source=original
 const selectionSource=await readFile(new URL('src/modules/mat-08/MaterialSlotSelectionControls.vue',base),'utf8')
 
 const columnProps=['info','activation','pendingIndex','assignment','assignPending','selection','selectionPending',
-  'createEnabled','createReason','attachEnabled','attachReason','removal','renameAvailability','colorEnabled','colorReason','moveControls','movePending','linkModeControls','linkModePending']
+  'createEnabled','createReason','attachEnabled','attachReason','removal','renameAvailability','colorEnabled','colorReason','moveControls','movePending','linkModeControls','linkModePending','emptyAddControls','emptyAddPending']
 const columnEvents=['rename-material','remove-slot','slot-selection','activate','assign','create','edit-color','attach']
 const exposed=['showActions','canActivate','activate','table','visible','active','materialRenameAvailable',
   'requestMaterialRename','removable','requestRemove','assignedFaceCount','canAssign','assign','blockerGroups','emit',
-  'showMoves','moveDirs','moveImplication','moveBlocks','requestMove','linkModeBlock','requestLinkMode']
+  'showMoves','moveDirs','moveImplication','moveBlocks','requestMove','linkModeBlock','requestLinkMode','emptyAddBlock','emptyAddDescription','requestEmptyAdd']
 
 function sfcComponent(sfc,filename,props,emits,variables,injected){
   const {descriptor,errors}=parse(sfc,{filename})
@@ -41,7 +42,7 @@ function sfcComponent(sfc,filename,props,emits,variables,injected){
   }})
 }
 
-const panel=sfcComponent(source,'MaterialSlotsPanel.vue',columnProps,columnEvents,exposed,{...row,captureMaterialSlotActivation,captureMaterialMove,materialMoveDirectionBlock,captureMaterialLinkMode,materialLinkModeControlBlock})
+const panel=sfcComponent(source,'MaterialSlotsPanel.vue',columnProps,columnEvents,exposed,{...row,captureMaterialSlotActivation,captureMaterialMove,materialMoveDirectionBlock,captureMaterialLinkMode,materialLinkModeControlBlock,captureMaterialEmptyAdd,materialEmptyAddControlBlock})
 const chooser=sfcComponent(selectionSource,'MaterialSlotSelectionControls.vue',['availability','activeIndex','pending'],
   ['pick'],['ready','activate'],{captureMaterialSlotSelection})
 
@@ -82,7 +83,7 @@ const activation={scope:{fromIndex:0,epoch:9,object:'Mat Target',revision:5,geom
   JSON.stringify([0,'DATA',blue.name,'LOCAL',blue.name]),JSON.stringify([1,'DATA',gold.name,'LOCAL',gold.name]),JSON.stringify([2,'OBJECT',null,null,gold.name]),
 ]},reason:null}
 const info={slots:[dataBlue,dataGold,objectEmpty],activeIndex:0,block:null}
-const def={info,activation,pendingIndex:null,moveControls:null,movePending:null,linkModeControls:null,linkModePending:false,assignment:null,assignPending:false,selection:null,selectionPending:null,
+const def={info,activation,pendingIndex:null,moveControls:null,movePending:null,linkModeControls:null,linkModePending:false,emptyAddControls:null,emptyAddPending:false,assignment:null,assignPending:false,selection:null,selectionPending:null,
   createEnabled:true,createReason:null,attachEnabled:true,attachReason:null,
   removal:{scope:{index:0,link:'DATA',materialName:blue.name,dataMaterialName:blue.name},reason:null},
   renameAvailability:{scope:{index:0,fromName:blue.name},reason:null},colorEnabled:true,colorReason:null}
@@ -95,7 +96,8 @@ test('compact panel uses exact Blender 3/5 list height, glyph rail, no fake cont
   const frame=byClass(t.root,'material-slot-listbox')[0],rail=byClass(t.root,'material-slot-actions')[0]
   assert.equal(frame.props['data-rows'],5)
   assert.equal(frame.children.includes(rail),true)
-  assert.equal(nodes(rail,n=>n.tag==='button').length,2)
+  assert.equal(nodes(rail,n=>n.tag==='button').length,1)
+  assert.notEqual(button(t.root,'新建纯色材质并追加 DATA 槽…').parent,rail)
   const list=aria(t.root,'材质槽，按 Blender 原生索引顺序')[0]
   assert.equal(list.tag,'ol');assert.deepEqual(nodes(list,n=>n.tag==='li').map(n=>n.props['data-material-slot-index']),[0,1,2])
   assert.deepEqual(nodes(list,n=>n.props['aria-current']==='true').map(n=>n.props['data-material-slot-index']),[0])
@@ -103,15 +105,15 @@ test('compact panel uses exact Blender 3/5 list height, glyph rail, no fake cont
   assert.ok(text(byClass(t.root,'material-link')[0]).includes('DATA'))
   assert.ok(text(button(t.root,'追加已有材质…')).includes('追加已有材质…'))
   assert.match(button(t.root,'追加已有材质…').props.title,/追加到新槽，不替换当前槽/u)
-  assert.match(button(t.root,'新建纯色材质…').props.title,/不会添加空槽/u)
-  for(const name of ['新建纯色材质…','移除活动槽…','重命名材质…','追加已有材质…'])
+  assert.match(button(t.root,'新建纯色材质并追加 DATA 槽…').props.title,/不会给当前槽（包括空槽）绑定或替换/u)
+  for(const name of ['新建纯色材质并追加 DATA 槽…','移除活动槽…','重命名材质…','追加已有材质…'])
     assert.equal(button(t.root,name).props['aria-haspopup'],'dialog')
   assert.doesNotMatch(text(t.root),/材质球|移除全部|向上|向下|用户计数|粘贴|更改链接/u)
   t.dispose()
   const empty=mount({...def,info:{slots:[],activeIndex:null,block:null},activation:null,removal:{scope:null,reason:'无活动槽'}})
   assert.equal(byClass(empty.root,'material-slot-listbox')[0].props['data-rows'],3)
   assert.equal(button(empty.root,'移除活动槽…').props.disabled,true)
-  assert.equal(button(empty.root,'新建纯色材质…').props.disabled,false)
+  assert.equal(button(empty.root,'新建纯色材质并追加 DATA 槽…').props.disabled,false)
   assert.equal(button(empty.root,'追加已有材质…').props.disabled,false)
   assert.ok(text(empty.root).includes('当前网格没有材质槽。'))
   empty.dispose()
@@ -119,7 +121,7 @@ test('compact panel uses exact Blender 3/5 list height, glyph rail, no fake cont
 
 test('real compact entries emit existing guarded intent; native-active and dialog targets do not update optimistically',async()=>{
   const t=mount(def)
-  for(const label of ['新建纯色材质…','追加已有材质…','移除活动槽…','重命名材质…'])click(button(t.root,label))
+  for(const label of ['新建纯色材质并追加 DATA 槽…','追加已有材质…','移除活动槽…','重命名材质…'])click(button(t.root,label))
   assert.deepEqual(t.events.map(([name])=>name),['create','attach','remove-slot','rename-material'])
   assert.equal(t.events[2][1].scope.index,0)
   assert.equal(t.events[3][1].scope.fromName,blue.name)
@@ -165,7 +167,7 @@ test('Assign, Select, Deselect remain grouped real controls and retain exact nat
 test('restrictions remain readable without fake operations; narrow-layout CSS contains explicit shrink/wrap/focus guards',()=>{
   const t=mount({...def,createEnabled:false,createReason:'共享网格不能写入',attachEnabled:false,attachReason:'共享网格不能写入',
     removal:{scope:null,reason:'隐藏面引用了此槽'},renameAvailability:{scope:null,reason:'本地材质被共享'},colorEnabled:false,colorReason:'仅支持独占纯色'})
-  for(const label of ['新建纯色材质…','追加已有材质…','移除活动槽…','重命名材质…']){
+  for(const label of ['新建纯色材质并追加 DATA 槽…','追加已有材质…','移除活动槽…','重命名材质…']){
     const n=button(t.root,label);assert.equal(n.props.disabled,true);click(n)
   }
   assert.equal(t.events.length,0)

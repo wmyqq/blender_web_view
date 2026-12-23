@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
 import * as panelHelpers from '../../../src/modules/mat-01/material-slots-ui.mjs'
 import * as link from '../../../src/modules/mat-15/material-slot-link-mode.mjs'
+import * as emptyAdd from '../../../src/modules/mat-16/material-slot-empty-add.mjs'
 
 const {readMaterialSlots}=panelHelpers
 const {materialLinkModeEligibility,captureMaterialLinkMode,materialLinkModeCommand,materialLinkModeAfterName,
@@ -151,11 +152,11 @@ function component(sfc,filename,props,emits,variables,injected){
 }
 const panel=component(panelSource,'MaterialSlotsPanel.vue',
   ['info','activation','pendingIndex','assignment','assignPending','selection','selectionPending','createEnabled','createReason',
-    'attachEnabled','attachReason','removal','renameAvailability','colorEnabled','colorReason','moveControls','movePending','linkModeControls','linkModePending'],
+    'attachEnabled','attachReason','removal','renameAvailability','colorEnabled','colorReason','moveControls','movePending','linkModeControls','linkModePending','emptyAddControls','emptyAddPending'],
   ['change-link-mode'],['showActions','canActivate','activate','table','visible','active','materialRenameAvailable',
     'requestMaterialRename','removable','requestRemove','assignedFaceCount','canAssign','assign','blockerGroups','emit',
-    'showMoves','moveDirs','moveImplication','moveBlocks','requestMove','linkModeBlock','requestLinkMode'],
-  {...panelHelpers,...moves,...link,captureMaterialSlotActivation})
+    'showMoves','moveDirs','moveImplication','moveBlocks','requestMove','linkModeBlock','requestLinkMode','emptyAddBlock','emptyAddDescription','requestEmptyAdd'],
+  {...panelHelpers,...moves,...link,...emptyAdd,captureMaterialSlotActivation})
 const dialog=component(dialogSource,'MaterialSlotLinkModeDialog.vue',['open','session','disabled','stale','reason'],
   ['confirm','return-focus','update:open'],['valid','s','afterName','canConfirm','status','confirm','emit'],{...panelHelpers,...link})
 const elem=(tag,text='')=>({tag,text,children:[],props:{},parent:null})
@@ -187,7 +188,7 @@ function mount(C,props,event){
 }
 test('MAT15 actual Vue select resets role while it emits only a confirmation intent, gives native readonly reason and no fake selector',async()=>{
   const t=mount(panel,{info:infos.DATA,activation:null,pendingIndex:null,assignment:null,selection:null,moveControls:null,
-    movePending:null,linkModeControls:materialLinkModeEligibility(base),linkModePending:false},'onChangeLinkMode')
+    movePending:null,linkModeControls:materialLinkModeEligibility(base),linkModePending:false,emptyAddControls:null,emptyAddPending:false},'onChangeLinkMode')
   const [select]=aria(t.root,'活动材质槽链接方式');assert.equal(select.tag,'select')
   assert.equal(select.props.value,'DATA')
   assert.deepEqual(walk(select,n=>n.tag==='option').map(n=>n.props.value),['DATA','OBJECT'])

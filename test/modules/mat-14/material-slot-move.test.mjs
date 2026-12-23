@@ -5,6 +5,7 @@ import {createRequire} from 'node:module'
 import {readMaterialSlots} from '../../../src/modules/mat-01/material-slots-ui.mjs'
 import * as move from '../../../src/modules/mat-14/material-slot-move.mjs'
 import * as link from '../../../src/modules/mat-15/material-slot-link-mode.mjs'
+import * as emptyAdd from '../../../src/modules/mat-16/material-slot-empty-add.mjs'
 
 const {materialMoveEligibility,captureMaterialMove,materialMoveDirectionBlock,materialMoveCommand,matchesMaterialMoveReceipt}=move
 const blue={name:'深黑蓝',origin:'LOCAL',useNodes:true,diffuseColor:[.02,.04,.06,1]}
@@ -136,11 +137,11 @@ function compilePanel(){
   const code=descriptor.scriptSetup.content.replace(/^import.*$/gm,'')
   const exposed=['showActions','canActivate','activate','table','visible','active','materialRenameAvailable',
     'requestMaterialRename','removable','requestRemove','assignedFaceCount','canAssign','assign','blockerGroups','emit',
-    'showMoves','moveDirs','moveImplication','moveBlocks','requestMove','linkModeBlock','requestLinkMode']
+    'showMoves','moveDirs','moveImplication','moveBlocks','requestMove','linkModeBlock','requestLinkMode','emptyAddBlock','emptyAddDescription','requestEmptyAdd']
   return Vue.defineComponent({props:['info','activation','pendingIndex','assignment','assignPending','selection','selectionPending',
     'createEnabled','createReason','attachEnabled','attachReason','removal','renameAvailability','colorEnabled','colorReason',
-    'moveControls','movePending','linkModeControls','linkModePending'],emits:['move-slot'],render,setup(values,ctx){
-    const bindings={...panelHelpers,...move,...link,captureMaterialSlotActivation,computed:Vue.computed,defineProps:()=>values,defineEmits:()=>ctx.emit}
+    'moveControls','movePending','linkModeControls','linkModePending','emptyAddControls','emptyAddPending'],emits:['move-slot'],render,setup(values,ctx){
+    const bindings={...panelHelpers,...move,...link,...emptyAdd,captureMaterialSlotActivation,computed:Vue.computed,defineProps:()=>values,defineEmits:()=>ctx.emit}
     return {...bindings,...new Function(...Object.keys(bindings),code+'\nreturn {'+exposed.join(',')+'}')(...Object.values(bindings))}
   }})
 }
@@ -160,7 +161,7 @@ function mountPanel(){
       if(i<0)parent.children.push(n);else parent.children.splice(i,0,n)},
   })
   const root=elem('root'),props=Vue.reactive({info,activation:null,pendingIndex:null,
-    removal:{reason:'未使用条件不满足'},moveControls:materialMoveEligibility(base),movePending:null,linkModeControls:null,linkModePending:false})
+    removal:{reason:'未使用条件不满足'},moveControls:materialMoveEligibility(base),movePending:null,linkModeControls:null,linkModePending:false,emptyAddControls:null,emptyAddPending:false})
   const actions=[],panel=compilePanel()
   const app=renderer.createApp({setup:()=>()=>Vue.h(panel,{...props,onMoveSlot:i=>actions.push(i)})})
   app.component('MaterialSlotSelectionControls',Vue.defineComponent({render(){return null}}))
@@ -193,6 +194,6 @@ test('MAT14 real Vue: arrows appear in native rail only for known multi-slot con
   props.moveControls=null;await Vue.nextTick();assert.equal(aria(root,'上移活动材质槽').length,0)
   props.moveControls=materialMoveEligibility(base);props.info={...info,activeIndex:0,slots:[info.slots[0]]}
   await Vue.nextTick();assert.equal(aria(root,'上移活动材质槽').length,0)
-  assert.equal(aria(root,'移除活动槽…').length,1);assert.equal(aria(root,'新建纯色材质…').length,1)
+  assert.equal(aria(root,'移除活动槽…').length,1);assert.equal(aria(root,'新建纯色材质并追加 DATA 槽…').length,1)
   ui.unmount()
 })
