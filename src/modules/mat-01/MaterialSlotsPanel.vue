@@ -6,8 +6,9 @@ import {captureMaterialSlotActivation} from '../mat-02/material-slot-activation.
 const props=defineProps({
   info:{type:Object,default:null}, activation:{type:Object,default:null},
   pendingIndex:{type:Number,default:null},
+  assignment:{type:Object,default:null}, assignPending:Boolean,
 })
-const emit=defineEmits(['activate'])
+const emit=defineEmits(['activate','assign'])
 const showActions=computed(()=>props.activation!==null)
 const canActivate=index=>props.pendingIndex===null&&props.activation?.scope&&
   index!==props.activation.scope.fromIndex&&typeof props.activation.scope.signatures?.[index]==="string"
@@ -19,11 +20,18 @@ function activate(index){
 const table=computed(()=>readMaterialSlots(props.info))
 const visible=computed(()=>table.value.slots.map(slot=>({...slot,color:materialColorSample(slot.material?.diffuseColor)})))
 const active=computed(()=>table.value.activeIndex===null?null:visible.value[table.value.activeIndex])
+const assignedFaceCount=computed(()=>props.assignment?.scope?.ids?.length??0)
+const canAssign=computed(()=>!props.assignPending&&!!active.value&&
+  props.assignment?.scope?.index===active.value.index&&
+  props.assignment.scope.materialName===(active.value.material?.name??null)&&assignedFaceCount.value>0)
+function assign(){
+  if(canAssign.value)emit('assign',props.assignment.scope)
+}
 </script>
 
 <template>
   <section class="material-slots" aria-label="原生材质槽" data-ui-region="properties">
-    <h3>材质 <span>{{activation?.scope?"活动槽可切换":"只读"}}</span></h3>
+    <h3>材质 <span>{{canAssign||assignPending?"可分配":activation?.scope?"活动槽可切换":"只读"}}</span></h3>
     <p v-if="table.block" class="hint" role="status">{{table.block}}</p>
     <template v-else>
       <h4>材质槽（{{visible.length}}）</h4>
@@ -69,6 +77,14 @@ const active=computed(()=>table.value.activeIndex===null?null:visible.value[tabl
           </template>
         </dl>
         <p v-if="active.link==='OBJECT'" class="hint">当前槽使用对象自己的材质设置，不从网格数据回退。</p>
+        <div v-if="assignment" class="material-assign">
+          <button type="button" class="wide" :disabled="!canAssign" @click="assign">分配给所选面</button>
+          <p v-if="assignPending" class="hint" role="status">正在分配面材质…</p>
+          <p v-else-if="canAssign" class="hint">将给 {{assignedFaceCount}} 个所选面分配原生活动{{active.material?'槽':'空槽'}} #{{active.index}}。<span v-if="!active.material">该槽没有材质，不会新建材质。</span></p>
+          <p v-else-if="assignment.reason" class="hint">{{assignment.reason}}</p>
+          <p v-if="canAssign&&assignment.scope.edgeCheckDeferred" class="hint">Blender 会检查所选面关联的隐藏边；发现隐藏边时整次不写入。</p>
+          <p v-if="visible.length>1" class="hint">要换用其它槽，请在物体模式切换活动槽，再回到编辑模式选面。</p>
+        </div>
         <details v-if="active.material" class="material-viewport">
           <summary>视口显示颜色</summary>
           <template v-if="active.color">
@@ -109,6 +125,7 @@ button.slot-row:focus-visible { outline:2px solid #87aaf0; outline-offset:-2px; 
 .material-details { display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 4fr); gap:4px 6px; margin:0 0 6px; }
 .material-details dd { min-width:0; margin:0; }
 .material-details dt { color:#bdc1c9; }
+.material-assign { border-top:1px solid #4b4b4b; margin:5px 0; padding-top:2px; }
 .material-viewport { border:1px solid #4b4b4b; padding:5px; }
 .material-viewport summary { cursor:pointer; }
 .material-viewport p { margin:5px 0 0; }
