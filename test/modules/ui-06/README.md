@@ -7,9 +7,17 @@
 
 - **宽工具栏**：在已有编辑模式 `MenubarRoot` 内用 `MeshTopbarMenu` 替换旧的网格分组。可以转发 `@close-auto-focus` 给根现有恢复焦点的函数。
 - **窄工具栏**：保留已有的「建模菜单 → 网格」`MenubarSub` / `MenubarSubTrigger` / `MenubarPortal` / `MenubarSubContent` 壳，仅把内容换成 `MeshMenuBranch`。不要在子菜单内套另一个 MenubarRoot。
-- 两处传入同样的 `catalog`（App 的 `opCatalog`）、`selectionMode`（v/e/f）、`mergeTargets`（以 FIRST/LAST/CENTER/CURSOR 为键的布尔值）和 `hideUnselected`（当前 `canHideMesh`）并监听 `@run="runMeshMenu"`。FIRST/LAST 仅在 `canWeld` 为真且记录顺序与当前选区逐项一致时为真；CENTER/CURSOR 仍需当前 `canWeld`。例如 `canWeld && manual?.length === selection.length && manual.every((id,i)=>id===selection[i])`。
-- 由 Reka 处理点击、方向键、Enter 和 Esc；只从 Reka 的 `select` 回调派发，不同时绑定 click/keydown 写操作。Escape 正常关闭菜单，无命令。仅在有效动作已请求时才设置已有的「返回视口焦点」标记、关闭根菜单，再在 nextTick 重新读取实时状态。确认仍在编辑模式且 `canRunMeshMenuAction(liveInputs, payload)` 仍为真后，依现有流程焦点回画布，再分派。
+- 两处传入同样的 `catalog`（App 的 `opCatalog`）、`selectionMode`（v/e/f）、`mergeTargets`（以 FIRST/LAST/CENTER/CURSOR 为键的布尔值）和 `hideUnselected`（当前 `canHideMesh` 且该选择域存在可隐藏的可见未选元素；若无法确认则保持禁用）并监听 `@run="runMeshMenu"`。FIRST/LAST 仅在 `canWeld` 为真且记录顺序与当前选区逐项一致时为真；CENTER/CURSOR 仍需当前 `canWeld`。例如 `canWeld && manual?.length === selection.length && manual.every((id,i)=>id===selection[i])`。
+- 由 Reka 处理点击、方向键、Enter 和 Esc；只从 Reka 的 `select` 回调派发，不同时绑定 click/keydown 写操作。Escape 正常关闭菜单，无命令。仅在有效动作已请求时才设置已有的「返回视口焦点」标记、关闭根菜单，再在 nextTick 重新读取实时状态。关闭前捕获文档／版本、活动网格、选择域、逐项选择 ID 和选点顺序，nextTick 确认同一操作上下文仍成立，且 `canRunMeshMenuAction(liveInputs, payload)` 仍为真，再恢复画布焦点并分派。不要只检查命令 ID：边／面挤出共用 ID，但不能换域继续执行。
 - `run` 是普通对象而非 DOM Event。常规 `{id}` 用实时 `opCatalog` 中相同 ID 的 enabled handler 并以零参数调用。特别是 `weld` 只走现成 `openWeld(true)`；M 标在合并父项，不标在按距离子项。
 - `{id:'merge-target',kind}`：若 `openWeld()` 成功，再 `chooseWeldKind(kind)`，继续原生预览／确认流程。 `{id:'delete',kind}`：若 `openDelete()` 成功，再按现有对话框选择写入 `deleteKind`，不直接提交删除。 `{id:'hide-unselected-mesh'}`：复用 `meshVisibility('ISOLATE')`。 `symmetrize` 只调用现成目录命令。
 
 测试：`node --test test/modules/ui-06/menu.test.mjs`。集成后分别在点、边、面域，用鼠标和键盘从宽与窄菜单测试；验证 Esc 与禁用项均不调用命令、M 提示位置、By Distance 参数入口，而不是直接产生写入。
+
+## 临时接入验收（2026-12-23）
+
+在本卡叶提交 `1904cca` 的副本挂接 App，仅用于验证，不是主线接入。
+Chromium 159 + Blender 4.3.2：宽版 1440×900 与紧凑版 880×800 均复核 22 个同序根项。
+真实键鼠覆盖点、边、面守卫，M 只标于合并父项，Collapse、Esc、默认 0.001 范围无匹配时不产生写入。
+Last 双向走只读预览；First 实际 A→B 与 B→A 各写一次，原生重开各为 8V/8E/2F，分别保留 (-1,-1,0) 和 (1,-0.5,0)。
+临时接入未实测关闭瞬间换选区的竞态，也未做 Blender 5.3.1 同构建像素对照。
