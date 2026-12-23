@@ -1,5 +1,6 @@
 """Configure one native object-mode Bevel modifier without baking its mesh."""
 import math
+import struct
 
 _FIELDS = {
     "width": "width",
@@ -9,7 +10,7 @@ _FIELDS = {
 }
 
 
-def configure_bevel(obj, data, *, validate_limits=None):
+def configure_bevel(obj, data, *, validate_extensions=None):
     if not isinstance(data, dict):
         raise ValueError("倒角修改器参数无效")
     if data.get("method") == "add":
@@ -26,19 +27,19 @@ def configure_bevel(obj, data, *, validate_limits=None):
         raise ValueError("找不到指定的倒角修改器")
     if not isinstance(patch, dict) or not patch:
         raise ValueError("倒角修改器属性无效")
-    limit_patch = {key: value for key, value in patch.items() if key not in _FIELDS}
-    if limit_patch and validate_limits is None:
+    base_patch = {key: value for key, value in patch.items() if key in _FIELDS}
+    extension_patch = {key: value for key, value in patch.items() if key not in _FIELDS}
+    if extension_patch and validate_extensions is None:
         raise ValueError("倒角修改器属性无效")
-    native_limits = validate_limits(mod, limit_patch) if limit_patch else {}
-    fields={**_FIELDS,"width":"width_pct" if mod.offset_type=="PERCENT" else "width"}
+    extensions = validate_extensions(mod, extension_patch, base_patch) if extension_patch else {}
+    percent = extensions.get("offset_type", mod.offset_type) == "PERCENT"
+    fields = {**_FIELDS, "width": "width_pct" if percent else "width"}
     native_patch = {}
     changed = False
-    for key, value in patch.items():
-        if key in limit_patch:
-            continue
+    for key, value in base_patch.items():
         if key == "width":
             # Native PERCENT mode uses percentage points, not object units.
-            cap = 100 if mod.offset_type == "PERCENT" else 1000
+            cap = 100 if percent else 1000
             if type(value) not in (int, float) or not 0 <= value <= cap:
                 raise ValueError("倒角宽度超出范围")
         elif key == "segments":
@@ -48,13 +49,19 @@ def configure_bevel(obj, data, *, validate_limits=None):
             raise ValueError("倒角修改器开关须为布尔值")
         field = fields[key]
         old = getattr(mod, field)
-        changed |= (not math.isclose(old, value, rel_tol=1e-7) if key == "width" else old != value)
+        if key == "width":
+            # An amount that rounds to the same RNA float is not a new revision.
+            canonical = struct.unpack("f", struct.pack("f", value))[0]
+            changed |= old != canonical and not math.isclose(old, value, rel_tol=1e-7)
+        else:
+            changed |= old != value
         native_patch[field] = value
-    changed_limits = {field: value for field, value in native_limits.items()
-                      if getattr(mod, field) != value}
-    if not changed and not changed_limits:
+    changed_extensions = {field: value for field, value in extensions.items()
+                          if getattr(mod, field) != value}
+    if not changed and not changed_extensions:
         raise ValueError("倒角修改器属性未变化")
-    native_patch.update(changed_limits)
-    for field, value in native_patch.items():
+    # Affect and amount type are established before setting dependent fields.
+    # No Blender property is touched until the entire patch is validated.
+    for field, value in {**changed_extensions, **native_patch}.items():
         setattr(mod, field, value)
     return mod
