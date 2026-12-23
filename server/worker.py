@@ -295,8 +295,14 @@ def obj_named(name):
     return ob
 
 def editable(ob):
+    # A local Object may own a Mesh library override. Blender reports that
+    # Mesh as editable and its geometry can change in memory, but the native
+    # override resync on open restores reference geometry. Keep this source
+    # cage read-only, just like linked geometry, instead of committing a
+    # checkpoint whose acknowledged edit disappears on reopen.
     return (ob.library is None and ob.data.library is None and ob.data.users == 1
-            and not ob.data.shape_keys and not ob.override_library)
+            and not ob.data.shape_keys and not ob.override_library
+            and not ob.data.override_library)
 
 def native_select_region(ob,data):
     require(editable(ob) and ob.visible_get(),"无法在隐藏或只读网格中扩展选区")
@@ -3784,7 +3790,7 @@ def execute(p):
     else:
         ob = obj_named(p.get('object'))
         require(editable(ob) or op=='object_transform' and shared_transform_allowed(ob),
-                "共享网格几何、链接对象和形态键暂时只读")
+                "共享网格、链接及库覆盖几何、形态键暂时只读")
         if op == 'object_dimensions':
             apply_object_dimensions(ob,data)
         elif op == 'object_transform':
