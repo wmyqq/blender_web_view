@@ -1,6 +1,6 @@
 import {createSolidMaterialSurface} from './modules/mat-05/solid-material-surface.mjs'
 import {wantsSolidMaterialPreview} from './modules/mat-05/solid-material-layout.mjs'
-import {contextDepthSurfaces,mountContextSurface,wantsContextColors} from './modules/mat-12/context-surface.mjs'
+import {acceptsDisplayedColor,contextDepthSurfaces,mountContextSurface,wantsContextColors} from './modules/mat-12/context-surface.mjs'
 import {moveCornerVertex,nativeCornerSurface} from './native-corner-normals.mjs'
 import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS} from './edge-wire-groups.mjs'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
@@ -104,7 +104,7 @@ export function viewport(host, handlers){
   const ndc = new T.Vector2()
   let mesh=null, meshBase=null, sel=[], mode='v', wire=true, shading='SOLID', mirror=true, tool='select', moving=false, busy=false
   let span=5, geometry, solid, lines, points, selected, evaluated, solved, display='edit', loopLine=null, loopIndex=null, loopRoute=null, loopSlide=null, navGesture=null, rightModalUntil=0, dragStart, scheduled=0, pointer=null
-  let faceOrientation=false,materialType='SINGLE',previewing=false,solidMaterial=null
+  let faceOrientation=false,materialType='SINGLE',previewing=false,solidMaterial=null,solvedMaterial
   let forbiddenObjectPicks=new Set()
   let operandWire='',activeOutline=null,solvedOutline=null,objectSelection={selected:[],active:null}
   const floatAttr = arr=>new T.Float32BufferAttribute(arr,3)
@@ -206,6 +206,7 @@ export function viewport(host, handlers){
     })
   }
   function clear(){
+    solvedMaterial?.dispose();solvedMaterial=undefined
     for(const o of [...meshGroup.children]){
       meshGroup.remove(o);o.geometry.dispose()
       for(const material of [].concat(o.material))material.dispose()
@@ -347,7 +348,12 @@ export function viewport(host, handlers){
     solid.visible=!useSolved
     solid.material.userData.faceOrientation.value=Number(orientationOn)
     if(solved)solved.material.userData.faceOrientation.value=Number(orientationOn)
-    if(solved)solved.material.visible=!wireframe
+    if(solved){
+      const useSolvedColor=useSolved&&contextColor&&!mesh.objectHidden
+      if(useSolvedColor&&solvedMaterial===undefined)solvedMaterial=mountContextSurface(T,solved,mesh.evaluated)
+      if(solvedMaterial)solvedMaterial.apply(useSolvedColor,!wireframe)
+      else solved.material.visible=!wireframe
+    }
     lines.visible=!useSolved&&(wireframe||wire||edit&&mode==='e')
     const wireColorHex=wireframe?(edit?0xa9adb0:wireColor(mesh.name)):0x202020
     const wireMaterials=Array.isArray(lines.material)?lines.material:[lines.material]
@@ -403,8 +409,7 @@ export function viewport(host, handlers){
         item=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0x888888,roughness:.91,side:T.DoubleSide,
           flatShading:!geometry.userData.cornerVertexCopies}))
         item.userData.name=d.name;item.userData.operandSolid=true
-        if(d.surfaceSource==='ORIGINAL'&&d.materialColors?.block===null)
-          contextColorSurfaces.set(item,{entry:d})
+        if(acceptsDisplayedColor(d))contextColorSurfaces.set(item,{entry:d})
         const pickOutline=selectionOutline(geometry)
         pickOutline.userData.selectionName=d.name
         pickOutline.matrixAutoUpdate=false

@@ -79,7 +79,9 @@ test('read-only Solid Material payload uses original face IDs, object overrides 
   const contextEval=context(evalName)
   assert.equal(contextEval.surfaceSource,'EVALUATED')
   assert.ok(contextEval.faces.length>a.faces.length)
-  assert.equal(Object.hasOwn(contextEval,'materialColors'),false)
+  assert.equal(contextEval.materialColors.surfaceSource,'EVALUATED')
+  assert.equal(contextEval.materialColors.faceColor.length,contextEval.faces.length)
+  compare(face(contextEval.materialColors,1),[.63,.37,.13])
   for(const name of ['MAT12 · 1 slots112','MAT12 · 2 slots112','MAT12 · 4 slots2 仍着色']){
     const entry=context(name);assert.equal(entry.surfaceSource,'ORIGINAL')
     compare(face(entry.materialColors,1),[.63,.37,.13])
@@ -95,7 +97,8 @@ test('read-only Solid Material payload uses original face IDs, object overrides 
   compare(face((await state(main)).mesh.materialColors,1),[.63,.37,.13])
   const ev=(await state(evalName)).mesh
   assert.ok(ev.evaluated?.tri.length>ev.tri.length)
-  assert.equal(Object.hasOwn(ev.evaluated,'materialColors'),false)
+  assert.equal(ev.evaluated.materialColors.surfaceSource,'EVALUATED')
+  assert.equal(ev.evaluated.materialColors.faceColor.length,ev.evaluated.faces.length)
   assert.equal(ev.materialColors.faceColor.length,ev.faces.length)
   const reply=await request('/api/preview-frame',{method:'POST',headers:{Origin:origin,'x-modeler-token':init.token,
     'Content-Type':'application/json'},body:JSON.stringify({object:evalName,frame:3,sequence:1,revision:init.revision})})

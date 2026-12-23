@@ -37,12 +37,17 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-05"))
 try:
-    from material_display import original_material_colors, material_display_block
+    from material_display import original_material_colors, material_display_block, exact_mesh_material_colors
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-12"))
 try:
     from context_color_budget import ContextColorBudget
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-13"))
+try:
+    from evaluated_material_display import evaluated_material_object, unknown_instance_domain
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-03"))
@@ -2500,6 +2505,57 @@ def small_context_modifier_stack(ob):
             return False
     return True
 
+def snapshot_evaluated_colors(original, evaluated, mesh, budget, *, preview=False):
+    owner=evaluated_material_object(original,evaluated,mesh,preview=preview)
+    if owner is None:
+        return None
+    colors,_=budget.try_colors(owner,mesh,source="EVALUATED",verified_evaluated=True,
+        read=lambda obj,face_limit: exact_mesh_material_colors(obj,mesh,face_limit=face_limit))
+    return {**colors,"surfaceSource":"EVALUATED"} if colors is not None else None
+
+
+def snapshot_context(ob,preview,dg,color_budget):
+    context=[]
+    budget=12000
+    eval_budget=6
+    context_dg=None
+    for other in bpy.context.view_layer.objects:
+        if other==ob or other.hide_get() or other.hide_viewport: continue
+        if other.type not in {'MESH','CAMERA','LIGHT','EMPTY'}: continue
+        target=other.evaluated_get(dg) if preview else other
+        ref={"name":other.name,"kind":other.type,"matrix":[x for row in target.matrix_world for x in row]}
+        if other.type=='MESH':
+            display_mesh=target.data
+            viewport_evaluated=target if preview else None
+            surface_source="EVALUATED" if preview else "ORIGINAL"
+            if not preview and eval_budget and budget and small_context_modifier_stack(other):
+                eval_budget-=1
+                if context_dg is None:
+                    context_dg=bpy.context.evaluated_depsgraph_get()
+                evaluated=other.evaluated_get(context_dg)
+                candidate=evaluated.data
+                if candidate is not None and sum(sizes(candidate)) <= budget and len(candidate.loops) <= 18000:
+                    display_mesh=candidate
+                    viewport_evaluated=evaluated
+                    surface_source="EVALUATED"
+            nv,ne,nf=sizes(display_mesh)
+            if nv+ne+nf>budget or len(display_mesh.loops)>18000:continue
+            ref.update(display_bits(display_mesh))
+            ref["surfaceSource"]=surface_source
+            if surface_source=="EVALUATED":
+                colors=snapshot_evaluated_colors(other,viewport_evaluated,display_mesh,color_budget,preview=preview)
+            elif unknown_instance_domain(other):
+                colors=None
+            else:
+                colors,_=color_budget.try_colors(other,display_mesh,source=surface_source,read=original_material_colors)
+            if colors is not None:
+                ref["materialColors"]=colors
+            budget-=nv+ne+nf
+        context.append(ref)
+        if len(context)>=24:break
+    return context
+
+
 def snapshot(name=None, preview=False):
     obs = sorted((ob for ob in bpy.context.view_layer.objects if ob.type == 'MESH'), key=lambda ob: ob.name)
     ob = next((x for x in obs if x.name == name), None)
@@ -2540,6 +2596,8 @@ def snapshot(name=None, preview=False):
         raw=ob.data
         if preview:
             active_colors=original_material_colors(ob,preview=True,face_limit=LIMIT)
+        elif unknown_instance_domain(ob):
+            active_colors=material_display_block("不能确定实例的显示材质，保持灰色")
         elif max(sizes(raw)) > LIMIT or len(raw.loops) > LIMIT*4:
             active_colors=material_display_block("原始网格超过材质显示色读取上限")
         else:
@@ -2548,38 +2606,8 @@ def snapshot(name=None, preview=False):
                 # The current original cage has priority, even if solved geometry
                 # is temporarily visible; its display can switch without a reread.
                 color_budget.try_colors(ob,raw,source="ORIGINAL",read=lambda *_a,**_kw: active_colors)
-    context=[]
-    budget=12000
-    eval_budget=6
-    context_dg=None
-    for other in bpy.context.view_layer.objects:
-        if other==ob or other.hide_get() or other.hide_viewport: continue
-        if other.type not in {'MESH','CAMERA','LIGHT','EMPTY'}: continue
-        target=other.evaluated_get(dg) if preview else other
-        ref={"name":other.name,"kind":other.type,"matrix":[x for row in target.matrix_world for x in row]}
-        if other.type=='MESH':
-            display_mesh=target.data
-            surface_source="EVALUATED" if preview else "ORIGINAL"
-            if not preview and eval_budget and budget and small_context_modifier_stack(other):
-                eval_budget-=1
-                if context_dg is None:
-                    context_dg=bpy.context.evaluated_depsgraph_get()
-                candidate=other.evaluated_get(context_dg).data
-                if candidate is not None and sum(sizes(candidate)) <= budget and len(candidate.loops) <= 18000:
-                    display_mesh=candidate
-                    surface_source="EVALUATED"
-            nv,ne,nf=sizes(display_mesh)
-            if nv+ne+nf>budget or len(display_mesh.loops)>18000:continue
-            ref.update(display_bits(display_mesh))
-            ref["surfaceSource"]=surface_source
-            colors,_=color_budget.try_colors(other,display_mesh,source=surface_source,read=original_material_colors)
-            if colors is not None:
-                ref["materialColors"]=colors
-            budget-=nv+ne+nf
-        context.append(ref)
-        if len(context)>=24:break
-    result["context"] = context
     if ob is None:
+        result["context"] = snapshot_context(ob,preview,dg,color_budget)
         return result
     target=ob.evaluated_get(dg) if preview else ob
     # Like Blender Item > Dimensions, read Blender's evaluated object dimensions,
@@ -2713,10 +2741,16 @@ def snapshot(name=None, preview=False):
                 (not m.show_viewport and (extended_modifier_stack or m.type in {'ARRAY','SUBSURF'})) or
                 m.type in {'MIRROR','BOOLEAN','SOLIDIFY','BEVEL'} for m in ob.modifiers)):
             ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
-            if max(sizes(ev.data)) <= LIMIT and len(ev.data.loops) <= LIMIT * 4:
-                data = display_bits(ev.data)
+            solved_mesh=ev.data
+            if max(sizes(solved_mesh)) <= LIMIT and len(solved_mesh.loops) <= LIMIT * 4:
+                data = display_bits(solved_mesh)
+                data["surfaceSource"]="EVALUATED"
+                solved_colors=snapshot_evaluated_colors(ob,ev,solved_mesh,color_budget)
+                if solved_colors is not None:
+                    data["materialColors"]=solved_colors
                 base["evaluated"] = data
     result["mesh"] = base
+    result["context"] = snapshot_context(ob,preview,dg,color_budget)
     return result
 
 def active(ob):

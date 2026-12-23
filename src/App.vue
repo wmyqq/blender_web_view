@@ -1284,9 +1284,9 @@ const solidColorReason=computed(()=>{
   if(inCamera.value||previewing.value)return '预览和相机视图保持原着色。'
   if(faceOrientation.value&&canShowFaceOrientation.value)return '面朝向检查优先，不显示材质颜色。'
   if(display.value==='edit'&&xray.value)return '穿透选择优先，不显示材质颜色。'
-  if(display.value!=='edit'&&mirror.value&&mesh.value?.evaluated?.tri)
-    return '原始网格显示材质色；当前评估网格保持灰色。'
-  return '已载入的原始网格显示视口材质 RGB；评估网格及超出容量的网格保持灰色。不显示着色器或贴图。'
+  if(display.value!=='edit'&&mirror.value&&mesh.value?.evaluated?.tri&&!mesh.value.evaluated.materialColors)
+    return '当前评估网格的颜色不可核验或已超出容量，保持灰色。'
+  return '使用对应网格的视口材质 RGB；无法核验或超出容量的网格保持灰色。不显示着色器或贴图。'
 })
 const canOpenSolidColorSettings=computed(()=>shading.value==='SOLID'&&!busy.value&&
   !inCamera.value&&!previewing.value&&!numericTransform.value&&tool.value!=='box'&&tool.value!=='loop')

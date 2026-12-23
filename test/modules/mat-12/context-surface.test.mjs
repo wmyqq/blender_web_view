@@ -134,3 +134,21 @@ test('CPU-only grid layout microbench; excludes GPU, canvas and snapshots',()=>{
   console.log('MAT12_THREE_CONTEXT_LAYOUT_MS',{tiles:tiles.length,faces,tris,retainedBufferBytes:retained,
     median:+ms[Math.floor(ms.length/2)].toFixed(3),p95:+ms[Math.ceil(ms.length*.95)-1].toFixed(3)})
 })
+
+test('evaluated colors require matching domain stamp; no same-count original fallback',()=>{
+  const source=plane()
+  const reversed={...entry, surfaceSource:'EVALUATED',tri:[entry.tri[1],entry.tri[0]]}
+  source.geometry.setIndex([0,2,3,0,1,2])
+  assert.equal(mountContextSurface(T,source,reversed),null)
+  const data={...entry.materialColors,surfaceSource:'EVALUATED',faceColor:[1,0]}
+  const surface=mountContextSurface(T,source,{...reversed,materialColors:data})
+  assert.equal(surface.kind,'vertex')
+  surface.apply(true,true)
+  const index=surface.visual.geometry.index.getX(0)
+  const rgb=surface.visual.geometry.attributes.color
+  assert.deepEqual([rgb.getX(index),rgb.getY(index),rgb.getZ(index)],
+    entry.materialColors.palette[0].map(Math.fround))
+  assert.equal(mountContextSurface(T,source,{...entry,materialColors:data}),null)
+  assert.equal(source.geometry.index.getX(1),2)
+  surface.dispose()
+})
