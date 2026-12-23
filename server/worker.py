@@ -100,6 +100,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-12"))
+try:
+    from rotate_edge import rotate_visible_edge
+finally:
+    sys.path.pop(0)
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-11"))
 try:
     from symmetrize import symmetrize_faces
@@ -3599,6 +3605,19 @@ def execute(p):
                     bpy.context.scene.tool_settings.mesh_select_mode=tuple(mode==m for m in 'vef')
                 elif op == 'extrude':
                     keep,_=extrude_from_request(ob,bm,data)
+                elif op == 'rotate_edge':
+                    require(set(data)=={'mode','ids','ccw'} and mode=='e', "仅支持边选择模式下旋转一条边")
+                    require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法旋转边")
+                    edge,=pick(bm.edges,ids,1,1)
+                    rotated=rotate_visible_edge(bm,edge,ccw=data['ccw'])
+                    bm.select_history.clear()
+                    for sequence in (bm.faces,bm.edges,bm.verts):
+                        for element in sequence:
+                            if element.select:element.select_set(False)
+                    rotated.select_set(True)
+                    bm.select_history.add(rotated)
+                    bpy.context.scene.tool_settings.mesh_select_mode=(False,True,False)
+                    keep=[rotated]
                 elif op == 'connect_vertex_path':
                     require(data.get('mode')=='v', '连接顶点路径仅支持顶点选择模式')
                     require(ob.visible_get() and editable(ob), '此网格无法连接顶点路径')
