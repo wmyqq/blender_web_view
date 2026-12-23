@@ -69,7 +69,7 @@ test('MESH-18: native seam mark and clear preserve authored UVs and other edge a
     assert.deepEqual(await archive(),bytes)
   }
 
-  const preserve=['coords','edges','edgeKeys','faces','material','slots','uv','sharp','sharpIds',
+  const preserve=['coords','edges','edgeKeys','faces','material','slots','uv','uvMaps','uvActive','sharp','sharpIds',
     'modifiers','smooth','crease','bevel','custom']
   const invariants=(actual,before)=>preserve.forEach(key=>assert.deepEqual(actual[key],before[key],key))
   const ordered=ids=>[...ids].sort((a,b)=>a-b)
@@ -86,6 +86,14 @@ test('MESH-18: native seam mark and clear preserve authored UVs and other edge a
   }
 
   const before=await read(initial)
+  assert.equal(before.uvMaps.length,2)
+  const [continuous,split]=before.uvMaps.map(row=>row[1])
+  // Triangles (0,1,2) and (1,0,3): endpoints reverse winding.
+  assert.deepEqual(continuous[0],continuous[4])
+  assert.deepEqual(continuous[1],continuous[3])
+  assert.equal(split[4][0]-split[0][0],1)
+  assert.equal(split[3][0]-split[1][0],1)
+
   const target=edgeAt(initialState.mesh,0,1)
   const unrelated=edgeAt(initialState.mesh,1,2)
   assert.equal(target,before.target)

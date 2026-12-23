@@ -30,8 +30,18 @@ def wedge(name, x):
     for name, factor in [('crease_edge', 0.125), ('bevel_weight_edge', 0.0625)]:
         for i, v in enumerate(mesh.attributes.new(name, 'FLOAT', 'EDGE').data):
             v.value = (i + 1) * factor
-    for i, loop in enumerate(mesh.uv_layers.new(name='Witness UV').data):
-        loop.uv = (i / 16, (i + 1) / 16)
+    # Map A is continuous across the common edge (0,1); map B is
+    # discontinuous across that exact edge. Mark/Clear must not cut or sew either.
+    map_a = mesh.uv_layers.new(name='Continuous UV')
+    for loop in mesh.loops:
+        v = mesh.vertices[loop.vertex_index].co
+        map_a.data[loop.index].uv = (v.x / 4, (v.y + v.z) / 4)
+    map_b = mesh.uv_layers.new(name='Split UV')
+    for face in mesh.polygons:
+        for li in face.loop_indices:
+            v = mesh.vertices[mesh.loops[li].vertex_index].co
+            map_b.data[li].uv = (v.x / 4 + (1 if face.index == 1 else 0), (v.y + v.z) / 4)
+    mesh.uv_layers.active_index = 0
     for elements in (mesh.vertices, mesh.edges, mesh.polygons):
         for element in elements:
             element.select = False
@@ -56,6 +66,8 @@ def inspect(obj):
         material=[p.material_index for p in m.polygons],
         slots=[mat.name for mat in m.materials],
         uv=[list(loop.uv) for loop in m.uv_layers.active.data],
+        uvMaps=[[layer.name,[list(loop.uv) for loop in layer.data]] for layer in m.uv_layers],
+        uvActive=m.uv_layers.active_index,
         sharp=sorted(edge_key(e) for e in m.edges if e.use_edge_sharp),
         sharpIds=[e.index for e in m.edges if e.use_edge_sharp],
         seams=sorted(edge_key(e) for e in m.edges if e.use_seam),

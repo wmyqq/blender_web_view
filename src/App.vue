@@ -2845,14 +2845,14 @@ const opSearchOpen=ref(false),opSearchQuery=ref(''),opSearchIndex=ref(0),opSearc
 let executingSearch=false
 const opCatalog=computed(()=>{
   const rows=[]
-  function add(id,label,aliases,path,enabled,run,shortcut=''){
-    rows.push({id,label,aliases,path,enabled,run,shortcut})
+  function add(id,label,aliases,path,enabled,run,shortcut='',help=''){
+    rows.push({id,label,aliases,path,enabled,run,shortcut,help})
   }
   const editMesh=canTopologyPreview.value
   add('loop','环切',['Loop Cut','Ctrl+R'],'网格 › 边',editMesh,quickCut,'Ctrl+R')
   add('edge-crease','边折痕…',['Edge Crease','设置边折痕'],'网格 › 边',canEdgeCrease.value,openEdgeCrease)
-  add('mark-seam','标记接缝',['Mark Seam','标记 UV 接缝'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSeam(true))
-  add('clear-seam','清除接缝',['Clear Seam','清除 UV 接缝'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSeam(false))
+  add('mark-seam','标记接缝',['Mark Seam','标记 UV 接缝'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSeam(true),'','Mark Seam：只标记接缝，不重新展开，也不拆分现有 UV。')
+  add('clear-seam','清除接缝',['Clear Seam','清除 UV 接缝'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSeam(false),'','Clear Seam：只清除接缝标记，不重新展开，也不拼接现有 UV。')
   add('mark-sharp','标记锐边',['Mark Sharp','设置锐边'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSharp(true))
   add('clear-sharp','清除锐边',['Clear Sharp','取消锐边'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSharp(false))
   add('shade-smooth-faces','平滑着色',['Shade Smooth','Smooth Faces','面平滑着色'],'网格 › 面',canFaceShading.value,()=>runFaceShading(true))
@@ -4021,7 +4021,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
           @keydown="searchMenuKeys"/>
         <ul id="op-search-options" role="listbox" aria-label="命令搜索结果">
           <li v-for="(row,i) in opSearchResults" :id="'os-'+row.id" :key="row.id" role="option"
-              :aria-selected="opSearchIndex===i" @mouseenter="opSearchIndex=i" @mousedown.prevent @click="launchOperator(row.id)">
+              :aria-selected="opSearchIndex===i" :title="row.help||undefined" :aria-description="row.help||undefined" @mouseenter="opSearchIndex=i" @mousedown.prevent @click="launchOperator(row.id)">
             <span><b>{{row.label}}</b><small>{{row.path}}</small></span><kbd v-if="row.shortcut">{{row.shortcut}}</kbd>
           </li>
         </ul>
