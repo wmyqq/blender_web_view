@@ -4,6 +4,7 @@ import MaterialSlotSelectionControls from '../mat-08/MaterialSlotSelectionContro
 import {materialColorSample,materialLinkLabel,materialOriginLabel,readMaterialSlots} from './material-slots-ui.mjs'
 import {captureMaterialSlotActivation} from '../mat-02/material-slot-activation.mjs'
 import {captureMaterialMove,materialMoveDirectionBlock} from '../mat-14/material-slot-move.mjs'
+import {captureMaterialLinkMode,materialLinkModeControlBlock} from '../mat-15/material-slot-link-mode.mjs'
 
 const props=defineProps({
   info:{type:Object,default:null}, activation:{type:Object,default:null},
@@ -14,10 +15,11 @@ const props=defineProps({
   attachEnabled:Boolean, attachReason:{type:String,default:null},
   removal:{type:Object,default:null},
   moveControls:{type:Object,default:null}, movePending:{type:Object,default:null},
+  linkModeControls:{type:Object,default:null}, linkModePending:Boolean,
   renameAvailability:{type:Object,default:null},
   colorEnabled:Boolean, colorReason:{type:String,default:null},
 })
-const emit=defineEmits(['rename-material','remove-slot','slot-selection','activate','assign','create','edit-color','attach','move-slot'])
+const emit=defineEmits(['rename-material','remove-slot','slot-selection','activate','assign','create','edit-color','attach','move-slot','change-link-mode'])
 const showActions=computed(()=>props.activation!==null)
 const canActivate=index=>props.pendingIndex===null&&props.activation?.scope&&
   index!==props.activation.scope.fromIndex&&typeof props.activation.scope.signatures?.[index]==="string"
@@ -62,6 +64,18 @@ const moveBlocks=computed(()=>Object.fromEntries(moveDirs.map(d=>[d.value,
 function requestMove(direction){
   const intent=captureMaterialMove(props.moveControls,table.value,direction,props.movePending)
   if(intent)emit('move-slot',intent)
+}
+
+const linkModeBlock=computed(()=>materialLinkModeControlBlock(props.linkModeControls,table.value,props.linkModePending))
+function requestLinkMode(event){
+  const trigger=event.currentTarget
+  const requested=trigger?.value
+  if(!trigger||!active.value)return
+  // Native <select> changes on interaction. Restore the archived readback
+  // immediately, even on blocked transitions or if no confirmation opens.
+  trigger.value=active.value.link
+  const intent=captureMaterialLinkMode(props.linkModeControls,table.value,requested,props.linkModePending)
+  if(intent)emit('change-link-mode',{intent,trigger})
 }
 
 const blockerGroups=computed(()=>{
@@ -141,7 +155,8 @@ const blockerGroups=computed(()=>{
           </li>
         </ol>
       </div>
-      <p v-if="movePending" class="hint material-feedback" role="status">正在{{movePending.direction==='UP'?'上移':'下移'}}材质槽 #{{movePending.index}}，等待 Blender 读回…</p>
+      <p v-if="linkModePending" class="hint material-feedback" role="status">正在更改活动材质槽链接，等待 Blender 读回…</p>
+      <p v-else-if="movePending" class="hint material-feedback" role="status">正在{{movePending.direction==='UP'?'上移':'下移'}}材质槽 #{{movePending.index}}，等待 Blender 读回…</p>
       <p v-else-if="pendingIndex!==null" class="hint material-feedback" role="status">正在设置活动材质槽 #{{pendingIndex}}…</p>
       <p v-else-if="visible.length&&activation?.reason" class="hint material-feedback">{{activation.reason}}</p>
 
@@ -152,7 +167,14 @@ const blockerGroups=computed(()=>{
             <code v-if="active.material" :title="active.material.name"><bdi>{{active.material.name}}</bdi></code>
             <span v-else>空槽</span>
           </div>
-          <span class="material-link" :title="materialLinkLabel(active.link)+' · 只读'">
+          <select v-if="linkModeControls" class="material-link material-link-select" aria-label="活动材质槽链接方式"
+            :value="active.link" :disabled="linkModeBlock!==null" :aria-description="linkModeBlock??'选择链接方式后需确认才写入。'"
+            :title="linkModeBlock??'链接方式：当前 '+materialLinkLabel(active.link)+'；选择后需确认。'"
+            @change="requestLinkMode">
+            <option value="DATA">DATA 网格</option>
+            <option value="OBJECT">OBJECT 对象</option>
+          </select>
+          <span v-else class="material-link" :title="materialLinkLabel(active.link)+' · 只读'">
             {{active.link}}<span class="material-sr"> · {{materialLinkLabel(active.link)}} · 只读</span>
           </span>
           <button v-if="renameAvailability&&active.material" type="button" :disabled="!materialRenameAvailable"
@@ -161,6 +183,9 @@ const blockerGroups=computed(()=>{
             @click="requestMaterialRename"><span aria-hidden="true">✎</span></button>
         </div>
         <p v-else-if="visible.length" class="hint material-feedback">当前没有可读取的原生活动槽。</p>
+        <p v-if="active&&linkModeControls&&linkModeBlock&&!linkModePending" class="hint material-feedback material-link-reason">
+          链接方式：{{linkModeBlock}}
+        </p>
         <button type="button" class="material-attach-button" :disabled="!attachEnabled"
           aria-label="追加已有材质…" aria-haspopup="dialog" :title="attachReason??'打开已有本地材质目录，追加到新槽，不替换当前槽'"
           @click="attachEnabled&&emit('attach')"><span aria-hidden="true">⌄</span>追加已有材质…</button>
@@ -255,6 +280,9 @@ button.slot-row:not([aria-disabled=true]):hover{background:#414851}
 .material-id-name{display:grid;flex:1 1 min(54px,100%);gap:1px;min-width:0}
 .material-id-name small{color:#bfc6d0;font-size:10px;line-height:1.1}
 .material-id-name code,.material-details code{min-width:0;white-space:break-spaces;overflow-wrap:anywhere}
+.material-link-select{max-inline-size:100%;inline-size:88px;min-inline-size:0;min-block-size:24px;border:1px solid #505050}
+.material-link-select:focus-visible{outline:2px solid #91b3ec;outline-offset:-2px}
+.material-link-reason{line-height:1.3;padding-inline:2px}
 .material-link{white-space:nowrap;color:#bcc5d5;padding:2px 3px;border-radius:2px;background:#27282e;font-size:9px}
 .material-attach-button{max-width:100%;justify-content:flex-start;white-space:normal;min-block-size:24px;padding:2px 4px}
 .material-edit-tools{margin:6px 0;border-top:1px solid #4b4b4b;padding-top:4px}
