@@ -15,9 +15,9 @@ try:
     from solidify import configure_solidify
 finally:
     sys.path.pop(0)
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-14"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-15"))
 try:
-    from bevel_scope import configure_bevel_scope as configure_bevel
+    from bevel_profile import configure_bevel_profile as configure_bevel
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-06"))
@@ -2482,7 +2482,9 @@ def snapshot(name=None, preview=False):
                           "segments":m.segments,"clampOverlap":bool(m.use_clamp_overlap),
                           "offsetType":m.offset_type,"limitMethod":m.limit_method,
                           "angleLimit":max(0.0,min(180.0,math.degrees(m.angle_limit))),
-                          "affect":m.affect,"edgeWeight":m.edge_weight,"vertexWeight":m.vertex_weight}}
+                          "affect":m.affect,"edgeWeight":m.edge_weight,"vertexWeight":m.vertex_weight,
+                          "profileType":m.profile_type,"profile":m.profile,"hardenNormals":bool(m.harden_normals),
+                          "markSeam":bool(m.mark_seam),"markSharp":bool(m.mark_sharp)}}
                 if m.type=='BEVEL' else {}),
              **({"array": {"fitType":m.fit_type,"count":m.count,"useRelativeOffset":bool(m.use_relative_offset),
                           "relativeOffset":list(m.relative_offset_displace),"useConstantOffset":bool(m.use_constant_offset),
