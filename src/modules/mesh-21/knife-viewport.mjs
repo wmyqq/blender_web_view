@@ -1,11 +1,11 @@
 import * as T from 'three'
-import {KNIFE_TRI_LIMIT,knifeAnchorAt,prepareKnifeProjection} from './knife-projection.mjs'
-import {knifeRouteIntent} from '../mesh-22/knife-route-intent.mjs'
+import {KNIFE_TRI_LIMIT,knifeAnchorAt,knifeFoldedAnchorAt,prepareKnifeProjection} from './knife-projection.mjs'
+import {foldedRouteIntent} from '../mesh-24/folded-route.mjs'
 
 export function createKnifeViewport({group,frame,readView,feedback,canceled,commit}){
   const overlay=new T.Group()
   group.add(overlay)
-  let active=null,pose=null,first=null,second=null,hover=null,lastMessage='',lastHoverAt=-Infinity,canPath=false,lockedCrossings=[]
+  let active=null,pose=null,first=null,second=null,hover=null,lastMessage='',lastHoverAt=-Infinity,canPath=false,canFold=false,lockedCrossings=[]
   const point=p=>new T.Vector3(p[0],p[2],-p[1])
   function clearOverlay(){
     for(const o of [...overlay.children]){
@@ -39,7 +39,7 @@ export function createKnifeViewport({group,frame,readView,feedback,canceled,comm
   function clear(){
     if(!active)return
     active=pose=first=second=hover=null
-    lastMessage='';lastHoverAt=-Infinity;canPath=false;lockedCrossings=[]
+    lastMessage='';lastHoverAt=-Infinity;canPath=false;canFold=false;lockedCrossings=[]
     draw()
   }
   function cancel(reason='已取消 Knife 切割，未写入存档。'){
@@ -86,20 +86,25 @@ export function createKnifeViewport({group,frame,readView,feedback,canceled,comm
     if(prepared.reason)return prepared.reason
     active=prepared.value
     canPath=mesh.knifePathBlock===null
+    canFold=mesh.knifeFoldedPathBlock===null
     pose={mesh,camera,sourceTriangles,width:rect.width,height:rect.height,view:camera.matrixWorldInverse.clone(),
       world:group.matrixWorld.clone(),projection:camera.projectionMatrix.clone(),
       context:context.map(o=>[o,o.matrixWorld.clone()])}
-    tell(canPath?'Knife：同一面，或 2–8 个连续共面凸面。靠近可见原始顶点或边点击第一点 · Esc 取消。':
+    tell(canFold?'Knife：同面、连续共面或受限折面；在可见边界点选两端 · Esc 取消。':canPath?'Knife：同一面，或 2–8 个连续共面凸面。靠近可见原始顶点或边点击第一点 · Esc 取消。':
       '单面切割 Knife：从一个可见凸平面的内侧，靠近顶点或边点击第一点 · Esc 取消。')
     return null
+  }
+  function pick(p,locked){
+    const h=knifeAnchorAt(active,p,canPath||canFold?null:locked)
+    return h.value||!canFold?h:knifeFoldedAnchorAt(active,p,null)
   }
   function leave(){if(hover){hover=null;draw()}}
   function move(p,now=performance.now()){
     if(!active||!first||second||now-lastHoverAt<40)return
     lastHoverAt=now
     if(!check())return
-    const hit=knifeAnchorAt(active,p,canPath?null:first.face),candidate=hit.value
-    const route=candidate&&knifeRouteIntent(active,first,candidate,canPath)
+    const hit=pick(p,first.face),candidate=hit.value
+    const route=candidate&&foldedRouteIntent(active,first,candidate,canPath,canFold)
     const next=route?.value?{anchor:candidate,crossings:route.crossings}:null
     if(!next&&!hover)return
     hover=next;draw()
@@ -107,17 +112,17 @@ export function createKnifeViewport({group,frame,readView,feedback,canceled,comm
   function click(p){
     if(!check())return
     if(second){tell('两个切点已锁定 · Enter 写入 Blender，Esc 取消。');return}
-    const hit=knifeAnchorAt(active,p,canPath?null:first?.face??null)
+    const hit=pick(p,first?.face??null)
     if(hit.reason){leave();tell(hit.reason);return}
     if(first){
-      const candidate=knifeRouteIntent(active,first,hit.value,canPath)
+      const candidate=foldedRouteIntent(active,first,hit.value,canPath,canFold)
       if(candidate.reason){leave();tell(candidate.reason);return}
       second=hit.value;lockedCrossings=candidate.crossings
-      tell(candidate.value.faces?candidate.value.faces.length+' 个共面原始面的候选直线已核验 · Enter 写入 Blender，Esc 取消。':
+      tell(candidate.folded?candidate.value.faces.length+' 个折面的逐段可见候选已核验 · Enter 写入 Blender，Esc 取消。':candidate.value.faces?candidate.value.faces.length+' 个共面原始面的候选直线已核验 · Enter 写入 Blender，Esc 取消。':
         '单面候选线已核验 · Enter 写入 Blender，Esc 取消。')
     }else{
       first=hit.value
-      tell('已锁定原始面 #'+first.face+(canPath?'；在同一面或连续共面路径的另一端点选边界。':
+      tell('已锁定原始面 #'+first.face+(canFold?'；在同面、连续共面或受限折面的另一端点选边界。':canPath?'；在同一面或连续共面路径的另一端点选边界。':
         '；在同一面的其他边或顶点选第二点。'))
     }
     hover=null;draw()
@@ -125,7 +130,7 @@ export function createKnifeViewport({group,frame,readView,feedback,canceled,comm
   function confirm(){
     if(!check())return false
     if(!second){tell('还没有可写入的两点候选线。');return false}
-    const result=knifeRouteIntent(active,first,second,canPath)
+    const result=foldedRouteIntent(active,first,second,canPath,canFold)
     if(result.reason){tell(result.reason);return false}
     clear();commit?.(result.value)
     return true
