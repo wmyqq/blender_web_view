@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {buildMeshMenu, canRunMeshMenuAction, meshMenuAction} from '../../../src/modules/ui-06/mesh-menu.mjs';
+
+const catalog = ['weld','extrude','symmetrize','delete','limited-dissolve','split-faces',
+  'separate','normals-outside','normals-flip','duplicate-elements','hide-mesh','reveal-mesh','dissolve-vertices','dissolve']
+  .map(id=>({id,enabled:true}));
+const inputs = (selectionMode,extra={}) => ({selectionMode,catalog,
+  mergeTargets:{FIRST:true,LAST:true,CENTER:true,CURSOR:true},hideUnselected:true,...extra});
+
+test('verified native group order, Merge order, and M only on Merge parent',()=>{
+  const root=buildMeshMenu(inputs('v'));
+  assert.deepEqual(root.map(row=>row.separator ? '|' : row.id),[
+    'transform','mirror','snap','|','duplicate-elements','extrude','|','merge','split','separate-group','|',
+    'bisect','knife-project','knife','convex-hull','|','symmetrize','symmetry-snap','|',
+    'normals','shading','weights','set-attribute','sort-elements','|','show-hide','clean-up','|','delete-group',
+  ]);
+  const merge=root.find(row=>row.id==='merge');
+  assert.equal(merge.shortcut,'M');
+  assert.deepEqual(merge.children.map(row=>row.separator ? '|' : row.id),
+    ['merge-center','merge-cursor','merge-collapse','merge-first','merge-last','|','weld']);
+  assert.equal(merge.children.at(-1).shortcut,undefined);
+  assert.deepEqual(meshMenuAction(root,'weld'),{id:'weld'});
+  assert.deepEqual(meshMenuAction(root,'clean-weld'),{id:'weld'});
+  assert.equal(meshMenuAction(root,'merge'),null);
+  assert.equal(meshMenuAction(root,'merge-collapse'),null);
+});
+
+test('vertex, edge and face each get only app-compatible subset',()=>{
+  const expected = {
+    v:['weld','merge-first','separate','delete-vertices'],
+    e:['extrude-edges','delete-edges','delete-edges-faces'],
+    f:['extrude-faces','normals-flip','normals-outside','split-faces','symmetrize','delete-faces','delete-only-faces'],
+  };
+  const all=Object.values(expected).flat();
+  for (const [mode, ids] of Object.entries(expected)) {
+    const tree=buildMeshMenu(inputs(mode));
+    for(const id of all) assert.equal(Boolean(meshMenuAction(tree,id)),ids.includes(id),mode+' / '+id);
+  }
+  assert.deepEqual(meshMenuAction(buildMeshMenu(inputs('e')),'delete-edges-faces'),
+    {id:'delete',kind:'only_edges_faces'});
+  assert.deepEqual(meshMenuAction(buildMeshMenu(inputs('f')),'symmetrize'),{id:'symmetrize'});
+  assert.deepEqual(meshMenuAction(buildMeshMenu(inputs('v')),'merge-first'),{id:'merge-target',kind:'FIRST'});
+});
+
+test('existing catalogue guards (including ordered merge) fail closed',()=>{
+  const disabled=buildMeshMenu(inputs('v',{catalog:[{id:'weld',enabled:false},{id:'hide-mesh',enabled:'yes'}]}));
+  for (const id of ['merge-first','merge-center','weld','hide-mesh','hide-unselected-mesh']) {
+    assert.equal(meshMenuAction(disabled,id),null);
+  }
+  const unordered=buildMeshMenu(inputs('v',{mergeTargets:{CENTER:true,CURSOR:true},hideUnselected:false}));
+  assert.equal(meshMenuAction(unordered,'merge-first'),null);
+  assert.equal(meshMenuAction(unordered,'merge-last'),null);
+  assert.equal(meshMenuAction(unordered,'hide-unselected-mesh'),null);
+  assert.deepEqual(meshMenuAction(unordered,'merge-center'),{id:'merge-target',kind:'CENTER'});
+  assert.deepEqual(meshMenuAction(unordered,'weld'),{id:'weld'});
+  assert.equal(meshMenuAction(buildMeshMenu(inputs('object')),'duplicate-elements'),null);
+});
+
+test('post-close live recheck rejects stale domains, invalid kinds and lost capability',()=>{
+  const request={id:'merge-target',kind:'FIRST'};
+  assert.equal(canRunMeshMenuAction(inputs('v'),request),true);
+  assert.equal(canRunMeshMenuAction(inputs('e'),request),false);
+  assert.equal(canRunMeshMenuAction(inputs('v',{mergeTargets:{FIRST:false}}),request),false);
+  assert.equal(canRunMeshMenuAction(inputs('v'),{id:'merge-target',kind:'COLLAPSE'}),false);
+  assert.equal(canRunMeshMenuAction(inputs('f'),{id:'delete',kind:'only_edges_faces'}),false);
+  assert.equal(canRunMeshMenuAction(inputs('f'),{id:'delete',kind:'only_faces'}),true);
+  assert.equal(canRunMeshMenuAction(inputs('v'),{id:'hide-unselected-mesh'}),true);
+  assert.equal(canRunMeshMenuAction(inputs('v'),{id:'weld',kind:'FIRST'}),false);
+});
