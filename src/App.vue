@@ -721,7 +721,7 @@ async function importFile(event){
   }catch(e){err.value=e.message;status.value='打开失败';if(e.code===409)try{await refresh()}catch{}}
   finally{busy.value=false}
 }
-const desc={face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value){
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
@@ -1174,7 +1174,7 @@ async function openStackPair(){
     if(g!==stackPairGeneration||!stackPairOpen.value||state.value.revision!==revision||name.value!==object)return
     if(result?.object!==object||result?.revision!==revision)return
     stackPairPreview.value=result
-    vp?.setMesh({...state.value.mesh,...result.mesh,triNormals:result.mesh.triNormals??null,count:result.after,evaluated:null},false,
+    vp?.setMesh({...state.value.mesh,...result.mesh,triNormals:result.mesh.triNormals??null,sharpEdges:result.mesh.sharpEdges??[],count:result.after,evaluated:null},false,
         (state.value.context||[]).filter(o=>o.name!==result.operand))
     syncViewport()
     stackPairStatus.value='预览就绪 · 未写入存档'
@@ -1204,7 +1204,7 @@ const boolPreviewQueue=latestQueue(()=>state.value?.revision,job=>api('/api/prev
   const d=boolPreviewDraft.value
   boolPreviewResult.value=(result?.object===d.object&&result.operand===d.operand&&result.operation===d.operation)?result:null
   if(boolPreviewResult.value){
-    vp?.setMesh({...state.value.mesh,...result.mesh,triNormals:result.mesh.triNormals??null,count:result.count,evaluated:null},false,
+    vp?.setMesh({...state.value.mesh,...result.mesh,triNormals:result.mesh.triNormals??null,sharpEdges:result.mesh.sharpEdges??[],count:result.count,evaluated:null},false,
         (state.value.context||[]).filter(o=>o.name!==d.operand))
     syncViewport()
   }
@@ -2379,6 +2379,12 @@ function applyEdgeCrease(){
   edgeCreaseOpen.value=false
   return edit('edge_crease',{mode:'e',ids:d.ids,value:edgeCreaseValue.value},d.object)
 }
+const canEdgeSharp=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length>0&&sel.value.length<=2000)
+function runEdgeSharp(sharp){
+  if(!canEdgeSharp.value||vp?.hasGrab())return false
+  void edit('edge_sharp',{mode:'e',ids:[...sel.value],sharp})
+  return true
+}
 const canFaceShading=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>0&&sel.value.length<=2000)
 function runFaceShading(smooth){
   if(!canFaceShading.value||vp?.hasGrab())return false
@@ -2840,6 +2846,8 @@ const opCatalog=computed(()=>{
   const editMesh=canTopologyPreview.value
   add('loop','环切',['Loop Cut','Ctrl+R'],'网格 › 边',editMesh,quickCut,'Ctrl+R')
   add('edge-crease','边折痕…',['Edge Crease','设置边折痕'],'网格 › 边',canEdgeCrease.value,openEdgeCrease)
+  add('mark-sharp','标记锐边',['Mark Sharp','设置锐边'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSharp(true))
+  add('clear-sharp','清除锐边',['Clear Sharp','取消锐边'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSharp(false))
   add('shade-smooth-faces','平滑着色',['Shade Smooth','Smooth Faces','面平滑着色'],'网格 › 面',canFaceShading.value,()=>runFaceShading(true))
   add('shade-flat-faces','平直着色',['Shade Flat','Flat Faces','面平直着色'],'网格 › 面',canFaceShading.value,()=>runFaceShading(false))
   add('smooth-vertices','平滑顶点',['Smooth Vertices','顶点平滑'],'网格 › 顶点',canSmoothVertices.value,runSmoothVertices)
