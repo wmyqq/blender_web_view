@@ -181,6 +181,13 @@ function snapped(view,shape,p){
   return pass({wire:{e,from,t},local:mix(view.mesh.vertices[from],view.mesh.vertices[to],t),
     clip:mix(a,b,t),ends:[from,to]})
 }
+
+export {anchorVisible as knifeAnchorVisible}
+export function knifeFaceShape(view,index){
+  if(!Number.isSafeInteger(index)||index<0||index>=view.mesh.faces.length)return null
+  if(!view.shapes.has(index))view.shapes.set(index,faceShape(view.mesh,index,view))
+  return view.shapes.get(index)
+}
 export function knifeAnchorAt(view,p,lockedFace=null){
   if(!vector(p,2)||p[0]<0||p[0]>=view.width||p[1]<0||p[1]>=view.height)
     return denial('切点不在建模视口内。')

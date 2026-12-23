@@ -137,7 +137,7 @@ export function viewport(host, handlers){
     const mats=blenderCameraMatrices(data)
     if(!mats)return false
     if(grab)endGrab(false)
-    knife.cancel('切换相机视图，单面切割已取消。')
+    knife.cancel('切换相机视图，Knife 切割已取消。')
     clearBox();resetLoop();tx.detach();orbit.enabled=false
     if(!sceneView||sceneView.name!==data.name)film={zoom:1,x:0,y:0}
     sceneView=data;host.classList.add('show-film')
@@ -173,7 +173,7 @@ export function viewport(host, handlers){
     const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight)
     if(w===aspectWidth&&h===aspectHeight)return
     aspectWidth=w;aspectHeight=h
-    knife.cancel('视口尺寸已变化，单面切割已取消。')
+    knife.cancel('视口尺寸已变化，Knife 切割已取消。')
     if(grab)endGrab(false)
     if(handlers.linearActive?.())handlers.linearPointer?.('cancel')
     frustum();renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),false);frame()
@@ -561,7 +561,7 @@ export function viewport(host, handlers){
     frame()
   }
   function setMesh(next,fit=false,entries=[]){
-    knife.cancel('原始网格已刷新，单面切割已取消。')
+    knife.cancel('原始网格已刷新，Knife 切割已取消。')
     indexedRing=null;loopProjection=null
     clearInsetPreview();weldPreview(null);grab=null;meshBase=mesh=next;hidden={v:new Set(next?.hidden?.v||[]),e:new Set(next?.hidden?.e||[]),f:new Set(next?.hidden?.f||[])};setContext(entries)
     g.matrix.identity()
@@ -1268,7 +1268,7 @@ export function viewport(host, handlers){
   }
   const downCapture=e=>{
     modalClick=null
-    if(knife.isActive()&&e.button===1)knife.cancel('开始调整视角，单面切割已取消。')
+    if(knife.isActive()&&e.button===1)knife.cancel('开始调整视角，Knife 切割已取消。')
     if(knife.isActive()){
       modalClick=e.pointerId;pointer=null;canvas.focus({preventScroll:true});e.preventDefault();e.stopImmediatePropagation()
       if(e.button===2){rightModalUntil=performance.now()+900;knife.cancel()}
@@ -1353,7 +1353,7 @@ export function viewport(host, handlers){
     pointer=null
   }
   canvas.addEventListener('wheel',e=>{
-    knife.cancel('调整视口缩放，单面切割已取消。')
+    knife.cancel('调整视口缩放，Knife 切割已取消。')
     if(handlers.linearActive?.()){e.preventDefault();e.stopImmediatePropagation();handlers.linearWheel?.(e);return}
     // G's drag origin and preview use the current projection until confirm.
     if(grab){e.preventDefault();e.stopImmediatePropagation();return}

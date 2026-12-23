@@ -29,7 +29,7 @@ function clipPolygon(poly){
   }
   return poly
 }
-function triangleHit(a,b,t){
+export function triangleHit(a,b,t){
   const orient=side(t[0],t[1],t[2]),sgn=Math.sign(orient)
   if(Math.abs(orient)<=EPS)return 'grazing'
   // Use the open chord; caller's distinct snap checks cover the endpoints.
