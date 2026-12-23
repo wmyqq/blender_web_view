@@ -65,7 +65,15 @@ const shapes = [
     divider('normals-vectors-end'),
     unavailable('normals-select-strength','选择面强度'), unavailable('normals-set-strength','设置面强度'),
   ]),
-  unavailable('shading','着色'), unavailable('weights','权重'),
+  group('shading','着色',[
+    command('shade-smooth-faces','平滑面',{modes:'f'}),
+    command('shade-flat-faces','平直面',{modes:'f'}),
+    divider('shading-face-end'),
+    unavailable('shade-smooth-edges','平滑边'), unavailable('shade-sharp-edges','锐边'),
+    divider('shading-edge-end'),
+    unavailable('shade-smooth-vertices','平滑顶点着色'), unavailable('shade-sharp-vertices','锐顶点着色'),
+  ]),
+  unavailable('weights','权重'),
   unavailable('set-attribute','设置属性'), unavailable('sort-elements','排序元素…'),
   divider('data-end'),
   group('show-hide','显示／隐藏',[

@@ -68,3 +68,39 @@ test('post-close live recheck rejects stale domains, invalid kinds and lost capa
   assert.equal(canRunMeshMenuAction(inputs('v'),{id:'hide-unselected-mesh'}),true);
   assert.equal(canRunMeshMenuAction(inputs('v'),{id:'weld',kind:'FIRST'}),false);
 });
+
+test('native Shading order and face actions fail closed without a live face catalogue',()=>{
+  const absent = buildMeshMenu({selectionMode:'f'});
+  const shading = absent.find(row=>row.id==='shading');
+  assert.deepEqual(shading.children.map(row=>row.separator ? '|' : row.id),[
+    'shade-smooth-faces','shade-flat-faces','|','shade-smooth-edges','shade-sharp-edges',
+    '|','shade-smooth-vertices','shade-sharp-vertices',
+  ]);
+  assert.equal(meshMenuAction(absent,'shading'),null);
+  for(const id of ['shade-smooth-faces','shade-flat-faces']) {
+    const payload={id};
+    assert.equal(meshMenuAction(absent,id),null);
+    assert.equal(canRunMeshMenuAction(inputs('f'),payload),false);
+    const liveCatalog=[{id,enabled:true}];
+    assert.deepEqual(meshMenuAction(buildMeshMenu(inputs('f',{catalog:liveCatalog})),id),payload);
+    assert.equal(canRunMeshMenuAction(inputs('f',{catalog:liveCatalog}),payload),true);
+    for(const mode of ['v','e']) assert.equal(canRunMeshMenuAction(inputs(mode,{catalog:liveCatalog}),payload),false);
+    assert.equal(canRunMeshMenuAction(inputs('f',{catalog:[{id,enabled:false}]}),payload),false);
+  }
+});
+
+test('edge and vertex shading placeholders never invoke a geometry smoothing command',()=>{
+  const ids=['shade-smooth-edges','shade-sharp-edges','shade-smooth-vertices','shade-sharp-vertices'];
+  const unexpected=[...ids,'smooth-vertices'].map(id=>({id,enabled:true}));
+  for(const mode of ['v','e','f']) {
+    const live=inputs(mode,{catalog:unexpected});
+    const tree=buildMeshMenu(live);
+    const shading=tree.find(row=>row.id==='shading');
+    for(const id of ids) {
+      assert.equal(shading.children.find(row=>row.id===id).unimplemented,true);
+      assert.equal(meshMenuAction(tree,id),null);
+      assert.equal(canRunMeshMenuAction(live,{id}),false);
+    }
+    assert.equal(canRunMeshMenuAction(live,{id:'smooth-vertices'}),false);
+  }
+});
