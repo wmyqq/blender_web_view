@@ -4609,6 +4609,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
                 <ArrayPanel :options="arrayModifiers" :object-name="name" :revision="state?.revision??0"
                   :disabled="!canSolidify" :preview-block="mesh?.arrayPreviewBlock" @add="writeArray()" @update="writeArray"/>
                 <BevelPanel :options="bevelModifiers" :object-name="name" :revision="state?.revision??0"
+                  :vertex-group-info="mesh?.vertexGroupInfo??null" :document-epoch="vertexGroupDocumentEpoch"
                   :disabled="!canSolidify" @add="writeBevel()" @update="writeBevel"/>
                 <fieldset :disabled="!canSolidify">
                   <h4>实体化 Solidify</h4>
