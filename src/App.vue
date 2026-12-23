@@ -4,6 +4,8 @@ import ImportImageNotice from './modules/core-07/ImportImageNotice.vue'
 import {importImageWarning} from './modules/core-07/import-diagnostics.mjs'
 import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
 import {routeShortcut} from './modules/ui-03/shortcut-router.mjs'
+import ModifierAddMenu from './modules/ui-07/ModifierAddMenu.vue'
+import {dispatchModifierIntent} from './modules/ui-07/modifier-add-menu.mjs'
 import {captureKnifeScope,knifeCommand,validKnifeReceipt,knifeContextBlock} from './modules/mesh-21/knife-write.mjs'
 import {knifePathCommand,validKnifePathReceipt} from './modules/mesh-22/knife-path-write.mjs'
 import {knifeFoldedCommand,validKnifeFoldedReceipt} from './modules/mesh-24/folded-write.mjs'
@@ -332,6 +334,22 @@ function writeSubdivision(modifier,settings){
   if(!canSolidify.value||vp?.hasGrab())return
   mirror.value=true
   return edit('subdivision_modifier',modifier?{method:'update',modifier,settings}:{method:'add'})
+}
+function modifierAddLiveState(){
+  return {object:name.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
+    enabled:canSolidify.value&&!modelLocked.value&&!mesh.value?.objectHidden&&!vp?.hasGrab()&&
+      propTab.value==='mods'&&tool.value==='select'&&!insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&
+      !duplicateElementsActive.value&&!duplicatePlacement.value&&!regionPending.value&&!meshContextOpen.value&&!opSearchOpen.value,
+    stack:mesh.value?.modifierInfo,faceCount:mesh.value?.count?.[2]}
+}
+const modifierAddState=computed(()=>modifierAddLiveState())
+function acceptModifierAdd(intent){
+  if(globalThis.document?.querySelector('[role="alertdialog"][data-state="open"],[role="dialog"][data-state="open"],[role="menu"][data-state="open"]'))return
+  return dispatchModifierIntent(intent,modifierAddLiveState,{
+    ARRAY:()=>writeArray(),BEVEL:()=>writeBevel(),DECIMATE:()=>writePlanarDecimate(),EDGE_SPLIT:()=>writeEdgeSplit(),
+    MIRROR:()=>edit('mirror',{enabled:true}),SOLIDIFY:addSolidify,SUBSURF:()=>writeSubdivision(),
+    TRIANGULATE:()=>writeTriangulate(),WELD:()=>writeWeldModifier()
+  })
 }
 function moveModifierStack(payload){
   if(!canSolidify.value||vp?.hasGrab()||mesh.value?.modifierStackOrderBlock!==null)return
@@ -5846,6 +5864,7 @@ onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog
               </TabsContent>
               <TabsContent value="mods" class="content">
                 <h3>修改器</h3>
+                <ModifierAddMenu :state="modifierAddState" @add="acceptModifierAdd"/>
                 <ModifierStackPanel :options="mesh?.modifierInfo??[]" :object-name="name" :revision="state?.revision??0"
                   :disabled="!canSolidify" :block="mesh?.modifierStackOrderBlock??(mesh?.modifierStackOrderBlock===null?null:'当前无法调整')"
                   @move="moveModifierStack"/>
