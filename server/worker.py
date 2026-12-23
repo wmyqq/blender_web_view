@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-09"))
+try:
+    from uv_reset import uv_reset_block, reset_uv_faces
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-08"))
 try:
     from uv_pin import uv_pin_block, pin_uv_corners
@@ -2526,6 +2531,7 @@ def snapshot(name=None, preview=False):
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
         "vertexGroupInfo": ({"groups":[],"block":"预览状态下不能编辑顶点组"} if preview else vertex_group_state(ob,LIMIT)),
         "uvInfo": ({"maps":[],"active":None,"block":"预览帧不读取原始 UV 图层"} if preview else uv_metadata(ob,LIMIT*4)),
+        "uvResetBlock": ("预览帧不可重置 UV" if preview else uv_reset_block(ob,LIMIT,uv_metadata=uv_metadata)),
         "uvPinBlock": ("预览帧不可设置 UV 固定点" if preview else uv_pin_block(ob,LIMIT,uv_metadata=uv_metadata)),
         "uvRenameBlock": ("预览帧不可重命名 UV 图层" if preview else uv_rename_block(ob,LIMIT,uv_metadata=uv_metadata)),
         "uvAverageBlock": ("预览帧不可统一活动 UV 岛比例" if preview else uv_average_block(ob,LIMIT,uv_metadata=uv_metadata)),
@@ -3318,6 +3324,16 @@ def execute(p):
         setattr(mod,prop,data['enabled'])
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='uv_reset':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        summary=reset_uv_faces(ob,data,LIMIT,uv_metadata=uv_metadata)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["uvReset"]=summary
+        result["selected"]=sorted(data["ids"])
         save(p['output'])
         return result
     if op=='uv_pin':
