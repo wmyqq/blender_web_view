@@ -2481,7 +2481,8 @@ def snapshot(name=None, preview=False):
              **({"bevel": {"width":m.width_pct if m.offset_type=='PERCENT' else m.width,
                           "segments":m.segments,"clampOverlap":bool(m.use_clamp_overlap),
                           "offsetType":m.offset_type,"limitMethod":m.limit_method,
-                          "angleLimit":max(0.0,min(180.0,math.degrees(m.angle_limit)))}}
+                          "angleLimit":max(0.0,min(180.0,math.degrees(m.angle_limit))),
+                          "affect":m.affect,"edgeWeight":m.edge_weight,"vertexWeight":m.vertex_weight}}
                 if m.type=='BEVEL' else {}),
              **({"array": {"fitType":m.fit_type,"count":m.count,"useRelativeOffset":bool(m.use_relative_offset),
                           "relativeOffset":list(m.relative_offset_displace),"useConstantOffset":bool(m.use_constant_offset),

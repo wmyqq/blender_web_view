@@ -1,7 +1,7 @@
 <script setup>
 import {computed,ref,watch} from 'vue'
 import NumberField from '../ui-02/NumberField.vue'
-import {bevelLimitOptions,bevelLimitPatch,displayBevelAngle} from '../mod-13/bevel-limit.mjs'
+import {bevelAngleApplies,bevelLimitOptions,bevelLimitPatch,bevelWeightInfo,displayBevelAngle} from '../mod-13/bevel-limit.mjs'
 
 const props=defineProps({
   options:{type:Array,required:true},
@@ -16,9 +16,14 @@ const context=computed(()=>JSON.stringify([props.objectName,props.revision,selec
 const percentage=computed(()=>selected.value?.bevel.offsetType==='PERCENT')
 const widthMax=computed(()=>percentage.value?100:1000)
 const labels={OFFSET:'偏移 Offset',WIDTH:'宽度 Width',DEPTH:'深度 Depth',PERCENT:'百分比 Percent',ABSOLUTE:'绝对距离 Absolute'}
-const limitDescription=computed(()=>bevelLimitOptions.find(option=>option.value===draft.value?.limitMethod)?.description??
+const affect=computed(()=>selected.value?.bevel.affect)
+const verticesAngle=computed(()=>affect.value==='VERTICES'&&draft.value?.limitMethod==='ANGLE')
+const limitDescription=computed(()=>verticesAngle.value?'Angle：角度限制只对边倒角生效；顶点模式不会按夹角筛选。':
+  bevelLimitOptions.find(option=>option.value===draft.value?.limitMethod)?.description??
   (draft.value?.limitMethod==='VGROUP'?'Vertex Group：保留从 Blender 导入的顶点组及其设置。':'保留从 Blender 导入的限制方式。'))
-const showAngle=computed(()=>draft.value?.limitMethod==='ANGLE'&&draft.value.angleLimit!==null)
+const showAngle=computed(()=>bevelAngleApplies(affect.value,draft.value?.limitMethod)&&draft.value.angleLimit!==null)
+const weightInfo=computed(()=>draft.value?.limitMethod==='WEIGHT'&&selected.value?
+  bevelWeightInfo(selected.value.bevel):null)
 watch(()=>props.objectName,()=>{selectedName.value=''})
 watch(()=>props.options,(after,before)=>{
   if(!before)return
@@ -57,6 +62,10 @@ function save(){
         <option v-for="m in options" :key="m.name" :value="m.name">{{m.name}}</option>
       </select>
       <p class="hint">测量方式：{{labels[selected.bevel.offsetType]??selected.bevel.offsetType}}</p>
+      <p v-if="affect==='EDGES'||affect==='VERTICES'" class="hint"
+        :title="affect==='VERTICES'?'Affect: Vertices':'Affect: Edges'">
+        作用范围：{{affect==='VERTICES'?'顶点':'边'}}
+      </p>
       <label>
         限制方式
         <select class="wide" aria-label="倒角限制方式" :aria-description="limitDescription" :title="limitDescription"
@@ -72,6 +81,11 @@ function save(){
       <NumberField v-if="showAngle" ref="angleField" label="倒角角度" :min="0" :max="180" :step="1"
         :precision-step=".1" suffix="°" title="Angle：相邻面的夹角阈值，范围 0–180°。"
         :context-key="context" :disabled="disabled" v-model="draft.angleLimit"/>
+      <p v-if="verticesAngle" class="hint" role="status" :title="limitDescription">角度限制只对边倒角生效，当前可能倒角全部顶点；保留原阈值。</p>
+      <p v-if="weightInfo" class="hint weight-info" :title="weightInfo.title">
+        权重属性（{{weightInfo.domain}}）：<code v-if="weightInfo.name">{{weightInfo.name}}</code><span v-else>未指定</span>
+        <br>{{weightInfo.hint}}
+      </p>
       <NumberField ref="widthField" :label="percentage?'倒角百分比':'倒角幅度'" :min="0" :max="widthMax"
         :step="percentage?1:.01" :precision-step="percentage ? .1 : .001" :suffix="percentage?'%':''"
         :context-key="context" :disabled="disabled" v-model="draft.width"/>
@@ -85,3 +99,7 @@ function save(){
     </template>
   </fieldset>
 </template>
+
+<style scoped>
+.weight-info { overflow-wrap: anywhere; }
+</style>

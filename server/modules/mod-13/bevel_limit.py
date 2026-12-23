@@ -23,8 +23,8 @@ def validate_bevel_limits(mod, patch):
         fields["limit_method"] = method
     if "angleLimit" in patch:
         value = patch["angleLimit"]
-        if method != "ANGLE":
-            raise ValueError("仅角度限制方式可设置倒角角度")
+        if method != "ANGLE" or mod.affect != "EDGES":
+            raise ValueError("仅边倒角的角度限制方式可设置倒角角度")
         if type(value) not in (int, float) or not 0 <= value <= 180:
             raise ValueError("倒角角度必须在 0 到 180 度之间")
         # Blender stores this RNA property as a single-precision float in radians.
