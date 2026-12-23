@@ -9,6 +9,8 @@ import EdgeSplitPanel from './modules/mod-11/EdgeSplitPanel.vue'
 import WeldPanel from './modules/mod-10/WeldPanel.vue'
 import TriangulatePanel from './modules/mod-08/TriangulatePanel.vue'
 import VertexGroupsPanel from './modules/mesh-20/VertexGroupsPanel.vue'
+import UvViewer from './modules/uv-01/UvViewer.vue'
+import {readUvGeometry,visibleFaceHighlight,acceptUvReply} from './modules/uv-01/uv-view.mjs'
 import ModifierStackPanel from './modules/mod-16/ModifierStackPanel.vue'
 import ArrayPanel from './modules/mod-06/ArrayPanel.vue'
 import BevelPanel from './modules/mod-05/BevelPanel.vue'
@@ -612,6 +614,58 @@ async function api(path,options){
   if(!r.ok)throw Object.assign(new Error(result.error||'连接失败'),{code:r.status})
   return result
 }
+const uvOpen=ref(false),uvMap=ref(null),uvGeometry=shallowRef(null),uvLoading=ref(false),uvError=ref(null)
+const uvVisible=computed(()=>uvOpen.value&&!previewing.value&&!inCamera.value&&!localTarget.value)
+const canOpenUv=computed(()=>online.value&&objectPicked.value&&!!mesh.value&&!busy.value&&!previewing.value&&
+  !inCamera.value&&!localTarget.value&&!numericTransform.value&&tool.value==='select')
+const uvInfo=computed(()=>objectPicked.value&&mesh.value?.uvInfo?
+  mesh.value.uvInfo:{maps:[],active:null,block:'请选择一个网格对象'})
+const uvScope=computed(()=>JSON.stringify([vertexGroupDocumentEpoch.value,name.value]))
+let lastUvScope='',uvRequest=0
+const uvViewKey=computed(()=>JSON.stringify([uvScope.value,uvMap.value]))
+const uvSelectedFaces=computed(()=>visibleFaceHighlight({display:display.value,mode:mode.value,
+  ids:sel.value,faces:mesh.value?.faces,hiddenIds:mesh.value?.hidden?.f??[]}))
+function openUv(){
+  if(!canOpenUv.value||vp?.hasGrab())return false
+  uvOpen.value=true;return true
+}
+function closeUv(){
+  uvOpen.value=false
+  nextTick(()=>host.value?.querySelector('canvas')?.focus({preventScroll:true}))
+}
+function toggleUv(){if(uvOpen.value){closeUv();return true}return openUv()}
+function chooseUvMap(map){if(uvInfo.value.maps.includes(map))uvMap.value=map}
+watch([uvScope,uvInfo],([scope,info])=>{
+  const maps=info?.maps??[]
+  if(scope!==lastUvScope||!maps.includes(uvMap.value)){
+    lastUvScope=scope;uvMap.value=maps.includes(info.active)?info.active:(maps[0]??null)
+  }
+},{immediate:true})
+const uvRequestKey=computed(()=>uvVisible.value&&online.value&&objectPicked.value&&
+  !uvInfo.value.block&&uvMap.value&&uvInfo.value.maps.includes(uvMap.value)&&Number.isSafeInteger(state.value?.revision)?
+    JSON.stringify([vertexGroupDocumentEpoch.value,name.value,state.value.revision,uvMap.value]):null)
+watch(uvRequestKey,async(key,_,onCleanup)=>{
+  const request=++uvRequest
+  uvGeometry.value=null;uvError.value=null;uvLoading.value=false
+  if(!key)return
+  const [epoch,object,revision,map]=JSON.parse(key)
+  const captured={epoch,revision,object,uvMap:map,request}
+  const ctrl=new AbortController()
+  onCleanup(()=>ctrl.abort())
+  uvLoading.value=true
+  try{
+    const params=new URLSearchParams({object,revision:String(revision),map})
+    const result=await api('/api/uv?'+params,{headers:{'X-Modeler-Token':auth},
+      signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(15000)])})
+    if(ctrl.signal.aborted||key!==uvRequestKey.value||request!==uvRequest)return
+    if(!acceptUvReply(captured,{epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
+        object:name.value,uvMap:uvMap.value,request:uvRequest},result))throw Error('UV 响应版本不匹配')
+    const geometry=readUvGeometry(result,mesh.value?.faces,mesh.value?.hidden?.f??null,mesh.value?.count?.[2])
+    if(!geometry)throw Error('UV 数据与原始网格不匹配')
+    uvGeometry.value=geometry
+  }catch(e){if(!ctrl.signal.aborted&&request===uvRequest&&key===uvRequestKey.value)uvError.value=e.message}
+  finally{if(request===uvRequest)uvLoading.value=false}
+},{flush:'pre'})
 watch([propTab,name,operand,()=>state.value?.revision],([tab,target,cutter,revision],_,onCleanup)=>{
   boolInspect.value=null;boolInspectState.value=''
   if(tab!=='mods'||!target||!cutter)return
@@ -2882,6 +2936,7 @@ const opCatalog=computed(()=>{
     rows.push({id,label,aliases,path,enabled,run,shortcut,help})
   }
   const editMesh=canTopologyPreview.value
+  add('uv-view','查看 UV',['UV Editor','UV Viewer','UV 图层'],'UV',canOpenUv.value,openUv,'','只读查看原始 UV 图层，3D 面选高亮；不写入存档。')
   add('loop','环切',['Loop Cut','Ctrl+R'],'网格 › 边',editMesh,quickCut,'Ctrl+R')
   add('edge-bevel-weight','边倒角权重…',['Edge Bevel Weight','Bevel Weight','设置边倒角权重'],'网格 › 边',canEdgeCrease.value,openEdgeBevelWeight,'','Edge Bevel Weight：设置绝对边权重，供权重限制的倒角修改器使用，不直接倒角。')
   add('edge-crease','边折痕…',['Edge Crease','设置边折痕'],'网格 › 边',canEdgeCrease.value,openEdgeCrease)
@@ -3121,6 +3176,7 @@ function acceptPointerAdd(kind){
 function keyboard(e){
   if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen())return
   const keyContext=getKeyboardContext(e)
+  if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
   if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value)return
   if(duplicatePlacement.value){e.preventDefault();duplicatePlacementKey(e);return}
@@ -3418,7 +3474,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
           <select v-model="referenceSpace" aria-label="Blender 原生工作区"><option v-for="l of state?.layout||[]" :key="l.name" :value="l.name">{{l.name}}</option></select>
           <div class="native-areas"><span v-for="(a,i) in nativeLayout?.areas||[]" :key="i">{{areaName(a)}} · {{a.w}} × {{a.h}}</span></div>
           <p>鼠标中键旋转，Shift + 中键平移；滚轮缩放。小键盘 1／3／7 切视角，Ctrl 切反面，2／4／6／8 旋转，5 切透视／正交。聚焦会保留当前视角。视口聚焦后 Tab 切模式，Ctrl+R 环切和滑移。选择工具下 Shift+右键放置 3D 游标。</p>
-          <p>当前分栏：{{panels.source?activeLayout.name+' 的 Blender 区域比例':'网页备用布局（这组区域尚不支持）'}}。底部时间轴可查看 Blender 求值后的帧，不保存帧或更改关键帧；编辑历史在「编辑」菜单。可从大纲查看相机、灯光和空对象的只读属性；UV、雕刻、动画和其它 Blender 编辑器尚未移植。</p>
+          <p>当前分栏：{{panels.source?activeLayout.name+' 的 Blender 区域比例':'网页备用布局（这组区域尚不支持）'}}。底部时间轴可查看 Blender 求值后的帧，不保存帧或更改关键帧；编辑历史在「编辑」菜单。可从大纲查看相机、灯光和空对象的只读属性；UV 查看器仅显示原始 UV 图层；UV 编辑、雕刻、动画和其它 Blender 编辑器尚未移植。</p>
           <DialogClose class="apply">关闭</DialogClose>
         </DialogContent></DialogPortal>
       </DialogRoot>
@@ -4315,7 +4371,12 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
   <AreaDock ref="dock" :workspace-key="paneKey" :baseline="panels" :show-timeline="workspace!=='model'&&panels.timeline!==null"
     :max-viewport="maxViewport" :can-change="canChangeDock">
     <template #viewport>
-          <div class="viewport-panel">
+      <div class="uv-slot">
+        <div class="uv-split" :class="{'is-uv-open':uvVisible}">
+          <UvViewer v-if="uvVisible" key="uv-viewer" :maps="uvInfo.maps" :active-map="uvInfo.active"
+            :map="uvMap" :geometry="uvGeometry" :selected-face-ids="uvSelectedFaces" :view-key="uvViewKey"
+            :loading="uvLoading" :block="uvInfo.block" :error="uvError" @map="chooseUvMap" @close="closeUv"/>
+          <div class="viewport-panel" key="main-3d-viewport">
             <div class="editorbar">
               <Icon name="scene"/>
               <select aria-label="编辑器模式" :value="display" @change="setDisplay($event.target.value)"><option value="object">物体模式</option><option value="edit">编辑模式</option></select>
@@ -4336,7 +4397,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
                       @select="launchViewportOperation(group.id,item.id)">{{item.label}} <kbd v-if="item.shortcut">{{item.shortcut}}</kbd></MenubarItem>
                   </MenubarContent></MenubarPortal>
                 </MenubarMenu>
-                <button class="modeling-trigger" type="button" disabled title="UV 编辑器尚未移植">UV</button>
+                <button class="modeling-trigger" type="button" :disabled="!canOpenUv&&!uvOpen" title="原始 UV 查看器（只读）" :aria-pressed="uvOpen" @click="toggleUv">UV</button>
                 <MenubarMenu value="compact">
                   <MenubarTrigger class="modeling-compact">建模菜单</MenubarTrigger>
                   <MenubarPortal><MenubarContent class="pop" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
@@ -4353,7 +4414,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
                           @select="launchViewportOperation(group.id,item.id)">{{item.label}}</MenubarItem>
                       </MenubarSubContent></MenubarPortal>
                     </MenubarSub>
-                    <MenubarItem disabled>UV（未移植）</MenubarItem>
+                    <MenubarItem :disabled="!canOpenUv&&!uvOpen" @select="toggleUv">查看 UV</MenubarItem>
                   </MenubarContent></MenubarPortal>
                 </MenubarMenu>
               </MenubarRoot>
@@ -4483,6 +4544,8 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
               <div v-if="tool==='place'&&display==='edit'" class="viewcue">点画布，在当前视平面创建顶点</div><div v-if="tool==='loop'" class="viewcue">{{slip===null?('环切 '+loopCount+' 刀 · 滚轮或 1–4 调刀数 · '+(loopCount===1?'左键或 Enter 进入滑移':'左键或 Enter 等分确认')+' · 右键／Esc 取消'):(slipInvalid?'无效百分比：'+slipDigits+' · 输入 1–99':'滑移 '+Math.round(slip*100)+'% · '+(slipDigits?'数字锁定 · Backspace 清除':'可键入百分比')+' · Enter 确认 · 右键居中 · Esc 放弃')}}</div>
             </div>
           </div>
+        </div>
+      </div>
     </template>
     <template #timeline>
       <Timeline :timeline="state?.timeline" :shown="shownFrame" :pending="pendingFrame" :previewing="previewing"
@@ -4585,6 +4648,13 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
               <TabsContent value="mesh" class="content"><h3>原始网格</h3>
                 <dl class="stats"><dt>顶点</dt><dd>{{mesh?.count[0]??0}}</dd><dt>边</dt><dd>{{mesh?.count[1]??0}}</dd><dt>面</dt><dd>{{mesh?.count[2]??0}}</dd></dl>
                 <p class="hint">这些是 Blender 网格统计，不是用于显示的三角形数量。</p>
+                <div class="uv-property-info">
+                  <p v-if="uvInfo.active" class="hint">原生活动 UV：<code>{{uvInfo.active}}</code></p>
+                  <p v-else-if="mesh?.uvInfo?.block" class="hint">{{mesh.uvInfo.block}}</p>
+                  <button type="button" class="wide" :disabled="!canOpenUv&&!uvOpen" :aria-pressed="uvOpen" @click="toggleUv">
+                    {{uvOpen?'关闭 UV 视图':'打开 UV 视图'}}
+                  </button>
+                </div>
                 <VertexGroupsPanel :key="vertexGroupDocumentEpoch" :info="mesh?.vertexGroupInfo??{groups:[],block:'当前没有可编辑网格'}"
                   :object-name="name" :revision="state?.revision??0" :disabled="!canVertexGroup"
                   :vertex-editing="vertexGroupEditing" :selected-ids="sel" :hidden-ids="mesh?.hidden?.v??[]"

@@ -312,6 +312,25 @@ async function handle(req,res){
     const v=await enqueue(async()=>shape(name && cache?.mesh?.name!==name ? await rpc(await live(),{op:'read',object:name}) : cache));
     return send(res,200,{...v,token});
   }
+  if(p==='/api/uv'&&req.method==='GET'){
+    if(req.headers['x-modeler-token']!==token||
+      (req.headers.origin!==undefined&&req.headers.origin!=='http://'+host))
+      throw fail(403,'UV 读取未获本机授权');
+    const params=url.searchParams,keys=['object','revision','map'];
+    if([...params.keys()].some(key=>!keys.includes(key))||keys.some(key=>params.getAll(key).length!==1))
+      throw fail(400,'UV 读取参数无效');
+    const object=params.get('object'),map=params.get('map'),rawRevision=params.get('revision');
+    const revision=Number(rawRevision);
+    if(!object||object.length>256||object.includes('\u0000')||!map||Buffer.byteLength(map,'utf8')>63||map.includes('\u0000')||
+      !/^(0|[1-9][0-9]*)$/.test(rawRevision)||!Number.isSafeInteger(revision))
+      throw fail(400,'UV 读取参数无效');
+    const result=await enqueue(async()=>{
+      if(revision!==info.revision)throw fail(409,'存档版本已变化，请重新读取 UV');
+      const value=await rpc(await live(),{op:'read_uv',object,map});
+      return {...value,revision:info.revision};
+    });
+    return send(res,200,result);
+  }
   if(p==='/api/preview-linear'&&req.method==='POST'){
     if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
        req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
