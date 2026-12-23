@@ -19,6 +19,8 @@ import {materialColorEditEligibility,materialColorEditCommand,sameMaterialColorE
 import {materialSlotSelectionEligibility,materialSlotSelectionUrl,createMaterialSlotSelectionReader} from './modules/mat-08/material-slot-selection.mjs'
 import MaterialAttachDialog from './modules/mat-09/MaterialAttachDialog.vue'
 import {materialReuseEligibility,sameMaterialReuseScope,materialReuseRequestContext,readMaterialReuseCatalog,materialReuseCommand,validMaterialReuseQuery} from './modules/mat-09/material-slot-attach.mjs'
+import MaterialSlotRenameDialog from './modules/mat-11/MaterialSlotRenameDialog.vue'
+import {materialRenameEligibility,materialRenameCommand,sameMaterialRenameScope,matchesMaterialRenameReceipt} from './modules/mat-11/material-slot-rename.mjs'
 import MaterialSlotRemoveDialog from './modules/mat-10/MaterialSlotRemoveDialog.vue'
 import {materialRemoveEligibility,materialRemoveCommand,sameMaterialRemoveScope,matchesMaterialRemoveReceipt} from './modules/mat-10/material-slot-remove.mjs'
 import MaterialSlotsPanel from './modules/mat-01/MaterialSlotsPanel.vue'
@@ -1071,7 +1073,48 @@ async function confirmMaterialRemove(captured){
     }
   }
 }
-const desc={material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+
+const materialRenameOpen=ref(false),materialRenameSession=shallowRef(null),materialRenameStale=ref(false)
+const materialRenameDraft=ref('')
+let materialRenameTrigger=null
+function materialRenameLiveState(){
+  return {info:objectPicked.value?mesh.value?.materialSlotInfo:null,renameBlock:mesh.value?.materialSlotRenameBlock,
+    object:name.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,display:display.value,
+    faceCount:mesh.value?.count?.[2],workspace:workspace.value,
+    enabled:propTab.value==='material'&&writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&
+      !localTarget.value&&!numericTransform.value&&!insetActive.value&&!duplicatePlacement.value&&!vp?.hasGrab()&&
+      materialPending.value===null&&tool.value==='select',
+    disabledReason:'当前对象不满足重命名材质的条件。'}
+}
+const materialRenameEligible=computed(()=>materialRenameEligibility(materialRenameLiveState(),readMaterialSlots))
+function openMaterialRename(intent){
+  const eligible=materialRenameEligibility(materialRenameLiveState(),readMaterialSlots)
+  if(!sameMaterialRenameScope(intent?.scope,eligible.scope)||
+    globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"]'))return
+  materialRenameTrigger=intent.trigger
+  materialRenameSession.value=eligible.scope;materialRenameDraft.value=eligible.scope.fromName
+  materialRenameStale.value=false;materialRenameOpen.value=true
+}
+function returnMaterialRenameFocus(event){
+  event.preventDefault()
+  const target=materialRenameTrigger?.isConnected&&!materialRenameTrigger.disabled?
+    materialRenameTrigger:host.value?.querySelector('canvas')
+  materialRenameTrigger=null;target?.focus({preventScroll:true})
+}
+async function confirmMaterialRename(draft){
+  if(!materialRenameOpen.value||!sameMaterialRenameScope(draft?.scope,materialRenameSession.value)||
+    draft.newName!==materialRenameDraft.value)return
+  const request=materialRenameCommand(draft,materialRenameLiveState(),readMaterialSlots,materialRenameStale.value)
+  if(!request)return
+  materialRenameOpen.value=false
+  if(await edit(request.op,request.data,request.object)){
+    if(!matchesMaterialRenameReceipt(state.value,draft.scope,request.data.newName,readMaterialSlots)){
+      err.value='已收到存档响应，但重命名回执不一致。请检查当前材质名称，不要重复提交。'
+      status.value='材质重命名结果需核验'
+    }
+  }
+}
+const desc={material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value){
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
@@ -1091,11 +1134,11 @@ async function edit(op,data={},objectName=name.value){
   try{
     const r=await api('/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
       body:JSON.stringify({op,revision:state.value.revision,object:objectName||null,data})})
-    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
+    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
       op==='visibility'&&data.target!==name.value
     const uvSelectionContext=()=>({epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
       object:name.value,mode:mode.value,display:display.value,ids:[...sel.value],history:[...meshPickHistory.value]})
-    const uvPickBefore=(['material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
+    const uvPickBefore=(['material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
       uvSelectionContext():null
     accept(r,['cube','empty','primitive'].includes(op)&&data.geometryMode!=='edit',preserveMeshSelection?[...sel.value]:r.selected??[])
     if(uvPickBefore)meshPickHistory.value=preserveUvPickHistory(uvPickBefore,uvSelectionContext(),mesh.value)
@@ -3729,7 +3772,7 @@ function keyboard(e){
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
-  if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialRemoveOpen.value)return
+  if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialRemoveOpen.value||materialRenameOpen.value)return
   if(duplicatePlacement.value){e.preventDefault();duplicatePlacementKey(e);return}
   if(extrudeGesture.value){e.preventDefault();extrudeKey(e);return}
   if(insetGesture.value){e.preventDefault();insetKey(e);return}
@@ -3921,6 +3964,10 @@ onMounted(async()=>{
   },2200)
 })
 watch([materialSlotFaceSelection,workspace,propTab,objectSelection],()=>materialSlotFacesReader.invalidate(),{flush:'sync'})
+watch(materialRenameEligible,eligible=>{
+  if(materialRenameOpen.value&&!sameMaterialRenameScope(materialRenameSession.value,eligible.scope))
+    materialRenameStale.value=true
+},{flush:'sync'})
 watch(materialRemoveEligible,eligible=>{
   if(materialRemoveOpen.value&&!sameMaterialRemoveScope(materialRemoveSession.value,eligible.scope))
     materialRemoveStale.value=true
@@ -4924,6 +4971,9 @@ onUnmounted(()=>{invalidateMaterialAttachCatalog();materialSlotFacesReader.inval
     </DialogPortal>
   </DialogRoot>
 
+  <MaterialSlotRenameDialog v-model:open="materialRenameOpen" v-model:new-name="materialRenameDraft" :session="materialRenameSession"
+    :disabled="!materialRenameEligible.scope||busy" :stale="materialRenameStale" :reason="materialRenameEligible.reason"
+    @confirm="confirmMaterialRename" @return-focus="returnMaterialRenameFocus"/>
   <MaterialSlotRemoveDialog v-model:open="materialRemoveOpen" :session="materialRemoveSession"
     :disabled="!materialRemoveEligible.scope||busy" :stale="materialRemoveStale" :reason="materialRemoveEligible.reason"
     @confirm="confirmMaterialRemove" @return-focus="returnMaterialRemoveFocus"/>
@@ -5266,7 +5316,8 @@ onUnmounted(()=>{invalidateMaterialAttachCatalog();materialSlotFacesReader.inval
                   :create-enabled="!!materialCreateEligible.scope" :create-reason="materialCreateEligible.reason" @create="openMaterialCreate"
                   :color-enabled="!!materialColorEligible.scope" :color-reason="materialColorEligible.reason" @edit-color="openMaterialColor"
                   :attach-enabled="!!materialAttachEligible.scope" :attach-reason="materialAttachEligible.reason" @attach="openMaterialAttach"
-                  :removal="materialRemoveEligible" @remove-slot="openMaterialRemove"/>
+                  :removal="materialRemoveEligible" @remove-slot="openMaterialRemove"
+                  :rename-availability="materialRenameEligible" @rename-material="openMaterialRename"/>
               </TabsContent>
               <TabsContent value="mods" class="content">
                 <h3>修改器</h3>

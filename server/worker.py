@@ -20,6 +20,11 @@ try:
     from material_slot_create import material_slot_create_block, create_material_slot
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-11"))
+try:
+    from material_slot_rename import material_slot_rename_block, rename_material_slot
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-10"))
 try:
     from material_slot_remove import material_slot_remove_block, remove_material_slot
@@ -2577,6 +2582,7 @@ def snapshot(name=None, preview=False):
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
         "vertexGroupInfo": ({"groups":[],"block":"预览状态下不能编辑顶点组"} if preview else vertex_group_state(ob,LIMIT)),
         "uvInfo": ({"maps":[],"active":None,"block":"预览帧不读取原始 UV 图层"} if preview else uv_metadata(ob,LIMIT*4)),
+        "materialSlotRenameBlock": ("预览帧不可重命名材质" if preview else material_slot_rename_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info)),
         "materialSlotRemoveBlock": material_slot_remove_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview,full=True),
         "materialSlotAttachBlock": material_slot_attach_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview),
         "materialSlotSelectionBlock": material_slot_faces_block(ob,limit=LIMIT,preview=preview),
@@ -3392,6 +3398,15 @@ def execute(p):
         setattr(mod,prop,data['enabled'])
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='material_slot_rename':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        summary=rename_material_slot(ob,data,LIMIT,material_slot_state=material_slot_state)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["materialSlotRename"]=summary
         save(p['output'])
         return result
     if op=='material_slot_remove':

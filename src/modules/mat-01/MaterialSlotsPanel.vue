@@ -12,9 +12,10 @@ const props=defineProps({
   createEnabled:Boolean, createReason:{type:String,default:null},
   attachEnabled:Boolean, attachReason:{type:String,default:null},
   removal:{type:Object,default:null},
+  renameAvailability:{type:Object,default:null},
   colorEnabled:Boolean, colorReason:{type:String,default:null},
 })
-const emit=defineEmits(['remove-slot','slot-selection','activate','assign','create','edit-color','attach'])
+const emit=defineEmits(['rename-material','remove-slot','slot-selection','activate','assign','create','edit-color','attach'])
 const showActions=computed(()=>props.activation!==null)
 const canActivate=index=>props.pendingIndex===null&&props.activation?.scope&&
   index!==props.activation.scope.fromIndex&&typeof props.activation.scope.signatures?.[index]==="string"
@@ -26,6 +27,12 @@ function activate(index){
 const table=computed(()=>readMaterialSlots(props.info))
 const visible=computed(()=>table.value.slots.map(slot=>({...slot,color:materialColorSample(slot.material?.diffuseColor)})))
 const active=computed(()=>table.value.activeIndex===null?null:visible.value[table.value.activeIndex])
+const materialRenameAvailable=computed(()=>!!active.value?.material&&
+  props.renameAvailability?.scope?.index===active.value.index&&
+  props.renameAvailability.scope.fromName===active.value.material.name&&active.value.link==='DATA')
+function requestMaterialRename(event){
+  if(materialRenameAvailable.value)emit('rename-material',{scope:props.renameAvailability.scope,trigger:event.currentTarget})
+}
 const removable=computed(()=>!!active.value&&
   props.removal?.scope?.index===active.value.index&&
   props.removal.scope.link===active.value.link&&
@@ -104,6 +111,12 @@ function assign(){
           </template>
         </dl>
         <p v-if="active.link==='OBJECT'" class="hint">当前槽使用对象自己的材质设置，不从网格数据回退。</p>
+        <div v-if="renameAvailability" class="material-rename-entry">
+          <button type="button" class="wide" :disabled="!materialRenameAvailable"
+            :title="renameAvailability.reason??'重命名当前工程中的活动本地材质'"
+            @click="requestMaterialRename">重命名材质…</button>
+          <p v-if="!materialRenameAvailable&&renameAvailability.reason" class="hint">{{renameAvailability.reason}}</p>
+        </div>
         <div v-if="assignment" class="material-assign">
           <button type="button" class="wide" :disabled="!canAssign" @click="assign">分配给所选面</button>
           <p v-if="assignPending" class="hint" role="status">正在分配面材质…</p>
