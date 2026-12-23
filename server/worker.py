@@ -41,6 +41,11 @@ try:
     from ordered_preview import mixed_array_subsurf_preview
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-16"))
+try:
+    from reorder_stack import modifier_reorder_block, reorder_modifier
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-10"))
 try:
     from weld_modifier import configure_weld, weld_preview_block
@@ -2468,6 +2473,9 @@ def snapshot(name=None, preview=False):
         "rotation": [math.degrees(x) for x in ob.rotation_euler]
                     if ob.rotation_mode not in {'QUATERNION','AXIS_ANGLE'} else None,
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
+        "modifierStackOrderBlock": ("预览状态下不能调整修改器" if preview else modifier_reorder_block(
+            ob, LIMIT, max_count=ARRAY_MAX_COUNT, max_levels=SUBDIVISION_MAX_LEVELS,
+            subdivide=subdivided_upper_bound)),
         "modifiers": [m.type for m in ob.modifiers],
         "modifierInfo": [
             {"name": m.name, "kind": m.type,
@@ -3242,6 +3250,17 @@ def execute(p):
         setattr(mod,prop,data['enabled'])
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='modifier_stack_move':
+        ob=obj_named(p.get('object'))
+        planned=reorder_modifier(ob,data,LIMIT,max_count=ARRAY_MAX_COUNT,
+                                 max_levels=SUBDIVISION_MAX_LEVELS,subdivide=subdivided_upper_bound)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        require(result['mesh']['evaluated'] is not None and
+                [m['name'] for m in result['mesh']['modifierInfo']]==planned,
+                "修改器求值或顺序验证失败，未保存")
         save(p['output'])
         return result
     if op=='mirror_reorder':

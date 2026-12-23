@@ -10,15 +10,16 @@ _OVER_BUDGET = "阵列与细分曲面叠加超过网页网格上限"
 
 
 def mixed_array_subsurf_preview(obj, limit, *, max_count, max_levels, subdivide,
-                                target=None, patch=None, adding_kind=None):
+                                target=None, patch=None, adding_kind=None, modifiers=None):
     """Return None for other stacks, or (output upper bound, blocker).
 
     Run without requesting native evaluation. This bounds viewport geometry,
     not render settings. The caller preserves the existing single-type guards.
+    A proposed modifier sequence may be checked without editing the native stack.
     """
     patch = patch or {}
     visible = []
-    for modifier in obj.modifiers:
+    for modifier in obj.modifiers if modifiers is None else modifiers:
         edit = patch if modifier == target else {}
         if edit.get("showViewport", modifier.show_viewport):
             visible.append((modifier.type, modifier, edit))
