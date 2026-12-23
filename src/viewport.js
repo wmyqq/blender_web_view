@@ -6,6 +6,7 @@ import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS} from './edge-wire-groups.mjs'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
+import {proportionalViewStamp,sameProportionalViewStamp,proportionalRadiusCircle} from './modules/mesh-23/proportional-view-guard.mjs'
 import {createKnifeViewport} from './modules/mesh-21/knife-viewport.mjs'
 import {fitProjectedExtents,preserveOrthoFrameScale,worldBoundsCorners} from './view-frame-all.mjs'
 import {extrusionDrag} from './extrude-pointer.mjs'
@@ -54,6 +55,41 @@ export function viewport(host, handlers){
   const cursorMarker=document.createElement('div')
   cursorMarker.className='project-cursor-marker';cursorMarker.hidden=true
   cursorMarker.setAttribute('aria-hidden','true');host.appendChild(cursorMarker)
+  const proportionalCircle=document.createElement('div')
+  proportionalCircle.className='proportional-radius-guide'
+  proportionalCircle.hidden=true;proportionalCircle.setAttribute('aria-hidden','true')
+  Object.assign(proportionalCircle.style,{position:'absolute',pointerEvents:'none',border:'1px solid rgba(235,235,235,.85)',
+    borderRadius:'50%',boxSizing:'border-box',zIndex:'4',transform:'translate(-50%,-50%)'})
+  host.appendChild(proportionalCircle)
+  let proportionalViewContext=null
+  function currentProportionalView(){
+    return sceneView?null:proportionalViewStamp(camera,renderer.domElement.getBoundingClientRect())
+  }
+  function beginProportionalViewGuard(){
+    proportionalViewContext=currentProportionalView()
+    return !!proportionalViewContext
+  }
+  function clearProportionalViewGuard(){
+    proportionalViewContext=null;proportionalCircle.hidden=true
+  }
+  function invalidateProportionalView(reason='viewport-changed'){
+    if(!proportionalViewContext)return false
+    clearProportionalViewGuard()
+    handlers.proportionalCancel?.(reason)
+    return true
+  }
+  function checkProportionalViewGuard(){
+    if(!proportionalViewContext)return false
+    if(sameProportionalViewStamp(proportionalViewContext,currentProportionalView()))return true
+    invalidateProportionalView();return false
+  }
+  function paintProportionalCircle(){
+    const metric=grab?.proportional?.weights&&proportionalViewContext?
+      proportionalRadiusCircle(camera,renderer.domElement.getBoundingClientRect(),grab.pivot,grab.proportional.radius):null
+    proportionalCircle.hidden=!metric
+    if(metric)Object.assign(proportionalCircle.style,{left:metric.x+'px',top:metric.y+'px',
+      width:2*metric.radius+'px',height:2*metric.radius+'px'})
+  }
   let cursorPoint=null
   function paintCursor(){
     if(!cursorPoint||sceneView){cursorMarker.hidden=true;return}
@@ -111,7 +147,8 @@ export function viewport(host, handlers){
   const floatAttr = arr=>new T.Float32BufferAttribute(arr,3)
   const geo=arr=>new T.BufferGeometry().setAttribute('position',floatAttr(arr))
   function renderScene(){
-    if(!sceneView){renderer.render(scene,camera);paintCursor();return}
+    if(proportionalViewContext)checkProportionalViewGuard()
+    if(!sceneView){renderer.render(scene,camera);paintCursor();paintProportionalCircle();return}
     cursorMarker.hidden=true
     const w=host.clientWidth||1,h=host.clientHeight||1, r=cameraFrame(w,h,sceneView.aspect,film),clip=filmScissor(r,w,h)
     Object.assign(cameraBorder.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'})
@@ -136,6 +173,7 @@ export function viewport(host, handlers){
     }
     const mats=blenderCameraMatrices(data)
     if(!mats)return false
+    invalidateProportionalView('camera-change')
     if(grab)endGrab(false)
     knife.cancel('切换相机视图，Knife 切割已取消。')
     clearBox();resetLoop();tx.detach();orbit.enabled=false
@@ -174,11 +212,13 @@ export function viewport(host, handlers){
     if(w===aspectWidth&&h===aspectHeight)return
     aspectWidth=w;aspectHeight=h
     knife.cancel('视口尺寸已变化，Knife 切割已取消。')
+    invalidateProportionalView('viewport-resize')
     if(grab)endGrab(false)
     if(handlers.linearActive?.())handlers.linearPointer?.('cancel')
     frustum();renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),false);frame()
   }
   function applyPose(next,back,up,scale){
+    invalidateProportionalView('camera-change')
     let distance=scale/fullSpan(lens,1)
     if(next===orthographic){
       const ortho=orthographicRange(clipEnd,distance)
@@ -563,7 +603,7 @@ export function viewport(host, handlers){
   function setMesh(next,fit=false,entries=[]){
     knife.cancel('原始网格已刷新，Knife 切割已取消。')
     indexedRing=null;loopProjection=null
-    clearInsetPreview();weldPreview(null);grab=null;meshBase=mesh=next;hidden={v:new Set(next?.hidden?.v||[]),e:new Set(next?.hidden?.e||[]),f:new Set(next?.hidden?.f||[])};setContext(entries)
+    clearInsetPreview();weldPreview(null);if(handlers.proportionalActive?.())handlers.proportionalCancel?.();grab=null;meshBase=mesh=next;hidden={v:new Set(next?.hidden?.v||[]),e:new Set(next?.hidden?.e||[]),f:new Set(next?.hidden?.f||[])};setContext(entries)
     g.matrix.identity()
     if(mesh?.matrix)g.matrix.copy(convertMatrix).multiply(new T.Matrix4().set(...mesh.matrix)).multiply(undoMatrix)
     g.updateMatrixWorld(true);draw()
@@ -768,7 +808,7 @@ export function viewport(host, handlers){
     solidMaterial?.positionsChanged()
     points.geometry.attributes.position.needsUpdate=true
   }
-  orbit.addEventListener('change',()=>{if(knife.isActive())knife.check();gizmo();frame()})
+  orbit.addEventListener('change',()=>{if(proportionalViewContext)checkProportionalViewGuard();if(knife.isActive())knife.check();gizmo();frame()})
   tx.addEventListener('dragging-changed',({value})=>{moving=value;orbit.enabled=!value;frame()})
   tx.addEventListener('mouseDown',()=>{dragStart=anchor.position.clone()})
   tx.addEventListener('objectChange',()=>{
@@ -1000,7 +1040,8 @@ export function viewport(host, handlers){
     return ray.ray
   }
   const worldAxes={x:new T.Vector3(1,0,0),y:new T.Vector3(0,0,-1),z:new T.Vector3(0,1,0)}
-  function beginGrab(){
+  function beginGrab(proportional=null){
+    if(proportional&&!checkProportionalViewGuard())return false
     if(busy||moving||display!=='edit'||!mesh?.editable||mesh.objectHidden||!geometry||Math.abs(g.matrixWorld.determinant())<1e-10)return false
     const ids=idsOfSelection()
     if(!ids.length)return false
@@ -1011,12 +1052,12 @@ export function viewport(host, handlers){
     for(const id of ids)pivot.add(convert(mesh.vertices[id]))
     pivot.multiplyScalar(1/ids.length).applyMatrix4(g.matrixWorld)
     const plane=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()),pivot)
-    grab={ids:new Set(ids),p0:{...p},pointer:{...p},pivot,plane,axis:null,space:'GLOBAL',digits:'',shift:false,delta:new T.Vector3()}
+    grab={ids:new Set(ids),p0:{...p},pointer:{...p},pivot,plane,axis:null,space:'GLOBAL',digits:'',shift:false,delta:new T.Vector3(),proportional,affected:new Set()}
     ctxGrab()
     return true
   }
   function ctxGrab(){
-    if(!grab)return
+    if(!grab||grab.proportional&&!checkProportionalViewGuard())return
     const r=renderer.domElement.getBoundingClientRect(), g1=grab
     const w=new T.Vector3()
     const basis=g1.axis?worldAxes[g1.axis]:null
@@ -1037,27 +1078,49 @@ export function viewport(host, handlers){
     const base=g.worldToLocal(g1.pivot.clone())
     const d=g.worldToLocal(g1.pivot.clone().add(w)).sub(base)
     g1.delta.copy(d)
-    for(const id of g1.ids){
-      const p=translated(id,d)
+    const weights=g1.proportional?.weights
+    const previous=g1.affected
+    const affected=g1.proportional?(weights?new Set(weights.flatMap((weight,id)=>weight>0?[id]:[])):new Set()):g1.ids
+    const dirty=g1.proportional?new Set([...previous,...affected]):g1.ids
+    const moved=id=>translated(id,g1.proportional?d.clone().multiplyScalar(weights?.[id]??0):d)
+    for(const id of dirty){
+      const p=moved(id)
       moveSurfacePoint(id,p)
       points.geometry.attributes.position.setXYZ(id,p.x,p.y,p.z)
     }
     refreshMovedSurface()
     visibleEdges.forEach(([a,b],i)=>[a,b].forEach((id,j)=>{
-      if(g1.ids.has(id)){const p=translated(id,d);lines.geometry.attributes.position.setXYZ(i*2+j,p.x,p.y,p.z)}
+      if(dirty.has(id)){const p=moved(id);lines.geometry.attributes.position.setXYZ(i*2+j,p.x,p.y,p.z)}
     }))
     lines.geometry.attributes.position.needsUpdate=true
     if(selected)selected.visible=false
     if(evaluated)evaluated.visible=false
+    g1.affected=affected
+    if(g1.proportional)handlers.proportionalDelta?.(blender(w))
     handlers.grabPreview?.(g1.axis,blender(w),g1.space,unavailable);frame()
   }
   function endGrab(commit){
     if(!grab)return
     if(commit&&grab.axis&&grab.digits&&!Number.isFinite(Number(grab.digits)))return
-    const d=grab.delta.clone()
-    grab=null;draw()
+    if(grab.proportional&&commit&&(!checkProportionalViewGuard()||!handlers.proportionalReady?.()))return
+    const d=grab.delta.clone(),proportional=grab.proportional
+    grab=null;proportionalCircle.hidden=true;draw()
+    if(proportional){
+      if(commit&&d.lengthSq()>1e-14)handlers.proportionalCommit?.()
+      else handlers.proportionalCancel?.()
+      return
+    }
     if(commit&&d.lengthSq()>1e-14)handlers.move(blender(d))
     else handlers.grabCanceled?.()
+  }
+  function setProportionalWeights(weights,radius){
+    if(!grab?.proportional||!checkProportionalViewGuard())return false
+    grab.proportional={weights,radius};ctxGrab();return true
+  }
+  function cancelProportionalGrab(){
+    clearProportionalViewGuard()
+    if(grab?.proportional){grab=null;draw();return true}
+    return false
   }
   function grabKey(e){
     if(!grab)return false
@@ -1268,11 +1331,17 @@ export function viewport(host, handlers){
   }
   const downCapture=e=>{
     modalClick=null
+    if(proportionalViewContext&&!checkProportionalViewGuard()){modalClick=e.pointerId;e.preventDefault();e.stopImmediatePropagation();pointer=null;return}
     if(knife.isActive()&&e.button===1)knife.cancel('开始调整视角，Knife 切割已取消。')
     if(knife.isActive()){
       modalClick=e.pointerId;pointer=null;canvas.focus({preventScroll:true});e.preventDefault();e.stopImmediatePropagation()
       if(e.button===2){rightModalUntil=performance.now()+900;knife.cancel()}
       if(e.button===0&&e.pointerType==='mouse'&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&!e.altKey)knife.click(localPoint(e))
+      return
+    }
+    if(handlers.proportionalActive?.()&&(!grab||!handlers.proportionalReady?.())){
+      modalClick=e.pointerId;pointer=null;canvas.focus({preventScroll:true});e.preventDefault();e.stopImmediatePropagation()
+      if(e.button===2)handlers.proportionalCancel?.()
       return
     }
     if(handlers.linearActive?.()){
@@ -1328,6 +1397,7 @@ export function viewport(host, handlers){
       e.stopImmediatePropagation();return
     }
     lastMouse={x:e.clientX,y:e.clientY,kind:e.pointerType}
+    if(proportionalViewContext&&!checkProportionalViewGuard()){e.stopImmediatePropagation();return}
     if(knife.isActive()){
       if(e.pointerType==='mouse'&&!e.buttons)knife.move(localPoint(e))
       e.stopImmediatePropagation();return
@@ -1337,6 +1407,7 @@ export function viewport(host, handlers){
       e.stopImmediatePropagation();return
     }
     if(handlers.linearActive?.()){e.stopImmediatePropagation();if(e.pointerType==='mouse')handlers.linearPointer?.('move',localPoint(e),e.shiftKey);return}
+    if(handlers.proportionalActive?.()&&(!grab||!handlers.proportionalReady?.())){e.stopImmediatePropagation();return}
     if(grab){e.stopImmediatePropagation();grab.pointer=lastMouse;grab.shift=e.shiftKey;ctxGrab();return}
     if(boxDrag?.id===e.pointerId){e.stopImmediatePropagation();snapshotBox(e);return}
     if(navGesture?.id!==e.pointerId||navGesture.started||!(e.buttons&4))return
@@ -1355,6 +1426,7 @@ export function viewport(host, handlers){
   canvas.addEventListener('wheel',e=>{
     knife.cancel('调整视口缩放，Knife 切割已取消。')
     if(handlers.linearActive?.()){e.preventDefault();e.stopImmediatePropagation();handlers.linearWheel?.(e);return}
+    if(handlers.proportionalActive?.()){e.preventDefault();e.stopImmediatePropagation();if(checkProportionalViewGuard())handlers.proportionalWheel?.(e);return}
     // G's drag origin and preview use the current projection until confirm.
     if(grab){e.preventDefault();e.stopImmediatePropagation();return}
     if(tool==='loop'&&!sceneView){
@@ -1398,5 +1470,5 @@ export function viewport(host, handlers){
     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
       lens,clipStart,clipEnd,camera.isOrthographicCamera)
   }
-  return {setMesh,setState,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){knife.close();size.disconnect();orbit.dispose();tx.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();cancelAnimationFrame(scheduled)}}
+  return {setMesh,setState,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){knife.close();size.disconnect();orbit.dispose();tx.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
 }

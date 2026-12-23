@@ -22,7 +22,8 @@ function section(start,end){
   assert(i>=0&&j>i,'missing App setup section: '+start)
   return main.slice(i,j)
 }
-const code=section('const materialBindOpen=','onMounted(async()=>{')
+// MESH23 adds an independent controller after MAT17; isolate only this card.
+const code=section('const materialBindOpen=','const proportionalOn=')
 const appendCode=section('const materialAttachOpen=','const materialRemoveOpen=')
 const names=[
   'materialBindOpen','materialBindSession','materialBindStale','materialBindPending','materialBindQuery',
