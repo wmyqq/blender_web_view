@@ -47,7 +47,8 @@ test('Object-only and pending/lock/preview/multiple/read-only metadata do not wr
   for(const input of [state({display:'edit'}),state({enabled:false}),state({enabled:false,disabledReason:'请选择单个对象'}),
     state({activateBlock:'本地对象受保护'}),state({activateBlock:undefined}),state({info:{...info,activeIndex:null}})])
     assert.equal(allowed(input).scope,null)
-  assert.match(allowed(state({display:'edit'})).reason,/物体模式/)
+  assert.match(allowed(state({display:'edit'})).reason,/编辑选择域/)
+  assert.match(allowed(state({display:'edit',domain:'f',editEnabled:false})).reason,/独立、可写/)
   assert.equal(allowed(state({activateBlock:'本地对象受保护'})).reason,'本地对象受保护')
   assert.deepEqual(row.readMaterialSlots(state({activateBlock:'本地对象受保护'}).info),info)
   assert.equal(allowed(state({info:{slots:[],activeIndex:null,block:'预览帧不读取原始材质槽'}})).reason,'预览帧不读取原始材质槽')

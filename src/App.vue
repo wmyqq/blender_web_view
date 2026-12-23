@@ -831,12 +831,15 @@ async function importFile(event){
 const materialPending=ref(null)
 function materialSlotLiveState(){
   return {info:objectPicked.value?mesh.value?.materialSlotInfo:null,activateBlock:mesh.value?.materialSlotActivateBlock,
-    object:name.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,display:display.value,
+    object:name.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,display:display.value,domain:mode.value,
+    editEnabled:writable.value,
+    interactionBlocked:insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||weldDialog.value||deleteDialog.value||regionPending.value||meshContextOpen.value||opSearchOpen.value,
     enabled:objectPicked.value&&!modelLocked.value&&online.value&&!busy.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&!numericTransform.value&&!duplicatePlacement.value&&!vp?.hasGrab()&&tool.value==='select'&&materialPending.value===null,
     disabledReason:'当前状态不可设置活动材质槽'}
 }
 const materialActivation=computed(()=>materialSlotActivationEligibility(materialSlotLiveState(),readMaterialSlots))
 async function writeMaterialSlot(intent){
+  if(intent?.geometryMode==="edit"&&globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"]'))return
   const request=materialSlotActivationCommand(intent,materialSlotLiveState(),readMaterialSlots)
   if(!request)return
   materialPending.value=request.data.index
