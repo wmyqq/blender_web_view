@@ -1,4 +1,5 @@
 <script setup>
+import {createProportionalSession,proportionalScope,nextProportionalRadius,proportionalWheelSteps} from './modules/mesh-23/proportional-session.mjs' 
 import ImportImageNotice from './modules/core-07/ImportImageNotice.vue'
 import {importImageWarning} from './modules/core-07/import-diagnostics.mjs'
 import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
@@ -1238,7 +1239,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={proportional_move:'比例移动顶点',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
@@ -1267,11 +1268,11 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
       }
       mode.value='e'
     }
-    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
+    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','proportional_move','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
       op==='visibility'&&data.target!==name.value
     const uvSelectionContext=()=>({epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
       object:name.value,mode:mode.value,display:display.value,ids:[...sel.value],history:[...meshPickHistory.value]})
-    const uvPickBefore=(['material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
+    const uvPickBefore=(['proportional_move','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
       uvSelectionContext():null
     accept(r,['cube','empty','primitive'].includes(op)&&data.geometryMode!=='edit',preserveMeshSelection?[...sel.value]:r.selected??[])
     if(uvPickBefore)meshPickHistory.value=preserveUvPickHistory(uvPickBefore,uvSelectionContext(),mesh.value)
@@ -3513,6 +3514,7 @@ function choosePivot(event){
   status.value=pivotMode.value==='CURSOR'?'R/S 枢轴：场景的 3D 游标（未改存档）':'R/S 枢轴：选中顶点中心（未改存档）'
 }
 function startNumericTransform(kind){
+  if(proportionalOn.value){status.value='此版本比例编辑仅支持 G；关闭 O 后可使用普通 R/S';return false}
   if(!writable.value||display.value!=='edit'||!sel.value.length||numericTransform.value)return false
   tool.value='select'
   const worldPivot=pivotMode.value==='CURSOR'?[...cursorWorld.value]:null
@@ -3950,6 +3952,14 @@ function keyboard(e){
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
+  if(proportionalSession.value){
+    if(proportionalSession.value.phase!=='COMMITTING'&&!vp?.checkProportionalViewGuard()){if(e.target.matches('canvas'))e.preventDefault();return}
+    if(e.code==='Escape'){e.preventDefault();proportionalController.cancel('escape');return}
+    if(e.code==='PageUp'||e.code==='PageDown'){e.preventDefault();changeProportionalRadius(nextProportionalRadius(proportionalRadius.value,e.code==='PageUp'?1:-1));return}
+    if(proportionalSession.value.phase==='READY'&&vp?.grabKey(e)){e.preventDefault();return}
+    if(e.code==='Enter'||e.code==='NumpadEnter'||e.target.matches('canvas'))e.preventDefault()
+    return
+  }
   if(knifeScope.value){
     if(e.code==='Tab'){stopKnife();return}
     if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target===host.value?.querySelector('canvas')){
@@ -4091,8 +4101,14 @@ function keyboard(e){
     }
     return
   }
+  if(e.code==='KeyO'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&display.value==='edit'){
+    e.preventDefault()
+    if(e.altKey){if(!busy.value&&!vp?.hasGrab())proportionalConnected.value=!proportionalConnected.value}
+    else toggleProportional()
+    return
+  }
   if(k==='g'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&tool.value!=='loop'&&tool.value!=='box'){
-    if(vp?.beginGrab()){e.preventDefault();return}
+    if(startProportionalGrab()||vp?.beginGrab()){e.preventDefault();return}
   }
   if(e.code==='Numpad9'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')){
     if(!inCamera.value&&!previewing.value&&!busy.value&&tool.value!=='box'&&vp?.stepOpposite())e.preventDefault()
@@ -4247,13 +4263,97 @@ async function confirmMaterialBind(captured){
   }finally{materialBindPending.value=false}
 }
 
+const proportionalOn=ref(false),proportionalConnected=ref(false),proportionalRadius=ref(1)
+const proportionalSession=shallowRef(null)
+function proportionalLive(){
+  return {enabled:writable.value&&!modelLocked.value&&!localTarget.value&&!numericTransform.value&&!insetActive.value&&
+    !extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&!regionPending.value&&
+    !knifeScope.value&&pendingFrame.value===null&&!meshContextOpen.value&&tool.value==='select',
+    proportionalMoveBlock:mesh.value?.proportionalMoveBlock,display:display.value,mode:mode.value,
+    epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,
+    ids:[...sel.value],vertexCount:mesh.value?.vertices?.length,
+    viewKey:[workspace.value,camera.value,projection.value,maxViewport.value].join(':')}
+}
+const proportionalAvailability=computed(()=>proportionalScope(proportionalLive()))
+const proportionalReason=computed(()=>typeof mesh.value?.proportionalMoveBlock==='string'?mesh.value.proportionalMoveBlock:
+  !proportionalAvailability.value?'比例 G 仅支持单个可写原始网格的顶点选择。':'Smooth 原生权重预览（近似几何），确认后由 Blender 真正移动。')
+const proportionalController=createProportionalSession({getLive:proportionalLive,
+  read:body=>api('/api/proportional-preview',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    body:JSON.stringify(body),signal:AbortSignal.timeout(15000)}),
+  onState:job=>{
+    proportionalSession.value=job
+    if(!job){vp?.clearProportionalViewGuard();return}
+    if(job.phase!=='COMMITTING'&&!vp?.checkProportionalViewGuard()){proportionalController.cancel('viewport-changed');return}
+    if(job.phase==='READY'){
+      if(vp?.hasProportionalGrab())vp.setProportionalWeights(job.weights,job.settings.radius)
+      else if(!vp?.beginGrab({weights:job.weights,radius:job.settings.radius})){
+        proportionalController.cancel('视口已变化，未开始比例移动');return
+      }
+      status.value='比例 G · Smooth · 已取得原生权重，预览未写入'
+    }else if(job.phase==='WAITING'){
+      vp?.setProportionalWeights(null,job.settings.radius)
+      status.value='读取 Blender 原生比例权重… · Esc 取消'
+    }else if(job.phase==='ERROR'){
+      vp?.setProportionalWeights(null,job.settings.radius)
+      status.value=job.error+' · Esc取消'
+    }
+  },
+  onCancel:reason=>{vp?.cancelProportionalGrab();status.value=reason==='scope-changed'?'场景或选择已变化，比例移动已取消':['viewport-changed','viewport-resize','camera-change'].includes(reason)?'视口已变化，比例移动已取消，未写入':'比例移动已取消，未写入'},
+  commit:async ({object,revision,data})=>{
+    if(state.value?.revision!==revision||name.value!==object)return false
+    const ok=await edit('proportional_move',data,object)
+    if(ok&&state.value?.revision===revision+1&&name.value===object){
+      const movedCount=state.value?.proportionalMove?.movedCount
+      if(!Number.isSafeInteger(movedCount)||movedCount<1||movedCount>mesh.value?.vertices?.length){
+        err.value='已接收存档响应，但比例移动回执不一致，请核对项目，不要重试。'
+        status.value='比例移动结果需核验'
+      }
+    }
+    return ok
+  },
+})
+watch(proportionalAvailability,()=>proportionalController.sync(),{flush:'sync'})
+function toggleProportional(){
+  if(proportionalSession.value||busy.value||display.value!=='edit'||vp?.hasGrab())return
+  proportionalOn.value=!proportionalOn.value
+  status.value=proportionalOn.value?'比例移动已启用 · Smooth · G':'比例移动已关闭 · 普通 G'
+}
+function changeProportionalRadius(next){
+  if(!Number.isFinite(next)||next<.001||next>100)return false
+  if(proportionalSession.value&&!proportionalController.radius(next))return false
+  proportionalRadius.value=next;return true
+}
+function proportionalWheel(e){
+  const step=proportionalWheelSteps(e)
+  if(step)changeProportionalRadius(nextProportionalRadius(proportionalRadius.value,step))
+}
+function startProportionalGrab(){
+  if(proportionalOn.value&&!proportionalSession.value&&(!vp?.beginProportionalViewGuard())){
+    status.value='当前视口不能开始比例移动';return true
+  }
+  const result=proportionalController.start({on:proportionalOn.value,radius:proportionalRadius.value,
+    connectedOnly:proportionalConnected.value,falloff:'SMOOTH'})
+  if(result==='blocked'){vp?.clearProportionalViewGuard();status.value=proportionalReason.value+' · 可关闭 O 使用普通 G'}
+  return result!=='plain'
+}
+function proportionalOutside(e){if(proportionalSession.value&&e.target!==host.value?.querySelector('canvas'))proportionalController.cancel('outside')}
+function proportionalBlur(){proportionalController.cancel('blur')}
+function proportionalWindowResize(){proportionalController.cancel('viewport-resize')}
+
 onMounted(async()=>{
   try{vp=viewport(host.value,{select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d,space,unavailable)=>{status.value=unavailable?'局部轴不可用：对象矩阵存在剪切或不可逆 · Esc 取消':'移动'+(axis?' '+(space==='LOCAL'?'局部 ':'世界 ')+axis.toUpperCase():'')+' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · Enter 确认，Esc 取消'},
+    proportionalActive:()=>!!proportionalSession.value,
+    proportionalReady:()=>proportionalSession.value?.phase==='READY',
+    proportionalWheel,proportionalCancel:reason=>proportionalController.cancel(reason||'escape'),
+    proportionalDelta:d=>proportionalController.move(d),proportionalCommit:()=>void proportionalController.confirm(),
     knifeFeedback:text=>{status.value=text},knifeCanceled:stopKnife,knifeCommit:writeKnife,contextMenu:openMeshContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
   try{await refresh();status.value='Blender 已连接'}catch(e){err.value=e.message}
   window.addEventListener('keydown',keyboard)
   window.addEventListener('blur',insetBlur)
   window.addEventListener('blur',knifeBlur)
+  window.addEventListener('blur',proportionalBlur)
+  window.addEventListener('resize',proportionalWindowResize)
+  window.addEventListener('pointerdown',proportionalOutside,true)
   window.addEventListener('pointerdown',knifeOutside,true)
   window.addEventListener('resize',cancelTopologyOnResize)
   window.addEventListener('pointerdown',insetOuterPointer,true)
@@ -4286,7 +4386,7 @@ watch(materialRemoveEligible,eligible=>{
   if(materialRemoveOpen.value&&!sameMaterialRemoveScope(materialRemoveSession.value,eligible.scope))
     materialRemoveStale.value=true
 },{flush:'sync'})
-onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('blur',knifeBlur);window.removeEventListener('pointerdown',knifeOutside,true);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
+onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();proportionalController.cancel();window.removeEventListener('blur',proportionalBlur);window.removeEventListener('resize',proportionalWindowResize);window.removeEventListener('pointerdown',proportionalOutside,true);materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('blur',knifeBlur);window.removeEventListener('pointerdown',knifeOutside,true);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
 </script>
 
 <template>
@@ -5365,6 +5465,14 @@ onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog
                   </MenubarContent></MenubarPortal>
                 </MenubarMenu>
               </MenubarRoot>
+              <button v-if="display==='edit'" :aria-pressed="proportionalOn" :disabled="busy||!!proportionalSession"
+                title="比例编辑 O：首版仅 G、顶点模式、Smooth" aria-label="比例编辑 O" @click="toggleProportional">O 比例</button>
+              <label v-if="display==='edit'&&proportionalOn" :title="proportionalReason" class="pivot-menu">
+                <input type="checkbox" v-model="proportionalConnected" :disabled="!!proportionalSession||busy">仅相连</label>
+              <label v-if="display==='edit'&&proportionalOn" :title="proportionalReason" class="pivot-menu">Smooth
+                <input type="number" aria-label="比例半径（世界单位）" min="0.001" max="100" step="0.1" :value="proportionalRadius"
+                  :disabled="!!proportionalSession||busy" style="width:4.8em"
+                  @change="e=>{if(!changeProportionalRadius(Number(e.target.value)))e.target.value=proportionalRadius}"/></label>
               <label v-if="display==='edit'" class="pivot-menu" :title="!pivotOverride&&nativePivot!=='MEDIAN_POINT'&&nativePivot!=='CURSOR'?'此原生枢轴模式尚未支持，使用选点中心':'只影响当前网页 R/S，不改 .blend 中的设置'">
                 <select aria-label="旋转缩放枢轴" :value="pivotMode" :disabled="!!numericTransform||busy||previewing" @change="choosePivot">
                   <option value="MEDIAN_POINT">枢轴：选点中心</option>
@@ -5503,6 +5611,11 @@ onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog
               <button v-if="maxViewport" class="restore-areas" @click="toggleMaxViewport" :disabled="!canMaximizeView" title="恢复分栏 Ctrl+Space">恢复分栏</button>
               <div v-if="numericTransform?.pivot" class="linear-pivot" :class="{'cursor-pivot':numericTransform.pivotMode==='CURSOR'}" aria-hidden="true"
                 :style="{left:numericTransform.pivot[0]+'px',top:numericTransform.pivot[1]+'px'}"></div>
+              <div v-if="proportionalSession" class="viewcue numeric-transform" role="status">
+                比例 G · Smooth · {{proportionalSession.settings.connectedOnly?'仅相连':'全部'}} · 半径 {{Number(proportionalRadius.toPrecision(4))}} ·
+                {{proportionalSession.phase==='READY'?'原生权重近似预览 · Enter确认':proportionalSession.phase==='WAITING'?'读取原生权重…':proportionalSession.phase==='COMMITTING'?'Blender 原生提交中':proportionalSession.error}} ·
+                {{proportionalSession.phase==='COMMITTING'?'不可撤回已提交请求':'滚轮调整距离 · Esc取消'}}
+              </div>
               <div v-if="numericTransform" class="viewcue numeric-transform" role="status">
                 {{numericTransform.kind==='rotate'?'旋转 R':'缩放 S'}} · {{numericTransform.axis?(numericTransform.space==='LOCAL'?'局部 ':'世界 ')+numericTransform.axis:(numericTransform.kind==='rotate'?'视轴':'全轴')}} ·
                 {{numericTransform.text||(numericTransform.mouse??(numericTransform.kind==='rotate'?0:1))}}{{numericTransform.kind==='rotate'?'°':' 倍'}} ·

@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-23"))
+try:
+    from proportional_move import proportional_move_block, proportional_preview, proportional_move
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
 try:
     from knife_segment import knife_block, apply_knife_request
@@ -2660,6 +2665,7 @@ def snapshot(name=None, preview=False):
     knife_reason=knife_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     base = {
         "name": ob.name, "count": sizes(target.data), "editable": not preview and bool(editable(ob)),
+        "proportionalMoveBlock":proportional_move_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "knifeBlock":knife_reason,
         "knifePathBlock":knife_reason,
         "meshUsers":ob.data.users-int(ob.data.use_fake_user),
@@ -3108,6 +3114,11 @@ def execute(p):
                     "modifiersOmitted":any(m.show_viewport for m in ob.modifiers)}
         finally:
             bm.free()
+    if op == 'proportional_preview':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        return proportional_preview(ob,p.get('data'),editable=editable,
+                                    selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
     if op == 'select_region':
         return native_select_region(obj_named(p.get('object')),p.get('data'))
     if op == 'preview_item_center':
@@ -3684,6 +3695,17 @@ def execute(p):
         result=snapshot(ob.name)
         result["selected"]=receipt["edges"]
         result["knifePathResult"]=receipt
+        save(p['output'])
+        return result
+    if op=='proportional_move':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        summary=proportional_move(ob,data,editable=editable,
+                                  selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["proportionalMove"]=summary
+        result["selected"]=data["ids"]
         save(p['output'])
         return result
     if op=='knife_segment':
