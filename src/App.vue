@@ -99,6 +99,8 @@ import Timeline from './Timeline.vue'
 import {frameQueue,latestQueue} from './frame-queue.js'
 import {activeSelected,emptySelection,pickObject,invertVisibleObjects,setObjectSelectionAll} from './object-selection.js'
 import ReadOnlyObject from './ReadOnlyObject.vue'
+import MeshWriteNotice from './modules/core-11/MeshWriteNotice.vue'
+import {meshWriteNotice,showLegacySharedMeshHint} from './modules/core-11/mesh-write-notice.mjs'
 import {canSelectObject,isVisibleSupportedObject,outlinerRange,rowKey,visibleObjectRows} from './outliner-range.js'
 import {booleanReturnTarget} from './boolean-return.mjs'
 import {derivePanels,findWorkspace} from './native-layout.js'
@@ -2864,6 +2866,9 @@ function commitOriginToCursor(){
 }
 const canMakeSingleUser=computed(()=>!!mesh.value?.sharedObjectTransform&&
   canWriteObjectTransform.value&&display.value==='object'&&!localTarget.value&&!numericTransform.value)
+const meshReadonlyNotice=computed(()=>meshWriteNotice({mesh:mesh.value,objectPicked:objectPicked.value,
+  pickedName:pickedName.value,readOnlyObject:readOnlyObject.value,previewing:previewing.value,inCamera:inCamera.value,
+  display:display.value,canMakeSingleUser:canMakeSingleUser.value,canWriteObjectTransform:canWriteObjectTransform.value}))
 const singleUserDialog=ref(false),singleUserDraft=shallowRef(null),singleUserResult=shallowRef(null),singleUserStage=ref('')
 const singleUserParams=computed(()=>{
   const d=singleUserDraft.value
@@ -5593,7 +5598,7 @@ onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog
                   </DropdownMenuContent>
                 </DropdownMenuPortal>
               </DropdownMenuRoot>
-              <div class="viewlabel"><div v-if="inCamera">相机取景 · {{frameCamera?.name}}（{{frameCamera?.type==='ORTHO'?'正交':'透视'}} · 只读）</div><div v-else>{{({front:'前视',back:'后视',left:'左视',side:'右视',top:'顶视',bottom:'底视',iso:'用户'})[camera]}} · {{projection==='persp'?'透视':'正交'}}</div><small>{{state?.scene||'Scene'}} <span v-if="pickedName">/ {{pickedName}}</span> <span v-if="localTarget" class="frame-preview-badge">· 局部视图</span> <span v-if="previewing" class="frame-preview-badge">· 时间轴只读</span></small></div>
+              <div class="viewlabel"><div v-if="inCamera">相机取景 · {{frameCamera?.name}}（{{frameCamera?.type==='ORTHO'?'正交':'透视'}} · 只读）</div><div v-else>{{({front:'前视',back:'后视',left:'左视',side:'右视',top:'顶视',bottom:'底视',iso:'用户'})[camera]}} · {{projection==='persp'?'透视':'正交'}}</div><small>{{state?.scene||'Scene'}} <span v-if="pickedName">/ {{pickedName}}</span> <span v-if="localTarget" class="frame-preview-badge">· 局部视图</span> <span v-if="previewing" class="frame-preview-badge">· 时间轴只读</span></small><MeshWriteNotice :notice="meshReadonlyNotice" variant="viewport"/></div>
               <div v-if="inCamera" class="trim-tools" aria-label="仅调整取景画框">
                 <button aria-label="缩小画框" @click="vp?.filmAction(1/1.2)">−</button>
                 <button aria-label="放大画框" @click="vp?.filmAction(1.2)">+</button>
@@ -5732,6 +5737,7 @@ onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog
     <template #properties>
           <div class="properties">
             <div class="editorbar"><Icon name="wrench"/><b>属性</b><div class="space"></div><span class="dim ellipsis">{{activeUnselected?activeName+' · 活跃但未选':pickedName||'未选对象'}}</span></div>
+            <MeshWriteNotice :notice="meshReadonlyNotice"/>
             <ReadOnlyObject v-if="readOnlyObject" :object="readOnlyObject"/>
             <TabsRoot v-else class="inspector" v-model="propTab" orientation="vertical">
               <TabsList class="inspector-tabs" aria-label="属性分类"><TabsTrigger v-for="[key,icon,label] in contextTabs" :key="key" :value="key" :title="label" :aria-label="label"><Icon :name="icon"/></TabsTrigger></TabsList>
@@ -5791,7 +5797,7 @@ onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog
                   返回布尔目标：{{cutterReturnTarget}}
                 </button>
                 <h3>变换</h3>
-                <p v-if="mesh?.meshUsers>1" class="hint">{{mesh.meshUsers}} 个对象共享网格，几何编辑已锁定。</p>
+                <p v-if="showLegacySharedMeshHint(mesh)" class="hint">{{mesh.meshUsers}} 个对象共享网格，几何编辑已锁定。</p>
                 <button v-if="mesh?.meshUsers>1" :disabled="!canMakeSingleUser" class="wide" @click="openSingleUserMesh">解除网格共享…</button>
                 <fieldset :disabled="!canWriteObjectTransform">
                   <h4>位置</h4><div class="row triple"><input v-for="(_,i) in pos" :key="i" v-model.number="pos[i]" :aria-label="'对象位置 '+'XYZ'[i]" :disabled="axisLocked('position',i)" type="number" step=".1"></div>
