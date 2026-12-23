@@ -89,8 +89,29 @@ test('native Shading order and face actions fail closed without a live face cata
   }
 });
 
-test('edge and vertex shading placeholders never invoke a geometry smoothing command',()=>{
-  const ids=['shade-smooth-edges','shade-sharp-edges','shade-smooth-vertices','shade-sharp-vertices'];
+test('edge shading maps only to its respective live mark or clear command in edge mode',()=>{
+  const mapping = [['shade-smooth-edges','clear-sharp'],['shade-sharp-edges','mark-sharp']];
+  for(const [row,id] of mapping) {
+    const payload={id};
+    const opposite=mapping.find(([,candidate])=>candidate!==id)[1];
+    const live=[{id,enabled:true}];
+    assert.equal(meshMenuAction(buildMeshMenu({selectionMode:'e'}),row),null);
+    assert.equal(canRunMeshMenuAction(inputs('e'),payload),false);
+    assert.deepEqual(meshMenuAction(buildMeshMenu(inputs('e',{catalog:live})),row),payload);
+    assert.equal(canRunMeshMenuAction(inputs('e',{catalog:live}),payload),true);
+    for(const catalog of [[{id,enabled:false}],[{id:opposite,enabled:true}],[{id:row,enabled:true}]]) {
+      assert.equal(meshMenuAction(buildMeshMenu(inputs('e',{catalog})),row),null);
+      assert.equal(canRunMeshMenuAction(inputs('e',{catalog}),payload),false);
+    }
+    for(const mode of ['v','f']) {
+      assert.equal(meshMenuAction(buildMeshMenu(inputs(mode,{catalog:live})),row),null);
+      assert.equal(canRunMeshMenuAction(inputs(mode,{catalog:live}),payload),false);
+    }
+  }
+});
+
+test('vertex shading placeholders never invoke a geometry smoothing command',()=>{
+  const ids=['shade-smooth-vertices','shade-sharp-vertices'];
   const unexpected=[...ids,'smooth-vertices'].map(id=>({id,enabled:true}));
   for(const mode of ['v','e','f']) {
     const live=inputs(mode,{catalog:unexpected});
