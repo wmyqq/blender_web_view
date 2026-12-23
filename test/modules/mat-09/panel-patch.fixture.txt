@@ -1,0 +1,23 @@
+function one(text,before,after){
+  if(text.split(before).length!==2)throw new Error('Unexpected material panel source: '+before)
+  return text.replace(before,()=>after)
+}
+
+export function addMaterialAttachEntry(panel){
+  panel=one(panel,'  createEnabled:Boolean, createReason:{type:String,default:null},',
+    '  createEnabled:Boolean, createReason:{type:String,default:null},\n  attachEnabled:Boolean, attachReason:{type:String,default:null},')
+  // Append only within the single defineEmits declaration; keep all prior event names/order.
+  const declares=panel.match(/^const emit=defineEmits\(\[[^\]\r\n]+\]\)$/m)?.[0]
+  if(!declares||!declares.includes("'create'")||declares.includes("'attach'"))
+    throw new Error('Unexpected material panel event declaration.')
+  panel=one(panel,declares,declares.slice(0,-2)+",'attach'])")
+  const hasColor=panel.includes('colorEnabled?"可改颜色":"只读"')
+  panel=hasColor?one(panel,'colorEnabled?"可改颜色":"只读"','colorEnabled?"可改颜色":attachEnabled?"可追加":"只读"'):
+    one(panel,'createEnabled?"可新建":"只读"','createEnabled?"可新建":attachEnabled?"可追加":"只读"')
+  return one(panel,'        <p v-if="!createEnabled&&createReason" class="hint">{{createReason}}</p>',[
+    '        <p v-if="!createEnabled&&createReason" class="hint">{{createReason}}</p>',
+    '        <button type="button" class="wide" :disabled="!attachEnabled"',
+    '          :title="attachReason??\'查找并追加已有本地材质\'" @click="attachEnabled&&emit(\'attach\')">追加已有材质…</button>',
+    '        <p v-if="!attachEnabled&&attachReason&&attachReason!==createReason" class="hint">{{attachReason}}</p>',
+  ].join('\n'))
+}
