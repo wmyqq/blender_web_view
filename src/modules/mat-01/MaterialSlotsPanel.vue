@@ -15,6 +15,7 @@ const props=defineProps({
   createEnabled:Boolean, createReason:{type:String,default:null},
   attachEnabled:Boolean, attachReason:{type:String,default:null},
   bindAvailability:{type:Object,default:null}, bindPending:Boolean,
+  createBindAvailability:{type:Object,default:null}, createBindPending:Boolean,
   removal:{type:Object,default:null},
   moveControls:{type:Object,default:null}, movePending:{type:Object,default:null},
   linkModeControls:{type:Object,default:null}, linkModePending:Boolean,
@@ -22,7 +23,7 @@ const props=defineProps({
   renameAvailability:{type:Object,default:null},
   colorEnabled:Boolean, colorReason:{type:String,default:null},
 })
-const emit=defineEmits(['rename-material','remove-slot','slot-selection','activate','assign','create','edit-color','attach','move-slot','change-link-mode','add-empty-slot','bind-existing'])
+const emit=defineEmits(['rename-material','remove-slot','slot-selection','activate','assign','create','edit-color','attach','move-slot','change-link-mode','add-empty-slot','bind-existing','create-bind'])
 const showActions=computed(()=>props.activation!==null)
 const canActivate=index=>props.pendingIndex===null&&props.activation?.scope&&
   index!==props.activation.scope.fromIndex&&typeof props.activation.scope.signatures?.[index]==="string"
@@ -52,6 +53,10 @@ const trueEmptyData=computed(()=>active.value?.link==="DATA"&&active.value.mater
 const bindable=computed(()=>trueEmptyData.value&&!props.bindPending&&props.bindAvailability?.scope?.index===active.value.index)
 function requestBindExisting(event){
   if(bindable.value)emit('bind-existing',{scope:props.bindAvailability.scope,trigger:event.currentTarget})
+}
+const createBindable=computed(()=>trueEmptyData.value&&!props.createBindPending&&props.createBindAvailability?.scope?.index===active.value.index)
+function requestCreateBind(event){
+  if(createBindable.value)emit('create-bind',{scope:props.createBindAvailability.scope,trigger:event.currentTarget})
 }
 const assignedFaceCount=computed(()=>props.assignment?.scope?.ids?.length??0)
 const canAssign=computed(()=>!props.assignPending&&!!active.value&&
@@ -111,6 +116,7 @@ const blockerGroups=computed(()=>{
     add('下移活动槽',props.moveControls.reason,!props.moveControls.scope)
   }
   if(trueEmptyData.value&&props.bindAvailability&&!props.bindPending)add('绑定已有材质',props.bindAvailability.reason,!bindable.value)
+  if(trueEmptyData.value&&props.createBindAvailability&&!props.createBindPending)add('新建纯色并填入此槽',props.createBindAvailability.reason,!createBindable.value)
   if(active.value?.material)add('重命名材质',props.renameAvailability?.reason,!materialRenameAvailable.value)
   return [...groups].map(([reason,actions])=>({reason,actions}))
 })
@@ -118,7 +124,7 @@ const blockerGroups=computed(()=>{
 
 <template>
   <section class="material-slots" aria-label="原生材质槽" data-ui-region="properties">
-    <h3>材质 <span>{{canAssign||assignPending?"可分配":activation?.scope?"活动槽可切换":createEnabled?"可新建":colorEnabled?"可改颜色":attachEnabled?"可追加":bindable?"可绑定":"只读"}}</span></h3>
+    <h3>材质 <span>{{canAssign||assignPending?"可分配":activation?.scope?"活动槽可切换":createEnabled?"可新建":colorEnabled?"可改颜色":attachEnabled?"可追加":(bindable||createBindable)?"可绑定":"只读"}}</span></h3>
     <p v-if="table.block" class="hint" role="status">{{table.block}}</p>
     <template v-else>
       <h4 class="material-list-title">材质槽 <small>（{{visible.length}}）</small></h4>
@@ -175,7 +181,8 @@ const blockerGroups=computed(()=>{
           </li>
         </ol>
       </div>
-      <p v-if="bindPending" class="hint material-feedback" role="status">正在绑定已有材质，等待 Blender 读回…</p>
+      <p v-if="createBindPending" class="hint material-feedback" role="status">正在新建材质并填入此槽，等待 Blender 读回…</p>
+      <p v-else-if="bindPending" class="hint material-feedback" role="status">正在绑定已有材质，等待 Blender 读回…</p>
       <p v-else-if="emptyAddPending" class="hint material-feedback" role="status">正在添加空材质槽，等待 Blender 读回…</p>
       <p v-else-if="linkModePending" class="hint material-feedback" role="status">正在更改活动材质槽链接，等待 Blender 读回…</p>
       <p v-else-if="movePending" class="hint material-feedback" role="status">正在{{movePending.direction==='UP'?'上移':'下移'}}材质槽 #{{movePending.index}}，等待 Blender 读回…</p>
@@ -212,6 +219,10 @@ const blockerGroups=computed(()=>{
           aria-label="绑定已有材质到活动空槽…" aria-haspopup="dialog" :disabled="!bindable"
           :title="bindAvailability.reason??'只填入活动空 DATA 槽，不追加、替换或改原面索引'"
           @click="requestBindExisting">绑定已有材质到活动空槽…</button>
+        <button v-if="createBindAvailability&&trueEmptyData" type="button" class="material-attach-button material-create-bind-button"
+          aria-label="新建纯色材质并填入活动空槽…" aria-haspopup="dialog" :disabled="!createBindable"
+          :title="createBindAvailability.reason??'创建纯色材质填入此空 DATA 槽，不追加槽，也不改变面索引'"
+          @click="requestCreateBind">新建纯色并填入此槽…</button>
         <button type="button" class="material-attach-button material-create-append" :disabled="!createEnabled" aria-haspopup="dialog"
           aria-label="新建纯色材质并追加 DATA 槽…"
           :title="createReason??'创建一个纯色材质并追加新的 DATA 槽，不会给当前槽（包括空槽）绑定或替换材质'"
