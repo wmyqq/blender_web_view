@@ -100,6 +100,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-17"))
+try:
+    from edge_sharp import set_edge_sharp
+finally:
+    sys.path.pop(0)
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-16"))
 try:
     from face_shading import set_face_shading
@@ -2498,6 +2504,7 @@ def snapshot(name=None, preview=False):
         base.update(display_bits(target.data))
         if base["editable"]:
             base.update(visible_mesh_diagnostics(target.data))
+            base["sharpEdges"] = [e.index for e in target.data.edges if e.use_edge_sharp]
             # Map identical resolved materials to the same transient ordinal.
             # Native FACE_MATERIAL reads the mesh material array, not object overrides.
             # No pointer is serialized.
@@ -3651,6 +3658,22 @@ def execute(p):
                         face.select_set(True)
                     bm.faces.active=keep[-1]
                     bpy.context.scene.tool_settings.mesh_select_mode=(False,False,True)
+                elif op == 'edge_sharp':
+                    require(set(data)=={'mode','ids','sharp'} and mode=='e', "锐边标记仅支持边选择模式")
+                    require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法标记锐边")
+                    attribute=ob.data.attributes.get('sharp_edge')
+                    require(attribute is None or (attribute.domain=='EDGE' and attribute.data_type=='BOOLEAN'),
+                            "原文件的锐边属性类型不匹配")
+                    keep=pick(bm.edges,ids,1,2000)
+                    require(set_edge_sharp(keep,data['sharp'])>0, "选中边的锐边标记没有变化，未写入")
+                    bm.select_history.clear()
+                    for sequence in (bm.faces,bm.edges,bm.verts):
+                        for element in sequence:
+                            if element.select:element.select_set(False)
+                    for edge in keep:
+                        edge.select_set(True)
+                    bm.select_history.add(keep[-1])
+                    bpy.context.scene.tool_settings.mesh_select_mode=(False,True,False)
                 elif op == 'edge_crease':
                     require(set(data)=={'mode','ids','value'} and mode=='e', "边折痕仅支持边选择模式")
                     require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法设置边折痕")
