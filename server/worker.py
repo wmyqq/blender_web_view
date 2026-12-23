@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-03"))
+try:
+    from uv_create import uv_create_block, create_uv_layer
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-02"))
 try:
     from uv_unwrap import uv_unwrap_block, unwrap_selected_faces
@@ -2496,6 +2501,7 @@ def snapshot(name=None, preview=False):
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
         "vertexGroupInfo": ({"groups":[],"block":"预览状态下不能编辑顶点组"} if preview else vertex_group_state(ob,LIMIT)),
         "uvInfo": ({"maps":[],"active":None,"block":"预览帧不读取原始 UV 图层"} if preview else uv_metadata(ob,LIMIT*4)),
+        "uvCreateBlock": ("预览帧不可新建 UV 图层" if preview else uv_create_block(ob,LIMIT,uv_metadata=uv_metadata)),
         "uvUnwrapBlock": ("预览帧不可展开 UV" if preview else uv_unwrap_block(ob,LIMIT,uv_metadata=uv_metadata)),
         "modifierStackOrderBlock": ("预览状态下不能调整修改器" if preview else modifier_reorder_block(
             ob, LIMIT, max_count=ARRAY_MAX_COUNT, max_levels=SUBDIVISION_MAX_LEVELS,
@@ -3281,6 +3287,15 @@ def execute(p):
         setattr(mod,prop,data['enabled'])
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='uv_create':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        summary=create_uv_layer(ob,data,LIMIT,uv_metadata=uv_metadata)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["uvCreate"]=summary
         save(p['output'])
         return result
     if op=='uv_unwrap':
