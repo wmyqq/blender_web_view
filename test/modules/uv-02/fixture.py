@@ -13,6 +13,7 @@ ANGLE = 'Angle workpiece'
 CONFORMAL = 'Conformal workpiece'
 HIDDEN = 'Hidden face workpiece'
 NO_MAP = 'No map workpiece'
+COLLECTION_LOCKED = 'Visible unwrap target in locked collection'
 OVERSIZED_SELECTION = 'Too many selected faces'
 PINNED = 'Selected pin workpiece'
 ALL_PINNED = 'All selected corners pinned'
@@ -116,6 +117,15 @@ def create(destination, guards=False):
         animation = folded(ANIMATION, 50)
         animation.keyframe_insert(data_path='location', frame=1)
         large_selection()
+        locked = folded(COLLECTION_LOCKED, 55)
+        hidden_selection = bpy.data.collections.new('Collection disallows selection')
+        bpy.context.scene.collection.children.link(hidden_selection)
+        hidden_selection.objects.link(locked)
+        bpy.context.scene.collection.objects.unlink(locked)
+        hidden_selection.hide_select = True
+        bpy.context.view_layer.update()
+        assert locked.visible_get() and not locked.hide_select and locked.data.users == 1
+        assert locked not in bpy.context.selectable_objects
     control = mesh_object(NATIVE_ACTIVE, [(0, 0, 0), (1, 0, 0), (0, 1, 0)], [(0, 1, 2)], -3)
     bpy.context.view_layer.objects.active = control
     control.select_set(True)

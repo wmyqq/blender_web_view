@@ -12,10 +12,12 @@ const props=defineProps({
   loading:Boolean,
   block:{type:String,default:null},
   error:{type:String,default:null},
+  createEnabled:Boolean,
+  createReason:{type:String,default:null},
   unwrapEnabled:Boolean,
   unwrapReason:{type:String,default:null},
 })
-const emit=defineEmits(['map','close','unwrap'])
+const emit=defineEmits(['map','close','unwrap','create'])
 const surface=ref(null), backdrop=ref(null), selection=ref(null)
 const selectedCount=ref(0), hasView=ref(false)
 const canUnwrap=computed(()=>props.unwrapEnabled&&!props.unwrapReason&&!props.block&&!props.error&&!props.loading&&
@@ -234,12 +236,13 @@ onBeforeUnmount(()=>{
 <template>
   <section class="uv-viewer" data-ui-region="uv-plane" aria-label="UV 查看器">
     <header class="uv-viewer-bar">
-      <strong title="UV Viewer：查看现有原生 UV 图层；展开需单独确认">UV 查看器</strong>
+      <strong title="UV Viewer：查看现有原生 UV 图层；新建与展开需单独确认">UV 查看器</strong>
       <select aria-label="UV 图层" title="UV Map：切换仅影响网页查看" :value="map??''"
         :disabled="!!block||!maps.length" @change="chooseMap">
         <option v-if="map===null" value="" disabled>{{maps.length?'选择图层':'无 UV 图层'}}</option>
         <option v-for="name in maps" :key="name" :value="name" :title="name">「{{name}}」{{name===activeMap?' · 活动':''}}</option>
       </select>
+      <span :title="createReason??'显式创建原生 UV 图层'"><button type="button" aria-label="新建 UV 图层" :disabled="!createEnabled" @click="emit('create')">＋ 新建…</button></span>
       <button type="button" aria-label="适配 UV" title="Frame All：适配 UV 和 0–1 区域（Home）"
         :disabled="!hasView" @click="fit">适配</button>
       <button type="button" aria-label="缩小 UV" :disabled="!hasView" @click="zoom(1/1.25)">−</button>

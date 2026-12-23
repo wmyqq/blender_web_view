@@ -38,6 +38,10 @@ def uv_unwrap_block(obj, limit, *, uv_metadata):
             or obj.animation_data is not None or me.animation_data is not None
             or len(obj.modifiers)):
         return "UV 展开仅支持可选、单用户、无修改器、动画和形态键的本地网格"
+    # Native view-layer selectability includes restrictions from ancestor collections
+    # and still permits objects that have an unrestricted alternative collection path.
+    if obj not in bpy.context.selectable_objects:
+        return "当前视图层中的网格不可选；请解除对象或集合的禁选限制"
     if not _shape_limit(me, limit):
         return "网格超过 UV 展开上限"
     for name, domain in ((".hide_vert", "POINT"), (".hide_edge", "EDGE"), (".hide_poly", "FACE")):
