@@ -39,3 +39,37 @@ Last 双向走只读预览；First 实际 A→B 与 B→A 各写一次，原生�
 折痕、倒角权重、显隐、修改器均未被误改；错误域、未移植项及 Esc 不写版本或存档。
 证据与复跑入口：[shading-browser-evidence](shading-browser-evidence/README.md)。
 这不是正式 App 接入或 5.3.1 同构建像素验证。
+
+## 关闭菜单后的操作上下文锁（2026-12-24）
+
+可选的接线助手 `captureMeshMenuIntent` / `canDispatchMeshMenuIntent`
+位于 `src/modules/ui-06/mesh-menu-intent.mjs`，不自行写文件或挂接 App。
+建议 CORE 在现有派发函数中用同一个 live getter，避免仅按操作 ID 校验
+（例如边与面的挤出都叫 `extrude`，但语义不同）：
+
+```js
+const meshMenuScope=()=>({
+  display:display.value, epoch:vertexGroupDocumentEpoch.value,
+  revision:state.value?.revision, object:name.value, mode:mode.value,
+  ids:sel.value, history:meshPickHistory.value,
+})
+// meshMenuInputs() returns the current catalog, selectionMode, mergeTargets,
+// and hideUnselected; it must read current refs rather than cached values.
+function requestMeshMenu(payload) {
+  const intent=captureMeshMenuIntent(meshMenuScope(),meshMenuInputs(),payload)
+  if(!intent)return
+  returnViewportFocus=true
+  modelingMenu.value=''
+  nextTick(()=>{
+    host.value?.querySelector('canvas')?.focus({preventScroll:true})
+    if(!canDispatchMeshMenuIntent(intent,meshMenuScope(),meshMenuInputs()))return
+    // Dispatch intent.action once via existing adapters described above.
+  })
+}
+```
+
+必须先捕获再关闭；在恢复画布焦点及任何同步焦点回调之后重新读取。
+文档代次、版本、网格身份、点边面模式、选区 ID、直接点击顺序任一改变即拒绝；
+目录权限也在派发前重新检查。空选区仍可用于显示隐藏项等已有操作。
+独立测试：`node --test test/modules/ui-06/menu*.test.mjs`。
+本节验证叶模块的上下文锁，不代表生产 App 已接线或浏览器竞态实测。
