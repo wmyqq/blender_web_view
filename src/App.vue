@@ -10,6 +10,8 @@ import WeldPanel from './modules/mod-10/WeldPanel.vue'
 import TriangulatePanel from './modules/mod-08/TriangulatePanel.vue'
 import VertexGroupsPanel from './modules/mesh-20/VertexGroupsPanel.vue'
 import UvViewer from './modules/uv-01/UvViewer.vue'
+import UvAverageScaleDialog from './modules/uv-06/UvAverageScaleDialog.vue'
+import {uvAverageScaleEligibility,sameUvAverageScaleScope,uvAverageScaleCommand} from './modules/uv-06/uv-average-scale.mjs'
 import UvPackDialog from './modules/uv-05/UvPackDialog.vue'
 import {uvPackEligibility,sameUvPackScope,parseUvPackMargin,uvPackCommand,UV_PACK_OPTIONS} from './modules/uv-05/uv-pack.mjs'
 import UvActivateDialog from './modules/uv-04/UvActivateDialog.vue'
@@ -816,7 +818,7 @@ async function importFile(event){
   }catch(e){err.value=e.message;status.value='打开失败';if(e.code===409)try{await refresh()}catch{}}
   finally{busy.value=false}
 }
-const desc={edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value){
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
@@ -836,11 +838,11 @@ async function edit(op,data={},objectName=name.value){
   try{
     const r=await api('/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
       body:JSON.stringify({op,revision:state.value.revision,object:objectName||null,data})})
-    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
+    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
       op==='visibility'&&data.target!==name.value
     const uvSelectionContext=()=>({epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
       object:name.value,mode:mode.value,display:display.value,ids:[...sel.value],history:[...meshPickHistory.value]})
-    const uvPickBefore=(['uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
+    const uvPickBefore=(['uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
       uvSelectionContext():null
     accept(r,['cube','empty','primitive'].includes(op)&&data.geometryMode!=='edit',preserveMeshSelection?[...sel.value]:r.selected??[])
     if(uvPickBefore)meshPickHistory.value=preserveUvPickHistory(uvPickBefore,uvSelectionContext(),mesh.value)
@@ -1506,6 +1508,35 @@ const canTopologyPreview=computed(()=>writable.value&&!modelLocked.value&&!numer
 function uvFollowContext(){
   return {intent:uvViewIntent,epoch:vertexGroupDocumentEpoch.value,object:name.value,revision:state.value?.revision,
     viewerOpen:uvOpen.value,viewedMap:uvMap.value,active:uvInfo.value.active,maps:uvInfo.value.maps}
+}
+const uvAverageOpen=ref(false),uvAverageSession=shallowRef(null),uvAverageStale=ref(false)
+const uvAverageState=computed(()=>({
+  enabled:writable.value&&!modelLocked.value&&!numericTransform.value&&!insetActive.value&&!localTarget.value&&tool.value==='select',
+  epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,
+  averageBlock:mesh.value&&Object.hasOwn(mesh.value,'uvAverageBlock')?mesh.value.uvAverageBlock:'尚未取得统一活动 UV 岛比例权限',
+  maps:mesh.value?.uvInfo?.maps,active:mesh.value?.uvInfo?.active,
+  viewerOpen:uvOpen.value,viewedMap:uvMap.value,
+  faceCount:mesh.value?.faces?.length,loopCount:Array.isArray(mesh.value?.faces)?mesh.value.faces.reduce((n,f)=>n+f.length,0):0,
+  hidden:mesh.value?.hidden
+}))
+const uvAverageEligible=computed(()=>uvAverageScaleEligibility(uvAverageState.value))
+const canUvAverage=computed(()=>!!uvAverageEligible.value.scope)
+watch(uvAverageEligible,eligible=>{
+  if(uvAverageOpen.value&&!sameUvAverageScaleScope(uvAverageSession.value,eligible.scope))uvAverageStale.value=true
+},{flush:'sync'})
+function openUvAverage(){
+  if(vp?.hasGrab())return false
+  const eligible=uvAverageEligible.value
+  if(!eligible.scope){status.value=eligible.reason??'当前无法统一活动 UV 岛比例';return false}
+  uvAverageSession.value=eligible.scope;uvAverageStale.value=false;uvAverageOpen.value=true
+  return true
+}
+function confirmUvAverage(){
+  if(!uvAverageOpen.value||uvAverageStale.value||vp?.hasGrab())return
+  const command=uvAverageScaleCommand({scope:uvAverageSession.value,invalidated:uvAverageStale.value},uvAverageState.value)
+  if(!command){uvAverageStale.value=true;return}
+  uvAverageOpen.value=false
+  return edit(command.op,command.data,command.object)
 }
 const uvPackOptions=UV_PACK_OPTIONS
 const uvPackOpen=ref(false),uvPackSession=shallowRef(null),uvPackMarginText=ref('0.01'),uvPackStale=ref(false)
@@ -3081,6 +3112,7 @@ const opCatalog=computed(()=>{
   }
   const editMesh=canTopologyPreview.value
   add('uv-view','查看 UV',['UV Editor','UV Viewer','UV 图层'],'UV',canOpenUv.value,openUv,'','只读查看原始 UV 图层，3D 面选高亮；不写入存档。')
+  add('uv-average','统一活动 UV 岛比例…',['Average Islands Scale','Average UV Islands Scale','平均岛屿比例'],'UV',canUvAverage.value,openUvAverage,'','整张原生活动UV依据原始网格3D面积统一相对密度，仅均匀缩放，不自动打包。')
   add('uv-pack','打包整个活动 UV 图层…',['Pack Islands','UV Pack','打包UV'],'UV',canUvPack.value,openUvPack,'','整张现有活动 UV 包围盒打包到 0–1，不创建或重新展开。')
   add('uv-activate','设置活动编辑 UV 图层…',['Activate UV Map','Set Active UV Map'],'UV',canUvActivateChoose.value,()=>openUvActivate('CHOOSE'),'','显式切换原生活动编辑地图，不改变渲染／克隆及UV坐标。')
   add('uv-create','新建 UV 图层…',['New UV Map','Add UV Map','Create UV Layer'],'UV',canUvCreate.value,openUvCreate,'','显式新建空白图层或复制原生活动图层坐标，并将新图层设为活动。')
@@ -3326,7 +3358,7 @@ function keyboard(e){
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
-  if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value)return
+  if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value)return
   if(duplicatePlacement.value){e.preventDefault();duplicatePlacementKey(e);return}
   if(extrudeGesture.value){e.preventDefault();extrudeKey(e);return}
   if(insetGesture.value){e.preventDefault();insetKey(e);return}
@@ -3622,7 +3654,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
           <select v-model="referenceSpace" aria-label="Blender 原生工作区"><option v-for="l of state?.layout||[]" :key="l.name" :value="l.name">{{l.name}}</option></select>
           <div class="native-areas"><span v-for="(a,i) in nativeLayout?.areas||[]" :key="i">{{areaName(a)}} · {{a.w}} × {{a.h}}</span></div>
           <p>鼠标中键旋转，Shift + 中键平移；滚轮缩放。小键盘 1／3／7 切视角，Ctrl 切反面，2／4／6／8 旋转，5 切透视／正交。聚焦会保留当前视角。视口聚焦后 Tab 切模式，Ctrl+R 环切和滑移。选择工具下 Shift+右键放置 3D 游标。</p>
-          <p>当前分栏：{{panels.source?activeLayout.name+' 的 Blender 区域比例':'网页备用布局（这组区域尚不支持）'}}。底部时间轴可查看 Blender 求值后的帧，不保存帧或更改关键帧；编辑历史在「编辑」菜单。可从大纲查看相机、灯光和空对象的只读属性；UV 查看器支持原始图层查看、显式新建、切换活动编辑层、整图打包与按面原生展开；其它 UV 编辑、雕刻、动画和其它 Blender 编辑器尚未移植。</p>
+          <p>当前分栏：{{panels.source?activeLayout.name+' 的 Blender 区域比例':'网页备用布局（这组区域尚不支持）'}}。底部时间轴可查看 Blender 求值后的帧，不保存帧或更改关键帧；编辑历史在「编辑」菜单。可从大纲查看相机、灯光和空对象的只读属性；UV 查看器支持原始图层查看、显式新建、切换活动编辑层、整图打包、统一岛比例与按面原生展开；其它 UV 编辑、雕刻、动画和其它 Blender 编辑器尚未移植。</p>
           <DialogClose class="apply">关闭</DialogClose>
         </DialogContent></DialogPortal>
       </DialogRoot>
@@ -4516,6 +4548,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
     </DialogPortal>
   </DialogRoot>
 
+  <UvAverageScaleDialog v-model:open="uvAverageOpen" :session="uvAverageSession" :disabled="!canUvAverage||busy" :stale="uvAverageStale" :reason="uvAverageEligible.reason" @confirm="confirmUvAverage"/>
   <UvPackDialog v-model:open="uvPackOpen" v-model:margin-text="uvPackMarginText" :session="uvPackSession" :options="uvPackOptions"
     :disabled="!canUvPack||busy" :stale="uvPackStale" :reason="uvPackEligible.reason" @confirm="confirmUvPack"/>
   <UvActivateDialog v-model:open="uvActivateOpen" v-model:target="uvActivateTarget" :session="uvActivateSession"
@@ -4532,7 +4565,7 @@ onUnmounted(()=>{insetQueue.invalidate();extrudeQueue.invalidate();duplicateElem
           <UvViewer v-if="uvVisible" key="uv-viewer" :maps="uvInfo.maps" :active-map="uvInfo.active"
             :map="uvMap" :geometry="uvGeometry" :selected-face-ids="uvSelectedFaces" :view-key="uvViewKey"
             :loading="uvLoading" :block="uvInfo.block" :error="uvError" :unwrap-enabled="canUvUnwrap"
-            :unwrap-reason="uvUnwrapEligible.reason" :create-enabled="canUvCreate" :create-reason="uvCreateEligible.reason" @create="openUvCreate"  :render-map="uvRoleInfo.render" :clone-map="uvRoleInfo.clone" :activate-enabled="canUvActivateViewer" :activate-reason="uvActivateViewerEligible.reason" @activate="openUvActivate('VIEWER')" :pack-enabled="canUvPack" :pack-reason="uvPackEligible.reason" @pack="openUvPack" @unwrap="openUvUnwrap" @map="chooseUvMap" @close="closeUv"/>
+            :unwrap-reason="uvUnwrapEligible.reason" :create-enabled="canUvCreate" :create-reason="uvCreateEligible.reason" @create="openUvCreate"  :render-map="uvRoleInfo.render" :clone-map="uvRoleInfo.clone" :activate-enabled="canUvActivateViewer" :activate-reason="uvActivateViewerEligible.reason" @activate="openUvActivate('VIEWER')" :pack-enabled="canUvPack" :pack-reason="uvPackEligible.reason" @pack="openUvPack" :average-enabled="canUvAverage" :average-reason="uvAverageEligible.reason" @average="openUvAverage" @unwrap="openUvUnwrap" @map="chooseUvMap" @close="closeUv"/>
           <div class="viewport-panel" key="main-3d-viewport">
             <div class="editorbar">
               <Icon name="scene"/>

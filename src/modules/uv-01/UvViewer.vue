@@ -14,6 +14,8 @@ const props=defineProps({
   error:{type:String,default:null},
   renderMap:{type:String,default:null},
   cloneMap:{type:String,default:null},
+  averageEnabled:Boolean,
+  averageReason:{type:String,default:null},
   packEnabled:Boolean,
   packReason:{type:String,default:null},
   activateEnabled:Boolean,
@@ -23,7 +25,7 @@ const props=defineProps({
   unwrapEnabled:Boolean,
   unwrapReason:{type:String,default:null},
 })
-const emit=defineEmits(['map','close','unwrap','create','activate','pack'])
+const emit=defineEmits(['map','close','unwrap','create','activate','pack','average'])
 const surface=ref(null), backdrop=ref(null), selection=ref(null)
 const selectedCount=ref(0), hasView=ref(false)
 const canUnwrap=computed(()=>props.unwrapEnabled&&!props.unwrapReason&&!props.block&&!props.error&&!props.loading&&
@@ -258,6 +260,7 @@ onBeforeUnmount(()=>{
         <button type="button" :title="unwrapTitle" :disabled="!canUnwrap" @click="openUnwrap">展开所选面…</button>
       </span>
       <span :title="packReason??'打包整个原生活动图层，不限选面'"><button type="button" aria-label="打包活动 UV 图层" :disabled="!packEnabled" @click="emit('pack')">打包 UV…</button></span>
+      <span :title="averageReason??'统一活动UV岛比例，不自动打包'"><button type="button" aria-label="统一活动 UV 岛比例" :disabled="!averageEnabled" @click="emit('average')">统一岛比例…</button></span>
       <button type="button" aria-label="关闭 UV 查看器" @click="emit('close')">关闭</button>
     </header>
     <div ref="surface" class="uv-viewer-surface" tabindex="0" aria-label="UV 平面。滚轮缩放，中键拖动，Home 适配。"
