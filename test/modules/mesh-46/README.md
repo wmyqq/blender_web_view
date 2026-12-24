@@ -1,5 +1,5 @@
 # MESH46 release candidate — native Vertex Extrude
-Base `4a736839026e6cac79a16a4ee4ee86831c4f2be4`. Gated native Linux 4.3.2/5.3.1 and bounded gated Chrome 5.3.1 passed; subsequent default-on targeted official Linux 5.3.1 native verification passed 2/2; 4.3.2 default-on and full gate pending.
+Base `4a736839026e6cac79a16a4ee4ee86831c4f2be4`. Gated native Linux 4.3.2/5.3.1 and bounded gated Chrome 5.3.1 passed; subsequent default-on targeted native verification passed 2/2 on each Linux Blender 4.3.2 and official 5.3.1; full gate pending.
 
 ## Matched official source
 Official installed 5.3.1 build `6dba84d904e6`:
@@ -14,7 +14,7 @@ Official installed 5.3.1 build `6dba84d904e6`:
 - Read-only private scratch scene/mesh, exact native transform channels copied rather than decomposing matrix, require same original matrix before invoking. Full global scene/object/ID/raw-mesh invariance borrowed from native M43, restore original active/selection/mode, no scratch residue. Commit native operator same scope and exact raw result; standard archive rollback on failure.
 
 ## API and integration
-- The current release candidate exposes `extrudeVertexEnabled`, `extrudeVertexBlock` and `extrudeVertexCandidates` by default. `MODELER_DISABLE_EXTRUDE_VERTEX=1` disables server and worker after restart. The former gated candidate used opt-in; current official Linux 5.3.1 default-on test passed 2/2 in 9.853 s including explicit kill-switch refusal; Linux 4.3.2 default-on/full gate pending. E/F3 and Vertex Extrude row share the capability-gated numeric local-axis draft; explicit native Preview and Apply, with existing edge/face extrusion unchanged. 
+- The current release candidate exposes `extrudeVertexEnabled`, `extrudeVertexBlock` and `extrudeVertexCandidates` by default. `MODELER_DISABLE_EXTRUDE_VERTEX=1` disables server and worker after restart. The former gated candidate used opt-in; current official Linux 5.3.1 default-on test passed 2/2 in 9.853 s including explicit kill-switch refusal; Linux 4.3.2 default-on likewise passed 2/2 in 24.653 s including explicit kill-switch refusal; full gate pending. E/F3 and Vertex Extrude row share the capability-gated numeric local-axis draft; explicit native Preview and Apply, with existing edge/face extrusion unchanged. 
 - Preview `POST /api/preview-extrude-vertex`: `{object,revision,sequence,extrudeVertex:{mode:'v',ids:[id],axis:'X'|'Y'|'Z',distance}}`. Cancel `/api/cancel-extrude-vertex` matching object/revision/sequence/proof. Confirm `/api/edit` with `{op:'extrude_vertex_wire',revision,object,data:{mode:'v',ids:[id],axis,distance,confirm:true,sequence,proof}}`. One bounded cryptographic nonce, native raw certificate server-owned, exact archive revision/entry/object/id/axis/signed distance/sequence; cross M43/M44, other edit/frame/context/revision retire. No client-supplied geometry.
 - Integrated M45 is a separate edge-domain capability/proof/preview route. The four stores obey exact cross-operation invalidation and own-only stale cancellation; prior gated four-peer actual Linux 4.3.2/5.3.1 tests each passed 2/2. Existing M43/M44 behavior unchanged.
 - F3/E never creates a native product before explicit Preview, and never writes before explicit Apply.
@@ -29,7 +29,7 @@ Run only when root schedules native:
 npm run build
 BLENDER_BIN=/absolute/path/to/blender node --test --test-concurrency=1 test/modules/mesh-46/extrude-vertex-http.test.mjs
 ```
-The current default-on test is always discovered (no opt-in/skip), positive run with flag absent, negative with explicit kill switch. Official Linux 5.3.1 completed the exact current test. Linux 4.3.2 default-on and full gate pending.
+The current default-on test is always discovered (no opt-in/skip), positive run with flag absent, negative with explicit kill switch. Both Linux versions completed the exact current default-on test. Full gate pending.
 
 ## Measured gated Chrome and native archive (Linux 5.3.1)
 
