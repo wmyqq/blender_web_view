@@ -267,3 +267,53 @@ test('new Extrude and Clean Up actions are legal only in their original live mod
     }
   }
 });
+
+test('Collapse remains the third Merge enum item and is a distinct vertex-only live command',()=>{
+  const row='merge-collapse',payload={id:'collapse'};
+  const liveCatalog=[...catalog,{id:'collapse',enabled:true}];
+  const live=inputs('v',{catalog:liveCatalog});
+  const tree=buildMeshMenu(live);
+  const group=tree.find(item=>item.id==='merge');
+  assert.deepEqual(group.children.map(row=>row.separator?'|':row.id),[
+    'merge-center','merge-cursor','merge-collapse','merge-first','merge-last','|','weld',
+  ]);
+  assert.equal(group.shortcut,'M');
+  assert.equal(group.children.find(item=>item.id===row).shortcut,undefined);
+  assert.equal(group.children.find(item=>item.id==='weld').shortcut,undefined);
+  assert.deepEqual(meshMenuAction(tree,row),payload);
+  assert.equal(canRunMeshMenuAction(live,payload),true);
+  assert.deepEqual(meshMenuAction(tree,'merge-center'),{id:'merge-target',kind:'CENTER'});
+  assert.equal(canRunMeshMenuAction(live,{id:'merge-target',kind:'CENTER'}),true);
+  assert.deepEqual(meshMenuAction(tree,'weld'),{id:'weld'});
+  for(const mode of ['e','f','object']) {
+    const wrong=inputs(mode,{catalog:liveCatalog});
+    assert.equal(meshMenuAction(buildMeshMenu(wrong),row),null);
+    assert.equal(canRunMeshMenuAction(wrong,payload),false);
+  }
+  for(const forged of [
+    {id:'merge-target',kind:'COLLAPSE'},{id:'merge-target',kind:'collapse'},
+    {id:'collapse_wire'},{id:'merge-collapse'},{id:'collapse',kind:'CENTER'},
+    {id:'collapse',kind:'COLLAPSE'},
+  ]) assert.equal(canRunMeshMenuAction(live,forged),false);
+});
+
+test('Collapse requires the host live native capability and pointer eligibility projection',()=>{
+  const row='merge-collapse',payload={id:'collapse'};
+  // The existing host API already folds native capability, idle phase and
+  // geometric eligibility together before supplying its synthetic catalogue.
+  // Neither legacy weld nor per-target permission is a Collapse substitute.
+  for(const collapseCatalog of [
+    [],[{id:'collapse',enabled:false}],[{id:'collapse',enabled:1}],
+    [{id:'collapse_wire',enabled:true}],[{id:'merge-collapse',enabled:true}],
+  ]){
+    const live=inputs('v',{catalog:[...catalog,...collapseCatalog],
+      mergeTargets:{CENTER:true,CURSOR:true,COLLAPSE:true,FIRST:true,LAST:true}});
+    assert.equal(meshMenuAction(buildMeshMenu(live),row),null);
+    assert.equal(canRunMeshMenuAction(live,payload),false);
+    assert.equal(canRunMeshMenuAction(live,{id:'merge-target',kind:'CENTER'}),true);
+  }
+  const live=inputs('v',{catalog:[...catalog,{id:'collapse',enabled:true}]});
+  assert.equal(canRunMeshMenuAction(live,payload),true);
+  const closedWithLostEligibility=inputs('v',{catalog:[...catalog,{id:'collapse',enabled:false}]});
+  assert.equal(canRunMeshMenuAction(closedWithLostEligibility,payload),false);
+});

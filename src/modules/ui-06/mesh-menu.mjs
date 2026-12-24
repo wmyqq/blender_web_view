@@ -49,7 +49,7 @@ const shapes = [
   group('merge','合并',[
     target('merge-center','到中心','CENTER'),
     target('merge-cursor','到 3D 游标','CURSOR'),
-    unavailable('merge-collapse','塌陷'),
+    command('merge-collapse','塌陷',{catalog:'collapse',modes:'v'}),
     target('merge-first','到首选点','FIRST'),
     target('merge-last','到末选点','LAST'),
     divider('merge-target-end'),

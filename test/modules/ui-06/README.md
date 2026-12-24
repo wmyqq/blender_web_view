@@ -148,4 +148,38 @@ function requestMeshMenu(payload) {
 **使面平面化是既有的单步提交**（`makeFacesPlanar()`），不另设弹窗或
 预览，不伪称有一次额外的确认。其余五项打开既有参数对话框，确认才会提交；
 取消、无效选择或旧意图不应写入。Face 中的单面内插、实体化、外扩和其他
-选择菜单命令不在本卡的 Mesh 顶栏菜单；尚未接线的塌陷项仍禁用。
+选择菜单命令不在本卡的 Mesh 顶栏菜单；塌陷项的独立接线见下文。
+
+## 合并 → 塌陷（MESH-43）
+
+原生 5.3.1 的 Merge enum 顺序为 CENTER、CURSOR、COLLAPSE、FIRST、LAST，
+随后分隔线与 By Distance（见固定源码的 `merge_type_items`）。
+塌陷保留第三行与原有 ID `merge-collapse`，仅点模式启用；M 仍是合并父菜单快捷键，
+不为该子项分配独立快捷键。
+
+主线 `2a82513` 已有独立原生塌陷控制器、能力开关及指针合并菜单，但全局
+opCatalog 尚未注册该项。父层必须在 Mesh 菜单的**实时目录**增加以下合成条目，
+而不是沿用 `weld` 或 `merge-target`：
+
+```js
+{
+  id: 'collapse',
+  enabled: collapseMenuAvailable.value &&
+    mergePointerAllowed(weldScope.value).includes('COLLAPSE'),
+  run: openCollapse,
+}
+```
+
+`collapseMenuAvailable` 已包含 idle 阶段及 `collapseEligibility`，而后者要求
+服务端严格能力 `collapseWireEnabled===true`、完整独立开放线链和其它原有选择约束。
+`mergePointerAllowed(weldScope.value)` 再确认现有合并作用域允许 COLLAPSE。
+不要把 `collapseBlocked()`、`pointerAddModalPresent()` 或整个
+`mergePopupBlocked` 作为菜单展开期间的启用条件：它们会因当前菜单打开而拒绝。
+保留位于实际启动处的守卫。
+
+Leaf 只发出 `{id:'collapse'}`。父层捕获真实操作上下文，先关闭菜单，等待 DOM
+退出菜单状态并恢复画布焦点，然后再次核对同一文档、对象、版本、选择域/选区、
+`canRunMeshMenuAction` 与上述实时目录；若原来允许但现在不允许，立即拒绝。
+只有这些检查通过才零参数调用 `openCollapse()`。控制器自身再核对阻挡状态、idle
+和真实作用域，先执行只读原生预览，仅显式应用才写入；取消由原有控制器处理。
+不从菜单直接发送 API、不等同于合并到中心、不绕过预览确认，也不接管指针 M 菜单。
