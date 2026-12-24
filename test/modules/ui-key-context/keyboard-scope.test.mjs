@@ -11,7 +11,7 @@ const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.
 const extraction=appDeclarations(app,['keyboard','setMode','setDisplay','selectedOp','setTool','modes'])
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
-const closedRefs=`faceMenuRequest edgeMenuRequest objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pivotPieRequest mergeMenuRequest deleteMenuRequest similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog collapseOpen deleteLoopBusy vertexMenuRequest`.split(' ')
+const closedRefs=`wirePreviewOwner faceMenuRequest edgeMenuRequest objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pivotPieRequest mergeMenuRequest deleteMenuRequest similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog collapseOpen deleteLoopBusy vertexMenuRequest`.split(' ')
 const quad={editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[3,0]],faces:[[0,1,2,3]],hidden:{v:[],e:[],f:[]}}
 function runtime(){
  const calls=[],flags={openPopup:false,lasso:false,circle:false,grab:false,proportional:false,pointerAdd:false}
@@ -42,7 +42,7 @@ function runtime(){
   frameSelectedMeshes:()=>calls.push(['frame']),toggleLocalView:()=>{calls.push(['local']);return true},
   startProportionalGrab:()=>{calls.push(['start-proportional']);return flags.proportional},
   cancelLassoTool:()=>calls.push(['lasso-cancel']),stopKnife:()=>calls.push(['knife-cancel']),
-  numericTransformKey:e=>{calls.push(['numeric',e.code]);return true},openExtrude:()=>{calls.push(['extrude']);return true},
+  numericTransformKey:e=>{calls.push(['numeric',e.code]);return true},openExtrudeVertex:()=>false,openExtrude:()=>{calls.push(['extrude']);return true},
   vp:{isLassoSelecting:()=>flags.lasso,isCircleSelecting:()=>flags.circle,
    circleSelectKey:e=>calls.push(['circle',e.code]),grabKey:e=>{if(!flags.grab)return false;calls.push(['grab-key',e.code]);return true},
    stepOrbit:code=>calls.push(['orbit',code]),
@@ -131,7 +131,7 @@ test('Actual App dialog/menu, modal owners and unrelated keys preserve precedenc
  a.flags.grab=false;a.tool.value='loop';assert.equal(a.press('Digit1'),true);assert.deepEqual(a.calls,[['loop-number','1']])
  a.calls.length=0;a.tool.value='box';const locked=a.snapshot()
  for(const key of scoped){a.press(key);a.unchanged(locked)}
- a.tool.value='select';assert.equal(a.press('KeyE'),true);assert.deepEqual(a.calls,[['extrude']])
+ a.tool.value='select';assert.equal(a.press('KeyE'),false);a.mode.value='e';assert.equal(a.press('KeyE'),true);assert.deepEqual(a.calls,[['extrude']])
 })
 
 test('Actual App viewport keypad view stays separate, placement-tool F and edge-domain G remain supported',()=>{

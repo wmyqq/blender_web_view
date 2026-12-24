@@ -26,8 +26,15 @@ test('single-face Knife publishes one native archive; invalid scope, malformed, 
     if(done)await done.catch(()=>{})
     await fs.rm(temp,{recursive:true,force:true})
   })
-  execFileSync(blender,['-b','--factory-startup','-Y','-t','2','--python-exit-code','13','--python',
-    fixture,'--',source],{timeout:15000,maxBuffer:512*1024})
+  const createLog=execFileSync(blender,['-b','--factory-startup','-Y','-t','2','--python-exit-code','13','--python',
+    fixture,'--',source],{timeout:15000,maxBuffer:512*1024,encoding:'utf8'})
+  const compat53=/MESH21_VERSION 5\.3\.1(?:\s|$)/.test(createLog)
+  if(compat53){
+    const probe=fileURLToPath(new URL('../mesh-21/knife-uv53-source-probe.py',import.meta.url))
+    const checkSource=execFileSync(blender,['-b','--factory-startup','-Y','-t','2','--python-exit-code','13',source,'--python',probe,'--','21'],
+      {timeout:18000,maxBuffer:512*1024,encoding:'utf8'})
+    assert.match(checkSource,/KNIFE_NATIVE_SOURCE53_PASS 21/)
+  }
   const sourceBefore=await fs.readFile(source)
   proc=spawn(process.execPath,['server/index.mjs'],{cwd:root,env:{...process.env,MODELER_DATA:archive,
     BLEND_SOURCE:source,BLENDER_BIN:blender,PORT:'0',XDG_CONFIG_HOME:path.join(temp,'xdg')},stdio:['ignore','pipe','pipe']})
@@ -109,6 +116,14 @@ test('single-face Knife publishes one native archive; invalid scope, malformed, 
     // A pure diagonal changes only face 0, while raw material_index on
     // its untouched neighbor (face 1) is not representable losslessly.
     await refuse(knife({face:0,points:[{v:0},{v:2}]},name),/材质索引超出/)
+  }
+  if(compat53){
+    for(const [variant,pattern]of [['shared authored',/非空共享/],['shared partial',/部分/],['shared malformed',/类型、域或长度/],['no UV with shared',/无 UV/]]){
+      const name='Knife53 · '+variant,row=await state(name)
+      assert.match(row.mesh.knifeBlock,pattern)
+      await refuse(knife({face:0,points:[point(row.mesh,0,1,.25),point(row.mesh,1,2,.6)]},name),pattern)
+      assert.deepEqual(await download(),bytes0);assert.equal((await state(name)).revision,init.revision)
+    }
   }
   const normalsName='Knife · 自定义角法线'
   const normalFixture=(await state(normalsName)).mesh

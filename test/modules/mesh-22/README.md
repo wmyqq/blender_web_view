@@ -63,3 +63,7 @@ two UV layers remain with 16 native loops. This is not full Blender Knife
 feature parity; no claim of Windows compatibility or viewport FPS.
 
     BLENDER_BIN=/usr/bin/blender node --test --test-concurrency=1 test/modules/mesh-21/*.test.mjs test/modules/mesh-22/*.test.mjs
+
+### Blender 5.3.1 shared UV selection candidate (native validation pending)
+
+This Knife family uses actual BMesh split geometry. The exact 5.3.1 compatibility guard admits a wholly absent or complete typed all-false shared UV selection group on an existing UV mesh; rejects nonempty, partial, wrong-domain/type/length or UV-less groups before mutation. Native output must contain the complete typed all-false group only when UV exists. No source UV selection is cleared or reconstructed; old generic attribute schema/UV roles/material/selection/topology/witness/rollback checks and original Blender 4.3.2 behavior remain. Typed fixture pin access and genuine local Object override (5.3.1 standalone Mesh override cannot be created) replace only unavailable 5.3.1 fixture APIs. Legacy 4.3.2 fixture assertions remain. Source reopen, real native output, explicit malformed/authored rejection with unchanged archive and byte-exact undo/redo must pass on both actual Linux runtimes before acceptance. This is a source-tested candidate, not a verified whole-application compatibility claim.

@@ -2,7 +2,7 @@ import {linkedSelection} from '../../linked-select.mjs'
 // Blender 5.3.1 VIEW3D_MT_edit_mesh_vertices exact order/separators.
 // Asset catalog and unsupported child submenus are not simulated.
 export const vertexRows=Object.freeze([
- ['EXTRUDE','挤出顶点','Extrude Vertices',false],
+ ['EXTRUDE','挤出顶点','Extrude Vertices',true],
  ['DUPLI_EXTRUDE_CURSOR','挤出至游标或添加','Extrude to Cursor or Add',false],
  ['BEVEL','顶点倒角','Bevel Vertices',true],
  ['NEW_EDGE_FACE','从顶点新建边／面（仅两点建边）','New Edge/Face from Vertices',true,true],
@@ -25,7 +25,7 @@ const point=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)
 const edgeKey=(a,b)=>a<b?a+':'+b:b+':'+a
 // Bounded menu preconditions only. Existing F/J/other direct routes remain
 // unchanged. Native backend still certifies every geometry write.
-export function vertexMenuAllowed(scope,{bevel=false,connect=false,slide=false,smooth=false}={}){
+export function vertexMenuAllowed(scope,{bevel=false,connect=false,slide=false,smooth=false,extrude=false}={}){
  if(scope?.mode!=='v')return []
  const {mesh,ids}=scope
  if(!Array.isArray(mesh?.vertices)||!Array.isArray(mesh?.edges)||!Array.isArray(mesh?.faces)||
@@ -70,7 +70,7 @@ export function vertexMenuAllowed(scope,{bevel=false,connect=false,slide=false,s
  // no enabled axes. Unknown/malformed axis metadata stays conservative.
  const clipping=mesh.modifierInfo?.some(m=>m.kind==='MIRROR'&&m.mirror?.clipping&&m.showViewport!==false&&
   !(Array.isArray(m.mirror.axes)&&m.mirror.axes.length===3&&m.mirror.axes.every(a=>a===false)))
- const enabled={BEVEL:bevel,NEW_EDGE_FACE:newEdge,CONNECT_PATH:canPath,
+ const enabled={EXTRUDE:extrude&&ids.length===1&&mesh.faces.length===0&&mesh.extrudeVertexBlock===null&&Array.isArray(mesh.extrudeVertexCandidates)&&mesh.extrudeVertexCandidates.includes(ids[0])&&adjacent.length<=1&&visibleNeighborhood,BEVEL:bevel,NEW_EDGE_FACE:newEdge,CONNECT_PATH:canPath,
   SLIDE:slide&&visibleNeighborhood&&slideFacesOK&&usableRail,
   SMOOTH:smooth&&visibleNeighborhood&&hasNonzeroRail&&!clipping}
  return vertexRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind)

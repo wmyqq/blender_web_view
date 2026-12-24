@@ -143,6 +143,7 @@ def apply_knife_folded_path_request(obj,data,*,editable,selectable,limit):
         planned_materials=tuple(f.material_index for f in bm.faces)
         bm.to_mesh(mesh)
         mesh.update()
+        k.knife_shared_uv53(mesh,after=True)
         k.restore_focus(mesh,active_name,color_names)
         k.need(attrs<=names() and roles==uv_roles() and materials==tuple(mesh.materials)
              and custom_normals==mesh.has_custom_normals,"折面刀切会改变原始网格属性，未保存")

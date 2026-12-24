@@ -26,8 +26,15 @@ test('straight Knife path 2/3/8 original faces, true shared native crossings and
     if(done)await done.catch(()=>{})
     await fs.rm(temp,{recursive:true,force:true})
   })
-  execFileSync(blender,['-b','--factory-startup','-Y','-t','2','--python-exit-code','13','--python',
-    fixture,'--',source],{timeout:15000,maxBuffer:512*1024})
+  const createLog=execFileSync(blender,['-b','--factory-startup','-Y','-t','2','--python-exit-code','13','--python',
+    fixture,'--',source],{timeout:15000,maxBuffer:512*1024,encoding:'utf8'})
+  const compat53=/MESH22_VERSION 5\.3\.1(?:\s|$)/.test(createLog)
+  if(compat53){
+    const probe=fileURLToPath(new URL('../mesh-21/knife-uv53-source-probe.py',import.meta.url))
+    const checkSource=execFileSync(blender,['-b','--factory-startup','-Y','-t','2','--python-exit-code','13',source,'--python',probe,'--','22'],
+      {timeout:18000,maxBuffer:512*1024,encoding:'utf8'})
+    assert.match(checkSource,/KNIFE_NATIVE_SOURCE53_PASS 22/)
+  }
   const diskBefore=await fs.readFile(source)
   proc=spawn(process.execPath,['server/index.mjs'],{cwd:root,env:{...process.env,MODELER_DATA:archive,
     BLEND_SOURCE:source,BLENDER_BIN:blender,PORT:'0',XDG_CONFIG_HOME:path.join(temp,'xdg')},stdio:['ignore','pipe','pipe']})
@@ -95,6 +102,12 @@ test('straight Knife path 2/3/8 original faces, true shared native crossings and
     if(scope)assert.match(st.mesh.knifePathBlock,p)
     else assert.equal(st.mesh.knifePathBlock,null)
     await refuse(body(spec(st.mesh,faces,a,b),obj),p)
+  }
+  if(compat53)for(const [variant,pattern]of [['shared authored',/非空共享/],['shared partial',/部分/],['shared malformed',/类型、域或长度/],['no UV with shared',/无 UV/]]){
+    const name='Path53 · '+variant,s=await state(name)
+    assert.match(s.mesh.knifePathBlock,pattern)
+    await refuse(body(spec(s.mesh,[0,1],[0,1,.2],[4,5,.6]),name),pattern)
+    assert.equal((await state(name)).revision,init.revision)
   }
   const beforePreview=await req('/api/preview-frame',{method:'POST',headers,body:JSON.stringify({
     object:TWO,frame:3,sequence:1,revision:init.revision,
@@ -167,4 +180,15 @@ test('straight Knife path 2/3/8 original faces, true shared native crossings and
   assert.equal(rv.status,200,JSON.stringify(corner).slice(0,350))
   evidence(corner,v.mesh,[1,3,2],[[0,0,0],[2,1,0],[4,2,0]])
   assert.equal(corner.mesh.materialSlotInfo.slots.length,0)
+  if(compat53){
+    const noUvBytes=await download();await fs.writeFile(delivery,noUvBytes)
+    const checked=execFileSync(blender,['-b','--factory-startup','-Y','-t','2','--python-exit-code','13',
+      delivery,'--python',reopen],{timeout:20000,encoding:'utf8',maxBuffer:512*1024,
+        env:{...process.env,KNIFE_PATH_NO_UV53:'1'}})
+    assert.match(checked,/MESH22 NATIVE ARCHIVE PASS/)
+    const undoNoUv=await edit({op:'undo',object:v.mesh.name,revision:corner.revision,data:{}})
+    assert.equal(undoNoUv.status,200);const uNoUv=await undoNoUv.json();assert.deepEqual(await download(),last)
+    const redoNoUv=await edit({op:'redo',object:v.mesh.name,revision:uNoUv.revision,data:{}})
+    assert.equal(redoNoUv.status,200);assert.deepEqual(await download(),noUvBytes)
+  }
 })

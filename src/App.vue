@@ -35,6 +35,8 @@ import {spinWireEligibility,sameSpinWireScope,spinWireDefaults,spinWireCommand,v
 import {collapseEligibility,validCollapseReceipt,sameCollapseScope} from './modules/mesh-43/collapse-ui.mjs'
 import {deleteLoopEligibility,sameDeleteLoopScope,validDeleteLoopReceipt} from './modules/mesh-44/delete-loop-ui.mjs'
 import {createDeleteLoopController} from './modules/mesh-44/delete-loop-controller.mjs'
+import {captureWireScope,sameWireBase,wireEligibility,sameWireScope,validWireReceipt,wireOverlay} from './modules/mesh-45-46/wire-proof-ui.mjs'
+import {createWireProofController} from './modules/mesh-45-46/wire-proof-controller.mjs'
 import {createCollapseController} from './modules/mesh-43/collapse-controller.mjs'
 import {individualExtrudeEligibility,sameIndividualExtrudeScope,individualExtrudeDefaults,individualExtrudeCommand,validIndividualExtrudeReceipt} from './modules/mesh-27/individual-extrude-ui.mjs'
 import {vertexBevelEligibility,sameVertexBevelScope,vertexBevelDefaults,vertexBevelCommand,validVertexBevelReceipt} from './modules/mesh-26/vertex-bevel-ui.mjs'
@@ -177,6 +179,10 @@ const objectDeleteOpen=ref(false)
 const edgeMenuRequest=shallowRef(null)
 const faceMenuRequest=shallowRef(null)
 const vertexMenuRequest=shallowRef(null)
+const subdivideWireState=shallowRef(Object.freeze({phase:'idle',stage:''})),extrudeVertexState=shallowRef(Object.freeze({phase:'idle',stage:''}))
+const extrudeVertexDraft=shallowRef(null)
+const wirePreviewOwner=computed(()=>subdivideWireState.value.phase!=='idle'?'subdivide-wire':
+  extrudeVertexDraft.value||extrudeVertexState.value.phase!=='idle'?'extrude-vertex':null)
 const importNotice=ref(''), vertexGroupDocumentEpoch=ref(0)
 const online=ref(false), mode=ref('v'), tool=ref('select'), sel=ref([]), multi=ref(false)
 const xray=ref(false),wire=ref(true), mirror=ref(true), camera=ref('iso'), axis=ref('Z'), amount=ref(.5)
@@ -1355,7 +1361,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
@@ -1510,6 +1516,30 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
           !validDeleteLoopReceipt(r,source,knifeSource.preview,knifeSource.sequence)){
         err.value='原生删除边循环回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
         status.value='删除边循环结果需核验';return false
+      }
+    }
+    if(op==='subdivide_wire'){
+      const source=knifeSource?.scope
+      if(!source||subdivideWireGeneration.value!==source.generation||mesh.value!==source.mesh||
+          vertexGroupDocumentEpoch.value!==source.epoch||name.value!==source.object||
+          state.value?.revision!==source.revision||workspace.value!==source.workspace||
+          display.value!=='edit'||mode.value!=='e'||sel.value.length!==source.ids.length||
+          !sel.value.every((id,i)=>id===source.ids[i])||
+          !validWireReceipt(r,source,knifeSource.preview,knifeSource.sequence)){
+        err.value='原生细分独立裸边回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
+        status.value='细分独立裸边结果需核验';return false
+      }
+    }
+    if(op==='extrude_vertex_wire'){
+      const source=knifeSource?.scope
+      if(!source||extrudeVertexGeneration.value!==source.generation||mesh.value!==source.mesh||
+          vertexGroupDocumentEpoch.value!==source.epoch||name.value!==source.object||
+          state.value?.revision!==source.revision||workspace.value!==source.workspace||
+          display.value!=='edit'||mode.value!=='v'||sel.value.length!==source.ids.length||
+          !sel.value.every((id,i)=>id===source.ids[i])||
+          !validWireReceipt(r,source,knifeSource.preview,knifeSource.sequence)){
+        err.value='原生挤出独立顶点回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
+        status.value='挤出独立顶点结果需核验';return false
       }
     }
     if(op==='spin_wire'){
@@ -1848,7 +1878,7 @@ watch([modePieContext,mesh],([key,currentMesh])=>{
 // Header click fallback bypasses keyboard routing; guard live modal refs even
 // before a Reka portal has mounted. This is read-only mode UI, not an edit.
 function modePieModalPresent(excludeCollapse=false,owner='view',reactiveOnly=false,excludeDeleteLoop=false){
-  return (!excludeCollapse&&collapseOpen.value)||(!excludeDeleteLoop&&deleteLoopBusy.value)||pointerMenuConflict(owner)||(!reactiveOnly&&pointerAddModalPresent(excludeCollapse,owner==='edge',owner==='face',excludeDeleteLoop,owner==='vertex'))||pendingFrame.value!==null||
+  return (!excludeCollapse&&collapseOpen.value)||(!excludeDeleteLoop&&deleteLoopBusy.value)||pointerMenuConflict(owner)||(!reactiveOnly&&pointerAddModalPresent(excludeCollapse,owner==='edge',owner==='face',excludeDeleteLoop,owner==='vertex',owner))||pendingFrame.value!==null||
     areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
@@ -2812,7 +2842,7 @@ function chooseWeldKind(kind){
 }
 function openWeld(direct=false,kind='DISTANCE'){
   const scope=weldScope.value
-  if(!scope||deleteLoopBusy.value||weldDialog.value||insetActive.value||cursorDialog.value||snapDialog.value||
+  if(!scope||wirePreviewOwner.value||deleteLoopBusy.value||weldDialog.value||insetActive.value||cursorDialog.value||snapDialog.value||
      !mergeAllowed(scope).includes(kind))return false
   weldDistance.value='0.001';weldKind.value=kind
   weldDraft.value=scope
@@ -3982,7 +4012,7 @@ watch([extrudeActive,extrudeMatching,extrudeDistance,extrudeDirection],(_,previo
   extrudeQueue.submit({object:d.object,extrude:{mode:d.mode,ids:d.ids,direction:extrudeDirection.value,distance}})
 },{flush:'sync'})
 function openExtrude(preferPointer=false){
-  if(!canExtrude.value||extrudeActive.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||insetActive.value||cursorDialog.value||snapDialog.value||
+  if(wirePreviewOwner.value||!canExtrude.value||extrudeActive.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||insetActive.value||cursorDialog.value||snapDialog.value||
      weldDialog.value||deleteDialog.value||dissolveDialog.value||separateDialog.value||slideVertexOpen.value)return false
   extrudeDraft.value={object:name.value,mode:mode.value,ids:[...sel.value],revision:state.value.revision}
   extrudeDirection.value=mode.value==='f'?'NORMAL':'Z'
@@ -4299,7 +4329,7 @@ watch([deleteDialog,deleteKind,deleteMatching],()=>{
 function openDelete(){return openDeletePreview()}
 function openDeletePreview(kind=''){
   const scope=deleteScope.value
-  if(!scope||deleteLoopBusy.value||deleteDialog.value||dissolveDialog.value||cursorDialog.value||snapDialog.value||weldDialog.value||insetActive.value||vp?.hasGrab()||
+  if(!scope||wirePreviewOwner.value||deleteLoopBusy.value||deleteDialog.value||dissolveDialog.value||cursorDialog.value||snapDialog.value||weldDialog.value||insetActive.value||vp?.hasGrab()||
       kind&&!deleteChoices[scope.mode]?.some(([key])=>key===kind))return false
   deleteDraft.value=scope
   deleteKind.value=kind
@@ -4633,6 +4663,73 @@ function applyDeleteLoop(captured){return deleteLoopController.apply(captured,tr
 const deleteLoopCanApply=computed(()=>deleteLoopState.value.phase==='ready'&&sameDeleteLoopScope(deleteLoopState.value.scope,deleteLoopEligible.value))
 
 
+// M45/M46: certified isolated-wire native preview controllers. Server capability
+// remains opt-in; a numeric vertex draft cannot send geometry before Preview.
+const subdivideWireGeneration=ref(0),extrudeVertexGeneration=ref(0),extrudeVertexAxis=ref('X'),extrudeVertexDistance=ref('1')
+function wireEditLive(kind){
+  const extrude=kind==='extrude'
+  return {enabled:state.value?.[extrude?'extrudeVertexEnabled':'subdivideWireEnabled']===true&&canTopologyPreview.value&&
+    !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,
+    mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,
+    generation:extrude?extrudeVertexGeneration.value:subdivideWireGeneration.value,mode:mode.value,ids:sel.value,
+    ...(extrude?{axis:extrudeVertexAxis.value,distance:extrudeVertexDistance.value}:{})}
+}
+const subdivideWireEligible=computed(()=>wireEligibility('subdivide',wireEditLive('subdivide')))
+const extrudeVertexBase=computed(()=>captureWireScope('extrude',wireEditLive('extrude')))
+const extrudeVertexEligible=computed(()=>wireEligibility('extrude',wireEditLive('extrude')))
+const subdivideWireMenuAvailable=computed(()=>!wirePreviewOwner.value&&!!subdivideWireEligible.value)
+const extrudeVertexMenuAvailable=computed(()=>!wirePreviewOwner.value&&!!extrudeVertexBase.value)
+function wireEditBlocked(owner,reactiveOnly=false){
+  return collapseState.value.phase!=='idle'||deleteLoopBusy.value||modePieModalPresent(false,owner,reactiveOnly)||vp?.hasGrab()
+}
+function wireController(kind,label,owner,route,target){
+  return createWireProofController({kind,label,getLive:()=>wireEditLive(kind),blocked:()=>wireEditBlocked(owner),
+    preview:cmd=>collapsePost('/api/preview-'+route,cmd),cancel:cmd=>collapsePost('/api/cancel-'+route,cmd),
+    commit:(cmd,receipt)=>edit(cmd.op,cmd.data,cmd.object,receipt),
+    onState:next=>{
+      const previous=target.value
+      target.value=next
+      if(next.phase==='ready')vp?.weldPreview(wireOverlay(next.preview))
+      else if(previous.phase==='ready')vp?.weldPreview(null)
+      if(kind==='extrude'&&next.phase==='idle'&&previous.phase!=='idle')extrudeVertexDraft.value=null
+    },
+    onCommitError:()=>{err.value=label+'提交状态无法确认，请核对当前存档，不要重复提交。';status.value=label+'结果需核验'}
+  })
+}
+const subdivideWireController=wireController('subdivide','细分独立裸边','subdivide-wire','subdivide-wire',subdivideWireState)
+const extrudeVertexController=wireController('extrude','挤出独立顶点','extrude-vertex','extrude-vertex',extrudeVertexState)
+const subdivideWireOpen=computed(()=>['pending','ready','error'].includes(subdivideWireState.value.phase))
+const extrudeVertexOpen=computed(()=>!!extrudeVertexDraft.value&&!['retiring','committing'].includes(extrudeVertexState.value.phase))
+const subdivideWireCanApply=computed(()=>subdivideWireState.value.phase==='ready'&&sameWireScope(subdivideWireState.value.scope,subdivideWireEligible.value))
+const extrudeVertexCanPreview=computed(()=>extrudeVertexState.value.phase==='idle'&&sameWireBase(extrudeVertexDraft.value,extrudeVertexBase.value)&&!!extrudeVertexEligible.value)
+const extrudeVertexCanApply=computed(()=>extrudeVertexState.value.phase==='ready'&&sameWireScope(extrudeVertexState.value.scope,extrudeVertexEligible.value))
+function openSubdivideWire(){return subdivideWireController.open()}
+function closeSubdivideWire(){return subdivideWireController.cancel()}
+function setSubdivideWireDialog(open){if(!open)closeSubdivideWire()}
+function applySubdivideWire(captured){return subdivideWireController.apply(captured,true)}
+function openExtrudeVertex(){
+  if(!extrudeVertexMenuAvailable.value||wireEditBlocked('extrude-vertex'))return false
+  extrudeVertexAxis.value='X';extrudeVertexDistance.value='1'
+  extrudeVertexDraft.value=extrudeVertexBase.value
+  return true
+}
+function previewExtrudeVertex(){return extrudeVertexCanPreview.value&&extrudeVertexController.open()}
+function closeExtrudeVertex(){
+  if(extrudeVertexState.value.phase==='committing')return false
+  const active=!!extrudeVertexDraft.value
+  extrudeVertexDraft.value=null
+  return extrudeVertexController.cancel()||active
+}
+function setExtrudeVertexDialog(open){if(!open)closeExtrudeVertex()}
+function applyExtrudeVertex(captured){return extrudeVertexController.apply(captured,true)}
+function interruptSubdivideWire(){subdivideWireGeneration.value++;subdivideWireController.observe()}
+function interruptExtrudeVertex(){
+  extrudeVertexGeneration.value++
+  if(extrudeVertexDraft.value&&!sameWireBase(extrudeVertexDraft.value,extrudeVertexBase.value)&&extrudeVertexState.value.phase!=='committing')closeExtrudeVertex()
+  else extrudeVertexController.observe()
+}
+function interruptWirePreviews(){interruptSubdivideWire();interruptExtrudeVertex()}
+
 const opCatalog=computed(()=>{
   const rows=[]
   function add(id,label,aliases,path,enabled,run,shortcut='',help=''){
@@ -4671,6 +4768,8 @@ const opCatalog=computed(()=>{
   add('vertex-bevel','顶点倒角…',['Bevel Vertices','Vertex Bevel','Ctrl+Shift+B'],'网格 › 顶点',!!vertexBevelEligible.value.scope,openVertexBevel,'Ctrl+Shift+B','原生凸三价角点倒角，限1或2段；无预览，明确确认才写入。')
   add('bevel','边倒角',['Bevel','Ctrl+B'],'网格 › 边',canBevel.value,
     ()=>openInset(host.value.querySelector('canvas'),false,'bevel_edge'),'Ctrl+B')
+  add('extrude-vertex-wire','挤出独立顶点…',['Extrude Vertices','Extrude Only Vertices','Vertex Extrude'],'网格 › 顶点',extrudeVertexMenuAvailable.value,openExtrudeVertex,'E','仅一个孤立点或开放裸线端点，明确本地轴向距离；原生预览，确认才写入。')
+  add('subdivide-wire','细分独立裸边…',['Subdivide','Subdivide Edges'],'网格 › 边',subdivideWireMenuAvailable.value,openSubdivideWire,'','仅独立单裸边，固定一次等分、零平滑；原生预览，确认才写入。')
   add('extrude','挤出选中边／面',['Extrude Region','Extrude Edges','Extrude'],'网格 › 挤出',canExtrude.value,openExtrude,'E')
   add('shrink-fatten','法向缩放…',['Shrink/Fatten','Shrink Fatten','收缩／膨胀','法向移动'],'网格 › 变换',!!shrinkFattenEligible.value.scope,openShrinkFatten,'Alt+S','全选一个凸闭壳，按原生法线正值膨胀或负值收缩；确认才写入。')
   add('bisect','平分网格…',['Bisect','平分'],'网格',!!bisectEligible.value,openBisect,'','全选凸平面闭壳，局部轴切面，原生操作。')
@@ -4838,7 +4937,7 @@ const meshContextItems=computed(()=>(extrudeContextOnly.value?['extrude','extrud
 const meshContextTitle=computed(()=>extrudeContextOnly.value?'挤出 · Extrude':({v:'顶点',e:'边',f:'面'})[mode.value]+' · 选中 '+sel.value.length)
 const meshContextStyle=computed(()=>({left:(meshContextPoint.value?.[0]||0)+'px',top:(meshContextPoint.value?.[1]||0)+'px'}))
 function openMeshContext(point,extrudeOnly=false){
-  if(objectDeleteOpen.value||deleteLoopBusy.value||!writable.value||display.value!=='edit'||tool.value!=='select'||inCamera.value||previewing.value||
+  if(objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||!writable.value||display.value!=='edit'||tool.value!=='select'||inCamera.value||previewing.value||
       numericTransform.value||insetActive.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||extrudeActive.value||duplicateElementsActive.value||
       slideVertexActive.value||shadeMenu.value||snapDialog.value||modelingMenu.value||opSearchOpen.value||
       !Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return false
@@ -4873,7 +4972,7 @@ watch(activeOp,row=>{
 },{flush:'post'})
 
 function openOperatorSearch(){
-  if(objectDeleteOpen.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
+  if(objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
       edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
       addDialog.value||vp?.hasGrab()||tool.value!=='select')return false
   opSearchQuery.value='';opSearchIndex.value=0;opSearchOpen.value=true
@@ -4921,15 +5020,15 @@ watch(pointerAddContext,key=>{
     pointerAddMenu.value?.close({restoreFocus:false})
   }
 },{flush:'sync'})
-function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeFace=false,excludeDeleteLoop=false,excludeVertex=false){
-  const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')+(excludeDeleteLoop?':not(.delete-edge-loop-dialog)':'')
+function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeFace=false,excludeDeleteLoop=false,excludeVertex=false,wireOwner=null){
+  const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')+(excludeDeleteLoop?':not(.delete-edge-loop-dialog)':'')+(wireOwner==='subdivide-wire'?':not(.subdivide-wire-dialog)':wireOwner==='extrude-vertex'?':not(.extrude-vertex-dialog)':'')
   const menu='[role="menu"][data-state="open"]'+(excludeEdge?':not(.edge-pointer-popup)':'')+(excludeFace?':not(.face-pointer-popup)':'')+(excludeVertex?':not(.vertex-pointer-popup)':'')
   return !!globalThis.document?.querySelector(dialog+',[role="alertdialog"][data-state="open"],'+menu)
 }
 // Shared pointer menus never dispatch across another live intent. Evaluate at
 // call time, after the later setup refs are initialized (avoid watcher TDZ).
 function pointerMenuConflict(owner){
-  return objectDeleteOpen.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+  return objectDeleteOpen.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
     owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
 }
@@ -5177,7 +5276,7 @@ async function writeKnife(payload){
 }
 
 function keyboard(e){
-  if(collapseOpen.value||deleteLoopBusy.value)return
+  if(collapseOpen.value||deleteLoopBusy.value||wirePreviewOwner.value)return
   if(e.defaultPrevented||e.isComposing||e.keyCode===229||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
@@ -5464,6 +5563,11 @@ function keyboard(e){
     if(!e.shiftKey&&display.value==='edit'&&!busy.value&&!previewing.value&&objectPicked.value&&tool.value!=='box'){
       e.preventDefault();setMode(modes[Number(e.code.at(-1))-1][0])
     }
+    return
+  }
+  if(e.code==='KeyE'&&mode.value==='v'&&display.value==='edit'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&!e.repeat){
+    const canvas=host.value?.querySelector('canvas')
+    if(canvas&&e.target===canvas&&canvas.ownerDocument?.activeElement===canvas&&openExtrudeVertex())e.preventDefault()
     return
   }
   if(k==='e'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openExtrude(true)){e.preventDefault();return}
@@ -6019,12 +6123,12 @@ const vertexMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPrevie
   revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
 const vertexMenuActions=computed(()=>vertexMenuAllowed(vertexMenuScope.value,{bevel:!!vertexBevelEligible.value.scope,
-  connect:canConnectVertexPath.value,slide:canSlideVertex.value,smooth:canSmoothVertices.value}))
+  connect:canConnectVertexPath.value,slide:canSlideVertex.value,smooth:canSmoothVertices.value,extrude:extrudeVertexMenuAvailable.value}))
 function vertexMenuModalPresent(){return modePieModalPresent(false,'vertex')||vp?.hasGrab()}
 function cancelVertexMenu(intent){if(vertexMenuRequest.value===intent)vertexMenuRequest.value=null}
 // Connectivity diagnostics are computed lazily only while opening/using the
 // Vertex menu, not on every ordinary edit-mode selection when it is closed.
-watch([vertexMenuScope,vertexBevelEligible,canConnectVertexPath,canSlideVertex,canSmoothVertices,vertexMenuModalPresent,camera,projection],()=>{
+watch([vertexMenuScope,vertexBevelEligible,canConnectVertexPath,canSlideVertex,canSmoothVertices,extrudeVertexMenuAvailable,vertexMenuModalPresent,camera,projection],()=>{
   const intent=vertexMenuRequest.value
   if(intent&&(vertexMenuModalPresent()||camera.value!==intent.view||projection.value!==intent.projection||
      !sameDeleteScope(intent.scope,vertexMenuScope.value)||intent.allowed.join(',')!==vertexMenuActions.value.join(','))){
@@ -6061,6 +6165,7 @@ async function acceptVertexMenu(kind,intent){
   if(vertexMenuModalPresent()||intent.canvas!==host.value?.querySelector('canvas')||intent.canvas.ownerDocument?.activeElement!==intent.canvas||
       intent.view!==camera.value||intent.projection!==projection.value||!sameDeleteScope(intent.scope,vertexMenuScope.value)||
       !intent.allowed.includes(kind)||!vertexMenuActions.value.includes(kind))return false
+  if(kind==='EXTRUDE')return openExtrudeVertex()
   if(kind==='BEVEL')return openVertexBevel()
   if(kind==='NEW_EDGE_FACE'){selectedOp('make');return true}
   if(kind==='CONNECT_PATH')return runConnectVertexPath()
@@ -6076,7 +6181,7 @@ const edgeMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.
   revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
 const edgeMenuActions=computed(()=>edgeMenuAllowed(edgeMenuScope.value,{extrude:canExtrude.value,bevel:canBevel.value,
-  bridge:canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value}))
+  bridge:canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value,subdivide:subdivideWireMenuAvailable.value}))
 function edgeMenuModalPresent(){return modePieModalPresent(false,'edge')||vp?.hasGrab()}
 function cancelEdgeMenu(intent){if(edgeMenuRequest.value===intent)edgeMenuRequest.value=null}
 watch([edgeMenuScope,edgeMenuActions,edgeMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
@@ -6116,6 +6221,7 @@ async function acceptEdgeMenu(kind,intent){
   if(edgeMenuModalPresent()||intent.canvas!==host.value?.querySelector('canvas')||intent.canvas.ownerDocument?.activeElement!==intent.canvas||
       intent.view!==camera.value||intent.projection!==projection.value||!sameDeleteScope(intent.scope,edgeMenuScope.value)||
       !intent.allowed.includes(kind)||!edgeMenuActions.value.includes(kind))return false
+  if(kind==='SUBDIVIDE')return openSubdivideWire()
   if(kind==='EXTRUDE')return openExtrude()
   if(kind==='BEVEL')return openInset(host.value?.querySelector('canvas'),false,'bevel_edge')
   if(kind==='BRIDGE')return openBridgeRims()
@@ -6194,7 +6300,7 @@ const objectDeleteSession=shallowRef(null),objectDeleteProof=shallowRef(null),ob
 const objectDeleteGeneration=ref(0),objectDeleteSequence=ref(0)
 let objectDeleteReceiptGeneration=0
 function objectDeleteCompeting(allowSearch=false){
-  return collapseOpen.value||deleteLoopBusy.value||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
+  return collapseOpen.value||deleteLoopBusy.value||!!wirePreviewOwner.value||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
     deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
@@ -6293,13 +6399,45 @@ watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,works
     inCamera.value,localTarget.value,tool.value,pendingFrame.value,numericTransform.value,online.value,
     state.value?.deleteEdgeLoopEnabled,deleteLoopBlocked()],interruptDeleteLoop,{flush:'sync'})
 watch(busy,()=>deleteLoopController.observe(),{flush:'sync'})
+const wireScopeWatch=[vertexGroupDocumentEpoch,name,()=>state.value?.revision,workspace,display,mode,mesh,()=>JSON.stringify(sel.value),
+  objectSelection,objectPicked,modelLocked,previewing,inCamera,localTarget,tool,pendingFrame,numericTransform,online,camera,projection]
+// Keep the actual edit-context identity separate from reactive modal ownership.
+// An own pending/configuring owner changes the peer's blocker and can trigger
+// nested synchronous Vue updates. A falsy/equivalent blocker is not an ABA
+// edit-context transition. Publish the last value before invoking interruption
+// so recursively invalidated dependencies cannot cancel their own owner.
+function watchWireScope(capability,interrupt){
+  let previous=null
+  watch([...wireScopeWatch,()=>state.value?.[capability]===true],current=>{
+    const before=previous;previous=[...current]
+    if(before&&current.some((value,i)=>!Object.is(value,before[i])))interrupt()
+  },{flush:'sync',immediate:true})
+}
+function watchWirePeer(owner,interrupt){
+  let previous=null
+  watch(()=>!!wireEditBlocked(owner,true),blocked=>{
+    const before=previous;previous=blocked
+    if(before===false&&blocked)interrupt()
+  },{flush:'sync',immediate:true})
+}
+watchWireScope('subdivideWireEnabled',interruptSubdivideWire)
+watchWireScope('extrudeVertexEnabled',interruptExtrudeVertex)
+watchWirePeer('subdivide-wire',interruptSubdivideWire)
+watchWirePeer('extrude-vertex',interruptExtrudeVertex)
+watch([extrudeVertexAxis,extrudeVertexDistance],()=>{if(extrudeVertexState.value.phase!=='idle')interruptExtrudeVertex()},{flush:'sync'})
+watch(busy,()=>{subdivideWireController.observe();extrudeVertexController.observe()},{flush:'sync'})
 onMounted(()=>{
+  window.addEventListener('blur',interruptWirePreviews)
+  window.addEventListener('resize',interruptWirePreviews)
   window.addEventListener('blur',interruptDeleteLoop)
   window.addEventListener('resize',interruptDeleteLoop)
   window.addEventListener('blur',interruptCollapse)
   window.addEventListener('resize',interruptCollapse)
 })
 onUnmounted(()=>{
+  window.removeEventListener('blur',interruptWirePreviews)
+  window.removeEventListener('resize',interruptWirePreviews)
+  interruptWirePreviews();closeSubdivideWire();closeExtrudeVertex()
   window.removeEventListener('blur',interruptDeleteLoop)
   window.removeEventListener('resize',interruptDeleteLoop)
   deleteLoopGeneration.value++;closeDeleteLoop()
@@ -6639,6 +6777,39 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
         <div class="dialog-actions">
           <DialogClose as-child><button type="button">取消</button></DialogClose>
           <button class="apply" type="button" :disabled="!deleteLoopCanApply" @click="applyDeleteLoop(deleteLoopState)">应用删除边循环</button>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot :open="subdivideWireOpen" @update:open="setSubdivideWireDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help subdivide-wire-dialog" @close-auto-focus="contextReturnFocus">
+        <DialogTitle>细分独立裸边 · Subdivide</DialogTitle>
+        <DialogDescription>仅支持 1–16 条互相独立的裸边；固定一次等分、零平滑，不支持面或任意边环。</DialogDescription>
+        <p class="inset-stage" role="status">{{subdivideWireState.stage}}</p>
+        <p v-if="subdivideWireState.preview">原生预览：点／边／面 {{subdivideWireState.preview.before.join('／')}} → {{subdivideWireState.preview.after.join('／')}}。青色为原生细分边及新顶点，确认才写入。</p>
+        <div class="dialog-actions">
+          <DialogClose as-child><button type="button">取消</button></DialogClose>
+          <button class="apply" type="button" :disabled="!subdivideWireCanApply" @click="applySubdivideWire(subdivideWireState)">应用细分</button>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot :open="extrudeVertexOpen" @update:open="setExtrudeVertexDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help extrude-vertex-dialog" @close-auto-focus="contextReturnFocus">
+        <DialogTitle>挤出独立顶点 · Extrude Vertices</DialogTitle>
+        <DialogDescription>仅一个孤立点或开放裸线端点。明确本地轴向距离（非零），原生增加一个点和一条边；不会挤出面或多个点。</DialogDescription>
+        <p><label>本地轴 <select v-model="extrudeVertexAxis" :disabled="extrudeVertexState.phase!=='idle'"><option>X</option><option>Y</option><option>Z</option></select></label></p>
+        <p><label>距离（本地单位） <input v-model="extrudeVertexDistance" type="number" min="-1000" max="1000" step="any" :disabled="extrudeVertexState.phase!=='idle'"/></label></p>
+        <p class="inset-stage" role="status">{{extrudeVertexState.stage||'填写轴向距离，再计算原生预览；未写入存档'}}</p>
+        <p v-if="extrudeVertexState.preview">原生预览：点／边／面 {{extrudeVertexState.preview.before.join('／')}} → {{extrudeVertexState.preview.after.join('／')}}。青色为原生新点与新边，确认才写入。</p>
+        <div class="dialog-actions">
+          <DialogClose as-child><button type="button">取消</button></DialogClose>
+          <button type="button" :disabled="!extrudeVertexCanPreview" @click="previewExtrudeVertex">计算预览</button>
+          <button class="apply" type="button" :disabled="!extrudeVertexCanApply" @click="applyExtrudeVertex(extrudeVertexState)">应用挤出</button>
         </div>
       </DialogContent>
     </DialogPortal>
@@ -7766,7 +7937,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
                   </div>
                   <h4>移动／挤出</h4>
                   <div class="row"><select aria-label="Blender 本地轴" v-model="axis"><option>X</option><option>Y</option><option>Z</option></select><input aria-label="距离" type="number" v-model.number="amount" step=".1"></div>
-                  <div class="row"><button :disabled="!sel.length" @click="step('move')">移动</button><button :disabled="!canExtrude" @click="openExtrude()">挤出 E</button></div>
+                  <div class="row"><button :disabled="!sel.length" @click="step('move')">移动</button><button :disabled="mode==='v'?!extrudeVertexMenuAvailable:!canExtrude" @click="mode==='v'?openExtrudeVertex():openExtrude()">挤出 E</button></div>
                   <button v-if="mode==='f'" class="wide" :disabled="!individualExtrudeEligible.scope" :title="individualExtrudeEligible.reason??'原生挤出各个面'" @click="openIndividualExtrude">挤出各个面…</button>
                   <h4>拓扑</h4>
                   <button class="wide" :disabled="!canInset" @click="openInset($event.currentTarget)">面内插 I</button>

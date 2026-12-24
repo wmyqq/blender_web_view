@@ -26,6 +26,7 @@ test('Knife preflight refuses real Mesh/Object library overrides and runtime own
   let log=execFileSync(blender,[...args,'--python',file('knife-override-fixture.py'),'--',source],
     {timeout:17000,maxBuffer:512*1024,encoding:'utf8'})
   assert.match(log,/KNIFE_OVERRIDE_FIXTURE_REAL_NATIVE/)
+  const compat53=/KNIFE_OVERRIDE_FIXTURE_REAL_NATIVE 5\.3\.1(?:\s|$)/.test(log)
   log=execFileSync(blender,[...args,source,'--python',file('knife-override-native-scope.py')],
     {timeout:17000,maxBuffer:512*1024,encoding:'utf8'})
   assert.match(log,/KNIFE_SCOPE_NATIVE_OWNER_PASS/)
@@ -66,7 +67,7 @@ test('Knife preflight refuses real Mesh/Object library overrides and runtime own
   const edit=(object,revision,op,data)=>request('/api/edit',{method:'POST',headers,body:
     JSON.stringify({object,revision,op,data})})
   const originalCounts=[6,7,2]
-  for(const name of ['Knife · 本地对象绑定覆写 Mesh','Knife · 覆写 Object','Knife · 本地对象绑定链接 Mesh']){
+  for(const name of [compat53?'Knife source Object':'Knife · 本地对象绑定覆写 Mesh','Knife · 覆写 Object','Knife · 本地对象绑定链接 Mesh']){
     const st=await state(name)
     assert.deepEqual(st.mesh.count,originalCounts)
     // The fixture independently proves nominal native RNA editability; CORE-10 now denies geometry in the public snapshot.

@@ -61,7 +61,7 @@ const kind=r=>r.props['data-edge-pointer-kind']
 const order=['EXTRUDE','BEVEL','BRIDGE','SCREW','SUBDIVIDE','SUBDIVIDE_RING','UNSUBDIVIDE','ROTATE_CW','ROTATE_CCW','EDGE_SLIDE','LOOP_CUT','OFFSET_LOOPS','BEVEL_WEIGHT','CREASE','MARK_SEAM','CLEAR_SEAM','MARK_SHARP','CLEAR_SHARP','MARK_SHARP_VERTS','CLEAR_SHARP_VERTS','SHARPNESS_ANGLE','MARK_FREESTYLE','CLEAR_FREESTYLE']
 test('compiled Vue native edge menu ordered rows, separators, injection-resistant enabled list and one focus-safe choice',async t=>{
  const h=mount(t),req={key:'doc'},allowed=['BEVEL','LOOP_CUT','MARK_SEAM']
- assert.ok(h.open(req,[...allowed,'SCREW','SUBDIVIDE','EDGE_SLIDE']));await h.flush()
+ assert.ok(h.open(req,[...allowed,'SCREW','EDGE_SLIDE']));await h.flush()
  assert.deepEqual(h.rows().map(kind),order)
  for(const row of h.rows())assert.equal(row.props.disabled,!allowed.includes(kind(row)))
  assert.equal(h.a.choose('SCREW'),false)
@@ -84,4 +84,13 @@ test('compiled Vue rejects wrong domain, clamps narrow viewport and cancels on E
  assert.deepEqual(h.events,[['cancel',req],['cancel',req]])
  assert.ok(h.open(req,['BEVEL']));await h.flush();h.listeners.get('doc:pointerdown')({target:h.other});await h.flush()
  assert.deepEqual(h.events,[['cancel',req],['cancel',req],['cancel',req]])
+})
+
+test('compiled native SUBDIVIDE row remains disabled without a matching scoped allow-list and dispatches a single explicit intent',async t=>{
+ const h=mount(t),req={key:'wire'}
+ assert.ok(h.open(req,['BEVEL']));await h.flush();assert.equal(h.a.choose('SUBDIVIDE'),false)
+ h.press('Escape');await h.flush()
+ assert.ok(h.open(req,['SUBDIVIDE']));await h.flush();assert.equal(h.a.choose('SUBDIVIDE'),true);await h.flush()
+ assert.deepEqual(h.events.at(-1),['choose','SUBDIVIDE',req])
+ assert.equal(h.a.choose('SUBDIVIDE'),false)
 })

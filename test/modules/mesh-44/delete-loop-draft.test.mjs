@@ -75,7 +75,7 @@ test('release routes gate native operation and explicitly enable only valid nati
 
 test('actual App native archive acceptance requires same source object/domain, exact native result and no ABA',async()=>{
  const app=await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8')
- const start=app.indexOf("    if(op==='delete_edge_loop'){"),end=app.indexOf("    if(op==='spin_wire'){",start)
+ const start=app.indexOf("    if(op==='delete_edge_loop'){"),end=app.indexOf("    if(op==='subdivide_wire'){",start)
  assert.ok(start>=0&&end>start)
  const ref=value=>({value}),args={deleteLoopGeneration:ref(scope.generation),mesh:ref(scope.mesh),vertexGroupDocumentEpoch:ref(scope.epoch),
   name:ref(scope.object),state:ref({revision:scope.revision}),workspace:ref(scope.workspace),display:ref('edit'),mode:ref('e'),
