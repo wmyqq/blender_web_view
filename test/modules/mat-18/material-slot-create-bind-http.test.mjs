@@ -132,7 +132,9 @@ async function harness(t,createArgs=['create'],{injectAfterNative=false}={}){
   if(injectAfterNative){
     app=path.join(dir,'app-test-copy');
     await fs.cp(path.join(root,'server'),path.join(app,'server'),{recursive:true});
-    for(const file of ['src/blend-filename.mjs','dist/index.html']){
+    // Copy the server's external shared JS imports as well as its own tree.
+    // Both source modules are dependency-free; retain the minimal dist entry.
+    for(const file of ['src/blend-filename.mjs','src/modules/snap-keep-offset/keep-offset-contract.mjs','dist/index.html']){
       await fs.mkdir(path.dirname(path.join(app,file)),{recursive:true});
       await fs.copyFile(path.join(root,file),path.join(app,file));
     }
