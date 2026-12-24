@@ -1,0 +1,250 @@
+{
+  "main": "01a859059097a00920a0265b57f16c5876105249",
+  "leaf": "b1d8312d29051c70c606ffcc7aa046beafc52d46",
+  "cases": [
+    {
+      "command": "sphere",
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "post": {
+        "op": "to_sphere",
+        "revision": 0,
+        "object": "Diamond",
+        "data": {
+          "mode": "v",
+          "ids": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "factor": 1,
+          "pivot": "MEDIAN_POINT",
+          "cursor": null
+        }
+      },
+      "counts": [
+        4,
+        4,
+        1
+      ],
+      "mode": [
+        true,
+        false,
+        false
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "31a04bb19d986babf8cfcc3c6468e696cedb1b33561e951ce9b223e8f92c1e3a"
+    },
+    {
+      "command": "sphere",
+      "layout": "compact",
+      "screen": [
+        880,
+        800
+      ],
+      "post": {
+        "op": "to_sphere",
+        "revision": 0,
+        "object": "Diamond",
+        "data": {
+          "mode": "v",
+          "ids": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "factor": 1,
+          "pivot": "MEDIAN_POINT",
+          "cursor": null
+        }
+      },
+      "counts": [
+        4,
+        4,
+        1
+      ],
+      "mode": [
+        true,
+        false,
+        false
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "a7932c4d1f453c0ac1a549a11de11d5ac19c862fcef20400fa96c318243d40b7"
+    },
+    {
+      "command": "shrink",
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "post": {
+        "op": "shrink_fatten",
+        "revision": 0,
+        "object": "Cube",
+        "data": {
+          "mode": "v",
+          "ids": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "distance": 0.25
+        }
+      },
+      "counts": [
+        8,
+        12,
+        6
+      ],
+      "mode": [
+        true,
+        false,
+        false
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "e8de98ede9f6339afe286f2286f9c6253e18cd4b307f7903309a21d485bb5ae1"
+    },
+    {
+      "command": "shrink",
+      "layout": "compact",
+      "screen": [
+        880,
+        800
+      ],
+      "post": {
+        "op": "shrink_fatten",
+        "revision": 0,
+        "object": "Cube",
+        "data": {
+          "mode": "v",
+          "ids": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "distance": 0.25
+        }
+      },
+      "counts": [
+        8,
+        12,
+        6
+      ],
+      "mode": [
+        true,
+        false,
+        false
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "24ad96271ee2bcdb07a855ef2b5b574e3d588ce37ade6ab8e9dafa52bdadfce2"
+    },
+    {
+      "command": "bisect",
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "post": {
+        "op": "bisect_mesh",
+        "revision": 0,
+        "object": "Cube",
+        "data": {
+          "mode": "f",
+          "ids": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "axis": "X",
+          "offset": 0,
+          "keep": "BOTH",
+          "fill": false
+        }
+      },
+      "counts": [
+        12,
+        20,
+        10
+      ],
+      "mode": [
+        false,
+        true,
+        false
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "238eb644f5504ba7ba6b87ebcd97f749c09fe991b6e4fb32c45414b007c0cfaf"
+    },
+    {
+      "command": "bisect",
+      "layout": "compact",
+      "screen": [
+        880,
+        800
+      ],
+      "post": {
+        "op": "bisect_mesh",
+        "revision": 0,
+        "object": "Cube",
+        "data": {
+          "mode": "f",
+          "ids": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "axis": "X",
+          "offset": 0,
+          "keep": "BOTH",
+          "fill": false
+        }
+      },
+      "counts": [
+        12,
+        20,
+        10
+      ],
+      "mode": [
+        false,
+        true,
+        false
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "8a661c725a7c6ca588e3fd70f2fc77e9e90bc86d517183a146388c9d551bb5ef"
+    }
+  ]
+}
