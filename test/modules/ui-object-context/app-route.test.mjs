@@ -8,6 +8,8 @@ import * as context from '../../../src/modules/ui-object-context/object-context.
 import * as deletion from '../../../src/modules/core-object-delete/object-delete-ui.mjs'
 import * as keepOffset from '../../../src/modules/snap-keep-offset/keep-offset-ui.mjs'
 import * as individualSnap from '../../../src/modules/snap-individual/individual-snap-ui.mjs'
+import {fixture as geometryFixture,fixtureState as geometryFixtureState} from '../geometry-origin/synthetic-ui-fixture.mjs'
+import * as geometryOrigin from '../../../src/modules/geometry-origin/geometry-origin-ui.mjs'
 import * as activeSnap from '../../../src/modules/snap-to-active/active-snap-ui.mjs'
 import {fixture as activeFixture,fixtureState as activeFixtureState} from '../snap-to-active/synthetic-ui-fixture.mjs'
 import {fixture,fixtureState} from '../snap-individual/synthetic-ui-fixture.mjs'
@@ -18,7 +20,7 @@ import {visibleViewport,fitPopup,fitMenuPair} from '../../../src/modules/ui-05/a
 const require=createRequire(import.meta.url),Vue=require('vue')
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const names=['keyboard','objectDeleteOpen','objectContextRequest','objectKeepOffsetOwner','objectIndividualSnapOwner','objectActiveSnapOwner','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
+const names=['keyboard','objectDeleteOpen','objectContextRequest','objectKeepOffsetOwner','objectIndividualSnapOwner','objectActiveSnapOwner','geometryOriginOwner','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
  'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','pivotOverride','nativePivot','pivotMode']
 const selected=appDeclarations(app,names).nodes
 const core=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
@@ -34,8 +36,12 @@ const originalMesh={name:object,editable:true,objectHidden:false,count:[4,4,1],m
  matrix:[1,0,0,1,0,1,0,0,0,0,1,0,0,0,0,1],rotation:[0,0,0],scale:[1,1,1],
  vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[0,3]],faces:[[0,1,2,3]]}
 function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsupported=false,shadeCount=null,shadeCapability=shadeCount!==null,shadeBlock=null,shadeFaces=2}={}){
- const requests=[],commits=[],commitOwners=[],scopeCalls=[],flags={grab:false,lasso:false,circle:false,popup:false,ownPortal:false}
- const doc={activeElement:null,querySelector:selector=>flags.popup&&selector.includes('[role="dialog"]')||
+ const requests=[],commits=[],commitOwners=[],scopeCalls=[],flags={grab:false,lasso:false,circle:false,popup:false,ownPortal:false,geometryPortal:false}
+ const listeners=new Map(),windowListeners=new Map()
+ const doc={activeElement:null,addEventListener:(k,fn)=>listeners.set(k,fn),removeEventListener:(k,fn)=>{if(listeners.get(k)===fn)listeners.delete(k)},
+  querySelector:selector=>flags.geometryPortal&&selector.startsWith('[role="dialog"][data-state="open"].geometry-origin-dialog')?geometryPortal:
+   flags.geometryPortal&&selector.includes('[role="dialog"]')&&!selector.includes(':not(.geometry-origin-dialog[')?geometryPortal:
+   flags.popup&&selector.includes('[role="dialog"]')||
    flags.ownPortal&&selector.includes('[role="menu"]')&&!selector.includes(':not(.object-context-popup)')?{}:null}
  function element(tag,attrs={},parentNode=null){return {nodeType:1,localName:tag,ownerDocument:doc,parentNode,isConnected:true,
   getAttribute:k=>attrs[k]??null,matches:sel=>sel===tag,closest:()=>null,isContentEditable:attrs.contenteditable==='true',
@@ -43,6 +49,8 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  doc.body=element('body');doc.documentElement=element('html')
  const region=element('div',{'data-ui-region':'viewport'},doc.body),canvas=element('canvas',{},region)
  const sidebar=element('div',{'data-ui-region':'sidebar'},doc.body),foreign=element('canvas',{},sidebar),input=element('input',{},sidebar)
+ const geometryPortal=element('div',{},doc.body),geometryButton=element('button',{},geometryPortal)
+ geometryPortal.contains=target=>target===geometryPortal||target===geometryButton
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
  const materialMesh=structuredClone(originalMesh)
  if(materialBearing)materialMesh.materialSlotInfo={activeIndex:0,slots:[{index:0,link:'DATA',dataMaterialName:'Exact Material',material:{name:'Exact Material',origin:unsupported?'LINKED':'LOCAL'}}]}
@@ -55,23 +63,23 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const selectedRow={...row,count:materialMesh.count}
  const state=shallowRef({objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,objectShadeEnabled:shadeCapability,revision:7,scene:'Scene',frame:1,mesh:materialMesh,
   objects:[selectedRow,cameraRow,survivor],objectSelection:{active:object,selected:[object]},transformPivot:{mode:'MEDIAN_POINT',cursorWorld:[0,0,0]}})
- Object.assign(args,{...context,...deletion,...objectShade,...keepOffset,...individualSnap,...activeSnap,canSelectObject,activeSelected,getKeyboardContext,
+ Object.assign(args,{...context,...deletion,...objectShade,...keepOffset,...individualSnap,...activeSnap,...geometryOrigin,canSelectObject,activeSelected,getKeyboardContext,
   captureObjectContext(input){scopeCalls.push(input);return context.captureObjectContext(input)},
   ref,shallowRef,computed,watch,nextTick,onUnmounted(){},state,mesh:computed(()=>state.value.mesh),
   name:ref(object),display:ref('object'),mode:ref('v'),sel:ref([]),tool:ref('select'),workspace:ref('layout'),
   objectSelection:shallowRef({active:object,selected:[object]}),readOnlyObject:ref(null),numericTransform:shallowRef(null),
   online:ref(true),busy:ref(false),previewing:ref(false),inCamera:ref(false),localTarget:ref(null),pendingFrame:ref(null),
   camera:ref('iso'),projection:ref('persp'),vertexGroupDocumentEpoch:ref(1),menubarValue:ref(''),
-  pointerAddMenu:ref({isOpen:()=>false}),host:shallowRef({querySelector:()=>canvas}),globalThis:{document:doc},
+  pointerAddMenu:ref({isOpen:()=>false}),host:shallowRef({querySelector:()=>canvas}),globalThis:{document:doc,window:{addEventListener:(k,fn)=>windowListeners.set(k,fn),removeEventListener:(k,fn)=>{if(windowListeners.get(k)===fn)windowListeners.delete(k)}}},
   status:ref(''),err:ref(''),auth:'fixture',joinDraft:shallowRef(null),duplicateDraft:shallowRef(null),
   duplicateName:ref(''),duplicateOffsets:ref([]),duplicateLinked:ref(false),originDraft:shallowRef(null),renameDraft:shallowRef(null),renameText:ref(''),
   vp:{hasGrab:()=>flags.grab,isLassoSelecting:()=>flags.lasso,isCircleSelecting:()=>flags.circle},
   api(url,opts){return new Promise((resolve,reject)=>requests.push({url,body:JSON.parse(opts.body),resolve,reject}))},
   edit(...args){
    commits.push(args);commitOwners.push(api.objectContextRequest.value)
-   if(!['objects_to_cursor_keep_offset','objects_to_cursor_individual','objects_to_active'].includes(args[0]))return true
+   if(!['objects_to_cursor_keep_offset','objects_to_cursor_individual','objects_to_active','geometry_to_origin'].includes(args[0]))return true
    const [op,data,object,authority]=args
-   const owner=op==='objects_to_cursor_keep_offset'?api.objectKeepOffsetOwner:op==='objects_to_cursor_individual'?api.objectIndividualSnapOwner:api.objectActiveSnapOwner
+   const owner=op==='objects_to_cursor_keep_offset'?api.objectKeepOffsetOwner:op==='objects_to_cursor_individual'?api.objectIndividualSnapOwner:op==='objects_to_active'?api.objectActiveSnapOwner:api.geometryOriginOwner
    if(owner.value?.authority!==authority||!authority.checkRequest(op,data,object))return false
    runtimeArgs.busy.value=true
    return new Promise(resolve=>requests.push({url:'/api/edit',body:{op,data,object,revision:state.value.revision},resolve})).then(reply=>{
@@ -87,8 +95,9 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const owner=effectScope();t.after(()=>owner.stop())
  const exposed=['keyboard','objectContextMenu','objectContextScope','objectContextRequest','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteOpen','objectDeleteScope','objectDeleteSession','objectDeleteProof','objectDeleteStage','objectDeleteSequence','openObjectDelete','closeObjectDelete','confirmObjectDelete',
-  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode','objectShadeLiveState','runObjectShading','objectKeepOffsetOwner','runKeepOffset','interruptKeepOffset','objectIndividualSnapOwner','runIndividualSnap','interruptIndividualSnap','objectActiveSnapOwner','runActiveSnap','interruptActiveSnap']
+  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode','objectShadeLiveState','runObjectShading','objectKeepOffsetOwner','runKeepOffset','interruptKeepOffset','objectIndividualSnapOwner','runIndividualSnap','interruptIndividualSnap','objectActiveSnapOwner','runActiveSnap','interruptActiveSnap','geometryOriginOwner','geometryOriginPlan','geometryOriginStage','runGeometryOrigin','interruptGeometryOrigin','confirmGeometryOrigin']
  const api=owner.run(()=>runAppExtraction(extraction,args,exposed,{auditNames:[
+  'geometryOriginPortal','geometryOriginPortalBlocked','geometryOriginOwnFocus','geometryOriginLiveState','cancelGeometryOriginProof','closeGeometryOriginOwner','interruptGeometryOrigin','runGeometryOrigin','confirmGeometryOrigin',
   'objectActiveSnapLiveState','runActiveSnap','interruptActiveSnap','closeActiveSnapOwner','objectIndividualSnapLiveState','runIndividualSnap','interruptIndividualSnap','closeIndividualSnapOwner','objectKeepOffsetLiveState','runKeepOffset','interruptKeepOffset','closeKeepOffsetOwner','objectShadeLiveState','runObjectShading','objectContextBlocked','objectContextRoutePredicates','captureObjectContextScope','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteCompeting','objectDeleteLiveState','objectDeleteScope','canObjectDeleteFromSearch','closeObjectDelete','cancelObjectDeletePreserveProof','returnObjectDeleteFocus','checkObjectDelete','openObjectDelete','launchObjectDeleteFromMenu','confirmObjectDelete','objectDeleteInterrupt',
   'pointerMenuConflict','modePieModalPresent','pointerAddModalPresent','joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor'
@@ -112,7 +121,7 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const proof=q=>({revision:q.body.revision,sequence:q.body.sequence,object,data:'RawTargetMesh',collection:'Collection',count:[4,4,1],remainingObjectCount:2,
   nativeSelection:{active:null,selected:[]},expectedMesh:'Survivor',
   ...(q.url==='/api/preflight-material-preserve-delete'?{proof:String(q.body.sequence).padStart(64,'0'),material:{name:'Exact Material',users:1,realUsers:1,fakeUser:false,disposition:deletion.objectDeletePreservePolicy}}:{})})
- return {...args,...api,flags,requests,commits,commitOwners,scopeCalls,doc,canvas,foreign,input,open,choose,resetDialog,noMutation,proof,options:()=>popup,closed:()=>closed}
+ return {...args,...api,flags,requests,commits,commitOwners,scopeCalls,doc,canvas,foreign,input,geometryPortal,geometryButton,listeners,windowListeners,open,choose,resetDialog,noMutation,proof,options:()=>popup,closed:()=>closed}
 }
 test('actual App plain main-canvas RMB is read-only, exact allowed routes and genuine existing handlers after close',async t=>{
  const h=runtime(t),scope=h.objectSelection.value
@@ -1131,4 +1140,104 @@ test('CORE19 pair and all five pivots through mounted menu; singleton disabled a
  mounted.menuRow('SNAP_CURSOR_ACTIVE').props.onClick();await mounted.flush()
  assert.deepEqual(h.commits,[['cursor_place',{target:'OBJECT_ACTIVE',active:object,objects:[object]}]])
  assert.equal(h.requests.length,0);assert.equal(h.objectActiveSnapOwner.value,null)
+})
+
+function installGeometry(h,p=geometryFixture()){
+ h.state.value=geometryFixtureState(p);h.name.value=p.object
+ h.objectSelection.value={active:p.object,selected:[p.object]};h.doc.activeElement=h.canvas
+ return p
+}
+const nativeGeometryReply=(p,q)=>({...structuredClone(p),revision:q.body.revision,sequence:q.body.sequence,proof:String(q.body.sequence).padStart(64,'a')})
+const lastGeometry=(h,url)=>h.requests.filter(q=>q.url===url).at(-1)
+const geomPre='/api/preflight-geometry-to-origin',geomCancel='/api/cancel-geometry-to-origin'
+async function geometryReady(h,p){
+ assert.ok(h.open());assert.ok(context.objectContextOriginAllowed(h.options().scope).includes('GEOMETRY_ORIGIN'))
+ const promise=h.choose('GEOMETRY_ORIGIN');await nextTick()
+ const q=lastGeometry(h,geomPre);assert.ok(q);assert.equal(h.busy.value,true)
+ h.flags.geometryPortal=true;h.doc.activeElement=h.geometryButton
+ h.listeners.get('focusin')?.({type:'focusin',target:h.geometryButton})
+ assert.ok(h.geometryOriginOwner.value,'own real portal focus must not cancel')
+ const rawReply=nativeGeometryReply(p,q)
+ q.resolve(rawReply);assert.equal(await promise,true)
+ // Transport envelope is mutable, but the READY owner has an exact immutable
+ // canonical token/plan. Altering the original transport object cannot
+ // change the confirmation or cancellation authority.
+ rawReply.proof='f'.repeat(64);rawReply.positionsBeforeBits[0][0]='00000000'
+ assert.equal(Object.isFrozen(h.geometryOriginOwner.value.reply),true)
+ assert.equal(h.geometryOriginOwner.value.reply.proof,nativeGeometryReply(p,q).proof)
+ assert.deepEqual(h.geometryOriginOwner.value.reply.positionsBeforeBits,p.positionsBeforeBits)
+ assert.equal(h.commits.length,0);assert.equal(h.busy.value,true)
+ return q
+}
+test('CORE20 actual App/menu owner preflights only, explicit native plan Apply after own dialog focus, old Origin to Cursor unchanged',async t=>{
+ const h=runtime(t),p=installGeometry(h,geometryFixture('CURSOR',[5,3,1]))
+ assert.ok(h.open());assert.ok(context.objectContextOriginAllowed(h.options().scope).includes('GEOMETRY_ORIGIN'))
+ assert.equal(h.requests.length,0);assert.equal(h.commits.length,0)
+ h.cancelObjectContext(h.options().request);h.flags.ownPortal=false
+ const q=await geometryReady(h,p),plan=h.geometryOriginPlan.value
+ assert.deepEqual(q.body,{object:p.object,revision:5,sequence:q.body.sequence,selection:{target:'GEOMETRY_ORIGIN',object:p.object}})
+ assert.deepEqual(plan,p)
+ assert.equal(h.openObjectDelete(),false);assert.equal(h.open(),false);assert.ok(h.pointerMenuConflict('edge'))
+ h.doc.activeElement=h.geometryButton
+ assert.equal(await h.confirmGeometryOrigin({sequence:q.body.sequence+1,plan}),false)
+ assert.equal(h.commits.length,0)
+ const pending=h.confirmGeometryOrigin({sequence:q.body.sequence,plan});await nextTick()
+ const edit=lastGeometry(h,'/api/edit')
+ assert.deepEqual(edit.body,{op:'geometry_to_origin',object:p.object,revision:5,data:{target:'GEOMETRY_ORIGIN',object:p.object,sequence:q.body.sequence,proof:nativeGeometryReply(p,q).proof,confirm:true}})
+ assert.equal(await h.confirmGeometryOrigin({sequence:q.body.sequence,plan}),false)
+ const result=geometryFixtureState(p,true);edit.resolve(result)
+ assert.equal(await pending,true);assert.equal(h.state.value.revision,6)
+ assert.equal(h.geometryOriginOwner.value,null);assert.equal(h.busy.value,false);assert.deepEqual(h.objectSelection.value,{active:p.object,selected:[p.object]})
+ h.flags.geometryPortal=false;await nextTick()
+ // Native post actionBlock no-op disables only the new row, not old cursor origin.
+ assert.ok(h.open());assert.ok(!context.objectContextOriginAllowed(h.options().scope).includes('GEOMETRY_ORIGIN'))
+})
+test('CORE20 actual pending/ready exclusive owner cancel, late proof exact cleanup, invalidated ABA and outside input',async t=>{
+ for(const where of ['pending','ready','foreign-modal','resize','blur','outside','raw-drift']){
+  const h=runtime(t),p=installGeometry(h)
+  let q,pending
+  if(where==='pending'){assert.ok(h.open());pending=h.choose('GEOMETRY_ORIGIN');await nextTick();q=lastGeometry(h,geomPre)}
+  else q=await geometryReady(h,p)
+  const proof=nativeGeometryReply(p,q),plan=h.geometryOriginPlan.value
+  if(where==='pending'||where==='ready')h.keyboard({code:'Escape',target:h.geometryButton,preventDefault(){}})
+  if(where==='foreign-modal'){h.originDialog.value=true;h.originDialog.value=false}
+  if(where==='resize'||where==='blur')h.windowListeners.get(where)()
+  if(where==='outside')h.listeners.get('pointerdown')({type:'pointerdown',target:h.input,preventDefault(){},stopImmediatePropagation(){}})
+  if(where==='raw-drift'){
+   h.state.value.mesh.geometryOrigin.protectedDigest='d'.repeat(64)
+   assert.equal(await h.confirmGeometryOrigin({sequence:q.body.sequence,plan}),false)
+  }
+  assert.equal(h.geometryOriginOwner.value,null,where);assert.equal(h.busy.value,false);assert.equal(h.commits.length,0)
+  if(pending){q.resolve(proof);assert.equal(await pending,false)}
+  assert.deepEqual(lastGeometry(h,geomCancel).body,{object:p.object,revision:5,sequence:q.body.sequence,proof:proof.proof})
+  assert.equal(h.state.value.revision,5)
+ }
+})
+test('CORE20 native receipt stale after explicit submission not accepted; never auto-retry or claim rollback',async t=>{
+ const h=runtime(t),p=installGeometry(h),q=await geometryReady(h,p)
+ const work=h.confirmGeometryOrigin({sequence:q.body.sequence,plan:h.geometryOriginPlan.value});await nextTick()
+ assert.equal(h.busy.value,true)
+ h.vertexGroupDocumentEpoch.value++;assert.equal(h.geometryOriginOwner.value,null)
+ assert.match(h.status.value,/已提交；结果需核验/)
+ lastGeometry(h,'/api/edit').resolve(geometryFixtureState(p,true))
+ assert.equal(await work,false);assert.equal(h.state.value.revision,5);assert.equal(h.commits.length,1)
+})
+
+test('CORE20 late old proof exact cleanup does not close fresh confirmation; prior native peer owner prevents new preflight',async t=>{
+ const h=runtime(t),p=installGeometry(h)
+ for(const ref of [h.objectKeepOffsetOwner,h.objectIndividualSnapOwner,h.objectActiveSnapOwner]){
+  ref.value={stage:'preflight'};assert.equal(h.open(),false);ref.value=null
+ }
+ assert.ok(h.open());const first=h.choose('GEOMETRY_ORIGIN');await nextTick()
+ const old=lastGeometry(h,geomPre);assert.ok(h.interruptGeometryOrigin());await nextTick()
+ const current=await geometryReady(h,p),owner=h.geometryOriginOwner.value,plan=h.geometryOriginPlan.value
+ old.resolve(nativeGeometryReply(p,old));assert.equal(await first,false)
+ assert.equal(h.geometryOriginOwner.value,owner);assert.equal(h.geometryOriginPlan.value,plan);assert.equal(h.busy.value,true)
+ assert.equal(lastGeometry(h,geomCancel).body.sequence,old.body.sequence)
+ assert.notEqual(old.body.sequence,current.body.sequence)
+ for(const peer of ['SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','ORIGIN_CURSOR','DELETE']){
+  assert.equal(await h.acceptObjectContext(peer,h.options().request),false)
+ }
+ assert.equal(h.commits.length,0);assert.equal(h.interruptGeometryOrigin(),true)
+ assert.equal(lastGeometry(h,geomCancel).body.sequence,current.body.sequence)
 })

@@ -39,7 +39,7 @@ function runtime(t){
  const nodes=ast.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id?.name))||
   n.expression?.callee?.name==='watch'&&script.slice(n.start,n.end).includes('planarizeFacesReceiptGeneration++'))
  const ref=Vue.ref,state=ref({revision:6,mesh:m}),calls=[],accepts=[],flags={}
- const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),...logic,ref,computed:Vue.computed,watch:Vue.watch,state,mesh:Vue.computed(()=>state.value.mesh),
+ const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),...logic,ref,computed:Vue.computed,watch:Vue.watch,state,mesh:Vue.computed(()=>state.value.mesh),
   mode:ref('f'),sel:ref([0]),name:ref(m.name),vertexGroupDocumentEpoch:ref(2),workspace:ref('layout'),
   canTopologyPreview:ref(true),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),

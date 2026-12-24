@@ -172,3 +172,15 @@ test('CORE19 Selection to Active independent native row 2–64 all five pivots, 
  for(const extra of [{nativePivotMode:null},{nativePivotMode:'unknown'},{activeSnapKey:null},{allowed:{SNAP_SELECTION_ACTIVE:false}},
    {selection:{selected:['A'],active:'A'}}])assert.deepEqual(objectContextSnapAllowed(scope({...raw,nativePivotMode:'MEDIAN_POINT',...extra})),[])
 })
+
+test('CORE20 exact native first Origin row independently keyed, safe singleton only; disabled capability never reuses cursor route',()=>{
+ const enabled=scope({allowed:{GEOMETRY_ORIGIN:true},geometryOriginKey:'native-one'})
+ assert.deepEqual(objectContextAllowed(enabled),['SET_ORIGIN']);assert.deepEqual(objectContextOriginAllowed(enabled),['GEOMETRY_ORIGIN'])
+ const both=scope({allowed:{GEOMETRY_ORIGIN:true,ORIGIN_CURSOR:true},geometryOriginKey:'native-two'})
+ assert.deepEqual(objectContextOriginAllowed(both),['GEOMETRY_ORIGIN','ORIGIN_CURSOR'])
+ assert.equal(sameObjectContext(enabled,scope({allowed:{GEOMETRY_ORIGIN:true},geometryOriginKey:'native-other'})),false)
+ for(const extra of [{geometryOriginKey:null},{allowed:{GEOMETRY_ORIGIN:false}},{selection:{selected:['A','B'],active:'A'}},{localTarget:'A'}]){
+  const s=scope({allowed:{GEOMETRY_ORIGIN:true},geometryOriginKey:'native-one',...extra})
+  assert.deepEqual(objectContextOriginAllowed(s),[])
+ }
+})

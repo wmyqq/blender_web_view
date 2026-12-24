@@ -34,7 +34,7 @@ const endRows=Object.freeze([
 // Official matching Blender 5.3.1 source (6dba84d904e6),
 // source/blender/editors/object/object_transform.cc:1877–1908.
 export const objectContextOriginRows=Object.freeze([
- row('GEOMETRY_ORIGIN','几何体到原点','Geometry to Origin'),
+ row('GEOMETRY_ORIGIN','几何体到原点','Geometry to Origin',true),
  row('ORIGIN_GEOMETRY','原点到几何体','Origin to Geometry'),
  row('ORIGIN_CURSOR','原点到 3D 游标','Origin to 3D Cursor',true),
  row('ORIGIN_CENTER_OF_MASS','原点到质心（表面）','Origin to Center of Mass (Surface)'),
@@ -51,6 +51,7 @@ export const objectContextSnapRows=Object.freeze([
  row('SNAP_CURSOR_GRID','游标到栅格','Cursor to Grid'),
  row('SNAP_CURSOR_ACTIVE','游标到活动项','Cursor to Active',true)
 ])
+const originSupported=Object.freeze(['GEOMETRY_ORIGIN','ORIGIN_CURSOR'])
 const snapSupported=Object.freeze(['SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'])
 const resetEulerModes=new Set(['XYZ','XZY','YXZ','YZX','ZXY','ZYX'])
 const resetIdentity=Object.freeze(Array.from({length:16},(_,i)=>+(i%5===0)))
@@ -94,7 +95,7 @@ const objectFingerprint=o=>Object.freeze([o.name,o.kind,booleanOrNull(o.editable
 // Focus is based on existing viewport selection, never a right-click pick.
 // Reject unknown/nonmesh active types in this bounded first card.
 export function captureObjectContext({enabled,display,tool,revision,epoch,workspace,camera,projection,
- localTarget=null,selection,objects,allowed={},nativePivotMode=null,cursorOriginReset=null,cursorWorld=null,objectShadeState=null,keepOffsetKey=null,individualSnapKey=null,activeSnapKey=null}={}){
+ localTarget=null,selection,objects,allowed={},nativePivotMode=null,cursorOriginReset=null,cursorWorld=null,objectShadeState=null,keepOffsetKey=null,individualSnapKey=null,activeSnapKey=null,geometryOriginKey=null}={}){
  if(enabled!==true||display!=='object'||tool!=='select'||!Number.isSafeInteger(revision)||revision<0||
   !Number.isSafeInteger(epoch)||epoch<0||![workspace,camera,projection].every(validName)||
   !(localTarget===null||validName(localTarget))||!Array.isArray(selection?.selected)||
@@ -131,18 +132,19 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
   Object.freeze([...objectShadeState]):null
  const shadeRoutes=shadeSupported.filter(kind=>snapSafe&&selected.length===1&&shade&&allowed?.[kind]===true&&
   shade[2]!==(kind==='SHADE_SMOOTH'?shade[1]:0))
- const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes,...shadeRoutes])
+ const geometryOrigin=allowed?.GEOMETRY_ORIGIN===true&&safeSingle&&typeof geometryOriginKey==='string'&&geometryOriginKey.length>0?geometryOriginKey:null
+ const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes,...shadeRoutes,...(geometryOrigin?['GEOMETRY_ORIGIN']:[])])
  const records=Object.freeze([...new Set([...selected,...(active===null?[]:[active]),...(localTarget===null?[]:[localTarget])])].map(n=>objectFingerprint(index.get(n))))
- const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot,reset,shade,keep,individual,activeSnap])
- return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,nativePivot,reset,shade,keep,individual,activeSnap,key})
+ const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot,reset,shade,keep,individual,activeSnap,geometryOrigin])
+ return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,nativePivot,reset,shade,keep,individual,activeSnap,geometryOrigin,key})
 }
 export const sameObjectContext=(a,b)=>!!a&&!!b&&typeof a.key==='string'&&a.key===b.key
 export function objectContextAllowed(scope){
  if(!scope||!Array.isArray(scope.routes))return []
- return objectContextRows(scope).filter(r=>r.route&&(r.kind==='SET_ORIGIN'?scope.routes.includes('ORIGIN_CURSOR'):r.kind==='SNAP'?objectContextSnapAllowed(scope).length>0:scope.routes.includes(r.kind))).map(r=>r.kind)
+ return objectContextRows(scope).filter(r=>r.route&&(r.kind==='SET_ORIGIN'?objectContextOriginAllowed(scope).length>0:r.kind==='SNAP'?objectContextSnapAllowed(scope).length>0:scope.routes.includes(r.kind))).map(r=>r.kind)
 }
 export function objectContextOriginAllowed(scope){
- return objectContextAllowed(scope).includes('SET_ORIGIN')?['ORIGIN_CURSOR']:[]
+ return scope?.activeKind==='MESH'&&Array.isArray(scope.routes)?originSupported.filter(kind=>scope.routes.includes(kind)):[]
 }
 export function objectContextSnapAllowed(scope){
  if(!scope||!Array.isArray(scope.routes))return []

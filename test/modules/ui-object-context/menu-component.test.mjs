@@ -257,3 +257,14 @@ test('compiled CORE15 world-origin child only available with full native pose, e
  assert.deepEqual(h.events,[['choose','SNAP_CURSOR_ORIGIN',req]])
  assert.equal(h.doc.activeElement,h.canvas);assert.equal(h.a.chooseSnap('SNAP_CURSOR_ORIGIN'),false)
 })
+
+test('compiled CORE20 Geometry to Origin first native row independently available, explicit child dispatch distinct from Origin to Cursor',async t=>{
+ const h=mount(t),req={key:'core20'},flags={GEOMETRY_ORIGIN:true,ORIGIN_CURSOR:true}
+ assert.ok(h.open(req,flags,undefined,{geometryOriginKey:'raw-native-proof-scope'}));await h.flush()
+ assert.equal(h.a.choose('SET_ORIGIN'),true);await h.flush()
+ assert.deepEqual(h.rows().filter(r=>originOrder.includes(kind(r))).map(kind),originOrder)
+ assert.deepEqual(h.rows().filter(r=>originOrder.includes(kind(r))&&!r.props.disabled).map(kind),['GEOMETRY_ORIGIN','ORIGIN_CURSOR'])
+ assert.equal(h.events.length,0)
+ assert.equal(h.a.chooseOrigin('GEOMETRY_ORIGIN'),true);await h.flush()
+ assert.deepEqual(h.events,[['choose','GEOMETRY_ORIGIN',req]])
+})

@@ -155,6 +155,8 @@ import {captureObjectShadeScope,sameObjectShadeScope,objectShadeAllowed,objectSh
 import {captureKeepOffsetScope,sameKeepOffsetScope,keepOffsetPreflightCommand,acceptKeepOffsetPreflight,keepOffsetCancelCommand,createKeepOffsetAuthority} from './modules/snap-keep-offset/keep-offset-ui.mjs'
 import {captureIndividualSnapScope,sameIndividualSnapScope,individualSnapPreflightCommand,acceptIndividualSnapPreflight,individualSnapCancelCommand,createIndividualSnapAuthority} from './modules/snap-individual/individual-snap-ui.mjs'
 import {captureActiveSnapScope,sameActiveSnapScope,activeSnapPreflightCommand,acceptActiveSnapPreflight,activeSnapCancelCommand,createActiveSnapAuthority} from './modules/snap-to-active/active-snap-ui.mjs'
+import GeometryOriginDialog from './modules/geometry-origin/GeometryOriginDialog.vue'
+import {captureGeometryOriginScope,sameGeometryOriginScope,geometryOriginPreflightCommand,acceptGeometryOriginPreflight,geometryOriginCancelCommand,createGeometryOriginAuthority} from './modules/geometry-origin/geometry-origin-ui.mjs'
 import ViewNavigationPie from './modules/ui-view-pie/ViewNavigationPie.vue'
 import {canOpenViewPie,viewPieActions} from './modules/ui-view-pie/view-pie.mjs'
 import TransformPivotPie from './modules/ui-pivot-pie/TransformPivotPie.vue'
@@ -189,6 +191,7 @@ const objectContextRequest=shallowRef(null)
 const objectKeepOffsetOwner=shallowRef(null)
 const objectIndividualSnapOwner=shallowRef(null)
 const objectActiveSnapOwner=shallowRef(null)
+const geometryOriginOwner=shallowRef(null)
 const subdivideWireState=shallowRef(Object.freeze({phase:'idle',stage:''})),extrudeVertexState=shallowRef(Object.freeze({phase:'idle',stage:''}))
 const extrudeVertexDraft=shallowRef(null)
 const wirePreviewOwner=computed(()=>subdivideWireState.value.phase!=='idle'?'subdivide-wire':
@@ -1371,11 +1374,12 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={objects_to_active:'选中对象到活动项',objects_to_cursor_individual:'选中对象到游标（逐对象）',objects_to_cursor_keep_offset:'选中对象到游标（保留偏移）',object_shading:'设置对象着色',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={geometry_to_origin:'几何体到原点',objects_to_active:'选中对象到活动项',objects_to_cursor_individual:'选中对象到游标（逐对象）',objects_to_cursor_keep_offset:'选中对象到游标（保留偏移）',object_shading:'设置对象着色',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
   if(objectKeepOffsetOwner.value&&op!=='objects_to_cursor_keep_offset'){status.value='请等待或取消保留偏移预检；未写入存档';return false}
   if(objectIndividualSnapOwner.value&&op!=='objects_to_cursor_individual'){status.value='请等待或取消逐对象吸附预检；未写入存档';return false}
+  if(geometryOriginOwner.value&&op!=='geometry_to_origin'){status.value='请先确认或取消几何体到原点；未写入存档';return false}
   if(objectActiveSnapOwner.value&&op!=='objects_to_active'){status.value='请等待或取消吸附到活动项预检；未写入存档';return false}
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
@@ -1408,6 +1412,11 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
       knifeSource?.kind==='OBJECT_ACTIVE_SNAP'&&knifeSource.checkRequest?.(op,data,objectName))){
     status.value='吸附到活动项的原生预检已失效；未写入存档';return false
   }
+  if(op==='geometry_to_origin'&&!(geometryOriginOwner.value?.stage==='commit'&&
+      geometryOriginOwner.value.authority===knifeSource&&knifeSource?.kind==='GEOMETRY_ORIGIN_MOVE'&&
+      knifeSource.checkRequest?.(op,data,objectName))){
+    status.value='几何体到原点的明确确认或原生预检已失效；未写入存档';return false
+  }
   if(op==='object_shading'&&!(knifeSource?.kind==='OBJECT_SHADING'&&knifeSource.checkRequest?.(op,data,objectName))){
     status.value='对象着色范围已失效；未写入存档';return false
   }
@@ -1433,6 +1442,12 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
       if(!knifeSource?.checkReceipt?.(r)||!knifeSource.finish?.()){
         err.value='Blender 返回的吸附到活动项回执或当前范围无法确认，请同步核对存档，不要重复提交。'
         status.value='吸附到活动项结果需核验';return false
+      }
+    }
+    if(op==='geometry_to_origin'){
+      if(!knifeSource?.checkReceipt?.(r)||!knifeSource.finish?.()){
+        err.value='Blender 返回的几何体到原点回执或当前范围无法确认，请同步核对存档，不要重复提交。'
+        status.value='几何体到原点结果需核验';return false
       }
     }
     if(op==='object_shading'&&!knifeSource?.checkReceipt?.(r)){
@@ -5090,7 +5105,7 @@ function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeF
 // Shared pointer menus never dispatch across another live intent. Evaluate at
 // call time, after the later setup refs are initialized (avoid watcher TDZ).
 function pointerMenuConflict(owner){
-  return objectDeleteOpen.value||!!objectKeepOffsetOwner.value||!!objectIndividualSnapOwner.value||!!objectActiveSnapOwner.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+  return objectDeleteOpen.value||!!objectKeepOffsetOwner.value||!!objectIndividualSnapOwner.value||!!objectActiveSnapOwner.value||!!geometryOriginOwner.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
     owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
 }
@@ -5338,6 +5353,10 @@ async function writeKnife(payload){
 }
 
 function keyboard(e){
+  if(geometryOriginOwner.value){
+    if(e.code==='Escape'&&!e.defaultPrevented&&!e.isComposing&&e.keyCode!==229){e.preventDefault();interruptGeometryOrigin()}
+    return
+  }
   if(collapseOpen.value||deleteLoopBusy.value||wirePreviewOwner.value)return
   if(objectKeepOffsetOwner.value){
     if(e.code==='Escape'&&!e.defaultPrevented&&!e.isComposing&&e.keyCode!==229&&
@@ -6377,8 +6396,8 @@ async function acceptFaceMenu(kind,intent){
 const objectDeleteSession=shallowRef(null),objectDeleteProof=shallowRef(null),objectDeleteStage=ref('')
 const objectDeleteGeneration=ref(0),objectDeleteSequence=ref(0)
 let objectDeleteReceiptGeneration=0
-function objectDeleteCompeting(allowSearch=false,allowObjectContext=false,allowKeepOffset=false,allowIndividualSnap=false,allowActiveSnap=false){
-  return (!allowKeepOffset&&objectKeepOffsetOwner.value)||(!allowIndividualSnap&&objectIndividualSnapOwner.value)||(!allowActiveSnap&&objectActiveSnapOwner.value)||collapseOpen.value||deleteLoopBusy.value||!!wirePreviewOwner.value||(!allowObjectContext&&objectContextRequest.value)||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
+function objectDeleteCompeting(allowSearch=false,allowObjectContext=false,allowKeepOffset=false,allowIndividualSnap=false,allowActiveSnap=false,allowGeometryOrigin=false){
+  return (!allowGeometryOrigin&&geometryOriginOwner.value)||(!allowKeepOffset&&objectKeepOffsetOwner.value)||(!allowIndividualSnap&&objectIndividualSnapOwner.value)||(!allowActiveSnap&&objectActiveSnapOwner.value)||collapseOpen.value||deleteLoopBusy.value||!!wirePreviewOwner.value||(!allowObjectContext&&objectContextRequest.value)||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
     deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
@@ -6934,11 +6953,143 @@ async function runActiveSnap(expectedKey){
   }
 }
 
+// CORE20 native Geometry to Origin: separate explicit confirmation, no preview mesh
+// or generated browser coordinates. Keep own pending/ready/commit owner exclusive.
+let geometryOriginGeneration=0,geometryOriginSequence=0
+const geometryOriginPlan=shallowRef(null),geometryOriginStage=ref('')
+function geometryOriginPortal(owner){
+  return owner?globalThis.document?.querySelector('[role="dialog"][data-state="open"].geometry-origin-dialog[data-geometry-owner="'+owner.sequence+'"]'):null
+}
+function geometryOriginPortalBlocked(owner){
+  const omit=owner?':not(.geometry-origin-dialog[data-geometry-owner="'+owner.sequence+'"])':''
+  return !!globalThis.document?.querySelector('[role="dialog"][data-state="open"]'+omit+',[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
+}
+function geometryOriginOwnFocus(owner,canvas,target=canvas?.ownerDocument?.activeElement){
+  return target===canvas||!!(owner&&geometryOriginPortal(owner)?.contains?.(target))
+}
+function geometryOriginLiveState(allowBusy=false,allowContext=false,owner=null){
+  const canvas=host.value?.querySelector('canvas')
+  return {enabled:state.value?.geometryOriginEnabled===true&&online.value&&(allowBusy||!busy.value)&&
+    (owner?geometryOriginOwner.value===owner:!geometryOriginOwner.value)&&
+    !readOnlyObject.value&&!previewing.value&&pendingFrame.value===null&&!inCamera.value&&
+    !localTarget.value&&!numericTransform.value&&tool.value==='select'&&!objectDeleteOpen.value&&!menubarValue.value&&
+    !objectDeleteCompeting(false,allowContext,false,false,false,!!owner)&&
+    !!canvas&&(allowContext||!geometryOriginPortalBlocked(owner)&&geometryOriginOwnFocus(owner,canvas)),
+    state:state.value,mesh:mesh.value,object:name.value,selection:objectSelection.value,display:display.value,tool:tool.value,
+    epoch:vertexGroupDocumentEpoch.value,generation:geometryOriginGeneration,workspace:workspace.value,camera:camera.value,
+    projection:projection.value,canvas}
+}
+function cancelGeometryOriginProof(request){
+  if(!request)return
+  void api('/api/cancel-geometry-to-origin',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    body:JSON.stringify(request)}).catch(()=>{})
+}
+function closeGeometryOriginOwner(owner,restoreFocus=true){
+  if(geometryOriginOwner.value!==owner)return false
+  geometryOriginOwner.value=null
+  geometryOriginPlan.value=null;geometryOriginStage.value=''
+  globalThis.window?.removeEventListener('blur',owner.interrupt)
+  globalThis.window?.removeEventListener('resize',owner.interrupt)
+  globalThis.document?.removeEventListener?.('focusin',owner.outside,true)
+  globalThis.document?.removeEventListener?.('pointerdown',owner.outside,true)
+  if(owner.stage!=='commit')busy.value=false
+  if(restoreFocus)void nextTick(()=>{
+    if(!geometryOriginOwner.value&&!objectDeleteCompeting()&&!geometryOriginPortalBlocked(null)&&owner.scope.canvas.isConnected&&
+       owner.scope.canvas===host.value?.querySelector('canvas'))owner.scope.canvas.focus?.({preventScroll:true})
+  })
+  return true
+}
+function interruptGeometryOrigin(owner=geometryOriginOwner.value,restoreFocus=true){
+  if(!owner||!closeGeometryOriginOwner(owner,restoreFocus))return false
+  geometryOriginGeneration++
+  cancelGeometryOriginProof(owner.authority?.cancel()??geometryOriginCancelCommand(owner.reply,owner.scope,owner.sequence))
+  status.value=owner.stage==='commit'?'几何体到原点已提交；结果需核验，请勿重复提交':'几何体到原点预检或确认已取消；未写入存档'
+  return true
+}
+// Do not compare fresh arrays by identity: the bool-normalized peer condition
+// can be re-evaluated while the own portal mounts or the busy handoff occurs.
+watch(()=>geometryOriginOwner.value?[state.value,mesh.value,objectSelection.value,name.value,display.value,tool.value,
+  vertexGroupDocumentEpoch.value,workspace.value,camera.value,projection.value,online.value,previewing.value,
+  pendingFrame.value,inCamera.value,localTarget.value,numericTransform.value,readOnlyObject.value,objectDeleteOpen.value,
+  !!objectDeleteCompeting(false,false,false,false,false,true),menubarValue.value,host.value]:null,(now,old)=>{
+  if(old&&now&&geometryOriginOwner.value&&old.some((v,i)=>v!==now[i]))interruptGeometryOrigin(geometryOriginOwner.value,false)
+},{flush:'sync'})
+onUnmounted(()=>interruptGeometryOrigin(geometryOriginOwner.value,false))
+async function runGeometryOrigin(expectedKey){
+  if(!expectedKey||geometryOriginOwner.value||pointerAddModalPresent())return false
+  const current=captureGeometryOriginScope(geometryOriginLiveState())
+  if(!current||current.key!==expectedKey)return false
+  geometryOriginGeneration++
+  const scope=captureGeometryOriginScope(geometryOriginLiveState()),sequence=++geometryOriginSequence
+  const request=geometryOriginPreflightCommand(scope,geometryOriginLiveState(),sequence)
+  if(!request)return false
+  const owner={scope,sequence,stage:'preflight',reply:null,authority:null}
+  owner.interrupt=()=>interruptGeometryOrigin(owner,false)
+  owner.outside=e=>{
+    if(!geometryOriginOwnFocus(owner,scope.canvas,e.target)||e.type==='pointerdown'&&e.target===scope.canvas&&geometryOriginPortal(owner)){
+      if(e.type==='pointerdown'){e.preventDefault?.();e.stopImmediatePropagation?.()}
+      interruptGeometryOrigin(owner,false)
+    }
+  }
+  geometryOriginOwner.value=owner;busy.value=true
+  globalThis.window?.addEventListener('blur',owner.interrupt)
+  globalThis.window?.addEventListener('resize',owner.interrupt)
+  globalThis.document?.addEventListener?.('focusin',owner.outside,true)
+  globalThis.document?.addEventListener?.('pointerdown',owner.outside,true)
+  geometryOriginStage.value='正在核验原生网格、中心与保护数据…'
+  status.value='正在核验几何体到原点…';err.value=''
+  try{
+    const reply=await api('/api/preflight-geometry-to-origin',{method:'POST',
+      headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(request)})
+    if(geometryOriginOwner.value!==owner){cancelGeometryOriginProof(geometryOriginCancelCommand(reply,scope,sequence));return false}
+    owner.reply=reply
+    const approval=acceptGeometryOriginPreflight(reply,scope,geometryOriginLiveState(true,false,owner),sequence)
+    if(!approval){
+      closeGeometryOriginOwner(owner)
+      cancelGeometryOriginProof(geometryOriginCancelCommand(reply,scope,sequence))
+      status.value='几何体到原点预检已过期或未通过；未写入存档';return false
+    }
+    // Store only the canonical approved envelope. Its native plan and token
+    // are immutable while the user decides; never reread mutable transport data.
+    owner.reply=Object.freeze({...approval.plan,revision:approval.revision,sequence:approval.sequence,proof:approval.proof})
+    owner.stage='ready'
+    geometryOriginPlan.value=approval.plan
+    geometryOriginStage.value='原生预检通过；等待明确确认（尚未写入）'
+    status.value='几何体到原点等待确认'
+    return true
+  }catch(error){
+    if(closeGeometryOriginOwner(owner)){cancelGeometryOriginProof(geometryOriginCancelCommand(owner.reply,scope,sequence));err.value=error?.message||'原生预检未通过';status.value='几何体到原点未提交'}
+    return false
+  }
+}
+async function confirmGeometryOrigin(intent){
+  const owner=geometryOriginOwner.value
+  if(!owner||owner.stage!=='ready'||intent?.sequence!==owner.sequence||intent?.plan!==geometryOriginPlan.value)return false
+  if(!acceptGeometryOriginPreflight(owner.reply,owner.scope,geometryOriginLiveState(true,false,owner),owner.sequence)){interruptGeometryOrigin(owner);return false}
+  // A deliberate dialog Apply alone hands the exclusive busy owner to edit.
+  // No await between relinquishing busy and checking the single-use authority.
+  busy.value=false
+  const liveNow=allowBusy=>geometryOriginLiveState(allowBusy,false,owner)
+  const authority=createGeometryOriginAuthority({reply:owner.reply,scope:owner.scope,sequence:owner.sequence,liveNow})
+  if(!authority){interruptGeometryOrigin(owner);return false}
+  owner.authority=Object.freeze({...authority,finish:()=>closeGeometryOriginOwner(owner)})
+  owner.stage='commit'
+  geometryOriginStage.value='正在写入原生 Blender 存档…'
+  const command=owner.authority.command
+  try{
+    const result=await edit(command.op,command.data,command.object,owner.authority)
+    if(result!==true&&geometryOriginOwner.value===owner){
+      status.value='几何体到原点已尝试提交；结果需核验，请勿重复提交'
+    }
+    return result
+  }finally{if(closeGeometryOriginOwner(owner))cancelGeometryOriginProof(owner.authority.cancel())}
+}
+
 const objectContextMenu=ref(null)
 function objectContextBlocked(reactiveOnly=false){
   return !!(menubarValue.value||modePieModalPresent(false,'object-context',reactiveOnly)||vp?.hasGrab())
 }
-function objectContextRoutePredicates(shade=captureObjectShadeScope(objectShadeLiveState(false,false,true)),keep=null,individual=null,activeSnap=null){
+function objectContextRoutePredicates(shade=captureObjectShadeScope(objectShadeLiveState(false,false,true)),keep=null,individual=null,activeSnap=null,geometryOrigin=null){
   const rows=state.value?.objects??[],selection=objectSelection.value,active=selection.active
   const row=rows.find(o=>o.name===active),m=mesh.value
   const target=!!row&&row.kind==='MESH'&&canSelectObject(row)&&selection.selected.includes(active)&&
@@ -6969,7 +7120,7 @@ function objectContextRoutePredicates(shade=captureObjectShadeScope(objectShadeL
   const snap=target&&!localTarget.value&&canPlaceCursor.value&&
     Array.isArray(cursor)&&cursor.length===3&&cursor.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)
   return {JOIN:!!join,DUPLICATE:!!duplicate,DUPLICATE_LINKED:!!duplicate,
-    RENAME:!!(single&&canRename.value&&!readOnlyObject.value&&!modelLocked.value),ORIGIN_CURSOR:!!origin,
+    RENAME:!!(single&&canRename.value&&!readOnlyObject.value&&!modelLocked.value),ORIGIN_CURSOR:!!origin,GEOMETRY_ORIGIN:!!geometryOrigin,
     DELETE:!!captureObjectDeleteScope(objectDeleteLiveState(false,false,true)),
     SHADE_SMOOTH:objectShadeAllowed(shade,true),SHADE_FLAT:objectShadeAllowed(shade,false),
     SNAP_SELECTION_CURSOR_OFFSET:!!keep&&!!snap,
@@ -6983,13 +7134,14 @@ function captureObjectContextScope(){
   const keep=state.value?.objectKeepOffsetEnabled===true?captureKeepOffsetScope(objectKeepOffsetLiveState(false,true)):null
   const individual=state.value?.objectIndividualSnapEnabled===true?captureIndividualSnapScope(objectIndividualSnapLiveState(false,true)):null
   const activeSnap=state.value?.objectActiveSnapEnabled===true?captureActiveSnapScope(objectActiveSnapLiveState(false,true)):null
+  const geometryOrigin=state.value?.geometryOriginEnabled===true?captureGeometryOriginScope(geometryOriginLiveState(false,true)):null
   return captureObjectContext({enabled:!!(state.value&&online.value&&!busy.value&&
     !previewing.value&&pendingFrame.value===null&&!inCamera.value&&!numericTransform.value&&!objectContextBlocked(true)),
     display:display.value,tool:tool.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
     workspace:workspace.value,camera:camera.value,projection:projection.value,localTarget:localTarget.value,
-    selection:objectSelection.value,objects:state.value?.objects,allowed:objectContextRoutePredicates(shade,keep,individual,activeSnap),
+    selection:objectSelection.value,objects:state.value?.objects,allowed:objectContextRoutePredicates(shade,keep,individual,activeSnap,geometryOrigin),
     nativePivotMode:state.value?.transformPivot?.mode,
-    cursorOriginReset:state.value?.cursorOriginReset,cursorWorld:state.value?.transformPivot?.cursorWorld,objectShadeState:shade?[shade.object,shade.faceCount,shade.smoothCount]:null,keepOffsetKey:keep?.key??null,individualSnapKey:individual?.key??null,activeSnapKey:activeSnap?.key??null})
+    cursorOriginReset:state.value?.cursorOriginReset,cursorWorld:state.value?.transformPivot?.cursorWorld,objectShadeState:shade?[shade.object,shade.faceCount,shade.smoothCount]:null,keepOffsetKey:keep?.key??null,individualSnapKey:individual?.key??null,activeSnapKey:activeSnap?.key??null,geometryOriginKey:geometryOrigin?.key??null})
 }
 const objectContextScope=computed(captureObjectContextScope)
 function sameObjectContextIntent(intent,scope=objectContextScope.value){
@@ -7027,7 +7179,7 @@ async function acceptObjectContext(kind,intent){
   // Re-capture at call time, even if shallow source metadata was replaced
   // in place; a cached computed scope is not sufficient write authority.
   const scope=captureObjectContextScope()
-  const childRoutes=kind==='ORIGIN_CURSOR'?objectContextOriginAllowed:
+  const childRoutes=['ORIGIN_CURSOR','GEOMETRY_ORIGIN'].includes(kind)?objectContextOriginAllowed:
     ['SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'].includes(kind)?objectContextSnapAllowed:objectContextAllowed
   const permitted=childRoutes(scope),original=childRoutes(intent.scope)
   const valid=!!(sameObjectContextIntent(intent,scope)&&!objectContextBlocked()&&
@@ -7040,6 +7192,7 @@ async function acceptObjectContext(kind,intent){
   if(kind==='DUPLICATE')return openDuplicate(false,false)
   if(kind==='DUPLICATE_LINKED')return openDuplicate(true,false)
   if(kind==='RENAME')return openRename()
+  if(kind==='GEOMETRY_ORIGIN')return runGeometryOrigin(intent.scope.geometryOrigin)
   if(kind==='ORIGIN_CURSOR')return openOriginToCursor()
   if(kind==='DELETE')return openObjectDelete()
   if(kind==='SHADE_SMOOTH'||kind==='SHADE_FLAT')return runObjectShading(kind==='SHADE_SMOOTH')
@@ -7070,6 +7223,9 @@ async function acceptObjectContext(kind,intent){
   <ObjectDeleteDialog :open="objectDeleteOpen" :session="objectDeleteSession" :preflight="objectDeleteProof"
     :sequence="objectDeleteSequence" :stage="objectDeleteStage" @update:open="v=>{if(!v)closeObjectDelete()}"
     @confirm="confirmObjectDelete" @return-focus="returnObjectDeleteFocus"/>
+  <GeometryOriginDialog :open="!!geometryOriginOwner" :sequence="geometryOriginOwner?.sequence" :object-name="geometryOriginOwner?.scope.object"
+    :plan="geometryOriginPlan" :stage="geometryOriginStage" :committing="geometryOriginOwner?.stage==='commit'"
+    @cancel="interruptGeometryOrigin()" @confirm="confirmGeometryOrigin"/>
 <div :class="['workbench',{'viewport-max':maxViewport}]">
   <input ref="filePicker" type="file" hidden accept=".blend" @change="importFile">
   <header class="topbar">
