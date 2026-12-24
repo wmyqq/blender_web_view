@@ -68,7 +68,7 @@ function app(t,mesh){
   workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
   meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-  gridFillOpen:ref(false),vertexBevelOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
+  gridFillOpen:ref(false),vertexBevelOpen:ref(false),spinWireOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
   numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
   readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),
   meshPickHistory:ref([]),auth:'fixture',
@@ -82,7 +82,7 @@ function app(t,mesh){
 }
 test('Actual App no preview/cancel write, competing operations block both ways, stale dialog ABA and invalid distance',async(t)=>{
  const a=app(t,mesh)
- for(const name of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
+ for(const name of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','spinWireOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
   const prev=a[name].value;a[name].value=true;assert.equal(a.openIndividualExtrude(),false);a[name].value=prev
   assert.ok(a.openIndividualExtrude());a[name].value=true;assert.equal(a.individualExtrudeOpen.value,false);a[name].value=prev
  }
@@ -135,7 +135,7 @@ test('Actual keyboard prefix: E still calls ordinary extrusion; with individual 
  const press=(extra={})=>{const e={code:'KeyE',key:'e',ctrlKey:false,shiftKey:false,altKey:false,metaKey:false,target:canvas,
   preventDefault(){this.defaultPrevented=true},...extra};keyboard(e);return e}
  assert.ok(press().defaultPrevented);assert.deepEqual(events,[['ordinary',true]])
- for(const flag of ['individualExtrudeOpen','gridFillOpen','vertexBevelOpen','knifeScope','proportionalSession','numericTransform']){
+ for(const flag of ['individualExtrudeOpen','spinWireOpen','gridFillOpen','vertexBevelOpen','knifeScope','proportionalSession','numericTransform']){
   args[flag].value=true;press();args[flag].value=false
  }
  flags.lasso=true;press();flags.lasso=false;flags.circle=true;press();flags.circle=false
