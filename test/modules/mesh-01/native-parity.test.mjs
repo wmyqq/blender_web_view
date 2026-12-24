@@ -60,7 +60,7 @@ test('MESH-01 native defaults match Blender after HTTP commit and native reopen'
     const file=path.join(dir,kind+'.blend')
     await fs.writeFile(file,await download())
     const result=execFileSync(exe,['--factory-startup','-b','-Y','-t','2',file,'--python-exit-code','13',
-      '--python','test/modules/mesh-01/verify_saved.py','--',kind,current.mesh.name],
+      '--python',fileURLToPath(new URL('verify_saved.py',import.meta.url)),'--',kind,current.mesh.name],
       {cwd:root,timeout:25000,encoding:'utf8'})
     assert.ok(result.includes('MESH01_READBACK_OK '+kind))
   }

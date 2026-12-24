@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
 import * as logic from '../../../src/modules/mesh-39/degenerate-dissolve-ui.mjs'
+import {parseVueApp,runAppExtraction} from '../core-12/app-extraction.mjs'
 const require=createRequire(new URL('../../../package.json',import.meta.url)),Vue=require('vue')
-const {parse,babelParse,compileScript,compileTemplate}=require('@vue/compiler-sfc')
+const {parse,compileScript,compileTemplate}=require('@vue/compiler-sfc')
 const root=new URL('../../../',import.meta.url)
-const source=await readFile(new URL('src/App.vue',root),'utf8'),script=parse(source).descriptor.scriptSetup.content
-const ast=babelParse(script,{sourceType:'module'}).program.body
+const source=await readFile(new URL('src/App.vue',root),'utf8'),parsed=parseVueApp(source,'App.vue'),script=parsed.source,ast=parsed.body
 const m={name:'Edge',count:[8,8,2],vertices:[[-3,-1,0],[-2.92,-1,0],[-1,1,0],[-3,1,0],[1,-1,0],[3,-1,0],[3,1,0],[1,1,0]],
  edges:[[0,3],[0,1],[1,2],[2,3],[4,7],[4,5],[5,6],[6,7]],faces:[[0,1,2,3],[4,5,6,7]],modifierInfo:[],hidden:{v:[],e:[],f:[]},
  degenerateDissolveBlock:null,degenerateDissolveCandidates:[{edge:1,face:0,minExclusive:.08002,maxInclusive:.5}]}
@@ -52,24 +52,28 @@ function app(t,mode){
   canTopologyPreview:ref(true),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),slideVertexActive:ref(false),
   duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
   meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>!!flags.modal,
+  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),
+  bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),deleteLooseOpen:ref(false),
+  pendingFrame:ref(null),tool:ref('select'),objectSelection:ref({selected:[m.name]}),knifeModalPresent:()=>!!flags.modal,
   numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
   readOnlyObject:ref(false),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),auth:'fixture',
   api(url,init){return new Promise(resolve=>calls.push({url,wire:JSON.parse(init.body),resolve}))},
   accept(r,fit,selected){accepts.push(selected);state.value=r}}
- args.vp={isCircleSelecting:()=>!!flags.circle,isLassoSelecting:()=>!!flags.lasso}
+ args.vp={isCircleSelecting:()=>!!flags.circle,isLassoSelecting:()=>!!flags.lasso,hasGrab:()=>!!flags.grab}
  const effect=Vue.effectScope();t.after(()=>effect.stop())
- const api=effect.run(()=>new Function(...Object.keys(args),selected.map(n=>script.slice(n.start,n.end)).join('\n')+
- '\nreturn {openDegenerateDissolve,closeDegenerateDissolve,applyDegenerateDissolve,degenerateDissolveOpen,degenerateDissolveSession,degenerateDissolveDraft}')(...Object.values(args)))
+ const extraction={app:parsed,nodes:selected,code:selected.map(n=>script.slice(n.start,n.end)).join('\n')}
+ const expose=['openDegenerateDissolve','closeDegenerateDissolve','applyDegenerateDissolve','degenerateDissolveOpen','degenerateDissolveSession','degenerateDissolveDraft']
+ const api=effect.run(()=>runAppExtraction(extraction,args,expose,{
+  auditNames:['degenerateDissolveLiveState','degenerateDissolveEligible','openDegenerateDissolve','closeDegenerateDissolve','applyDegenerateDissolve']}))
  return {...args,...api,calls,accepts,flags,capture:()=>({scope:api.degenerateDissolveSession.value,draft:api.degenerateDissolveDraft.value})}
 }
 test('actual App dialog cancel/competing modal gates and true current write',async t=>{
  const a=app(t,'e')
- for(const n of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','regionPending','extrudeActive','insetActive','pendingFrame','previewing','inCamera']){
+ for(const n of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','regionPending','extrudeActive','insetActive','pendingFrame','previewing','inCamera']){
   const old=a[n].value;a[n].value=true;assert.equal(a.openDegenerateDissolve(),false);a[n].value=old
   assert.ok(a.openDegenerateDissolve());a[n].value=true;assert.equal(a.degenerateDissolveOpen.value,false);a[n].value=old
  }
- for(const flag of ['circle','lasso','modal']){a.flags[flag]=true;assert.equal(a.openDegenerateDissolve(),false);a.flags[flag]=false}
+ for(const flag of ['circle','lasso','modal','grab']){a.flags[flag]=true;assert.equal(a.openDegenerateDissolve(),false);a.flags[flag]=false}
  assert.ok(a.openDegenerateDissolve());const old=a.capture();a.closeDegenerateDissolve();assert.ok(a.openDegenerateDissolve())
  await a.applyDegenerateDissolve(old);assert.equal(a.calls.length,0)
  a.degenerateDissolveDraft.value={threshold:'0'};await a.applyDegenerateDissolve(a.capture());assert.equal(a.calls.length,0)
@@ -79,13 +83,18 @@ test('actual App dialog cancel/competing modal gates and true current write',asy
  assert.deepEqual(a.calls[0].wire,{op:'dissolve_degenerate',object:'Edge',revision:6,data:{mode:'e',ids:[1],threshold:.09}})
  a.calls[0].resolve(reply('e'));assert.equal(await pending,true);assert.deepEqual(a.accepts,[[]])
  assert.match(source,/add\('degenerate-dissolve'.*openDegenerateDissolve/)
+ assert.match(source,/if\(degenerateDissolveOpen.value\|\|globalThis.document.*degenerate-dissolve-dialog/)
 })
 test('actual App stale in-flight ABA and malformed response never replace selection; vertex success selects native merged ID',async t=>{
- for(const kind of ['selection','workspace','receipt','valid']){
+ for(const kind of ['selection','workspace','receipt','object','inset','checker','shrink','bisect','sphere','normals','nonplanar','loose','valid']){
   const a=app(t,'v');assert.ok(a.openDegenerateDissolve());a.degenerateDissolveDraft.value=draft
   const pending=a.applyDegenerateDissolve(a.capture()),r=reply('v')
   if(kind==='selection'){a.sel.value=[];a.sel.value=[1,0]}
   if(kind==='workspace'){a.workspace.value='modeling';a.workspace.value='layout'}
+  if(kind==='object'){a.objectPicked.value=false;a.objectPicked.value=true}
+  const competitor={inset:'individualInsetOpen',checker:'checkerOpen',shrink:'shrinkFattenOpen',bisect:'bisectOpen',sphere:'sphereOpen',
+   normals:'extrudeNormalsOpen',nonplanar:'splitNonplanarOpen',loose:'deleteLooseOpen'}[kind]
+  if(competitor){a[competitor].value=true;a[competitor].value=false}
   if(kind==='receipt')r.degenerateDissolve.threshold=0
   a.calls[0].resolve(r);assert.equal(await pending,kind==='valid')
   if(kind==='valid')assert.deepEqual(a.accepts,[[0]])

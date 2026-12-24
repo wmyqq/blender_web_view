@@ -18,7 +18,7 @@ const binary = binArg.includes('/') || binArg.includes('\\') ? path.resolve(binA
 const token = randomBytes(32).toString('hex');
 const portFlag=process.argv.indexOf('--port');
 const port = Number(portFlag<0 ? (process.env.PORT ?? 8787) : process.argv[portFlag+1]);
-const allowed = new Set(['cube','empty','add','make','move','proportional_move','mesh_linear','cursor_place','viewport_pose','selection_to_cursor','item_center','objects_to_cursor','delete','extrude','duplicate_elements','split_faces','bridge_rims','fill_rim','dissolve_degenerate','extrude_individual_faces','vertex_bevel','grid_fill','triangulate_faces','join_tri_pair','inset_face','knife_segment','knife_path','knife_folded_path','bevel_edge','vertex_slide','dissolve_edge','connect_vertex_path','rotate_edge','poke_faces','smooth_vertices','edge_crease','edge_bevel_weight','vertex_group','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap','edge_seam','edge_sharp','face_shading','dissolve_vertices','limited_dissolve','symmetrize','weld_distance','merge_target','normals','mirror','undo','redo','history','object_transform','object_dimensions','primitive','boolean','boolean_pair_difference','boolean_pair_operation','boolean_bake','boolean_visibility','mirror_visibility','solidify','bevel_modifier','array_modifier','subdivision_modifier','triangulate_modifier','weld_modifier','edge_split_modifier','planar_decimate_modifier','mirror_bake','modifier_stack_move','mirror_reorder','reorder_pair','loopcut','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','mesh_visibility','separate_islands','join_meshes','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','rename_mesh','apply_mesh_transform','origin_to_cursor','adjust_primitive']);
+const allowed = new Set(['cube','empty','add','make','move','proportional_move','to_sphere','mesh_linear','cursor_place','viewport_pose','selection_to_cursor','item_center','objects_to_cursor','delete','extrude','duplicate_elements','split_faces','bridge_rims','fill_rim','dissolve_degenerate','planarize_faces','split_nonplanar_faces','bisect_mesh','shrink_fatten','extrude_along_normals','delete_loose','extrude_individual_faces','inset_individual_faces','vertex_bevel','grid_fill','triangulate_faces','join_tri_pair','inset_face','knife_segment','knife_path','knife_folded_path','bevel_edge','vertex_slide','dissolve_edge','connect_vertex_path','rotate_edge','poke_faces','smooth_vertices','edge_crease','edge_bevel_weight','vertex_group','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap','edge_seam','edge_sharp','face_shading','dissolve_vertices','limited_dissolve','symmetrize','weld_distance','merge_target','normals','mirror','undo','redo','history','object_transform','object_dimensions','primitive','boolean','boolean_pair_difference','boolean_pair_operation','boolean_bake','boolean_visibility','mirror_visibility','solidify','bevel_modifier','array_modifier','subdivision_modifier','triangulate_modifier','weld_modifier','edge_split_modifier','planar_decimate_modifier','mirror_bake','modifier_stack_move','mirror_reorder','reorder_pair','loopcut','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','mesh_visibility','separate_islands','join_meshes','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','rename_mesh','apply_mesh_transform','origin_to_cursor','adjust_primitive']);
 const fail = (status,msg) => Object.assign(new Error(msg),{status});
 let info, client, serial = 0, cache, pendingCount = 0;
 let queue = Promise.resolve(), importing=false;
@@ -155,7 +155,7 @@ async function discardOutput(w,file){
   await fs.rm(file,{force:true}).catch(()=>{});
 }
 const events = {cube:'添加立方体',empty:'新建空网格',add:'加点',make:'建边／面',move:'移动顶点组',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',
-delete:'删除所选',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',dissolve_degenerate:'退化溶解',extrude_individual_faces:'独立面挤出',vertex_bevel:'顶点倒角',grid_fill:'网格填充',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',proportional_move:'比例移动',knife_segment:'单面刀切',knife_path:'跨面直线刀切',knife_folded_path:'有限折面刀切',bevel_edge:'边倒角',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',rotate_edge:'旋转选中边',poke_faces:'面中心细分',smooth_vertices:'平滑顶点',edge_crease:'设置边折痕',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',material_slot_create_bind:'在活动空槽新建纯色材质',material_slot_bind:'将已有材质绑定到空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改材质槽链接',material_slot_move:'移动材质槽',material_slot_rename:'重命名材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',face_shading:'设置面着色',edge_sharp:'设置锐边标记',edge_seam:'设置 UV 接缝',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',weld_distance:'按距离合并',merge_target:'合并到目标',normals:'重算法线',normals_flip:'翻转所选面法线',mirror:'X 镜像',import:'打开 Blender 文件',object_transform:'对象变换',object_dimensions:'调整对象尺寸', primitive:'添加几何体', boolean:'布尔', boolean_pair_difference:'快速差集修改器', boolean_pair_operation:'快速布尔修改器', boolean_bake:'应用原生布尔至网格', boolean_visibility:'布尔显示开关', mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',array_modifier:'阵列修改器',subdivision_modifier:'细分曲面修改器', weld_modifier:'焊接修改器', edge_split_modifier:'拆边修改器',planar_decimate_modifier:'平面简化修改器',triangulate_modifier:'三角化修改器', mirror_bake:'应用原生镜像至网格', modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像', reorder_pair:'调整镜像与布尔顺序', loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',visibility:'对象可见性',render_visibility:'对象渲染可见性',mesh_visibility:'网格元素可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用旋转／缩放',origin_to_cursor:'原点到 3D 游标'};
+delete:'删除所选',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',dissolve_degenerate:'退化溶解',planarize_faces:'面平面化',split_nonplanar_faces:'拆分非平面',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',extrude_along_normals:'沿法线挤出',delete_loose:'删除松散元素',extrude_individual_faces:'独立面挤出',inset_individual_faces:'独立面内插',vertex_bevel:'顶点倒角',grid_fill:'网格填充',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',proportional_move:'比例移动',to_sphere:'球形化',knife_segment:'单面刀切',knife_path:'跨面直线刀切',knife_folded_path:'有限折面刀切',bevel_edge:'边倒角',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',rotate_edge:'旋转选中边',poke_faces:'面中心细分',smooth_vertices:'平滑顶点',edge_crease:'设置边折痕',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',material_slot_create_bind:'在活动空槽新建纯色材质',material_slot_bind:'将已有材质绑定到空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改材质槽链接',material_slot_move:'移动材质槽',material_slot_rename:'重命名材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',face_shading:'设置面着色',edge_sharp:'设置锐边标记',edge_seam:'设置 UV 接缝',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',weld_distance:'按距离合并',merge_target:'合并到目标',normals:'重算法线',normals_flip:'翻转所选面法线',mirror:'X 镜像',import:'打开 Blender 文件',object_transform:'对象变换',object_dimensions:'调整对象尺寸', primitive:'添加几何体', boolean:'布尔', boolean_pair_difference:'快速差集修改器', boolean_pair_operation:'快速布尔修改器', boolean_bake:'应用原生布尔至网格', boolean_visibility:'布尔显示开关', mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',array_modifier:'阵列修改器',subdivision_modifier:'细分曲面修改器', weld_modifier:'焊接修改器', edge_split_modifier:'拆边修改器',planar_decimate_modifier:'平面简化修改器',triangulate_modifier:'三角化修改器', mirror_bake:'应用原生镜像至网格', modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像', reorder_pair:'调整镜像与布尔顺序', loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',visibility:'对象可见性',render_visibility:'对象渲染可见性',mesh_visibility:'网格元素可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用旋转／缩放',origin_to_cursor:'原点到 3D 游标'};
 function labels(){
   return info.entries.map((_,i)=>typeof info.labels?.[i]==='string'?info.labels[i]:(i===0?'初始场景':'历史存档 '+i));
 }
@@ -238,6 +238,26 @@ async function op(raw){
     (raw.object !== null && raw.object !== undefined && (typeof raw.object !== 'string'||raw.object.length>256)))
     throw fail(400,'不支持的指令');
   if(raw.revision!==info.revision) throw fail(409,'另一个窗口已修改场景，已重新同步，请重选。');
+  if(raw.op==='to_sphere'&&(Object.keys(raw).length!==4||
+    typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')||
+    !raw.data||typeof raw.data!=='object'||Array.isArray(raw.data)))
+    throw fail(422,'球形化参数无效');
+  if(raw.op==='shrink_fatten'&&(Object.keys(raw).length!==4||
+    typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')||
+    !raw.data||typeof raw.data!=='object'||Array.isArray(raw.data)))
+    throw fail(422,'法向缩放参数无效');
+  if(raw.op==='bisect_mesh'&&(Object.keys(raw).length!==4||
+    typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')||
+    !raw.data||typeof raw.data!=='object'||Array.isArray(raw.data)))
+    throw fail(422,'平分参数无效');
+  if(raw.op==='planarize_faces'&&(Object.keys(raw).length!==4||
+    typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')||
+    !raw.data||typeof raw.data!=='object'||Array.isArray(raw.data)))
+    throw fail(422,'面平面化参数无效');
+  if(raw.op==='split_nonplanar_faces'&&(Object.keys(raw).length!==4||
+    typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')||
+    !raw.data||typeof raw.data!=='object'||Array.isArray(raw.data)))
+    throw fail(422,'拆分非平面参数无效');
   if(raw.op==='dissolve_degenerate'&&(Object.keys(raw).length!==4||
     typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')||
     !raw.data||typeof raw.data!=='object'||Array.isArray(raw.data)))
@@ -246,6 +266,14 @@ async function op(raw){
     typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')||
     !raw.data||typeof raw.data!=='object'||Array.isArray(raw.data)))
     throw fail(422,'独立面挤出参数无效');
+  if(raw.op==='inset_individual_faces'&&(Object.keys(raw).length!==4||
+    typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')||
+    !raw.data||typeof raw.data!=='object'||Array.isArray(raw.data)))
+    throw fail(422,'独立面内插参数无效');
+  if(raw.op==='extrude_along_normals'&&(Object.keys(raw).length!==4||
+    typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')||
+    !raw.data||typeof raw.data!=='object'||Array.isArray(raw.data)))
+    throw fail(422,'沿法线挤出参数无效');
   if(raw.op==='vertex_bevel'&&(Object.keys(raw).length!==4||
     typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')||
     !raw.data||typeof raw.data!=='object'||Array.isArray(raw.data)))
@@ -511,6 +539,20 @@ async function handle(req,res){
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'proportional_preview',object:data.object,
         data:{ids:data.ids,radius:data.radius,connected:data.connected}});
+      return {...value,revision:info.revision};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/select-checker'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'选区请求未获本机授权');
+    const data=await payload(req);
+    if(!data||Object.keys(data).length!==3||!Number.isSafeInteger(data.revision)||data.revision<0||
+       typeof data.object!=='string'||!data.object||data.object.length>256||data.object.includes('\u0000')||
+       !data.selection||Array.isArray(data.selection)||typeof data.selection!=='object')throw fail(400,'间隔取消选择请求无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'select_checker',object:data.object,data:data.selection});
       return {...value,revision:info.revision};
     });
     return send(res,200,result);

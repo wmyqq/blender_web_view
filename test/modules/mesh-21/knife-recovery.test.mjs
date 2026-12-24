@@ -7,7 +7,7 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 const fixture = fileURLToPath(new URL('knife-recovery-fixture.py', import.meta.url))
-const checkout = process.cwd()
+const checkout = fileURLToPath(new URL('../../../', import.meta.url))
 const blocked = 'Knife recovery - explicit false mask'
 const named = 'Knife recovery - reordered face with named focus'
 const unfocused = 'Knife recovery - reordered face with no focus'
