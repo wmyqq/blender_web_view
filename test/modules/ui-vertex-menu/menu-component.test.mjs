@@ -61,7 +61,7 @@ const kind=r=>r.props['data-vertex-pointer-kind']
 const order=['EXTRUDE','DUPLI_EXTRUDE_CURSOR','BEVEL','NEW_EDGE_FACE','CONNECT_PATH','CONNECT_PAIRS','RIP','RIP_FILL','RIP_EXTEND','SLIDE','SMOOTH','SMOOTH_LAPLACIAN','CREASE','BLEND_SHAPE','PROPAGATE_SHAPES','VERTEX_GROUPS','HOOKS','VERTEX_PARENT']
 test('compiled Vue exact native Vertex menu order, unsupported injection disabled and one focus-safe supported dispatch',async t=>{
  const h=mount(t),req={key:'doc'},allowed=['BEVEL','SLIDE','SMOOTH']
- assert.ok(h.open(req,[...allowed,'EXTRUDE','RIP','VERTEX_GROUPS','CREASE']));await h.flush()
+ assert.ok(h.open(req,[...allowed,'RIP','VERTEX_GROUPS','CREASE']));await h.flush()
  assert.deepEqual(h.rows().map(kind),order)
  for(const row of h.rows())assert.equal(row.props.disabled,!allowed.includes(kind(row)))
  assert.equal(h.a.choose('EXTRUDE'),false);assert.equal(h.a.choose('VERTEX_GROUPS'),false)
@@ -132,4 +132,13 @@ test('Vertex-only teleported layer isolates depth-sorted gizmo while open and st
  h.press('Escape');await h.flush();assert.equal(hasLayer(),false)
  assert.deepEqual(h.events,[['cancel',req]]);assert.equal(h.doc.activeElement,h.canvas)
  // Browser overlap/hit-testing is deliberately left to the physical pass.
+})
+
+test('compiled native EXTRUDE row remains disabled without a matching scoped allow-list and dispatches a single explicit intent',async t=>{
+ const h=mount(t),req={key:'wire'}
+ assert.ok(h.open(req,['BEVEL']));await h.flush();assert.equal(h.a.choose('EXTRUDE'),false)
+ h.press('Escape');await h.flush()
+ assert.ok(h.open(req,['EXTRUDE']));await h.flush();assert.equal(h.a.choose('EXTRUDE'),true);await h.flush()
+ assert.deepEqual(h.events.at(-1),['choose','EXTRUDE',req])
+ assert.equal(h.a.choose('EXTRUDE'),false)
 })

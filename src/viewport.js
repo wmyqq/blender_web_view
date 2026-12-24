@@ -1656,8 +1656,13 @@ export function viewport(host, handlers){
     if(circle.isActive()){e.preventDefault();return}
     if(tool==='loop'||tool==='box'||performance.now()<rightModalUntil){e.preventDefault();return}
     if(e.button===2&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&
-       display==='edit'&&tool==='select'&&!busy&&!moving&&!sceneView&&
-       handlers.contextMenu?.(localPoint(e))){e.preventDefault();e.stopImmediatePropagation()}
+       tool==='select'&&!busy&&!moving&&!sceneView){
+      // Preserve existing edit-local coordinates; Object uses the trusted
+      // canvas event and client coordinates, never a new right-click pick.
+      const opened=display==='edit'?handlers.contextMenu?.(localPoint(e)):
+        display==='object'?handlers.objectContextMenu?.(e):false
+      if(opened){e.preventDefault();e.stopImmediatePropagation()}
+    }
   },true)
   canvas.addEventListener('pointerdown',down)
   canvas.addEventListener('pointerup',up)

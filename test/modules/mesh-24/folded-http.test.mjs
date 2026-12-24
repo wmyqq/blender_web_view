@@ -30,6 +30,13 @@ test('folded Knife verifies native multi-plane topology, preserves old coplanar 
   let log=execFileSync(blender,[...args,'--python',script('folded-fixture.py'),'--',source],
     {maxBuffer:512*1024,timeout:18000,encoding:'utf8'})
   assert.match(log,/MESH24 REAL NATIVE FIXTURE PASS/)
+  const compat53=/MESH24 REAL NATIVE FIXTURE PASS 5\.3\.1(?:\s|$)/.test(log)
+  if(compat53){
+    const probe=fileURLToPath(new URL('../mesh-21/knife-uv53-source-probe.py',import.meta.url))
+    const checkSource=execFileSync(blender,['-b','--factory-startup','-Y','-t','2','--python-exit-code','13',source,'--python',probe,'--','24'],
+      {timeout:18000,maxBuffer:512*1024,encoding:'utf8'})
+    assert.match(checkSource,/KNIFE_NATIVE_SOURCE53_PASS 24/)
+  }
   const oracle=JSON.parse(await fs.readFile(oraclePath,'utf8')), bytesSrc=await fs.readFile(source)
   const bytesLib=await fs.readFile(library)
   assert.ok(oracle[TWO].screenProof.every(x=>x[3]<1e-6&&x[4]>1e-5))
@@ -99,14 +106,21 @@ test('folded Knife verifies native multi-plane topology, preserves old coplanar 
     ['Fold · 原始材质异常',[.2,.5,.7],/材质索引/,true],
     ['Fold · 自定义角法线',[.2,.5,.7],/自定义角法线/,true],
     ['Fold · 修改器',[.2,.5,.7],/修改器/,true],
-    ['Fold · 真实覆写 Mesh',[.2,.5,.7],/库覆写/,true],
+    [compat53?'Fold · 真实覆写 Object':'Fold · 真实覆写 Mesh',[.2,.5,.7],/库覆写/,true],
+    ...(compat53?[['Fold source library mesh',[.2,.5,.7],/库覆写/,true]]:[]),
     ['Fold · 链接 Mesh',[.2,.5,.7],/库覆写/,true],
   ]){
     const row=await state(name)
     if(scope)assert.match(row.mesh.knifeFoldedPathBlock,error)
     else assert.equal(row.mesh.knifeFoldedPathBlock,null)
-    if(name==='Fold · 真实覆写 Mesh')assert.equal(row.mesh.editable,false)
+    if(name===(compat53?'Fold · 真实覆写 Object':'Fold · 真实覆写 Mesh'))assert.equal(row.mesh.editable,false)
     await reject(fold(spec(row.mesh,factors),name),error)
+  }
+  if(compat53)for(const [variant,pattern]of [['shared authored',/非空共享/],['shared partial',/部分/],['shared malformed',/类型、域或长度/],['no UV with shared',/无 UV/]]){
+    const name='Fold53 · '+variant,s=await state(name)
+    assert.match(s.mesh.knifeFoldedPathBlock,pattern)
+    await reject(fold(spec(s.mesh,[.2,.5,.7]),name),pattern)
+    assert.equal((await state(name)).revision,init.revision)
   }
   const hidden=await state('Fold · 隐邻点')
   await reject(fold({faces:[1,2],points:[on(hidden.mesh,2,3,.2),on(hidden.mesh,4,5,.5),
@@ -176,4 +190,17 @@ test('folded Knife verifies native multi-plane topology, preserves old coplanar 
   const rf=await redoFold.json();assert.equal(redoFold.status,200);assert.deepEqual(await download(),afterThree)
   const redo=await edit(requestFor(COPLANAR,rf.revision,'redo',{}))
   assert.equal(redo.status,200);assert.deepEqual(await download(),last)
+  if(compat53){
+    const s=await state('Fold53 · no UV')
+    const response=await edit(fold(good,s.mesh.name,s.revision)),result=await response.json()
+    assert.equal(response.status,200,JSON.stringify(result));verify(result,s.mesh,[3,5,2],oracle[TWO].positions)
+    const bytes=await download();await fs.writeFile(reopened,bytes)
+    log=execFileSync(blender,[...args,reopened,'--python',script('folded-reopen.py'),'--',oraclePath],
+      {timeout:18000,maxBuffer:512*1024,encoding:'utf8',env:{...process.env,KNIFE_FOLD_NO_UV53:'1'}})
+    assert.match(log,/MESH24 HTTP NATIVE REOPEN PASS/)
+    const undoNoUv=await edit(requestFor(s.mesh.name,result.revision,'undo',{}));assert.equal(undoNoUv.status,200)
+    const ur=await undoNoUv.json();assert.deepEqual(await download(),last)
+    const redoNoUv=await edit(requestFor(s.mesh.name,ur.revision,'redo',{}));assert.equal(redoNoUv.status,200)
+    assert.deepEqual(await download(),bytes)
+  }
 })

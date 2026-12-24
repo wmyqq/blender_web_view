@@ -1,4 +1,6 @@
-import bpy,math,sys,json,pathlib
+import bpy,math,sys,json,pathlib,os
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"mesh-21"))
+import knife_uv53_fixture as compat
 def verify_mesh(me,old_count,groups,receipt):
     native_edges,native_points=receipt
     tag=me.attributes["fold_source"].data
@@ -25,8 +27,11 @@ def verify_mesh(me,old_count,groups,receipt):
             vi=me.loops[i].vertex_index;x,y,z=me.vertices[vi].co
             for li,uv in enumerate(me.uv_layers):
                 off=3*fi+2*li
-                assert math.dist(uv.uv[i].vector,(off+.23*x+.17*z+.11*y,-off+.27*y-.04*x+.07*z))<3e-6
-                if vi<old_count:assert uv.pin[i].value==(vi%3==2)
+                coord=me.attributes[uv.name].data[i].vector if compat.IS_53 else uv.uv[i].vector
+                assert math.dist(coord,(off+.23*x+.17*z+.11*y,-off+.27*y-.04*x+.07*z))<3e-6
+                if vi<old_count:
+                    pinned=me.attributes['.pn.'+uv.name].data[i].value if compat.IS_53 else uv.pin[i].value
+                    assert pinned==(vi%3==2)
             assert math.dist(ca["Fold Corner"].data[i].color_srgb,(.10+.08*fi,.24,.45,.7))<4/255
     for v,c in zip(me.vertices,ca["Fold Point"].data,strict=True):
         x,y,z=v.co
@@ -51,6 +56,7 @@ for name,route in oracle.items():
     assert {v.index for v in m.vertices if v.select}==set(tick_ids)
     assert not any(f.select for f in m.polygons)
     verify_mesh(m,route["sourceCounts"][0],route["faces"],(edges,route["positions"]))
+    compat.assert_output(m)
     # Native three-fold outside neighbors stay one face with one extra
     # boundary point and their tilted native area remains four.
     if len(route["faces"])==3:
@@ -58,11 +64,27 @@ for name,route in oracle.items():
         outside=[p for p in m.polygons if tag[p.index].value in (100,104)]
         assert len(outside)==2 and all(len(p.vertices)==5 and math.isclose(p.area,4,abs_tol=2e-6) for p in outside)
 assert bpy.context.scene.tool_settings.mesh_select_mode[:]==(False,True,False)
-override=bpy.data.objects["Fold · 真实覆写 Mesh"].data
-assert override.override_library is not None and len(override.polygons)==2
+if compat.IS_53:
+    over=bpy.data.objects["Fold · 真实覆写 Object"]
+    assert over.override_library and over.library is None and len(over.data.polygons)==2
+    assert bpy.data.objects["Fold source library mesh"].library
+else:
+    override=bpy.data.objects["Fold · 真实覆写 Mesh"].data
+    assert override.override_library is not None and len(override.polygons)==2
 assert len(bpy.data.objects["Fold · 链接 Mesh"].data.polygons)==2
 assert bpy.data.objects["Fold · 原始材质异常"].data.attributes["material_index"].data[2].value==65536
 nm=bpy.data.objects["Fold · 自定义角法线"].data
 assert nm.has_custom_normals and len(nm.polygons)==2
 assert len(bpy.data.objects["Fold · 共面旧刀切"].data.polygons)==4
+compat.assert_refusals("Fold53 · ",(6,7,2,8))
+if compat.IS_53 and os.environ.get('KNIFE_FOLD_NO_UV53')=='1':
+    m=bpy.data.objects['Fold53 · no UV'].data
+    assert tuple(map(len,(m.vertices,m.edges,m.polygons,m.loops)))==(9,12,4,16)
+    assert not m.uv_layers
+    compat.assert_output(m)
+    route=oracle["Fold · 两面"];ticks=[]
+    for p in route["positions"]:
+        ids=[v.index for v in m.vertices if math.dist(v.co,p)<2e-6]
+        assert len(ids)==1;ticks.append(ids[0])
+    assert {e.index for e in m.edges if e.select}=={e.index for a,b in zip(ticks,ticks[1:])for e in m.edges if set(e.vertices)=={a,b}}
 print("MESH24 HTTP NATIVE REOPEN PASS",bpy.app.version_string)

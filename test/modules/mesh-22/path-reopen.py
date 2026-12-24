@@ -1,4 +1,7 @@
-import math,bpy
+import math,bpy,sys,os
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"mesh-21"))
+import knife_uv53_fixture as compat
 def check(name,counts,points,source_faces,original_verts):
     m=bpy.data.objects[name].data
     assert tuple(map(len,(m.vertices,m.edges,m.polygons,m.loops)))==counts
@@ -34,11 +37,15 @@ def check(name,counts,points,source_faces,original_verts):
             assert math.dist(c["Path Corner"].data[i].color_srgb,(.12+(.15*src)%0.75,.3,.16,.84))<4/255
             for li,u in enumerate(m.uv_layers):
                 off=4*src+2*li
-                assert math.dist(u.uv[i].vector,(.23*x+.11*y+off,.27*y-.04*x-off))<3e-6
-                if vertex<original_verts:assert u.pin[i].value==(vertex%3==2)
+                coord=m.attributes[u.name].data[i].vector if compat.IS_53 else u.uv[i].vector
+                assert math.dist(coord,(.23*x+.11*y+off,.27*y-.04*x-off))<3e-6
+                if vertex<original_verts:
+                    pinned=m.attributes['.pn.'+u.name].data[i].value if compat.IS_53 else u.pin[i].value
+                    assert pinned==(vertex%3==2)
     for v,record in zip(m.vertices,c["Path Point"].data,strict=True):
         x,y,z=v.co
         assert math.dist(record.color,(.35+x*.025,.13+y*.11,.2,.8))<2e-6
+    compat.assert_output(m)
     if name=="Path · 三面与邻面":
         outside=[p for p in m.polygons if tag[p.index].value in {478,482}]
         assert len(outside)==2 and all(len(p.vertices)==5 for p in outside)
@@ -52,4 +59,10 @@ assert tuple(bpy.context.scene.tool_settings.mesh_select_mode)==(False,True,Fals
 assert bpy.data.objects["Path · 非法材质"].data.attributes["material_index"].data[2].value==65536
 assert bpy.data.objects["Path · 自定义角法线"].data.has_custom_normals
 assert len(bpy.data.objects["Path · 自定义角法线"].data.polygons)==2
+compat.assert_refusals("Path53 · ",(6,7,2,8))
+if compat.IS_53 and os.environ.get('KNIFE_PATH_NO_UV53')=='1':
+    m=bpy.data.objects['Path · 顶点路线'].data
+    assert tuple(map(len,(m.vertices,m.edges,m.polygons,m.loops)))==(7,10,4,14)
+    assert not m.uv_layers
+    compat.assert_output(m)
 print("MESH22 NATIVE ARCHIVE PASS",bpy.app.version_string)

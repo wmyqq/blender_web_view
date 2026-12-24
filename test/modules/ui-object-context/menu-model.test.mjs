@@ -1,0 +1,62 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {captureObjectContext,sameObjectContext,objectContextRows,objectContextOriginRows,objectContextAllowed,
+ objectContextOriginAllowed,canOpenObjectContext,stepObjectContextRow} from '../../../src/modules/ui-object-context/object-context.mjs'
+const all={JOIN:true,DUPLICATE:true,DUPLICATE_LINKED:true,RENAME:true,ORIGIN_CURSOR:true,DELETE:true,CONVERT:true,SHADE_SMOOTH:true,SNAP:true,GEOMETRY_ORIGIN:true}
+const objects=[{name:'A',kind:'MESH',editable:true},{name:'B',kind:'MESH',editable:true},{name:'C',kind:'MESH',editable:true},{name:'Camera',kind:'CAMERA',editable:true}]
+export const input=(extra={})=>({enabled:true,display:'object',tool:'select',revision:3,epoch:7,workspace:'layout',camera:'iso',projection:'persp',localTarget:null,
+ selection:{selected:['A'],active:'A'},objects,allowed:all,...extra})
+const scope=extra=>captureObjectContext(input(extra))
+const ids=x=>objectContextRows(x).map(r=>r.kind)
+const top=['SHADE_SMOOTH','SHADE_AUTO_SMOOTH','SHADE_FLAT','CONVERT','SET_ORIGIN','COPY_OBJECTS','PASTE_OBJECTS','DUPLICATE','DUPLICATE_LINKED','RENAME','MIRROR','SNAP','PARENT','MOVE_TO_COLLECTION','INSERT_KEYFRAME','INSERT_KEYFRAME_SET','DELETE']
+const route=['SET_ORIGIN','DUPLICATE','DUPLICATE_LINKED','RENAME','DELETE']
+test('native mesh rows and separators, Join only drawn over one selected object; no active uses common native rows not Add',()=>{
+ const one=scope(),pair=scope({selection:{selected:['A','B'],active:'A'}}),three=scope({selection:{selected:['A','B','C'],active:'A'}})
+ assert.deepEqual(ids(one),top)
+ assert.deepEqual(ids(pair),[...top.slice(0,3),'JOIN',...top.slice(3)])
+ assert.deepEqual(ids(three),ids(pair))
+ assert.deepEqual(objectContextRows(one).filter(r=>r.separator).map(r=>r.kind),['CONVERT','COPY_OBJECTS','DUPLICATE','RENAME','MIRROR','INSERT_KEYFRAME','DELETE'])
+ assert.deepEqual(objectContextRows(pair).filter(r=>r.separator).map(r=>r.kind),['JOIN','COPY_OBJECTS','DUPLICATE','RENAME','MIRROR','INSERT_KEYFRAME','DELETE'])
+ const none=scope({selection:{selected:[],active:null}})
+ assert.deepEqual(ids(none),top.slice(5));assert.deepEqual(objectContextAllowed(none),[])
+ const unselected=scope({selection:{selected:[],active:'A'}})
+ assert.deepEqual(ids(unselected),top);assert.deepEqual(objectContextAllowed(unselected),[])
+ assert.deepEqual(ids(scope({localTarget:'A'})),top.map(k=>k==='MOVE_TO_COLLECTION'?'REMOVE_LOCAL_VIEW':k))
+ assert.equal(scope({selection:{selected:['Camera'],active:'Camera'}}),null)
+})
+test('existing safe routes only, origin enum exact with single supported item; no generic operation or unsupported injection',()=>{
+ assert.deepEqual(objectContextAllowed(scope()),route)
+ assert.deepEqual(objectContextOriginRows.map(r=>r.kind),['GEOMETRY_ORIGIN','ORIGIN_GEOMETRY','ORIGIN_CURSOR','ORIGIN_CENTER_OF_MASS','ORIGIN_CENTER_OF_VOLUME'])
+ assert.deepEqual(objectContextOriginRows.map(r=>r.english),['Geometry to Origin','Origin to Geometry','Origin to 3D Cursor','Origin to Center of Mass (Surface)','Origin to Center of Mass (Volume)'])
+ assert.deepEqual(objectContextOriginAllowed(scope()),['ORIGIN_CURSOR'])
+ const onlyDelete=scope({allowed:{DELETE:true,ORIGIN_CURSOR:false,CONVERT:true}})
+ assert.deepEqual(objectContextAllowed(onlyDelete),['DELETE']);assert.deepEqual(objectContextOriginAllowed(onlyDelete),[])
+ assert.deepEqual(objectContextAllowed(scope({selection:{selected:['A','B'],active:'A'}})),['JOIN'])
+ for(const extra of [{localTarget:'A'},{selection:{selected:['A','B','C'],active:'A'}},{selection:{selected:['A','B'],active:'C'}},{selection:{selected:['A','Camera'],active:'A'}},
+  ...['hidden','viewportHidden','viewportGloballyHidden'].map(k=>({objects:[{...objects[0],[k]:true},...objects.slice(1)]})),{objects:[{...objects[0],editable:false},...objects.slice(1)]},{objects:[{...objects[0],selectableInView:false},...objects.slice(1)]}]){
+   const s=scope(extra);assert.ok(s);assert.deepEqual(objectContextAllowed(s),[])
+ }
+})
+test('captured scope immutable and exact equality rejects epoch/revision/active/ordered selection/context/route/data changes',()=>{
+ const original=input(),old=captureObjectContext(original)
+ assert.ok(Object.isFrozen(old)&&Object.isFrozen(old.records)&&Object.isFrozen(old.records[0])&&Object.isFrozen(old.selected)&&Object.isFrozen(old.routes))
+ assert.ok(sameObjectContext(old,scope()))
+ original.selection.selected.push('B');assert.deepEqual(old.selected,['A']);assert.equal(sameObjectContext(old,captureObjectContext(original)),false)
+ for(const changed of [{revision:4},{epoch:8},{workspace:'modeling'},{camera:'front'},{projection:'ortho'},{localTarget:'A'},
+  {selection:{selected:['B'],active:'B'}},{selection:{selected:['A'],active:null}},{allowed:{...all,DELETE:false}},
+  {objects:[{...objects[0],hidden:true},...objects.slice(1)]}])assert.equal(sameObjectContext(old,scope(changed)),false)
+ assert.equal(sameObjectContext(scope({selection:{selected:['A','B'],active:'A'}}),scope({selection:{selected:['B','A'],active:'A'}})),false)
+ for(const bad of [{enabled:false},{display:'edit'},{tool:'loop'},{revision:NaN},{epoch:-1},{workspace:''},{camera:null},{projection:null},{localTarget:'Missing'},
+  {objects:[objects[0],objects[0]]},{selection:{selected:['A','A'],active:'A'}},{selection:{selected:['Missing'],active:'A'}},{selection:{selected:[],active:'Missing'}},
+  {selection:{selected:[],active:undefined}}])assert.equal(scope(bad),null)
+})
+test('plain RMB context event target only; modifier RMB/cursor, wrong mode, stale/blocked, touch, IME ignored; no pick',()=>{
+ const canvas={isConnected:true},s=scope(),event={type:'contextmenu',target:canvas,button:2,clientX:20,clientY:40,pointerType:'mouse'},state={canvas,scope:s}
+ assert.equal(canOpenObjectContext(event,state),true)
+ assert.equal(canOpenObjectContext({...event,pointerType:undefined},state),true)
+ for(const change of [{target:{}},{type:'pointerdown'},{button:0},{shiftKey:true},{ctrlKey:true},{altKey:true},{metaKey:true},{defaultPrevented:true},{repeat:true},{isComposing:true},{keyCode:229},{clientX:NaN},{pointerType:'touch'}])assert.equal(canOpenObjectContext({...event,...change},state),false)
+ assert.equal(canOpenObjectContext(event,{...state,blocked:true}),false)
+ assert.equal(canOpenObjectContext(event,{...state,scope:null}),false)
+ assert.equal(canOpenObjectContext(event,{...state,canvas:{...canvas,isConnected:false}}),false)
+ assert.equal(stepObjectContextRow(null,route,1),route[0]);assert.equal(stepObjectContextRow(route[0],route,-1),route.at(-1));assert.equal(stepObjectContextRow(null,[],-1),null)
+})

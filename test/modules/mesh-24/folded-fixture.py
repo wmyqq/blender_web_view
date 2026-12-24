@@ -4,6 +4,9 @@ from types import SimpleNamespace
 from mathutils import Vector
 def mix(a,b,t):return tuple(x+(y-x)*t for x,y in zip(a,b,strict=True))
 k=SimpleNamespace(mix=mix)
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'mesh-21'))
+import knife_uv53_fixture as compat
 bpy.ops.wm.read_factory_settings(use_empty=True)
 materials=[bpy.data.materials.new(n) for n in ("Fold blue","Fold amber","Fold cyan")]
 for m,c in zip(materials,((.07,.23,.59,1),(.65,.34,.1,1),(.08,.57,.65,1))):m.diffuse_color=c
@@ -21,13 +24,21 @@ def strip(name,angles,*,offset=0):
     for i,p in enumerate(me.polygons):p.material_index=i%3;p.use_smooth=False;attrib.data[i].value=100+i
     for nm in ("Fold UV","Fold seam UV"):me.uv_layers.new(name=nm)
     me.uv_layers.active_index=1;me.uv_layers[0].active_render=True
-    for li,uv in enumerate(me.uv_layers):
+    for li,name in enumerate(tuple(u.name for u in me.uv_layers)):
+        uv=me.uv_layers[name]
+        if compat.IS_53:compat.pin(me,name)
         for f in me.polygons:
             off=3*f.index+2*li
             for i in f.loop_indices:
                 vi=me.loops[i].vertex_index;x,y,z=me.vertices[vi].co
-                uv.uv[i].vector=(off+.23*x+.17*z+.11*y,-off+.27*y-.04*x+.07*z)
-                uv.pin[i].value=vi%3==2
+                coord=(off+.23*x+.17*z+.11*y,-off+.27*y-.04*x+.07*z)
+                if compat.IS_53:
+                    me.attributes[name].data[i].vector=coord
+                    me.attributes['.pn.'+name].data[i].value=vi%3==2
+                else:
+                    uv.uv[i].vector=coord
+                    uv.pin[i].value=vi%3==2
+    if compat.IS_53:compat.clear(me)
     pc=me.color_attributes.new(name='Fold Point',type='FLOAT_COLOR',domain='POINT')
     cc=me.color_attributes.new(name='Fold Corner',type='BYTE_COLOR',domain='CORNER')
     for i,v in enumerate(me.vertices):
@@ -62,6 +73,7 @@ two=strip("Fold · 两面",(0,35))
 visual=os.getenv("MESH24_VISUAL_ONLY")=="two"
 if not visual:
     three=strip("Fold · 三面与邻面",(-25,14,-16,32,48),offset=4)
+    if compat.IS_53:compat.shared(three.data,'empty')
 bpy.context.view_layer.objects.active=two;two.select_set(True)
 scene=bpy.context.scene
 scene.render.resolution_x=800;scene.render.resolution_y=600
@@ -149,21 +161,36 @@ if not visual:
     nm.from_pydata(((0,0,0),(0,2,0),(2,0,0),(2,2,0),(4,0,.4),(4,2,.4),(1,1,1)),(),
         ((0,2,3,1),(2,4,5,3),(2,3,6)))
     a=bpy.data.objects.new("Fold · 非流形",nm);bpy.context.collection.objects.link(a);a.location.y=48
+    if compat.IS_53:
+        compat.clone_variants(two,'Fold53 · ')
+        nouv=strip('Fold53 · no UV',(0,35),offset=60)
+        while nouv.data.uv_layers:nouv.data.uv_layers.remove(nouv.data.uv_layers[0])
+        compat.clear(nouv.data)
     # Real linked mesh->native library override. This historically passed
     # the legacy editable() predicate, yet edits could vanish on reopening.
     library=folder/"fold-native-library.blend"
     ls=strip("Fold source library mesh",(0,25))
-    lm=ls.data;source_name=lm.name
-    bpy.data.libraries.write(str(library),{lm})
+    lm=ls.data;source_name=lm.name;object_name=ls.name
+    bpy.data.libraries.write(str(library),{lm,ls}if compat.IS_53 else {lm})
     bpy.data.objects.remove(ls,do_unlink=True);bpy.data.meshes.remove(lm,do_unlink=False)
     with bpy.data.libraries.load(str(library),link=True,relative=False) as (src,dst):
         dst.meshes=[source_name]
+        if compat.IS_53:dst.objects=[object_name]
     linked=dst.meshes[0]
     override=linked.override_create(remap_local_usages=False)
-    local=bpy.data.objects.new("Fold · 真实覆写 Mesh",override)
-    bpy.context.collection.objects.link(local);local.location.y=52
-    assert local.library is None and local.override_library is None and override.library is None and override.override_library
-    assert override.is_editable and override.users==1
+    if compat.IS_53:
+        assert override is None
+        ref=dst.objects[0];bpy.context.collection.objects.link(ref)
+        local=ref.override_create(remap_local_usages=False)
+        assert local and local.library is None and local.override_library
+        local.name="Fold · 真实覆写 Object";local.data=linked.copy()
+        bpy.context.collection.objects.link(local);local.location.y=52
+        assert local.data.library is None and local.data.override_library is None and local.data.users==1
+    else:
+        local=bpy.data.objects.new("Fold · 真实覆写 Mesh",override)
+        bpy.context.collection.objects.link(local);local.location.y=52
+        assert local.library is None and local.override_library is None and override.library is None and override.override_library
+        assert override.is_editable and override.users==1
     other=bpy.data.objects.new("Fold · 链接 Mesh",linked)
     bpy.context.collection.objects.link(other);other.location.y=56
 bpy.context.view_layer.objects.active=two;two.select_set(True)

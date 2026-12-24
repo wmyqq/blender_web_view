@@ -25,7 +25,7 @@ const ranges=[appRange(app,app.source.indexOf('// UI18: native Edge menu'),app.s
 const nodes=app.body.filter(n=>selected.includes(n)||ranges.some(r=>r.nodes.includes(n))),extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
-const closedRefs=`deleteLoopBusy similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog dimensionDialog duplicateDialog duplicateElementsDialog duplicatePlacement extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest weldDialog weldActive mergeMenuRequest addDialog deleteMenuRequest deleteDialog dissolveDialog dissolveVerticesOpen limitedDissolveOpen collapseOpen vertexMenuRequest`.split(' ')
+const closedRefs=`wirePreviewOwner deleteLoopBusy similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog dimensionDialog duplicateDialog duplicateElementsDialog duplicatePlacement extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest weldDialog weldActive mergeMenuRequest addDialog deleteMenuRequest deleteDialog dissolveDialog dissolveVerticesOpen limitedDissolveOpen collapseOpen vertexMenuRequest objectContextRequest`.split(' ')
 const quad={name:'Cube',editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[2,0,0],[2,1,0]],edges:[[0,1],[1,2],[2,3],[3,0],[1,4],[4,5],[5,2]],faces:[[0,1,2,3],[1,4,5,2]],matrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],edgeFaceCounts:[1,2,1,1,1,1,1],faceMaterialKeys:[0,0],hidden:{v:[],e:[],f:[]}}
 function runtime(t){
  const calls=[],previews=[],picks=[],flags={seed:0,edgePortal:false,facePortal:false,openPopup:false,lasso:false,circle:false,grab:false,proportional:false,pointerAdd:false}
@@ -42,7 +42,7 @@ function runtime(t){
  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
- Object.assign(args,{
+ Object.assign(args,{subdivideWireMenuAvailable:ref(false),openSubdivideWire:()=>{calls.push(['subdivide-wire']);return true},
   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
   mode:ref('e'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
   busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),objectPicked:ref(true),modelLocked:ref(false),
@@ -61,7 +61,7 @@ function runtime(t){
 
   startProportionalGrab:()=>{calls.push(['start-proportional']);return flags.proportional},
   cancelLassoTool:()=>calls.push(['lasso-cancel']),stopKnife:()=>calls.push(['knife-cancel']),
-  numericTransformKey:e=>{calls.push(['numeric',e.code]);return true},openExtrude:()=>{calls.push(['extrude']);return true},
+  numericTransformKey:e=>{calls.push(['numeric',e.code]);return true},openExtrudeVertex:()=>false,openExtrude:()=>{calls.push(['extrude']);return true},
   vp:{hoveredLinkedElement:(source,raw,domain)=>{picks.push({source,raw,domain});return flags.seed},weldPreview:()=>{},insetPreview:()=>{},isLassoSelecting:()=>flags.lasso,isCircleSelecting:()=>flags.circle,
    circleSelectKey:e=>calls.push(['circle',e.code]),grabKey:e=>{if(!flags.grab)return false;calls.push(['grab-key',e.code]);return true},
    view:(id,fit)=>calls.push(['view',id,fit]),
@@ -201,4 +201,12 @@ test('actual App both edge and face controllers share exclusive DOM and fallback
  assert.deepEqual([...h.sel.value].sort((a,b)=>a-b),[0,1,2,3,4,5,6])
  assert.ok(h.press('KeyL',{shiftKey:true}));assert.deepEqual(h.sel.value,[])
  assert.equal(h.calls.length,0);assert.equal(h.previews.length,0)
+})
+
+test('actual Edge menu offers Subdivide only on explicit capability and dispatches distinct preview entry',async t=>{
+ const h=runtime(t);h.sel.value=[0]
+ h.mesh.value={...quad,vertices:[[0,0,0],[2,0,0]],edges:[[0,1]],faces:[],edgeFaceCounts:[0],subdivideWireBlock:null,subdivideWireCandidates:[0]}
+ h.subdivideWireMenuAvailable.value=true
+ assert.ok(h.press('KeyE',{ctrlKey:true}));assert.ok(h.options().allowed.includes('SUBDIVIDE'))
+ assert.equal(await h.acceptEdgeMenu('SUBDIVIDE',h.options().request),true);assert.deepEqual(h.calls,[['subdivide-wire']])
 })

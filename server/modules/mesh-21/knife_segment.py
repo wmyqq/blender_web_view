@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import math
 
 import bmesh
+import bpy
 
 MAX_SIDES = 32
 MIN_EDGE_FACTOR = 0.015
@@ -193,6 +194,33 @@ def raw_material_block(obj, mesh):
     return None
 
 
+# Native Blender 5.3.1's shared UV flags are built-in BMesh header data
+# rather than generic CustomData. Input conversion reads only a complete
+# typed trio. The Knife family's existing schema-subset proof does not
+# prove nonempty flag propagation through edge/face splits.
+SHARED_UV_53={".uv_select_vert":("CORNER","BOOLEAN"),
+              ".uv_select_edge":("CORNER","BOOLEAN"),
+              ".uv_select_face":("FACE","BOOLEAN")}
+
+
+def knife_shared_uv53(mesh,*,after=False):
+    if bpy.app.version!=(5,3,1):return
+    present={name for name in SHARED_UV_53 if mesh.attributes.get(name) is not None}
+    need(present in (set(),set(SHARED_UV_53)) and (not present or bool(mesh.uv_layers)),
+         "刀切不支持部分或无 UV 的原生共享选择属性")
+    if after:
+        need(present==(set(SHARED_UV_53)if mesh.uv_layers else set()),
+             "原生刀切共享 UV 选择属性结构异常，未保存")
+    lengths={"CORNER":len(mesh.loops),"FACE":len(mesh.polygons)}
+    for name,(domain,kind) in SHARED_UV_53.items():
+        if name not in present:continue
+        a=mesh.attributes[name]
+        need((a.domain,a.data_type)==(domain,kind) and len(a.data)==lengths[domain],
+             "刀切原生共享 UV 选择属性类型、域或长度不符")
+        need(all(row.value is False for row in a.data),
+             "刀切暂不支持非空共享 UV 选择，未写入")
+
+
 def knife_block(obj, *, editable, selectable, limit, preview=False):
     """Cheap scope for snapshot hints and actual worker enforcement."""
     if preview:
@@ -228,6 +256,10 @@ def knife_block(obj, *, editable, selectable, limit, preview=False):
         return "首版刀切暂不支持包含自定义角法线的网格"
     if max(len(mesh.vertices),len(mesh.edges),len(mesh.polygons))>limit or len(mesh.loops)>4*limit:
         return "原始网格超过刀切编辑上限"
+    try:
+        knife_shared_uv53(mesh)
+    except ValueError as error:
+        return str(error)
     return raw_material_block(obj,mesh)
 
 
@@ -298,6 +330,7 @@ def apply_knife_request(obj, data, *, editable, selectable, limit):
         reply={"edge":cut.index,"vertices":[v.index for v in cut.verts],"faces":sorted([f1.index,f2.index])}
         bm.to_mesh(mesh)
         mesh.update()
+        knife_shared_uv53(mesh,after=True)
         restore_focus(mesh,active_name,color_names)
         need(attrs<=names() and roles==uv_roles() and materials==tuple(mesh.materials)
              and has_normals==mesh.has_custom_normals,"刀切会改变原始网格属性，未保存")

@@ -49,3 +49,7 @@ linked/Override protection, physical save failure and same-revision
 rollback. No native modal Knife claim or browser validation in these tests.
 
     BLENDER_BIN=/usr/bin/blender node --test test/modules/mesh-24/folded-http.test.mjs
+
+### Blender 5.3.1 shared UV selection candidate (targeted native validation passed)
+
+This Knife family uses actual BMesh split geometry. The exact 5.3.1 compatibility guard admits a wholly absent or complete typed all-false shared UV selection group on an existing UV mesh; rejects nonempty, partial, wrong-domain/type/length or UV-less groups before mutation. Native output must contain the complete typed all-false group only when UV exists. No source UV selection is cleared or reconstructed; old generic attribute schema/UV roles/material/selection/topology/witness/rollback checks and original Blender 4.3.2 behavior remain. Typed fixture pin access and genuine local Object override (5.3.1 standalone Mesh override cannot be created) replace only unavailable 5.3.1 fixture APIs. Legacy 4.3.2 fixture assertions remain. Source reopen, real native output, explicit malformed/authored rejection with unchanged archive and byte-exact undo/redo passed in the combined Knife-family candidate 8150f42a244f436062b12db17791e9de89596b17 on both actual Linux runtimes: Blender 4.3.2 and official 5.3.1 each 5/5, zero failures/skips. This is targeted native evidence for the exact Knife leaf sources and fixtures, not a verified whole-application compatibility claim.

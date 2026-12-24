@@ -1,6 +1,9 @@
 """Validate native selected edge and original corner attributes after save."""
 import bpy
-import math
+import math,sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import knife_uv53_fixture as compat
 obj=bpy.data.objects["Knife · 主体"]
 mesh=obj.data
 expected=(8,10,3,13)
@@ -42,8 +45,11 @@ for j,uv in enumerate(mesh.uv_layers):
         for i in p.loop_indices:
             v=mesh.vertices[mesh.loops[i].vertex_index]
             x,y,_=v.co
-            assert math.dist(uv.uv[i].vector,(.23*x+.13*y+off,.41*y-.16*x-off))<1e-6
-            if v.index<6:assert uv.pin[i].value==(v.index in {0,2})
+            coord=mesh.attributes[uv.name].data[i].vector if compat.IS_53 else uv.uv[i].vector
+            assert math.dist(coord,(.23*x+.13*y+off,.41*y-.16*x-off))<1e-6
+            if v.index<6:
+                pinned=mesh.attributes['.pn.'+uv.name].data[i].value if compat.IS_53 else uv.pin[i].value
+                assert pinned==(v.index in {0,2})
 for value in (40000,65536,-1):
     other=bpy.data.objects[f'Knife · 材质索引 {value}'].data
     assert other.attributes['material_index'].data[1].value==value
@@ -52,4 +58,6 @@ assert normal_mesh.has_custom_normals and len(normal_mesh.polygons)==3
 corner=next(i for i in normal_mesh.polygons[0].loop_indices if normal_mesh.loops[i].vertex_index==2)
 assert math.dist(normal_mesh.corner_normals[corner].vector,
     (-.3290548026561737,-.41773244738578796,.8468899130821228))<1e-5
+compat.assert_output(mesh)
+compat.assert_refusals("Knife53 · ",(6,7,2,8))
 print("MESH21_NATIVE_ARCHIVE_PASS",bpy.app.version_string)

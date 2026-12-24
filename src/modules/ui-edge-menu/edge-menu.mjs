@@ -5,7 +5,7 @@ export const edgeRows=Object.freeze([
  ['BEVEL','边倒角','Bevel Edges',true],
  ['BRIDGE','桥接边循环','Bridge Edge Loops',true],
  ['SCREW','螺旋','Screw',false],
- ['SUBDIVIDE','细分','Subdivide',false,true],
+ ['SUBDIVIDE','细分','Subdivide',true,true],
  ['SUBDIVIDE_RING','细分边环','Subdivide Edge-Ring',false],
  ['UNSUBDIVIDE','反细分','Un-Subdivide',false],
  ['ROTATE_CW','顺时针旋转边','Rotate Edge CW',true,true],
@@ -25,8 +25,11 @@ export const edgeRows=Object.freeze([
  ['MARK_FREESTYLE','标记 Freestyle 边','Mark Freestyle Edge',false,true],
  ['CLEAR_FREESTYLE','清除 Freestyle 边','Clear Freestyle Edge',false]
 ].map(([kind,label,english,route,separator=false])=>Object.freeze({kind,label,english,route,separator})))
-export function edgeMenuAllowed(scope,{extrude=false,bevel=false,bridge=false,rotate=false,loop=false,attribute=false,flags=false}={}){
- const enabled={EXTRUDE:extrude,BEVEL:bevel,BRIDGE:bridge,ROTATE_CW:rotate,ROTATE_CCW:rotate,LOOP_CUT:loop,
+export function edgeMenuAllowed(scope,{extrude=false,bevel=false,bridge=false,rotate=false,loop=false,attribute=false,flags=false,subdivide=false}={}){
+ const m=scope?.mesh,ids=scope?.ids
+ const nativeSubdivide=subdivide&&m?.subdivideWireBlock===null&&Array.isArray(m.faces)&&m.faces.length===0&&
+  Array.isArray(ids)&&ids.length>=1&&ids.length<=16&&new Set(ids).size===ids.length&&Array.isArray(m.subdivideWireCandidates)&&ids.every(i=>m.subdivideWireCandidates.includes(i))
+ const enabled={EXTRUDE:extrude,BEVEL:bevel,BRIDGE:bridge,SUBDIVIDE:nativeSubdivide,ROTATE_CW:rotate,ROTATE_CCW:rotate,LOOP_CUT:loop,
  BEVEL_WEIGHT:attribute,CREASE:attribute,MARK_SEAM:flags,CLEAR_SEAM:flags,MARK_SHARP:flags,CLEAR_SHARP:flags}
  return scope?.mode==='e'?edgeRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind):[]
 }

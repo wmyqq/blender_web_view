@@ -8,12 +8,18 @@ import {routeShortcut} from '../../../src/modules/ui-03/shortcut-router.mjs'
 import * as logic from '../../../src/modules/ui-delete-menu/delete-menu.mjs'
 import {deleteLoopEligibility,sameDeleteLoopScope} from '../../../src/modules/mesh-44/delete-loop-ui.mjs'
 import {createDeleteLoopController} from '../../../src/modules/mesh-44/delete-loop-controller.mjs'
+import * as wireLogic from '../../../src/modules/mesh-45-46/wire-proof-ui.mjs'
+import {createWireProofController} from '../../../src/modules/mesh-45-46/wire-proof-controller.mjs'
+import {createSubdivideWirePreviewProof} from '../../../server/modules/mesh-45/preview-proof.mjs'
+import {createExtrudeVertexPreviewProof} from '../../../server/modules/mesh-46/preview-proof.mjs'
 import {createDeleteLoopPreviewProof} from '../../../server/modules/mesh-44/preview-proof.mjs'
 import {latestQueue} from '../../../src/frame-queue.js'
 import {switchMeshSelection} from '../../../src/mesh-selection-domains.mjs'
-const {ref,shallowRef,computed,watch,effectScope,nextTick}=createRequire(import.meta.url)('vue')
-const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview','modePieModalPresent','canBevel','collapsePost','openOperatorSearch','launchOperator','executingSearch']
+const require=createRequire(import.meta.url),Vue=require('vue')
+const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
+const {compile}=require('@vue/compiler-dom')
+const appText=await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),app=parseVueApp(appText,'App.vue')
+const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview','modePieModalPresent','canBevel','collapsePost','openOperatorSearch','launchOperator','executingSearch','subdivideWireState','extrudeVertexDraft','wirePreviewOwner','wireScopeWatch','watchWireScope','watchWirePeer']
 const selected=appDeclarations(app,names).nodes
 const ranges=[
  appRange(app,app.source.indexOf('const dissolveVerticesOpen='),app.source.indexOf('const symmetrizeOpen=')),
@@ -24,14 +30,66 @@ const ranges=[
 const loopWatch=app.body.filter(n=>n.type==='ExpressionStatement'&&n.expression?.callee?.name==='watch'&&
  (app.source.slice(n.start,n.end).includes('deleteLoopBlocked()],interruptDeleteLoop')||app.source.slice(n.start,n.end).startsWith('watch(busy,()=>deleteLoopController.observe()')))
 assert.equal(loopWatch.length,2)
-const nodes=app.body.filter(n=>selected.includes(n)||ranges.some(r=>r.nodes.includes(n))||loopWatch.includes(n)),extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
+const wireWatch=app.body.filter(n=>n.type==='ExpressionStatement'&&
+ /^(?:watchWireScope\(|watchWirePeer\(|watch\(\[extrudeVertexAxis|watch\(busy,\(\)=>\{subdivideWireController)/.test(app.source.slice(n.start,n.end)))
+assert.equal(wireWatch.length,6)
+const nodes=app.body.filter(n=>selected.includes(n)||ranges.some(r=>r.nodes.includes(n))||loopWatch.includes(n)||wireWatch.includes(n)),extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
-const closedRefs=`vertexMenuRequest faceMenuRequest edgeMenuRequest objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog dimensionDialog duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest weldDialog weldActive mergeMenuRequest addDialog similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog collapseOpen`.split(' ')
+const closedRefs=`vertexMenuRequest objectContextRequest faceMenuRequest edgeMenuRequest objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog dimensionDialog duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest weldDialog weldActive mergeMenuRequest addDialog similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog collapseOpen`.split(' ')
 const quad={name:'Cube',editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[2,0,0],[2,1,0]],edges:[[0,1],[1,2],[2,3],[3,0],[1,4],[4,5],[5,2]],faces:[[0,1,2,3],[1,4,5,2]],hidden:{v:[],e:[],f:[]}}
-function runtime(t){
+// Mount the ACTUAL App wire DialogRoot fragments under Vue's component
+// scheduler, not an isolated effectScope with no renderer. Portal/content
+// wrappers model only the DOM contract for a headless custom renderer; the
+// controlled open refs, generated click handlers, watchers, and controller
+// functions are the real App source. Real Reka/Chrome is a separate gate.
+const wireDialogTemplate=appText.slice(appText.indexOf('<DialogRoot :open="subdivideWireOpen"'),appText.indexOf('<DialogRoot v-model:open="weldDialog"'))
+const wireDialogRender=new Function('Vue',compile('<div>'+wireDialogTemplate+'</div>',{mode:'function',prefixIdentifiers:true}).code)(Vue)
+function mountWireOwner(t,setup,rawGrab){
+ const oldDocument=globalThis.document
+ globalThis.document={activeElement:null}
+ t.after(()=>{if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument})
+ const node=(tag,text='')=>({tag,tagName:tag.toUpperCase(),text,children:[],parent:null,props:{},multiple:false,selected:false,selectedIndex:-1,
+  addEventListener(){},removeEventListener(){},
+  get options(){return this.children.filter(c=>c.tag==='option')},
+  get type(){return this.props.type},
+  get value(){return this.storedValue??(tag==='option'?this.text:'')},set value(v){this.storedValue=v}
+ })
+ const root=node('root'),body=node('body')
+ const detach=n=>{if(n.parent){n.parent.children.splice(n.parent.children.indexOf(n),1);n.parent=null}}
+ const renderer=Vue.createRenderer({createElement:node,createText:t=>node('#text',t),createComment:t=>node('#comment',t),
+  setElementText(n,t){n.text=t;n.children=[]},setText(n,t){n.text=t},patchProp(n,k,_,v){n.props[k]=v},
+  remove:detach,parentNode:n=>n.parent,nextSibling:n=>n.parent?.children[n.parent.children.indexOf(n)+1]??null,
+  querySelector:s=>s==='body'?body:null,
+  insert(n,p,a){detach(n);n.parent=p;const i=a?p.children.indexOf(a):-1;if(i<0)p.children.push(n);else p.children.splice(i,0,n)}
+ })
+ const walk=(n,p)=>[...(p(n)?[n]:[]),...n.children.flatMap(c=>walk(c,p))]
+ const Plain=tag=>Vue.defineComponent({inheritAttrs:false,setup(_,c){return()=>Vue.h(tag,c.attrs,c.slots.default?.())}})
+ const DialogRoot=Vue.defineComponent({props:{open:Boolean},emits:['update:open'],setup(props,ctx){
+  // Deliberately model a viewport owner presenting an equally falsy grab
+  // return while the controlled dialog's open prop is mounted. The real
+  // source guard has a falsy union; this must not force a scope generation.
+  watch(()=>props.open,open=>{rawGrab.value=open?undefined:false},{flush:'sync'})
+  return()=>props.open?ctx.slots.default?.():null
+ }})
+ const DialogPortal=Vue.defineComponent({setup(_,ctx){return()=>Vue.h(Vue.Teleport,{to:'body'},ctx.slots.default?.())}})
+ const DialogContent=Vue.defineComponent({inheritAttrs:false,setup(_,ctx){return()=>Vue.h('div',{...ctx.attrs,role:'dialog','data-state':'open'},ctx.slots.default?.())}})
+ let api
+ const Host=Vue.defineComponent({components:{DialogRoot,DialogPortal,DialogContent,DialogOverlay:Plain('div'),DialogTitle:Plain('h2'),DialogDescription:Plain('p'),DialogClose:Plain('div')},
+  setup(){api=setup();return {...api,contextReturnFocus:()=>{}}},render:wireDialogRender})
+ const mounted=renderer.createApp(Host);mounted.mount(root);t.after(()=>mounted.unmount())
+ const dialogs=()=>walk(body,n=>n.props.role==='dialog')
+ const button=label=>walk(body,n=>n.tag==='button'&&n.text===label)[0]
+ return {api,dialogs,button}
+}
+function runtime(t,{mounted=false}={}){
+ const rawGrab=ref(false);let mountedOwner=null
  const calls=[],previews=[],flags={openPopup:false,lasso:false,circle:false,grab:false,proportional:false,pointerAdd:false}
- const doc={activeElement:null,querySelector:selector=>flags.openPopup&&selector.includes('[role="dialog"]')?{}:null}
+ const doc={activeElement:null,querySelector:selector=>{
+  if(!selector.includes('[role="dialog"]'))return null
+  if(flags.openPopup||flags.subdividePortal&&!selector.includes(':not(.subdivide-wire-dialog)')||flags.extrudePortal&&!selector.includes(':not(.extrude-vertex-dialog)'))return {}
+  return mountedOwner?.dialogs().find(n=>!String(n.props.class).split(/\s+/).some(c=>selector.includes(':not(.'+c+')')))??null
+ }}
  function element(tag,attrs={},parentNode=null){
   return {nodeType:1,localName:tag,ownerDocument:doc,parentNode,getAttribute:k=>attrs[k]??null,
    matches:sel=>sel===tag,closest:()=>null,isContentEditable:attrs.contenteditable==='true'}
@@ -46,13 +104,13 @@ function runtime(t){
  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
  Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
-  collapseState:ref({phase:'idle'}),deleteLoopEligibility,sameDeleteLoopScope,createDeleteLoopController,err:ref(''),
+  collapseState:ref({phase:'idle'}),...wireLogic,createWireProofController,deleteLoopEligibility,sameDeleteLoopScope,createDeleteLoopController,err:ref(''),
   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
   busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),objectPicked:ref(true),modelLocked:ref(false),
   filePicker:ref(null),name:ref('Cube'),state:ref({revision:1}),status:ref(''),menubarValue:ref(''),
   ref,shallowRef,computed,watch,nextTick,...logic,latestQueue,localTarget:ref(null),workspace:ref('model'),vertexGroupDocumentEpoch:ref(3),pendingFrame:ref(null),vertexPickOrder:ref([0,1]),auth:'fixture',
-  objectSelection:ref({active:'Cube',selected:['Cube']}),insetActive:ref(false),frameCamera:ref({name:'Camera',projection:'PERSP'}),
+  objectSelection:shallowRef({active:'Cube',selected:['Cube']}),numericTransform:shallowRef(null),insetActive:ref(false),frameCamera:ref({name:'Camera',projection:'PERSP'}),
   camera:ref('iso'),projection:ref('persp'),snapPointer:{x:431,y:317},
   proportionalConnected:ref(false),proportionalRadius:ref(1),xray:ref(false),shrinkFattenEligible:ref(null),vertexBevelEligible:ref({}),
   getKeyboardContext,routeShortcut,switchMeshSelection,globalThis:{document:doc},
@@ -68,20 +126,28 @@ function runtime(t){
    view:(id,fit)=>calls.push(['view',id,fit]),
    showSceneCamera:c=>{calls.push(['camera',c?.name??null]);return true},
    frameSelected:opts=>{calls.push(['frame',opts]);return {center:[0,0,0],count:2,elements:true}},
-   hasGrab:()=>flags.grab,beginGrab:()=>{calls.push(['grab']);return true},confirmLoop:()=>{calls.push(['loop-confirm']);return true},
+   hasGrab:()=>flags.grab||rawGrab.value,beginGrab:()=>{calls.push(['grab']);return true},confirmLoop:()=>{calls.push(['loop-confirm']);return true},
    loopSlideNumberKey:e=>{calls.push(['loop-number',e.key]);return true}}
  })
  args.writable=computed(()=>args.mesh.value.editable&&args.online.value&&!args.busy.value&&!args.previewing.value&&!args.inCamera.value&&args.objectPicked.value)
  const scope=effectScope();t.after(()=>scope.stop())
- const api=scope.run(()=>runAppExtraction(extraction,args,['keyboard','deleteMenu','deleteMenuRequest','cancelDeleteMenu','acceptDeleteMenu','deleteScope','deleteDialog','deleteDraft','deleteKind','deleteResult','openDelete','applyDelete','dissolveVerticesOpen','applyDissolveVertices','dissolveDialog','applyDissolve','limitedDissolveOpen','limitedDissolveAngle','applyLimitedDissolve','deleteLoopState','deleteLoopBusy','deleteLoopOpen','deleteLoopCanApply','openDeleteLoop','closeDeleteLoop','applyDeleteLoop','interruptDeleteLoop','setDeleteLoopDialog','deleteLoopMenuAvailable','openOperatorSearch','launchOperator']))
+ const setup=()=>runAppExtraction(extraction,args,['keyboard','deleteMenu','deleteMenuRequest','cancelDeleteMenu','acceptDeleteMenu','deleteScope','deleteDialog','deleteDraft','deleteKind','deleteResult','openDelete','applyDelete','dissolveVerticesOpen','applyDissolveVertices','dissolveDialog','applyDissolve','limitedDissolveOpen','limitedDissolveAngle','applyLimitedDissolve','deleteLoopState','deleteLoopBusy','deleteLoopOpen','deleteLoopCanApply','openDeleteLoop','closeDeleteLoop','applyDeleteLoop','interruptDeleteLoop','setDeleteLoopDialog','deleteLoopMenuAvailable','openOperatorSearch','launchOperator','wirePreviewOwner','subdivideWireState','extrudeVertexState','extrudeVertexDraft','subdivideWireMenuAvailable','extrudeVertexMenuAvailable','subdivideWireOpen','extrudeVertexOpen','subdivideWireCanApply','extrudeVertexCanPreview','extrudeVertexCanApply','extrudeVertexAxis','extrudeVertexDistance','openSubdivideWire','closeSubdivideWire','applySubdivideWire','openExtrudeVertex','closeExtrudeVertex','previewExtrudeVertex','applyExtrudeVertex','interruptWirePreviews','setSubdivideWireDialog','setExtrudeVertexDialog'])
+ if(mounted)mountedOwner=mountWireOwner(t,setup,rawGrab)
+ const api=mounted?mountedOwner.api:scope.run(setup)
  let popupOptions=null
  const menu={openAt(o){popupOptions=o;return !flags.refuseOpen},close(){if(popupOptions)api.cancelDeleteMenu(popupOptions.request)}}
  api.deleteMenu.value=menu
- // Evaluate the actual registered F3 row only; other catalog rows belong to other modules.
- const rowSource=app.source.split('\n').find(line=>line.includes("add('delete-edge-loop',"));assert.ok(rowSource)
- const buildRow=new Function('add','deleteLoopMenuAvailable','openDeleteLoop',rowSource)
- const refreshCatalog=()=>{const rows=[];buildRow((id,label,aliases,path,enabled,run)=>rows.push({id,label,aliases,path,enabled,run}),api.deleteLoopMenuAvailable,api.openDeleteLoop);args.opCatalog.value=rows}
- scope.run(()=>watch(api.deleteLoopMenuAvailable,refreshCatalog,{immediate:true,flush:'sync'}))
+ // Evaluate only the three actual registered native proof F3 rows; unrelated
+ // catalog rows belong to other modules. Actual launchOperator still rechecks.
+ const catalogRows=[['delete-edge-loop','deleteLoopMenuAvailable','openDeleteLoop'],['subdivide-wire','subdivideWireMenuAvailable','openSubdivideWire'],['extrude-vertex-wire','extrudeVertexMenuAvailable','openExtrudeVertex']]
+ const refreshCatalog=()=>{const rows=[]
+  for(const [id,cap,run]of catalogRows){
+   const rowSource=app.source.split('\n').find(line=>line.includes("add('"+id+"',"));assert.ok(rowSource)
+   new Function('add',cap,run,rowSource)((id,label,aliases,path,enabled,run)=>rows.push({id,label,aliases,path,enabled,run}),api[cap],api[run])
+  }
+  args.opCatalog.value=rows
+ }
+ scope.run(()=>watch(catalogRows.map(row=>api[row[1]]),refreshCatalog,{immediate:true,flush:'sync'}))
  const keyFor={F3:'F3',KeyX:'x',Delete:'Delete',KeyM:'m',Backquote:'`',KeyF:'f',KeyG:'g',Digit1:'1',Digit2:'2',Digit3:'3',Tab:'Tab',Numpad1:'1',KeyE:'e'}
  function press(code='KeyX',options={}){
   const target=options.target??canvas
@@ -92,7 +158,7 @@ function runtime(t){
  }
  function unchanged(before){assert.deepEqual([args.mode.value,args.display.value,args.tool.value,args.sel.value,calls],before)}
  const snapshot=()=>JSON.parse(JSON.stringify([args.mode.value,args.display.value,args.tool.value,args.sel.value,calls]))
- return {...args,...api,flags,calls,previews,press,snapshot,unchanged,canvas,otherCanvas,sidebar,outliner,input,button,contenteditable,popupChild,uv,doc,menu,options:()=>popupOptions}
+ return {...args,...api,flags,calls,previews,press,snapshot,unchanged,rawGrab,mountedOwner,canvas,otherCanvas,sidebar,outliner,input,button,contenteditable,popupChild,uv,doc,menu,options:()=>popupOptions}
 }
 
 
@@ -239,4 +305,112 @@ test('actual F3 catalog row and launchOperator recheck live selection, invoke na
  assert.equal(h.previews[0].url,'/api/preview-edge-loop');assert.equal(h.calls.length,0)
  h.closeDeleteLoop();h.previews[0].resolve(null);await flushLoop()
  assert.equal(h.deleteLoopBusy.value,false)
+})
+
+// Native proof payload fixtures for browser-side contracts only. Dedicated
+// Blender HTTP + independent archive oracle are separate tests.
+const wireMesh={name:'Cube',editable:true,count:[4,2,0],vertices:[[0,0,0],[2,0,0],[5,0,0],[6,0,0]],edges:[[0,1],[2,3]],faces:[],
+ hidden:{v:[],e:[],f:[]},subdivideWireBlock:null,subdivideWireCandidates:[0,1],extrudeVertexBlock:null,extrudeVertexCandidates:[0,1,2,3]}
+const subProduct={object:'Cube',kind:'SUBDIVIDE_WIRE',sourceIds:[0],cuts:1,smoothness:0,before:[4,2,0],after:[5,3,0],
+ vertices:[...wireMesh.vertices,[1,0,0]],edges:[[0,4],[2,3],[1,4]],outerMap:[[0,0],[1,1],[2,2],[3,3]],
+ splits:[{source:0,vertex:4,co:[1,0,0],edges:[[0,4],[1,4]]}],selected:[0,2],selectedDomains:{v:[0,1,4],e:[0,2],f:[]}}
+const extProduct={object:'Cube',kind:'EXTRUDE_VERTEX',sourceIds:[0],axis:'Z',distance:-1.25,before:[4,2,0],after:[5,3,0],
+ vertices:[...wireMesh.vertices,[0,0,-1.25]],edges:[[0,1],[2,3],[0,4]],outerMap:[[0,0],[1,1],[2,2],[3,3]],
+ newVertex:4,newCo:[0,0,-1.25],newEdge:[0,4],selected:[4],selectedDomains:{v:[4],e:[],f:[]}}
+function wireRuntime(t,mode='e',options={}){
+ const h=runtime(t,options);h.mesh.value=structuredClone(wireMesh);h.mode.value=mode;h.sel.value=[0]
+ h.state.value={revision:1,subdivideWireEnabled:true,extrudeVertexEnabled:true};return h
+}
+function issueWire(job,kind,q,product){
+ const ctx={entry:'r1.blend',revision:job.wire.revision},data=job.wire[kind==='subdivide'?'subdivide':'extrudeVertex']
+ const proof=q.issue(ctx,'Cube',job.wire.sequence,data,product);assert.ok(proof)
+ return {...product,revision:ctx.revision,sequence:job.wire.sequence,proof}
+}
+test('actual M45 F3 opens certified native preview; exact Apply only once and no other proof route during pending/ready',async t=>{
+ const h=wireRuntime(t),q=createSubdivideWirePreviewProof()
+ h.state.value={revision:1,subdivideWireEnabled:false,extrudeVertexEnabled:true}
+ assert.equal(h.openSubdivideWire(),false);h.state.value={revision:1,subdivideWireEnabled:true,extrudeVertexEnabled:true}
+ assert.ok(h.openOperatorSearch());h.launchOperator('subdivide-wire');await flushLoop()
+ assert.equal(h.wirePreviewOwner.value,'subdivide-wire');h.flags.subdividePortal=true;assert.equal(h.subdivideWireCanApply.value,false)
+ const job=h.previews.at(-1);assert.equal(job.url,'/api/preview-subdivide-wire')
+ assert.deepEqual(job.wire.subdivide,{mode:'e',ids:[0],cuts:1,smoothness:0})
+ assert.equal(h.calls.length,0);assert.equal(h.press('KeyX'),false);assert.equal(h.openDelete(),false)
+ const p=issueWire(job,'subdivide',q,subProduct);job.resolve(p);await flushLoop()
+ assert.ok(h.subdivideWireCanApply.value);assert.equal(h.flags.overlay.resultEdges.length,2)
+ const captured=h.subdivideWireState.value
+ assert.deepEqual(await Promise.all([h.applySubdivideWire(captured),h.applySubdivideWire(captured)]),[true,false])
+ const [,op,data,obj,receipt]=h.calls[0];assert.equal(op,'subdivide_wire');assert.equal(obj,'Cube');assert.equal(receipt.preview,p)
+ assert.deepEqual(data,{mode:'e',ids:[0],cuts:1,smoothness:0,confirm:true,sequence:p.sequence,proof:p.proof})
+ assert.ok(q.consume({entry:'r1.blend',revision:1},obj,data));assert.equal(h.flags.overlay,null);assert.equal(h.wirePreviewOwner.value,null)
+})
+test('actual M46 E opens numeric draft only, explicit axis/local distance, focused context and one native confirmation',async t=>{
+ const h=wireRuntime(t,'v'),q=createExtrudeVertexPreviewProof()
+ h.state.value={revision:1,extrudeVertexEnabled:false};assert.equal(h.press('KeyE'),false)
+ h.state.value={revision:1,extrudeVertexEnabled:true,subdivideWireEnabled:true}
+ for(const opts of [{target:h.otherCanvas},{target:h.button},{activeElement:h.button},{repeat:true},{shiftKey:true},{isComposing:true}])assert.equal(h.press('KeyE',opts),false)
+ assert.ok(h.press('KeyE'));h.flags.extrudePortal=true;assert.equal(h.extrudeVertexOpen.value,true);assert.equal(h.previews.length,0);assert.equal(h.calls.length,0)
+ h.extrudeVertexAxis.value='Z';h.extrudeVertexDistance.value='0';assert.equal(h.extrudeVertexCanPreview.value,false);assert.equal(h.previewExtrudeVertex(),false)
+ h.extrudeVertexDistance.value='-1.25';assert.ok(h.extrudeVertexCanPreview.value);assert.ok(h.previewExtrudeVertex())
+ assert.equal(h.extrudeVertexCanApply.value,false);const job=h.previews.at(-1);assert.equal(job.url,'/api/preview-extrude-vertex')
+ assert.deepEqual(job.wire.extrudeVertex,{mode:'v',ids:[0],axis:'Z',distance:-1.25})
+ const p=issueWire(job,'extrude',q,extProduct);job.resolve(p);await flushLoop()
+ assert.ok(h.extrudeVertexCanApply.value);assert.equal(h.flags.overlay.resultEdges.length,1)
+ const captured=h.extrudeVertexState.value
+ assert.deepEqual(await Promise.all([h.applyExtrudeVertex(captured),h.applyExtrudeVertex(captured)]),[true,false])
+ const [,op,data,obj,receipt]=h.calls[0];assert.equal(op,'extrude_vertex_wire');assert.equal(obj,'Cube');assert.equal(receipt.preview,p)
+ assert.deepEqual(data,{mode:'v',ids:[0],axis:'Z',distance:-1.25,confirm:true,sequence:p.sequence,proof:p.proof})
+ assert.ok(q.consume({entry:'r1.blend',revision:1},obj,data));assert.equal(h.flags.overlay,null);assert.equal(h.wirePreviewOwner.value,null)
+})
+test('actual wire modal peer retirement serializes mode switches, stale numeric/context ABA cancels native proof',async t=>{
+ const h=wireRuntime(t),q=createSubdivideWirePreviewProof(),e=createExtrudeVertexPreviewProof()
+ assert.ok(h.openSubdivideWire());const job=h.previews.at(-1),p=issueWire(job,'subdivide',q,subProduct)
+ h.mode.value='v';assert.equal(h.subdivideWireState.value.phase,'retiring');assert.equal(h.openExtrudeVertex(),false)
+ job.resolve(p);await flushLoop();const can=h.previews.at(-1);assert.equal(can.url,'/api/cancel-subdivide-wire');assert.equal(can.wire.proof,p.proof)
+ can.resolve({cancelled:true});await flushLoop();assert.equal(h.wirePreviewOwner.value,null)
+ assert.ok(h.openExtrudeVertex());h.extrudeVertexAxis.value='Z';h.extrudeVertexDistance.value='-1.25';assert.ok(h.previewExtrudeVertex())
+ const j=h.previews.at(-1),pv=issueWire(j,'extrude',e,extProduct);j.resolve(pv);await flushLoop();assert.ok(h.extrudeVertexCanApply.value)
+ const old=h.extrudeVertexState.value;h.extrudeVertexDistance.value='-2';h.extrudeVertexDistance.value='-1.25'
+ assert.equal(h.extrudeVertexCanApply.value,false);assert.equal(await h.applyExtrudeVertex(old),false)
+ const cancel=h.previews.at(-1);assert.equal(cancel.url,'/api/cancel-extrude-vertex');cancel.resolve({cancelled:true});await flushLoop()
+ assert.equal(h.wirePreviewOwner.value,null);assert.equal(h.calls.length,0)
+ // Configuration draft (not a native proof) is still context-owned.
+ assert.ok(h.openExtrudeVertex());h.camera.value='front';assert.equal(h.extrudeVertexOpen.value,false);assert.equal(h.wirePreviewOwner.value,null)
+ h.collapseState.value={phase:'retiring'};assert.equal(h.openExtrudeVertex(),false);h.collapseState.value={phase:'idle'}
+})
+
+test('mounted actual App F3→M45 own pending/ready render survives shallow-ref and equivalent falsy viewport invalidations, genuine peer true retires',async t=>{
+ const h=wireRuntime(t,'e',{mounted:true}),q=createSubdivideWirePreviewProof()
+ assert.ok(h.openOperatorSearch());h.launchOperator('subdivide-wire');await flushLoop()
+ assert.equal(h.wirePreviewOwner.value,'subdivide-wire');assert.equal(h.subdivideWireState.value.phase,'pending')
+ assert.equal(h.mountedOwner.dialogs().length,1);assert.match(h.mountedOwner.dialogs()[0].props.class,/subdivide-wire-dialog/)
+ assert.equal(h.rawGrab.value,undefined,'actual mounted DialogRoot changed equal falsey viewport value')
+ const job=h.previews.at(-1),p=issueWire(job,'subdivide',q,subProduct),gen=h.subdivideWireState.value.scope.generation
+ h.rawGrab.value=null;await flushLoop();assert.equal(h.subdivideWireState.value.scope.generation,gen);assert.equal(h.previews.length,1)
+ job.resolve(p);await flushLoop();assert.ok(h.subdivideWireCanApply.value)
+ assert.equal(h.subdivideWireState.value.scope.generation,gen)
+ assert.equal(h.mountedOwner.button('应用细分').props.disabled,false)
+ // A real competing viewport state still cancels exactly once; clearing it
+ // doesn't revive the receipt or open a new proof slot during retirement.
+ h.rawGrab.value=true;assert.equal(h.subdivideWireState.value.phase,'retiring');h.rawGrab.value=false
+ assert.equal(h.subdivideWireCanApply.value,false);assert.equal(h.openSubdivideWire(),false)
+ const cancel=h.previews.at(-1);assert.equal(cancel.url,'/api/cancel-subdivide-wire');assert.equal(cancel.wire.proof,p.proof)
+ cancel.resolve({cancelled:true});await flushLoop();assert.equal(h.wirePreviewOwner.value,null);assert.equal(h.calls.length,0)
+})
+test('mounted actual App E→M46 numeric draft keeps its owner, native Preview/Apply click writes once, real context ABA still cancels',async t=>{
+ const h=wireRuntime(t,'v',{mounted:true}),q=createExtrudeVertexPreviewProof()
+ assert.ok(h.press('KeyE'));await flushLoop()
+ assert.equal(h.wirePreviewOwner.value,'extrude-vertex');assert.equal(h.extrudeVertexOpen.value,true)
+ assert.match(h.mountedOwner.dialogs()[0].props.class,/extrude-vertex-dialog/)
+ assert.equal(h.rawGrab.value,undefined);assert.equal(h.previews.length,0)
+ h.extrudeVertexAxis.value='Z';h.extrudeVertexDistance.value='-1.25';h.rawGrab.value=null;await flushLoop()
+ assert.equal(h.extrudeVertexCanPreview.value,true);assert.equal(h.mountedOwner.button('计算预览').props.disabled,false)
+ h.mountedOwner.button('计算预览').props.onClick();await flushLoop()
+ assert.equal(h.extrudeVertexState.value.phase,'pending');const job=h.previews.at(-1)
+ const p=issueWire(job,'extrude',q,extProduct);job.resolve(p);await flushLoop();assert.ok(h.extrudeVertexCanApply.value)
+ assert.equal(h.mountedOwner.button('应用挤出').props.disabled,false)
+ h.mountedOwner.button('应用挤出').props.onClick();await flushLoop()
+ assert.equal(h.calls.length,1);assert.equal(h.calls[0][1],'extrude_vertex_wire');assert.equal(h.wirePreviewOwner.value,null)
+ assert.ok(h.openExtrudeVertex());await flushLoop();const original=h.workspace.value
+ h.workspace.value='layout';h.workspace.value=original;await flushLoop()
+ assert.equal(h.extrudeVertexOpen.value,false);assert.equal(h.wirePreviewOwner.value,null);assert.equal(h.calls.length,1)
 })

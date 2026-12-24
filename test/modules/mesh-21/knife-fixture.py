@@ -2,6 +2,9 @@
 import math
 import sys
 import bpy
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import knife_uv53_fixture as compat
 bpy.ops.wm.read_factory_settings(use_empty=True)
 a=bpy.data.materials.new('01 Lapis');a.diffuse_color=(.08,.25,.7,1)
 b=bpy.data.materials.new('02 Amber');b.diffuse_color=(.72,.33,.08,1)
@@ -27,13 +30,22 @@ source.data.uv_layers.new(name='SeamUV')
 source.data.uv_layers.new(name='DetailUV')
 source.data.uv_layers.active_index=1
 source.data.uv_layers[0].active_render=True
-for j,layer in enumerate(source.data.uv_layers):
+for j,name in enumerate(tuple(l.name for l in source.data.uv_layers)):
+    layer=source.data.uv_layers[name]
+    if compat.IS_53:compat.pin(source.data,name)
     for f in source.data.polygons:
         off=2*j+5*f.index
         for i in f.loop_indices:
             x,y,_=source.data.vertices[source.data.loops[i].vertex_index].co
-            layer.uv[i].vector=(.23*x+.13*y+off,.41*y-.16*x-off)
-            layer.pin[i].value=source.data.loops[i].vertex_index in {0,2}
+            value=(.23*x+.13*y+off,.41*y-.16*x-off)
+            pinned=source.data.loops[i].vertex_index in {0,2}
+            if compat.IS_53:
+                source.data.attributes[name].data[i].vector=value
+                source.data.attributes['.pn.'+name].data[i].value=pinned
+            else:
+                layer.uv[i].vector=value
+                layer.pin[i].value=pinned
+if compat.IS_53:compat.shared(source.data,'empty')
 t=source.data.attributes.new('shape_id','INT','FACE')
 for i,v in enumerate(t.data):v.value=234+i
 corner=source.data.color_attributes.new(name='Corner byte RGBA',type='BYTE_COLOR',domain='CORNER')
@@ -93,6 +105,8 @@ for j,l in enumerate(mixed.loops):
     directions.append((x,y,math.sqrt(1-x*x-y*y)))
 mixed.normals_split_custom_set(directions)
 assert mixed.has_custom_normals
+if compat.IS_53:compat.clone_variants(source,'Knife53 · ')
+print("MESH21_VERSION "+'.'.join(map(str,bpy.app.version)))
 bpy.context.view_layer.objects.active=source
 source.select_set(True)
 bpy.context.preferences.filepaths.save_version=0
