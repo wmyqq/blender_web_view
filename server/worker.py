@@ -359,7 +359,7 @@ finally:
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-18"))
 try:
-    from edge_seam import set_edge_seam
+    from edge_seam import set_edge_seam, capture_seam53, verify_seam53
 finally:
     sys.path.pop(0)
 
@@ -4363,6 +4363,7 @@ def execute(p):
                     ob.modifiers.remove(web)
         else:
             require(max(sizes(ob.data)) <= LIMIT and len(ob.data.loops) <= LIMIT * 4, "网格超过编辑上限")
+            seam53_before=(capture_seam53(ob.data) if op=='edge_seam' and bpy.app.version==(5,3,1) else None)
             bm = bmesh.new(use_operators=True)
             try:
                 bm.from_mesh(ob.data)
@@ -4478,9 +4479,10 @@ def execute(p):
                 elif op == 'edge_seam':
                     require(set(data)=={'mode','ids','seam'} and mode=='e', "UV 接缝仅支持边选择模式")
                     require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法标记接缝")
-                    attribute=ob.data.attributes.get('.uv_seam')
-                    require(attribute is None or (attribute.domain=='EDGE' and attribute.data_type=='BOOLEAN'),
-                            "原文件的接缝属性类型不匹配")
+                    if seam53_before is None:
+                        attribute=ob.data.attributes.get('.uv_seam')
+                        require(attribute is None or (attribute.domain=='EDGE' and attribute.data_type=='BOOLEAN'),
+                                "原文件的接缝属性类型不匹配")
                     keep=pick(bm.edges,ids,1,2000)
                     require(set_edge_seam(keep,data['seam'])>0, "选中边的接缝标记没有变化，未写入")
                     bm.select_history.clear()
@@ -4707,6 +4709,8 @@ def execute(p):
                 selected = [el.index for el in keep if el.is_valid]
                 bm.to_mesh(ob.data)
                 ob.data.update()
+                if seam53_before is not None:
+                    verify_seam53(ob.data,seam53_before,ids,data['seam'])
             finally:
                 bm.free()
     active(ob)

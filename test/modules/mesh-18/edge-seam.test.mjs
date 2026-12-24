@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {isDeepStrictEqual} from 'node:util'
 import {tmpdir} from 'node:os'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -7,7 +8,7 @@ import {spawn,execFileSync} from 'node:child_process'
 import {once} from 'node:events'
 import {fileURLToPath} from 'node:url'
 
-test('MESH-18: native seam mark and clear preserve authored UVs and other edge attributes',{timeout:95000},async t=>{
+test('MESH-18: native seam mark and clear preserve authored UVs and other edge attributes',{timeout:160000},async t=>{
   const root=fileURLToPath(new URL('../../../',import.meta.url))
   const fixture=fileURLToPath(new URL('./fixture.py',import.meta.url))
   const project=await fs.mkdtemp(path.join(tmpdir(),'blender-mesh18-'))
@@ -22,7 +23,7 @@ test('MESH-18: native seam mark and clear preserve authored UVs and other edge a
     if(done)await done
     await fs.rm(project,{recursive:true,force:true})
   })
-  native([],['create',source])
+  const createLog=native([],['create',source]),compat53=/MESH18_VERSION 5\.3\.1(?:\s|$)/.test(createLog)
   const originalSource=await fs.readFile(source)
   child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env,stdio:['ignore','pipe','pipe']})
   done=once(child,'exit')
@@ -70,8 +71,24 @@ test('MESH-18: native seam mark and clear preserve authored UVs and other edge a
   }
 
   const preserve=['coords','edges','edgeKeys','faces','material','slots','uv','uvMaps','uvActive','sharp','sharpIds',
-    'modifiers','smooth','crease','bevel','custom']
-  const invariants=(actual,before)=>preserve.forEach(key=>assert.deepEqual(actual[key],before[key],key))
+    'modifiers','smooth','crease','bevel','custom','pins','legacy']
+  const checkShared=(actual,before)=>{
+    if(!compat53 || Object.keys(before.shared).length){assert.deepEqual(actual.shared,before.shared);return}
+    // On a formerly absent group accept literally absent or complete
+    // all-false native selection, not any partial/true/custom layer.
+    if(!Object.keys(actual.shared).length)return
+    assert.deepEqual(Object.keys(actual.shared).sort(),['.uv_select_edge','.uv_select_face','.uv_select_vert'])
+    for(const [name,[domain,kind,bits]]of Object.entries(actual.shared)){
+      const face=name==='.uv_select_face'
+      assert.equal(domain,face?'FACE':'CORNER');assert.equal(kind,'BOOLEAN')
+      assert.deepEqual(bits,Array(face?before.faces.length:before.uv.length).fill(false))
+    }
+  }
+  const invariants=(actual,before)=>{
+    preserve.forEach(key=>assert.deepEqual(actual[key],before[key],key))
+    checkShared(actual,before)
+    if(compat53 && actual.seamIds.length)assert.deepEqual(actual.seamSchema,[['uv_seam','EDGE','BOOLEAN',actual.edges.length]])
+  }
   const ordered=ids=>[...ids].sort((a,b)=>a-b)
   function matchingNormals(actual,expected){
     assert.equal(actual.length,expected.length)
@@ -117,6 +134,47 @@ test('MESH-18: native seam mark and clear preserve authored UVs and other edge a
   assert.ok(hiddenTarget>=0&&visibleTarget>=0&&hiddenTarget!==visibleTarget)
   await bad('Hidden edge',setSeam([visibleTarget,hiddenTarget],true),/隐藏|可见/)
 
+  if(compat53){
+    assert.deepEqual(before.seamSchema,[['uv_seam','EDGE','BOOLEAN',before.edges.length]])
+    for(const [name,domain,kind]of [['Wrong seam domain','POINT','BOOLEAN'],['Wrong seam type','EDGE','INT']]){
+      const sourceProbe=await read(initial,name)
+      assert.deepEqual(sourceProbe.seamSchema,[['uv_seam',domain,kind,domain==='EDGE'?sourceProbe.edges.length:sourceProbe.coords.length]])
+      await bad(name,setSeam([sourceProbe.target],true),/类型、域或长度/)
+    }
+    const partial=await read(initial,'Partial UV flags')
+    assert.equal(Object.keys(partial.shared).length,2)
+    await bad('Partial UV flags',setSeam([partial.target],true),/部分/)
+    const absent=await read(initial,'Absent seam')
+    assert.deepEqual(absent.seamSchema,[])
+    const add=await edit('Absent seam',setSeam([absent.target],true))
+    const added=await read(await archive(),'Absent seam')
+    assert.deepEqual(add.mesh.seamEdges,[absent.target]);assert.deepEqual(added.seamIds,[absent.target])
+    invariants(added,absent)
+    const remove=await edit('Absent seam',setSeam([absent.target],false))
+    assert.deepEqual(remove.mesh.seamEdges,[])
+    const removed=await read(await archive(),'Absent seam');invariants(removed,absent)
+    await edit('Absent seam',{},200,'undo');await edit('Absent seam',{},200,'undo')
+    assert.deepEqual(await archive(),initial)
+    const name='Authored UV flags',authored=await read(initial,name)
+    assert.equal(Object.keys(authored.shared).length,3)
+    assert.ok(Object.values(authored.shared).every(([,kind,bits])=>kind==='BOOLEAN'&&bits.some(Boolean)))
+    assert.ok(authored.pins['Continuous UV'][2][0]);assert.ok(authored.legacy['.vs.Split UV'][2][1])
+    // Independent Blender BMesh roundtrip decides whether the native runtime
+    // preserves authored UV data. Never accept a result that loses any bit.
+    const oracleLog=native([source],['oracle',name,String(authored.target),'true'])
+    const oracle=JSON.parse(oracleLog.split('\n').find(line=>line.startsWith('MESH18 ')).slice(7))
+    assert.deepEqual(oracle.seamIds,ordered([...authored.seamIds,authored.target]))
+    if(!isDeepStrictEqual(oracle.shared,authored.shared)||!isDeepStrictEqual(oracle.pins,authored.pins)
+       ||!isDeepStrictEqual(oracle.uvMaps,authored.uvMaps)||!isDeepStrictEqual(oracle.legacy,authored.legacy)){
+      await bad(name,setSeam([authored.target],true),/共享 UV|UV 坐标/)
+    }else{
+      await edit(name,setSeam([authored.target],true))
+      const actual=await read(await archive(),name)
+      invariants(actual,authored);assert.deepEqual(actual.seamIds,oracle.seamIds)
+      matchingNormals(actual.normals,authored.normals)
+      await edit(name,{},200,'undo');assert.deepEqual(await archive(),initial)
+    }
+  }
   const result=await edit(object,setSeam([target],true))
   assert.deepEqual(result.selected,[target])
   const markedBytes=await archive(),marked=await read(markedBytes)
