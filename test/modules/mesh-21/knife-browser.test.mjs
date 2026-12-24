@@ -119,7 +119,7 @@ function app(){
     opSearchOpen:ref(false),regionPending:ref(false),cutPreviewPending:ref(false),status:ref(''),vp:{
       beginKnife(){return null},clearKnife(){},hasGrab(){return false}
     },host:ref({querySelector(){return {focus:x=>focus.push(x)}}}),edit(...data){calls.push(data)},
-    globalThis:{document:{querySelector(){return null}}}
+    individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),globalThis:{document:{querySelector(){return null}}}
   }
   return {...new Function(...Object.keys(args),code+'\nreturn {'+names.join(',')+'}')(...Object.values(args)),...args,calls,focus}
 }

@@ -33,7 +33,7 @@ function harness(t){
  const args={...logic,ref,shallowRef,computed,watch,state,mode,mesh:computed(()=>state.value.mesh),name:ref(mesh.name),sel:ref(ids),workspace:ref('layout'),
   vertexGroupDocumentEpoch:ref(3),canTopologyPreview:ref(true),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),pendingFrame:ref(null),meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),
+  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),tool:ref('select'),pendingFrame:ref(null),meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),
   knifeModalPresent:()=>!!flags.modal,vp:{isCircleSelecting:()=>!!flags.circle,isLassoSelecting:()=>!!flags.lasso},numericTransform:ref(null),
   previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),
   status:ref(''),err:ref(''),meshPickHistory:ref([]),auth:'test',
@@ -45,7 +45,7 @@ function harness(t){
 }
 test('Actual App guards modal/context, cancel/no write, sticky stale scope; valid confirmation sends one exact edit',async t=>{
  const h=harness(t)
- for(const key of ['gridFillOpen','vertexBevelOpen','individualExtrudeOpen','knifeScope','proportionalSession','regionPending','insetActive','extrudeActive']){
+ for(const key of ['gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','knifeScope','proportionalSession','regionPending','insetActive','extrudeActive']){
   h[key].value=true;assert.equal(h.openBisect(),false);h[key].value=false
   assert.ok(h.openBisect());h[key].value=true;assert.equal(h.bisectOpen.value,false);h[key].value=false
  }
@@ -62,7 +62,7 @@ test('Actual App guards modal/context, cancel/no write, sticky stale scope; vali
  assert.deepEqual(h.accepts,[{mode:'e',ids:native.reply.selected}])
 })
 test('Actual App does not trust stale ABA or altered native receipt; modal is explicitly confirm-only',async t=>{
- for(const corrupt of [h=>{h.sel.value=[0];h.sel.value=ids},h=>{h.workspace.value='model';h.workspace.value='layout'},(h,r)=>r.bisect.edges[0]=0]){
+ for(const corrupt of [h=>{h.sel.value=[0];h.sel.value=ids},h=>{h.workspace.value='model';h.workspace.value='layout'},h=>{h.checkerOpen.value=true;h.checkerOpen.value=false},h=>{h.shrinkFattenOpen.value=true;h.shrinkFattenOpen.value=false},(h,r)=>r.bisect.edges[0]=0]){
   const h=harness(t);assert.ok(h.openBisect());h.bisectDraft.value=draft
   const pending=h.applyBisect({scope:h.bisectSession.value,draft}),reply=structuredClone(native.reply)
   corrupt(h,reply);h.calls[0].resolve(reply);await pending
