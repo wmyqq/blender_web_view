@@ -2,9 +2,27 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 const s=await readFile(new URL('../../../server/index.mjs',import.meta.url),'utf8')
+// Exact source allowlist and direct lifecycle scopes: other independent proof
+// stores may be added without changing the original operation or cancel scope.
+function route(path){
+ const start=s.indexOf(`  if(p==='${path}'&&req.method==='POST'){`)
+ assert.ok(start>=0,path+' route absent')
+ const end=s.indexOf('\n  if(p===',start+1)
+ assert.ok(end>start,path+' next top-level route absent')
+ return s.slice(start,end)
+}
+function requireStores(block,stores){
+ const calls=[...block.matchAll(/([A-Za-z]+Proof)\.invalidate\(\);/g)].map(x=>x[1])
+ for(const store of stores)assert.equal(calls.filter(n=>n===store).length,1,store+' exactly once in lifecycle block')
+}
 test('CORE17 server draft is independently gated, uses exact unique command and strips authority before native RPC',()=>{
  assert.match(s,/const objectKeepOffsetEnabled=process\.env\.MODELER_ENABLE_DRAFT_OBJECT_KEEP_OFFSET==='1'&&process\.env\.MODELER_DISABLE_OBJECT_KEEP_OFFSET!=='1'/)
- assert.match(s,/'objects_to_cursor',keepOffsetOp,'delete'/)
+ const allowed=s.match(/^const allowed = new Set\(\[(.*)\]\);$/m)
+ assert.ok(allowed,'exact allowed Set literal missing')
+ const operations=allowed[1].split(',').map(v=>v.trim())
+ assert.ok(operations.every(v=>/^'(?:[a-z_]+)'$/.test(v)||/^[A-Za-z][A-Za-z0-9]*Op$/.test(v)))
+ for(const op of ["'objects_to_cursor'",'keepOffsetOp','individualSnapOp',"'delete'"])
+  assert.equal(operations.filter(n=>n===op).length,1,op+' exact allowed entry')
  assert.match(s,/\.\.\.\(objectKeepOffsetEnabled\?\{objectKeepOffsetEnabled:true\}:\{\}\)/)
  const op=s.slice(s.indexOf('async function op(raw)'),s.indexOf('function enqueue(job)'))
  assert.match(op,/if\(raw\?\.op!==keepOffsetOp\)keepOffsetProof\.invalidate\(\)/)
@@ -18,8 +36,11 @@ test('CORE17 same-revision proof invalidation includes all existing previews, pr
  const all=s.split('\n').filter(line=>line.includes('collapseProof.invalidate();')&&line.includes('materialPreserveProof.invalidate();')&&line.includes('extrudeVertexProof.invalidate();'))
  assert.ok(all.length>=30,all.length)
  assert.ok(all.every(line=>line.includes('keepOffsetProof.invalidate();')))
+ assert.ok(all.every(line=>line.includes('individualSnapProof.invalidate();')))
  assert.match(s,/info = next;[^\n]*keepOffsetProof\.invalidate\(\);/)
- assert.match(s,/if\(client===worker\)\{client=null;keepOffsetProof\.invalidate\(\);\}/)
+ const retired=s.match(/if\(client===worker\)\{client=null;([^}]+)\}/)
+ assert.ok(retired,'live worker retirement must null client')
+ requireStores(retired[1],['keepOffsetProof','individualSnapProof'])
  assert.match(s,/keepOffsetProof\.observeObject\(name\)/)
  const pre=s.slice(s.indexOf("if(p==='/api/preflight-objects-to-cursor-keep-offset'"),s.indexOf("if(p==='/api/cancel-objects-to-cursor-keep-offset'"))
  assert.match(pre,/req\.headers\.origin[^\n]*x-modeler-token/)
@@ -30,7 +51,7 @@ test('CORE17 same-revision proof invalidation includes all existing previews, pr
  assert.match(pre,/keepOffsetProof\.issue\(keepOffsetContext\(w\),data,native\)/)
  assert.match(pre,/await restoreWorker\(w,old\)/)
  assert.doesNotMatch(pre,/commit\(|output:|save\(/)
- const cancel=s.slice(s.indexOf("if(p==='/api/cancel-objects-to-cursor-keep-offset'"),s.indexOf("if(p==='/api/preflight-object-delete'"))
+ const cancel=route('/api/cancel-objects-to-cursor-keep-offset')
  assert.match(cancel,/keepOffsetProof\.cancel\(keepOffsetContext\(\),data\)/)
  assert.doesNotMatch(cancel,/\.invalidate\(|rpc\(|commit\(/)
 })
@@ -45,7 +66,10 @@ test('CORE17 exact live worker generation at issue, consume and RPC: isolated re
  getScope.setWorker(workerB);assert.equal(getScope.context(workerA),null)
  assert.equal(getScope.context(workerB).entry,before.entry);assert.equal(getScope.context(workerB).revision,before.revision)
  assert.notEqual(getScope.context(workerB).generation,before.generation)
- assert.match(s,/keepOffsetProof\.invalidate\(\);client=worker;/)
+ const boot=s.slice(s.indexOf('async function boot(){'),s.indexOf('function wait(worker,'))
+ const publish=boot.match(/const ready=wait\(worker,'ready',25000\);\s*((?:[A-Za-z]+Proof\.invalidate\(\);\s*)+)client=worker;/)
+ assert.ok(publish,'retire proof stores directly before new generation publication')
+ requireStores(publish[1],['keepOffsetProof','individualSnapProof'])
  const pre=s.slice(s.indexOf("rpc(w,{op:'preflight_objects_to_cursor_keep_offset'"),s.indexOf('return receipt;',s.indexOf("rpc(w,{op:'preflight_objects_to_cursor_keep_offset'")))
  assert.match(pre,/if\(client!==w\|\|!healthy\(w\)\)throw fail\(422/)
  assert.match(pre,/keepOffsetProof\.issue\(keepOffsetContext\(w\),data,native\)/)
