@@ -133,7 +133,7 @@ import {booleanReturnTarget} from './boolean-return.mjs'
 import {derivePanels,findWorkspace} from './native-layout.js'
 import AreaDock from './modules/ui-01/AreaDock.vue'
 import ObjectAddMenu from './modules/ui-05/ObjectAddMenu.vue'
-import {canOpenObjectAdd} from './modules/ui-05/add-menu.mjs'
+import {canOpenMeshAdd} from './modules/ui-05/add-menu.mjs'
 import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,
   MenubarRoot,MenubarMenu,MenubarTrigger,MenubarPortal,MenubarContent,MenubarItem,MenubarSeparator,MenubarSub,MenubarSubTrigger,MenubarSubContent,
   TabsRoot,TabsList,TabsTrigger,TabsContent,
@@ -4424,12 +4424,46 @@ function searchMenuKeys(e){
   }
 }
 const loopOwnedKeys=[{owner:'modal',modal:'loop',key:'r',ctrlKey:true,repeat:true,action:'hold-loop'}]
-const pointerAddMenu=ref(null)
-const allowPointerAdd=computed(()=>display.value==='object'&&online.value&&!busy.value&&
-  !!state.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&!modelLocked.value&&
-  !numericTransform.value&&tool.value!=='loop'&&tool.value!=='box')
-function acceptPointerAdd(kind){
-  if(allowPointerAdd.value&&!vp?.hasGrab()&&primitives.some(([key])=>key===kind))shape(kind)
+const pointerAddMenu=ref(null),pointerAddRequest=shallowRef(null)
+const allowPointerAdd=computed(()=>['object','edit'].includes(display.value)&&online.value&&!busy.value&&
+  !!state.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&!modelLocked.value&&pendingFrame.value===null&&
+  !numericTransform.value&&['select','move','place'].includes(tool.value)&&
+  (display.value==='object'||writable.value&&!mesh.value?.objectHidden))
+const pointerAddContext=computed(()=>allowPointerAdd.value?JSON.stringify([
+  vertexGroupDocumentEpoch.value,state.value.revision,name.value,workspace.value,display.value,mode.value,tool.value,sel.value
+]):null)
+function cancelPointerAdd(intent){
+  if(pointerAddRequest.value===intent)pointerAddRequest.value=null
+}
+watch(pointerAddContext,key=>{
+  const intent=pointerAddRequest.value
+  if(intent&&intent.key!==key){
+    pointerAddRequest.value=null
+    pointerAddMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function pointerAddModalPresent(){
+  return !!globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
+}
+function openPointerAdd(e){
+  const canvas=host.value?.querySelector('canvas'),key=pointerAddContext.value
+  if(!canvas||canvas.ownerDocument?.activeElement!==canvas||pointerAddModalPresent()||
+      !canOpenMeshAdd(e,{mode:display.value,viewport:canvas,blocked:!key||!!vp?.hasGrab()})||
+      pointerAddRequest.value||!pointerAddMenu.value)return false
+  const intent=Object.freeze({key,mode:display.value})
+  // Pointer coordinates position the menu only; shape() keeps native 3D cursor placement.
+  if(!pointerAddMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,mode:intent.mode,request:intent}))return false
+  pointerAddRequest.value=intent
+  menubarValue.value=''
+  return true
+}
+function acceptPointerAdd(kind,intent){
+  if(!intent||pointerAddRequest.value!==intent)return false
+  pointerAddRequest.value=null
+  if(intent.key!==pointerAddContext.value||intent.mode!==display.value||pointerAddModalPresent()||
+      vp?.hasGrab()||kind==='empty'&&intent.mode==='edit'||!primitives.some(([key])=>key===kind))return false
+  shape(kind)
+  return true
 }
 
 watch([shortestPathEligible,vertexGroupDocumentEpoch,meshContextOpen,modelingMenu,opSearchOpen],()=>{
@@ -4659,15 +4693,8 @@ function keyboard(e){
   if(e.code==='F9'&&sharpAdjustment.value){e.preventDefault();showSharpAdjustment();return}
   if(e.code==='F9'&&mirrorAdjustment.value){e.preventDefault();showMirrorAdjustment();return}
   if(e.code==='F9'&&state.value?.lastAdd){e.preventDefault();configureLastAdd();return}
-  if(e.shiftKey&&k==='a'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')){
-    if(display.value==='edit'){e.preventDefault();menubarValue.value='add';return}
-    const canvas=host.value?.querySelector('canvas')
-    const open=canOpenObjectAdd(e,{mode:display.value,viewport:canvas,blocked:!allowPointerAdd.value||!!vp?.hasGrab()})
-    e.preventDefault()
-    if(open){
-      menubarValue.value=''
-      pointerAddMenu.value?.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y})
-    }
+  if(e.shiftKey&&k==='a'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    if(openPointerAdd(e))e.preventDefault()
     return
   }
   if(e.code==='KeyO'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&display.value==='edit'){
@@ -5215,7 +5242,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
 </script>
 
 <template>
-  <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" @add="acceptPointerAdd"/>
+  <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" @add="acceptPointerAdd" @cancel="cancelPointerAdd"/>
 <div :class="['workbench',{'viewport-max':maxViewport}]">
   <input ref="filePicker" type="file" hidden accept=".blend" @change="importFile">
   <header class="topbar">

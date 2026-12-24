@@ -19,13 +19,21 @@ export const MESH_PRIMITIVES = Object.freeze(rows.map(([kind, label, icon, alias
   Object.freeze({kind, label, icon, path: '添加 网格 Add Mesh',
     aliases: Object.freeze([kind, ...aliases]), enabled: true})));
 
+// Edit-mode Add is the direct native mesh list, without the object-only empty mesh.
+export const EDIT_MESH_PRIMITIVES = Object.freeze(MESH_PRIMITIVES.filter(row=>row.kind!=='empty'));
 export function searchObjectAdd(query) {
   return menuResults(MESH_PRIMITIVES, query, MESH_PRIMITIVES.length);
+}
+export function searchEditMeshAdd(query) {
+  return menuResults(EDIT_MESH_PRIMITIVES, query, EDIT_MESH_PRIMITIVES.length);
 }
 
 /** The owner calls this only in its central viewport shortcut handler. */
 export function canOpenObjectAdd(event, {mode, viewport, blocked = false} = {}) {
-  return Boolean(event && viewport && event.target === viewport && mode === 'object' && !blocked &&
+  return mode === 'object' && canOpenMeshAdd(event,{mode,viewport,blocked});
+}
+export function canOpenMeshAdd(event, {mode, viewport, blocked = false} = {}) {
+  return Boolean(event && viewport && event.target === viewport && ['object','edit'].includes(mode) && !blocked &&
     !event.defaultPrevented && !event.isComposing && event.keyCode !== 229 && !event.repeat &&
     event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey &&
     (event.code === 'KeyA' || (!event.code && event.key?.toLowerCase() === 'a')));
