@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
+import {parseVueApp,appDeclarations,runAppExtraction} from '../core-12/app-extraction.mjs'
 import * as logic from '../../../src/modules/mesh-25/grid-fill-ui.mjs'
 const ring=[[0,0,0],[1,0,0],[2,0,0],[2,1,0],[2,2,0],[1,2,0],[0,2,0],[0,1,0]]
 const mesh={name:'开口',vertices:ring,edges:ring.map((_,i)=>[i,(i+1)%8]),faces:[],count:[8,8,0],hidden:{v:[],e:[],f:[]},gridFillBlock:null}
@@ -33,20 +34,18 @@ test('Native receipt must contain canonical offset, exact appended domains and o
  assert.equal(logic.validGridFillReceipt({...result,...patch},base,data),false)
 })
 const require=createRequire(new URL('../../../package.json',import.meta.url))
-const Vue=require('vue'),{parse,babelParse,compileScript,compileTemplate}=require('@vue/compiler-sfc')
+const Vue=require('vue'),{parse,compileScript,compileTemplate}=require('@vue/compiler-sfc')
 const root=new URL('../../../',import.meta.url)
-const source=await readFile(new URL('src/App.vue',root),'utf8'),appScript=parse(source).descriptor.scriptSetup.content
-const body=babelParse(appScript,{sourceType:'module'}).program.body
+const source=await readFile(new URL('src/App.vue',root),'utf8'),appParsed=parseVueApp(source)
 function app(){
  const names=['desc','edit','gridFillOpen','gridFillLiveState','gridFillEligible','openGridFill','closeGridFill','applyGridFill']
- const selected=body.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id?.name))||
-   n.expression?.callee?.name==='watch'&&n.expression.arguments[0]?.name==='gridFillEligible')
+ const selected=appDeclarations(appParsed,names,{watchTargets:['gridFillEligible']})
  const ref=Vue.ref,calls=[],accepts=[],state=ref({revision:6,mesh}),mode=ref('e')
  const args={...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
    mesh:Vue.computed(()=>state.value.mesh),mode,sel:ref([...base.ids]),name:ref(mesh.name),vertexGroupDocumentEpoch:ref(2),
    workspace:ref('layout'),canTopologyPreview:ref(true),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
    slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
-   meshContextOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),circleActive:ref(false),globalThis:{document:{querySelector(){return null}}},
+   meshContextOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),deleteLooseOpen:ref(false),degenerateDissolveOpen:ref(false),solidifyFacesOpen:ref(false),spinWireOpen:ref(false),outsetOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),circleActive:ref(false),globalThis:{document:{querySelector(){return null}}},
    numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
    readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),
    meshPickHistory:ref([]),auth:'fixture',
@@ -54,11 +53,11 @@ function app(){
    accept(r,fit,ids){accepts.push({mode:mode.value,ids});state.value=r}}
  args.vp={isCircleSelecting:()=>args.circleActive.value}
  const expose=[...names,'gridFillSession','gridFillDraft']
- return {...args,...new Function(...Object.keys(args),selected.map(n=>appScript.slice(n.start,n.end)).join('\n')+'\nreturn {'+expose.join(',')+'}')(...Object.values(args)),calls,accepts}
+ return {...args,...runAppExtraction(selected,args,expose,{auditNames:names.filter(name=>name!=='edit')}),calls,accepts}
 }
 test('actual App no preview or cancel write, sticky scope ABA, validated response switches face mode only after response',async()=>{
  const a=app()
- for(const flag of ['knifeScope','proportionalSession','circleActive']){
+ for(const flag of ['knifeScope','proportionalSession','circleActive','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen','outsetOpen']){
   a[flag].value=true;assert.equal(a.openGridFill(),false);a[flag].value=false
   assert.ok(a.openGridFill());a[flag].value=true;assert.equal(a.gridFillOpen.value,false);a[flag].value=false
  }

@@ -68,7 +68,7 @@ function app(t,mesh){
   workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
   meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-  gridFillOpen:ref(false),vertexBevelOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
+  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),deleteLooseOpen:ref(false),degenerateDissolveOpen:ref(false),solidifyFacesOpen:ref(false),spinWireOpen:ref(false),outsetOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
   numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
   readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),
   meshPickHistory:ref([]),auth:'fixture',
@@ -82,7 +82,7 @@ function app(t,mesh){
 }
 test('Actual App no preview/cancel write, competing operations block both ways, stale dialog ABA and invalid distance',async(t)=>{
  const a=app(t,mesh)
- for(const name of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
+ for(const name of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen','outsetOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
   const prev=a[name].value;a[name].value=true;assert.equal(a.openIndividualExtrude(),false);a[name].value=prev
   assert.ok(a.openIndividualExtrude());a[name].value=true;assert.equal(a.individualExtrudeOpen.value,false);a[name].value=prev
  }

@@ -11,7 +11,7 @@ function confirm(){if(props.open&&valid.value)emit('confirm',{scope:props.sessio
 <template>
  <DialogRoot :open="open" @update:open="emit('update:open',$event)">
   <DialogPortal><DialogOverlay class="veil inset-veil"/>
-   <DialogContent class="help inset-help" @close-auto-focus="emit('return-focus',$event)">
+   <DialogContent class="help inset-help outset-dialog" @close-auto-focus="emit('return-focus',$event)">
     <DialogTitle>外插邻面 Outset</DialogTitle>
     <DialogDescription>Blender 原生 Outset 从未选邻面分出四条带；中心面和外边界不动，并非自由扩大中心面。首版仅支持完整直角矩形 3×3 共面四边网格的单个中心面。无预览，确认才写入。</DialogDescription>
     <form v-if="session&&draft" @submit.prevent="confirm">

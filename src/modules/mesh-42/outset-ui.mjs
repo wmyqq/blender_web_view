@@ -20,7 +20,7 @@ export function outsetEligibility(state){
  return {mesh,object,revision,epoch,workspace,ids:[...ids],face:[...face],eps,maxThickness}
 }
 export function sameOutsetScope(a,b){return !!a&&!!b&&a.mesh===b.mesh&&a.object===b.object&&a.revision===b.revision&&a.epoch===b.epoch&&a.workspace===b.workspace&&same(a.ids,b.ids)}
-export const outsetDefaults=scope=>({thickness:String(scope.maxThickness>=.2 ? .2 : (scope.maxThickness+scope.eps*16)/2),even:true,selectOuter:false})
+export const outsetDefaults=scope=>({thickness:String(scope.eps*16<.2 && scope.maxThickness>=.2 ? .2 : (scope.maxThickness+scope.eps*16)/2),even:true,selectOuter:false})
 export function outsetParameters(scope,draft){
  if(!scope||!draft||typeof draft.thickness!=='string'||!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(draft.thickness.trim())||
    typeof draft.even!=='boolean'||typeof draft.selectOuter!=='boolean')return null
