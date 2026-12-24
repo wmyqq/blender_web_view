@@ -17,8 +17,8 @@ test('MOD-02: Boolean with an absent or zero-face operand never writes a revisio
   })
   const fixture=path.join(dir,'source.blend')
   execFileSync(process.env.BLENDER_BIN||'blender',['--factory-startup','-b','-Y','-t','2',
-    '--python-exit-code','13','--python','test/modules/mod-02/empty_fixture.py','--',
-    'qa/workflow-100-twin-hole.blend',fixture],{cwd:root,timeout:25000})
+    '--python-exit-code','13','--python',fileURLToPath(new URL('empty_fixture.py',import.meta.url)),'--',
+    path.join(root,'qa/workflow-100-twin-hole.blend'),fixture],{cwd:root,timeout:25000})
   const source=await fs.readFile(fixture)
   child=spawn(process.execPath,['server/index.mjs'],{
     cwd:root,env:{...process.env,BLEND_SOURCE:fixture,MODELER_DATA:path.join(dir,'work'),PORT:'0'}
