@@ -48,7 +48,24 @@ test('native Solidify Faces on authored convex discs matches original Blender sh
  assert.equal((await edit('Disc',standard,'solidify_faces',revision+1)).status,409)
  assert.equal((await edit('Disc',standard,'solidify_faces',revision,{...headers,Origin:'http://example.invalid'})).status,403)
  assert.deepEqual(await download(),original)
+ const is53=rows[0].version?.join('.')==='5.3.1'
+ if(is53){
+  const absent=rows.find(x=>x.name==='Disc'),empty=rows.find(x=>x.name==='False shared'),noUV=rows.find(x=>x.name==='Triangle'),authored=rows.find(x=>x.name==='Selected UV source')
+  assert.deepEqual(Object.values(absent.sharedBefore),[null,null,null]);assert.deepEqual(Object.values(absent.sharedAfter),[0,0,0])
+  assert.deepEqual(Object.values(empty.sharedBefore),[0,0,0]);assert.deepEqual(Object.values(empty.sharedAfter),[0,0,0])
+  assert.deepEqual(Object.values(noUV.sharedBefore),[null,null,null]);assert.deepEqual(Object.values(noUV.sharedAfter),[null,null,null])
+  assert.deepEqual(Object.values(authored.sharedBefore),[8,8,2]);assert.deepEqual(Object.values(authored.sharedAfter),[8,8,2])
+  // In Blender 5.3 retained original caps stay selected in UV but newly
+  // copied cap and side loops do not copy authored true flags; fail closed.
+  assert.ok(authored.expected.exactAttrs['.uv_select_face'][2].filter(x=>x[1]).every(x=>x[0].every(p=>p[2]===0)))
+  const s=await state('Selected UV source');assert.equal(s.mesh.solidifyFacesBlock,null)
+  const refusal=await edit('Selected UV source',standard);assert.equal(refusal.status,422,await refusal.clone().text())
+  assert.match((await refusal.json()).error,/原始保留属性|原生新帽|共享 UV/)
+  assert.deepEqual(await download(),original)
+ }
  for(const row of rows){
+  if(row.name==='Selected UV source')continue
+  assert.ok(row.expected.sideUVAreas.every(([,area])=>area===0),'native side UV must remain collapsed')
   const initial=await state(row.name),ids=initial.mesh.faces.map((_,i)=>i)
   const scope=solidifyFacesEligibility({enabled:true,mesh:initial.mesh,object:row.name,revision,epoch:2,workspace:'layout',mode:'f',ids}).scope
   assert.ok(scope,JSON.stringify(initial.mesh.solidifyFacesBlock))
