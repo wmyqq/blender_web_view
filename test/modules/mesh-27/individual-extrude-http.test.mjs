@@ -31,6 +31,8 @@ test('native Individual Extrude exact native geometry and all archive attributes
   const oldSource=await fs.readFile(source),oldLibrary=await fs.readFile(library)
   native('oracle',[oracle],[source])
   const truth=JSON.parse(await fs.readFile(oracle,'utf8'))
+  if(truth.version?.join('.')==='5.3.1')
+    assert.match(native('guard53',[source]),/MESH27_SHARED_GUARD53_PASS 11 cases/)
   child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env:{...env,MODELER_DATA:archive,BLEND_SOURCE:source,
     BLENDER_BIN:blender,PORT:'0'},stdio:['ignore','pipe','pipe']})
   closed=new Promise(resolve=>child.once('close',resolve))
@@ -76,7 +78,7 @@ test('native Individual Extrude exact native geometry and all archive attributes
        await refuse(primary,raw,/独立面挤出/)
   for(const [name,pattern] of [['Closed cube',/独立|闭壳/],['Adjacent',/独立|相邻/],['Custom normals',/角法线/],
     ['Hidden',/隐藏/],['Shared target',/独占/],['Modifier',/修改器/],['Invalid raw',/材质索引/],
-    ['Shape keys',/独占|形态键/],['Local mesh override',/库覆写|独占/],['Linked mesh',/链接|独占/]]) {
+    ['Shape keys',/独占|形态键/],[truth.version?.join('.')==='5.3.1'?'Local object override':'Local mesh override',/库覆写|独占/],['Linked mesh',/链接|独占/]]) {
     const current=await state(name);assert.match(current.mesh.individualExtrudeBlock,pattern);await refuse(name,good,pattern)
   }
   for(const [name,dist] of [['Crossing swept faces',.6],['Crossing loose edge',.4],['Crossing loose point',.4],['Crossing unrelated face',.4]]) {
@@ -102,7 +104,13 @@ test('native Individual Extrude exact native geometry and all archive attributes
     assert.deepEqual(await stamp(),first)
   }
   const checkpoints=[first.bytes],done=[]
-  for(const [name,ids,distance] of [[primary,[1,0],.4],['Authored negative',[0,1],-.4],['Sixteen plain',Array.from({length:16},(_,i)=>i),.4]]){
+  const cases=[[primary,[1,0],.4],['Authored negative',[0,1],-.4],['Sixteen plain',Array.from({length:16},(_,i)=>i),.4]]
+  if(truth.version?.join('.')==='5.3.1'){
+    assert.equal((await state('Shared UV selected source')).mesh.individualExtrudeBlock,null)
+    await refuse('Shared UV selected source',good,/共享 UV|原始保留属性|原生新帽/)
+    cases.push(['Simple UV absent shared',[0,1],.4])
+  }
+  for(const [name,ids,distance] of cases){
     const before=await state(name);assert.equal(before.mesh.individualExtrudeBlock,null)
     const data={mode:'f',ids,distance},response=await edit(name,data),out=await response.json()
     assert.equal(response.status,200,JSON.stringify(out));assert.equal(out.revision,++revision)

@@ -10,7 +10,7 @@ import bmesh
 from mathutils import Vector
 from individual_extrude import (individual_scope, read_topology, read_metadata, _scale, _quad, _cycle,
                                 capture_attrs, roles, restore_roles, material_state, has_hidden,
-                                MAX_PROJECT_MATERIALS, _check_attrs)
+                                MAX_PROJECT_MATERIALS, SHARED_UV_SELECTION_53, _check_attrs)
 LABEL="沿法线挤出"
 def need(ok,message):
     if not ok:raise ValueError(LABEL+"："+message)
@@ -165,6 +165,15 @@ def _apply(obj,data,*,editable,selectable,limit):
         need((b-a).cross(c-a).length>eps*eps,"原生三角剖分退化")
     need(material_state(obj)==oldmat and {m:m.users for m in bpy.data.materials}==users and not has_hidden(mesh) and not mesh.has_custom_normals,
          "材质引用或原生属性状态改变")
+    if bpy.app.version==(5,3,1):
+        current=capture_attrs(mesh)
+        synthesized=set(current)&set(SHARED_UV_SELECTION_53)-set(oldattrs)
+        if synthesized:
+            need(not (set(oldattrs)&set(SHARED_UV_SELECTION_53)) and
+                 len(mesh.uv_layers)>0 and
+                 all(key in current and current[key][:2]==shape and not any(current[key][2])
+                     for key,shape in SHARED_UV_SELECTION_53.items()),
+                 "新增了非预期共享 UV 选择属性")
     _check_attrs(mesh,oldattrs,{"POINT":vm,"EDGE":em,"FACE":fm,"CORNER":lm},copies)
     restore_roles(mesh,oldroles)
     need({v.index for v in mesh.vertices if v.select}==new and {e.index for e in mesh.edges if e.select}==capedges and
