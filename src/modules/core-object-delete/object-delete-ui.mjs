@@ -1,5 +1,5 @@
 // Explicit native object deletion scope and exact receipt helpers.
-// CORE13 remains zero-slot. CORE14 is a separate opt-in proof and explicit
+// CORE13 remains zero-slot. CORE14 is a separately capability-gated proof and explicit
 // Fake User choice; never fall back to ordinary material-bearing deletion.
 const validName=n=>typeof n==='string'&&new TextEncoder().encode(n).length>0&&
  new TextEncoder().encode(n).length<=63&&[...n].every(c=>{const cp=c.codePointAt(0);return cp>=32&&cp!==127&&(cp<0xd800||cp>0xdfff)})
@@ -84,7 +84,7 @@ export function validObjectDeleteReceipt(reply,scope){
  })
 }
 
-// CORE14 capability remains inactive unless the server is explicitly opted in.
+// CORE14 capability is withheld when its independent or CORE13 global kill switch is set.
 export function sameObjectDeleteScope(scope,now){
  return !!scope&&!!now&&scope.state===now.state&&scope.mesh===now.mesh&&
   ['object','material','collection','revision','workspace','epoch','generation','camera','projection'].every(k=>scope[k]===now[k])&&

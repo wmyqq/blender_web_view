@@ -1,6 +1,5 @@
-// UNRUN opt-in cross-feature witness. It is deliberately not part of the
-// existing production CORE14 or MAT17 test gates until native refusal repairs
-// are independently proved. No UI activation or orphan purge.
+// Real native CORE14→MAT17 default-on cross-feature regression. Explicit
+// preserve policy and identity-bound existing DATA slot; no orphan purge.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync,spawn} from 'node:child_process'
@@ -17,7 +16,6 @@ const root=fileURLToPath(new URL('../../../',import.meta.url))
 const fixture=fileURLToPath(new URL('native-rebind-fixture.py',import.meta.url))
 const generalOracle=fileURLToPath(new URL('native-oracle.py',import.meta.url))
 const generalCompare=fileURLToPath(new URL('oracle-compare.py',import.meta.url))
-const opted=process.env.MODELER_RUN_DRAFT_CORE14_MAT17_CROSS==='1'
 const rawBin=process.env.BLENDER_BIN||'blender',blender=/[\\/]/.test(rawBin)?path.resolve(rawBin):rawBin
 
 const dropSha=value=>{const {source_sha256,...rest}=value;return rest}
@@ -38,12 +36,13 @@ function inspectLifetime(w,{initial=false,bound=false}={}){
  assert.deepEqual(w.signature.objects[DEST].raw,[0,1])
 }
 
-test('DRAFT cross-feature: explicit exclusive deletion preserves a reusable Fake User Material; MAT17 fills one existing empty DATA slot; real independent .blend/undo checkpoints',{
- timeout:240000,skip:!opted
+test('CORE14/MAT17 cross-feature: explicit exclusive deletion preserves a reusable Fake User Material; MAT17 fills one existing empty DATA slot; real independent .blend/undo checkpoints',{
+ timeout:240000
 },async t=>{
  const tmp=await fs.mkdtemp(path.join(tmpdir(),'core14-mat17-cross-'))
  const source=path.join(tmp,'source.blend'),archive=path.join(tmp,'archive')
  const env={...process.env,BLENDER_USER_CONFIG:path.join(tmp,'config')}
+ delete env.MODELER_DISABLE_MATERIAL_PRESERVE;delete env.MODELER_DISABLE_OBJECT_DELETE
  const native=(script,args,blend=[])=>execFileSync(blender,['-b','--factory-startup','-Y','-t','1','--python-exit-code','17',
   ...blend,'--python',script,'--',...args],{timeout:35000,encoding:'utf8',env,maxBuffer:4*1024*1024})
  const pathFor=name=>path.join(tmp,name)
@@ -65,7 +64,7 @@ test('DRAFT cross-feature: explicit exclusive deletion preserves a reusable Fake
  const sourceBytes=await fs.readFile(source)
  const sourceNative=await inspect(source,'source');inspectLifetime(sourceNative,{initial:true})
  child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env:{...env,MODELER_DATA:archive,BLEND_SOURCE:source,
-  PORT:'0',BLENDER_BIN:blender,MODELER_ENABLE_DRAFT_MATERIAL_PRESERVE:'1',MODELER_DISABLE_OBJECT_DELETE:''},
+  PORT:'0',BLENDER_BIN:blender},
   stdio:['ignore','pipe','pipe']})
  closed=new Promise(resolve=>child.once('close',resolve))
  const origin=await new Promise((resolve,reject)=>{let out='',err='';const timer=setTimeout(()=>reject(Error(err)),35000)
@@ -93,7 +92,7 @@ test('DRAFT cross-feature: explicit exclusive deletion preserves a reusable Fake
  const start=await snapshot();assert.equal(start.revision,0);assert.equal(start.cursor,0)
  assert.deepEqual(initial.objectSelection,expectedSelections)
  assert.equal(initial.mesh.name,DEST);assert.equal(initial.mesh.materialSlotBindBlock,null)
- assert.equal(initial.materialPreserveEnabled,true) // explicit development gate
+ assert.equal(initial.materialPreserveEnabled,true) // default-on, no enable flag
  const originalFile=await saveCopy('initial-archive',start.bytes)
  const original=await inspect(originalFile,'initial-archive');inspectLifetime(original,{initial:true})
  assert.deepEqual(dropSha(original),dropSha(sourceNative))

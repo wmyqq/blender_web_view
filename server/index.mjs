@@ -37,8 +37,8 @@ const subdivideWireEnabled=process.env.MODELER_DISABLE_SUBDIVIDE_WIRE!=='1';
 const subdivideWireProof=createSubdivideWirePreviewProof();
 const extrudeVertexEnabled=process.env.MODELER_DISABLE_EXTRUDE_VERTEX!=='1';
 const extrudeVertexProof=createExtrudeVertexPreviewProof();
-// Isolated draft, UI capability only from this explicit opt-in; existing CORE13 kill switch wins.
-const materialPreserveEnabled=process.env.MODELER_ENABLE_DRAFT_MATERIAL_PRESERVE==='1'&&process.env.MODELER_DISABLE_OBJECT_DELETE!=='1';
+// Release candidate: explicit independent opt-out; the existing CORE13 global kill switch also wins.
+const materialPreserveEnabled=process.env.MODELER_DISABLE_MATERIAL_PRESERVE!=='1'&&process.env.MODELER_DISABLE_OBJECT_DELETE!=='1';
 const materialPreserveProof=createMaterialPreserveProof();
 const materialPreserveContext=()=>({revision:info.revision,entry:info.entries[info.cursor]});
 const collapseContext=()=>({revision:info.revision,entry:info.entries[info.cursor]});
@@ -280,7 +280,7 @@ async function op(raw){
   }
   if(raw.op==='delete_mesh_object_preserve_material'){
     if(!materialPreserveEnabled||Object.keys(raw).length!==4||!validPreserveName(raw.object)){
-      materialPreserveProof.invalidate();throw fail(422,'独占材质保留删除草稿未启用或参数无效');
+      materialPreserveProof.invalidate();throw fail(422,'独占材质保留删除已禁用，未启用或参数无效');
     }
     workerData=materialPreserveProof.consume(materialPreserveContext(),raw.object,raw.data);
     if(!workerData)throw fail(422,'缺少当前明确确认的独占材质 Fake User 原生预检，未写入');
@@ -1003,7 +1003,7 @@ async function handle(req,res){
   if(p==='/api/preflight-material-preserve-delete'&&req.method==='POST'){
     if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
        req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'独占材质删除预检未获本机授权');
-    if(!materialPreserveEnabled)throw fail(422,'独占材质保留删除草稿未启用');
+    if(!materialPreserveEnabled)throw fail(422,'独占材质保留删除已禁用，未启用');
     const data=await payload(req),n=data?.object,d=data?.selection;
     if(!data||Object.keys(data).length!==4||!Number.isSafeInteger(data.revision)||!Number.isSafeInteger(data.sequence)||
        data.sequence<1||!validPreserveName(n)||!d||typeof d!=='object'||Array.isArray(d)||Object.keys(d).length!==2||
@@ -1026,7 +1026,7 @@ async function handle(req,res){
   if(p==='/api/cancel-material-preserve-delete'&&req.method==='POST'){
     if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
        req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'请求未获本机授权');
-    if(!materialPreserveEnabled)throw fail(422,'独占材质保留删除草稿未启用');
+    if(!materialPreserveEnabled)throw fail(422,'独占材质保留删除已禁用，未启用');
     const d=await payload(req);
     if(!d||Object.keys(d).length!==4||!Number.isSafeInteger(d.revision)||!Number.isSafeInteger(d.sequence)||
       d.sequence<1||!validPreserveName(d.object)||typeof d.proof!=='string'||!/^[0-9a-f]{64}$/.test(d.proof))

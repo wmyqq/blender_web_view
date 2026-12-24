@@ -1,6 +1,6 @@
-# CORE14 → MAT17 cross-feature acceptance (SOURCE ONLY, UNRUN)
+# CORE14 → MAT17 cross-feature native regression
 
-Separate test-only draft atop exact CORE14 draft tree `3fd4b24d102edadcd749ae50cf2a65a68b1de354`. **Current CORE14 positive HTTP preflights refused safely**; this cross-test is not proof that CORE14 or MAT17 reuse after that deletion is working. No production files, UI, flags, material guards or existing test behavior changed. Test is opt-in and must not enter a release gate until CORE14 real 4.3.2/5.3.1 repairs and independent gate have passed, then cross test real verification. No destructive orphan disposition or global cleanup, nor MAT07 recolor of fake-user material.
+This independent fixture was first authored on draft tree `3fd4b24d102edadcd749ae50cf2a65a68b1de354`, before native refusal repair. Subsequent exact cross-test source `aaf16c43f41d2ad051013cef3817f436612707c2` genuinely passed Linux 4.3.2 (54.2s) and official Linux 5.3.1 (21.19s); combined gated browser/native archive evidence is recorded in the CORE14 README. The separate default-on release-conversion candidate uses this normal-discovery regression, not a skipped opt-in test. Actual converted source official Linux 5.3.1 cross-feature test passed (16.41s) and Linux 4.3.2 (41.79s), each in normal six-native-leaf runs on the exact c96d407 source; full cumulative gate remains pending. No destructive orphan disposition, global cleanup or MAT07 recolor of fake-user material.
 
 ## Why this matters
 
@@ -23,10 +23,10 @@ The fixture imports only the pre-existing independent MAT17 test fixture (exact 
 4. Actual MAT17 `POST /api/edit` op `material_slot_bind`, exact R1 and data `{index:1,fromCount:2,name:"CORE14 Reusable Material"}`. R2 separate native archive. Verify native slot index/backing pointer exact same named ID; no clone/new Material/name suffix; real users1 (Destination Mesh only), total users2 including fake; old donor absent globally. Native material fingerprint/node tree, all unrelated Material flags/counts, weak metadata, destination original cage/attrs/raw indices and selection unchanged except sole slot pointer; compare reopened R2 exactly to independent native RNA oracle. Real second disposable save/reopen after binding proves both flags/users and node data persist.
 5. Undo MAT17 alone returns exact R1 bytes, still no real users and Fake User=true; undo CORE14 returns exact R0 bytes donor and Material original fake=false/owner1; redo returns exact R1 then R2 bytes, each separate revision/history cursor. Original source SHA unchanged. Existing direct mode/material palette and no global purge remain untouched.
 
-**Execution pending** both exact Linux runtimes, serial only, when root grants native slot. Do not infer cross-feature PASS if earlier CORE14 safe refusal keeps this unrun. No Windows/browser claim.
+**Actual earlier gated cross-feature proof:** both exact Linux runtimes passed as above, and combined official Linux 5.3.1 browser/native archive proof passed separately. Converted candidate normal-discovery cross-feature regression passed on both supported Linux runtimes. No Windows claim.
 
 ```sh
-MODELER_RUN_DRAFT_CORE14_MAT17_CROSS=1 BLENDER_BIN=/usr/bin/blender node --test --test-concurrency=1 test/modules/core-14/material-preserve-rebind-http.test.mjs
+BLENDER_BIN=/usr/bin/blender node --test --test-concurrency=1 test/modules/core-14/material-preserve-rebind-http.test.mjs
 ```
 
-Run separately with absolute official Blender5.3.1 executable after independently repairing CORE14. Failure diagnostics distinguish CORE14 preflight vs actual MAT17 and native oracle stage. Test default discovery intentionally skips this unpublished acceptance; only explicit run counts.
+Run separately with absolute official Blender 5.3.1 executable. Failure diagnostics distinguish CORE14 preflight vs actual MAT17 and native oracle stage. This candidate test is always discovered, with actual default-on capability and explicit policy choice.

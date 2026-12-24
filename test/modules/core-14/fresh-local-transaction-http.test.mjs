@@ -1,6 +1,5 @@
-// Unreleased additional exact 5.3.1 no-origin native transaction witness.
-// The factory material's real weak reference remains refused. No production
-// changes or UI activation; intentionally opt-in pending native slot.
+// Independent fresh-local no-origin native transaction regression on both
+// supported Linux runtimes. The real 5.3.1 factory origin still refuses.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync,spawn} from 'node:child_process'
@@ -13,10 +12,9 @@ const fixture=fileURLToPath(new URL('native-oracle.py',import.meta.url))
 const negative=fileURLToPath(new URL('negative-fixture.py',import.meta.url))
 const fresh=fileURLToPath(new URL('fresh-local-fixture.py',import.meta.url))
 const compare=fileURLToPath(new URL('oracle-compare.py',import.meta.url))
-const draft=process.env.MODELER_RUN_DRAFT_CORE14_FRESH_TRANSACTION==='1'
 const bin=process.env.BLENDER_BIN||'blender',blender=/[\\/]/.test(bin)?path.resolve(bin):bin
 const op='delete_mesh_object_preserve_material',policy='PRESERVE_FAKE_USER'
-const opts={timeout:240000,skip:!draft}
+const opts={timeout:240000}
 async function setup(t,kind){
  const tmp=await fs.mkdtemp(path.join(tmpdir(),'core14-material-draft-')),source=path.join(tmp,'source.blend')
  const closers=[];t.after(async()=>{for(const closer of closers)await closer();await fs.rm(tmp,{recursive:true,force:true})})
@@ -34,9 +32,12 @@ async function setup(t,kind){
 }
 async function start(t,f,label,{enabled=true,kill=false}={}){
  const archive=path.join(f.tmp,'archive-'+label)
- const child=spawn(process.execPath,['server/index.mjs'],{cwd:root,
-  env:{...f.env,MODELER_DATA:archive,BLEND_SOURCE:f.source,PORT:'0',BLENDER_BIN:blender,
-    MODELER_ENABLE_DRAFT_MATERIAL_PRESERVE:enabled?'1':'',MODELER_DISABLE_OBJECT_DELETE:kill?'1':''},
+ const env={...f.env,MODELER_DATA:archive,BLEND_SOURCE:f.source,PORT:'0',BLENDER_BIN:blender}
+ // Positive tests truly use defaults; each kill-switch fixture changes only its own named flag.
+ delete env.MODELER_DISABLE_MATERIAL_PRESERVE;delete env.MODELER_DISABLE_OBJECT_DELETE
+ if(!enabled)env.MODELER_DISABLE_MATERIAL_PRESERVE='1'
+ if(kill)env.MODELER_DISABLE_OBJECT_DELETE='1'
+ const child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env,
   stdio:['ignore','pipe','pipe']})
  const closed=new Promise(resolve=>child.once('close',resolve))
  let stopped=false
@@ -71,15 +72,18 @@ async function validProof(h,name,mat,sequence){
  assert.match(p.proof,/^[0-9a-f]{64}$/);assert.equal(p.scopeSignature,undefined)
  return p
 }
-test('DRAFT CORE14 5.3.1 fresh-local explicit consent/cancel, real save failure rollback, native two reopens and exact undo/redo',opts,async t=>{
+test('CORE14 supported runtime fresh-local explicit consent/cancel, real save failure rollback, native two reopens and exact undo/redo',opts,async t=>{
  const f=await setup(t,'fresh-local'),target='ExclusivePanel',mat='ExclusiveWarmBlue'
  const runtimePath=path.join(f.tmp,'runtime.json');f.invoke(['inspect',runtimePath,target,mat],[f.source])
- assert.deepEqual(JSON.parse(await fs.readFile(runtimePath,'utf8')).version,[5,3,1],
-  'this targeted witness requires actual official Blender 5.3.1')
+ const runtime=JSON.parse(await fs.readFile(runtimePath,'utf8')).version.join('.')
+ assert.ok(['4.3.2','5.3.1'].includes(runtime),'this regression requires a certified native runtime')
  const selections={active:'Survivor',selected:['Camera','Survivor']}
- for(const [label,options] of [['off',{enabled:false}],['kill',{enabled:true,kill:true}]]){
+ for(const [label,options] of [['material-kill',{enabled:false}],['object-kill',{enabled:true,kill:true}]]){
   const off=await start(t,f,label,options),before=await off.stamp()
   assert.equal(off.initial.materialPreserveEnabled,undefined)
+  assert.equal(off.initial.objectDeleteEnabled,options.kill?undefined:true)
+  const cancel=await off.post('/api/cancel-material-preserve-delete',{object:target,revision:0,sequence:1,proof:'a'.repeat(64)})
+  assert.equal(cancel.status,422,await cancel.clone().text());assert.match((await cancel.json()).error,/未启用/)
   let r=await off.pre(target);assert.equal(r.status,422,await r.clone().text());assert.match((await r.json()).error,/未启用/)
   r=await off.edit(target,body(target,mat,'a'.repeat(64),1));assert.equal(r.status,422,await r.clone().text())
   assert.match((await r.json()).error,/未启用/)

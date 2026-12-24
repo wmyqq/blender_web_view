@@ -11,21 +11,19 @@ const fixture=fileURLToPath(new URL('./five-peer-fixture.py',import.meta.url))
 // The existing four-peer matrix covers those twelve ordered pairs. Here
 // addition of material preservation introduces exactly eight new pairs.
 // Both directions use the genuine native preview RPC, not mocked receipts.
-test('DRAFT five-peer native CORE14 directed retirement/cancel/stale edit + CORE13 plain preflight + fresh preserve undo',
- {timeout:600000,skip:process.env.MODELER_RUN_DRAFT_CORE14_PEERS!=='1'},async t=>{
+test('five-peer native CORE14 directed retirement/cancel/stale edit + CORE13 plain preflight + fresh preserve undo',
+ {timeout:600000},async t=>{
  const tmp=await fs.mkdtemp(path.join(tmpdir(),'core14-five-peer-')),source=path.join(tmp,'source.blend'),archive=path.join(tmp,'archive')
  const bin=process.env.BLENDER_BIN||'blender',blender=/[\\/]/.test(bin)?path.resolve(bin):bin
  const env={...process.env,BLENDER_USER_CONFIG:path.join(tmp,'config')}
- // M45/M46 now use their verified release defaults, not old draft flags.
- for(const name of ['MODELER_DISABLE_SUBDIVIDE_WIRE','MODELER_DISABLE_EXTRUDE_VERTEX','MODELER_ENABLE_DRAFT_SUBDIVIDE_WIRE','MODELER_ENABLE_DRAFT_EXTRUDE_VERTEX'])delete env[name]
+ // All five proven capabilities use their actual release defaults.
+ for(const name of ['MODELER_DISABLE_COLLAPSE','MODELER_DISABLE_DELETE_EDGE_LOOP','MODELER_DISABLE_OBJECT_DELETE','MODELER_DISABLE_SUBDIVIDE_WIRE','MODELER_DISABLE_EXTRUDE_VERTEX','MODELER_DISABLE_MATERIAL_PRESERVE'])delete env[name]
  let child,closed
  t.after(async()=>{if(child){if(child.exitCode===null&&child.signalCode===null)child.kill();const timer=setTimeout(()=>child.kill('SIGKILL'),5000);try{await closed}finally{clearTimeout(timer)}}await fs.rm(tmp,{recursive:true,force:true})})
  execFileSync(blender,['-b','-t','1','--factory-startup','-Y','--python-exit-code','13','--python',fixture,'--',source],
   {encoding:'utf8',timeout:60000,env})
  const original=await fs.readFile(source)
- child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env:{...env,MODELER_DATA:archive,BLEND_SOURCE:source,BLENDER_BIN:blender,PORT:'0',
-  MODELER_DISABLE_COLLAPSE:'0',MODELER_DISABLE_DELETE_EDGE_LOOP:'0',MODELER_DISABLE_OBJECT_DELETE:'0',
-  MODELER_ENABLE_DRAFT_MATERIAL_PRESERVE:'1'},stdio:['ignore','pipe','pipe']})
+ child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env:{...env,MODELER_DATA:archive,BLEND_SOURCE:source,BLENDER_BIN:blender,PORT:'0'},stdio:['ignore','pipe','pipe']})
  closed=new Promise(resolve=>child.once('close',resolve))
  const origin=await new Promise((resolve,reject)=>{let out='',err='';const timer=setTimeout(()=>reject(Error(err)),60000)
   child.stdout.on('data',b=>{out=(out+b).slice(-8192);const m=out.match(/MODELER_READY (http:\/\/127\.0\.0\.1:\d+)\s/);if(m){clearTimeout(timer);resolve(m[1])}})

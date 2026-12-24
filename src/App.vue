@@ -6305,7 +6305,7 @@ async function acceptFaceMenu(kind,intent){
 }
 
 // CORE13 explicit object-delete confirmation; CORE14 material preserve uses a separate proof and explicit policy.
-// Material-preserve capability is withheld unless explicitly opted in.
+// Material-preserve capability is withheld when either kill switch is active.
 // Separate from mesh-element X menu.
 const objectDeleteSession=shallowRef(null),objectDeleteProof=shallowRef(null),objectDeleteStage=ref('')
 const objectDeleteGeneration=ref(0),objectDeleteSequence=ref(0)

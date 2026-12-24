@@ -3283,6 +3283,8 @@ def execute(p):
         require(ob.name==p.get('object'),"找不到指定网格")
         return preview_collapse(ob,p.get('data'),editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
     if op == 'preflight_preserve_material_delete':
+        require(os.environ.get('MODELER_DISABLE_MATERIAL_PRESERVE')!='1' and os.environ.get('MODELER_DISABLE_OBJECT_DELETE')!='1',
+                '独占材质保留删除已禁用，未启用')
         ob=obj_named(p.get('object'))
         return preflight_preserve_material(ob,p.get('data'),editable=editable,limit=LIMIT)
     if op == 'preflight_object_delete':
@@ -3540,6 +3542,8 @@ def execute(p):
         save(p['output'])
         return result
     if op=='delete_mesh_object_preserve_material':
+        require(os.environ.get('MODELER_DISABLE_MATERIAL_PRESERVE')!='1' and os.environ.get('MODELER_DISABLE_OBJECT_DELETE')!='1',
+                '独占材质保留删除已禁用，未启用')
         deleted,expected_selection,expected_mesh,archive=apply_preserve_material(
             obj_named(p.get('object')),data,editable=editable,limit=LIMIT)
         save(p['output'])

@@ -1,6 +1,5 @@
-// Unreleased: independent real Blender HTTP tests run only by explicit draft
-// invocation after a native slot is allocated; never count a discovery skip as
-// native proof. Root's currently released CORE13 remains unchanged.
+// Ordinary native release regression: default-on independent capability;
+// both explicit kill switches must refuse without an archive change.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync,spawn} from 'node:child_process'
@@ -13,10 +12,9 @@ const fixture=fileURLToPath(new URL('native-oracle.py',import.meta.url))
 const negative=fileURLToPath(new URL('negative-fixture.py',import.meta.url))
 const fresh=fileURLToPath(new URL('fresh-local-fixture.py',import.meta.url))
 const compare=fileURLToPath(new URL('oracle-compare.py',import.meta.url))
-const draft=process.env.MODELER_RUN_DRAFT_MATERIAL_PRESERVE==='1'
 const bin=process.env.BLENDER_BIN||'blender',blender=/[\\/]/.test(bin)?path.resolve(bin):bin
 const op='delete_mesh_object_preserve_material',policy='PRESERVE_FAKE_USER'
-const opts={timeout:240000,skip:!draft}
+const opts={timeout:240000}
 async function setup(t,kind){
  const tmp=await fs.mkdtemp(path.join(tmpdir(),'core14-material-draft-')),source=path.join(tmp,'source.blend')
  const closers=[];t.after(async()=>{for(const closer of closers)await closer();await fs.rm(tmp,{recursive:true,force:true})})
@@ -34,9 +32,12 @@ async function setup(t,kind){
 }
 async function start(t,f,label,{enabled=true,kill=false}={}){
  const archive=path.join(f.tmp,'archive-'+label)
- const child=spawn(process.execPath,['server/index.mjs'],{cwd:root,
-  env:{...f.env,MODELER_DATA:archive,BLEND_SOURCE:f.source,PORT:'0',BLENDER_BIN:blender,
-    MODELER_ENABLE_DRAFT_MATERIAL_PRESERVE:enabled?'1':'',MODELER_DISABLE_OBJECT_DELETE:kill?'1':''},
+ const env={...f.env,MODELER_DATA:archive,BLEND_SOURCE:f.source,PORT:'0',BLENDER_BIN:blender}
+ // Positive tests truly use defaults; each kill-switch fixture changes only its own named flag.
+ delete env.MODELER_DISABLE_MATERIAL_PRESERVE;delete env.MODELER_DISABLE_OBJECT_DELETE
+ if(!enabled)env.MODELER_DISABLE_MATERIAL_PRESERVE='1'
+ if(kill)env.MODELER_DISABLE_OBJECT_DELETE='1'
+ const child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env,
   stdio:['ignore','pipe','pipe']})
  const closed=new Promise(resolve=>child.once('close',resolve))
  let stopped=false
@@ -71,20 +72,23 @@ async function validProof(h,name,mat,sequence){
  assert.match(p.proof,/^[0-9a-f]{64}$/);assert.equal(p.scopeSignature,undefined)
  return p
 }
-test('DRAFT CORE14 explicit preserve only: factory Cube, preflight/cancel/proof, genuine two reopen certificates, history and source',opts,async t=>{
+test('CORE14 explicit preserve only: factory Cube, preflight/cancel/proof, genuine two reopen certificates, history and source',opts,async t=>{
  const f=await setup(t,'factory'),target='Cube',mat='Material'
  const originalInfo=path.join(f.tmp,'factory-runtime.json');f.invoke(['inspect',originalInfo,target,mat],[f.source])
  const runtime=JSON.parse(await fs.readFile(originalInfo,'utf8')).version
- for(const [label,options] of [['off',{enabled:false}],['kill',{enabled:true,kill:true}]]){
+ for(const [label,options] of [['material-kill',{enabled:false}],['object-kill',{enabled:true,kill:true}]]){
   const off=await start(t,f,label,options),before=await off.stamp()
   assert.equal(off.initial.materialPreserveEnabled,undefined)
+  assert.equal(off.initial.objectDeleteEnabled,options.kill?undefined:true)
+  const cancel=await off.post('/api/cancel-material-preserve-delete',{object:target,revision:0,sequence:1,proof:'a'.repeat(64)})
+  assert.equal(cancel.status,422,await cancel.clone().text());assert.match((await cancel.json()).error,/未启用/)
   let r=await off.pre(target);assert.equal(r.status,422,await r.clone().text());assert.match((await r.json()).error,/未启用/)
   r=await off.edit(target,body(target,mat,'a'.repeat(64),1));assert.equal(r.status,422,await r.clone().text())
   assert.match((await r.json()).error,/未启用/)
   assert.deepEqual(await off.stamp(),before);await off.close()
  }
  const h=await start(t,f,'on'),before=await h.stamp()
- assert.equal(h.initial.materialPreserveEnabled,true) // explicit development gate
+ assert.equal(h.initial.materialPreserveEnabled,true) // default-on, no enable flag
  // Normal materialless operation must stay isolated.
  let r=await h.edit(target,{mode:'OBJECT',selected:[target],confirm:true},0,'delete_mesh_object')
  assert.equal(r.status,422,await r.clone().text());assert.deepEqual(await h.stamp(),before)
@@ -148,7 +152,7 @@ test('DRAFT CORE14 explicit preserve only: factory Cube, preflight/cancel/proof,
  r=await h.edit(null,{},2,'redo');assert.equal(r.status,200,await r.clone().text());assert.deepEqual(await h.download(),changed)
  assert.deepEqual(await fs.readFile(f.source),f.sourceBytes)
 })
-test('DRAFT CORE14 nondefault exclusive material and unrelated survivor/material/archived selection retained',opts,async t=>{
+test('CORE14 nondefault exclusive material and unrelated survivor/material/archived selection retained',opts,async t=>{
  const f=await setup(t,'fresh-local'),target='ExclusivePanel',mat='ExclusiveWarmBlue',h=await start(t,f,'synthetic')
  const original=await h.stamp(),p=await validProof(h,target,mat,1)
  assert.deepEqual(p.nativeSelection,{active:'Survivor',selected:['Camera','Survivor']})
@@ -165,7 +169,7 @@ test('DRAFT CORE14 nondefault exclusive material and unrelated survivor/material
  t.diagnostic(execFileSync('python3',[compare,'preserve',...outputs],{encoding:'utf8',timeout:10000}).trim())
  assert.deepEqual(await fs.readFile(f.source),f.sourceBytes)
 })
-test('DRAFT CORE14 shared/fake/complex/invalid material preflight refuses without archive or revision writes',opts,async t=>{
+test('CORE14 shared/fake/complex/invalid material preflight refuses without archive or revision writes',opts,async t=>{
  const f=await setup(t,'negative'),h=await start(t,f,'negative'),before=await h.stamp()
  let seq=1
  for(const n of ['Shared','FakeUser','SecondSlot','ObjectLink','Group','Image','CustomID','Asset','Animated','LinkedMesh','EmptySlot','Absent']){

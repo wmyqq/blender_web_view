@@ -73,7 +73,7 @@ test('actual five-proof server AST: all retire before issue, edit mismatch and s
  assert.equal(result.pass,true)
  assert.ok(result.checks.length>=45)
 })
-test('five independent proof stores, both wire operators default-on with explicit kill switches; CORE14 remains opted-in and capability-gated',()=>{
+test('five independent proof stores, both wire operators and CORE14 default-on with independent explicit kill switches and capability gates',()=>{
  const code=readFileSync(server,'utf8'),py=readFileSync(worker,'utf8'),front=readFileSync(app,'utf8')
  for(const [flag,cap,key] of [['MODELER_DISABLE_SUBDIVIDE_WIRE','subdivideWireEnabled','subdivideWireBlock'],['MODELER_DISABLE_EXTRUDE_VERTEX','extrudeVertexEnabled','extrudeVertexBlock']]){
   assert.ok(code.includes('process.env.'+flag+"!=='1'"))
@@ -84,7 +84,9 @@ test('five independent proof stores, both wire operators default-on with explici
   assert.ok(front.includes(cap))
   const ui=readFileSync(new URL('../../../src/modules/mesh-45-46/wire-proof-ui.mjs',import.meta.url),'utf8');assert.ok(ui.includes(key))
  }
- assert.ok(code.includes("process.env.MODELER_ENABLE_DRAFT_MATERIAL_PRESERVE==='1'&&process.env.MODELER_DISABLE_OBJECT_DELETE!=='1'"))
+ assert.ok(code.includes("process.env.MODELER_DISABLE_MATERIAL_PRESERVE!=='1'&&process.env.MODELER_DISABLE_OBJECT_DELETE!=='1'"))
+ assert.equal(py.split("os.environ.get('MODELER_DISABLE_MATERIAL_PRESERVE')!='1' and os.environ.get('MODELER_DISABLE_OBJECT_DELETE')!='1'").length-1,2)
+ assert.ok(!code.includes('MODELER_ENABLE_DRAFT_MATERIAL_PRESERVE')&&!py.includes('MODELER_ENABLE_DRAFT_MATERIAL_PRESERVE'))
  assert.ok(code.includes('...(materialPreserveEnabled?{materialPreserveEnabled:true}:{})'))
  assert.ok(front.includes('materialPreserveEnabled')&&front.includes('/api/preflight-material-preserve-delete'))
  assert.match(front,/state.value\?\.\[extrude\?'extrudeVertexEnabled':'subdivideWireEnabled'\]===true/)
@@ -94,4 +96,18 @@ test('five independent proof stores, both wire operators default-on with explici
  const vertex=readFileSync(new URL('../../../src/modules/ui-vertex-menu/vertex-menu.mjs',import.meta.url),'utf8')
  assert.match(edge,/\['SUBDIVIDE','细分','Subdivide',true,true\]/)
  assert.ok(vertex.includes("['EXTRUDE','挤出顶点','Extrude Vertices',true]"))
+})
+
+test('CORE14 normal-discovery native tests retain six real leaves with no draft skip or enable dependency',()=>{
+ const cases=[['material-preserve-http.test.mjs',3],['fresh-local-transaction-http.test.mjs',1],
+  ['material-preserve-rebind-http.test.mjs',1],['five-peer-http.test.mjs',1]]
+ for(const [file,count] of cases){
+  const source=readFileSync(new URL('../core-14/'+file,import.meta.url),'utf8'),tree=parse(source,{sourceType:'module'})
+  const declarations=nodes(tree)
+  const top=tree.program.body.filter(n=>n.type==='ExpressionStatement'&&n.expression?.type==='CallExpression'&&n.expression.callee?.name==='test')
+  assert.equal(top.length,count,file+' actual test leaves')
+  assert.ok(!declarations.some(n=>['ObjectProperty','ObjectMethod'].includes(n.type)&&['skip','todo','only'].includes(n.key?.name??n.key?.value)),file+' no skipped options')
+  assert.ok(!declarations.some(n=>n.type==='CallExpression'&&['skip','todo','only'].includes(n.callee?.property?.name)),file+' no runtime skip call')
+  assert.doesNotMatch(source,/MODELER_RUN_DRAFT_|MODELER_ENABLE_DRAFT_MATERIAL_PRESERVE/)
+ }
 })
