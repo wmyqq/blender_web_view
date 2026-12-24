@@ -23,7 +23,7 @@ function makeState(after=false){
 function harness(){
  const requests=[],accepted=[],current=shallowRef(makeState()),selection=shallowRef({active:p.active,selected:[...p.objects]})
  const generation=ref(0),owner=shallowRef(null),canvas={isConnected:true},busy=ref(false)
- const args={name:ref(p.active),objectDeleteOpen:ref(false),objectKeepOffsetOwner:owner,objectIndividualSnapOwner:shallowRef(null),localTarget:ref(null),numericTransform:ref(null),
+ const args={name:ref(p.active),objectDeleteOpen:ref(false),objectKeepOffsetOwner:owner,objectIndividualSnapOwner:shallowRef(null),objectActiveSnapOwner:shallowRef(null),localTarget:ref(null),numericTransform:ref(null),
   previewing:ref(false),inCamera:ref(false),online:ref(true),busy,state:current,readOnlyObject:ref(null),modelLocked:ref(true),
   objectPicked:ref(false),status:ref(''),err:ref(''),objectSelection:selection,mesh:computed(()=>current.value.mesh),
   mode:ref('v'),display:ref('object'),sel:ref([]),auth:'test',

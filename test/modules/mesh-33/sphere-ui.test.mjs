@@ -36,7 +36,7 @@ function app(t,real=false){
   n.expression?.callee?.name==='watch'&&/sphereEligible|sphereReceiptEpoch\+\+/.test(script.slice(n.start,n.end)))
  const {ref,shallowRef,computed,watch}=Vue,flag={grab:false,modal:false},calls=[],accepts=[]
  const state=ref({revision:4,mesh})
- const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),...logic,ref,shallowRef,computed,watch,mesh:computed(()=>state.value.mesh),state,name:ref(mesh.name),mode:ref('v'),
+ const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),...logic,ref,shallowRef,computed,watch,mesh:computed(()=>state.value.mesh),state,name:ref(mesh.name),mode:ref('v'),
   sel:ref([...live.ids]),workspace:ref('layout'),vertexGroupDocumentEpoch:ref(3),pivotMode:ref('MEDIAN_POINT'),cursorWorld:ref(null),
   canTopologyPreview:ref(true),localTarget:ref(null),proportionalOn:ref(false),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),

@@ -25,12 +25,12 @@ const snapEnabled=kind=>submenu.value==='SNAP'&&subAllowed.value.includes(kind)
 const childEnabled=kind=>subAllowed.value.includes(kind)
 const snapUnavailable={
  SNAP_SELECTION_GRID:'尚未接入原生视口栅格步长',
- SNAP_SELECTION_ACTIVE:'尚未接入逐对象吸附到活动项',
  SNAP_CURSOR_GRID:'尚未接入原生视口栅格步长'
 }
 function childTitle(row){
  if(!row.route)return snapUnavailable[row.kind]||'尚未接入此原生操作'
  if(row.kind==='SNAP_SELECTION_CURSOR')return childEnabled(row.kind)?'原生预检后逐对象移动到游标，允许原点重合（不保留偏移）':'需要 1–64 个合格可见独立网格与可验证的原生游标、枢轴和变换设置'
+ if(row.kind==='SNAP_SELECTION_ACTIVE')return childEnabled(row.kind)?'原生预检后将各选中对象移向活动对象，活动对象与游标均保持不变':'需要 2–64 个合格可见独立网格，含真实已选活动对象与可验证的原生枢轴、游标和变换设置'
  if(row.kind==='SNAP_SELECTION_CURSOR_OFFSET')return childEnabled(row.kind)?'原生预检通过后保持选中对象间偏移并移动到游标':'需要 2–64 个合格可见独立网格、原生中值点枢轴与原生变换设置（禁用相关选项）'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_CURSOR_SELECTED')return '需要已选可见网格及原生中值点枢轴'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_CURSOR_ACTIVE')return '需要有效的已选活动网格'
