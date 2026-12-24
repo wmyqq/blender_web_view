@@ -328,6 +328,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-33"))
+try:
+    from to_sphere import to_sphere
+finally:
+    sys.path.pop(0)
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-12"))
 try:
     from rotate_edge import rotate_visible_edge
@@ -3788,6 +3794,16 @@ def execute(p):
         result=snapshot(ob.name)
         result["selected"]=receipt["edges"]
         result["knifePathResult"]=receipt
+        save(p['output'])
+        return result
+    if op=='to_sphere':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        receipt=to_sphere(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["toSphere"]=receipt
+        result["selected"]=receipt["ids"]
         save(p['output'])
         return result
     if op=='proportional_move':
