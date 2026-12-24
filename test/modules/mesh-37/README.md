@@ -29,3 +29,9 @@ These use an explicitly synthetic topology receipt to exercise the actual App
 state machine, modal dependencies and stale/blur/tamper guards; the native
 HTTP/Blender oracle remains a separate, unchanged independent acceptance test
 and must pass in the full regression.
+
+## Targeted Blender 5.3.1 compatibility evidence
+
+This module uses the shared MESH27 attribute proof. It requires that card's exact-version native shared UV selector compatibility guard; there is no second production exception or broad allowlist here. On Blender 5.3.1 native splitting with an existing UV map and absent selectors can create the three typed all-false shared selection attributes. The shared guard accepts only those exact native fields when empty; the original mapped-value and copy checks remain unchanged. No pre-existing authored field is deleted, cleared or overwritten to get past the check.
+
+New independent native archive witnesses cover authored pin data, original UV coordinates, each original seam and sharp marker, material indices/smooth flags, exact point/corner attributes, active roles and native schema. Two additional wholly unaffected source face selections (the selected planar face and unselected disconnected bent face) retain their authored shared flags through the native split. Selecting UVs on the split source face is different: 5.3.1 does not duplicate all its selection values into both output triangles, and a source partial selector group can lose existing true bits. Both requests are rejected atomically by existing strict attribute correspondence; archive bytes/revision stay unchanged. Tests select the version-specific witnesses from actual native source and reopen downloaded files independently. The 4.3.2 path remains entirely under its previous guard. This is targeted Linux 5.3.1 verification, not whole-application or Windows/Chrome compatibility.

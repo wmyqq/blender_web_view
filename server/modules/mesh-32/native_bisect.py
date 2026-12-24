@@ -11,6 +11,50 @@ BASE_ATTRIBUTES={'position','.edge_verts','.corner_vert','.corner_edge','.select
 def need(ok,message):
     if not ok: raise ValueError(message)
 
+# Verified native 5.3.1 schema. The seam flag is now named uv_seam, and
+# three shared UV selection attributes replace the old per-map selections.
+BASE_53={'position':('POINT','FLOAT_VECTOR'),'.edge_verts':('EDGE','INT32_2D'),
+         '.corner_vert':('CORNER','INT'),'.corner_edge':('CORNER','INT'),
+         '.select_vert':('POINT','BOOLEAN'),'.select_edge':('EDGE','BOOLEAN'),
+         '.select_poly':('FACE','BOOLEAN'),'.hide_vert':('POINT','BOOLEAN'),
+         '.hide_edge':('EDGE','BOOLEAN'),'.hide_poly':('FACE','BOOLEAN'),
+         'uv_seam':('EDGE','BOOLEAN'),'sharp_edge':('EDGE','BOOLEAN'),
+         'sharp_face':('FACE','BOOLEAN'),'material_index':('FACE','INT')}
+SHARED_53={'.uv_select_vert':('CORNER','BOOLEAN'),'.uv_select_edge':('CORNER','BOOLEAN'),
+           '.uv_select_face':('FACE','BOOLEAN')}
+
+def schema_53(mesh, *, after=False):
+    # Only the exact native, complete all-false group is supported. The
+    # original clip proof does not define interpolation of authored UV
+    # selections on new corners. Reject nonempty or malformed groups
+    # instead of clearing or copying flags on our own.
+    names={u.name for u in mesh.uv_layers}
+    need(not names & (set(BASE_53)|set(SHARED_53)|{'.uv_seam'}),'平分 UV 图层名称冲突')
+    domains={'POINT':len(mesh.vertices),'EDGE':len(mesh.edges),'FACE':len(mesh.polygons),'CORNER':len(mesh.loops)}
+    schema=BASE_53|SHARED_53|{name:('CORNER','FLOAT2')for name in names}
+    present=set(a.name for a in mesh.attributes)
+    shared=present&set(SHARED_53)
+    need(shared in (set(),set(SHARED_53)) and (not shared or bool(names)),
+         '平分不支持缺失或无 UV 的原生共享选择属性')
+    if after:
+        need(shared==(set(SHARED_53)if names else set()),'原生平分意外改变了共享 UV 选择属性结构')
+    need(names<=present,'平分原始 UV 数据缺失')
+    for a in mesh.attributes:
+        need(schema.get(a.name)==(a.domain,a.data_type) and len(a.data)==domains[a.domain],
+             '平分原生属性异常或包含不支持的自定义属性：'+a.name)
+        if a.name in SHARED_53:
+            need(not any(row.value for row in a.data),'平分暂不支持非空共享 UV 选择，未写入')
+        if a.name in ('.hide_vert','.hide_edge','.hide_poly'):
+            need(not any(row.value for row in a.data),'平分不支持隐藏网格元素，未写入')
+        if a.name=='uv_seam':
+            need(all(row.value==edge.use_seam for row,edge in zip(a.data,mesh.edges)),
+                 '平分原生 UV 接缝属性与边标记不符')
+
+def uv_rows(mesh,name):
+    if bpy.app.version==(5,3,1):
+        return tuple(tuple(item.vector)for item in mesh.attributes[name].data)
+    return tuple(tuple(item.uv)for item in mesh.uv_layers[name].data)
+
 def topology(mesh):
     points=[v.co.copy() for v in mesh.vertices]
     edges=[tuple(e.vertices) for e in mesh.edges]
@@ -40,7 +84,10 @@ def scope(obj,editable,selectable,limit):
          not any(f.hide for f in mesh.polygons),'平分首版不支持隐藏元素')
     need(len(mesh.uv_layers)<=2,'平分首版最多支持两个 UV 图层')
     names={u.name for u in mesh.uv_layers}
-    need(all(a.name in BASE_ATTRIBUTES|names for a in mesh.attributes),'平分首版暂不支持自定义网格属性或 UV 固定点')
+    if bpy.app.version==(5,3,1):
+        schema_53(mesh)
+    else:
+        need(all(a.name in BASE_ATTRIBUTES|names for a in mesh.attributes),'平分首版暂不支持自定义网格属性或 UV 固定点')
     need(all(s.link=='DATA' for s in obj.material_slots) and
          all(0<=p.material_index<max(1,len(mesh.materials)) for p in mesh.polygons),'平分原始材质槽无效')
     points,edges,faces=topology(mesh)
@@ -73,7 +120,7 @@ def scope(obj,editable,selectable,limit):
     volume=sum((points[f[0]]-origin).dot((points[f[k]]-origin).cross(points[f[k+1]]-origin))/6
                for f in faces for k in range(1,len(f)-1))
     need(math.isfinite(volume) and volume>eps**3*64,'平分原始闭壳体积必须为正')
-    uv={u.name:tuple(tuple(item.uv) for item in u.data) for u in mesh.uv_layers}
+    uv={u.name:uv_rows(mesh,u.name) for u in mesh.uv_layers}
     need(all(math.isfinite(x) for values in uv.values() for row in values for x in row),'平分 UV 无效')
     return points,edges,faces,eps,uv
 
@@ -152,6 +199,9 @@ def apply_bisect(obj,data,*,editable,selectable,limit):
     original_mat=tuple(mesh.materials);uv_roles=tuple((u.name,u.active_render,u.active_clone) for u in mesh.uv_layers);active_uv=mesh.uv_layers.active_index
     retained=set(range(len(points))) if keep=='BOTH' else {i for i,s in enumerate(signs) if s*keep_sides[0]>0}
     native(obj,j,offset,keep,fill,eps)
+    if bpy.app.version==(5,3,1):
+        schema_53(mesh,after=True)
+    final_uv={u.name:uv_rows(mesh,u.name) for u in mesh.uv_layers}
     np,ne,nf=topology(mesh)
     need(len(np)==len(retained)+len(ring),'原生平分点数不符')
     mapping={}
@@ -174,7 +224,7 @@ def apply_bisect(obj,data,*,editable,selectable,limit):
         need((p.material_index,p.use_smooth)==(mat,smooth),'原生平分改变了源面材质或着色')
         for k,v in enumerate(logical):
             for name,uv_want in wants[v].items():
-                got=mesh.uv_layers[name].data[p.loop_start+k].uv
+                got=final_uv[name][p.loop_start+k]
                 need(all(abs(a-b)<=max(2e-5,abs(b)*2e-6) for a,b in zip(got,uv_want)),'原生平分 UV 插值不符')
     need(matched==set(expected) and len(cap)==int(fill),'原生平分面或封盖数量不符')
     refs=Counter(frozenset((a,f[(k+1)%len(f)])) for f in nf for k,a in enumerate(f))
@@ -194,5 +244,5 @@ def apply_bisect(obj,data,*,editable,selectable,limit):
     need(len(cut_edges)==len(ring) and len(refs)==len(ne) and
          set(cut_edges)=={e.index for e in mesh.edges if e.select} and new_verts=={v.index for v in mesh.vertices if v.select},
          '原生切环或边选区不符')
-    need(all(math.isfinite(x) for u in mesh.uv_layers for d in u.data for x in d.uv),'原生封盖 UV 无效')
+    need(all(math.isfinite(x) for rows in final_uv.values() for d in rows for x in d),'原生封盖 UV 无效')
     return {'axis':axis,'offset':offset,'keep':keep,'fill':fill,'vertices':sorted(new_verts),'edges':sorted(cut_edges),'capFaces':cap}

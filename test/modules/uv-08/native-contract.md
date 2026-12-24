@@ -1,6 +1,6 @@
 # UV-08: native Pin / Unpin on selected mesh faces
 
-Verified on Linux Blender 4.3.2.
+Verified on Linux Blender 4.3.2. Blender 5.x uses shared UV selection; the scratch scene disables Sticky Selection to retain exact per-face-corner Pin/Unpin semantics. The source scene's UV selection settings remain intact.
 
 - Command `uv_pin`: `{uvMap: exact native active map name, ids: [raw native polygon IDs], pin: boolean}`. The web client must use its explicit 3D **face** selection. This is not a UV editor point-selection, vertex, edge, island, expand selection, or invert action. The same geometry vertex, shared edge or coincident UV position on an adjacent unselected face is not affected: pinning is per original UV face corner.
 - The complete native action runs in a disposable Blender Edit Mode scene with FACE mode and UV selection sync, using `bpy.ops.uv.pin(clear=not pin, invert=False)`. The original archivable source never enters Edit Mode. The output must match the exact requested corner-wise changes, preserve original corner order, and preserve UV positions/layer roles before using only the named `CORNER/BOOLEAN` pin attribute for paste-back. Returns `{uvMap,pin,faces,changedLoops}`.

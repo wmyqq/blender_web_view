@@ -24,12 +24,12 @@ test('native Bisect keeps both/one side, native cap UV/material/marks, cut ring 
  child.stdout.on('data',b=>{out=(out+b).slice(-8192);const m=out.match(/MODELER_READY (http:\/\/127\.0\.0\.1:\d+)\s/);if(m){clearTimeout(timer);resolve(m[1])}})
  child.stderr.on('data',b=>{err=(err+b).slice(-8192)});child.once('exit',code=>{clearTimeout(timer);reject(Error(code+err))})})
  const request=(url,opts={})=>fetch(origin+url,{...opts,headers:{...opts.headers,Connection:'close'},signal:AbortSignal.timeout(23000)})
- const state=async()=>(await request('/api/state')).json()
+ const state=async(object)=>(await request('/api/state'+(object?'?object='+encodeURIComponent(object):''))).json()
  const download=async()=>Buffer.from(await(await request('/api/download')).arrayBuffer())
  const initial=await state();assert.equal(initial.mesh.bisectBlock,null)
  const original=await download();let revision=0
  const headers={Origin:origin,'Content-Type':'application/json','X-Modeler-Token':initial.token}
- const edit=(data,op='bisect_mesh',rev=revision,patch={})=>request('/api/edit',{method:'POST',headers:{...headers,...patch},body:JSON.stringify({op,data,object:'Bisect Shell',revision:rev})})
+ const edit=(data,op='bisect_mesh',rev=revision,patch={},object='Bisect Shell')=>request('/api/edit',{method:'POST',headers:{...headers,...patch},body:JSON.stringify({op,data,object,revision:rev})})
  const good={mode:'f',ids:[0,1,2,3,4,5],axis:'X',offset:.25,keep:'NEGATIVE',fill:true}
  for(const data of [{...good,ids:[0]},{...good,ids:[0,1,2,3,4,4]},{...good,axis:'OTHER'},{...good,offset:1},{...good,offset:2},{...good,offset:true},
  {...good,keep:'BOTH',fill:true},{...good,fill:1},{...good,extra:true}]){
@@ -37,19 +37,42 @@ test('native Bisect keeps both/one side, native cap UV/material/marks, cut ring 
  }
  assert.equal((await edit(good,'bisect_mesh',1)).status,409)
  assert.equal((await edit(good,'bisect_mesh',0,{Origin:'https://example.invalid'})).status,403)
- for(const [axis,keep,fill,count,volume] of [['X','BOTH',false,[12,20,10],8],['X','NEGATIVE',true,[8,12,6],5],['X','POSITIVE',true,[8,12,6],3],['Y','NEGATIVE',false,[8,12,5],null]]){
+ const cases=[['X','BOTH',false,[12,20,10],8],['X','NEGATIVE',true,[8,12,6],5],['X','POSITIVE',true,[8,12,6],3],['Y','NEGATIVE',false,[8,12,5],null]]
+ // Direct Blender-version witness determines which extra native cases exist;
+ // the HTTP API has no way to silently bypass the original schema guards.
+ const initialWitness=path.join(temp,'initial-schema.json')
+ native('inspect',initialWitness,[source])
+ const schema=JSON.parse(await fs.readFile(initialWitness,'utf8'))
+ if(schema.sharedUV){
+  assert.match(native('guard53',initialWitness,[source]),/BISECT_SCHEMA53_PASS 12 cases/)
+  for(const [name,reason] of [['Bisect authored UV selected',/非空共享 UV/],['Bisect partial UV flags',/缺失或无 UV/]]){
+   const snapshot=await state(name);assert.match(snapshot.mesh.bisectBlock,reason)
+   const response=await edit(good,'bisect_mesh',revision,{},name);assert.equal(response.status,422,await response.clone().text())
+   assert.match((await response.json()).error,reason);assert.equal((await state()).revision,revision);assert.deepEqual(await download(),original)
+  }
+  cases.push(['X','NEGATIVE',true,[8,12,6],5,'Bisect absent UV flags',true],
+             ['X','NEGATIVE',true,[8,12,6],5,'Bisect no UV',false])
+ }
+ for(const [axis,keep,fill,count,volume,object='Bisect Shell',hasUvs=true] of cases){
   const data={...good,axis,keep,fill}
-  const before=await state(),scope=bisectEligibility({enabled:true,mode:'f',ids:good.ids,mesh:before.mesh,object:'Bisect Shell',revision,epoch:0,workspace:'layout'})
-  const res=await edit(data),reply=await res.json()
+  const before=await state(object),scope=bisectEligibility({enabled:true,mode:'f',ids:good.ids,mesh:before.mesh,object,revision,epoch:0,workspace:'layout'})
+  const res=await edit(data,'bisect_mesh',revision,{},object),reply=await res.json()
   assert.equal(res.status,200,JSON.stringify(reply));assert.equal(reply.revision,++revision)
   assert.deepEqual(reply.mesh.count,count);assert.equal(reply.selected.length,4)
   assert.ok(validBisectReceipt(reply,scope,data),JSON.stringify(reply.bisect))
   const actual=path.join(temp,'actual.blend'),oracle=path.join(temp,'oracle.blend'),a=path.join(temp,'a.json'),b=path.join(temp,'b.json')
   const resultBytes=await download();await fs.writeFile(actual,resultBytes);assert.notDeepEqual(resultBytes,original)
-  native('oracle',oracle,[source],[axis,String(data.offset),keep,String(fill)]);native('inspect',a,[actual]);native('inspect',b,[oracle])
+  native('oracle',oracle,[source],[axis,String(data.offset),keep,String(fill),object]);native('inspect',a,[actual],[object]);native('inspect',b,[oracle],[object])
   const got=JSON.parse(await fs.readFile(a,'utf8')),truth=JSON.parse(await fs.readFile(b,'utf8'))
   assert.deepEqual(got,truth)
-  assert.deepEqual(got.uv,['UVMap']);assert.equal(got.selected,4)
+  assert.deepEqual(got.uv,hasUvs?['UVMap']:[]);assert.equal(got.selected,4)
+  if(schema.sharedUV){
+   for(const [key,shape]of Object.entries(got.sharedUV)){
+    if(hasUvs){assert.equal(shape[0],key.endsWith('face')?'FACE':'CORNER');assert.equal(shape[1],'BOOLEAN');assert.ok(shape[2].every(v=>v===false))}
+    else assert.equal(shape,null)
+   }
+  }
+  assert.deepEqual(reply.objectSelection,before.objectSelection)
   if(volume!==null)assert.equal(got.volume,volume)
   assert.equal(got.boundary,keep!=='BOTH'&&!fill?4:0)
   const undo=await edit({},'undo');assert.equal(undo.status,200);assert.equal((await undo.json()).revision,++revision)
