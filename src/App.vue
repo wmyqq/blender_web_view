@@ -6612,7 +6612,8 @@ function objectContextRoutePredicates(shade=captureObjectShadeScope(objectShadeL
     RENAME:!!(single&&canRename.value&&!readOnlyObject.value&&!modelLocked.value),ORIGIN_CURSOR:!!origin,
     DELETE:!!captureObjectDeleteScope(objectDeleteLiveState(false,false,true)),
     SHADE_SMOOTH:objectShadeAllowed(shade,true),SHADE_FLAT:objectShadeAllowed(shade,false),
-    SNAP_CURSOR_SELECTED:!!snap&&state.value?.transformPivot?.mode==='MEDIAN_POINT',SNAP_CURSOR_ACTIVE:!!snap}
+    SNAP_CURSOR_SELECTED:!!snap&&state.value?.transformPivot?.mode==='MEDIAN_POINT',SNAP_CURSOR_ACTIVE:!!snap,
+    SNAP_CURSOR_ORIGIN:!!snap&&display.value==='object'&&state.value?.cursorOriginReset?.needed===true}
 }
 function captureObjectContextScope(){
   const shade=captureObjectShadeScope(objectShadeLiveState(false,false,true))
@@ -6621,7 +6622,8 @@ function captureObjectContextScope(){
     display:display.value,tool:tool.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
     workspace:workspace.value,camera:camera.value,projection:projection.value,localTarget:localTarget.value,
     selection:objectSelection.value,objects:state.value?.objects,allowed:objectContextRoutePredicates(shade),
-    nativePivotMode:state.value?.transformPivot?.mode,objectShadeState:shade?[shade.object,shade.faceCount,shade.smoothCount]:null})
+    nativePivotMode:state.value?.transformPivot?.mode,
+    cursorOriginReset:state.value?.cursorOriginReset,cursorWorld:state.value?.transformPivot?.cursorWorld,objectShadeState:shade?[shade.object,shade.faceCount,shade.smoothCount]:null})
 }
 const objectContextScope=computed(captureObjectContextScope)
 function sameObjectContextIntent(intent,scope=objectContextScope.value){
@@ -6660,7 +6662,7 @@ async function acceptObjectContext(kind,intent){
   // in place; a cached computed scope is not sufficient write authority.
   const scope=captureObjectContextScope()
   const childRoutes=kind==='ORIGIN_CURSOR'?objectContextOriginAllowed:
-    kind==='SNAP_CURSOR_SELECTED'||kind==='SNAP_CURSOR_ACTIVE'?objectContextSnapAllowed:objectContextAllowed
+    ['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'].includes(kind)?objectContextSnapAllowed:objectContextAllowed
   const permitted=childRoutes(scope),original=childRoutes(intent.scope)
   const valid=!!(sameObjectContextIntent(intent,scope)&&!objectContextBlocked()&&
     intent.canvas.ownerDocument?.activeElement===intent.canvas&&permitted.includes(kind)&&original.includes(kind))
@@ -6679,6 +6681,7 @@ async function acceptObjectContext(kind,intent){
   // existing cursor_place targets using the exact frozen selection.
   if(kind==='SNAP_CURSOR_SELECTED')return edit('cursor_place',{target:'OBJECT_SELECTION',objects:[...intent.scope.selected]})
   if(kind==='SNAP_CURSOR_ACTIVE')return edit('cursor_place',{target:'OBJECT_ACTIVE',active:intent.scope.active,objects:[...intent.scope.selected]})
+  if(kind==='SNAP_CURSOR_ORIGIN')return edit('cursor_place',{target:'ORIGIN_MATRIX'})
   return false
 }
 

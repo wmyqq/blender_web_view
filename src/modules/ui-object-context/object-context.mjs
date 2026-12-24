@@ -47,11 +47,36 @@ export const objectContextSnapRows=Object.freeze([
  row('SNAP_SELECTION_CURSOR_OFFSET','选中项到游标（保留偏移）','Selection to Cursor (Keep Offset)'),
  row('SNAP_SELECTION_ACTIVE','选中项到活动项','Selection to Active'),
  row('SNAP_CURSOR_SELECTED','游标到选中项','Cursor to Selected',true,true),
- row('SNAP_CURSOR_ORIGIN','游标到世界原点','Cursor to World Origin'),
+ row('SNAP_CURSOR_ORIGIN','游标到世界原点（位置和旋转）','Cursor to World Origin',true),
  row('SNAP_CURSOR_GRID','游标到栅格','Cursor to Grid'),
  row('SNAP_CURSOR_ACTIVE','游标到活动项','Cursor to Active',true)
 ])
-const snapSupported=Object.freeze(['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
+const snapSupported=Object.freeze(['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'])
+const resetEulerModes=new Set(['XYZ','XZY','YXZ','YZX','ZXY','ZYX'])
+const resetIdentity=Object.freeze(Array.from({length:16},(_,i)=>+(i%5===0)))
+const finiteTuple=(a,n,limit)=>Array.isArray(a)&&a.length===n&&Array.from(a).every(v=>Number.isFinite(v)&&Math.abs(v)<=limit)
+const exactTuple=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i])
+// Only raw native snapshot metadata, never approximated position or UI pivot.
+// Capture immutable coordinates to catch in-place shallowRef changes at accept.
+export function captureCursorOriginReset(meta,world){
+ if(!meta||typeof meta!=='object'||Array.isArray(meta)||
+  Object.keys(meta).sort().join(',')!=='activeRotation,location,matrix,needed,rotationMode'||
+  meta.needed!==true||!finiteTuple(meta.location,3,10000)||!finiteTuple(world,3,10000)||
+  !exactTuple(meta.location,world)||!finiteTuple(meta.matrix,16,10000))return null
+ const canonical=resetEulerModes.has(meta.rotationMode)?[0,0,0]:meta.rotationMode==='QUATERNION'?[1,0,0,0]:
+  meta.rotationMode==='AXIS_ANGLE'?[0,0,1,0]:null
+ if(!canonical||!finiteTuple(meta.activeRotation,canonical.length,1e6))return null
+ const a=meta.activeRotation,m=meta.matrix
+ if(!exactTuple([m[3],m[7],m[11]],meta.location)||!exactTuple(m.slice(12),[0,0,0,1]))return null
+ if(meta.rotationMode==='QUATERNION'&&Math.abs(a.reduce((n,x)=>n+x*x,0)-1)>1e-5)return null
+ if(meta.rotationMode==='AXIS_ANGLE'&&Math.abs(a.slice(1).reduce((n,x)=>n+x*x,0)-1)>1e-5)return null
+ const c=[0,1,2].map(i=>[m[i],m[i+4],m[i+8]])
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)
+  if(Math.abs(c[i].reduce((sum,x,k)=>sum+x*c[j][k],0)-+(i===j))>2e-5)return null
+ const [x,y,z]=c,det=x[0]*(y[1]*z[2]-y[2]*z[1])-x[1]*(y[0]*z[2]-y[2]*z[0])+x[2]*(y[0]*z[1]-y[1]*z[0])
+ if(Math.abs(det-1)>2e-5||exactTuple(a,canonical)&&exactTuple(m,resetIdentity)&&meta.location.every(v=>v===0))return null
+ return Object.freeze([meta.rotationMode,Object.freeze([...meta.location]),Object.freeze([...a]),Object.freeze([...m])])
+}
 const withDivider=r=>r.separator?r:Object.freeze({...r,separator:true})
 export function objectContextRows(scope){
  if(!scope||!Array.isArray(scope.selected)||!['MESH',null].includes(scope.activeKind))return []
@@ -69,7 +94,7 @@ const objectFingerprint=o=>Object.freeze([o.name,o.kind,booleanOrNull(o.editable
 // Focus is based on existing viewport selection, never a right-click pick.
 // Reject unknown/nonmesh active types in this bounded first card.
 export function captureObjectContext({enabled,display,tool,revision,epoch,workspace,camera,projection,
- localTarget=null,selection,objects,allowed={},nativePivotMode=null,objectShadeState=null}={}){
+ localTarget=null,selection,objects,allowed={},nativePivotMode=null,cursorOriginReset=null,cursorWorld=null,objectShadeState=null}={}){
  if(enabled!==true||display!=='object'||tool!=='select'||!Number.isSafeInteger(revision)||revision<0||
   !Number.isSafeInteger(epoch)||epoch<0||![workspace,camera,projection].every(validName)||
   !(localTarget===null||validName(localTarget))||!Array.isArray(selection?.selected)||
@@ -90,8 +115,9 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
   selectedObjects.every(o=>o.kind==='MESH'&&o.editable===true&&o.hidden===false&&o.viewportHidden===false&&
    o.viewportGloballyHidden===false&&o.selectableInView===true)
  const nativePivot=typeof nativePivotMode==='string'?nativePivotMode:null
+ const reset=allowed?.SNAP_CURSOR_ORIGIN===true?captureCursorOriginReset(cursorOriginReset,cursorWorld):null
  const snapRoutes=snapSupported.filter(kind=>snapSafe&&allowed?.[kind]===true&&
-  (kind!=='SNAP_CURSOR_SELECTED'||nativePivot==='MEDIAN_POINT'))
+  (kind!=='SNAP_CURSOR_SELECTED'||nativePivot==='MEDIAN_POINT')&&(kind!=='SNAP_CURSOR_ORIGIN'||!!reset))
  // Native shading metadata is another write-authority dimension. Capture
  // exact counts even when both routes remain enabled after a mixed-state change.
  const shade=Array.isArray(objectShadeState)&&objectShadeState.length===3&&objectShadeState[0]===active&&
@@ -102,8 +128,8 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
   shade[2]!==(kind==='SHADE_SMOOTH'?shade[1]:0))
  const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes,...shadeRoutes])
  const records=Object.freeze([...new Set([...selected,...(active===null?[]:[active]),...(localTarget===null?[]:[localTarget])])].map(n=>objectFingerprint(index.get(n))))
- const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot,shade])
- return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,nativePivot,shade,key})
+ const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot,reset,shade])
+ return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,nativePivot,reset,shade,key})
 }
 export const sameObjectContext=(a,b)=>!!a&&!!b&&typeof a.key==='string'&&a.key===b.key
 export function objectContextAllowed(scope){

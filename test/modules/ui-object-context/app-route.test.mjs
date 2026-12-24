@@ -473,6 +473,38 @@ test('mounted UI22 Snap + CORE14 default-on share modal ownership: late preserve
  assert.equal(h.commits.some(x=>x[0].includes('delete')),false)
 })
 
+test('CORE15 actual mounted Object Snap full reset: rotation at origin, raw metadata gate, immutable intent and one write',async t=>{
+ const h=runtime(t),mounted=mountPolicyRoute(t,h),base=h.state.value
+ const metadata={rotationMode:'QUATERNION',location:[0,0,0],activeRotation:[.5,.5,.5,.5],
+  matrix:[0,0,1,0,1,0,0,0,0,1,0,0,0,0,0,1],needed:true}
+ for(const meta of [undefined,null,{...metadata,needed:false},{...metadata,location:[1,0,0]},{...metadata,rotationMode:'UNKNOWN'}]){
+  h.state.value={...base,cursorOriginReset:meta}
+  assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+  assert.equal(mounted.menuRow('SNAP_CURSOR_ORIGIN').props.disabled,true)
+  h.objectContextMenu.value.close();await mounted.flush();assert.equal(h.commits.length,0)
+ }
+ h.state.value={...base,cursorOriginReset:metadata}
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ assert.equal(mounted.menuRow('SNAP_CURSOR_ORIGIN').props.disabled,false)
+ const req=h.objectContextRequest.value
+ assert.equal(h.commits.length,0)
+ // Changed raw pose at the same shallowRef identity still invalidates accept.
+ metadata.activeRotation=[-.5,-.5,-.5,-.5]
+ assert.equal(await h.acceptObjectContext('SNAP_CURSOR_ORIGIN',req),false)
+ h.objectContextMenu.value.close();await mounted.flush();assert.equal(h.commits.length,0)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ const old=h.objectContextRequest.value
+ h.state.value={...base,cursorOriginReset:{...metadata,needed:false}};h.state.value={...base,cursorOriginReset:metadata}
+ assert.equal(h.objectContextRequest.value,null)
+ assert.equal(await h.acceptObjectContext('SNAP_CURSOR_ORIGIN',old),false)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ mounted.menuRow('SNAP_CURSOR_ORIGIN').props.onClick();await mounted.flush()
+ assert.deepEqual(h.commits,[['cursor_place',{target:'ORIGIN_MATRIX'}]])
+ assert.deepEqual(h.commitOwners,[null]);assert.equal(h.objectContextRequest.value,null)
+ h.display.value='edit';assert.equal(h.open(),false)
+ assert.equal(h.commits.length,1)
+})
+
 test('mounted CORE16 native Object menu Smooth/Flat use separate scope and keep-sharp command; exact receipt and stale ABA guarded',async t=>{
  const h=runtime(t,{shadeCount:1}),mounted=mountPolicyRoute(t,h)
  function reply(smooth){
@@ -557,4 +589,43 @@ test('CORE16 mixed-to-mixed in-place native shading count change cancels stale m
  assert.deepEqual(context.objectContextAllowed(current.scope).filter(x=>x.startsWith('SHADE_')),['SHADE_SMOOTH','SHADE_FLAT'])
  assert.notEqual(current.scope.key,stale.scope.key);assert.equal(await h.choose('SHADE_SMOOTH',current),true)
  assert.equal(h.commits.length,1);assert.deepEqual(h.commitOwners,[null])
+})
+
+test('CORE15 and gated CORE16 share native context but retain independent capability and mutual stale authority',async t=>{
+ const h=runtime(t,{shadeCount:1,shadeFaces:3}),mounted=mountPolicyRoute(t,h)
+ const source=h.state.value,pose={rotationMode:'QUATERNION',location:[0,0,0],activeRotation:[.5,.5,.5,.5],
+  matrix:[0,0,1,0,1,0,0,0,0,1,0,0,0,0,0,1],needed:true}
+ h.state.value={...source,cursorOriginReset:pose,objectShadeEnabled:false}
+ assert.ok(h.open());await mounted.flush()
+ assert.equal(mounted.menuRow('SHADE_SMOOTH').props.disabled,true)
+ assert.equal(mounted.menuRow('SHADE_FLAT').props.disabled,true)
+ mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ assert.equal(mounted.menuRow('SNAP_CURSOR_ORIGIN').props.disabled,false)
+ h.objectContextMenu.value.close();await mounted.flush()
+ assert.equal(h.commits.length,0)
+ h.state.value={...source,cursorOriginReset:null}
+ assert.ok(h.open());await mounted.flush()
+ assert.equal(mounted.menuRow('SHADE_SMOOTH').props.disabled,false)
+ mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ assert.equal(mounted.menuRow('SNAP_CURSOR_ORIGIN').props.disabled,true)
+ h.objectContextMenu.value.close();await mounted.flush()
+ h.state.value={...source,cursorOriginReset:pose}
+ assert.ok(h.open());await mounted.flush();const old=h.objectContextRequest.value
+ assert.equal(old.scope.shade[2],1);assert.ok(old.scope.reset)
+ pose.activeRotation=[-.5,-.5,-.5,-.5]
+ assert.equal(await h.acceptObjectContext('SHADE_SMOOTH',old),false)
+ h.objectContextMenu.value.close();await mounted.flush();assert.equal(h.commits.length,0)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ const beforeShade=h.objectContextRequest.value
+ h.state.value.mesh.objectShade.smoothCount=2
+ assert.equal(await h.acceptObjectContext('SNAP_CURSOR_ORIGIN',beforeShade),false)
+ h.objectContextMenu.value.close();await mounted.flush();assert.equal(h.commits.length,0)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ mounted.menuRow('SNAP_CURSOR_ORIGIN').props.onClick();await mounted.flush()
+ assert.deepEqual(h.commits,[['cursor_place',{target:'ORIGIN_MATRIX'}]])
+ assert.deepEqual(h.commitOwners,[null]);assert.equal(h.objectContextRequest.value,null)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SHADE_FLAT').props.onClick();await mounted.flush()
+ assert.equal(h.commits[1][0],'object_shading')
+ assert.deepEqual(h.commits[1][1],{mode:'OBJECT',selected:[object],smooth:false,keepSharpEdges:true})
+ assert.deepEqual(h.commitOwners,[null,null]);assert.equal(h.objectContextRequest.value,null)
 })

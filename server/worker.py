@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-15"))
+try:
+    from cursor_origin_reset import apply_reset as apply_cursor_origin_reset, reset_state as cursor_origin_reset_state, witness_context as cursor_origin_context_witness
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-16"))
 try:
     from object_shading import apply_object_shading, object_shading_state
@@ -2757,6 +2762,8 @@ def snapshot(name=None, preview=False):
                           for x in sorted(bpy.context.view_layer.objects, key=lambda ob: ob.name)],
               "frame": bpy.context.scene.frame_current, "layout": ui_layout(), "sceneCamera":scene_camera(),
               "mesh": None}
+    if os.environ.get("MODELER_DISABLE_CURSOR_ORIGIN_RESET") != "1":
+        result["cursorOriginReset"] = None if preview else cursor_origin_reset_state(bpy.context, bpy.data.scenes)
     from mathutils import Matrix
     color_budget=ContextColorBudget()
     active_colors=None
@@ -4312,6 +4319,16 @@ def execute(p):
         return result
     if op=='cursor_place':
         require(isinstance(data,dict),"无效的 3D 游标输入")
+        if data.get('target')=='ORIGIN_MATRIX':
+            require(os.environ.get("MODELER_DISABLE_CURSOR_ORIGIN_RESET") != "1", "完整游标重置已停用")
+            from mathutils import Matrix as CursorMatrix
+            proof,witness=apply_cursor_origin_reset(bpy.context, bpy.data.scenes, CursorMatrix.Identity(4), data)
+            result=snapshot(p.get('object'))
+            require(result.get('cursorOriginReset')==proof and proof is not None and proof['needed'] is False and
+                    cursor_origin_context_witness(bpy.context, bpy.data.scenes)==witness,
+                    "游标重置回执未通过验证，未保存")
+            save(p['output'])
+            return result
         raw=list(cursor_snap_position(data)) if 'target' in data else data.get('position')
         pos=coords(raw)
         cursor=bpy.context.scene.cursor
