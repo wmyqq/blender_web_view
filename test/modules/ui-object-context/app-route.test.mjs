@@ -464,3 +464,35 @@ test('mounted UI22 Snap + CORE14 default-on share modal ownership: late preserve
  assert.equal(h.requests.filter(x=>x.url==='/api/preflight-material-preserve-delete').length,2)
  assert.equal(h.commits.some(x=>x[0].includes('delete')),false)
 })
+
+test('CORE15 actual mounted Object Snap full reset: rotation at origin, raw metadata gate, immutable intent and one write',async t=>{
+ const h=runtime(t),mounted=mountPolicyRoute(t,h),base=h.state.value
+ const metadata={rotationMode:'QUATERNION',location:[0,0,0],activeRotation:[.5,.5,.5,.5],
+  matrix:[0,0,1,0,1,0,0,0,0,1,0,0,0,0,0,1],needed:true}
+ for(const meta of [undefined,null,{...metadata,needed:false},{...metadata,location:[1,0,0]},{...metadata,rotationMode:'UNKNOWN'}]){
+  h.state.value={...base,cursorOriginReset:meta}
+  assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+  assert.equal(mounted.menuRow('SNAP_CURSOR_ORIGIN').props.disabled,true)
+  h.objectContextMenu.value.close();await mounted.flush();assert.equal(h.commits.length,0)
+ }
+ h.state.value={...base,cursorOriginReset:metadata}
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ assert.equal(mounted.menuRow('SNAP_CURSOR_ORIGIN').props.disabled,false)
+ const req=h.objectContextRequest.value
+ assert.equal(h.commits.length,0)
+ // Changed raw pose at the same shallowRef identity still invalidates accept.
+ metadata.activeRotation=[-.5,-.5,-.5,-.5]
+ assert.equal(await h.acceptObjectContext('SNAP_CURSOR_ORIGIN',req),false)
+ h.objectContextMenu.value.close();await mounted.flush();assert.equal(h.commits.length,0)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ const old=h.objectContextRequest.value
+ h.state.value={...base,cursorOriginReset:{...metadata,needed:false}};h.state.value={...base,cursorOriginReset:metadata}
+ assert.equal(h.objectContextRequest.value,null)
+ assert.equal(await h.acceptObjectContext('SNAP_CURSOR_ORIGIN',old),false)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ mounted.menuRow('SNAP_CURSOR_ORIGIN').props.onClick();await mounted.flush()
+ assert.deepEqual(h.commits,[['cursor_place',{target:'ORIGIN_MATRIX'}]])
+ assert.deepEqual(h.commitOwners,[null]);assert.equal(h.objectContextRequest.value,null)
+ h.display.value='edit';assert.equal(h.open(),false)
+ assert.equal(h.commits.length,1)
+})
