@@ -22,7 +22,7 @@ function app(t,mesh,revision){
  const nodes=appParsed.body.filter(n=>selected.nodes.includes(n)||watchGeneration.includes(n))
  const chosen={...selected,nodes,code:nodes.map(n=>script.slice(n.start,n.end)).join('\n')}
  const ref=Vue.ref,calls=[],accepts=[],state=ref({revision,mesh}),mode=ref('f'),flags={circle:false,lasso:false,modal:false}
- const args={objectDeleteOpen:ref(false),...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
+ const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
   mesh:Vue.computed(()=>state.value.mesh),mode,sel:ref([1,0]),name:ref(mesh.name),vertexGroupDocumentEpoch:ref(2),
   workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),

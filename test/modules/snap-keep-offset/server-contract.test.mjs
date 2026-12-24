@@ -1,0 +1,57 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+const s=await readFile(new URL('../../../server/index.mjs',import.meta.url),'utf8')
+test('CORE17 server draft is independently gated, uses exact unique command and strips authority before native RPC',()=>{
+ assert.match(s,/const objectKeepOffsetEnabled=process\.env\.MODELER_ENABLE_DRAFT_OBJECT_KEEP_OFFSET==='1'&&process\.env\.MODELER_DISABLE_OBJECT_KEEP_OFFSET!=='1'/)
+ assert.match(s,/'objects_to_cursor',keepOffsetOp,'delete'/)
+ assert.match(s,/\.\.\.\(objectKeepOffsetEnabled\?\{objectKeepOffsetEnabled:true\}:\{\}\)/)
+ const op=s.slice(s.indexOf('async function op(raw)'),s.indexOf('function enqueue(job)'))
+ assert.match(op,/if\(raw\?\.op!==keepOffsetOp\)keepOffsetProof\.invalidate\(\)/)
+ assert.match(op,/workerData=keepOffsetProof\.consume\(keepOffsetContext\(keepOffsetWorker\),raw\)/)
+ assert.match(op,/if\(!workerData\)throw fail\(422,'缺少当前一次性原生保留偏移吸附预检/)
+ assert.match(op,/const r=await rpc\(w,\{op:raw\.op,object:raw\.object,data:workerData,output\}\);\s*if\(raw\.op===keepOffsetOp&&\(client!==w\|\|!healthy\(w\)\|\|!validateKeepOffsetCommit\(r,workerData\.expected\)\)\)throw fail\(422/)
+ assert.match(op,/await restoreWorker\(w,old\);\s*await discardOutput\(w,output\);\s*throw e;/)
+ assert.ok(op.indexOf('validateKeepOffsetCommit(r,workerData.expected)')<op.indexOf('return await commit(vid,r'))
+})
+test('CORE17 same-revision proof invalidation includes all existing previews, preflights, journal/import/focus, not stale peer cancels',()=>{
+ const all=s.split('\n').filter(line=>line.includes('collapseProof.invalidate();')&&line.includes('materialPreserveProof.invalidate();')&&line.includes('extrudeVertexProof.invalidate();'))
+ assert.ok(all.length>=30,all.length)
+ assert.ok(all.every(line=>line.includes('keepOffsetProof.invalidate();')))
+ assert.match(s,/info = next;[^\n]*keepOffsetProof\.invalidate\(\);/)
+ assert.match(s,/if\(client===worker\)\{client=null;keepOffsetProof\.invalidate\(\);\}/)
+ assert.match(s,/keepOffsetProof\.observeObject\(name\)/)
+ const pre=s.slice(s.indexOf("if(p==='/api/preflight-objects-to-cursor-keep-offset'"),s.indexOf("if(p==='/api/cancel-objects-to-cursor-keep-offset'"))
+ assert.match(pre,/req\.headers\.origin[^\n]*x-modeler-token/)
+ assert.match(pre,/if\(!objectKeepOffsetEnabled\)throw fail\(422/)
+ assert.match(pre,/const data=parseKeepOffsetPreflight\(raw\)/)
+ assert.match(pre,/data\.revision!==info\.revision\)throw fail\(409/)
+ assert.match(pre,/rpc\(w,\{op:'preflight_objects_to_cursor_keep_offset',object:data\.object,data:data\.selection\}\)/)
+ assert.match(pre,/keepOffsetProof\.issue\(keepOffsetContext\(w\),data,native\)/)
+ assert.match(pre,/await restoreWorker\(w,old\)/)
+ assert.doesNotMatch(pre,/commit\(|output:|save\(/)
+ const cancel=s.slice(s.indexOf("if(p==='/api/cancel-objects-to-cursor-keep-offset'"),s.indexOf("if(p==='/api/preflight-object-delete'"))
+ assert.match(cancel,/keepOffsetProof\.cancel\(keepOffsetContext\(\),data\)/)
+ assert.doesNotMatch(cancel,/\.invalidate\(|rpc\(|commit\(/)
+})
+test('CORE17 exact live worker generation at issue, consume and RPC: isolated retirement/reboot after preflight response fails closed',()=>{
+ const declaration=s.match(/const keepOffsetContext=\(worker=client\)=>[\s\S]*?;\n/)[0]
+ const getScope=new Function('info','healthy',`let client=null;${declaration}return {setWorker:w=>{client=w},context:keepOffsetContext}`)({revision:7,entries:['same-entry'],cursor:0},w=>!!w&&!w.dead)
+ const workerA={dead:false},workerB={dead:false}
+ getScope.setWorker(workerA);const before=getScope.context(workerA);assert.equal(before.generation,workerA)
+ // Native read-only RPC returned, the old worker dies and live() opens a
+ // new one against the same archive entry and revision before minting.
+ workerA.dead=true;assert.equal(getScope.context(workerA),null)
+ getScope.setWorker(workerB);assert.equal(getScope.context(workerA),null)
+ assert.equal(getScope.context(workerB).entry,before.entry);assert.equal(getScope.context(workerB).revision,before.revision)
+ assert.notEqual(getScope.context(workerB).generation,before.generation)
+ assert.match(s,/keepOffsetProof\.invalidate\(\);client=worker;/)
+ const pre=s.slice(s.indexOf("rpc(w,{op:'preflight_objects_to_cursor_keep_offset'"),s.indexOf('return receipt;',s.indexOf("rpc(w,{op:'preflight_objects_to_cursor_keep_offset'")))
+ assert.match(pre,/if\(client!==w\|\|!healthy\(w\)\)throw fail\(422/)
+ assert.match(pre,/keepOffsetProof\.issue\(keepOffsetContext\(w\),data,native\)/)
+ const op=s.slice(s.indexOf('async function op(raw)'),s.indexOf('function enqueue(job)'))
+ assert.match(op,/keepOffsetWorker=client;\s*workerData=keepOffsetProof\.consume\(keepOffsetContext\(keepOffsetWorker\),raw\)/)
+ assert.match(op,/const w=await live\(\);\s*const old=versionFile\(info.entries\[info.cursor\]\);\s*if\(raw.op===keepOffsetOp&&\(w!==keepOffsetWorker\|\|client!==w\|\|!healthy\(w\)\)\)\s*throw fail\(422/)
+ assert.ok(op.indexOf('w!==keepOffsetWorker')<op.indexOf('const r=await rpc(w,{op:raw.op'))
+ assert.match(op,/if\(raw.op===keepOffsetOp&&\(client!==w\|\|!healthy\(w\)\|\|!validateKeepOffsetCommit/)
+})

@@ -151,6 +151,8 @@ import AreaDock from './modules/ui-01/AreaDock.vue'
 import ObjectAddMenu from './modules/ui-05/ObjectAddMenu.vue'
 import ObjectContextMenu from './modules/ui-object-context/ObjectContextMenu.vue'
 import {captureObjectContext,sameObjectContext,objectContextAllowed,objectContextOriginAllowed,objectContextSnapAllowed,canOpenObjectContext} from './modules/ui-object-context/object-context.mjs'
+import {captureObjectShadeScope,sameObjectShadeScope,objectShadeAllowed,objectShadeCommand,validObjectShadeReceipt} from './modules/core-16/object-shading-ui.mjs'
+import {captureKeepOffsetScope,sameKeepOffsetScope,keepOffsetPreflightCommand,acceptKeepOffsetPreflight,keepOffsetCancelCommand,createKeepOffsetAuthority} from './modules/snap-keep-offset/keep-offset-ui.mjs'
 import ViewNavigationPie from './modules/ui-view-pie/ViewNavigationPie.vue'
 import {canOpenViewPie,viewPieActions} from './modules/ui-view-pie/view-pie.mjs'
 import TransformPivotPie from './modules/ui-pivot-pie/TransformPivotPie.vue'
@@ -182,6 +184,7 @@ const edgeMenuRequest=shallowRef(null)
 const faceMenuRequest=shallowRef(null)
 const vertexMenuRequest=shallowRef(null)
 const objectContextRequest=shallowRef(null)
+const objectKeepOffsetOwner=shallowRef(null)
 const subdivideWireState=shallowRef(Object.freeze({phase:'idle',stage:''})),extrudeVertexState=shallowRef(Object.freeze({phase:'idle',stage:''}))
 const extrudeVertexDraft=shallowRef(null)
 const wirePreviewOwner=computed(()=>subdivideWireState.value.phase!=='idle'?'subdivide-wire':
@@ -1364,9 +1367,10 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={objects_to_cursor_keep_offset:'选中对象到游标（保留偏移）',object_shading:'设置对象着色',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
+  if(objectKeepOffsetOwner.value&&op!=='objects_to_cursor_keep_offset'){status.value='请等待或取消保留偏移预检；未写入存档';return false}
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
       ['primitive','adjust_primitive'].includes(op)&&data.geometryMode!=='edit')){
@@ -1377,8 +1381,8 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(inCamera.value){status.value='先按 Num0 退出只读相机取景，再编辑';return}
   if(!online.value||busy.value||!state.value)return
   if(readOnlyObject.value&&!['cursor_place','viewport_pose','objects_to_cursor','undo','redo','history'].includes(op)){status.value='当前对象只读，未修改项目';return}
-  if(modelLocked.value&&!['cursor_place','viewport_pose','objects_to_cursor','join_meshes','boolean_pair_difference','boolean_pair_operation','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','undo','redo','history'].includes(op)){status.value='建模写入仅支持单个已选中的活跃网格';return}
-  if(!objectPicked.value&&!['cursor_place','viewport_pose','objects_to_cursor','join_meshes','boolean_pair_difference','boolean_pair_operation','cube','empty','primitive','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','undo','redo','history'].includes(op)){status.value='请先选中一个网格';return}
+  if(modelLocked.value&&!['cursor_place','viewport_pose','objects_to_cursor','objects_to_cursor_keep_offset','join_meshes','boolean_pair_difference','boolean_pair_operation','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','undo','redo','history'].includes(op)){status.value='建模写入仅支持单个已选中的活跃网格';return}
+  if(!objectPicked.value&&!['cursor_place','viewport_pose','objects_to_cursor','objects_to_cursor_keep_offset','join_meshes','boolean_pair_difference','boolean_pair_operation','cube','empty','primitive','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','undo','redo','history'].includes(op)){status.value='请先选中一个网格';return}
   if(op==='delete_mesh_object'||op==='delete_mesh_object_preserve_material'){
     const confirmed=knifeSource&&confirmedObjectDeleteCommand(knifeSource.scope,objectDeleteLiveState(),
       knifeSource.proof,knifeSource.sequence,op==='delete_mesh_object_preserve_material'?knifeSource.choice:true)
@@ -1386,12 +1390,29 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
        confirmed?.op!==op||JSON.stringify(confirmed?.data)!==JSON.stringify(data)||
        objectName!==knifeSource.scope.object){status.value='对象删除确认已失效；未写入存档';return false}
   }
+  if(op==='objects_to_cursor_keep_offset'&&!(objectKeepOffsetOwner.value?.authority===knifeSource&&
+      knifeSource?.kind==='OBJECT_KEEP_OFFSET'&&knifeSource.checkRequest?.(op,data,objectName))){
+    status.value='保留偏移的原生预检已失效；未写入存档';return false
+  }
+  if(op==='object_shading'&&!(knifeSource?.kind==='OBJECT_SHADING'&&knifeSource.checkRequest?.(op,data,objectName))){
+    status.value='对象着色范围已失效；未写入存档';return false
+  }
   const editLabel=op==='normals'&&data.method==='FLIP'?'翻转所选面法线':op==='uv_pin'?(data.pin?'固定所选面 UV':'取消固定所选面 UV'):desc[op]
   busy.value=true;err.value='';status.value=editLabel+'…'
   const stamp=performance.now()
   try{
     const r=await api('/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
       body:JSON.stringify({op,revision:state.value.revision,object:objectName||null,data})})
+    if(op==='objects_to_cursor_keep_offset'){
+      if(!knifeSource?.checkReceipt?.(r)||!knifeSource.finish?.()){
+        err.value='Blender 返回的保留偏移回执或当前范围无法确认，请同步核对存档，不要重复提交。'
+        status.value='保留偏移结果需核验';return false
+      }
+    }
+    if(op==='object_shading'&&!knifeSource?.checkReceipt?.(r)){
+      err.value='Blender 返回的对象着色回执或当前范围无法确认，请核对存档，不要重复提交。'
+      status.value='对象着色结果需核验';return false
+    }
     if(op==='inset_individual_faces'){
       if(!knifeSource||individualInsetReceiptGeneration!==knifeSource.receiptGeneration||mesh.value!==knifeSource.mesh||
           vertexGroupDocumentEpoch.value!==knifeSource.epoch||name.value!==knifeSource.object||
@@ -4763,6 +4784,11 @@ const opCatalog=computed(()=>{
   add('clear-sharp','清除锐边',['Clear Sharp','取消锐边'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSharp(false))
   add('shade-smooth-faces','平滑着色',['Shade Smooth','Smooth Faces','面平滑着色'],'网格 › 面',canFaceShading.value,()=>runFaceShading(true))
   add('shade-flat-faces','平直着色',['Shade Flat','Flat Faces','面平直着色'],'网格 › 面',canFaceShading.value,()=>runFaceShading(false))
+  if(display.value==='object'&&state.value?.objectShadeEnabled===true){
+    const shade=captureObjectShadeScope(objectShadeLiveState(false,true))
+    add('shade-smooth-object','对象平滑着色（保留锐边）',['Shade Smooth','Object Shade Smooth'],'物体',objectShadeAllowed(shade,true),()=>runObjectShading(true),'','整个原始网格的面着色，保留已有锐边；不是编辑模式选面操作。')
+    add('shade-flat-object','对象平直着色（保留锐边）',['Shade Flat','Object Shade Flat'],'物体',objectShadeAllowed(shade,false),()=>runObjectShading(false),'','整个原始网格的面着色，保留已有锐边；不是编辑模式选面操作。')
+  }
   add('smooth-vertices','平滑顶点',['Smooth Vertices','顶点平滑'],'网格 › 顶点',canSmoothVertices.value,runSmoothVertices)
   add('poke-faces','面中心细分',['Poke Faces','Weighted Median'],'网格 › 面',canPokeFaces.value,runPokeFaces)
   add('rotate-edge-cw','顺时针旋转边',['Rotate Edge CW','Edge Rotate Clockwise'],'网格 › 边',canRotateSelectedEdge.value,()=>runRotateSelectedEdge(false))
@@ -5038,7 +5064,7 @@ function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeF
 // Shared pointer menus never dispatch across another live intent. Evaluate at
 // call time, after the later setup refs are initialized (avoid watcher TDZ).
 function pointerMenuConflict(owner){
-  return objectDeleteOpen.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+  return objectDeleteOpen.value||!!objectKeepOffsetOwner.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
     owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
 }
@@ -5287,6 +5313,11 @@ async function writeKnife(payload){
 
 function keyboard(e){
   if(collapseOpen.value||deleteLoopBusy.value||wirePreviewOwner.value)return
+  if(objectKeepOffsetOwner.value){
+    if(e.code==='Escape'&&!e.defaultPrevented&&!e.isComposing&&e.keyCode!==229&&
+      objectKeepOffsetOwner.value.stage==='preflight'){e.preventDefault();interruptKeepOffset()}
+    return
+  }
   if(e.defaultPrevented||e.isComposing||e.keyCode===229||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||objectContextRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
@@ -6310,8 +6341,8 @@ async function acceptFaceMenu(kind,intent){
 const objectDeleteSession=shallowRef(null),objectDeleteProof=shallowRef(null),objectDeleteStage=ref('')
 const objectDeleteGeneration=ref(0),objectDeleteSequence=ref(0)
 let objectDeleteReceiptGeneration=0
-function objectDeleteCompeting(allowSearch=false,allowObjectContext=false){
-  return collapseOpen.value||deleteLoopBusy.value||!!wirePreviewOwner.value||(!allowObjectContext&&objectContextRequest.value)||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
+function objectDeleteCompeting(allowSearch=false,allowObjectContext=false,allowKeepOffset=false){
+  return (!allowKeepOffset&&objectKeepOffsetOwner.value)||collapseOpen.value||deleteLoopBusy.value||!!wirePreviewOwner.value||(!allowObjectContext&&objectContextRequest.value)||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
     deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
@@ -6527,11 +6558,147 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
 
 // UI21: source-aligned Object context menu. Plain RMB retains existing
 // selection; all enabled rows route to the original preview/confirm paths.
+// CORE16 object shading uses native capability/counters; edit face shading
+// remains separate. Scope generation makes a late receipt after ABA unsafe.
+let objectShadeGeneration=0
+function objectShadeLiveState(allowBusy=false,allowSearch=false,allowContext=false){
+  return {enabled:state.value?.objectShadeEnabled===true&&online.value&&(allowBusy||!busy.value)&&
+    objectPicked.value&&!modelLocked.value&&!readOnlyObject.value&&!previewing.value&&pendingFrame.value===null&&
+    !inCamera.value&&!localTarget.value&&!numericTransform.value&&tool.value==='select'&&!objectDeleteOpen.value&&
+    !objectDeleteCompeting(allowSearch,allowContext),
+    state:state.value,mesh:mesh.value,object:name.value,selection:objectSelection.value,display:display.value,
+    epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,camera:camera.value,projection:projection.value,
+    generation:objectShadeGeneration}
+}
+watch(()=>[state.value,mesh.value,name.value,objectSelection.value,display.value,vertexGroupDocumentEpoch.value,
+    workspace.value,camera.value,projection.value,tool.value,online.value,modelLocked.value,readOnlyObject.value,
+    previewing.value,pendingFrame.value,inCamera.value,localTarget.value,numericTransform.value,objectDeleteOpen.value,
+    objectDeleteCompeting()],()=>{objectShadeGeneration++},{flush:'sync'})
+function runObjectShading(smooth){
+  const canvas=host.value?.querySelector('canvas')
+  if(!canvas||canvas.ownerDocument?.activeElement!==canvas||pointerAddModalPresent()||typeof smooth!=='boolean')return false
+  const scope=captureObjectShadeScope(objectShadeLiveState())
+  const request=objectShadeCommand(scope,objectShadeLiveState(),smooth)
+  if(!request)return false
+  // The internal authority binds the exact current scope and request before
+  // edit() sends, and the same generation plus exact actual receipt before accept().
+  const authority=Object.freeze({kind:'OBJECT_SHADING',
+    checkRequest:(op,data,objectName)=>{
+      const fresh=objectShadeCommand(scope,objectShadeLiveState(),smooth)
+      return !!fresh&&fresh.op===op&&fresh.object===objectName&&JSON.stringify(fresh.data)===JSON.stringify(data)
+    },
+    checkReceipt:reply=>sameObjectShadeScope(scope,captureObjectShadeScope(objectShadeLiveState(true)))&&
+      validObjectShadeReceipt(reply,scope,smooth)})
+  return edit(request.op,request.data,request.object,authority)
+}
+
+// CORE17 explicit native group preflight. Default-off capability; not legacy
+// Shift+S. The pending owner blocks all peer menu/write actions before any RPC.
+let keepOffsetGeneration=0,keepOffsetSequence=0
+function objectKeepOffsetLiveState(allowBusy=false,allowContext=false,owner=null){
+  const canvas=host.value?.querySelector('canvas')
+  return {enabled:state.value?.objectKeepOffsetEnabled===true&&online.value&&(allowBusy||!busy.value)&&
+    (owner?objectKeepOffsetOwner.value===owner:!objectKeepOffsetOwner.value)&&
+    !readOnlyObject.value&&!previewing.value&&pendingFrame.value===null&&!inCamera.value&&
+    !localTarget.value&&!numericTransform.value&&tool.value==='select'&&!objectDeleteOpen.value&&!menubarValue.value&&
+    !objectDeleteCompeting(false,allowContext,!!owner)&&
+    !!canvas&&(allowContext||canvas.ownerDocument?.activeElement===canvas),
+    state:state.value,mesh:mesh.value,object:name.value,selection:objectSelection.value,display:display.value,tool:tool.value,
+    epoch:vertexGroupDocumentEpoch.value,generation:keepOffsetGeneration,workspace:workspace.value,camera:camera.value,
+    projection:projection.value,canvas}
+}
+function cancelKeepOffsetProof(request){
+  if(!request)return
+  void api('/api/cancel-objects-to-cursor-keep-offset',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    body:JSON.stringify(request)}).catch(()=>{})
+}
+function closeKeepOffsetOwner(owner){
+  if(objectKeepOffsetOwner.value!==owner)return false
+  objectKeepOffsetOwner.value=null
+  globalThis.window?.removeEventListener('blur',owner.interrupt)
+  globalThis.window?.removeEventListener('resize',owner.interrupt)
+  globalThis.document?.removeEventListener?.('focusin',owner.outside,true)
+  globalThis.document?.removeEventListener?.('pointerdown',owner.outside,true)
+  if(owner.stage==='preflight')busy.value=false
+  return true
+}
+function interruptKeepOffset(owner=objectKeepOffsetOwner.value){
+  if(!owner||!closeKeepOffsetOwner(owner))return false
+  keepOffsetGeneration++
+  if(owner.stage==='preflight'){
+    cancelKeepOffsetProof(owner.authority?.cancel()??keepOffsetCancelCommand(owner.reply,owner.scope,owner.sequence))
+    status.value='保留偏移预检已取消；未写入存档'
+  }else{
+    // Exact token may still be pending if the write has not consumed it.
+    // Retiring it never rolls back a committed archive.
+    cancelKeepOffsetProof(owner.authority?.cancel())
+    status.value='保留偏移已提交；结果需核验，请勿重复提交'
+  }
+  return true
+}
+// Explicit state/ref observations invalidate pending intent forever on ABA.
+// Do not scan native metadata continuously while inactive. The call-time
+// helper also detects nested shallow-ref mutations before request/receipt.
+watch(()=>objectKeepOffsetOwner.value?[state.value,mesh.value,objectSelection.value,name.value,display.value,tool.value,
+    vertexGroupDocumentEpoch.value,workspace.value,camera.value,projection.value,online.value,previewing.value,
+    pendingFrame.value,inCamera.value,localTarget.value,numericTransform.value,readOnlyObject.value,objectDeleteOpen.value,
+    objectDeleteCompeting(false,false,true),menubarValue.value,host.value]:null,(_now,old)=>{
+  if(old&&objectKeepOffsetOwner.value)interruptKeepOffset()
+},{flush:'sync'})
+onUnmounted(()=>interruptKeepOffset())
+async function runKeepOffset(expectedKey){
+  if(!expectedKey||objectKeepOffsetOwner.value||pointerAddModalPresent())return false
+  const current=captureKeepOffsetScope(objectKeepOffsetLiveState())
+  if(!current||current.key!==expectedKey)return false
+  keepOffsetGeneration++
+  const scope=captureKeepOffsetScope(objectKeepOffsetLiveState()),sequence=++keepOffsetSequence
+  const request=keepOffsetPreflightCommand(scope,objectKeepOffsetLiveState(),sequence)
+  if(!request)return false
+  const owner={scope,sequence,stage:'preflight',reply:null,authority:null}
+  owner.interrupt=()=>interruptKeepOffset(owner)
+  owner.outside=e=>{if(e.target!==scope.canvas)interruptKeepOffset(owner)}
+  objectKeepOffsetOwner.value=owner;busy.value=true
+  globalThis.window?.addEventListener('blur',owner.interrupt)
+  globalThis.window?.addEventListener('resize',owner.interrupt)
+  globalThis.document?.addEventListener?.('focusin',owner.outside,true)
+  globalThis.document?.addEventListener?.('pointerdown',owner.outside,true)
+  status.value='正在核验保留偏移的原生选区…';err.value=''
+  const liveNow=allowBusy=>objectKeepOffsetLiveState(allowBusy,false,owner)
+  try{
+    const reply=await api('/api/preflight-objects-to-cursor-keep-offset',{method:'POST',
+      headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(request)})
+    if(objectKeepOffsetOwner.value!==owner){cancelKeepOffsetProof(keepOffsetCancelCommand(reply,scope,sequence));return false}
+    owner.reply=reply
+    if(!acceptKeepOffsetPreflight(reply,scope,liveNow(true),sequence)||pointerAddModalPresent()){
+      closeKeepOffsetOwner(owner)
+      cancelKeepOffsetProof(keepOffsetCancelCommand(reply,scope,sequence))
+      status.value='保留偏移预检已过期或未通过；未写入存档';return false
+    }
+    // Hand busy ownership directly to edit synchronously, no await or
+    // alternate menu can dispatch in between. All actual writes require
+    // this same current owner and the one-use authority's request check.
+    busy.value=false
+    const authority=createKeepOffsetAuthority({reply,scope,sequence,liveNow})
+    if(!authority){closeKeepOffsetOwner(owner);cancelKeepOffsetProof(keepOffsetCancelCommand(reply,scope,sequence));return false}
+    owner.authority=Object.freeze({...authority,finish:()=>closeKeepOffsetOwner(owner)})
+    owner.stage='commit'
+    const command=owner.authority.command
+    return await edit(command.op,command.data,command.object,owner.authority)
+  }catch(error){
+    if(objectKeepOffsetOwner.value===owner){err.value=error?.message||'原生预检未通过';status.value='保留偏移未提交'}
+    return false
+  }finally{
+    if(closeKeepOffsetOwner(owner)){
+      cancelKeepOffsetProof(owner.authority?.cancel()??keepOffsetCancelCommand(owner.reply,scope,sequence))
+    }
+  }
+}
+
 const objectContextMenu=ref(null)
 function objectContextBlocked(reactiveOnly=false){
   return !!(menubarValue.value||modePieModalPresent(false,'object-context',reactiveOnly)||vp?.hasGrab())
 }
-function objectContextRoutePredicates(){
+function objectContextRoutePredicates(shade=captureObjectShadeScope(objectShadeLiveState(false,false,true)),keep=null){
   const rows=state.value?.objects??[],selection=objectSelection.value,active=selection.active
   const row=rows.find(o=>o.name===active),m=mesh.value
   const target=!!row&&row.kind==='MESH'&&canSelectObject(row)&&selection.selected.includes(active)&&
@@ -6564,15 +6731,21 @@ function objectContextRoutePredicates(){
   return {JOIN:!!join,DUPLICATE:!!duplicate,DUPLICATE_LINKED:!!duplicate,
     RENAME:!!(single&&canRename.value&&!readOnlyObject.value&&!modelLocked.value),ORIGIN_CURSOR:!!origin,
     DELETE:!!captureObjectDeleteScope(objectDeleteLiveState(false,false,true)),
-    SNAP_CURSOR_SELECTED:!!snap&&state.value?.transformPivot?.mode==='MEDIAN_POINT',SNAP_CURSOR_ACTIVE:!!snap}
+    SHADE_SMOOTH:objectShadeAllowed(shade,true),SHADE_FLAT:objectShadeAllowed(shade,false),
+    SNAP_SELECTION_CURSOR_OFFSET:!!keep&&!!snap,
+    SNAP_CURSOR_SELECTED:!!snap&&state.value?.transformPivot?.mode==='MEDIAN_POINT',SNAP_CURSOR_ACTIVE:!!snap,
+    SNAP_CURSOR_ORIGIN:!!snap&&display.value==='object'&&state.value?.cursorOriginReset?.needed===true}
 }
 function captureObjectContextScope(){
+  const shade=captureObjectShadeScope(objectShadeLiveState(false,false,true))
+  const keep=state.value?.objectKeepOffsetEnabled===true?captureKeepOffsetScope(objectKeepOffsetLiveState(false,true)):null
   return captureObjectContext({enabled:!!(state.value&&online.value&&!busy.value&&
     !previewing.value&&pendingFrame.value===null&&!inCamera.value&&!numericTransform.value&&!objectContextBlocked(true)),
     display:display.value,tool:tool.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
     workspace:workspace.value,camera:camera.value,projection:projection.value,localTarget:localTarget.value,
-    selection:objectSelection.value,objects:state.value?.objects,allowed:objectContextRoutePredicates(),
-    nativePivotMode:state.value?.transformPivot?.mode})
+    selection:objectSelection.value,objects:state.value?.objects,allowed:objectContextRoutePredicates(shade,keep),
+    nativePivotMode:state.value?.transformPivot?.mode,
+    cursorOriginReset:state.value?.cursorOriginReset,cursorWorld:state.value?.transformPivot?.cursorWorld,objectShadeState:shade?[shade.object,shade.faceCount,shade.smoothCount]:null,keepOffsetKey:keep?.key??null})
 }
 const objectContextScope=computed(captureObjectContextScope)
 function sameObjectContextIntent(intent,scope=objectContextScope.value){
@@ -6611,7 +6784,7 @@ async function acceptObjectContext(kind,intent){
   // in place; a cached computed scope is not sufficient write authority.
   const scope=captureObjectContextScope()
   const childRoutes=kind==='ORIGIN_CURSOR'?objectContextOriginAllowed:
-    kind==='SNAP_CURSOR_SELECTED'||kind==='SNAP_CURSOR_ACTIVE'?objectContextSnapAllowed:objectContextAllowed
+    ['SNAP_SELECTION_CURSOR_OFFSET','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'].includes(kind)?objectContextSnapAllowed:objectContextAllowed
   const permitted=childRoutes(scope),original=childRoutes(intent.scope)
   const valid=!!(sameObjectContextIntent(intent,scope)&&!objectContextBlocked()&&
     intent.canvas.ownerDocument?.activeElement===intent.canvas&&permitted.includes(kind)&&original.includes(kind))
@@ -6625,10 +6798,13 @@ async function acceptObjectContext(kind,intent){
   if(kind==='RENAME')return openRename()
   if(kind==='ORIGIN_CURSOR')return openOriginToCursor()
   if(kind==='DELETE')return openObjectDelete()
+  if(kind==='SHADE_SMOOTH'||kind==='SHADE_FLAT')return runObjectShading(kind==='SHADE_SMOOTH')
   // SNAP is a parent, never a command. Only a verified child commits
   // existing cursor_place targets using the exact frozen selection.
+  if(kind==='SNAP_SELECTION_CURSOR_OFFSET')return runKeepOffset(intent.scope.keep)
   if(kind==='SNAP_CURSOR_SELECTED')return edit('cursor_place',{target:'OBJECT_SELECTION',objects:[...intent.scope.selected]})
   if(kind==='SNAP_CURSOR_ACTIVE')return edit('cursor_place',{target:'OBJECT_ACTIVE',active:intent.scope.active,objects:[...intent.scope.selected]})
+  if(kind==='SNAP_CURSOR_ORIGIN')return edit('cursor_place',{target:'ORIGIN_MATRIX'})
   return false
 }
 

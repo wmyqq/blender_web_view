@@ -190,7 +190,7 @@ test('compiled Vue UI22 Snap native order+separator, no immediate write, explici
  assert.deepEqual(children.map(r=>r.props.disabled),[true,true,true,true,false,true,true,false])
  assert.equal(children[4].parent.children[children[4].parent.children.indexOf(children[4])-1].props.role,'separator')
  assert.equal(children[4].parent.props['aria-label'],'吸附 Snap')
- assert.match(children[5].props.title,/游标矩阵重置/);assert.match(children[2].props.title,/枢轴与原生变换设置/)
+ assert.match(children[5].props.title,/原生游标状态/);assert.match(children[2].props.title,/枢轴与原生变换设置/)
  assert.equal(kind(h.doc.activeElement),'SNAP_CURSOR_SELECTED')
  assert.equal(h.rows().find(r=>kind(r)==='SNAP').props['aria-expanded'],true)
  for(const disabled of snapOrder.filter(x=>!['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'].includes(x)))assert.equal(h.a.chooseSnap(disabled),false)
@@ -242,4 +242,18 @@ test('UI22 wide origin and Snap child switching, resize and outside cancellation
  h.other.focus();h.listeners.get('doc:focusin')({target:h.other});await h.flush()
  assert.deepEqual(h.events,[['cancel',req],['cancel',second]])
  assert.equal(h.doc.activeElement,h.other);assert.equal(h.a.chooseSnap('SNAP_CURSOR_SELECTED'),false)
+})
+
+test('compiled CORE15 world-origin child only available with full native pose, exact route and no auto dispatch',async t=>{
+ const h=mount(t),req={key:'core15-origin'},metadata={rotationMode:'QUATERNION',location:[0,0,0],activeRotation:[.5,.5,.5,.5],
+  matrix:[0,0,1,0,1,0,0,0,0,1,0,0,0,0,0,1],needed:true}
+ assert.ok(h.open(req,{SNAP_CURSOR_ORIGIN:true},{x:140,y:100},{...snapScope,cursorOriginReset:metadata,cursorWorld:[0,0,0]}))
+ await h.flush();assert.equal(kind(h.doc.activeElement),'SNAP')
+ h.press('ArrowRight');await h.flush();assert.equal(kind(h.doc.activeElement),'SNAP_CURSOR_ORIGIN')
+ const r=h.rows().find(r=>kind(r)==='SNAP_CURSOR_ORIGIN')
+ assert.equal(r.props.disabled,false);assert.match(r.props.title,/位置与旋转/);assert.equal(h.events.length,0)
+ h.press('Escape');await h.flush();assert.equal(kind(h.doc.activeElement),'SNAP')
+ h.press('Enter');await h.flush();h.rows().find(r=>kind(r)==='SNAP_CURSOR_ORIGIN').props.onClick();await h.flush()
+ assert.deepEqual(h.events,[['choose','SNAP_CURSOR_ORIGIN',req]])
+ assert.equal(h.doc.activeElement,h.canvas);assert.equal(h.a.chooseSnap('SNAP_CURSOR_ORIGIN'),false)
 })

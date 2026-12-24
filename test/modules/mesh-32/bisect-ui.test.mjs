@@ -30,7 +30,7 @@ function harness(t){
  const picked=ast.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id?.name))||
    n.type==='ExpressionStatement'&&n.expression?.callee?.name==='watch'&&/bisectEligible|bisectGeneration\+\+/.test(script.slice(n.start,n.end)))
  const {ref,shallowRef,computed,watch,effectScope}=Vue,mode=ref('f'),state=shallowRef({revision:6,mesh}),calls=[],accepts=[],flags={}
- const args={objectDeleteOpen:ref(false),...logic,ref,shallowRef,computed,watch,state,mode,mesh:computed(()=>state.value.mesh),name:ref(mesh.name),sel:ref(ids),workspace:ref('layout'),
+ const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),...logic,ref,shallowRef,computed,watch,state,mode,mesh:computed(()=>state.value.mesh),name:ref(mesh.name),sel:ref(ids),workspace:ref('layout'),
   vertexGroupDocumentEpoch:ref(3),canTopologyPreview:ref(true),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
   gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),deleteLooseOpen:ref(false),degenerateDissolveOpen:ref(false),solidifyFacesOpen:ref(false),spinWireOpen:ref(false),outsetOpen:ref(false),tool:ref('select'),pendingFrame:ref(null),meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),

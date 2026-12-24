@@ -6,13 +6,15 @@ import {parseVueApp,appDeclarations,appRange,runAppExtraction} from '../core-12/
 import {getKeyboardContext} from '../../../src/modules/ui-03/keyboard-context.mjs'
 import * as context from '../../../src/modules/ui-object-context/object-context.mjs'
 import * as deletion from '../../../src/modules/core-object-delete/object-delete-ui.mjs'
+import * as keepOffset from '../../../src/modules/snap-keep-offset/keep-offset-ui.mjs'
+import * as objectShade from '../../../src/modules/core-16/object-shading-ui.mjs'
 import {activeSelected} from '../../../src/object-selection.js'
 import {canSelectObject} from '../../../src/outliner-range.js'
 import {visibleViewport,fitPopup,fitMenuPair} from '../../../src/modules/ui-05/add-menu.mjs'
 const require=createRequire(import.meta.url),Vue=require('vue')
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const names=['keyboard','objectDeleteOpen','objectContextRequest','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
+const names=['keyboard','objectDeleteOpen','objectContextRequest','objectKeepOffsetOwner','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
  'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','pivotOverride','nativePivot','pivotMode']
 const selected=appDeclarations(app,names).nodes
 const core=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
@@ -27,7 +29,7 @@ const originalMesh={name:object,editable:true,objectHidden:false,count:[4,4,1],m
  transformLocks:{position:[false,false,false],rotation:[false,false,false],scale:[false,false,false]},
  matrix:[1,0,0,1,0,1,0,0,0,0,1,0,0,0,0,1],rotation:[0,0,0],scale:[1,1,1],
  vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[0,3]],faces:[[0,1,2,3]]}
-function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsupported=false}={}){
+function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsupported=false,shadeCount=null,shadeCapability=shadeCount!==null,shadeBlock=null,shadeFaces=2}={}){
  const requests=[],commits=[],commitOwners=[],scopeCalls=[],flags={grab:false,lasso:false,circle:false,popup:false,ownPortal:false}
  const doc={activeElement:null,querySelector:selector=>flags.popup&&selector.includes('[role="dialog"]')||
    flags.ownPortal&&selector.includes('[role="menu"]')&&!selector.includes(':not(.object-context-popup)')?{}:null}
@@ -40,9 +42,16 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
  const materialMesh=structuredClone(originalMesh)
  if(materialBearing)materialMesh.materialSlotInfo={activeIndex:0,slots:[{index:0,link:'DATA',dataMaterialName:'Exact Material',material:{name:'Exact Material',origin:unsupported?'LINKED':'LOCAL'}}]}
- const state=shallowRef({objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,revision:7,scene:'Scene',frame:1,mesh:materialMesh,
-  objects:[row,cameraRow,survivor],objectSelection:{active:object,selected:[object]},transformPivot:{mode:'MEDIAN_POINT',cursorWorld:[0,0,0]}})
- Object.assign(args,{...context,...deletion,canSelectObject,activeSelected,getKeyboardContext,
+ if(shadeCount!==null||shadeBlock){
+  materialMesh.count=[4,5,2];materialMesh.edges=[[0,1],[1,2],[2,3],[3,0],[0,2]];materialMesh.faces=[[0,1,2],[0,2,3]];
+  materialMesh.tri=[[0,1,2,0],[0,2,3,1]];materialMesh.hidden={v:[],e:[],f:[]};
+  if(shadeFaces===3){materialMesh.count=[4,6,3];materialMesh.edges.push([1,3]);materialMesh.faces.push([1,2,3]);materialMesh.tri.push([1,2,3,2])}
+  materialMesh.objectShade={block:shadeBlock,smoothCount:shadeBlock?null:shadeCount,faceCount:shadeBlock?null:shadeFaces}
+ }
+ const selectedRow={...row,count:materialMesh.count}
+ const state=shallowRef({objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,objectShadeEnabled:shadeCapability,revision:7,scene:'Scene',frame:1,mesh:materialMesh,
+  objects:[selectedRow,cameraRow,survivor],objectSelection:{active:object,selected:[object]},transformPivot:{mode:'MEDIAN_POINT',cursorWorld:[0,0,0]}})
+ Object.assign(args,{...context,...deletion,...objectShade,...keepOffset,canSelectObject,activeSelected,getKeyboardContext,
   captureObjectContext(input){scopeCalls.push(input);return context.captureObjectContext(input)},
   ref,shallowRef,computed,watch,nextTick,onUnmounted(){},state,mesh:computed(()=>state.value.mesh),
   name:ref(object),display:ref('object'),mode:ref('v'),sel:ref([]),tool:ref('select'),workspace:ref('layout'),
@@ -54,17 +63,28 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
   duplicateName:ref(''),duplicateOffsets:ref([]),duplicateLinked:ref(false),originDraft:shallowRef(null),renameDraft:shallowRef(null),renameText:ref(''),
   vp:{hasGrab:()=>flags.grab,isLassoSelecting:()=>flags.lasso,isCircleSelecting:()=>flags.circle},
   api(url,opts){return new Promise((resolve,reject)=>requests.push({url,body:JSON.parse(opts.body),resolve,reject}))},
-  edit(...args){commits.push(args);commitOwners.push(api.objectContextRequest.value);return true},
+  edit(...args){
+   commits.push(args);commitOwners.push(api.objectContextRequest.value)
+   if(args[0]!=='objects_to_cursor_keep_offset')return true
+   const [op,data,object,authority]=args
+   if(api.objectKeepOffsetOwner.value?.authority!==authority||!authority.checkRequest(op,data,object))return false
+   runtimeArgs.busy.value=true
+   return new Promise(resolve=>requests.push({url:'/api/edit',body:{op,data,object,revision:state.value.revision},resolve})).then(reply=>{
+    if(!authority.checkReceipt(reply)||!authority.finish()){runtimeArgs.status.value='保留偏移结果需核验';return false}
+    state.value=reply;return true
+   }).finally(()=>{runtimeArgs.busy.value=false})
+  },
  })
+ const runtimeArgs=args
  args.objectPicked=computed(()=>args.objectSelection.value.selected.length===1&&activeSelected(args.objectSelection.value)===args.name.value)
  args.modelLocked=computed(()=>args.objectSelection.value.selected.length>1||!!args.readOnlyObject.value)
  args.writable=computed(()=>args.objectPicked.value&&args.mesh.value?.editable&&!args.busy.value&&args.online.value&&!args.previewing.value&&!args.inCamera.value)
  const owner=effectScope();t.after(()=>owner.stop())
  const exposed=['keyboard','objectContextMenu','objectContextScope','objectContextRequest','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteOpen','objectDeleteScope','objectDeleteSession','objectDeleteProof','objectDeleteStage','objectDeleteSequence','openObjectDelete','closeObjectDelete','confirmObjectDelete',
-  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode']
+  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode','objectShadeLiveState','runObjectShading','objectKeepOffsetOwner','runKeepOffset','interruptKeepOffset']
  const api=owner.run(()=>runAppExtraction(extraction,args,exposed,{auditNames:[
-  'objectContextBlocked','objectContextRoutePredicates','captureObjectContextScope','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
+  'objectKeepOffsetLiveState','runKeepOffset','interruptKeepOffset','closeKeepOffsetOwner','objectShadeLiveState','runObjectShading','objectContextBlocked','objectContextRoutePredicates','captureObjectContextScope','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteCompeting','objectDeleteLiveState','objectDeleteScope','canObjectDeleteFromSearch','closeObjectDelete','cancelObjectDeletePreserveProof','returnObjectDeleteFocus','checkObjectDelete','openObjectDelete','launchObjectDeleteFromMenu','confirmObjectDelete','objectDeleteInterrupt',
   'pointerMenuConflict','modePieModalPresent','pointerAddModalPresent','joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor'
  ]}))
@@ -227,6 +247,7 @@ function mountPolicyRoute(t,h){
  doc.removeEventListener=(kind,fn)=>{if(listeners.get('doc:'+kind)===fn)listeners.delete('doc:'+kind)}
  const win={innerWidth:1000,innerHeight:800,addEventListener:(kind,fn)=>listeners.set('win:'+kind,fn),
   removeEventListener:(kind,fn)=>{if(listeners.get('win:'+kind)===fn)listeners.delete('win:'+kind)}}
+ h.globalThis.window=win
  const walk=(n,p)=>[...(p(n)?[n]:[]),...n.children.flatMap(c=>walk(c,p))]
  const text=n=>n.tag==='#comment'?'':n.text+n.children.map(text).join('')
  function node(tag,text=''){return {tag,text,children:[],parent:null,props:{},isConnected:true,
@@ -272,7 +293,7 @@ function mountPolicyRoute(t,h){
  const menuRow=kind=>walk(body,n=>n.props['data-object-context-kind']===kind)[0]
  const preserveButton=()=>walk(root,n=>n.tag==='button'&&text(n)==='删除对象并保留材质（Fake User）')[0]
  const submit=()=>walk(root,n=>n.tag==='form')[0].props.onSubmit({preventDefault(){}})
- return {flush,menuRow,preserveButton,submit,root,text,menu:()=>menuApi}
+ return {flush,menuRow,preserveButton,submit,root,text,listeners,menu:()=>menuApi}
 }
 
 test('mounted UI21 menu → CORE14 distinct dialog: generic submit is inert; pending/ready ABA cancels exact old token only; new proof and explicit click send once',async t=>{
@@ -463,4 +484,286 @@ test('mounted UI22 Snap + CORE14 default-on share modal ownership: late preserve
  assert.deepEqual(h.commitOwners,[null,null])
  assert.equal(h.requests.filter(x=>x.url==='/api/preflight-material-preserve-delete').length,2)
  assert.equal(h.commits.some(x=>x[0].includes('delete')),false)
+})
+
+test('CORE15 actual mounted Object Snap full reset: rotation at origin, raw metadata gate, immutable intent and one write',async t=>{
+ const h=runtime(t),mounted=mountPolicyRoute(t,h),base=h.state.value
+ const metadata={rotationMode:'QUATERNION',location:[0,0,0],activeRotation:[.5,.5,.5,.5],
+  matrix:[0,0,1,0,1,0,0,0,0,1,0,0,0,0,0,1],needed:true}
+ for(const meta of [undefined,null,{...metadata,needed:false},{...metadata,location:[1,0,0]},{...metadata,rotationMode:'UNKNOWN'}]){
+  h.state.value={...base,cursorOriginReset:meta}
+  assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+  assert.equal(mounted.menuRow('SNAP_CURSOR_ORIGIN').props.disabled,true)
+  h.objectContextMenu.value.close();await mounted.flush();assert.equal(h.commits.length,0)
+ }
+ h.state.value={...base,cursorOriginReset:metadata}
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ assert.equal(mounted.menuRow('SNAP_CURSOR_ORIGIN').props.disabled,false)
+ const req=h.objectContextRequest.value
+ assert.equal(h.commits.length,0)
+ // Changed raw pose at the same shallowRef identity still invalidates accept.
+ metadata.activeRotation=[-.5,-.5,-.5,-.5]
+ assert.equal(await h.acceptObjectContext('SNAP_CURSOR_ORIGIN',req),false)
+ h.objectContextMenu.value.close();await mounted.flush();assert.equal(h.commits.length,0)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ const old=h.objectContextRequest.value
+ h.state.value={...base,cursorOriginReset:{...metadata,needed:false}};h.state.value={...base,cursorOriginReset:metadata}
+ assert.equal(h.objectContextRequest.value,null)
+ assert.equal(await h.acceptObjectContext('SNAP_CURSOR_ORIGIN',old),false)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ mounted.menuRow('SNAP_CURSOR_ORIGIN').props.onClick();await mounted.flush()
+ assert.deepEqual(h.commits,[['cursor_place',{target:'ORIGIN_MATRIX'}]])
+ assert.deepEqual(h.commitOwners,[null]);assert.equal(h.objectContextRequest.value,null)
+ h.display.value='edit';assert.equal(h.open(),false)
+ assert.equal(h.commits.length,1)
+})
+
+test('mounted CORE16 native Object menu Smooth/Flat use separate scope and keep-sharp command; exact receipt and stale ABA guarded',async t=>{
+ const h=runtime(t,{shadeCount:1}),mounted=mountPolicyRoute(t,h)
+ function reply(smooth){
+  const source=h.state.value,mesh={...source.mesh,objectShade:{block:null,faceCount:2,smoothCount:smooth?2:0}}
+  if(smooth)mesh.triNormals=mesh.tri.map(()=>[[0,0,1],[0,0,1],[0,0,1]])
+  return {...source,revision:8,mesh,objectShading:{kind:'OBJECT_SHADING',object,smooth,keepSharpEdges:true,faceCount:2,smoothBefore:1,smoothAfter:smooth?2:0}}
+ }
+ assert.ok(h.open());await mounted.flush()
+ const kinds=context.objectContextRows(h.objectContextRequest.value.scope).map(x=>x.kind)
+ assert.deepEqual(kinds.slice(0,3),['SHADE_SMOOTH','SHADE_AUTO_SMOOTH','SHADE_FLAT'])
+ assert.equal(mounted.menuRow('SHADE_SMOOTH').props.disabled,false)
+ assert.equal(mounted.menuRow('SHADE_AUTO_SMOOTH').props.disabled,true)
+ assert.equal(mounted.menuRow('SHADE_FLAT').props.disabled,false)
+ assert.equal(h.commits.length,0);assert.equal(h.requests.length,0)
+ // Native object shading is separate from that object's edit-face flags.
+ mounted.menuRow('SHADE_SMOOTH').props.onClick();await mounted.flush()
+ const command=h.commits[0],authority=command[3]
+ assert.equal(command[0],'object_shading')
+ assert.deepEqual(command[1],{mode:'OBJECT',selected:[object],smooth:true,keepSharpEdges:true})
+ assert.equal(command[2],object);assert.equal(authority.kind,'OBJECT_SHADING');assert.deepEqual(h.commitOwners,[null])
+ assert.ok(authority.checkRequest(command[0],command[1],object))
+ assert.equal(authority.checkRequest('face_shading',{mode:'f',ids:[0],smooth:true},object),false)
+ assert.ok(authority.checkReceipt(reply(true)))
+ const good=reply(true)
+ for(const bad of [{...good,revision:7},{...good,objectShadeEnabled:false},
+  {...good,objectShading:{...good.objectShading,keepSharpEdges:false}},
+  {...good,objectShading:{...good.objectShading,smoothBefore:0}},
+  {...good,mesh:{...good.mesh,objectShade:{...good.mesh.objectShade,smoothCount:1}}},
+  {...good,mesh:{...good.mesh,triNormals:[]}},
+  {...good,mesh:{...good.mesh,vertices:[[9,9,9],...good.mesh.vertices.slice(1)]}},
+  {...good,objectSelection:{active:'Survivor',selected:['Survivor']}}])
+  assert.equal(authority.checkReceipt(bad),false)
+ h.workspace.value='model';h.workspace.value='layout'
+ assert.equal(authority.checkRequest(command[0],command[1],object),false)
+ assert.equal(authority.checkReceipt(reply(true)),false)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SHADE_FLAT').props.onClick();await mounted.flush()
+ const flat=h.commits[1];assert.deepEqual(flat[1],{mode:'OBJECT',selected:[object],smooth:false,keepSharpEdges:true})
+ assert.ok(flat[3].checkReceipt(reply(false)));assert.deepEqual(h.commitOwners,[null,null])
+})
+
+test('CORE16 native capability/metadata and exact current singleton only, no-op disables one route, direct F3 handler cannot alias faces',async t=>{
+ for(const cfg of [{shadeCount:0,allowed:['SHADE_SMOOTH']},{shadeCount:2,allowed:['SHADE_FLAT']},
+  {shadeCount:1,shadeCapability:false,allowed:[]},{shadeCount:1,shadeBlock:'unsupported',allowed:[]}]){
+  const h=runtime(t,cfg);assert.ok(h.open())
+  const allowed=context.objectContextAllowed(h.options().scope).filter(id=>id.startsWith('SHADE_'))
+  assert.deepEqual(allowed,cfg.allowed);h.objectContextMenu.value.close()
+  assert.equal(h.commits.length,0)
+ }
+ const h=runtime(t,{shadeCount:1}),s=h.state.value
+ h.objectSelection.value={active:object,selected:[object,'Survivor']}
+ assert.ok(h.open());assert.deepEqual(context.objectContextAllowed(h.options().scope).filter(id=>id.startsWith('SHADE_')),[])
+ h.objectContextMenu.value.close();h.objectSelection.value={active:object,selected:[object]}
+ // Scope captured from the actual server metadata. In-place count change
+ // while shallowRef menu owns scope is rechecked in call-time capture.
+ assert.ok(h.open());const stale=h.options().request
+ s.mesh.objectShade.smoothCount=2
+ assert.equal(await h.choose('SHADE_SMOOTH',stale),false);assert.equal(h.commits.length,0)
+ assert.ok(h.open());assert.ok(!context.objectContextAllowed(h.options().scope).includes('SHADE_SMOOTH'))
+ h.objectContextMenu.value.close();s.mesh.objectShade.smoothCount=1
+ // Generic direct handler is also the F3 route, but requires focused main
+ // canvas, no menu/operation and object scope, never an edit-face operation.
+ h.doc.activeElement=h.input;assert.equal(h.runObjectShading(true),false)
+ h.doc.activeElement=h.canvas;h.display.value='edit';assert.equal(h.runObjectShading(true),false)
+ h.display.value='object';h.opSearchOpen.value=true;assert.equal(h.runObjectShading(true),false)
+ h.opSearchOpen.value=false;assert.equal(await h.runObjectShading(true),true)
+ assert.equal(h.commits.length,1);assert.equal(h.commits[0][0],'object_shading')
+ assert.match(app.source,/add\('shade-smooth-object'.*'物体'.*runObjectShading\(true\)/)
+ assert.match(app.source,/add\('shade-flat-object'.*'物体'.*runObjectShading\(false\)/)
+ assert.match(app.source,/add\('shade-smooth-faces'.*'网格 › 面'.*runFaceShading\(true\)/)
+ assert.match(app.source,/add\('shade-flat-faces'.*'网格 › 面'.*runFaceShading\(false\)/)
+})
+
+
+test('CORE16 mixed-to-mixed in-place native shading count change cancels stale menu even when both rows remain enabled',async t=>{
+ const h=runtime(t,{shadeCount:1,shadeFaces:3})
+ assert.ok(h.open());const stale=h.options().request
+ assert.deepEqual(context.objectContextAllowed(stale.scope).filter(x=>x.startsWith('SHADE_')),['SHADE_SMOOTH','SHADE_FLAT'])
+ h.state.value.mesh.objectShade.smoothCount=2
+ assert.equal(h.objectContextRequest.value,stale,'shallow state may not publish nested mutation before capture')
+ assert.equal(await h.choose('SHADE_SMOOTH',stale),false);assert.equal(h.commits.length,0)
+ assert.ok(h.open());const current=h.options().request
+ assert.deepEqual(context.objectContextAllowed(current.scope).filter(x=>x.startsWith('SHADE_')),['SHADE_SMOOTH','SHADE_FLAT'])
+ assert.notEqual(current.scope.key,stale.scope.key);assert.equal(await h.choose('SHADE_SMOOTH',current),true)
+ assert.equal(h.commits.length,1);assert.deepEqual(h.commitOwners,[null])
+})
+
+test('CORE15 and gated CORE16 share native context but retain independent capability and mutual stale authority',async t=>{
+ const h=runtime(t,{shadeCount:1,shadeFaces:3}),mounted=mountPolicyRoute(t,h)
+ const source=h.state.value,pose={rotationMode:'QUATERNION',location:[0,0,0],activeRotation:[.5,.5,.5,.5],
+  matrix:[0,0,1,0,1,0,0,0,0,1,0,0,0,0,0,1],needed:true}
+ h.state.value={...source,cursorOriginReset:pose,objectShadeEnabled:false}
+ assert.ok(h.open());await mounted.flush()
+ assert.equal(mounted.menuRow('SHADE_SMOOTH').props.disabled,true)
+ assert.equal(mounted.menuRow('SHADE_FLAT').props.disabled,true)
+ mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ assert.equal(mounted.menuRow('SNAP_CURSOR_ORIGIN').props.disabled,false)
+ h.objectContextMenu.value.close();await mounted.flush()
+ assert.equal(h.commits.length,0)
+ h.state.value={...source,cursorOriginReset:null}
+ assert.ok(h.open());await mounted.flush()
+ assert.equal(mounted.menuRow('SHADE_SMOOTH').props.disabled,false)
+ mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ assert.equal(mounted.menuRow('SNAP_CURSOR_ORIGIN').props.disabled,true)
+ h.objectContextMenu.value.close();await mounted.flush()
+ h.state.value={...source,cursorOriginReset:pose}
+ assert.ok(h.open());await mounted.flush();const old=h.objectContextRequest.value
+ assert.equal(old.scope.shade[2],1);assert.ok(old.scope.reset)
+ pose.activeRotation=[-.5,-.5,-.5,-.5]
+ assert.equal(await h.acceptObjectContext('SHADE_SMOOTH',old),false)
+ h.objectContextMenu.value.close();await mounted.flush();assert.equal(h.commits.length,0)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ const beforeShade=h.objectContextRequest.value
+ h.state.value.mesh.objectShade.smoothCount=2
+ assert.equal(await h.acceptObjectContext('SNAP_CURSOR_ORIGIN',beforeShade),false)
+ h.objectContextMenu.value.close();await mounted.flush();assert.equal(h.commits.length,0)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ mounted.menuRow('SNAP_CURSOR_ORIGIN').props.onClick();await mounted.flush()
+ assert.deepEqual(h.commits,[['cursor_place',{target:'ORIGIN_MATRIX'}]])
+ assert.deepEqual(h.commitOwners,[null]);assert.equal(h.objectContextRequest.value,null)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SHADE_FLAT').props.onClick();await mounted.flush()
+ assert.equal(h.commits[1][0],'object_shading')
+ assert.deepEqual(h.commits[1][1],{mode:'OBJECT',selected:[object],smooth:false,keepSharpEdges:true})
+ assert.deepEqual(h.commitOwners,[null,null]);assert.equal(h.objectContextRequest.value,null)
+})
+
+const keepWitness=JSON.parse(await readFile(new URL('../snap-keep-offset/native-plan-witnesses.json',import.meta.url),'utf8')).median
+function keepOffsetFixture(h){
+ const p=structuredClone(keepWitness),rename=n=>({A:'Survivor',B:'Third',C:object})[n]
+ p.objects=p.objects.map(rename);p.active=rename(p.active);p.nativeOrder=p.nativeOrder.map(rename)
+ for(const m of p.members)m.object=rename(m.object)
+ // Native saved selection deliberately differs from explicit browser order.
+ p.archivedSelection={active:'Camera',selected:['Survivor']}
+ function state(after=false){
+  const rows=p.members.map(m=>({...row,name:m.object,count:[...m.count],keepOffset:{
+   block:null,origin:[...(after?m.after:m.before)],originBits:[...(after?m.afterBits:m.beforeBits)],
+   matrix:[...(after?m.matrixAfter:m.matrixBefore)],matrixBits:[...(after?m.matrixAfterBits:m.matrixBeforeBits)],witnessCells:100
+  }}));rows.push(cameraRow)
+  const target=rows.find(r=>r.name===object)
+  return {objectKeepOffsetEnabled:true,objectDeleteEnabled:true,revision:after?8:7,scene:p.scene,frame:p.frame,timeline:{frame:p.frame,subframe:p.subframe},
+   objectSelection:structuredClone(p.archivedSelection),transformPivot:{mode:p.pivot,cursorWorld:[...p.cursor]},
+   objectKeepOffsetContext:{block:null,pivot:p.pivot,flags:{...p.flags},cursor:[...p.cursor],cursorBits:[...p.cursorBits]},
+   objects:rows,mesh:{...originalMesh,name:object,count:[...target.count],position:[...target.keepOffset.origin],matrix:[...target.keepOffset.matrix]},
+   context:after?p.members.filter(m=>m.object!==object).slice(0,1).map(m=>({name:m.object,kind:'MESH',matrix:[...m.matrixAfter]})):[],
+   ...(after?{objectKeepOffset:{...structuredClone(p),archivedSelectionBefore:structuredClone(p.archivedSelection),archivedSelectionAfter:structuredClone(p.archivedSelection)}}:{})}
+ }
+ h.state.value=state();h.objectSelection.value={active:object,selected:[...p.objects]}
+ const proof=(request,token='d'.repeat(64))=>({...structuredClone(p),revision:request.body.revision,sequence:request.body.sequence,proof:token})
+ return {p,proof,result:()=>state(true)}
+}
+
+test('CORE17 actual mounted Snap child: capability and raw native scope gate, click-time proof only, exact authority and retained browser selection',async t=>{
+ const h=runtime(t),mounted=mountPolicyRoute(t,h),f=keepOffsetFixture(h),source=h.state.value
+ const select=h.objectSelection.value
+ // No passive native proof on menu open or entering Snap, gate off disables.
+ h.state.value={...source,objectKeepOffsetEnabled:false}
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ assert.equal(mounted.menuRow('SNAP_SELECTION_CURSOR_OFFSET').props.disabled,true)
+ assert.equal(h.requests.length,0);h.objectContextMenu.value.close();await mounted.flush()
+ h.state.value=source
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ assert.equal(mounted.menuRow('SNAP_SELECTION_CURSOR_OFFSET').props.disabled,false)
+ assert.equal(h.requests.length,0);assert.equal(h.commits.length,0)
+ mounted.menuRow('SNAP_SELECTION_CURSOR_OFFSET').props.onClick();await mounted.flush()
+ assert.equal(h.objectContextRequest.value,null);assert.equal(mounted.menu().isOpen(),false)
+ assert.equal(h.busy.value,true);assert.ok(h.objectKeepOffsetOwner.value)
+ assert.equal(h.pointerMenuConflict('add'),true);assert.equal(h.open(),false)
+ assert.equal(h.openObjectDelete(),false)
+ const q=h.requests[0]
+ assert.equal(q.url,'/api/preflight-objects-to-cursor-keep-offset')
+ assert.deepEqual(q.body,{object,revision:7,sequence:1,selection:{target:'OBJECT_SELECTION_KEEP_OFFSET',objects:f.p.objects,active:object}})
+ assert.equal(h.commits.length,0)
+ q.resolve(f.proof(q));await mounted.flush()
+ assert.equal(h.requests.length,2);assert.equal(h.requests[1].url,'/api/edit')
+ assert.deepEqual(h.requests[1].body,{op:'objects_to_cursor_keep_offset',object,revision:7,
+  data:{...q.body.selection,sequence:1,proof:'d'.repeat(64),confirm:true}})
+ assert.equal(h.commits.length,1);assert.deepEqual(h.commitOwners,[null]);assert.equal(h.busy.value,true)
+ assert.equal(h.open(),false);assert.equal(h.pointerMenuConflict('view'),true)
+ h.requests[1].resolve(f.result());await mounted.flush()
+ assert.equal(h.state.value.revision,8);assert.equal(h.objectKeepOffsetOwner.value,null);assert.equal(h.busy.value,false)
+ assert.equal(h.objectSelection.value,select);assert.deepEqual(h.state.value.objectSelection,f.p.archivedSelection)
+ assert.equal(h.requests.length,2);assert.equal(mounted.listeners.size,0)
+})
+
+test('CORE17 mounted pending owner: peer/modal ABA and Escape cancel only own late proof; old cancel cannot suppress fresh exact request',async t=>{
+ const h=runtime(t),mounted=mountPolicyRoute(t,h),f=keepOffsetFixture(h)
+ async function choose(){
+  assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+  assert.equal(mounted.menuRow('SNAP_SELECTION_CURSOR_OFFSET').props.disabled,false)
+  mounted.menuRow('SNAP_SELECTION_CURSOR_OFFSET').props.onClick();await mounted.flush()
+  assert.ok(h.objectKeepOffsetOwner.value);return h.requests.findLast(x=>x.url==='/api/preflight-objects-to-cursor-keep-offset')
+ }
+ const old=await choose(),first=h.objectKeepOffsetOwner.value
+ h.workspace.value='model';h.workspace.value='layout'
+ assert.equal(h.objectKeepOffsetOwner.value,null);assert.equal(h.busy.value,false)
+ const fresh=await choose(),owner=h.objectKeepOffsetOwner.value;assert.notEqual(owner,first)
+ old.resolve(f.proof(old,'a'.repeat(64)));await mounted.flush()
+ const cancel=h.requests.find(x=>x.url==='/api/cancel-objects-to-cursor-keep-offset')
+ assert.deepEqual(cancel.body,{object,revision:7,sequence:1,proof:'a'.repeat(64)})
+ assert.equal(h.objectKeepOffsetOwner.value,owner);assert.equal(h.commits.length,0)
+ cancel.resolve({cancelled:true});await mounted.flush();assert.equal(h.objectKeepOffsetOwner.value,owner)
+ let prevented=false
+ h.keyboard({code:'Escape',target:h.canvas,keyCode:27,preventDefault(){prevented=true}})
+ assert.equal(prevented,true);assert.equal(h.objectKeepOffsetOwner.value,null);assert.equal(h.busy.value,false)
+ fresh.resolve(f.proof(fresh,'b'.repeat(64)));await mounted.flush()
+ const second=h.requests.findLast(x=>x.url==='/api/cancel-objects-to-cursor-keep-offset')
+ assert.deepEqual(second.body,{object,revision:7,sequence:2,proof:'b'.repeat(64)})
+ second.resolve({cancelled:true});await mounted.flush()
+ assert.equal(h.commits.length,0);assert.equal(h.state.value.revision,7)
+ const third=await choose()
+ h.opSearchOpen.value=true;h.opSearchOpen.value=false
+ assert.equal(h.objectKeepOffsetOwner.value,null)
+ third.resolve(f.proof(third,'c'.repeat(64)));await mounted.flush()
+ const last=h.requests.findLast(x=>x.url==='/api/cancel-objects-to-cursor-keep-offset')
+ assert.equal(last.body.sequence,3);assert.equal(last.body.proof,'c'.repeat(64));last.resolve({cancelled:true})
+ await mounted.flush();assert.equal(h.commits.length,0);assert.equal(mounted.listeners.size,0)
+})
+
+test('CORE17 actual mounted menus reject stale native metadata before click and during proof; stale committed reply never updates or retries',async t=>{
+ const h=runtime(t),mounted=mountPolicyRoute(t,h),f=keepOffsetFixture(h)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ const old=h.objectContextRequest.value
+ // Native basis signed zero change while all eligibility predicates remain true.
+ const m=h.state.value.objects[0].keepOffset,i=m.matrix.findIndex((v,i)=>v===0&&![3,7,11].includes(i))
+ const raw=m.matrixBits[i];m.matrixBits[i]=raw==='00000000'?'00000080':'00000000'
+ assert.equal(await h.acceptObjectContext('SNAP_SELECTION_CURSOR_OFFSET',old),false)
+ h.objectContextMenu.value.close();await mounted.flush();assert.equal(h.requests.length,0)
+ m.matrixBits[i]=raw
+ async function click(){
+  assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+  mounted.menuRow('SNAP_SELECTION_CURSOR_OFFSET').props.onClick();await mounted.flush()
+  return h.requests.findLast(x=>x.url==='/api/preflight-objects-to-cursor-keep-offset')
+ }
+ const q=await click()
+ m.matrixBits[i]=raw==='00000000'?'00000080':'00000000'
+ q.resolve(f.proof(q));await mounted.flush()
+ assert.equal(h.objectKeepOffsetOwner.value,null);assert.equal(h.commits.length,0)
+ const cancel=h.requests.findLast(x=>x.url==='/api/cancel-objects-to-cursor-keep-offset')
+ assert.equal(cancel.body.sequence,1);cancel.resolve({cancelled:true});m.matrixBits[i]=raw;await mounted.flush()
+ const next=await click();next.resolve(f.proof(next));await mounted.flush()
+ assert.equal(h.commits.length,1);assert.equal(h.busy.value,true)
+ // Real pointer focus interruption while commit is pending; can't claim undo.
+ mounted.listeners.get('doc:focusin')({target:h.foreign})
+ assert.equal(h.objectKeepOffsetOwner.value,null);assert.equal(h.busy.value,true)
+ const retired=h.requests.findLast(x=>x.url==='/api/cancel-objects-to-cursor-keep-offset')
+ assert.equal(retired.body.sequence,2);retired.resolve({cancelled:false})
+ h.requests.findLast(x=>x.url==='/api/edit').resolve(f.result());await mounted.flush()
+ assert.equal(h.state.value.revision,7);assert.equal(h.busy.value,false);assert.match(h.status.value,/需核验/)
+ assert.equal(h.commits.length,1);assert.equal(mounted.listeners.size,0)
 })

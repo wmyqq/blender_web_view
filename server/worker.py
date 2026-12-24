@@ -5,6 +5,21 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-15"))
+try:
+    from cursor_origin_reset import apply_reset as apply_cursor_origin_reset, reset_state as cursor_origin_reset_state, witness_context as cursor_origin_context_witness
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "snap-keep-offset"))
+try:
+    from worker_adapter import enabled as keep_offset_enabled, blocked as keep_offset_blocked, metadata as keep_offset_metadata, preflight as keep_offset_preflight, commit as keep_offset_commit
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-16"))
+try:
+    from object_shading import apply_object_shading, object_shading_state
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-36"))
 try:
     from planarize_faces import planarize_faces_block, apply_planarize_faces
@@ -2752,6 +2767,13 @@ def snapshot(name=None, preview=False):
                           for x in sorted(bpy.context.view_layer.objects, key=lambda ob: ob.name)],
               "frame": bpy.context.scene.frame_current, "layout": ui_layout(), "sceneCamera":scene_camera(),
               "mesh": None}
+    if keep_offset_enabled(os.environ):
+        context_meta,member_meta=keep_offset_metadata(bpy.context,bpy.data,bpy.app.version,preview=preview)
+        result["objectKeepOffsetContext"]=context_meta
+        for row in result["objects"]:
+            row["keepOffset"]=member_meta.get(row["name"]) or keep_offset_blocked(context_meta["block"] or "Unsupported native Keep Offset member")
+    if os.environ.get("MODELER_DISABLE_CURSOR_ORIGIN_RESET") != "1":
+        result["cursorOriginReset"] = None if preview else cursor_origin_reset_state(bpy.context, bpy.data.scenes)
     from mathutils import Matrix
     color_budget=ContextColorBudget()
     active_colors=None
@@ -2803,10 +2825,14 @@ def snapshot(name=None, preview=False):
     subdivide_wire_reason,subdivide_wire_candidates=subdivide_wire_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if subdivide_wire_enabled else (None,[])
     extrude_vertex_enabled=os.environ.get("MODELER_DISABLE_EXTRUDE_VERTEX")!="1"
     extrude_vertex_reason,extrude_vertex_candidates=extrude_vertex_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if extrude_vertex_enabled else (None,[])
+    object_shade_enabled=(os.environ.get("MODELER_ENABLE_DRAFT_OBJECT_SHADING")=="1" and os.environ.get("MODELER_DISABLE_OBJECT_SHADING")!="1")
+    if object_shade_enabled:
+        shade_block,shade_smooth_count,shade_face_count=object_shading_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     mesh_too_large = max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4
     base = {
         "name": ob.name, "count": sizes(target.data), "editable": not preview and bool(editable(ob)),
         "meshWriteBlock": mesh_write_block(ob,editable=editable,preview=preview,too_large=mesh_too_large),
+        **({"objectShade":{"block":shade_block,"smoothCount":shade_smooth_count,"faceCount":shade_face_count}} if object_shade_enabled else {}),
         "gridFillBlock":grid_fill_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "vertexBevelBlock":vertex_bevel_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "shrinkFattenBlock":shrink_reason,
@@ -3282,6 +3308,9 @@ def execute(p):
         ob=obj_named(p.get('object'))
         require(ob.name==p.get('object'),"找不到指定网格")
         return preview_collapse(ob,p.get('data'),editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+    if op == 'preflight_objects_to_cursor_keep_offset':
+        require('output' not in p,"Keep Offset preflight cannot save an archive")
+        return keep_offset_preflight(bpy.context,bpy.data,p.get('object'),p.get('data'),bpy.app.version,os.environ)
     if op == 'preflight_preserve_material_delete':
         require(os.environ.get('MODELER_DISABLE_MATERIAL_PRESERVE')!='1' and os.environ.get('MODELER_DISABLE_OBJECT_DELETE')!='1',
                 '独占材质保留删除已禁用，未启用')
@@ -3517,6 +3546,16 @@ def execute(p):
         ob=obj_named(p.get('object'))
         make_single_user_mesh(ob)
         result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='object_shading':
+        require(os.environ.get('MODELER_ENABLE_DRAFT_OBJECT_SHADING')=='1' and os.environ.get('MODELER_DISABLE_OBJECT_SHADING')!='1',
+                "原生物体着色尚未启用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        receipt=apply_object_shading(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        result=snapshot(ob.name)
+        result["objectShading"]=receipt
         save(p['output'])
         return result
     if op=='origin_to_cursor':
@@ -4293,12 +4332,27 @@ def execute(p):
         return result
     if op=='cursor_place':
         require(isinstance(data,dict),"无效的 3D 游标输入")
+        if data.get('target')=='ORIGIN_MATRIX':
+            require(os.environ.get("MODELER_DISABLE_CURSOR_ORIGIN_RESET") != "1", "完整游标重置已停用")
+            from mathutils import Matrix as CursorMatrix
+            proof,witness=apply_cursor_origin_reset(bpy.context, bpy.data.scenes, CursorMatrix.Identity(4), data)
+            result=snapshot(p.get('object'))
+            require(result.get('cursorOriginReset')==proof and proof is not None and proof['needed'] is False and
+                    cursor_origin_context_witness(bpy.context, bpy.data.scenes)==witness,
+                    "游标重置回执未通过验证，未保存")
+            save(p['output'])
+            return result
         raw=list(cursor_snap_position(data)) if 'target' in data else data.get('position')
         pos=coords(raw)
         cursor=bpy.context.scene.cursor
         require((pos-cursor.location).length_squared>1e-12,"3D 游标位置没有变化")
         cursor.location=pos
         result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
+    if op=='objects_to_cursor_keep_offset':
+        require(isinstance(p.get('output'),str) and bool(p.get('output')),"Keep Offset requires an unpublished archive destination")
+        result=keep_offset_commit(bpy.context,bpy.data,p.get('object'),data,bpy.app.version,os.environ,snapshot)
         save(p['output'])
         return result
     if op=='objects_to_cursor':

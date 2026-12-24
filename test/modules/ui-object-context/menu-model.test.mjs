@@ -61,12 +61,12 @@ test('plain RMB context event target only; modifier RMB/cursor, wrong mode, stal
  assert.equal(stepObjectContextRow(null,route,1),route[0]);assert.equal(stepObjectContextRow(route[0],route,-1),route.at(-1));assert.equal(stepObjectContextRow(null,[],-1),null)
 })
 
-test('UI22 native eight Snap rows, exactly two coordinate routes, strict explicit pivot and visibility witness',async()=>{
+test('UI22 native eight Snap rows, two original coordinate routes without reset metadata, strict pivot and visibility',async()=>{
  const {objectContextSnapRows,objectContextSnapAllowed}=await import('../../../src/modules/ui-object-context/object-context.mjs')
  assert.deepEqual(objectContextSnapRows.map(r=>r.kind),['SNAP_SELECTION_GRID','SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID','SNAP_CURSOR_ACTIVE'])
  assert.deepEqual(objectContextSnapRows.map(r=>r.english),['Selection to Grid','Selection to Cursor','Selection to Cursor (Keep Offset)','Selection to Active','Cursor to Selected','Cursor to World Origin','Cursor to Grid','Cursor to Active'])
  assert.deepEqual(objectContextSnapRows.filter(r=>r.separator).map(r=>r.kind),['SNAP_CURSOR_SELECTED'])
- assert.deepEqual(objectContextSnapRows.filter(r=>r.route).map(r=>r.kind),['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
+ assert.deepEqual(objectContextSnapRows.filter(r=>r.route).map(r=>r.kind),['SNAP_SELECTION_CURSOR_OFFSET','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'])
  const visible=objects.map(o=>({...o,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true}))
  const allowed=Object.fromEntries(objectContextSnapRows.map(r=>[r.kind,true]))
  const safe={allowed,objects:visible,selection:{selected:['A','B'],active:'A'},nativePivotMode:'MEDIAN_POINT'}
@@ -96,4 +96,51 @@ test('UI22 native eight Snap rows, exactly two coordinate routes, strict explici
  assert.deepEqual(objectContextSnapAllowed(scope({...safe,objects:many,selection:{selected:many.slice(0,64).map(o=>o.name),active:'M0'}})),['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
  assert.equal(sameObjectContext(allSnap,scope({...safe,selection:{selected:['B','A'],active:'A'}})),false)
  assert.equal(sameObjectContext(allSnap,scope({...safe,epoch:8})),false)
+})
+
+test('CORE15 full-reset row requires raw native matrix metadata and same world cursor; no synthetic origin fallback',async()=>{
+ const {captureCursorOriginReset,objectContextSnapAllowed}=await import('../../../src/modules/ui-object-context/object-context.mjs')
+ const grid=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
+ const metadata={rotationMode:'QUATERNION',location:[0,0,0],activeRotation:[.5,.5,.5,.5],
+  matrix:[0,0,1,0,1,0,0,0,0,1,0,0,0,0,0,1],needed:true}
+ const visible=objects.map(o=>({...o,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true}))
+ const safe={objects:visible,allowed:{SNAP_CURSOR_ORIGIN:true},cursorOriginReset:metadata,cursorWorld:[0,0,0]}
+ const captured=scope(safe)
+ assert.deepEqual(objectContextAllowed(captured),['SNAP'])
+ assert.deepEqual(objectContextSnapAllowed(captured),['SNAP_CURSOR_ORIGIN'])
+ assert.ok(Object.isFrozen(captured.reset)&&Object.isFrozen(captured.reset[3]))
+ for(const meta of [null,undefined, {...metadata,needed:false},{...metadata,rotationMode:'UNKNOWN'},
+  {...metadata,activeRotation:[0,0,0,0]},{...metadata,matrix:Array(16)},{...metadata,location:[0,0,1]},
+  {...metadata,matrix:[...grid.slice(0,15),0]},{...metadata,extra:true},
+  {...metadata,activeRotation:[1,0,0,0],matrix:grid},{...metadata,matrix:[2,...grid.slice(1)]}]){
+  assert.equal(captureCursorOriginReset(meta,[0,0,0]),null)
+  assert.deepEqual(objectContextSnapAllowed(scope({...safe,cursorOriginReset:meta})),[])
+ }
+ assert.equal(captureCursorOriginReset(metadata,[1,0,0]),null)
+ assert.deepEqual(objectContextSnapAllowed(scope({...safe,localTarget:'A'})),[])
+ assert.equal(scope({...safe,display:'edit'}),null)
+ assert.deepEqual(objectContextSnapAllowed(scope({...safe,objects:[{...visible[0],hidden:true},...visible.slice(1)]})),[])
+ const other={...metadata,rotationMode:'AXIS_ANGLE',activeRotation:[0,1,0,0],matrix:grid}
+ assert.ok(captureCursorOriginReset(other,[0,0,0]),'noncanonical zero-angle axis still resets')
+ assert.equal(sameObjectContext(captured,scope({...safe,cursorOriginReset:other})),false)
+ metadata.activeRotation[0]=.4
+ assert.deepEqual(captured.reset[2],[.5,.5,.5,.5])
+ assert.equal(sameObjectContext(captured,scope(safe)),false)
+})
+
+test('CORE17 native-shaped offset row is ordered but cannot dispatch with missing raw eligibility witness or incorrect selection/pivot',async()=>{
+ const {objectContextSnapAllowed}=await import('../../../src/modules/ui-object-context/object-context.mjs')
+ const visible=objects.map(o=>({...o,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true}))
+ const raw={allowed:{SNAP_SELECTION_CURSOR_OFFSET:true},objects:visible,
+  selection:{selected:['B','A'],active:'A'},nativePivotMode:'MEDIAN_POINT',keepOffsetKey:'exact-native-scope-1'}
+ const one=scope(raw)
+ assert.deepEqual(objectContextSnapAllowed(one),['SNAP_SELECTION_CURSOR_OFFSET'])
+ assert.equal(one.keep,raw.keepOffsetKey)
+ for(const extra of [{keepOffsetKey:null},{keepOffsetKey:''},{nativePivotMode:'BOUNDING_BOX_CENTER'},{selection:{selected:['A'],active:'A'}},
+  {objects:[{...visible[0],selectableInView:false},...visible.slice(1)]},{allowed:{SNAP_SELECTION_CURSOR_OFFSET:false}}]){
+  assert.deepEqual(objectContextSnapAllowed(scope({...raw,...extra})),[])
+ }
+ const changed=scope({...raw,keepOffsetKey:'exact-native-scope-2'})
+ assert.deepEqual(objectContextSnapAllowed(changed),objectContextSnapAllowed(one))
+ assert.equal(sameObjectContext(one,changed),false)
 })
