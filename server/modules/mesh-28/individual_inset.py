@@ -12,7 +12,7 @@ from mathutils import Vector
 # Shared isolated-face source proofs and generic mesh attribute readers. This
 # operation does not depend on, or apply, the extrusion algorithm.
 from individual_extrude import (
-    BUILTIN_NEW, MAX_PROJECT_MATERIALS,
+    BUILTIN_NEW, MAX_PROJECT_MATERIALS, SHARED_UV_SELECTION_53,
     _bounds, _cycle, _quad, _separate, _scale, _isolated, capture_attrs,
     has_hidden, individual_scope, material_state, read_metadata, read_topology,
     restore_roles, roles,
@@ -175,7 +175,7 @@ def _area(points, face, normal):
                      for i in range(1, len(face)-1))
 
 
-def _check_attrs(now, old, exact, links):
+def _check_attrs(mesh, now, old, exact, links, shared_corners):
     for name, (domain, kind, old_values) in old.items():
         need(name in now and now[name][:2] == (domain, kind), "原始网格属性被删除或改型：" + name)
         if name in INTERNAL_TOPOLOGY:
@@ -183,10 +183,22 @@ def _check_attrs(now, old, exact, links):
         values = now[name][2]
         need(all(old_values[i] == values[j] for i, j in exact[domain]),
              "原生内插改变了应保留的原始属性：" + name)
+        if bpy.app.version==(5,3,1) and name in SHARED_UV_SELECTION_53 and domain=="CORNER":
+            need(all(old_values[i]==values[j] for i,j in shared_corners),
+                 "原生内插改变了原始共享 UV 选择属性："+name)
         need(all(values[i] == values[j] for i, j in links[domain]),
              "相邻原生内圈角属性不一致：" + name)
     for name, (domain, kind, _) in now.items():
         if name not in old:
+            if bpy.app.version==(5,3,1) and name in SHARED_UV_SELECTION_53:
+                # Only a complete previously absent group of exact all-false
+                # native selection layers on a UV mesh is allowed. Authored
+                # flags use the strict mapping checks above, never rewritten.
+                need(len(mesh.uv_layers)>0 and not (set(old)&set(SHARED_UV_SELECTION_53)) and
+                     all(k in now and now[k][:2]==shape and not any(now[k][2])
+                         for k,shape in SHARED_UV_SELECTION_53.items()),
+                     "新增了非预期共享 UV 选择属性")
+                continue
             need(BUILTIN_NEW.get(name) == (domain, kind), "出现意外新增网格属性：" + name)
 
 
@@ -208,6 +220,7 @@ def _verify_product(mesh, topo, oldpoints, eps, candidates, ids, oldmeta, starts
     meta = read_metadata(mesh)
     exact = {d: [] for d in ("POINT", "EDGE", "FACE", "CORNER")}
     links = {d: [] for d in exact}
+    shared_corners=[]
     exact["POINT"].extend(vertex.items())
     need(all(meta[0][j] == oldmeta[0][i] for i, j in vertex.items()), "原始点可见性变化")
 
@@ -284,6 +297,7 @@ def _verify_product(mesh, topo, oldpoints, eps, candidates, ids, oldmeta, starts
         cap.add(j)
         exact["FACE"].append((i,j))
         need(meta[2][j] == oldmeta[2][i], "内圈面材质或着色发生变化")
+        shared_corners.extend((starts[i]+k,loop_id(j,w)) for k,w in enumerate(inner))
         if not interpolate:
             exact["POINT"].extend(zip(f,inner))
             exact["CORNER"].extend((starts[i]+k,loop_id(j,w)) for k,w in enumerate(inner))
@@ -328,7 +342,7 @@ def _verify_product(mesh, topo, oldpoints, eps, candidates, ids, oldmeta, starts
          {f.index for f in mesh.polygons if f.select}==cap and
          tuple(bpy.context.scene.tool_settings.mesh_select_mode)==SELECTION_MODE,
          "原生选择不是仅选内圈面")
-    return exact,links,{"sourceFaces":ids,"thickness":thickness,"even":even,"interpolate":interpolate,
+    return exact,links,shared_corners,{"sourceFaces":ids,"thickness":thickness,"even":even,"interpolate":interpolate,
                         "faces":sorted(cap),"vertices":sorted(inner_pts),"edges":sorted(capedges),
                         "sideFaces":sorted(rim)}
 
@@ -378,9 +392,9 @@ def _apply(obj, data, *, editable, selectable, limit):
     _invoke_native(obj,ids,thickness,even,interpolate)
     need(obj.data==mesh and bpy.context.mode=="OBJECT" and tuple(bpy.context.selected_objects)==selection and
          bpy.context.view_layer.objects.active==active,"原生内插改变了对象范围")
-    exact,links,receipt=_verify_product(mesh,topo,points,eps,candidates,ids,meta,starts,thickness,even,interpolate)
+    exact,links,shared_corners,receipt=_verify_product(mesh,topo,points,eps,candidates,ids,meta,starts,thickness,even,interpolate)
     need(not has_hidden(mesh) and not mesh.has_custom_normals and material_state(obj)==oldmat and
          {m:m.users for m in bpy.data.materials}==users,"原始材质引用或隐藏状态发生变化")
-    _check_attrs(capture_attrs(mesh),attrs,exact,links)
+    _check_attrs(mesh,capture_attrs(mesh),attrs,exact,links,shared_corners)
     restore_roles(mesh,oldroles)
     return receipt
