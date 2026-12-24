@@ -20,7 +20,7 @@ test('actual Vue App Lasso eligibility, menu, explicit Xray tool, no archive wri
     tool:ref('select'),shading:ref('SOLID'),inCamera:ref(false),previewing:ref(false),localTarget:ref(null),
     numericTransform:ref(null),insetActive:ref(false),extrudeActive:ref(false),duplicateElementsActive:ref(false),
     slideVertexActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),knifeScope:ref(null),
-    proportionalSession:ref(null),meshContextOpen:ref(false),opSearchOpen:ref(false),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),
+    proportionalSession:ref(null),meshContextOpen:ref(false),opSearchOpen:ref(false),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),splitNonplanarOpen:ref(false),
     modelingMenu:ref(''),pendingFrame:ref(null),shadeMenu:ref(false),snapDialog:ref(false),cursorDialog:ref(false),
     mesh:ref({vertices:[[0,0,0],[1,0,0],[2,0,0]],edges:[[0,1],[1,2]],faces:[],tri:[],modifierInfo:[]}),
     state:ref({revision:3}),vertexGroupDocumentEpoch:ref(2),name:ref('原生模型'),xray:ref(false),

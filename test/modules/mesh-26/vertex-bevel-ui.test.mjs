@@ -48,7 +48,7 @@ function app(t){
    workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
    slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
    meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-   gridFillOpen:ref(false),individualExtrudeOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
+   gridFillOpen:ref(false),individualExtrudeOpen:ref(false),splitNonplanarOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
    numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
    readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),
    meshPickHistory:ref([]),auth:'fixture',
