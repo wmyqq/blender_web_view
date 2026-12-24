@@ -45,6 +45,11 @@ try:
     from object_delete import apply_object_delete, preflight_object_delete
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-44"))
+try:
+    from native_delete_loop import loop_state, apply_delete_loop, preview_delete_loop
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-42"))
 try:
     from native_outset import outset_block, apply_outset
@@ -2781,6 +2786,7 @@ def snapshot(name=None, preview=False):
     knife_reason=knife_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     degenerate_reason,degenerate_candidates=degenerate_dissolve_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     shrink_reason,shrink_range=shrink_fatten_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
+    delete_loop_reason,delete_loop_candidates=loop_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     mesh_too_large = max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4
     base = {
         "name": ob.name, "count": sizes(target.data), "editable": not preview and bool(editable(ob)),
@@ -2802,6 +2808,7 @@ def snapshot(name=None, preview=False):
         "deleteLooseBlock":delete_loose_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "spinWireBlock":spin_wire_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "collapseWireBlock":collapse_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
+        "deleteEdgeLoopBlock":delete_loop_reason, "deleteEdgeLoopCandidates":delete_loop_candidates,
         "proportionalMoveBlock":proportional_move_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "knifeBlock":knife_reason,
         "knifePathBlock":knife_reason,
@@ -3239,6 +3246,10 @@ def execute(p):
             return {'object':ob.name,**result}
         finally:
             bm.free()
+    if op == 'preview_delete_edge_loop':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        return preview_delete_loop(ob,p.get('data'),editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
     if op == 'preview_collapse':
         ob=obj_named(p.get('object'))
         require(ob.name==p.get('object'),"找不到指定网格")
@@ -3950,6 +3961,16 @@ def execute(p):
         result=snapshot(ob.name)
         result["solidifyFaces"]=receipt
         result["selected"]=receipt["faces"]
+        save(p['output'])
+        return result
+    if op=='delete_edge_loop':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        receipt=apply_delete_loop(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["deleteEdgeLoop"]=receipt
+        result["selected"]=receipt["selected"]
         save(p['output'])
         return result
     if op=='collapse_wire':

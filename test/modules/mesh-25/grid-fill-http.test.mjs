@@ -32,7 +32,7 @@ test('native Grid Fill: exact rim/quad native result, archive topology/UV/materi
     if(closed){const timer=setTimeout(()=>child.kill('SIGKILL'),5000);try{await closed}finally{clearTimeout(timer)}}
     await fs.rm(temp,{force:true,recursive:true})
   })
-  native('create',[source])
+  const createLog=native('create',[source]),compat53=/MESH25_VERSION 5\.3\.1(?:\s|$)/.test(createLog)
   const library=path.join(temp,'grid-fill-external.blend')
   const oldSource=await fs.readFile(source),oldLibrary=await fs.readFile(library)
   native('oracle',[oracle],[source])
@@ -94,7 +94,7 @@ test('native Grid Fill: exact rim/quad native result, archive topology/UV/materi
     ['Hidden vertex',/隐藏/,8,true],['Invalid raw material',/材质索引/,8,true],
     ['Shared target',/独占/,8,true],['Disabled modifier',/修改器/,8,true],
     ['Mirror edit',/对称/,8,true],['Shape keys',/独占|形态键/,8,true],
-    ['Collection restricted',/可选/,8,true],['Local Object Mesh override',/库覆写|独占/,8,true],
+    ['Collection restricted',/可选/,8,true],...(compat53?[]:[['Local Object Mesh override',/库覆写|独占/,8,true]]),
     ['Linked Mesh',/链接|独占/,8,true],['Real Object override',/库覆写|独占/,8,true],['Real linked object',/链接|独占/,8,true],
   ]){
     const current=await state(name)
@@ -110,6 +110,30 @@ test('native Grid Fill: exact rim/quad native result, archive topology/UV/materi
   const ef=await state('Explicit false layer')
   assert.equal(ef.mesh.gridFillBlock,null)
   await refuse('Explicit false layer',row(ef),/原始网格属性/)
+  if(compat53){
+    const empty='GridFill shared empty',authored='GridFill shared authored',partial='GridFill shared partial',malformed='GridFill shared malformed',nouv='GridFill no UV with shared'
+    const domains={'.uv_select_vert':'CORNER','.uv_select_edge':'CORNER','.uv_select_face':'FACE'}
+    const checkShared=(snapshot,hasTrue=false)=>{
+      assert.deepEqual(Object.keys(snapshot.sharedUV).sort(),Object.keys(domains).sort())
+      for(const [name,domain]of Object.entries(domains)){
+        const [actualDomain,type,bits]=snapshot.sharedUV[name]
+        assert.equal(actualDomain,domain);assert.equal(type,'BOOLEAN')
+        assert.equal(bits.length,domain==='FACE'?snapshot.faces.length:snapshot.loops.length)
+        assert.equal(bits.some(Boolean),hasTrue)
+      }
+    }
+    assert.deepEqual(truth.old[primary].sharedUV,{})
+    checkShared(truth.old[empty]);checkShared(truth.old[authored],true)
+    checkShared(truth[primary]);checkShared(truth[empty])
+    assert.deepEqual(truth.old[wire].sharedUV,{});assert.deepEqual(truth[wire].sharedUV,{})
+    assert.equal(Object.keys(truth.old[partial].sharedUV).length,2)
+    assert.equal(truth.old[malformed].sharedUV['.uv_select_edge'][1],'INT')
+    assert.equal(Object.keys(truth.old[nouv].uv).length,0);checkShared(truth.old[nouv])
+    for(const [name,pattern]of [[authored,/非空共享/],[partial,/部分/],[malformed,/类型或域/],[nouv,/无 UV/]]){
+      const current=await state(name);assert.match(current.mesh.gridFillBlock,pattern)
+      await refuse(name,row(current),pattern)
+    }
+  }
   const frame=await request('/api/preview-frame',{method:'POST',headers,body:JSON.stringify({object:primary,revision,sequence:1,frame:3})})
   assert.equal(frame.status,200)
   assert.match((await frame.json()).mesh.gridFillBlock,/预览帧/)
@@ -128,7 +152,9 @@ test('native Grid Fill: exact rim/quad native result, archive topology/UV/materi
     assert.deepEqual(await stamp(),first)
   }
   const checkpoints=[first.bytes],done=[]
-  for(const [name,n,s,off,simple] of [[primary,8,2,0,false],[wire,8,2,0,false],[circle,10,2,-1,true],[cylinder,8,2,0,false]]){
+  const cases=[[primary,8,2,0,false],[wire,8,2,0,false],[circle,10,2,-1,true],[cylinder,8,2,0,false]]
+  if(compat53)cases.push(['GridFill shared empty',8,2,0,false])
+  for(const [name,n,s,off,simple] of cases){
     const before=await state(name);assert.equal(before.mesh.gridFillBlock,null)
     const data=row(before,n,s,off,simple)
     const response=await edit(name,data),out=await response.json()
