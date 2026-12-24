@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-36"))
+try:
+    from planarize_faces import planarize_faces_block, apply_planarize_faces
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-27"))
 try:
     from individual_extrude import individual_extrude_block, apply_individual_extrude
@@ -2704,6 +2709,7 @@ def snapshot(name=None, preview=False):
         "meshWriteBlock": mesh_write_block(ob,editable=editable,preview=preview,too_large=mesh_too_large),
         "gridFillBlock":grid_fill_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "vertexBevelBlock":vertex_bevel_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
+        "planarizeFacesBlock":planarize_faces_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "individualExtrudeBlock":individual_extrude_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "proportionalMoveBlock":proportional_move_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "knifeBlock":knife_reason,
@@ -3734,6 +3740,16 @@ def execute(p):
         result=snapshot(ob.name)
         result["uvUnwrap"]=summary
         result["selected"]=sorted(data["ids"])
+        save(p['output'])
+        return result
+    if op=='planarize_faces':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        receipt=apply_planarize_faces(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["planarizeFaces"]=receipt
+        result["selected"]=receipt["ids"]
         save(p['output'])
         return result
     if op=='extrude_individual_faces':
