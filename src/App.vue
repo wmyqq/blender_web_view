@@ -149,6 +149,8 @@ import {booleanReturnTarget} from './boolean-return.mjs'
 import {derivePanels,findWorkspace} from './native-layout.js'
 import AreaDock from './modules/ui-01/AreaDock.vue'
 import ObjectAddMenu from './modules/ui-05/ObjectAddMenu.vue'
+import ObjectContextMenu from './modules/ui-object-context/ObjectContextMenu.vue'
+import {captureObjectContext,sameObjectContext,objectContextAllowed,objectContextOriginAllowed,canOpenObjectContext} from './modules/ui-object-context/object-context.mjs'
 import ViewNavigationPie from './modules/ui-view-pie/ViewNavigationPie.vue'
 import {canOpenViewPie,viewPieActions} from './modules/ui-view-pie/view-pie.mjs'
 import TransformPivotPie from './modules/ui-pivot-pie/TransformPivotPie.vue'
@@ -179,6 +181,7 @@ const objectDeleteOpen=ref(false)
 const edgeMenuRequest=shallowRef(null)
 const faceMenuRequest=shallowRef(null)
 const vertexMenuRequest=shallowRef(null)
+const objectContextRequest=shallowRef(null)
 const subdivideWireState=shallowRef(Object.freeze({phase:'idle',stage:''})),extrudeVertexState=shallowRef(Object.freeze({phase:'idle',stage:''}))
 const extrudeVertexDraft=shallowRef(null)
 const wirePreviewOwner=computed(()=>subdivideWireState.value.phase!=='idle'?'subdivide-wire':
@@ -5022,13 +5025,13 @@ watch(pointerAddContext,key=>{
 },{flush:'sync'})
 function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeFace=false,excludeDeleteLoop=false,excludeVertex=false,wireOwner=null){
   const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')+(excludeDeleteLoop?':not(.delete-edge-loop-dialog)':'')+(wireOwner==='subdivide-wire'?':not(.subdivide-wire-dialog)':wireOwner==='extrude-vertex'?':not(.extrude-vertex-dialog)':'')
-  const menu='[role="menu"][data-state="open"]'+(excludeEdge?':not(.edge-pointer-popup)':'')+(excludeFace?':not(.face-pointer-popup)':'')+(excludeVertex?':not(.vertex-pointer-popup)':'')
+  const menu='[role="menu"][data-state="open"]'+(excludeEdge?':not(.edge-pointer-popup)':'')+(excludeFace?':not(.face-pointer-popup)':'')+(excludeVertex?':not(.vertex-pointer-popup)':'')+(wireOwner==='object-context'?':not(.object-context-popup)':'')
   return !!globalThis.document?.querySelector(dialog+',[role="alertdialog"][data-state="open"],'+menu)
 }
 // Shared pointer menus never dispatch across another live intent. Evaluate at
 // call time, after the later setup refs are initialized (avoid watcher TDZ).
 function pointerMenuConflict(owner){
-  return objectDeleteOpen.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+  return objectDeleteOpen.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
     owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
 }
@@ -5277,7 +5280,7 @@ async function writeKnife(payload){
 
 function keyboard(e){
   if(collapseOpen.value||deleteLoopBusy.value||wirePreviewOwner.value)return
-  if(e.defaultPrevented||e.isComposing||e.keyCode===229||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value)return
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||objectContextRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
@@ -5882,7 +5885,7 @@ onMounted(async()=>{
     proportionalReady:()=>proportionalSession.value?.phase==='READY',
     proportionalWheel,proportionalCancel:reason=>proportionalController.cancel(reason||'escape'),
     proportionalDelta:d=>proportionalController.move(d),proportionalCommit:()=>void proportionalController.confirm(),
-    knifeFeedback:text=>{status.value=text},knifeCanceled:stopKnife,knifeCommit:writeKnife,contextMenu:openMeshContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
+    knifeFeedback:text=>{status.value=text},knifeCanceled:stopKnife,knifeCommit:writeKnife,contextMenu:openMeshContext,objectContextMenu:openObjectContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
   try{await refresh();status.value='Blender 已连接'}catch(e){err.value=e.message}
   window.addEventListener('keydown',keyboard)
   window.addEventListener('blur',objectDeleteInterrupt);window.addEventListener('resize',objectDeleteInterrupt)
@@ -6299,8 +6302,8 @@ async function acceptFaceMenu(kind,intent){
 const objectDeleteSession=shallowRef(null),objectDeleteProof=shallowRef(null),objectDeleteStage=ref('')
 const objectDeleteGeneration=ref(0),objectDeleteSequence=ref(0)
 let objectDeleteReceiptGeneration=0
-function objectDeleteCompeting(allowSearch=false){
-  return collapseOpen.value||deleteLoopBusy.value||!!wirePreviewOwner.value||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
+function objectDeleteCompeting(allowSearch=false,allowObjectContext=false){
+  return collapseOpen.value||deleteLoopBusy.value||!!wirePreviewOwner.value||(!allowObjectContext&&objectContextRequest.value)||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
     deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
@@ -6315,10 +6318,10 @@ function objectDeleteCompeting(allowSearch=false){
     edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value||
     vp?.hasGrab()||vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()
 }
-function objectDeleteLiveState(allowBusy=false,allowSearch=false){
+function objectDeleteLiveState(allowBusy=false,allowSearch=false,allowObjectContext=false){
   return {enabled:state.value?.objectDeleteEnabled===true&&online.value&&(allowBusy||!busy.value)&&
     objectPicked.value&&!modelLocked.value&&!readOnlyObject.value&&!previewing.value&&pendingFrame.value===null&&
-    !inCamera.value&&!localTarget.value&&!numericTransform.value&&tool.value==='select'&&!objectDeleteCompeting(allowSearch),
+    !inCamera.value&&!localTarget.value&&!numericTransform.value&&tool.value==='select'&&!objectDeleteCompeting(allowSearch,allowObjectContext),
     state:state.value,object:name.value,display:display.value,selection:objectSelection.value,mesh:mesh.value,
     workspace:workspace.value,epoch:vertexGroupDocumentEpoch.value,generation:objectDeleteGeneration.value,camera:camera.value,projection:projection.value}
 }
@@ -6496,9 +6499,99 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
 },{flush:'sync'})
 
 
+// UI21: source-aligned Object context menu. Plain RMB retains existing
+// selection; all enabled rows route to the original preview/confirm paths.
+const objectContextMenu=ref(null)
+function objectContextBlocked(reactiveOnly=false){
+  return !!(menubarValue.value||modePieModalPresent(false,'object-context',reactiveOnly)||vp?.hasGrab())
+}
+function objectContextRoutePredicates(){
+  const rows=state.value?.objects??[],selection=objectSelection.value,active=selection.active
+  const row=rows.find(o=>o.name===active),m=mesh.value
+  const target=!!row&&row.kind==='MESH'&&canSelectObject(row)&&selection.selected.includes(active)&&
+    active===name.value&&m?.name===active&&!m.objectHidden
+  const single=target&&selection.selected.length===1&&!localTarget.value
+  // The native preview remains authoritative for dependency checks not in
+  // the state payload. Disable known structural blockers before preview.
+  const nonempty=Array.isArray(m?.count)&&m.count[0]>0
+  const noChildren=!rows.some(o=>o.parent===active)
+  const noModifiers=Array.isArray(m?.modifiers)&&m.modifiers.length===0
+  const noPositionLocks=Array.isArray(m?.transformLocks?.position)&&m.transformLocks.position.every(v=>v===false)
+  const base=single&&canDuplicate.value&&row.parent===null&&noChildren&&noModifiers&&nonempty&&noPositionLocks
+  const duplicate=base&&Array.isArray(row.collections)&&row.collections.length===1
+  const pair=joinPair.value,other=pair&&rows.find(o=>o.name===pair.source)
+  const join=target&&!!pair&&pair.object===active&&!localTarget.value&&row.editable===true&&other?.editable===true&&
+    row.parent===null&&other.parent===null&&Array.isArray(row.collections)&&row.collections.length===1&&
+    Array.isArray(other.collections)&&other.collections.length===1&&row.collections[0]===other.collections[0]&&noModifiers
+  const matrix=m?.matrix,cursor=state.value?.transformPivot?.cursorWorld
+  const originMoved=Array.isArray(matrix)&&matrix.length===16&&matrix.every(Number.isFinite)&&
+    Array.isArray(cursor)&&cursor.length===3&&cursor.every(Number.isFinite)&&
+    Math.hypot(...cursor.map((v,i)=>v-matrix[i*4+3]))>1e-6
+  const origin=base&&canApplyTransform.value&&Array.isArray(m.rotation)&&m.rotation.every(Number.isFinite)&&
+    Array.isArray(m.scale)&&m.scale.length===3&&m.scale.every(v=>Number.isFinite(v)&&v>=1e-5&&v<=10000)&&originMoved
+  return {JOIN:!!join,DUPLICATE:!!duplicate,DUPLICATE_LINKED:!!duplicate,
+    RENAME:!!(single&&canRename.value&&!readOnlyObject.value&&!modelLocked.value),ORIGIN_CURSOR:!!origin,
+    DELETE:!!captureObjectDeleteScope(objectDeleteLiveState(false,false,true))}
+}
+const objectContextScope=computed(()=>captureObjectContext({enabled:!!(state.value&&online.value&&!busy.value&&
+  !previewing.value&&pendingFrame.value===null&&!inCamera.value&&!numericTransform.value&&!objectContextBlocked(true)),
+  display:display.value,tool:tool.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
+  workspace:workspace.value,camera:camera.value,projection:projection.value,localTarget:localTarget.value,
+  selection:objectSelection.value,objects:state.value?.objects,allowed:objectContextRoutePredicates()}))
+function sameObjectContextIntent(intent,scope=objectContextScope.value){
+  return !!intent&&intent.state===state.value&&intent.mesh===mesh.value&&intent.selection===objectSelection.value&&
+    intent.scene===state.value?.scene&&intent.frame===state.value?.frame&&intent.name===name.value&&
+    intent.canvas===host.value?.querySelector('canvas')&&sameObjectContext(intent.scope,scope)
+}
+function cancelObjectContext(intent){
+  if(objectContextRequest.value===intent)objectContextRequest.value=null
+}
+// Ref identity (not merely serialized equality), scene/frame and exact
+// selected names/active; synchronous cancellation makes ABA stale forever.
+// The closed context menu does not scan scene rows or preflight eligibility.
+// Track the request alone until an actual open, then observe the exact scope.
+watch(()=>objectContextRequest.value?[objectContextScope.value,state.value,mesh.value,objectSelection.value,name.value,host.value]:null,()=>{
+  const intent=objectContextRequest.value
+  if(intent&&!sameObjectContextIntent(intent)){
+    objectContextRequest.value=null;objectContextMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function openObjectContext(event){
+  const canvas=host.value?.querySelector('canvas'),scope=objectContextScope.value
+  if(!canvas||canvas.ownerDocument?.activeElement!==canvas||objectContextRequest.value||
+    !canOpenObjectContext(event,{canvas,scope,blocked:objectContextBlocked()})||!objectContextMenu.value)return false
+  const intent=Object.freeze({scope,canvas,state:state.value,mesh:mesh.value,selection:objectSelection.value,
+    name:name.value,scene:state.value?.scene,frame:state.value?.frame})
+  if(!objectContextMenu.value.openAt({viewport:canvas,clientX:event.clientX,clientY:event.clientY,request:intent,scope}))return false
+  objectContextRequest.value=intent
+  return true
+}
+async function acceptObjectContext(kind,intent){
+  if(!intent||objectContextRequest.value!==intent)return false
+  await nextTick()
+  if(objectContextRequest.value!==intent)return false
+  const scope=objectContextScope.value
+  const permitted=kind==='ORIGIN_CURSOR'?objectContextOriginAllowed(scope):objectContextAllowed(scope)
+  const original=kind==='ORIGIN_CURSOR'?objectContextOriginAllowed(intent.scope):objectContextAllowed(intent.scope)
+  const valid=!!(sameObjectContextIntent(intent,scope)&&!objectContextBlocked()&&
+    intent.canvas.ownerDocument?.activeElement===intent.canvas&&permitted.includes(kind)&&original.includes(kind))
+  // Releasing just this menu BEFORE invoking the established handler is
+  // necessary for normal CORE13 scope/nonce generation and modal ownership.
+  objectContextRequest.value=null
+  if(!valid)return false
+  if(kind==='JOIN')return openJoin()
+  if(kind==='DUPLICATE')return openDuplicate(false,false)
+  if(kind==='DUPLICATE_LINKED')return openDuplicate(true,false)
+  if(kind==='RENAME')return openRename()
+  if(kind==='ORIGIN_CURSOR')return openOriginToCursor()
+  if(kind==='DELETE')return openObjectDelete()
+  return false
+}
+
 </script>
 
 <template>
+  <ObjectContextMenu ref="objectContextMenu" @choose="acceptObjectContext" @cancel="cancelObjectContext"/>
   <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" @add="acceptPointerAdd" @cancel="cancelPointerAdd"/>
   <ViewNavigationPie ref="viewPieMenu" @choose="acceptViewPie" @cancel="cancelViewPie"/>
   <TransformPivotPie ref="pivotPieMenu" @choose="acceptPivotPie" @cancel="cancelPivotPie"/>

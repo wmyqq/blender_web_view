@@ -1,0 +1,201 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {createRequire} from 'node:module'
+import {parseVueApp,appDeclarations,appRange,runAppExtraction} from '../core-12/app-extraction.mjs'
+import {getKeyboardContext} from '../../../src/modules/ui-03/keyboard-context.mjs'
+import * as context from '../../../src/modules/ui-object-context/object-context.mjs'
+import * as deletion from '../../../src/modules/core-object-delete/object-delete-ui.mjs'
+import {activeSelected} from '../../../src/object-selection.js'
+import {canSelectObject} from '../../../src/outliner-range.js'
+const {ref,shallowRef,computed,watch,effectScope,nextTick}=createRequire(import.meta.url)('vue')
+const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
+const names=['keyboard','objectDeleteOpen','objectContextRequest','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
+ 'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor']
+const selected=appDeclarations(app,names).nodes
+const core=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
+const block=appRange(app,app.source.indexOf('// UI21: source-aligned Object context menu'),app.source.length)
+const nodes=app.body.filter(n=>selected.includes(n)||core.nodes.includes(n)||block.nodes.includes(n))
+const extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
+const closedRefs=`wirePreviewOwner deleteLoopBusy faceMenuRequest edgeMenuRequest collapseOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvPinOpen uvResetOpen uvUnwrapOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest mergeMenuRequest addDialog deleteMenuRequest similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog vertexMenuRequest`.split(' ')
+const object='Target',row={name:object,kind:'MESH',collections:['Collection'],parent:null,hidden:false,viewportHidden:false,viewportGloballyHidden:false,
+ renderHidden:false,selectableInView:true,count:[4,4,1],editable:true}
+const survivor={...row,name:'Survivor'},cameraRow={...row,name:'Camera',kind:'CAMERA',count:null,editable:false}
+const originalMesh={name:object,editable:true,objectHidden:false,count:[4,4,1],modifiers:[],
+ transformLocks:{position:[false,false,false],rotation:[false,false,false],scale:[false,false,false]},
+ matrix:[1,0,0,1,0,1,0,0,0,0,1,0,0,0,0,1],rotation:[0,0,0],scale:[1,1,1],
+ vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[0,3]],faces:[[0,1,2,3]]}
+function runtime(t,{enabled=true}={}){
+ const requests=[],commits=[],scopeCalls=[],flags={grab:false,lasso:false,circle:false,popup:false,ownPortal:false}
+ const doc={activeElement:null,querySelector:selector=>flags.popup&&selector.includes('[role="dialog"]')||
+   flags.ownPortal&&selector.includes('[role="menu"]')&&!selector.includes(':not(.object-context-popup)')?{}:null}
+ function element(tag,attrs={},parentNode=null){return {nodeType:1,localName:tag,ownerDocument:doc,parentNode,isConnected:true,
+  getAttribute:k=>attrs[k]??null,matches:sel=>sel===tag,closest:()=>null,isContentEditable:attrs.contenteditable==='true',
+  focus(){doc.activeElement=this}}}
+ doc.body=element('body');doc.documentElement=element('html')
+ const region=element('div',{'data-ui-region':'viewport'},doc.body),canvas=element('canvas',{},region)
+ const sidebar=element('div',{'data-ui-region':'sidebar'},doc.body),foreign=element('canvas',{},sidebar),input=element('input',{},sidebar)
+ const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
+ const state=shallowRef({objectDeleteEnabled:enabled,revision:7,scene:'Scene',frame:1,mesh:structuredClone(originalMesh),
+  objects:[row,cameraRow,survivor],objectSelection:{active:object,selected:[object]},transformPivot:{mode:'MEDIAN_POINT',cursorWorld:[0,0,0]}})
+ Object.assign(args,{...context,...deletion,canSelectObject,activeSelected,getKeyboardContext,
+  captureObjectContext(input){scopeCalls.push(input);return context.captureObjectContext(input)},
+  ref,shallowRef,computed,watch,nextTick,onUnmounted(){},state,mesh:computed(()=>state.value.mesh),
+  name:ref(object),display:ref('object'),mode:ref('v'),sel:ref([]),tool:ref('select'),workspace:ref('layout'),
+  objectSelection:shallowRef({active:object,selected:[object]}),readOnlyObject:ref(null),numericTransform:shallowRef(null),
+  online:ref(true),busy:ref(false),previewing:ref(false),inCamera:ref(false),localTarget:ref(null),pendingFrame:ref(null),
+  camera:ref('iso'),projection:ref('persp'),vertexGroupDocumentEpoch:ref(1),menubarValue:ref(''),
+  pointerAddMenu:ref({isOpen:()=>false}),host:shallowRef({querySelector:()=>canvas}),globalThis:{document:doc},
+  status:ref(''),err:ref(''),auth:'fixture',joinDraft:shallowRef(null),duplicateDraft:shallowRef(null),
+  duplicateName:ref(''),duplicateOffsets:ref([]),duplicateLinked:ref(false),originDraft:shallowRef(null),renameDraft:shallowRef(null),renameText:ref(''),
+  vp:{hasGrab:()=>flags.grab,isLassoSelecting:()=>flags.lasso,isCircleSelecting:()=>flags.circle},
+  api(url,opts){return new Promise((resolve,reject)=>requests.push({url,body:JSON.parse(opts.body),resolve,reject}))},
+  edit(...args){commits.push(args);return true},
+ })
+ args.objectPicked=computed(()=>args.objectSelection.value.selected.length===1&&activeSelected(args.objectSelection.value)===args.name.value)
+ args.modelLocked=computed(()=>args.objectSelection.value.selected.length>1||!!args.readOnlyObject.value)
+ args.writable=computed(()=>args.objectPicked.value&&args.mesh.value?.editable&&!args.busy.value&&args.online.value&&!args.previewing.value&&!args.inCamera.value)
+ const owner=effectScope();t.after(()=>owner.stop())
+ const exposed=['keyboard','objectContextMenu','objectContextScope','objectContextRequest','cancelObjectContext','openObjectContext','acceptObjectContext',
+  'objectDeleteOpen','objectDeleteScope','objectDeleteSession','objectDeleteProof','objectDeleteStage','objectDeleteSequence','openObjectDelete','closeObjectDelete','confirmObjectDelete',
+  'pointerMenuConflict','pointerAddModalPresent']
+ const api=owner.run(()=>runAppExtraction(extraction,args,exposed,{auditNames:[
+  'objectContextBlocked','objectContextRoutePredicates','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
+  'objectDeleteCompeting','objectDeleteLiveState','objectDeleteScope','canObjectDeleteFromSearch','closeObjectDelete','returnObjectDeleteFocus','checkObjectDelete','openObjectDelete','launchObjectDeleteFromMenu','confirmObjectDelete','objectDeleteInterrupt',
+  'pointerMenuConflict','modePieModalPresent','pointerAddModalPresent','joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor'
+ ]}))
+ let popup=null,closed=0
+ api.objectContextMenu.value={openAt(p){popup=p;flags.ownPortal=true;return true},close(){if(popup)api.cancelObjectContext(popup.request);flags.ownPortal=false;closed++},isOpen:()=>flags.ownPortal}
+ function open(extra={}){
+  const target=extra.target??canvas;doc.activeElement=extra.activeElement??target
+  return api.openObjectContext({type:'contextmenu',button:2,target,clientX:250,clientY:180,ctrlKey:false,altKey:false,metaKey:false,shiftKey:false,...extra})
+ }
+ function choose(kind,req=popup?.request){
+  // The compiled component closes its portal and restores exact canvas focus
+  // before emitting. Deliberately keep flags.ownPortal until nextTick witness.
+  doc.activeElement=canvas
+  const result=api.acceptObjectContext(kind,req)
+  flags.ownPortal=false
+  return result
+ }
+ function resetDialog(){for(const k of ['joinDialog','duplicateDialog','renameDialog','originDialog'])args[k].value=false}
+ function noMutation(){assert.deepEqual(state.value.revision,7);assert.equal(commits.length,0)}
+ return {...args,...api,flags,requests,commits,scopeCalls,doc,canvas,foreign,input,open,choose,resetDialog,noMutation,options:()=>popup,closed:()=>closed}
+}
+test('actual App plain main-canvas RMB is read-only, exact allowed routes and genuine existing handlers after close',async t=>{
+ const h=runtime(t),scope=h.objectSelection.value
+ for(const extra of [{target:h.input},{target:h.foreign},{activeElement:h.input},{button:0},{type:'pointerdown'},{shiftKey:true},{ctrlKey:true},{altKey:true},{metaKey:true},{isComposing:true},{repeat:true},{pointerType:'touch'}])
+  assert.equal(h.open(extra),false)
+ assert.ok(h.open());assert.deepEqual(h.options().scope.routes,['DUPLICATE','DUPLICATE_LINKED','RENAME','ORIGIN_CURSOR','DELETE'])
+ assert.equal(h.options().clientX,250);assert.equal(h.objectSelection.value,scope)
+ assert.equal(h.requests.length,0);h.noMutation()
+ const key={target:h.canvas,code:'KeyX',key:'x',preventDefault(){this.defaultPrevented=true}}
+ h.keyboard(key);assert.equal(key.defaultPrevented,undefined);assert.equal(h.requests.length,0)
+ assert.equal(h.openObjectDelete(),false);assert.ok(h.pointerMenuConflict('edge'));assert.ok(h.pointerMenuConflict('subdivide-wire'))
+ const intent=h.options().request
+ assert.equal(await h.choose('COPY_OBJECTS',intent),false)
+ for(const [id,dialog] of [['DUPLICATE','duplicateDialog'],['DUPLICATE_LINKED','duplicateDialog'],['RENAME','renameDialog'],['ORIGIN_CURSOR','originDialog']]){
+  assert.ok(h.open());const req=h.options().request;assert.equal(await h.choose(id,req),true);assert.equal(h[dialog].value,true)
+  if(id.startsWith('DUPLICATE')){assert.equal(h.duplicateLinked.value,id==='DUPLICATE_LINKED');assert.deepEqual(h.duplicateOffsets.value,[1,0,0])}
+  if(id==='RENAME')assert.equal(h.renameText.value,object)
+  if(id==='ORIGIN_CURSOR')assert.deepEqual(h.originDraft.value,{object,revision:7})
+  assert.equal(await h.choose(id,req),false);h.resetDialog();h.noMutation()
+ }
+ h.objectSelection.value={active:object,selected:[object,'Survivor']}
+ assert.equal(h.modelLocked.value,true);assert.ok(h.open());assert.deepEqual(h.options().scope.routes,['JOIN'])
+ assert.equal(await h.choose('JOIN'),true);assert.equal(h.joinDialog.value,true)
+ assert.deepEqual(h.joinDraft.value,{object,source:'Survivor',revision:7});h.noMutation()
+})
+test('actual App sticky selection/ref/frame/camera/modal ABA, wrong focus and stale choices cannot dispatch',async t=>{
+ const h=runtime(t)
+ for(const flag of ['objectDeleteOpen','wirePreviewOwner','deleteLoopBusy','edgeMenuRequest','faceMenuRequest','vertexMenuRequest','collapseOpen','outsetOpen','opSearchOpen','menubarValue']){
+  h[flag].value=true;assert.equal(h.open(),false,flag);h[flag].value=false
+  assert.ok(h.open());const req=h.options().request;h[flag].value=true;h[flag].value=false
+  assert.equal(h.objectContextRequest.value,null,flag);assert.equal(await h.choose('RENAME',req),false,flag)
+ }
+ for(const [flag,val] of [['state',{...h.state.value,frame:2}],['state',{...h.state.value}],['workspace','model'],['display','edit'],
+  ['camera','front'],['projection','ortho'],['name','Other'],['objectSelection',{...h.objectSelection.value}],
+  ['objectSelection',{active:'Survivor',selected:['Survivor']}],['pendingFrame',2],['online',false],['busy',true],['vertexGroupDocumentEpoch',2]]){
+  assert.ok(h.open());const req=h.options().request,old=h[flag].value;h[flag].value=val;h[flag].value=old
+  assert.equal(h.objectContextRequest.value,null,flag);assert.equal(await h.choose('RENAME',req),false,flag)
+ }
+ assert.ok(h.open());const stale=h.options().request;h.doc.activeElement=h.input;h.flags.ownPortal=false
+ assert.equal(await h.acceptObjectContext('RENAME',stale),false)
+ assert.ok(h.open());h.flags.popup=true;assert.equal(await h.choose('RENAME'),false);h.flags.popup=false
+ assert.equal(h.requests.length,0);h.noMutation()
+})
+test('actual App CORE13 menu Delete remains preflight+confirm only, capability disabled and exact own modal exemption',async t=>{
+ const off=runtime(t,{enabled:false});assert.ok(off.open());assert.ok(!off.options().scope.routes.includes('DELETE'));assert.equal(await off.choose('DELETE'),false)
+ assert.equal(off.requests.length,0);off.noMutation()
+ const h=runtime(t);assert.ok(h.open());assert.ok(h.options().scope.routes.includes('DELETE'))
+ assert.equal(h.objectDeleteScope.value,null,'own menu blocks direct CORE13 open')
+ assert.equal(h.openObjectDelete(),false);assert.equal(h.requests.length,0)
+ assert.equal(await h.choose('DELETE'),true);assert.equal(h.objectDeleteOpen.value,true);assert.equal(h.requests.length,1)
+ const q=h.requests[0];assert.equal(q.url,'/api/preflight-object-delete')
+ assert.deepEqual(q.body,{object,revision:7,sequence:1,selection:{mode:'OBJECT',selected:[object]}})
+ const scope=h.objectDeleteSession.value;assert.equal(await h.confirmObjectDelete({scope,proof:null,sequence:1}),false);h.noMutation()
+ h.closeObjectDelete();q.resolve({object,data:'RawTargetMesh'});await nextTick();assert.equal(h.objectDeleteProof.value,null);h.noMutation()
+})
+test('actual App no active or unselected active, locked/unsupported object and known native blockers do not become fake operations',async t=>{
+ const h=runtime(t)
+ h.objectSelection.value={active:null,selected:[]};assert.ok(h.open());assert.deepEqual(h.options().scope.routes,[]);h.objectContextMenu.value.close()
+ h.objectSelection.value={active:object,selected:[]};assert.ok(h.open());assert.deepEqual(h.options().scope.routes,[]);h.objectContextMenu.value.close()
+ h.objectSelection.value={active:'Camera',selected:['Camera']};assert.equal(h.open(),false)
+ h.objectSelection.value={active:object,selected:[object]}
+ for(const change of [{modifiers:['MIRROR']},{transformLocks:{position:[true,false,false]}},{count:[0,0,0]}]){
+  h.state.value={...h.state.value,mesh:{...originalMesh,...change}};assert.ok(h.open())
+  assert.ok(!h.options().scope.routes.includes('DUPLICATE'));assert.ok(!h.options().scope.routes.includes('ORIGIN_CURSOR'));h.objectContextMenu.value.close()
+ }
+ h.state.value={...h.state.value,mesh:originalMesh,transformPivot:{cursorWorld:[1,0,0]}};assert.ok(h.open())
+ assert.ok(!h.options().scope.routes.includes('ORIGIN_CURSOR'));h.objectContextMenu.value.close()
+ h.objectSelection.value={active:object,selected:[object,'Survivor','Camera']};assert.ok(h.open());assert.deepEqual(h.options().scope.routes,[]);h.objectContextMenu.value.close()
+ assert.equal(h.requests.length,0);h.noMutation()
+})
+test('real viewport contextmenu callback dispatches object vs edit, preserves modified RMB and modal cooldown',async()=>{
+ const source=await readFile(new URL('../../../src/viewport.js',import.meta.url),'utf8'),start=source.indexOf("canvas.addEventListener('contextmenu',e=>{")
+ const end=source.indexOf('},true)',start)+7;assert.ok(start>=0&&end>start)
+ function run(display='object',extra={}){
+  const calls=[],flags={};let handler
+  const canvas={addEventListener(type,fn,capture){assert.equal(type,'contextmenu');assert.equal(capture,true);handler=fn}}
+  const deps={canvas,lassoPointer:null,lassoRightUntil:0,circle:{isActive:()=>false},tool:'select',rightModalUntil:0,
+   performance:{now:()=>100},display,busy:false,moving:false,sceneView:null,localPoint:()=>[7,9],
+   handlers:{objectContextMenu:e=>{calls.push(['object',e]);return !extra.refuse},contextMenu:p=>{calls.push(['edit',p]);return true}},
+   ...extra.deps}
+  new Function(...Object.keys(deps),source.slice(start,end))(...Object.values(deps))
+  const event={button:2,clientX:250,clientY:180,shiftKey:false,ctrlKey:false,altKey:false,metaKey:false,
+   preventDefault(){flags.prevented=true},stopImmediatePropagation(){flags.stopped=true},...extra.event}
+  handler(event);return {calls,flags,event}
+ }
+ const o=run();assert.deepEqual(o.calls,[['object',o.event]]);assert.deepEqual(o.flags,{prevented:true,stopped:true})
+ assert.deepEqual(run('edit').calls,[['edit',[7,9]]])
+ for(const event of [{shiftKey:true},{ctrlKey:true},{altKey:true},{metaKey:true},{button:0}]){const r=run('object',{event});assert.deepEqual(r.calls,[]);assert.deepEqual(r.flags,{})}
+ for(const deps of [{busy:true},{moving:true},{sceneView:{}},{rightModalUntil:101},{lassoPointer:{}},{circle:{isActive:()=>true}},{tool:'loop'}])assert.deepEqual(run('object',{deps}).calls,[])
+ assert.deepEqual(run('object',{refuse:true}).flags,{})
+})
+
+test('actual shallowRef App scope lazy while closed, but open request observes real identity ABA synchronously',async t=>{
+ const h=runtime(t)
+ let modifierReads=0
+ const old=h.state.value
+ const mesh={...old.mesh}
+ Object.defineProperty(mesh,'modifiers',{get(){modifierReads++;return []},enumerable:true})
+ const changed={...old,mesh}
+ // The actual capture function is merely counted, never replaced by a fake.
+ // The route-specific modifier getter detects even a scan preceding capture.
+ assert.equal(h.scopeCalls.length,0)
+ h.state.value=changed;h.objectSelection.value={active:object,selected:[]}
+ h.objectSelection.value={active:object,selected:[object]}
+ assert.equal(h.scopeCalls.length,0);assert.equal(modifierReads,0)
+ assert.ok(h.open());const intent=h.options().request;assert.ok(h.scopeCalls.length>0);assert.ok(modifierReads>0)
+ const selected=h.objectSelection.value
+ h.objectSelection.value={active:'Survivor',selected:['Survivor']};h.objectSelection.value=selected
+ assert.equal(h.objectContextRequest.value,null);assert.equal(await h.choose('RENAME',intent),false)
+ const snapshots=h.scopeCalls.length,reads=modifierReads
+ h.state.value={...changed,revision:8};h.state.value=changed
+ h.objectSelection.value={active:null,selected:[]};h.objectSelection.value=selected
+ assert.equal(h.scopeCalls.length,snapshots);assert.equal(modifierReads,reads)
+ assert.ok(h.open());const fresh=h.options().request
+ h.state.value={...changed,mesh:{...changed.mesh}};h.state.value=changed
+ assert.equal(h.objectContextRequest.value,null);assert.equal(await h.choose('RENAME',fresh),false)
+ assert.equal(h.requests.length,0);h.noMutation()
+})
