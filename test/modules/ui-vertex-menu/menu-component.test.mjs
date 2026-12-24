@@ -14,7 +14,7 @@ assert.deepEqual(compileStyle({source:descriptor.styles[0].content,filename:'Ver
 const render=new Function('Vue',compile(descriptor.template.content,{mode:'function',prefixIdentifiers:true}).code)(Vue)
 const scriptCode=descriptor.scriptSetup.content.replace(/^import.*$/gm,'')
 function mount(t,{width=600,height=500}={}){
- const events=[],listeners=new Map(),resizeObservers=[],doc={
+ const events=[],listeners=new Map(),resizeObservers=[],measurements=[],doc={
   activeElement:null,
   addEventListener:(kind,fn)=>listeners.set('doc:'+kind,fn),
   removeEventListener:(kind,fn)=>{if(listeners.get('doc:'+kind)===fn)listeners.delete('doc:'+kind)}
@@ -25,7 +25,7 @@ function mount(t,{width=600,height=500}={}){
  function node(tag,text=''){
   return {tag,text,children:[],parent:null,props:{},isConnected:true,
    focus(){doc.activeElement=this},contains(n){return this===n||this.children.some(c=>c.contains(n))},
-   offsetHeight:350,scrollIntoView(){this.scrolled=true},querySelector(sel){const match=/data-vertex-pointer-kind="([^"]+)"/.exec(sel);return walk(this,n=>n.props['data-vertex-pointer-kind']===match?.[1])[0]}}
+   get offsetHeight(){measurements.push({style:{...this.props.style}});return 350},scrollIntoView(){this.scrolled=true},querySelector(sel){const match=/data-vertex-pointer-kind="([^"]+)"/.exec(sel);return walk(this,n=>n.props['data-vertex-pointer-kind']===match?.[1])[0]}}
  }
  function detach(n){if(n.parent){n.parent.children.splice(n.parent.children.indexOf(n),1);n.parent=null}}
  const body=node('body'),root=node('root'),canvas=node('canvas'),other=node('button')
@@ -54,7 +54,7 @@ function mount(t,{width=600,height=500}={}){
  function open(request={key:'doc2'},allowed=logic.vertexRows.map(r=>r.kind),point={x:685,y:565},mode='v'){
   return api.openAt({viewport:canvas,clientX:point.x,clientY:point.y,request,allowed,mode})
  }
- return {a:api,events,doc,canvas,other,body,rows,press,flush,listeners,mask,open,resizeObservers}
+ return {a:api,events,doc,canvas,other,body,rows,press,flush,listeners,mask,open,resizeObservers,measurements}
 }
 
 const kind=r=>r.props['data-vertex-pointer-kind']
@@ -90,4 +90,27 @@ test('compiled Vue refuses nonvertex domain, clamps narrow viewport, cancels on 
  assert.deepEqual(h.events,[['cancel',req],['cancel',req]])
  assert.ok(h.open(req,['SLIDE']));await h.flush();h.listeners.get('doc:pointerdown')({target:h.other});await h.flush()
  assert.deepEqual(h.events,[['cancel',req],['cancel',req],['cancel',req]])
+})
+
+test('Vertex popup measures the clamped bilingual width before anchoring, wraps narrow labels and retains vertical keyboard focus',async t=>{
+ // This test checks actual compiled component styles/measurement sequencing,
+ // not physical DOM layout; browser screenshots remain the layout oracle.
+ const css=descriptor.styles[0].content
+ assert.match(css,/\.vertex-pointer-popup\{[^}]*overflow-x:hidden;overflow-y:auto/)
+ assert.match(css,/\.vertex-pointer-row\{[^}]*grid-template-columns:minmax\(0,1\.1fr\) minmax\(0,1fr\)[^}]*white-space:normal;overflow-wrap:anywhere/)
+ assert.match(css,/@container \(max-width:280px\)\{\s*\.vertex-pointer-row\{grid-template-columns:minmax\(0,1fr\)/)
+ const desktop=mount(t,{width:600,height:500}),narrow=mount(t,{width:190,height:170})
+ for(const [h,expected] of [[desktop,420],[narrow,182]]){
+  const req={key:'width'},allowed=['NEW_EDGE_FACE','SLIDE']
+  assert.ok(h.open(req,allowed,{x:900,y:900}));await h.flush()
+  assert.equal(h.measurements.at(-1).style.width,expected+'px')
+  assert.equal(h.measurements.at(-1).style.visibility,'hidden')
+  assert.equal(h.a.position.value.width,expected)
+  assert.ok(h.a.position.value.x+h.a.position.value.width<=h.canvas.getBoundingClientRect().right-4)
+  assert.ok(h.a.position.value.y+Math.min(350,h.a.position.value.maxHeight)<=h.canvas.getBoundingClientRect().bottom-4)
+  h.press('End');assert.equal(kind(h.doc.activeElement),'SLIDE');assert.equal(h.doc.activeElement.scrolled,true)
+  h.rows().find(r=>kind(r)==='NEW_EDGE_FACE').props.onClick();await h.flush()
+  assert.deepEqual(h.events,[['choose','NEW_EDGE_FACE',req]])
+  assert.equal(h.doc.activeElement,h.canvas)
+ }
 })

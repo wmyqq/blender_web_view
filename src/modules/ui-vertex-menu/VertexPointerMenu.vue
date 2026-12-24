@@ -5,10 +5,11 @@ import {visibleViewport,fitPopup} from '../ui-05/add-menu.mjs'
 const emit=defineEmits(['choose','cancel'])
 const session=shallowRef(null),panel=ref(null),layer=ref(null),active=ref(null),bounds=shallowRef(null),position=shallowRef(null)
 let observer=null,generation=0
+const preferredWidth=420
 const rows=computed(()=>session.value?vertexRows:[])
 const maskStyle=computed(()=>bounds.value?Object.fromEntries(['left','top','width','height'].map(k=>[k,bounds.value[k]+'px'])):{})
 const popupStyle=computed(()=>position.value?{left:position.value.x+'px',top:position.value.y+'px',width:position.value.width+'px',
- maxHeight:position.value.maxHeight+'px'}:{visibility:'hidden'})
+ maxHeight:position.value.maxHeight+'px'}:{visibility:'hidden',width:bounds.value?Math.min(preferredWidth,bounds.value.width-8)+'px':preferredWidth+'px'})
 function enabled(kind){return !!session.value?.allowed.includes(kind)}
 function close({restoreFocus=true,commit=false}={}){
  const old=session.value
@@ -43,7 +44,9 @@ function openAt({viewport,clientX,clientY,request,allowed,mode}={}){
  if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>{const now=visibleViewport(viewport.getBoundingClientRect(),window.innerWidth,window.innerHeight);if(!now||['left','top','width','height'].some(k=>now[k]!==rect[k]))interrupt()});observer.observe(viewport)}
  void nextTick(()=>{
   if(session.value!==current||ticket!==generation||!panel.value)return
-  position.value=fitPopup({x:clientX,y:clientY},{width:300,height:panel.value.offsetHeight},rect)
+  // The hidden initial render is already measured at the clamped width:
+  // wrapped bilingual rows may be much taller in a narrow 3D viewport.
+  position.value=fitPopup({x:clientX,y:clientY},{width:preferredWidth,height:panel.value.offsetHeight},rect)
   void nextTick(()=>{if(session.value===current&&ticket===generation)focusActive()})
  })
  return true
@@ -91,14 +94,20 @@ defineExpose({openAt,close})
 <style scoped>
 .vertex-pointer-layer{position:fixed;inset:0;z-index:31;pointer-events:none}
 .vertex-pointer-mask{position:absolute;pointer-events:auto;touch-action:none}
-.vertex-pointer-popup{position:fixed;width:300px;box-sizing:border-box;pointer-events:auto;overflow:auto;padding:4px;background:#2e2e2e;border:1px solid #535353;border-radius:5px;
+.vertex-pointer-popup{position:fixed;width:420px;box-sizing:border-box;pointer-events:auto;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;container-type:inline-size;padding:4px;background:#2e2e2e;border:1px solid #535353;border-radius:5px;
   box-shadow:0 6px 16px #0009;color:#ebebeb;font:12px/1.3 'Segoe UI','Microsoft YaHei',sans-serif}
-.vertex-pointer-title{padding:4px 7px;color:#bdbdbd;display:flex;justify-content:space-between}
-.vertex-pointer-row{display:flex;gap:8px;justify-content:space-between;width:100%;min-height:24px;padding:4px 7px;
-  border:0;border-radius:3px;background:transparent;color:inherit;font:inherit;text-align:left}
+.vertex-pointer-title{padding:4px 7px;color:#bdbdbd;display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between;overflow-wrap:anywhere}
+.vertex-pointer-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:8px;width:100%;min-width:0;min-height:24px;padding:4px 7px;
+  border:0;border-radius:3px;background:transparent;color:inherit;font:inherit;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.vertex-pointer-row>span,.vertex-pointer-row>small{min-width:0}
+.vertex-pointer-row>small{text-align:right}
+@container (max-width:280px){
+ .vertex-pointer-row{grid-template-columns:minmax(0,1fr);gap:2px}
+ .vertex-pointer-row>small{text-align:left}
+}
 .vertex-pointer-row:not(:disabled):is(.active,:hover,:focus-visible){background:#3e6392;color:white;outline:none}
 .vertex-pointer-row:disabled{opacity:.48;cursor:not-allowed}
 .vertex-pointer-row small,.vertex-pointer-title kbd{font:inherit;color:#bbb}
 .divider{height:1px;margin:3px 2px;background:#4c4c4c}
-.vertex-pointer-note{font-size:11px;color:#bdbdbd;padding:6px 7px 3px}
+.vertex-pointer-note{font-size:11px;color:#bdbdbd;padding:6px 7px 3px;overflow-wrap:anywhere}
 </style>
