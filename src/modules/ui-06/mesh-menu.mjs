@@ -127,7 +127,7 @@ const shapes = [
     divider('delete-dissolve-end'),
     command('limited-dissolve','有限溶解'),
     divider('delete-limited-end'),
-    unavailable('edge-collapse','塌陷边'), unavailable('delete-edge-loops','循环边'),
+    unavailable('edge-collapse','塌陷边'), command('delete-edge-loops','循环边',{catalog:'delete-edge-loop',modes:'e'}),
   ],'X'),
 ];
 

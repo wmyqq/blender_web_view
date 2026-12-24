@@ -317,3 +317,53 @@ test('Collapse requires the host live native capability and pointer eligibility 
   const closedWithLostEligibility=inputs('v',{catalog:[...catalog,{id:'collapse',enabled:false}]});
   assert.equal(canRunMeshMenuAction(closedWithLostEligibility,payload),false);
 });
+
+test('native Delete Edge Loops entry keeps its row order and only emits the singular live command',()=>{
+  const row='delete-edge-loops',id='delete-edge-loop',payload={id};
+  const liveCatalog=[...catalog,{id,enabled:true}];
+  const tree=buildMeshMenu(inputs('e',{catalog:liveCatalog}));
+  const menu=tree.find(item=>item.id==='delete-group');
+  assert.equal(menu.shortcut,'X');
+  assert.deepEqual(menu.children.map(item=>item.separator?'|':item.id),[
+    'delete-vertices','delete-edges','delete-faces','delete-edges-faces','delete-only-faces','|',
+    'dissolve-vertices','dissolve','dissolve-faces','|','limited-dissolve','|',
+    'edge-collapse','delete-edge-loops',
+  ]);
+  assert.equal(menu.children.at(-1).shortcut,undefined);
+  assert.equal(meshMenuAction(tree,'edge-collapse'),null);
+  assert.equal(meshMenuAction(tree,'delete-group'),null);
+  assert.deepEqual(meshMenuAction(tree,row),payload);
+  assert.equal(canRunMeshMenuAction(inputs('e',{catalog:liveCatalog}),payload),true);
+  assert.deepEqual(meshMenuAction(tree,'delete-edges'),{id:'delete',kind:'edges'});
+  assert.deepEqual(meshMenuAction(tree,'dissolve'),{id:'dissolve'});
+  for(const mode of ['v','f','object']){
+    const wrong=inputs(mode,{catalog:liveCatalog});
+    assert.equal(meshMenuAction(buildMeshMenu(wrong),row),null);
+    assert.equal(canRunMeshMenuAction(wrong,payload),false);
+  }
+});
+
+test('edge loop deletion fails closed for absent or disallowed host capability and forged intents',()=>{
+  const row='delete-edge-loops',id='delete-edge-loop',payload={id};
+  // The host's existing menu availability folds backend capability, idle
+  // state and exact native candidate geometry into the live catalogue bit.
+  assert.equal(meshMenuAction(buildMeshMenu({selectionMode:'e'}),row),null);
+  for(const loopCatalog of [
+    [],[{id,enabled:false}],[{id,enabled:'true'}],[{id,enabled:1}],
+    [{id:row,enabled:true}],[{id:'delete_edge_loop',enabled:true}],
+    [{id:'delete_edgeloop',enabled:true}],[{id:'edge-collapse',enabled:true}],
+  ]){
+    const denied=inputs('e',{catalog:[...catalog,...loopCatalog]});
+    assert.equal(meshMenuAction(buildMeshMenu(denied),row),null);
+    assert.equal(canRunMeshMenuAction(denied,payload),false);
+    assert.deepEqual(meshMenuAction(buildMeshMenu(denied),'dissolve'),{id:'dissolve'});
+  }
+  const live=inputs('e',{catalog:[...catalog,{id,enabled:true}]});
+  for(const forged of [
+    {id:row},{id:'edge-loops'},{id:'delete_edge_loop'},{id:'delete_edgeloop'},
+    {id,kind:'edge-loops'},{id:'delete',kind:'edge-loops'},
+  ]) assert.equal(canRunMeshMenuAction(live,forged),false);
+  const lostAfterMenu=inputs('e',{catalog:[...catalog,{id,enabled:false}]});
+  assert.equal(canRunMeshMenuAction(live,payload),true);
+  assert.equal(canRunMeshMenuAction(lostAfterMenu,payload),false);
+});

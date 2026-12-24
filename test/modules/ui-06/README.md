@@ -183,3 +183,24 @@ Leaf 只发出 `{id:'collapse'}`。父层捕获真实操作上下文，先关闭
 只有这些检查通过才零参数调用 `openCollapse()`。控制器自身再核对阻挡状态、idle
 和真实作用域，先执行只读原生预览，仅显式应用才写入；取消由原有控制器处理。
 不从菜单直接发送 API、不等同于合并到中心、不绕过预览确认，也不接管指针 M 菜单。
+
+## 删除 → 循环边（MESH-44）
+
+原生 Blender 5.3.1 的 `VIEW3D_MT_edit_mesh_delete` 末组为 Edge Collapse、
+Edge Loops（`mesh.delete_edgeloop`）。沿用最后一项的行 ID
+`delete-edge-loops`，不添加快捷键；X 仍提示删除父菜单。
+主线 `5a31fa7` 的现有 opCatalog ID 是单数 `delete-edge-loop`；
+本叶只在边模式且该条目录实时启用时发出 `{id:'delete-edge-loop'}`。
+Edge Collapse 保持禁用，且不把普通 Delete、Dissolve Edges 或后端操作名
+映射为此操作。
+
+原生能力 `deleteEdgeLoopEnabled===true`、idle 阶段及严格
+`deleteLoopEligibility` 已由主线 `deleteLoopMenuAvailable` 汇总。
+目前仅支持完整三层矩形闭壳（12V／20E／10F）的中间四边循环，不宣称支持任意边循环。
+父层捕获当前文档/对象、版本、选择域及选区，关闭 Menubar、等待菜单 DOM
+退出并恢复画布焦点，再复验同一上下文、实时目录及 `canRunMeshMenuAction`；
+通过后仅零参数调用既有 handler `openDeleteLoop`。该控制器在实际启动前再次
+检查 idle、阻挡与实时作用域。不要在显示菜单时用会把当前菜单视为模态的
+`deleteLoopBlocked()` 替代 `deleteLoopMenuAvailable`，也不得移除控制器守卫。
+启动只做只读原生预览；确认才由现有控制器提交，取消/过期由其处理。
+本卡不直接调用 API、不改 App、不接管指针 X 菜单。
