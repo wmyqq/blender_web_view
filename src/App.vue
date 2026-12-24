@@ -149,6 +149,8 @@ import TransformPivotPie from './modules/ui-pivot-pie/TransformPivotPie.vue'
 import {canOpenPivotPie,pivotActions} from './modules/ui-pivot-pie/pivot-pie.mjs'
 import {canOpenModePie,modePieActions} from './modules/ui-mode-pie/mode-pie.mjs'
 import MergePointerMenu from './modules/ui-merge-menu/MergePointerMenu.vue'
+import SimilarPointerMenu from './modules/ui-similar-menu/SimilarPointerMenu.vue'
+import {similarAllowed,canOpenSimilarMenu} from './modules/ui-similar-menu/similar-menu.mjs'
 import DeletePointerMenu from './modules/ui-delete-menu/DeletePointerMenu.vue'
 import {captureDeleteScope,sameDeleteScope,deleteAllowed,canOpenDeleteMenu} from './modules/ui-delete-menu/delete-menu.mjs'
 import {captureMergeScope,sameMergeScope,mergeAllowed,canOpenMergeMenu} from './modules/ui-merge-menu/merge-menu.mjs'
@@ -1762,6 +1764,7 @@ watch([modePieContext,mesh],([key,currentMesh])=>{
 // before a Reka portal has mounted. This is read-only mode UI, not an edit.
 function modePieModalPresent(){
   return pointerMenuConflict('view')||pointerAddModalPresent()||pendingFrame.value!==null||
+    areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
     materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value||
@@ -4805,7 +4808,7 @@ function pointerAddModalPresent(){
 function pointerMenuConflict(owner){
   return owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
-    owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value
+    owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
 }
 function openPointerAdd(e){
   const canvas=host.value?.querySelector('canvas'),key=pointerAddContext.value
@@ -4909,6 +4912,50 @@ async function acceptDeleteMenu(kind,intent){
   return openDeletePreview(kind)
 }
 
+// Shift+G is contextual Select Similar; existing Web selectors are read-only.
+// The current selection is not transformed or recomputed until choosing a row.
+const similarMenu=ref(null),similarMenuRequest=shallowRef(null)
+const similarScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.value&&!mesh.value?.objectHidden,
+  mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
+  workspace:workspace.value,localTarget:localTarget.value,objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const similarMenuAllowed=computed(()=>similarAllowed(similarScope.value,{edgeMetric:canSelectEdgeLength.value,
+  edgeFaceCount:canSelectEdgeFaceCount.value,faceMetric:canSelectArea.value,faceMaterial:canSelectMaterial.value}))
+function cancelSimilarMenu(intent){if(similarMenuRequest.value===intent)similarMenuRequest.value=null}
+watch([similarScope,similarMenuAllowed],([scope,allowed])=>{
+  const intent=similarMenuRequest.value
+  if(intent&&(!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
+    similarMenuRequest.value=null;similarMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function similarMenuModalPresent(){
+  return pointerMenuConflict('similar')||modePieModalPresent()||vp?.hasGrab()
+}
+function openSimilarMenu(e){
+  const canvas=host.value?.querySelector('canvas'),scope=similarScope.value
+  if(!scope||!canOpenSimilarMenu(e,canvas)||similarMenuRequest.value||similarMenuModalPresent()||!similarMenu.value)return false
+  const intent=Object.freeze({scope,allowed:[...similarMenuAllowed.value]})
+  if(!similarMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,
+    request:intent,mode:scope.mode,allowed:intent.allowed}))return false
+  similarMenuRequest.value=intent
+  return true
+}
+async function acceptSimilarMenu(kind,intent){
+  if(!intent||similarMenuRequest.value!==intent)return false
+  await nextTick()
+  if(similarMenuRequest.value!==intent)return false
+  similarMenuRequest.value=null
+  if(similarMenuModalPresent()||!sameDeleteScope(intent.scope,similarScope.value)||
+     !intent.allowed.includes(kind)||!similarMenuAllowed.value.includes(kind))return false
+  if(kind==='EDGE_LENGTH')return openSimilarEdgeLength()
+  if(kind==='EDGE_DIR')return openSimilarEdgeDirection()
+  if(kind==='EDGE_FACES')return openSimilarEdgeFaceCount()
+  if(kind==='FACE_MATERIAL')return selectBySimilarMaterial()
+  if(kind==='FACE_AREA')return openSimilarFaceMetric('AREA')
+  if(kind==='FACE_PERIMETER')return openSimilarFaceMetric('PERIMETER')
+  if(kind==='FACE_NORMAL')return openSimilarFaceMetric('NORMAL')
+  return false
+}
+
 watch([shortestPathEligible,vertexGroupDocumentEpoch,meshContextOpen,modelingMenu,opSearchOpen],()=>{
   shortestPathEpoch++
 },{flush:'sync'})
@@ -4960,7 +5007,7 @@ async function writeKnife(payload){
 }
 
 function keyboard(e){
-  if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value)return
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
@@ -5003,7 +5050,7 @@ function keyboard(e){
     }
     return
   }
-  if(modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value)return
+  if(areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value)return
   if(duplicatePlacement.value){e.preventDefault();duplicatePlacementKey(e);return}
   if(extrudeGesture.value){e.preventDefault();extrudeKey(e);return}
   if(insetGesture.value){e.preventDefault();insetKey(e);return}
@@ -5103,6 +5150,10 @@ function keyboard(e){
     return
   }
   if(k==='b'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openInset(e.target,true,'bevel_edge')){e.preventDefault();return}
+  if(e.code==='KeyG'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    if(openSimilarMenu(e))e.preventDefault()
+    return
+  }
   if(['KeyX','Delete'].includes(e.code)&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey){
     if(openDeleteMenu(e))e.preventDefault()
     return
@@ -5829,6 +5880,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
   <ViewNavigationPie ref="viewPieMenu" @choose="acceptViewPie" @cancel="cancelViewPie"/>
   <TransformPivotPie ref="pivotPieMenu" @choose="acceptPivotPie" @cancel="cancelPivotPie"/>
   <MergePointerMenu ref="mergeMenu" @choose="acceptMergeMenu" @cancel="cancelMergeMenu"/>
+  <SimilarPointerMenu ref="similarMenu" @choose="acceptSimilarMenu" @cancel="cancelSimilarMenu"/>
   <DeletePointerMenu ref="deleteMenu" @choose="acceptDeleteMenu" @cancel="cancelDeleteMenu"/>
 <div :class="['workbench',{'viewport-max':maxViewport}]">
   <input ref="filePicker" type="file" hidden accept=".blend" @change="importFile">
