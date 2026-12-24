@@ -14,7 +14,7 @@ const nodes=[...core.nodes,...loop.nodes].sort((a,b)=>a.start-b.start)
 const extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
-const closedRefs=`allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest`.split(' ')
+const closedRefs=`allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pivotPieRequest mergeMenuRequest`.split(' ')
 const quad={editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[3,0]],faces:[[0,1,2,3]],hidden:{v:[],e:[],f:[]}}
 function runtime(t){
  const calls=[],flags={openPopup:false,lasso:false,circle:false,grab:false,proportional:false,pointerAdd:false}
@@ -39,7 +39,7 @@ function runtime(t){
   ref,shallowRef,watch,computed,workspace:ref('model'),vertexGroupDocumentEpoch:ref(3),pendingFrame:ref(null),localTarget:ref(null),
   meshPickHistory:ref([1,0]),slip:ref(null),slipDigits:ref(''),slipInvalid:ref(false),loopCount:ref(1),
   proportionalConnected:ref(false),proportionalRadius:ref(1),xray:ref(false),shrinkFattenEligible:ref(null),vertexBevelEligible:ref({}),
-  getKeyboardContext,routeShortcut,switchMeshSelection,globalThis:{document:doc},
+  openMergeMenu:()=>false,getKeyboardContext,routeShortcut,switchMeshSelection,globalThis:{document:doc},
   blendOpenKey:()=>false,blendSaveKey:()=>null,openOperatorSearch:()=>false,loopOwnedKeys:[{owner:'modal',modal:'loop',key:'r',ctrlKey:true,repeat:true,action:'hold-loop'}],
   leaveSceneCamera:()=>calls.push(['leave-camera']),edit:(...v)=>calls.push(['edit',...v]),
   setCam:v=>calls.push(['camera',v]),
@@ -77,7 +77,7 @@ test('actual App Ctrl+R exact focused edit viewport, Escape restores selections/
  assert.equal(a.press('KeyR',{ctrlKey:true,activeElement:a.sidebar}),false);a.unchanged(before)
  // Ctrl+Shift+R and the other unsupported modified strokes are untouched.
  for(const modifier of ['shiftKey','altKey','metaKey']){assert.equal(a.press('KeyR',{ctrlKey:true,[modifier]:true}),false);a.unchanged(before)}
- for(const flag of ['viewPieRequest', 'deleteLooseOpen', 'degenerateDissolveOpen', 'solidifyFacesOpen', 'spinWireOpen', 'outsetOpen']){a[flag].value=true;assert.equal(a.press('KeyR',{ctrlKey:true}),false,flag);a.unchanged(before);a[flag].value=false}
+ for(const flag of ['viewPieRequest','pivotPieRequest', 'deleteLooseOpen', 'degenerateDissolveOpen', 'solidifyFacesOpen', 'spinWireOpen', 'outsetOpen']){a[flag].value=true;assert.equal(a.press('KeyR',{ctrlKey:true}),false,flag);a.unchanged(before);a[flag].value=false}
  a.display.value='object';const object=a.snapshot()
  assert.equal(a.press('KeyR',{ctrlKey:true}),true);a.unchanged(object);assert.equal(a.loopSession.value,null)
 })

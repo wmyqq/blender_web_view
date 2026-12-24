@@ -11,7 +11,7 @@ const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.
 const extraction=appDeclarations(app,['keyboard','setMode','setDisplay','selectedOp','setTool','modes'])
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
-const closedRefs=`allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest`.split(' ')
+const closedRefs=`allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pivotPieRequest mergeMenuRequest`.split(' ')
 const quad={editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[3,0]],faces:[[0,1,2,3]],hidden:{v:[],e:[],f:[]}}
 function runtime(){
  const calls=[],flags={openPopup:false,lasso:false,circle:false,grab:false,proportional:false,pointerAdd:false}
@@ -34,15 +34,20 @@ function runtime(){
   busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),objectPicked:ref(true),modelLocked:ref(false),
   filePicker:ref(null),name:ref('Cube'),state:ref({revision:1}),status:ref(''),menubarValue:ref(''),
   proportionalConnected:ref(false),proportionalRadius:ref(1),xray:ref(false),shrinkFattenEligible:ref(null),vertexBevelEligible:ref({}),
-  getKeyboardContext,routeShortcut,switchMeshSelection,globalThis:{document:doc},
+  openMergeMenu:()=>false,getKeyboardContext,routeShortcut,switchMeshSelection,globalThis:{document:doc},
   blendOpenKey:()=>false,blendSaveKey:()=>null,openOperatorSearch:()=>false,loopOwnedKeys:[],
   leaveSceneCamera:()=>calls.push(['leave-camera']),edit:(...v)=>calls.push(['edit',...v]),
   setCam:v=>calls.push(['camera',v]),
+  toggleSceneCamera:()=>calls.push(['scene-camera']),toggleProjection:()=>calls.push(['projection']),
+  frameSelectedMeshes:()=>calls.push(['frame']),toggleLocalView:()=>{calls.push(['local']);return true},
   startProportionalGrab:()=>{calls.push(['start-proportional']);return flags.proportional},
   cancelLassoTool:()=>calls.push(['lasso-cancel']),stopKnife:()=>calls.push(['knife-cancel']),
   numericTransformKey:e=>{calls.push(['numeric',e.code]);return true},openExtrude:()=>{calls.push(['extrude']);return true},
   vp:{isLassoSelecting:()=>flags.lasso,isCircleSelecting:()=>flags.circle,
    circleSelectKey:e=>calls.push(['circle',e.code]),grabKey:e=>{if(!flags.grab)return false;calls.push(['grab-key',e.code]);return true},
+   stepOrbit:code=>calls.push(['orbit',code]),
+   stepPan:code=>{calls.push(['pan',code]);return true},stepRoll:code=>{calls.push(['roll',code]);return true},
+   stepOpposite:()=>{calls.push(['opposite']);return true},alignActiveView:id=>{calls.push(['align',id]);return true},
    hasGrab:()=>flags.grab,beginGrab:()=>{calls.push(['grab']);return true},confirmLoop:()=>{calls.push(['loop-confirm']);return true},
    loopSlideNumberKey:e=>{calls.push(['loop-number',e.key]);return true}}
  })
@@ -72,6 +77,7 @@ test('Actual App ignores every unsupported modifier/IME/repeat stroke without ch
  const a=runtime(),before=a.snapshot()
  for(const modifier of ['shiftKey','ctrlKey','altKey','metaKey','isComposing','repeat','defaultPrevented']){
   for(const key of scoped){
+   if(key==='Tab'&&modifier==='ctrlKey')continue // separately tested mode pie
    a.press(key,{[modifier]:true});a.unchanged(before)
    if(modifier!=='defaultPrevented')assert.equal(a.press(key,{[modifier]:true}),false,key+' '+modifier)
   }
@@ -112,7 +118,7 @@ test('Actual App object mode never changes edit domain or submits F/G; busy, rea
 })
 test('Actual App dialog/menu, modal owners and unrelated keys preserve precedence',()=>{
  const a=runtime(),before=a.snapshot()
- for(const flag of ['viewPieRequest','vertexBevelOpen','splitNonplanarOpen','opSearchOpen','meshContextOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen','outsetOpen']){
+ for(const flag of ['viewPieRequest','pivotPieRequest','vertexBevelOpen','splitNonplanarOpen','opSearchOpen','meshContextOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen','outsetOpen']){
   a[flag].value=true;for(const key of scoped){a.press(key);a.unchanged(before)}a[flag].value=false
  }
  a.flags.openPopup=true;for(const key of scoped){a.press(key);a.unchanged(before)}a.flags.openPopup=false
@@ -137,4 +143,54 @@ test('Actual App viewport keypad view stays separate, placement-tool F and edge-
  assert.equal(a.press('KeyG'),true);assert.deepEqual(a.calls,[['start-proportional'],['grab']])
  a.calls.length=0;a.display.value='object';a.objectPicked.value=false
  const before=a.snapshot();assert.equal(a.press('Tab'),false);a.unchanged(before)
+})
+
+const viewKeys=[
+ ['Numpad0','0',{},['scene-camera']],
+ ['Numpad1','1',{},['camera','front']],['Numpad1','1',{ctrlKey:true},['camera','back']],
+ ['Numpad3','3',{},['camera','side']],['Numpad3','3',{ctrlKey:true},['camera','left']],
+ ['Numpad7','7',{},['camera','top']],['Numpad7','7',{ctrlKey:true},['camera','bottom']],
+ ['Numpad5','5',{},['projection']],['NumpadDecimal','.',{},['frame']],
+ ['NumpadDivide','/',{},['local']],['Numpad9','9',{},['opposite']],
+ ...['2','4','6','8'].flatMap(n=>[
+  ['Numpad'+n,n,{},['orbit','Numpad'+n]],['Numpad'+n,n,{ctrlKey:true},['pan','Numpad'+n]],
+  ['Numpad'+n,n,{ctrlKey:true,repeat:true},['pan','Numpad'+n]]]),
+ ...['4','6'].flatMap(n=>[
+  ['Numpad'+n,n,{shiftKey:true},['roll','Numpad'+n]],['Numpad'+n,n,{shiftKey:true,repeat:true},['roll','Numpad'+n]]]),
+ ['Numpad1','1',{shiftKey:true},['align','front']],['Numpad3','3',{shiftKey:true},['align','side']],
+ ['Numpad7','7',{shiftKey:true},['align','top']],['Numpad1','1',{ctrlKey:true,shiftKey:true},['align','back']]
+]
+test('Actual App all genuine focused keypad view, orbit, pan, roll, opposite, Local View and selected-frame routes dispatch unchanged',()=>{
+ const a=runtime();a.display.value='object'
+ const prior=a.snapshot().slice(0,4)
+ for(const [code,key,mods,expected] of viewKeys){
+  a.calls.length=0
+  assert.equal(a.press(code,{key,...mods}),true,code+' '+JSON.stringify(mods))
+  assert.deepEqual(a.calls,[expected]);assert.deepEqual(a.snapshot().slice(0,4),prior)
+ }
+})
+test('Actual App keypad view keys do not leak into sidebar, outliner, external canvas, body, unfocused main canvas, text or active menu; modal ownership preserved',()=>{
+ const a=runtime();a.display.value='object';let before=a.snapshot()
+ for(const [code,key,mods] of viewKeys){
+  for(const target of [a.sidebar,a.outliner,a.doc.body,a.otherCanvas,a.input,a.button,a.contenteditable,a.popupChild,a.uv]){
+   assert.equal(a.press(code,{key,target,...mods}),false,code+' '+target.localName);a.unchanged(before)
+  }
+  assert.equal(a.press(code,{key,activeElement:a.sidebar,...mods}),false,code+' inactive');a.unchanged(before)
+ }
+ for(const flag of ['mergeMenuRequest','pivotPieRequest','viewPieRequest','vertexBevelOpen','splitNonplanarOpen','outsetOpen','spinWireOpen','solidifyFacesOpen','degenerateDissolveOpen','deleteLooseOpen']){
+  a[flag].value=true
+  for(const [code,key,mods] of viewKeys){assert.equal(a.press(code,{key,...mods}),false,flag+' '+code);a.unchanged(before)}
+  a[flag].value=false
+ }
+ for(const guard of ['openPopup','pointerAdd']){
+  a.flags[guard]=true;for(const [code,key,mods] of viewKeys){assert.equal(a.press(code,{key,...mods}),false,guard+' '+code);a.unchanged(before)}a.flags[guard]=false
+ }
+ a.display.value='edit';a.numericTransform.value=true
+ assert.equal(a.press('Numpad1',{key:'1'}),true);assert.deepEqual(a.calls,[['numeric','Numpad1']])
+ a.calls.length=0;assert.equal(a.press('Numpad1',{key:'1',target:a.otherCanvas}),false);assert.deepEqual(a.calls,[])
+ a.numericTransform.value=false;a.flags.grab=true
+ assert.equal(a.press('Numpad1',{key:'1'}),true);assert.deepEqual(a.calls,[['grab-key','Numpad1']])
+ a.calls.length=0;assert.equal(a.press('Numpad1',{key:'1',target:a.sidebar}),false);assert.deepEqual(a.calls,[])
+ a.flags.grab=false;a.tool.value='loop'
+ assert.equal(a.press('Numpad1',{key:'1'}),true);assert.deepEqual(a.calls,[['loop-number','1']])
 })

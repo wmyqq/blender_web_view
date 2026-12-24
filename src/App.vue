@@ -145,6 +145,11 @@ import AreaDock from './modules/ui-01/AreaDock.vue'
 import ObjectAddMenu from './modules/ui-05/ObjectAddMenu.vue'
 import ViewNavigationPie from './modules/ui-view-pie/ViewNavigationPie.vue'
 import {canOpenViewPie,viewPieActions} from './modules/ui-view-pie/view-pie.mjs'
+import TransformPivotPie from './modules/ui-pivot-pie/TransformPivotPie.vue'
+import {canOpenPivotPie,pivotActions} from './modules/ui-pivot-pie/pivot-pie.mjs'
+import {canOpenModePie,modePieActions} from './modules/ui-mode-pie/mode-pie.mjs'
+import MergePointerMenu from './modules/ui-merge-menu/MergePointerMenu.vue'
+import {captureMergeScope,sameMergeScope,mergeAllowed,canOpenMergeMenu} from './modules/ui-merge-menu/merge-menu.mjs'
 import {canOpenMeshAdd} from './modules/ui-05/add-menu.mjs'
 import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,
   MenubarRoot,MenubarMenu,MenubarTrigger,MenubarPortal,MenubarContent,MenubarItem,MenubarSeparator,MenubarSub,MenubarSubTrigger,MenubarSubContent,
@@ -1719,11 +1724,11 @@ function viewPieAllowed(){
 function cancelViewPie(intent){if(viewPieRequest.value===intent)viewPieRequest.value=null}
 watch(viewPieContext,key=>{
   const intent=viewPieRequest.value
-  if(intent&&intent.key!==key){viewPieRequest.value=null;viewPieMenu.value?.close({restoreFocus:false})}
+  if(intent&&intent.kind!=='mode'&&intent.key!==key){viewPieRequest.value=null;viewPieMenu.value?.close({restoreFocus:false})}
 },{flush:'sync'})
 function openViewPie(e){
   const canvas=host.value?.querySelector('canvas'),key=viewPieContext.value
-  if(!key||!vp||vp.hasGrab()||viewPieRequest.value||pointerAddModalPresent()||!canOpenViewPie(e,canvas)||!viewPieMenu.value)return false
+  if(!key||!vp||vp.hasGrab()||viewPieRequest.value||pointerMenuConflict('view')||pointerAddModalPresent()||!canOpenViewPie(e,canvas)||!viewPieMenu.value)return false
   const intent=Object.freeze({key})
   if(!viewPieMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,allowed:viewPieAllowed()}))return false
   viewPieRequest.value=intent
@@ -1731,11 +1736,74 @@ function openViewPie(e){
 }
 function acceptViewPie(id,intent){
   if(!intent||viewPieRequest.value!==intent)return false
+  if(intent.kind==='mode')return acceptModePie(id,intent)
   viewPieRequest.value=null
-  if(intent.key!==viewPieContext.value||!vp||vp.hasGrab()||pointerAddModalPresent()||!viewPieAllowed().includes(id))return false
+  if(intent.key!==viewPieContext.value||!vp||vp.hasGrab()||pointerMenuConflict('view')||pointerAddModalPresent()||!viewPieAllowed().includes(id))return false
   if(id==='camera')toggleSceneCamera()
   else if(id==='frame')frameSelectedMeshes()
   else setCam(id)
+  return true
+}
+// Default Blender Ctrl+Tab invokes a mode pie for a mesh, but directly
+// toggles Object/Pose for a non-edit armature. Never emulate that special
+// path: this frontend only exposes existing single editable mesh modes.
+const modePieContext=computed(()=>writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&
+  mesh.value?.name===name.value&&state.value?.objects?.some(o=>o.name===name.value&&o.kind==='MESH')?
+  viewPieContext.value:null)
+watch([modePieContext,mesh],([key,currentMesh])=>{
+  const intent=viewPieRequest.value
+  if(intent?.kind==='mode'&&(intent.key!==key||intent.mesh!==currentMesh)){
+    viewPieRequest.value=null;viewPieMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+// Header click fallback bypasses keyboard routing; guard live modal refs even
+// before a Reka portal has mounted. This is read-only mode UI, not an edit.
+function modePieModalPresent(){
+  return pointerMenuConflict('view')||pointerAddModalPresent()||pendingFrame.value!==null||
+    addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
+    uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
+    materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value||
+    duplicatePlacement.value||extrudeGesture.value||insetGesture.value||slideVertexGesture.value||proportionalSession.value||knifeScope.value||
+    insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
+    bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||
+    duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||
+    gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
+    bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
+    extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
+    edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value||
+    vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()
+}
+function launchModePie(canvas,point){
+  const key=modePieContext.value
+  if(!canvas||!key||!vp||vp.hasGrab()||viewPieRequest.value||modePieModalPresent()||!viewPieMenu.value)return false
+  const intent=Object.freeze({kind:'mode',key,mesh:mesh.value})
+  if(!viewPieMenu.value.openAt({viewport:canvas,clientX:point?.x,clientY:point?.y,
+      request:intent,variant:'mode',current:display.value,allowed:modePieActions}))return false
+  viewPieRequest.value=intent
+  return true
+}
+function openModePie(e){
+  const canvas=host.value?.querySelector('canvas')
+  return canOpenModePie(e,canvas)&&launchModePie(canvas,snapPointer)
+}
+function openModePieFromButton(e){
+  // Chrome or the OS may reserve Ctrl+Tab; the adjacent button provides
+  // an explicit pointer route without replacing the original mode dropdown.
+  const canvas=host.value?.querySelector('canvas'),rect=canvas?.getBoundingClientRect()
+  if(!rect||!e?.currentTarget)return false
+  const button=e.currentTarget.getBoundingClientRect()
+  const x=e.detail>0&&Number.isFinite(e.clientX)?e.clientX:(button.left+button.right)/2
+  const y=e.detail>0&&Number.isFinite(e.clientY)?e.clientY:(button.top+button.bottom)/2
+  const point={x:Math.max(rect.left,Math.min(rect.right,x)),y:Math.max(rect.top,Math.min(rect.bottom,y))}
+  return launchModePie(canvas,point)
+}
+function acceptModePie(id,intent){
+  if(!intent||intent.kind!=='mode'||viewPieRequest.value!==intent)return false
+  viewPieRequest.value=null
+  if(intent.key!==modePieContext.value||intent.mesh!==mesh.value||!vp||vp.hasGrab()||modePieModalPresent()||!modePieActions.includes(id))return false
+  // Mode menu is an explicit set, not a toggle. Choosing the current mode
+  // must not clear its current selection or disturb archive state.
+  if(id!==display.value)setDisplay(id)
   return true
 }
 // Blender 4.3.2 toggles SpaceView3D.show_region_ui and
@@ -2614,15 +2682,15 @@ function returnInsetFocus(e){
 const weldDialog=ref(false),weldSettings=ref(false),weldDistance=ref('0.001'),weldDraft=shallowRef(null)
 const weldResult=shallowRef(null),weldStage=ref(''),weldKind=ref('DISTANCE')
 const weldLabel=computed(()=>({DISTANCE:'按距离合并',CENTER:'合并到中心',CURSOR:'合并到 3D 游标',FIRST:'合并到首选点',LAST:'合并到末选点'})[weldKind.value])
-const canWeld=computed(()=>canTopologyPreview.value&&mode.value==='v'&&sel.value.length>=2&&sel.value.length<=2000)
+const weldScope=computed(()=>captureMergeScope({
+  enabled:canTopologyPreview.value&&mode.value==='v',mesh:mesh.value,object:name.value,
+  revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,
+  localTarget:localTarget.value,objectSelection:objectSelection.value,ids:sel.value,manual:vertexPickOrder.value
+}))
+const canWeld=computed(()=>!!weldScope.value)
 const orderMerge=kind=>kind==='FIRST'||kind==='LAST'
-const weldMatching=computed(()=>{
-  const d=weldDraft.value
-  return !!d&&canWeld.value&&state.value?.revision===d.revision&&name.value===d.object&&
-    sel.value.length===d.ids.length&&sel.value.every((id,i)=>id===d.ids[i])&&
-    (!orderMerge(weldKind.value)||d.order&&vertexPickOrder.value?.length===d.order.length&&
-      vertexPickOrder.value.every((id,i)=>id===d.order[i]))
-})
+const weldMatching=computed(()=>sameMergeScope(weldDraft.value,weldScope.value)&&
+  mergeAllowed(weldScope.value).includes(weldKind.value))
 const weldValid=computed(()=>weldKind.value!=='DISTANCE'||String(weldDistance.value).trim()!==''&&Number.isFinite(Number(weldDistance.value))&&
   Number(weldDistance.value)>=1e-6&&Number(weldDistance.value)<=10)
 const weldActive=computed(()=>weldDialog.value&&weldSettings.value)
@@ -2648,16 +2716,16 @@ function weldPayload(d){
     ...(orderMerge(weldKind.value)?{order:d.order}:{})}
 }
 function chooseWeldKind(kind){
-  if(!weldDialog.value||orderMerge(kind)&&!weldDraft.value?.order)return
+  if(!weldDialog.value||!sameMergeScope(weldDraft.value,weldScope.value)||!mergeAllowed(weldDraft.value).includes(kind))return
   weldKind.value=kind
   weldSettings.value=true
 }
-function openWeld(direct=false){
-  if(!canWeld.value||weldDialog.value||insetActive.value||cursorDialog.value||snapDialog.value)return false
-  weldDistance.value='0.001';weldKind.value='DISTANCE'
-  const manual=vertexPickOrder.value
-  const order=manual?.length===sel.value.length&&manual.every((id,i)=>id===sel.value[i])?[...manual]:null
-  weldDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value],order}
+function openWeld(direct=false,kind='DISTANCE'){
+  const scope=weldScope.value
+  if(!scope||weldDialog.value||insetActive.value||cursorDialog.value||snapDialog.value||
+     !mergeAllowed(scope).includes(kind))return false
+  weldDistance.value='0.001';weldKind.value=kind
+  weldDraft.value=scope
   weldSettings.value=direct
   weldDialog.value=true
   return true
@@ -4261,11 +4329,14 @@ async function placeCursorFromView(position,surface){
 }
 const nativePivot=computed(()=>state.value?.transformPivot?.mode||'MEDIAN_POINT')
 const pivotMode=computed(()=>cursorWorld.value&&(pivotOverride.value??nativePivot.value)==='CURSOR'?'CURSOR':'MEDIAN_POINT')
-function choosePivot(event){
-  if(numericTransform.value||busy.value||previewing.value)return
-  pivotOverride.value=event.target.value
+function setPivotMode(value){
+  if(numericTransform.value||busy.value||previewing.value||display.value!=='edit'||
+     !pivotActions.includes(value)||value==='CURSOR'&&!cursorWorld.value)return false
+  pivotOverride.value=value
   status.value=pivotMode.value==='CURSOR'?'R/S 枢轴：场景的 3D 游标（未改存档）':'R/S 枢轴：选中顶点中心（未改存档）'
+  return true
 }
+function choosePivot(event){if(!setPivotMode(event.target.value))event.target.value=pivotMode.value}
 function startNumericTransform(kind){
   if(proportionalOn.value){status.value='此版本比例编辑仅支持 G；关闭 O 后可使用普通 R/S';return false}
   if(!writable.value||display.value!=='edit'||!sel.value.length||numericTransform.value)return false
@@ -4549,7 +4620,7 @@ const opCatalog=computed(()=>{
   add('delete','删除',['Delete','Remove'],'网格 › 编辑',canDelete.value,openDelete,'X')
   add('dissolve','溶解边',['Dissolve Edges'],'网格 › 边',canBevel.value,openDissolve)
   add('slide','顶点滑移',['Vertex Slide','Slide Vertices'],'网格 › 点',canSlideVertex.value,openSlideVertex,'Shift+V')
-  add('weld','按距离合并',['Merge by Distance','Weld'],'网格 › 点',canWeld.value,()=>openWeld(true),'M')
+  add('weld','按距离合并',['Merge by Distance','Weld'],'网格 › 点',canWeld.value,()=>openWeld(true),'','M 打开合并方式菜单；此项直接进入距离预览。')
   add('ring','选边环',['Select Edge Ring'],'选择 › 边',edgeSelectionSeed.value!==null,
     ()=>chooseEdges(edgeSelectionSeed.value,'ring'),'Ctrl+Alt+左键')
   add('loopselect','选边循环',['Select Edge Loop'],'选择 › 边',edgeSelectionSeed.value!==null,
@@ -4725,9 +4796,16 @@ watch(pointerAddContext,key=>{
 function pointerAddModalPresent(){
   return !!globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
 }
+// Shared pointer menus never dispatch across another live intent. Evaluate at
+// call time, after the later setup refs are initialized (avoid watcher TDZ).
+function pointerMenuConflict(owner){
+  return owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+    owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
+    owner!=='merge'&&mergeMenuRequest.value
+}
 function openPointerAdd(e){
   const canvas=host.value?.querySelector('canvas'),key=pointerAddContext.value
-  if(!canvas||canvas.ownerDocument?.activeElement!==canvas||pointerAddModalPresent()||
+  if(!canvas||canvas.ownerDocument?.activeElement!==canvas||pointerMenuConflict('add')||pointerAddModalPresent()||
       !canOpenMeshAdd(e,{mode:display.value,viewport:canvas,blocked:!key||!!vp?.hasGrab()})||
       pointerAddRequest.value||!pointerAddMenu.value)return false
   const intent=Object.freeze({key,mode:display.value})
@@ -4740,10 +4818,50 @@ function openPointerAdd(e){
 function acceptPointerAdd(kind,intent){
   if(!intent||pointerAddRequest.value!==intent)return false
   pointerAddRequest.value=null
-  if(intent.key!==pointerAddContext.value||intent.mode!==display.value||pointerAddModalPresent()||
+  if(intent.key!==pointerAddContext.value||intent.mode!==display.value||pointerMenuConflict('add')||pointerAddModalPresent()||
       vp?.hasGrab()||kind==='empty'&&intent.mode==='edit'||!primitives.some(([key])=>key===kind))return false
   shape(kind)
   return true
+}
+
+// M owns a native-style pointer menu. Choosing a row only enters the
+// existing read-only weld preview; Apply remains the sole archive write.
+const mergeMenu=ref(null),mergeMenuRequest=shallowRef(null)
+const mergePopupBlocked=computed(()=>!weldScope.value||weldDialog.value||regionPending.value||
+  pendingFrame.value!==null||insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
+  duplicatePlacement.value||knifeScope.value||proportionalSession.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||
+  gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||
+  shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||
+  deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
+  pointerAddRequest.value||viewPieRequest.value||cursorDialog.value||snapDialog.value||deleteDialog.value||dissolveDialog.value)
+function cancelMergeMenu(intent){
+  if(mergeMenuRequest.value===intent)mergeMenuRequest.value=null
+}
+watch([weldScope,mergePopupBlocked],([scope,blocked])=>{
+  const intent=mergeMenuRequest.value
+  if(intent&&(blocked||!sameMergeScope(intent.scope,scope))){
+    mergeMenuRequest.value=null;mergeMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function openMergeMenu(e){
+  const canvas=host.value?.querySelector('canvas'),scope=weldScope.value
+  if(!scope||mergePopupBlocked.value||mergeMenuRequest.value||!mergeMenu.value||pointerMenuConflict('merge')||pointerAddModalPresent()||
+     vp?.hasGrab()||vp?.isCircleSelecting?.()||vp?.isLassoSelecting?.()||!canOpenMergeMenu(e,canvas))return false
+  const intent=Object.freeze({scope})
+  if(!mergeMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,allowed:mergeAllowed(scope)}))return false
+  mergeMenuRequest.value=intent
+  return true
+}
+async function acceptMergeMenu(kind,intent){
+  if(!intent||mergeMenuRequest.value!==intent)return false
+  // The menu's role=menu DOM node is removed before checking other popups.
+  await nextTick()
+  if(mergeMenuRequest.value!==intent)return false
+  mergeMenuRequest.value=null
+  if(mergePopupBlocked.value||!sameMergeScope(intent.scope,weldScope.value)||
+     !mergeAllowed(weldScope.value).includes(kind)||pointerMenuConflict('merge')||pointerAddModalPresent()||
+     vp?.hasGrab()||vp?.isCircleSelecting?.()||vp?.isLassoSelecting?.())return false
+  return openWeld(true,kind)
 }
 
 watch([shortestPathEligible,vertexGroupDocumentEpoch,meshContextOpen,modelingMenu,opSearchOpen],()=>{
@@ -4797,7 +4915,7 @@ async function writeKnife(payload){
 }
 
 function keyboard(e){
-  if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen()||viewPieRequest.value)return
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
@@ -4806,7 +4924,9 @@ function keyboard(e){
   // These edit shortcuts belong to the focused main 3D canvas, not to every
   // canvas or the window. Apply before modal routing so another region's number
   // keystrokes cannot leak into a staged transform either.
-  if(['KeyF','KeyG','Digit1','Digit2','Digit3','Tab'].includes(e.code)){
+  // Camera keypad and Local View belong to the same focused region.
+  if(['KeyF','KeyG','Digit1','Digit2','Digit3','Tab'].includes(e.code)||
+      /^(?:Numpad[0-9]|NumpadDecimal|NumpadDivide)$/.test(e.code)){
     const canvas=host.value?.querySelector('canvas')
     if(!canvas||e.target!==canvas||canvas.ownerDocument?.activeElement!==canvas||
         globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'))return
@@ -4909,6 +5029,10 @@ function keyboard(e){
     return
   }
   if(vp?.grabKey(e)){e.preventDefault();return}
+  if(e.code==='Period'){
+    if(openPivotPie(e))e.preventDefault()
+    return
+  }
   if(e.code==='Backquote'){
     if(openViewPie(e))e.preventDefault()
     return
@@ -4966,7 +5090,10 @@ function keyboard(e){
   if(k==='j'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openJoin()){e.preventDefault();return}
   if(k==='p'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSeparate()){e.preventDefault();return}
   if(k==='v'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSlideVertex(true)){e.preventDefault();return}
-  if(k==='m'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openWeld()){e.preventDefault();return}
+  if(e.code==='KeyM'){
+    if(openMergeMenu(e))e.preventDefault()
+    return
+  }
   if(k==='i'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openInset(e.target,true)){e.preventDefault();return}
   if(e.code==='KeyS'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&
       e.target===host.value?.querySelector('canvas')&&display.value==='edit'&&mesh.value?.shrinkFattenBlock!==undefined){
@@ -5017,6 +5144,10 @@ function keyboard(e){
     if(['Numpad2','Numpad4','Numpad6','Numpad8'].includes(e.code)&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();vp?.stepOrbit(e.code);return}
   }
   if(e.code==='Tab'){
+    if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
+      if(openModePie(e))e.preventDefault()
+      return
+    }
     if(!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!busy.value&&!previewing.value&&
         tool.value!=='box'&&(display.value==='edit'||objectPicked.value)){
       e.preventDefault();setDisplay(display.value==='edit'?'object':'edit')
@@ -5538,6 +5669,60 @@ watch(materialRemoveEligible,eligible=>{
     materialRemoveStale.value=true
 },{flush:'sync'})
 onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();vp?.cancelLassoSelect();window.removeEventListener('blur',lassoBlur);window.removeEventListener('resize',lassoBlur);window.removeEventListener('pointerdown',lassoOutside,true);vp?.finishCircleSelect();window.removeEventListener('blur',circleBlur);window.removeEventListener('pointerdown',circleOutside,true);proportionalController.cancel();window.removeEventListener('blur',proportionalBlur);window.removeEventListener('resize',proportionalWindowResize);window.removeEventListener('pointerdown',proportionalOutside,true);materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('blur',loopBlur);window.removeEventListener('blur',knifeBlur);window.removeEventListener('pointerdown',knifeOutside,true);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('resize',closeGridFill);window.removeEventListener('blur',closeGridFill);window.removeEventListener('resize',closeVertexBevel);window.removeEventListener('blur',closeVertexBevel);window.removeEventListener('resize',interruptShrinkFatten);window.removeEventListener('blur',interruptShrinkFatten);window.removeEventListener('resize',interruptBisect);window.removeEventListener('blur',interruptBisect);window.removeEventListener('resize',interruptSphere);window.removeEventListener('blur',interruptSphere);window.removeEventListener('resize',interruptExtrudeNormals);window.removeEventListener('blur',interruptExtrudeNormals);window.removeEventListener('resize',interruptSplitNonplanar);window.removeEventListener('blur',interruptSplitNonplanar);window.removeEventListener('resize',interruptDeleteLoose);window.removeEventListener('blur',interruptDeleteLoose);window.removeEventListener('resize',interruptDegenerateDissolve);window.removeEventListener('blur',interruptDegenerateDissolve);window.removeEventListener('resize',interruptSolidifyFaces);window.removeEventListener('blur',interruptSolidifyFaces);window.removeEventListener('resize',interruptSpinWire);window.removeEventListener('blur',interruptSpinWire);window.removeEventListener('resize',interruptOutset);window.removeEventListener('blur',interruptOutset);window.removeEventListener('resize',closeIndividualExtrude);window.removeEventListener('blur',closeIndividualExtrude);window.removeEventListener('resize',closeIndividualInset);window.removeEventListener('blur',closeIndividualInset);window.removeEventListener('resize',interruptCheckerSelection);window.removeEventListener('blur',interruptCheckerSelection);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
+// The native period pie is an edit-mode shortcut to the existing browser R/S
+// controls only. Neither opening nor choosing persists a Blender tool setting.
+const pivotPieMenu=ref(null),pivotPieRequest=shallowRef(null)
+const pivotPieContext=computed(()=>{
+  if(!state.value||!writable.value||display.value!=='edit'||modelLocked.value||
+     !online.value||busy.value||previewing.value||inCamera.value||localTarget.value||
+     pendingFrame.value!==null||tool.value!=='select'||regionPending.value||
+     insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
+     numericTransform.value||duplicatePlacement.value||proportionalSession.value||knifeScope.value||
+     addDialog.value||menubarValue.value||pointerAddRequest.value||viewPieRequest.value||mergeMenuRequest.value||
+     modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
+     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||
+     uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||materialCreateOpen.value||materialColorOpen.value||
+     materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||
+     materialRenameOpen.value||materialLinkModeOpen.value||bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||
+     opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||
+     duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||
+     normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||gridFillOpen.value||
+     vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||
+     shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||bakeBooleanDialog.value||
+     bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||
+     sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||
+     degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
+     edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||
+     sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||
+     weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value)return null
+  return JSON.stringify([vertexGroupDocumentEpoch.value,state.value.revision,workspace.value,name.value,display.value,
+    mode.value,sel.value,objectSelection.value,objectPicked.value,tool.value,camera.value,projection.value,
+    pivotOverride.value,nativePivot.value,cursorWorld.value])
+})
+function pivotPieAllowed(){return pivotActions.filter(id=>id==='MEDIAN_POINT'||!!cursorWorld.value)}
+function cancelPivotPie(intent){if(pivotPieRequest.value===intent)pivotPieRequest.value=null}
+watch(pivotPieContext,key=>{
+  const intent=pivotPieRequest.value
+  if(intent&&intent.key!==key){pivotPieRequest.value=null;pivotPieMenu.value?.close({restoreFocus:false})}
+},{flush:'sync'})
+function openPivotPie(e){
+  const canvas=host.value?.querySelector('canvas'),key=pivotPieContext.value
+  if(!key||!vp||vp.hasGrab()||vp.isCircleSelecting()||vp.isLassoSelecting()||
+     pivotPieRequest.value||pointerMenuConflict('pivot')||pointerAddModalPresent()||!canOpenPivotPie(e,canvas)||!pivotPieMenu.value)return false
+  const intent=Object.freeze({key})
+  if(!pivotPieMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,
+    allowed:pivotPieAllowed(),current:pivotMode.value}))return false
+  pivotPieRequest.value=intent
+  return true
+}
+function acceptPivotPie(id,intent){
+  if(!intent||pivotPieRequest.value!==intent)return false
+  pivotPieRequest.value=null
+  if(intent.key!==pivotPieContext.value||!vp||vp.hasGrab()||vp.isCircleSelecting()||vp.isLassoSelecting()||
+     pointerMenuConflict('pivot')||pointerAddModalPresent()||!pivotPieAllowed().includes(id))return false
+  return setPivotMode(id)
+}
+
 // Lasso is a one-shot browser-only selection. No mesh command is dispatched.
 function lassoSelectionState({menu=false}={}){
   if(!writable.value||modelLocked.value||display.value!=='edit'||!['v','e','f'].includes(mode.value)||
@@ -5588,11 +5773,14 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
   if(tool.value==='lasso'&&!lassoSelectionState())cancelLassoTool()
 },{flush:'sync'})
 
+
 </script>
 
 <template>
   <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" @add="acceptPointerAdd" @cancel="cancelPointerAdd"/>
   <ViewNavigationPie ref="viewPieMenu" @choose="acceptViewPie" @cancel="cancelViewPie"/>
+  <TransformPivotPie ref="pivotPieMenu" @choose="acceptPivotPie" @cancel="cancelPivotPie"/>
+  <MergePointerMenu ref="mergeMenu" @choose="acceptMergeMenu" @cancel="cancelMergeMenu"/>
 <div :class="['workbench',{'viewport-max':maxViewport}]">
   <input ref="filePicker" type="file" hidden accept=".blend" @change="importFile">
   <header class="topbar">
@@ -5829,7 +6017,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
 
   <DialogRoot v-model:open="weldDialog">
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
-      <DialogContent class="help inset-help">
+      <DialogContent class="help inset-help" @close-auto-focus="contextReturnFocus">
         <DialogTitle>{{weldSettings?weldLabel:'合并 · M'}}</DialogTitle>
         <DialogDescription>{{!weldSettings?'选择合并方式。':weldKind==='DISTANCE'?'仅合并距离内的选中顶点；距离使用网格本地单位。青色标记是合并后的保留点。':'只合并选中顶点，青色标记是合并后的保留点。'}}</DialogDescription>
         <div v-if="!weldSettings">
@@ -6664,6 +6852,9 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
             <div class="editorbar">
               <Icon name="scene"/>
               <select aria-label="编辑器模式" :value="display" @change="setDisplay($event.target.value)"><option value="object">物体模式</option><option value="edit">编辑模式</option></select>
+              <button type="button" aria-label="打开模式切换菜单" aria-haspopup="dialog"
+                :aria-expanded="viewPieRequest?.kind==='mode'" :disabled="!modePieContext||!!viewPieRequest||!!pivotPieRequest||!!mergeMenuRequest||!!pointerAddRequest"
+                title="模式切换（Ctrl+Tab 可能被浏览器拦截，点击打开）" @click="openModePieFromButton($event)">模式 ▾</button>
               <div v-if="display==='edit'" class="pickers" aria-label="网格选择模式">
                 <button v-for="[key,label,short] in modes" :key="key" :aria-label="label+'选择'" :title="label+'选择 '+short" :aria-pressed="mode===key" @click="setMode(key)"><Icon :name="{v:'vertex',e:'edge',f:'face'}[key]"/></button>
               </div>
@@ -6710,7 +6901,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
                 <input type="number" aria-label="比例半径（世界单位）" min="0.001" max="100" step="0.1" :value="proportionalRadius"
                   :disabled="!!proportionalSession||busy" style="width:4.8em"
                   @change="e=>{if(!changeProportionalRadius(Number(e.target.value)))e.target.value=proportionalRadius}"/></label>
-              <label v-if="display==='edit'" class="pivot-menu" :title="!pivotOverride&&nativePivot!=='MEDIAN_POINT'&&nativePivot!=='CURSOR'?'此原生枢轴模式尚未支持，使用选点中心':'只影响当前网页 R/S，不改 .blend 中的设置'">
+              <label v-if="display==='edit'" class="pivot-menu" :title="!pivotOverride&&nativePivot!=='MEDIAN_POINT'&&nativePivot!=='CURSOR'?'此原生枢轴模式尚未支持，使用选点中心':'只影响当前网页 R/S，不改 .blend 中的设置；. 打开枢轴菜单'">
                 <select aria-label="旋转缩放枢轴" :value="pivotMode" :disabled="!!numericTransform||busy||previewing" @change="choosePivot">
                   <option value="MEDIAN_POINT">枢轴：选点中心</option>
                   <option value="CURSOR" :disabled="!cursorWorld">枢轴：3D 游标</option>
@@ -6948,7 +7139,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
                   <button v-if="mode==='f'" class="wide" :disabled="!canLimitedDissolve" @click="openLimitedDissolve">有限溶解…</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canBevel" @click="openDissolve">溶解边</button>
                   <button v-if="mode==='v'" class="wide" :disabled="!canSlideVertex" @click="openSlideVertex">顶点滑移 Shift+V</button>
-                  <div class="row"><button :disabled="!canWeld" @click="openWeld(true)">按距离合并 M</button></div>
+                  <div class="row"><button :disabled="!canWeld" @click="openWeld(true)">按距离合并</button></div>
                   <div class="row"><button :disabled="mode!=='v'||sel.length<2" @click="selectedOp('make')">建边／面 F</button><button @click="quickCut">环切</button></div>
                   <div class="row"><button :disabled="!canDelete" @click="openDelete">删除 X</button><button :disabled="!canRecalcNormals" @click="openRecalcNormals">重算外侧法线 ⇧N</button></div>
                   <button v-if="mode==='f'" class="wide" :disabled="!canFlipNormals" @click="openRecalcNormals(true)">翻转所选面法线</button>

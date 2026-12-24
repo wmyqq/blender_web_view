@@ -9,10 +9,10 @@ import {canOpenMeshAdd} from '../../../src/modules/ui-05/add-menu.mjs'
 import {switchMeshSelection} from '../../../src/mesh-selection-domains.mjs'
 const {ref,shallowRef,computed,watch,effectScope}=createRequire(import.meta.url)('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const extraction=appDeclarations(app,['keyboard','setMode','setDisplay','selectedOp','setTool','modes','primitives','shape','pointerAddMenu','allowPointerAdd','pointerAddContext','openPointerAdd','acceptPointerAdd','cancelPointerAdd','pointerAddModalPresent'],{watchTargets:['pointerAddContext']})
+const extraction=appDeclarations(app,['keyboard','setMode','setDisplay','selectedOp','setTool','modes','primitives','shape','pointerAddMenu','allowPointerAdd','pointerAddContext','openPointerAdd','acceptPointerAdd','cancelPointerAdd','pointerAddModalPresent','pointerMenuConflict'],{watchTargets:['pointerAddContext']})
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
-const closedRefs=`applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest`.split(' ')
+const closedRefs=`applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pivotPieRequest mergeMenuRequest`.split(' ')
 const quad={editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[3,0]],faces:[[0,1,2,3]],hidden:{v:[],e:[],f:[]}}
 function runtime(t){
  const calls=[],flags={openPopup:false,lasso:false,circle:false,grab:false,proportional:false,pointerAdd:false}
@@ -37,7 +37,7 @@ function runtime(t){
   workspace:ref('model'),vertexGroupDocumentEpoch:ref(3),pendingFrame:ref(null),localTarget:ref(null),err:ref(''),
   snapPointer:{x:431,y:317},watch,shallowRef,computed,ref,canOpenMeshAdd,
   proportionalConnected:ref(false),proportionalRadius:ref(1),xray:ref(false),shrinkFattenEligible:ref(null),vertexBevelEligible:ref({}),
-  getKeyboardContext,routeShortcut,switchMeshSelection,globalThis:{document:doc},
+  openMergeMenu:()=>false,getKeyboardContext,routeShortcut,switchMeshSelection,globalThis:{document:doc},
   blendOpenKey:()=>false,blendSaveKey:()=>null,openOperatorSearch:()=>false,loopOwnedKeys:[],
   leaveSceneCamera:()=>calls.push(['leave-camera']),edit:(...v)=>calls.push(['edit',...v]),
   setCam:v=>calls.push(['camera',v]),
@@ -91,6 +91,8 @@ test('Actual App Edit Shift+A opens the current canvas at pointer; a valid row w
 })
 test('Actual App valid object route, edit whitelist, cancellation and focus ownership',t=>{
  const a=runtime(t)
+ assert.equal(a.press('KeyA',{shiftKey:true}),true);a.pivotPieRequest.value=true
+ assert.equal(a.pick('cube'),false);a.pivotPieRequest.value=false;assert.equal(a.calls.length,0)
  assert.equal(a.press('KeyA',{shiftKey:true}),true);assert.equal(a.pick('empty'),false);assert.equal(a.calls.length,0)
  assert.equal(a.press('KeyA',{shiftKey:true}),true);assert.equal(a.pick('unexpected'),false);assert.equal(a.calls.length,0)
  assert.equal(a.press('KeyA',{shiftKey:true}),true);const old=a.options().request
@@ -119,7 +121,7 @@ test('Actual App stale scope invalidates synchronous edit/object, revision/epoch
   assert.equal(a.pointerAddRequest.value,null,name+' ABA')
   assert.equal(a.menu.isOpen(),false);assert.equal(a.pick('cube',old),false)
  }
- for(const flag of ['viewPieRequest','busy','previewing','inCamera','modelLocked','opSearchOpen','vertexBevelOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen','outsetOpen']){
+ for(const flag of ['mergeMenuRequest','viewPieRequest','pivotPieRequest','busy','previewing','inCamera','modelLocked','opSearchOpen','vertexBevelOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen','outsetOpen']){
   a[flag].value=true;assert.equal(a.press('KeyA',{shiftKey:true}),false,flag);a[flag].value=false
  }
  for(const tool of ['loop','box']){a.tool.value=tool;a.press('KeyA',{shiftKey:true});assert.equal(a.pointerAddRequest.value,null)}

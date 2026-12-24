@@ -9,10 +9,10 @@ import {canOpenViewPie,viewPieActions} from '../../../src/modules/ui-view-pie/vi
 import {switchMeshSelection} from '../../../src/mesh-selection-domains.mjs'
 const {ref,shallowRef,computed,watch,effectScope}=createRequire(import.meta.url)('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const extraction=appDeclarations(app,['keyboard','setMode','setDisplay','selectedOp','setTool','modes','setCam','leaveSceneCamera','toggleSceneCamera','canFrameViewport','frameSelectedMeshes','viewPieMenu','viewPieContext','viewPieAllowed','openViewPie','acceptViewPie','cancelViewPie','pointerAddModalPresent'],{watchTargets:['viewPieContext']})
+const extraction=appDeclarations(app,['keyboard','setMode','setDisplay','selectedOp','setTool','modes','setCam','leaveSceneCamera','toggleSceneCamera','canFrameViewport','frameSelectedMeshes','viewPieMenu','viewPieContext','viewPieAllowed','openViewPie','acceptViewPie','cancelViewPie','pointerAddModalPresent','pointerMenuConflict'],{watchTargets:['viewPieContext']})
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
-const closedRefs=`allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen`.split(' ')
+const closedRefs=`allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen pivotPieRequest mergeMenuRequest pointerAddRequest`.split(' ')
 const quad={editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[3,0]],faces:[[0,1,2,3]],hidden:{v:[],e:[],f:[]}}
 function runtime(t){
  const calls=[],flags={openPopup:false,lasso:false,circle:false,grab:false,proportional:false,pointerAdd:false}
@@ -38,7 +38,7 @@ function runtime(t){
   objectSelection:ref({active:'Cube',selected:['Cube']}),insetActive:ref(false),frameCamera:ref({name:'Camera',projection:'PERSP'}),
   camera:ref('iso'),projection:ref('persp'),snapPointer:{x:431,y:317},
   proportionalConnected:ref(false),proportionalRadius:ref(1),xray:ref(false),shrinkFattenEligible:ref(null),vertexBevelEligible:ref({}),
-  getKeyboardContext,routeShortcut,switchMeshSelection,globalThis:{document:doc},
+  openMergeMenu:()=>false,getKeyboardContext,routeShortcut,switchMeshSelection,globalThis:{document:doc},
   blendOpenKey:()=>false,blendSaveKey:()=>null,openOperatorSearch:()=>false,loopOwnedKeys:[],
   edit:(...v)=>calls.push(['edit',...v]),
 
@@ -124,6 +124,8 @@ test('actual App modal focus/IME priority, old context and cancellation do not d
   a[key].value=newVal;a[key].value=before
   assert.equal(a.viewPieRequest.value,null,key);assert.equal(a.acceptViewPie('front',request),false)
  }
+ assert.equal(a.press('Backquote'),true);const competing=a.options().request
+ a.pivotPieRequest.value=true;assert.equal(a.acceptViewPie('front',competing),false);a.pivotPieRequest.value=false;assert.equal(a.calls.length,0)
  assert.equal(a.press('Backquote'),true);const blocked=a.options().request
  a.flags.openPopup=true;assert.equal(a.acceptViewPie('front',blocked),false);a.flags.openPopup=false;assert.equal(a.calls.length,0)
  assert.equal(a.press('Backquote'),true);const request=a.options().request
