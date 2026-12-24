@@ -1,4 +1,4 @@
-"""Native Blender Individual Inset, bounded to isolated convex planar quads.
+"""Native Blender Individual Inset, bounded to isolated quads or a simple adjacent quad pair.
 
 Geometry is created only by bpy.ops.mesh.inset. Reindex-safe validation below
 proves the native result still partitions each original quad before archive save.
@@ -13,7 +13,7 @@ from mathutils import Vector
 # operation does not depend on, or apply, the extrusion algorithm.
 from individual_extrude import (
     BUILTIN_NEW, MAX_PROJECT_MATERIALS,
-    _bounds, _cycle, _quad, _separate, _source, capture_attrs,
+    _bounds, _cycle, _quad, _separate, _scale, _isolated, capture_attrs,
     has_hidden, individual_scope, material_state, read_metadata, read_topology,
     restore_roles, roles,
 )
@@ -34,7 +34,7 @@ def _message(error):
 
 
 def _scope(obj, *, editable, selectable, limit, preview=False):
-    reason = individual_scope(obj, editable=editable, selectable=selectable, limit=limit, preview=preview)
+    reason = individual_scope(obj, editable=editable, selectable=selectable, limit=limit, preview=preview, minimum=(6,7))
     return reason.replace("独立面挤出", LABEL) if reason else None
 
 
@@ -43,10 +43,64 @@ def individual_inset_block(obj, *, editable, selectable, limit, preview=False):
     if reason:
         return reason
     try:
-        _source(obj.data)
+        _inset_source(obj.data)
     except (TypeError, ValueError, RuntimeError, ReferenceError, OverflowError, IndexError) as e:
         return _message(e) if isinstance(e, ValueError) else LABEL + "：无法核查原始网格"
     return None
+
+
+def _strip(topo, points, eps):
+    """Only the complete simple 2–3 quad strip, no loose or attached geometry."""
+    coords,edges,faces,loops,refs=topo
+    n=len(faces)
+    if n not in (2,3) or len(coords)!=2*n+2 or len(edges)!=3*n+1:
+        return None
+    normals={i:_quad(points,f,eps) for i,f in enumerate(faces)}
+    if any(v is None for v in normals.values()) or any(v.dot(normals[0])<.99999 for v in normals.values()):
+        return None
+    origin=points[faces[0][0]]
+    if any(abs((v-origin).dot(normals[0]))>eps for v in points):
+        return None
+    if any(len(r) not in (1,2) for r in refs) or set(v for f in faces for v in f)!=set(range(len(coords))):
+        return None
+    pairs=set()
+    for a in range(n):
+        for b in range(a+1,n):
+            fa,fb=faces[a],faces[b]
+            shared=set(fa)&set(fb)
+            edge_ids=set(loops[a])&set(loops[b])
+            if not shared:
+                if not _separate(_bounds([points[i] for i in fa]),_bounds([points[i] for i in fb]),eps):
+                    return None
+                continue
+            if len(shared)!=2 or len(edge_ids)!=1:
+                return None
+            e=next(iter(edge_ids))
+            if set(edges[e])!=shared or len(refs[e])!=2:
+                return None
+            # Both convex faces must lie strictly on opposite sides of the
+            # same oriented shared edge. No partial overlap or same winding.
+            k=loops[a].index(e)
+            u,v=fa[k],fa[(k+1)%4]
+            j=loops[b].index(e)
+            if (fb[j],fb[(j+1)%4])!=(v,u):
+                return None
+            inward=normals[a].cross((points[v]-points[u]).normalized())
+            if any((points[w]-points[u]).dot(inward)>=-eps for w in fb if w not in shared):
+                return None
+            pairs.add((a,b))
+    return (normals,pairs) if len(pairs)==n-1 else None
+
+
+def _inset_source(mesh):
+    topo=read_topology(mesh)
+    need(len(set(topo[0]))==len(topo[0]),"原始网格含重合点")
+    points,eps=_scale(topo[0])
+    isolated=_isolated(topo,points,eps)
+    strip=_strip(topo,points,eps)
+    need(len(isolated)>=2 or strip is not None,
+         "需要至少两个完全独立的凸平面四边面，或完整的2–3个共面凸四边面条带（暂不支持闭壳或其他相邻面）")
+    return topo,points,eps,isolated,strip
 
 
 def _separated(topology, points, chosen, eps):
@@ -193,16 +247,22 @@ def _verify_product(mesh, topo, oldpoints, eps, candidates, ids, oldmeta, starts
             need(meta[2][j] == oldmeta[2][i], "无关面材质或着色发生变化")
             exact["CORNER"].extend((starts[i]+k, loop_id(j,v)) for k,v in enumerate(outer))
             continue
-        need(all(len(inner_neighbors[v]) == 1 for v in outer), "每个旧角必须对应一个原生内圈角")
-        inner = [inner_neighbors[v][0] for v in outer]
-        need(len(set(inner)) == 4 and not used_inner.intersection(inner), "内圈点映射重复")
-        used_inner.update(inner)
         normal = candidates[i]
         origin = points[outer[0]]
         halfspaces = []
         for k, v in enumerate(outer):
             w=outer[(k+1)%4]
             halfspaces.append((points[v], normal.cross((points[w]-points[v]).normalized())))
+        choices=[]
+        for outer_v in outer:
+            matching=[v for v in inner_neighbors[outer_v]
+                      if abs((points[v]-origin).dot(normal))<=eps and
+                      all((points[v]-base).dot(inward)>eps for base,inward in halfspaces)]
+            need(len(matching)==1, "每个旧角在各自原始面必须对应一个原生内圈角")
+            choices.append(matching[0])
+        inner=choices
+        need(len(set(inner))==4 and not used_inner.intersection(inner), "内圈点映射重复")
+        used_inner.update(inner)
         need(all(abs((points[v]-origin).dot(normal)) <= eps for v in inner)
              and all((points[v]-base).dot(inward)>eps for v in inner for base,inward in halfspaces)
              and all((points[v]-points[w]).length>eps for v,w in zip(inner,outer)),
@@ -294,12 +354,16 @@ def _apply(obj, data, *, editable, selectable, limit):
          type(even) is bool and type(interpolate) is bool,
          "要求2–16个不重复原始面、有限正厚度、布尔选项")
     ids=sorted(ids)
-    topo,points,eps,candidates=_source(mesh)
+    topo,points,eps,candidates,strip=_inset_source(mesh)
     coordinates,edges,faces,loops,_=topo
-    need(set(ids)<=set(candidates),"仅支持完全独立的凸平面四边面，暂不支持闭壳或相邻面")
+    if set(ids)<=set(candidates):
+        _separated(topo,points,ids,eps)
+    else:
+        need(strip is not None and tuple(ids) in strip[1],
+             "仅支持完全独立的凸平面四边面，或完整条带中的单对相邻凸平面四边面")
+        candidates=strip[0]
     minedge=min((points[a]-points[b]).length for i in ids for e in loops[i] for a,b in [edges[e]])
     need(eps*16<thickness<=minedge/4,"厚度须大于精度下限且不超过选面最短边四分之一")
-    _separated(topo,points,ids,eps)
     n=len(ids)
     need(max(len(coordinates)+4*n,len(edges)+8*n,len(faces)+4*n)<=limit and
          len(mesh.loops)+16*n<=limit*4,"结果将超过编辑预算")

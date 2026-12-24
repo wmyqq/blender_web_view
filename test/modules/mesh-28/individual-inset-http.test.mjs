@@ -1,3 +1,4 @@
+import {individualInsetEligibility,individualInsetParameters,validIndividualInsetReceipt} from '../../../src/modules/mesh-28/individual-inset-ui.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync,spawn} from 'node:child_process'
@@ -76,7 +77,7 @@ test('native Individual Inset exact native geometry and all archive attributes; 
     {...good,thickness:true},{...good,thickness:1e-10},{...good,even:1},{...good,interpolate:'yes'},{...good,extra:true}])
        await refuse(primary,raw,/独立面内插/)
   for(const [name,pattern] of [['Closed cube',/独立|闭壳/],['Adjacent',/独立|相邻/],['Custom normals',/角法线/],
-    ['Hidden',/隐藏/],['Shared target',/独占/],['Modifier',/修改器/],['Invalid raw',/材质索引/],
+    ['Adjacent loose',/相邻面/],['Adjacent folded',/相邻面/],['Adjacent reversed',/绕向/],['Hidden',/隐藏/],['Shared target',/独占/],['Modifier',/修改器/],['Invalid raw',/材质索引/],
     ['Shape keys',/独占|形态键/],['Local mesh override',/库覆写|独占/],['Linked mesh',/链接|独占/]]) {
     const current=await state(name);assert.match(current.mesh.individualInsetBlock,pattern);await refuse(name,good,pattern)
   }
@@ -88,6 +89,8 @@ test('native Individual Inset exact native geometry and all archive attributes; 
     const current=await state(name);assert.equal(current.mesh.individualInsetBlock,null)
     await refuse(name,good,/范围/)
   }
+  await refuse('Adjacent strip even',{...good,ids:[0,2]},/相邻/)
+  await refuse('Adjacent strip even',{...good,ids:[0,1,2]},/相邻/)
   await refuse('Overshoot',good,/退化|绕序|内圈|凸四边面/)
   const explicit=await state('Explicit false hide');assert.equal(explicit.mesh.individualInsetBlock,null)
   await refuse('Explicit false hide',good,/属性/)
@@ -108,11 +111,19 @@ test('native Individual Inset exact native geometry and all archive attributes; 
     assert.deepEqual(await stamp(),first)
   }
   const checkpoints=[first.bytes],done=[]
-  for(const [name,ids,thickness,even,interpolate] of [[primary,[1,0],.25,true,true],['Authored bisector',[0,1],.25,false,false],['Sixteen plain',Array.from({length:16},(_,i)=>i),.2,true,true]]){
+  for(const [name,ids,thickness,even,interpolate] of [[primary,[1,0],.25,true,true],['Authored bisector',[0,1],.25,false,false],['Sixteen plain',Array.from({length:16},(_,i)=>i),.2,true,true],
+    ['Adjacent strip even',[0,1],.25,true,true],['Adjacent strip bisector',[1,2],.25,false,false],
+    ['Adjacent pair',[0,1],.25,true,false]]){
     const before=await state(name);assert.equal(before.mesh.individualInsetBlock,null)
     const data={mode:'f',ids,thickness,even,interpolate},response=await edit(name,data),out=await response.json()
     assert.equal(response.status,200,JSON.stringify(out));assert.equal(out.revision,++revision)
     assert.equal(out.history.at(-1),'独立面内插');assert.deepEqual(out.objectSelection,beforeObjectSelection)
+    const scope=individualInsetEligibility({enabled:true,mode:'f',ids,mesh:before.mesh,
+      object:name,epoch:1,revision:before.revision,workspace:'layout'}).scope
+    assert.ok(scope,'browser omitted native scope '+name)
+    const passed=individualInsetParameters(scope,{thickness:String(thickness),even,interpolate})
+    assert.ok(passed,'browser refused native parameters '+name)
+    assert.ok(validIndividualInsetReceipt(out,scope,passed),'browser refused native archive receipt '+name)
     const receipt=out.individualInset,n=ids.length
     assert.deepEqual(receipt.sourceFaces,[...ids].sort((a,b)=>a-b));assert.equal(receipt.thickness,thickness);assert.equal(receipt.even,even);assert.equal(receipt.interpolate,interpolate)
     assert.deepEqual([receipt.vertices.length,receipt.edges.length,receipt.faces.length,receipt.sideFaces.length],[4*n,4*n,n,4*n])
@@ -122,6 +133,19 @@ test('native Individual Inset exact native geometry and all archive attributes; 
     assert.equal(out.mesh.vertices.length,truth[name].co.length)
     assert.ok(out.mesh.vertices.every((v,i)=>v.every((x,j)=>Math.abs(x-truth[name].co[i][j])<1e-7)))
     assert.deepEqual(out.mesh.faces,truth[name].faces.map(f=>f[0]))
+    if(name==='Adjacent strip even'){
+      assert.deepEqual(before.mesh.count,[8,10,3]);assert.deepEqual(out.mesh.count,[16,26,11])
+      const area=f=>Math.abs(f.reduce((sum,i,j)=>{
+        const [x,y]=out.mesh.vertices[i],[xx,yy]=out.mesh.vertices[f[(j+1)%f.length]]
+        return sum+x*yy-xx*y
+      },0))/2
+      assert.deepEqual(receipt.faces.map(i=>area(out.mesh.faces[i])),[2.25,2.25])
+      const right=out.mesh.faces.find(f=>f.every(i=>out.mesh.vertices[i][0]>=1)&&area(f)===4)
+      assert.ok(right,'right unselected quad remains area4')
+      const shared=out.mesh.edges.find(e=>e.every(i=>out.mesh.vertices[i][0]===-1))
+      assert.ok(shared,'shared source edge retained')
+      assert.equal(out.mesh.faces.filter(f=>shared.every(v=>f.includes(v))).length,2)
+    }
     const saved=await download();assert.notDeepEqual(saved,checkpoints.at(-1));checkpoints.push(saved);done.push(name)
   }
   await fs.writeFile(output,checkpoints.at(-1))

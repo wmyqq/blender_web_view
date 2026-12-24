@@ -86,6 +86,15 @@ if action=='create':
     plain('Closed cube',CUBE,CUBE_F)
     ad=CO[:4]+[(3,-1,0),(3,1,0)]+CO[8:]
     plain('Adjacent',ad,[(0,1,2,3),(1,4,5,2),(6,7,8,9)])
+    strip=[(x,y,0) for x in (-3,-1,1,3) for y in (-1,1)]
+    strip_f=[(0,2,3,1),(2,4,5,3),(4,6,7,5)]
+    new('Adjacent strip even',strip,strip_f)
+    new('Adjacent strip bisector',strip,strip_f)
+    new('Adjacent pair',strip[:6],strip_f[:2])
+    plain('Adjacent loose',strip+[(0,0,0)],strip_f)
+    flat=list(strip);flat[-1]=(3,1,.3)
+    plain('Adjacent folded',flat,strip_f)
+    plain('Adjacent reversed',strip,[strip_f[0],tuple(reversed(strip_f[1])),strip_f[2]])
     # Enough isolated valid alternatives to make the refused ask selection-level.
     warped=list(CO);warped[2]=(.7,1,.2)
     plain('Warped',warped)
@@ -123,7 +132,10 @@ elif action=='oracle':
     out={}
     for name,ids,t,eq,uv in [('Authored even',[0,1],.25,True,True),
                             ('Authored bisector',[0,1],.25,False,False),
-                            ('Sixteen plain',list(range(16)),.2,True,True)]:
+                            ('Sixteen plain',list(range(16)),.2,True,True),
+                            ('Adjacent strip even',[0,1],.25,True,True),
+                            ('Adjacent strip bisector',[1,2],.25,False,False),
+                            ('Adjacent pair',[0,1],.25,True,False)]:
         o=bpy.data.objects[name];op(o,ids,t,eq,uv)
         out[name]=data(o)
     out['Independent control']=data(bpy.data.objects['Independent control'])

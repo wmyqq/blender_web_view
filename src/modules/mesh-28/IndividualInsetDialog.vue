@@ -15,7 +15,7 @@ function confirm(){if(valid.value)emit('confirm',{scope:props.session,draft:prop
  <DialogPortal><DialogOverlay class="veil inset-veil"/>
  <DialogContent class="help inset-help individual-inset-dialog" @close-auto-focus="emit('return-focus',$event)">
   <DialogTitle>内插各个面 Inset Individual Faces</DialogTitle>
-  <DialogDescription>Blender 原生操作：分别向内缩进 2–16 个互不连接的凸平面开放四边面。每面保留外边界，生成内面和四个环带面。深度为 0，不挤出，没有实时预览。单面继续使用普通 I。</DialogDescription>
+  <DialogDescription>Blender 原生操作：分别向内缩进 2–16 个独立凸平面开放四边面，或 2–3 面共面凸条带中的一对相邻面。每面保留外边界，生成内面和四个环带面。深度为 0，不挤出，没有实时预览。单面继续使用普通 I。</DialogDescription>
   <form @submit.prevent="confirm">
    <template v-if="session&&draft">
     <p>对象：{{session.object}} · 原始面 {{session.sourceFaces.map(i=>'#'+i).join('、')}} · V/E/F {{session.count.join('／')}}</p>
