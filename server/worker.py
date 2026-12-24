@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-29"))
+try:
+    from shortest_path import native_shortest_path
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-27"))
 try:
     from individual_extrude import individual_extrude_block, apply_individual_extrude
@@ -3162,7 +3167,11 @@ def execute(p):
         return proportional_preview(ob,p.get('data'),editable=editable,
                                     selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
     if op == 'select_region':
-        return native_select_region(obj_named(p.get('object')),p.get('data'))
+        ob=obj_named(p.get('object'))
+        data=p.get('data')
+        if isinstance(data,dict) and data.get('kind')=='SHORTEST_PATH':
+            return native_shortest_path(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects)
+        return native_select_region(ob,data)
     if op == 'preview_item_center':
         ob=obj_named(p.get('object'))
         proposed,_,center,target=item_center_move_plan(ob,p.get('data'))

@@ -81,6 +81,7 @@ import {nativeDimensions,printLength,dimensionDraftValues,dimensionDraftToNative
 import {itemSelectionCenter} from './item-selection-center.mjs'
 import {orientationAvailable} from './face-orientation.mjs'
 import {pickMeshElement,switchMeshSelection} from './mesh-selection-domains.mjs'
+import {shortestPathScope,shortestPathRequest,validateShortestPathReceipt} from './modules/mesh-29/shortest-path-selection.mjs'
 import {loopRegion} from './modules/mesh-06/loop-region.mjs'
 import {regionBoundary} from './modules/mesh-05/region-boundary.mjs'
 import {selectionStatus} from './modules/core-05/selection-status.mjs'
@@ -3800,6 +3801,40 @@ function toggleMaxViewport(){
 }
 const opSearchOpen=ref(false),opSearchQuery=ref(''),opSearchIndex=ref(0),opSearchInput=ref(null)
 let executingSearch=false
+const shortestPathEligible=computed(()=>shortestPathScope({
+  enabled:canTopologyPreview.value&&!mesh.value?.objectHidden&&!localTarget.value&&
+    !insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&
+    !duplicatePlacement.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&
+    !knifeScope.value&&!proportionalSession.value,
+  mesh:mesh.value,object:name.value,mode:mode.value,ids:sel.value,revision:state.value?.revision
+}))
+let shortestPathEpoch=0
+function shortestPathInputReady(){
+  return !meshContextOpen.value&&!modelingMenu.value&&!opSearchOpen.value&&!knifeModalPresent()&&
+    !vp?.hasGrab()&&!vp?.isCircleSelecting()&&!vp?.isLassoSelecting()
+}
+function selectShortestPath(){
+  const scope=shortestPathEligible.value
+  if(!scope||regionPending.value||!shortestPathInputReady())return false
+  const epoch=shortestPathEpoch,selectionEpoch=regionEpoch
+  const stillCurrent=()=>shortestPathEpoch===epoch&&regionEpoch===selectionEpoch&&
+    shortestPathEligible.value===scope&&shortestPathInputReady()
+  regionPending.value=true
+  void api('/api/select-region',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    body:JSON.stringify(shortestPathRequest(scope))}).then(receipt=>{
+    if(!stillCurrent())return
+    if(!validateShortestPathReceipt(receipt,scope)){
+      err.value='最短路径回执与原始网格不符，已保留原选区。'
+      return
+    }
+    sel.value=receipt.ids
+    err.value=''
+    status.value=(receipt.toggledOff?'相邻种子已按 Blender 原生行为取消选中':
+      '原生最短路径：'+receipt.vertices.length+' 点 / '+receipt.edges.length+' 边')+' · 未写入存档'
+  }).catch(e=>{if(stillCurrent())err.value='最短路径选择失败：'+e.message})
+    .finally(()=>{regionPending.value=false})
+  return true
+}
 const opCatalog=computed(()=>{
   const rows=[]
   function add(id,label,aliases,path,enabled,run,shortcut='',help=''){
@@ -3880,6 +3915,7 @@ const opCatalog=computed(()=>{
     add('select-box-mesh','框选',['Box Select'],'选择',canInvertMeshSelection.value,boxTool,'B')
     add('select-circle-mesh','刷选',['Circle Select'],'选择',canCircleSelect(),startCircleSelect,'C','单原始网格点／边／面；仅可见或X-ray；不写存档')
     add('select-lasso-mesh','套索选取（穿透替换）',['Lasso Select','套索'],'选择',canLassoTool(),startLassoTool,'Ctrl+右键','Ctrl+右键加选，Ctrl+Shift+右键减选；实心不支持替换，穿透模式可用左键套索替换；未写入存档')
+    add('select-shortest-path','选择最短路径',['Select Shortest Path','Shortest Path'],'选择 › 相连',!!shortestPathEligible.value&&!regionPending.value,selectShortestPath,'','恰好选择两个可见点或边；按原始网格局部距离计算，不写存档。')
     add('select-edge-loop','边循环',['Edge Loops'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'loop',true))
     add('select-edge-ring','边环',['Edge Rings'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'ring',true))
     add('select-mirror-mesh','选择镜像元素',['Select Mirror','Mirror Selection'],'选择',canSelectRegion.value,()=>selectRegion('MIRROR'))
@@ -4056,6 +4092,11 @@ const allowPointerAdd=computed(()=>display.value==='object'&&online.value&&!busy
 function acceptPointerAdd(kind){
   if(allowPointerAdd.value&&!vp?.hasGrab()&&primitives.some(([key])=>key===kind))shape(kind)
 }
+
+watch([shortestPathEligible,vertexGroupDocumentEpoch,meshContextOpen,modelingMenu,opSearchOpen],()=>{
+  shortestPathEpoch++
+},{flush:'sync'})
+onUnmounted(()=>{shortestPathEpoch++})
 
 function knifeLiveState(){
   const contextBlock=knifeContextBlock(state.value,name.value,operandWire.value)
@@ -6030,6 +6071,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
                   <div class="row"><button :aria-pressed="tool==='lasso'" :disabled="!canLassoTool()&&tool!=='lasso'" title="穿透模式：左键套索替换；实心仅 Ctrl+右键加选、Ctrl+Shift+右键减选" @click="tool==='lasso'?cancelLassoTool():startLassoTool()">套索</button></div><div class="hint">Ctrl+右键套索加选；Ctrl+Shift+右键减选。替换需开启穿透。</div>
                   <button class="wide" :disabled="!canInvertMeshSelection" @click="invertCurrentMeshSelection">反选 Ctrl+I</button>
                   <button class="wide" :disabled="!canSelectLinked" @click="selectLinkedMesh">选择相连元素</button>
+                  <button v-if="mode!=='f'" class="wide" :disabled="!shortestPathEligible||regionPending" @click="selectShortestPath">选择最短路径</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectEdgeLength" @click="openSimilarEdgeLength">按相似边长选边…</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectEdgeLength" @click="openSimilarEdgeDirection">按相似方向选边…</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectEdgeFaceCount" @click="openSimilarEdgeFaceCount">按相邻面数量选边…</button>
