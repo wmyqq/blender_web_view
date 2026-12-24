@@ -404,7 +404,7 @@ export function viewport(host, handlers){
       if(solvedMaterial)solvedMaterial.apply(useSolvedColor,!wireframe)
       else solved.material.visible=!wireframe
     }
-    lines.visible=!useSolved&&(wireframe||wire||edit&&mode==='e')
+    lines.visible=!useSolved&&(wireframe||wire||edit&&(mode==='e'||tool==='loop'))
     const wireColorHex=wireframe?(edit?0xa9adb0:wireColor(mesh.name)):0x202020
     const wireMaterials=Array.isArray(lines.material)?lines.material:[lines.material]
     for(const material of wireMaterials)material.color.setHex(edit?(material.userData.markerColor??wireColorHex):wireColorHex)
@@ -1223,10 +1223,10 @@ export function viewport(host, handlers){
       if(hitPlane&&Math.abs(g.matrixWorld.determinant())>1e-10) handlers.add(blender(g.worldToLocal(hitPlane)))
       return
     }
-    const loopPicking=tool==='loop'&&mode==='e'
-    const hit=mode==='f'&&!preview&&!xray?rc.intersectObject(solid,false)[0]:null
+    const loopPicking=tool==='loop',pickMode=loopPicking?'e':mode
+    const hit=pickMode==='f'&&!preview&&!xray?rc.intersectObject(solid,false)[0]:null
     const occluders=!xray?contextDepthSurfaces(surroundings):[]
-    if(mode==='f'&&!preview&&!xray){
+    if(pickMode==='f'&&!preview&&!xray){
       const depthAt=cageDepthAt(camera,null,r.width,r.height,occluders)
       const canPick=hit&&pickDepthReason(screen(hit.point,r),{depthAt,slack:2e-7})==='visible'
       handlers.select(canPick?triPicker[hit.faceIndex]?.[3]??null:null,e.shiftKey||e.ctrlKey||e.metaKey)
@@ -1235,16 +1235,16 @@ export function viewport(host, handlers){
     const depthPoint=!xray&&loopPicking?nearestLoopSurface(rc,solid):null
     // Keep the cached cage test; only consult external surfaces for a viable anchor.
     const anchorDepth=loopPicking&&occluders.length?cageDepthAt(camera,null,r.width,r.height,occluders):null
-    const candidateDepth=!xray&&!loopPicking&&mode!=='f'?cageDepthAt(camera,solid,r.width,r.height,occluders):null
+    const candidateDepth=!xray&&!loopPicking&&pickMode!=='f'?cageDepthAt(camera,solid,r.width,r.height,occluders):null
     const world=loopPicking?null:mesh.vertices.map(p=>convert(p).applyMatrix4(g.matrixWorld))
     const project=loopPicking?projectLoopPoints(r):world.map(w=>screen(w,r))
     const hitZ=depthPoint?screen(depthPoint,r).z:Infinity
     const slack=(apparentSpan()*sizeRatio())*.10/(camera.far-camera.near)
     const finger=e.pointerType==='touch'
-    const max=mode==='v'?(finger?20:11):(finger?18:9)
+    const max=pickMode==='v'?(finger?20:11):(finger?18:9)
     let best=null, bd=max
     const near=(p,i)=>{
-      if(hidden[mode]?.has(i))return
+      if(hidden[pickMode]?.has(i))return
       if(!candidateDepth&&(p.z>Math.min(1,hitZ+slack)||p.z< -1))return
       const d=Math.hypot(p.x-x,p.y-y)
       if(loopPicking&&d>max)return
@@ -1256,8 +1256,8 @@ export function viewport(host, handlers){
       }
       bd=d;best={i,z:p.z}
     }
-    if(mode==='v') project.forEach(near)
-    else if(mode==='f')mesh.faces.forEach((ids,i)=>{
+    if(pickMode==='v') project.forEach(near)
+    else if(pickMode==='f')mesh.faces.forEach((ids,i)=>{
       const w=new T.Vector3()
       for(const id of ids)w.add(world[id])
       near(screen(w.multiplyScalar(1/ids.length),r),i)

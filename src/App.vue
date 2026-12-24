@@ -1497,6 +1497,7 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
       object:name.value,mode:mode.value,display:display.value,ids:[...sel.value],history:[...meshPickHistory.value]})
     const uvPickBefore=(['proportional_move','planarize_faces','to_sphere','shrink_fatten','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
       uvSelectionContext():null
+    if(op==='loopcut'){mode.value='e';tool.value='select'}
     accept(r,['cube','empty','primitive'].includes(op)&&data.geometryMode!=='edit',preserveMeshSelection?[...sel.value]:r.selected??[])
     if(uvPickBefore)meshPickHistory.value=preserveUvPickHistory(uvPickBefore,uvSelectionContext(),mesh.value)
     if(['undo','redo','history'].includes(op)){cutterRoute.value=null;importNotice.value=''}
@@ -1868,19 +1869,57 @@ function boxSelection(ids,subtract){
   tool.value='select'
 }
 function cancelBox(){tool.value='select';status.value='框选已取消'}
+// Loop picking uses a temporary edge hit-test in viewport.js. Keep the user's
+// domain, selection and pick history untouched until a native cut is accepted.
+const loopSession=shallowRef(null)
+const loopContext=computed(()=>display.value==='edit'&&writable.value&&!modelLocked.value&&
+  !mesh.value?.objectHidden&&!numericTransform.value&&pendingFrame.value===null?
+  JSON.stringify([vertexGroupDocumentEpoch.value,state.value?.revision,name.value,workspace.value,
+    mode.value,sel.value,meshPickHistory.value,localTarget.value]):null)
+function clearLoopFeedback(){
+  slip.value=null;slipDigits.value='';slipInvalid.value=false;loopCount.value=1
+}
+function releaseCut(session){
+  loopSession.value=null
+  if(tool.value==='loop')tool.value=session?.key===loopContext.value&&session?.mesh===mesh.value?session.tool:'select'
+  clearLoopFeedback()
+}
+watch([loopContext,tool,mesh],([key,currentTool,currentMesh])=>{
+  const session=loopSession.value
+  if(session&&(session.key!==key||currentTool!=='loop'||session.mesh!==currentMesh)){
+    // Never restore an old object's tool or selection over a changed scope.
+    releaseCut(session)
+    status.value='环切范围已变化，未写入网格'
+  }
+},{flush:'sync'})
 function quickCut(){
-  if(numericTransform.value||!writable.value)return
-  if(display.value!=='edit')setDisplay('edit')
-  if(mode.value!=='e')setMode('e')
-  tool.value=tool.value==='loop'?'select':'loop'
-  if(tool.value==='loop')status.value='悬停四边面环起始边，滚轮设置 1–4 刀，右键取消';
+  if(tool.value==='loop')return cancelCut()
+  const key=loopContext.value
+  if(!key||!['select','move','place'].includes(tool.value)||vp?.hasGrab()||
+      globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'))return false
+  loopSession.value=Object.freeze({key,tool:tool.value,mesh:mesh.value})
+  tool.value='loop'
+  status.value='悬停四边面环起始边，滚轮设置 1–4 刀，右键取消'
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+  return true
 }
 function cutAt({i,factor,anchor,cuts=1}){
-  if(!writable.value||tool.value!=='loop')return
-  tool.value='select';slip.value=null
-  edit('loopcut',{mode:'e',ids:[i],factor,anchor,cuts})
+  const session=loopSession.value
+  if(!session||tool.value!=='loop')return false
+  if(session.key!==loopContext.value||session.mesh!==mesh.value){cancelCut();return false}
+  // Restore the prior tool before submitting, so a rejected/failed request
+  // leaves UI state intact. Only edit()'s success path selects the new edges.
+  releaseCut(session)
+  return edit('loopcut',{mode:'e',ids:[i],factor,anchor,cuts})
 }
-function cancelCut(){tool.value='select';slip.value=null;status.value='环切已取消，网格未改动'}
+function cancelCut(){
+  const session=loopSession.value
+  if(!session||tool.value!=='loop')return false
+  releaseCut(session)
+  status.value='环切已取消，网格未改动'
+  return true
+}
+function loopBlur(){if(loopSession.value)cancelCut()}
 function slideCut(factor,digits='',invalid=false){
   slip.value=factor;slipDigits.value=digits;slipInvalid.value=invalid
   status.value=invalid?'百分比须在 1–99 · 未写入存档':
@@ -4951,7 +4990,13 @@ function keyboard(e){
   if(e.altKey&&k==='z'&&e.target.matches('canvas')){e.preventDefault();xray.value=!xray.value;return}
   if(e.code==='KeyC'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.target.matches('canvas')&&display.value==='edit'){e.preventDefault();if(!startCircleSelect())status.value='刷选 C 仅支持普通单网格编辑、实心视图、无修改器';return}
   if(k==='b'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.matches('canvas')){e.preventDefault();boxTool();return}
-  if(e.ctrlKey&&k==='r'&&e.target.matches('canvas')){e.preventDefault();quickCut();return}
+  if(e.code==='KeyR'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
+      e.target===host.value?.querySelector('canvas')&&e.target.ownerDocument?.activeElement===e.target){
+    // Do not reload the web app from its viewport, but never auto-enter edit mode.
+    e.preventDefault()
+    if(!quickCut())status.value='环切需要可写的编辑模式网格'
+    return
+  }
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();edit(e.shiftKey?'redo':'undo');return}
   if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey&&e.code==='KeyI'&&e.target.matches('canvas')&&(display.value==='edit'?invertCurrentMeshSelection():invertCurrentObjectSelection())){e.preventDefault();return}
   if(e.code==='KeyA'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&(e.altKey?deselectAll():selectAll())){e.preventDefault();return}
@@ -5283,6 +5328,7 @@ onMounted(async()=>{
   try{await refresh();status.value='Blender 已连接'}catch(e){err.value=e.message}
   window.addEventListener('keydown',keyboard)
   window.addEventListener('blur',insetBlur)
+  window.addEventListener('blur',loopBlur)
   window.addEventListener('blur',knifeBlur)
   window.addEventListener('blur',lassoBlur)
   window.addEventListener('resize',lassoBlur)
@@ -5454,7 +5500,7 @@ watch(materialRemoveEligible,eligible=>{
   if(materialRemoveOpen.value&&!sameMaterialRemoveScope(materialRemoveSession.value,eligible.scope))
     materialRemoveStale.value=true
 },{flush:'sync'})
-onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();vp?.cancelLassoSelect();window.removeEventListener('blur',lassoBlur);window.removeEventListener('resize',lassoBlur);window.removeEventListener('pointerdown',lassoOutside,true);vp?.finishCircleSelect();window.removeEventListener('blur',circleBlur);window.removeEventListener('pointerdown',circleOutside,true);proportionalController.cancel();window.removeEventListener('blur',proportionalBlur);window.removeEventListener('resize',proportionalWindowResize);window.removeEventListener('pointerdown',proportionalOutside,true);materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('blur',knifeBlur);window.removeEventListener('pointerdown',knifeOutside,true);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('resize',closeGridFill);window.removeEventListener('blur',closeGridFill);window.removeEventListener('resize',closeVertexBevel);window.removeEventListener('blur',closeVertexBevel);window.removeEventListener('resize',interruptShrinkFatten);window.removeEventListener('blur',interruptShrinkFatten);window.removeEventListener('resize',interruptBisect);window.removeEventListener('blur',interruptBisect);window.removeEventListener('resize',interruptSphere);window.removeEventListener('blur',interruptSphere);window.removeEventListener('resize',interruptExtrudeNormals);window.removeEventListener('blur',interruptExtrudeNormals);window.removeEventListener('resize',interruptSplitNonplanar);window.removeEventListener('blur',interruptSplitNonplanar);window.removeEventListener('resize',interruptDeleteLoose);window.removeEventListener('blur',interruptDeleteLoose);window.removeEventListener('resize',interruptDegenerateDissolve);window.removeEventListener('blur',interruptDegenerateDissolve);window.removeEventListener('resize',interruptSolidifyFaces);window.removeEventListener('blur',interruptSolidifyFaces);window.removeEventListener('resize',interruptSpinWire);window.removeEventListener('blur',interruptSpinWire);window.removeEventListener('resize',interruptOutset);window.removeEventListener('blur',interruptOutset);window.removeEventListener('resize',closeIndividualExtrude);window.removeEventListener('blur',closeIndividualExtrude);window.removeEventListener('resize',closeIndividualInset);window.removeEventListener('blur',closeIndividualInset);window.removeEventListener('resize',interruptCheckerSelection);window.removeEventListener('blur',interruptCheckerSelection);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
+onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();vp?.cancelLassoSelect();window.removeEventListener('blur',lassoBlur);window.removeEventListener('resize',lassoBlur);window.removeEventListener('pointerdown',lassoOutside,true);vp?.finishCircleSelect();window.removeEventListener('blur',circleBlur);window.removeEventListener('pointerdown',circleOutside,true);proportionalController.cancel();window.removeEventListener('blur',proportionalBlur);window.removeEventListener('resize',proportionalWindowResize);window.removeEventListener('pointerdown',proportionalOutside,true);materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('blur',loopBlur);window.removeEventListener('blur',knifeBlur);window.removeEventListener('pointerdown',knifeOutside,true);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('resize',closeGridFill);window.removeEventListener('blur',closeGridFill);window.removeEventListener('resize',closeVertexBevel);window.removeEventListener('blur',closeVertexBevel);window.removeEventListener('resize',interruptShrinkFatten);window.removeEventListener('blur',interruptShrinkFatten);window.removeEventListener('resize',interruptBisect);window.removeEventListener('blur',interruptBisect);window.removeEventListener('resize',interruptSphere);window.removeEventListener('blur',interruptSphere);window.removeEventListener('resize',interruptExtrudeNormals);window.removeEventListener('blur',interruptExtrudeNormals);window.removeEventListener('resize',interruptSplitNonplanar);window.removeEventListener('blur',interruptSplitNonplanar);window.removeEventListener('resize',interruptDeleteLoose);window.removeEventListener('blur',interruptDeleteLoose);window.removeEventListener('resize',interruptDegenerateDissolve);window.removeEventListener('blur',interruptDegenerateDissolve);window.removeEventListener('resize',interruptSolidifyFaces);window.removeEventListener('blur',interruptSolidifyFaces);window.removeEventListener('resize',interruptSpinWire);window.removeEventListener('blur',interruptSpinWire);window.removeEventListener('resize',interruptOutset);window.removeEventListener('blur',interruptOutset);window.removeEventListener('resize',closeIndividualExtrude);window.removeEventListener('blur',closeIndividualExtrude);window.removeEventListener('resize',closeIndividualInset);window.removeEventListener('blur',closeIndividualInset);window.removeEventListener('resize',interruptCheckerSelection);window.removeEventListener('blur',interruptCheckerSelection);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
 // Lasso is a one-shot browser-only selection. No mesh command is dispatched.
 function lassoSelectionState({menu=false}={}){
   if(!writable.value||modelLocked.value||display.value!=='edit'||!['v','e','f'].includes(mode.value)||
