@@ -13,7 +13,9 @@ const root=new URL('../../../',import.meta.url),req=createRequire(new URL('packa
 const {ref,watch,effectScope}=req('vue')
 const app=readFileSync(new URL('src/App.vue',root),'utf8'),viewport=readFileSync(new URL('src/viewport.js',root),'utf8')
 const appParsed=parseVueApp(app),js=appParsed.source
-const appStart=js.indexOf('function lassoSelectionState('),appEnd=js.length
+// UI21 adds an independent trailing menu/controller block, verified by its
+// own actual App/mounted tests. Keep this extraction scoped to Lasso.
+const appStart=js.indexOf('function lassoSelectionState('),appEnd=js.indexOf('// UI21: source-aligned Object context menu',appStart)
 assert(appStart>=0&&appEnd>appStart)
 test('actual Vue App Lasso eligibility, menu, explicit Xray tool, no archive write, selected/history scope and ABA',t=>{
   const args={ref,watch,writable:ref(true),modelLocked:ref(false),display:ref('edit'),mode:ref('v'),
