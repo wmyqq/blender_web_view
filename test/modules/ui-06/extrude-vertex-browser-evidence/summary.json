@@ -1,0 +1,578 @@
+{
+  "main": "8a2b46c74c8582432a72b3f44e6bb47416a94bec",
+  "leaf": "cfe1f94c18e4a68daa1ed315f165a7f82ccff8f8",
+  "enabled": [
+    {
+      "kind": "isolated",
+      "screen": [
+        1440,
+        900
+      ],
+      "layout": "wide",
+      "native": {
+        "version": "4.3.2",
+        "build": "Unknown",
+        "world": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        "bounds": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        "faces": [],
+        "edges": [
+          [
+            0,
+            1
+          ]
+        ],
+        "selected": [
+          [
+            1
+          ],
+          [],
+          []
+        ],
+        "counts": [
+          2,
+          1,
+          0
+        ],
+        "mode": [
+          true,
+          false,
+          false
+        ]
+      },
+      "post": {
+        "op": "extrude_vertex_wire",
+        "revision": 0,
+        "object": "isolated",
+        "data": {
+          "mode": "v",
+          "ids": [
+            0
+          ],
+          "axis": "X",
+          "distance": 1,
+          "confirm": true,
+          "sequence": 2
+        }
+      },
+      "proofs": [
+        "ec3c7c9e9991fcf80ee7dc0d4b37f4fb66999e37528509eb67b0f83f4c5406f7",
+        "2ec1d39a02e40a632b7f0838d6174cbc9bb6444e33150e3afc9b91715041ad88"
+      ],
+      "traffic": [
+        "/api/preview-extrude-vertex",
+        "/api/cancel-extrude-vertex",
+        "/api/preview-extrude-vertex",
+        "/api/edit",
+        "/api/edit"
+      ],
+      "cancelUnchanged": true,
+      "undoBytes": true,
+      "digest": "f6be3e55636e15cc6189ac49b9339e8638a26ae7a7af85fe9560637036d29072"
+    },
+    {
+      "kind": "isolated",
+      "screen": [
+        880,
+        800
+      ],
+      "layout": "compact",
+      "native": {
+        "version": "4.3.2",
+        "build": "Unknown",
+        "world": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        "bounds": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        "faces": [],
+        "edges": [
+          [
+            0,
+            1
+          ]
+        ],
+        "selected": [
+          [
+            1
+          ],
+          [],
+          []
+        ],
+        "counts": [
+          2,
+          1,
+          0
+        ],
+        "mode": [
+          true,
+          false,
+          false
+        ]
+      },
+      "post": {
+        "op": "extrude_vertex_wire",
+        "revision": 0,
+        "object": "isolated",
+        "data": {
+          "mode": "v",
+          "ids": [
+            0
+          ],
+          "axis": "X",
+          "distance": 1,
+          "confirm": true,
+          "sequence": 2
+        }
+      },
+      "proofs": [
+        "6643589252055fd2df30865960426796d519edba5403d9fb590bc7cd25cf0fb2",
+        "908218e0efd143fc3e68ad6d80e15e5d7bc68f77a743ddce43ca05d97f26e3dd"
+      ],
+      "traffic": [
+        "/api/preview-extrude-vertex",
+        "/api/cancel-extrude-vertex",
+        "/api/preview-extrude-vertex",
+        "/api/edit",
+        "/api/edit"
+      ],
+      "cancelUnchanged": true,
+      "undoBytes": true,
+      "digest": "9a84900b2c8eeeeb1467dcd3b4446cfc87c45ce8ddbd071e0ef5aaaf7ba06b28"
+    },
+    {
+      "kind": "wire",
+      "screen": [
+        1440,
+        900
+      ],
+      "layout": "wide",
+      "native": {
+        "version": "4.3.2",
+        "build": "Unknown",
+        "world": [
+          [
+            0,
+            -0.5,
+            0
+          ],
+          [
+            0,
+            0.5,
+            0
+          ],
+          [
+            0,
+            1.5,
+            0
+          ],
+          [
+            3,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            5,
+            2,
+            0
+          ],
+          [
+            0,
+            -0.5,
+            -0.5
+          ]
+        ],
+        "bounds": [
+          [
+            0,
+            -0.5,
+            -0.5
+          ],
+          [
+            0,
+            -0.5,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            2,
+            -0.5
+          ],
+          [
+            5,
+            -0.5,
+            -0.5
+          ],
+          [
+            5,
+            -0.5,
+            0
+          ],
+          [
+            5,
+            2,
+            0
+          ],
+          [
+            5,
+            2,
+            -0.5
+          ]
+        ],
+        "faces": [],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            6,
+            0
+          ]
+        ],
+        "selected": [
+          [
+            6
+          ],
+          [],
+          []
+        ],
+        "counts": [
+          7,
+          4,
+          0
+        ],
+        "mode": [
+          true,
+          false,
+          false
+        ]
+      },
+      "post": {
+        "op": "extrude_vertex_wire",
+        "revision": 0,
+        "object": "wire",
+        "data": {
+          "mode": "v",
+          "ids": [
+            0
+          ],
+          "axis": "Z",
+          "distance": -0.5,
+          "confirm": true,
+          "sequence": 2
+        }
+      },
+      "proofs": [
+        "aafbe3c93549016db7ee903d3324017db14cde1bc414be37bb40dcb5c0204d08",
+        "546e8f6537ba6451e29556be9b907ae813367bda63692afde72336bd95b86cb6"
+      ],
+      "traffic": [
+        "/api/preview-extrude-vertex",
+        "/api/cancel-extrude-vertex",
+        "/api/preview-extrude-vertex",
+        "/api/edit",
+        "/api/edit"
+      ],
+      "cancelUnchanged": true,
+      "undoBytes": true,
+      "digest": "342f6b0589d332a35e12dc215ede8ceb17a003fbcd16b49cf94a08a769cc2c5d"
+    },
+    {
+      "kind": "wire",
+      "screen": [
+        880,
+        800
+      ],
+      "layout": "compact",
+      "native": {
+        "version": "4.3.2",
+        "build": "Unknown",
+        "world": [
+          [
+            0,
+            -0.5,
+            0
+          ],
+          [
+            0,
+            0.5,
+            0
+          ],
+          [
+            0,
+            1.5,
+            0
+          ],
+          [
+            3,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            5,
+            2,
+            0
+          ],
+          [
+            0,
+            -0.5,
+            -0.5
+          ]
+        ],
+        "bounds": [
+          [
+            0,
+            -0.5,
+            -0.5
+          ],
+          [
+            0,
+            -0.5,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            2,
+            -0.5
+          ],
+          [
+            5,
+            -0.5,
+            -0.5
+          ],
+          [
+            5,
+            -0.5,
+            0
+          ],
+          [
+            5,
+            2,
+            0
+          ],
+          [
+            5,
+            2,
+            -0.5
+          ]
+        ],
+        "faces": [],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            6,
+            0
+          ]
+        ],
+        "selected": [
+          [
+            6
+          ],
+          [],
+          []
+        ],
+        "counts": [
+          7,
+          4,
+          0
+        ],
+        "mode": [
+          true,
+          false,
+          false
+        ]
+      },
+      "post": {
+        "op": "extrude_vertex_wire",
+        "revision": 0,
+        "object": "wire",
+        "data": {
+          "mode": "v",
+          "ids": [
+            0
+          ],
+          "axis": "Z",
+          "distance": -0.5,
+          "confirm": true,
+          "sequence": 2
+        }
+      },
+      "proofs": [
+        "02976d3599db664e326aac33ba97f16baa1ba2ee9d190ed0fa929c482e580dc0",
+        "f178886264b22cca678435d32a739b04479caf7aafa2b5999bed176b4fcc0850"
+      ],
+      "traffic": [
+        "/api/preview-extrude-vertex",
+        "/api/cancel-extrude-vertex",
+        "/api/preview-extrude-vertex",
+        "/api/edit",
+        "/api/edit"
+      ],
+      "cancelUnchanged": true,
+      "undoBytes": true,
+      "digest": "4f5cd526c675fec02652813fa0d53332ce9731c45c086abc433050afa234f1a7"
+    }
+  ],
+  "disabled": [
+    {
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "canvas": [
+        0,
+        60,
+        1189,
+        751
+      ],
+      "results": [
+        {
+          "featureDisabled": true,
+          "zeroRequests": true,
+          "unchanged": true
+        }
+      ]
+    }
+  ]
+}

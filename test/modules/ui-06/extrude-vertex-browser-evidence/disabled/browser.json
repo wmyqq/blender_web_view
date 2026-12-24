@@ -1,0 +1,36 @@
+{
+  "status": "passed",
+  "scope": "Temporary App hookup only, Chromium SwiftShader and real Blender, no native GUI pixel claim",
+  "provenance": {
+    "main": "8a2b46c",
+    "leaf": "cfe1f94c18e4a68daa1ed315f165a7f82ccff8f8",
+    "command": "extrude-vertex",
+    "sourceHash": "29aa894cf60e0e6b6076edd7236443e392a851087a0bc459da999a34769b7f6e",
+    "appSnapshotSha256": "e35009141eb4f2d37a12ca94422605a3b5ae558803bd81624465ea6ea3c86627",
+    "Browser": "HeadlessChrome/159.0.8154.112",
+    "CDP": "1.3"
+  },
+  "checks": [
+    {
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "canvas": [
+        0,
+        60,
+        1189,
+        751
+      ],
+      "results": [
+        {
+          "featureDisabled": true,
+          "zeroRequests": true,
+          "unchanged": true
+        }
+      ]
+    }
+  ],
+  "sourceUnchanged": true
+}
