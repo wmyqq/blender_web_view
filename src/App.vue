@@ -150,7 +150,7 @@ import {derivePanels,findWorkspace} from './native-layout.js'
 import AreaDock from './modules/ui-01/AreaDock.vue'
 import ObjectAddMenu from './modules/ui-05/ObjectAddMenu.vue'
 import ObjectContextMenu from './modules/ui-object-context/ObjectContextMenu.vue'
-import {captureObjectContext,sameObjectContext,objectContextAllowed,objectContextOriginAllowed,canOpenObjectContext} from './modules/ui-object-context/object-context.mjs'
+import {captureObjectContext,sameObjectContext,objectContextAllowed,objectContextOriginAllowed,objectContextSnapAllowed,canOpenObjectContext} from './modules/ui-object-context/object-context.mjs'
 import ViewNavigationPie from './modules/ui-view-pie/ViewNavigationPie.vue'
 import {canOpenViewPie,viewPieActions} from './modules/ui-view-pie/view-pie.mjs'
 import TransformPivotPie from './modules/ui-pivot-pie/TransformPivotPie.vue'
@@ -6529,15 +6529,26 @@ function objectContextRoutePredicates(){
     Math.hypot(...cursor.map((v,i)=>v-matrix[i*4+3]))>1e-6
   const origin=base&&canApplyTransform.value&&Array.isArray(m.rotation)&&m.rotation.every(Number.isFinite)&&
     Array.isArray(m.scale)&&m.scale.length===3&&m.scale.every(v=>Number.isFinite(v)&&v>=1e-5&&v<=10000)&&originMoved
+  // UI22 uses only verified native cursor snap semantics. The leaf
+  // independently validates the exact visible/editable selected set (1–64)
+  // and requires the raw native MEDIAN_POINT for Cursor to Selected.
+  // The browser's synthetic pivotMode/nativePivot fallback is not evidence.
+  const snap=target&&!localTarget.value&&canPlaceCursor.value&&
+    Array.isArray(cursor)&&cursor.length===3&&cursor.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)
   return {JOIN:!!join,DUPLICATE:!!duplicate,DUPLICATE_LINKED:!!duplicate,
     RENAME:!!(single&&canRename.value&&!readOnlyObject.value&&!modelLocked.value),ORIGIN_CURSOR:!!origin,
-    DELETE:!!captureObjectDeleteScope(objectDeleteLiveState(false,false,true))}
+    DELETE:!!captureObjectDeleteScope(objectDeleteLiveState(false,false,true)),
+    SNAP_CURSOR_SELECTED:!!snap&&state.value?.transformPivot?.mode==='MEDIAN_POINT',SNAP_CURSOR_ACTIVE:!!snap}
 }
-const objectContextScope=computed(()=>captureObjectContext({enabled:!!(state.value&&online.value&&!busy.value&&
-  !previewing.value&&pendingFrame.value===null&&!inCamera.value&&!numericTransform.value&&!objectContextBlocked(true)),
-  display:display.value,tool:tool.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
-  workspace:workspace.value,camera:camera.value,projection:projection.value,localTarget:localTarget.value,
-  selection:objectSelection.value,objects:state.value?.objects,allowed:objectContextRoutePredicates()}))
+function captureObjectContextScope(){
+  return captureObjectContext({enabled:!!(state.value&&online.value&&!busy.value&&
+    !previewing.value&&pendingFrame.value===null&&!inCamera.value&&!numericTransform.value&&!objectContextBlocked(true)),
+    display:display.value,tool:tool.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
+    workspace:workspace.value,camera:camera.value,projection:projection.value,localTarget:localTarget.value,
+    selection:objectSelection.value,objects:state.value?.objects,allowed:objectContextRoutePredicates(),
+    nativePivotMode:state.value?.transformPivot?.mode})
+}
+const objectContextScope=computed(captureObjectContextScope)
 function sameObjectContextIntent(intent,scope=objectContextScope.value){
   return !!intent&&intent.state===state.value&&intent.mesh===mesh.value&&intent.selection===objectSelection.value&&
     intent.scene===state.value?.scene&&intent.frame===state.value?.frame&&intent.name===name.value&&
@@ -6550,14 +6561,14 @@ function cancelObjectContext(intent){
 // selected names/active; synchronous cancellation makes ABA stale forever.
 // The closed context menu does not scan scene rows or preflight eligibility.
 // Track the request alone until an actual open, then observe the exact scope.
-watch(()=>objectContextRequest.value?[objectContextScope.value,state.value,mesh.value,objectSelection.value,name.value,host.value]:null,()=>{
+watch(()=>objectContextRequest.value?[captureObjectContextScope(),state.value,mesh.value,objectSelection.value,name.value,host.value]:null,live=>{
   const intent=objectContextRequest.value
-  if(intent&&!sameObjectContextIntent(intent)){
+  if(intent&&!sameObjectContextIntent(intent,live?.[0]??null)){
     objectContextRequest.value=null;objectContextMenu.value?.close({restoreFocus:false})
   }
 },{flush:'sync'})
 function openObjectContext(event){
-  const canvas=host.value?.querySelector('canvas'),scope=objectContextScope.value
+  const canvas=host.value?.querySelector('canvas'),scope=captureObjectContextScope()
   if(!canvas||canvas.ownerDocument?.activeElement!==canvas||objectContextRequest.value||
     !canOpenObjectContext(event,{canvas,scope,blocked:objectContextBlocked()})||!objectContextMenu.value)return false
   const intent=Object.freeze({scope,canvas,state:state.value,mesh:mesh.value,selection:objectSelection.value,
@@ -6570,9 +6581,12 @@ async function acceptObjectContext(kind,intent){
   if(!intent||objectContextRequest.value!==intent)return false
   await nextTick()
   if(objectContextRequest.value!==intent)return false
-  const scope=objectContextScope.value
-  const permitted=kind==='ORIGIN_CURSOR'?objectContextOriginAllowed(scope):objectContextAllowed(scope)
-  const original=kind==='ORIGIN_CURSOR'?objectContextOriginAllowed(intent.scope):objectContextAllowed(intent.scope)
+  // Re-capture at call time, even if shallow source metadata was replaced
+  // in place; a cached computed scope is not sufficient write authority.
+  const scope=captureObjectContextScope()
+  const childRoutes=kind==='ORIGIN_CURSOR'?objectContextOriginAllowed:
+    kind==='SNAP_CURSOR_SELECTED'||kind==='SNAP_CURSOR_ACTIVE'?objectContextSnapAllowed:objectContextAllowed
+  const permitted=childRoutes(scope),original=childRoutes(intent.scope)
   const valid=!!(sameObjectContextIntent(intent,scope)&&!objectContextBlocked()&&
     intent.canvas.ownerDocument?.activeElement===intent.canvas&&permitted.includes(kind)&&original.includes(kind))
   // Releasing just this menu BEFORE invoking the established handler is
@@ -6585,6 +6599,10 @@ async function acceptObjectContext(kind,intent){
   if(kind==='RENAME')return openRename()
   if(kind==='ORIGIN_CURSOR')return openOriginToCursor()
   if(kind==='DELETE')return openObjectDelete()
+  // SNAP is a parent, never a command. Only a verified child commits
+  // existing cursor_place targets using the exact frozen selection.
+  if(kind==='SNAP_CURSOR_SELECTED')return edit('cursor_place',{target:'OBJECT_SELECTION',objects:[...intent.scope.selected]})
+  if(kind==='SNAP_CURSOR_ACTIVE')return edit('cursor_place',{target:'OBJECT_ACTIVE',active:intent.scope.active,objects:[...intent.scope.selected]})
   return false
 }
 

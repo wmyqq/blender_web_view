@@ -12,3 +12,8 @@ This isolated component mirrors the static **mesh-active / no-active-object** po
 - Menu fits visible viewport, can scroll at narrow width, uses adjacent Origin submenu when room permits and drill-in/back navigation otherwise. Keyboard arrows/Home/End, Enter, right/left, Escape, Tab; disabled actions inert. Original opening RMB release auxclick is absorbed without immediately closing; new explicit outside click/context closes. Browser physical acceptance and exact native archive readback required after root integration; compiled Vue renderer tests are not Chrome/native verification.
 
 Focused leaf test command: `node --test --test-concurrency=1 test/modules/ui-object-context/*.test.mjs`. No backend or global App/viewport files modified in the leaf.
+
+
+## UI22 Snap child integration
+
+The integrated App feeds raw archived state.transformPivot.mode as nativePivotMode and the exact current cursor eligibility. Selected requires MEDIAN_POINT, never the browser pivot override/fallback. Both routes require an exact selected active visible editable mesh set of 1–64; the leaf requires all four explicit visibility/selectability fields. Only SNAP_CURSOR_SELECTED / SNAP_CURSOR_ACTIVE from the eight native rows emit a command after fresh scope/owner/focus validation: cursor_place with OBJECT_SELECTION and the frozen names, or OBJECT_ACTIVE with the same names and active. No other child or parent executes; no change to Shift+S. The actual App capture is lazy while closed and re-captured at open/accept (including shallow-ref nested metadata changes). Actual UI21 duplicate uses the documented numeric-dialog route, not a new geometry algorithm.

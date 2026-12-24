@@ -60,3 +60,40 @@ test('plain RMB context event target only; modifier RMB/cursor, wrong mode, stal
  assert.equal(canOpenObjectContext(event,{...state,canvas:{...canvas,isConnected:false}}),false)
  assert.equal(stepObjectContextRow(null,route,1),route[0]);assert.equal(stepObjectContextRow(route[0],route,-1),route.at(-1));assert.equal(stepObjectContextRow(null,[],-1),null)
 })
+
+test('UI22 native eight Snap rows, exactly two coordinate routes, strict explicit pivot and visibility witness',async()=>{
+ const {objectContextSnapRows,objectContextSnapAllowed}=await import('../../../src/modules/ui-object-context/object-context.mjs')
+ assert.deepEqual(objectContextSnapRows.map(r=>r.kind),['SNAP_SELECTION_GRID','SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID','SNAP_CURSOR_ACTIVE'])
+ assert.deepEqual(objectContextSnapRows.map(r=>r.english),['Selection to Grid','Selection to Cursor','Selection to Cursor (Keep Offset)','Selection to Active','Cursor to Selected','Cursor to World Origin','Cursor to Grid','Cursor to Active'])
+ assert.deepEqual(objectContextSnapRows.filter(r=>r.separator).map(r=>r.kind),['SNAP_CURSOR_SELECTED'])
+ assert.deepEqual(objectContextSnapRows.filter(r=>r.route).map(r=>r.kind),['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
+ const visible=objects.map(o=>({...o,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true}))
+ const allowed=Object.fromEntries(objectContextSnapRows.map(r=>[r.kind,true]))
+ const safe={allowed,objects:visible,selection:{selected:['A','B'],active:'A'},nativePivotMode:'MEDIAN_POINT'}
+ const allSnap=scope(safe)
+ assert.deepEqual(objectContextAllowed(allSnap),['SNAP'])
+ assert.deepEqual(objectContextSnapAllowed(allSnap),['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
+ assert.deepEqual(allSnap.routes,['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
+ for(const nativePivotMode of [undefined,null,'CURSOR','ACTIVE_ELEMENT','BOUNDING_BOX_CENTER','INDIVIDUAL_ORIGINS','MEDIAN_POINT ']){
+  const changed=scope({...safe,nativePivotMode})
+  assert.deepEqual(objectContextSnapAllowed(changed),['SNAP_CURSOR_ACTIVE'])
+  assert.equal(sameObjectContext(allSnap,changed),false)
+ }
+ assert.deepEqual(objectContextSnapAllowed(scope({...safe,allowed:{SNAP_CURSOR_SELECTED:true},nativePivotMode:null})),[])
+ assert.deepEqual(objectContextAllowed(scope({...safe,allowed:{SNAP:true,SNAP_CURSOR_GRID:true}})),[])
+ const reject=[
+  {selection:{selected:['A'],active:null}},
+  {selection:{selected:['A','B'],active:'C'}},
+  {selection:{selected:['A','Camera'],active:'A'}},
+  {localTarget:'A'},
+  ...['hidden','viewportHidden','viewportGloballyHidden'].flatMap(k=>[true,undefined].map(v=>({objects:[{...visible[0],[k]:v},...visible.slice(1)]}))),
+  ...[false,undefined].flatMap(v=>['selectableInView','editable'].map(k=>({objects:[{...visible[0],[k]:v},...visible.slice(1)]})))
+ ]
+ for(const extra of reject){const s=scope({...safe,...extra});assert.ok(s);assert.deepEqual(objectContextSnapAllowed(s),[]);assert.ok(!objectContextAllowed(s).includes('SNAP'))}
+ const many=Array.from({length:65},(_,i)=>({...visible[0],name:'M'+i}))
+ const large={objects:many,selection:{selected:many.map(o=>o.name),active:'M0'}}
+ assert.deepEqual(objectContextSnapAllowed(scope({...safe,...large})),[])
+ assert.deepEqual(objectContextSnapAllowed(scope({...safe,objects:many,selection:{selected:many.slice(0,64).map(o=>o.name),active:'M0'}})),['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
+ assert.equal(sameObjectContext(allSnap,scope({...safe,selection:{selected:['B','A'],active:'A'}})),false)
+ assert.equal(sameObjectContext(allSnap,scope({...safe,epoch:8})),false)
+})

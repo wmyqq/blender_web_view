@@ -11,7 +11,7 @@ import {canSelectObject} from '../../../src/outliner-range.js'
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=createRequire(import.meta.url)('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
 const names=['keyboard','objectDeleteOpen','objectContextRequest','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
- 'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor']
+ 'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','pivotOverride','nativePivot','pivotMode']
 const selected=appDeclarations(app,names).nodes
 const core=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
 const block=appRange(app,app.source.indexOf('// UI21: source-aligned Object context menu'),app.source.length)
@@ -26,7 +26,7 @@ const originalMesh={name:object,editable:true,objectHidden:false,count:[4,4,1],m
  matrix:[1,0,0,1,0,1,0,0,0,0,1,0,0,0,0,1],rotation:[0,0,0],scale:[1,1,1],
  vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[0,3]],faces:[[0,1,2,3]]}
 function runtime(t,{enabled=true}={}){
- const requests=[],commits=[],scopeCalls=[],flags={grab:false,lasso:false,circle:false,popup:false,ownPortal:false}
+ const requests=[],commits=[],commitOwners=[],scopeCalls=[],flags={grab:false,lasso:false,circle:false,popup:false,ownPortal:false}
  const doc={activeElement:null,querySelector:selector=>flags.popup&&selector.includes('[role="dialog"]')||
    flags.ownPortal&&selector.includes('[role="menu"]')&&!selector.includes(':not(.object-context-popup)')?{}:null}
  function element(tag,attrs={},parentNode=null){return {nodeType:1,localName:tag,ownerDocument:doc,parentNode,isConnected:true,
@@ -50,7 +50,7 @@ function runtime(t,{enabled=true}={}){
   duplicateName:ref(''),duplicateOffsets:ref([]),duplicateLinked:ref(false),originDraft:shallowRef(null),renameDraft:shallowRef(null),renameText:ref(''),
   vp:{hasGrab:()=>flags.grab,isLassoSelecting:()=>flags.lasso,isCircleSelecting:()=>flags.circle},
   api(url,opts){return new Promise((resolve,reject)=>requests.push({url,body:JSON.parse(opts.body),resolve,reject}))},
-  edit(...args){commits.push(args);return true},
+  edit(...args){commits.push(args);commitOwners.push(api.objectContextRequest.value);return true},
  })
  args.objectPicked=computed(()=>args.objectSelection.value.selected.length===1&&activeSelected(args.objectSelection.value)===args.name.value)
  args.modelLocked=computed(()=>args.objectSelection.value.selected.length>1||!!args.readOnlyObject.value)
@@ -58,9 +58,9 @@ function runtime(t,{enabled=true}={}){
  const owner=effectScope();t.after(()=>owner.stop())
  const exposed=['keyboard','objectContextMenu','objectContextScope','objectContextRequest','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteOpen','objectDeleteScope','objectDeleteSession','objectDeleteProof','objectDeleteStage','objectDeleteSequence','openObjectDelete','closeObjectDelete','confirmObjectDelete',
-  'pointerMenuConflict','pointerAddModalPresent']
+  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode']
  const api=owner.run(()=>runAppExtraction(extraction,args,exposed,{auditNames:[
-  'objectContextBlocked','objectContextRoutePredicates','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
+  'objectContextBlocked','objectContextRoutePredicates','captureObjectContextScope','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteCompeting','objectDeleteLiveState','objectDeleteScope','canObjectDeleteFromSearch','closeObjectDelete','returnObjectDeleteFocus','checkObjectDelete','openObjectDelete','launchObjectDeleteFromMenu','confirmObjectDelete','objectDeleteInterrupt',
   'pointerMenuConflict','modePieModalPresent','pointerAddModalPresent','joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor'
  ]}))
@@ -80,13 +80,13 @@ function runtime(t,{enabled=true}={}){
  }
  function resetDialog(){for(const k of ['joinDialog','duplicateDialog','renameDialog','originDialog'])args[k].value=false}
  function noMutation(){assert.deepEqual(state.value.revision,7);assert.equal(commits.length,0)}
- return {...args,...api,flags,requests,commits,scopeCalls,doc,canvas,foreign,input,open,choose,resetDialog,noMutation,options:()=>popup,closed:()=>closed}
+ return {...args,...api,flags,requests,commits,commitOwners,scopeCalls,doc,canvas,foreign,input,open,choose,resetDialog,noMutation,options:()=>popup,closed:()=>closed}
 }
 test('actual App plain main-canvas RMB is read-only, exact allowed routes and genuine existing handlers after close',async t=>{
  const h=runtime(t),scope=h.objectSelection.value
  for(const extra of [{target:h.input},{target:h.foreign},{activeElement:h.input},{button:0},{type:'pointerdown'},{shiftKey:true},{ctrlKey:true},{altKey:true},{metaKey:true},{isComposing:true},{repeat:true},{pointerType:'touch'}])
   assert.equal(h.open(extra),false)
- assert.ok(h.open());assert.deepEqual(h.options().scope.routes,['DUPLICATE','DUPLICATE_LINKED','RENAME','ORIGIN_CURSOR','DELETE'])
+ assert.ok(h.open());assert.deepEqual(h.options().scope.routes,['DUPLICATE','DUPLICATE_LINKED','RENAME','ORIGIN_CURSOR','DELETE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
  assert.equal(h.options().clientX,250);assert.equal(h.objectSelection.value,scope)
  assert.equal(h.requests.length,0);h.noMutation()
  const key={target:h.canvas,code:'KeyX',key:'x',preventDefault(){this.defaultPrevented=true}}
@@ -102,7 +102,7 @@ test('actual App plain main-canvas RMB is read-only, exact allowed routes and ge
   assert.equal(await h.choose(id,req),false);h.resetDialog();h.noMutation()
  }
  h.objectSelection.value={active:object,selected:[object,'Survivor']}
- assert.equal(h.modelLocked.value,true);assert.ok(h.open());assert.deepEqual(h.options().scope.routes,['JOIN'])
+ assert.equal(h.modelLocked.value,true);assert.ok(h.open());assert.deepEqual(h.options().scope.routes,['JOIN','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
  assert.equal(await h.choose('JOIN'),true);assert.equal(h.joinDialog.value,true)
  assert.deepEqual(h.joinDraft.value,{object,source:'Survivor',revision:7});h.noMutation()
 })
@@ -197,5 +197,78 @@ test('actual shallowRef App scope lazy while closed, but open request observes r
  assert.ok(h.open());const fresh=h.options().request
  h.state.value={...changed,mesh:{...changed.mesh}};h.state.value=changed
  assert.equal(h.objectContextRequest.value,null);assert.equal(await h.choose('RENAME',fresh),false)
+ assert.equal(h.requests.length,0);h.noMutation()
+})
+
+test('UI22 actual App native Snap children dispatch only cursor_place with exact one or multiple selected names after owner release',async t=>{
+ const h=runtime(t),selected=h.objectSelection.value
+ assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
+ assert.equal(h.requests.length,0);assert.equal(h.commits.length,0)
+ for(const id of ['SNAP','SNAP_SELECTION_GRID','SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID']){
+  assert.equal(await h.choose(id),false,id);assert.equal(h.commits.length,0);assert.ok(h.open())
+ }
+ const one=h.options().request;assert.equal(await h.choose('SNAP_CURSOR_SELECTED',one),true)
+ assert.deepEqual(h.commits,[['cursor_place',{target:'OBJECT_SELECTION',objects:[object]}]])
+ assert.equal(h.commitOwners[0],null);assert.equal(h.objectSelection.value,selected)
+ assert.equal(await h.choose('SNAP_CURSOR_SELECTED',one),false);assert.equal(h.commits.length,1)
+ h.objectSelection.value={active:object,selected:['Survivor',object]};const two=h.objectSelection.value
+ assert.equal(h.modelLocked.value,true);assert.ok(h.open())
+ assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
+ assert.equal(await h.choose('SNAP_CURSOR_ACTIVE'),true)
+ assert.deepEqual(h.commits.at(-1),['cursor_place',{target:'OBJECT_ACTIVE',active:object,objects:['Survivor',object]}])
+ assert.equal(h.objectSelection.value,two)
+ assert.ok(h.open());assert.equal(await h.choose('SNAP_CURSOR_SELECTED'),true)
+ assert.deepEqual(h.commits.at(-1),['cursor_place',{target:'OBJECT_SELECTION',objects:['Survivor',object]}])
+ assert.deepEqual(h.commitOwners,[null,null,null]);assert.equal(h.requests.length,0)
+})
+test('UI22 requires raw native median even if actual browser pivot fallback claims median, active route remains strict',async t=>{
+ const h=runtime(t),s=h.state.value
+ for(const mode of ['BOUNDING_BOX_CENTER','CURSOR','ACTIVE_ELEMENT','INDIVIDUAL_ORIGINS','UNKNOWN',undefined,null]){
+  h.state.value={...s,transformPivot:{...s.transformPivot,mode}}
+  h.pivotOverride.value='MEDIAN_POINT';assert.equal(h.pivotMode.value,'MEDIAN_POINT')
+  assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),['SNAP_CURSOR_ACTIVE'])
+  assert.equal(await h.choose('SNAP_CURSOR_SELECTED'),false)
+ }
+ h.state.value={...s,transformPivot:{cursorWorld:[NaN,0,0],mode:'MEDIAN_POINT'}}
+ assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),[]);h.objectContextMenu.value.close()
+ h.state.value={...s,transformPivot:{cursorWorld:[0,0,0],mode:'MEDIAN_POINT'}}
+ const selected=h.objectSelection.value
+ for(const rows of [[{...row,hidden:true},cameraRow,survivor],[{...row,hidden:undefined},cameraRow,survivor],
+  [{...row,viewportHidden:undefined},cameraRow,survivor],[{...row,viewportGloballyHidden:true},cameraRow,survivor],
+  [{...row,selectableInView:undefined},cameraRow,survivor],[{...row,editable:false},cameraRow,survivor]]){
+  h.state.value={...s,objects:rows};assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),[]);h.objectContextMenu.value.close()
+ }
+ h.state.value=s
+ for(const selection of [{active:null,selected:[object]},{active:object,selected:['Survivor']},{active:object,selected:[object,'Camera']}]){
+  h.objectSelection.value=selection;assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),[]);h.objectContextMenu.value.close()
+ }
+ const many=Array.from({length:64},(_,i)=>({...row,name:'Other'+i}))
+ h.state.value={...s,objects:[row,...many]};h.objectSelection.value={active:object,selected:[object,...many.map(x=>x.name)]}
+ assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),[]);h.objectContextMenu.value.close()
+ h.objectSelection.value={active:object,selected:[object,...many.slice(0,63).map(x=>x.name)]}
+ assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE']);h.objectContextMenu.value.close()
+ h.objectSelection.value=selected;h.state.value=s;assert.equal(h.commits.length,0);assert.equal(h.requests.length,0)
+})
+test('UI22 late choose, true shallowRef ABA and in-place stale native pivot cannot dispatch a cursor write',async t=>{
+ const h=runtime(t),old=h.state.value,selection=h.objectSelection.value
+ assert.ok(h.open());const req=h.options().request
+ const pending=h.choose('SNAP_CURSOR_SELECTED',req)
+ h.state.value={...old,transformPivot:{...old.transformPivot,mode:'CURSOR'}};h.state.value=old
+ assert.equal(h.objectContextRequest.value,null);assert.equal(await pending,false)
+ assert.ok(h.open());const second=h.options().request
+ h.objectSelection.value={active:object,selected:[object,'Survivor']};h.objectSelection.value=selection
+ assert.equal(await h.choose('SNAP_CURSOR_ACTIVE',second),false)
+ assert.ok(h.open());const stale=h.options().request;old.transformPivot.mode='CURSOR'
+ // Real shallowRef doesn't publish an in-place nested mutation. Call-time
+ // fresh capture must still reject the previous selected-pivot intent.
+ assert.equal(h.objectContextRequest.value,stale)
+ assert.equal(await h.choose('SNAP_CURSOR_SELECTED',stale),false)
+ // Re-opening with the same shallow object but changed nested raw pivot
+ // must offer only Active, not close itself from a stale computed cache.
+ assert.ok(h.open());assert.ok(h.objectContextRequest.value)
+ assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),['SNAP_CURSOR_ACTIVE']);h.objectContextMenu.value.close()
+ old.transformPivot.mode='MEDIAN_POINT'
+ assert.ok(h.open());const stale2=h.options().request
+ h.flags.popup=true;assert.equal(await h.choose('SNAP_CURSOR_ACTIVE',stale2),false);h.flags.popup=false
  assert.equal(h.requests.length,0);h.noMutation()
 })
