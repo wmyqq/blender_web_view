@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
+import {parseVueApp,appDeclarations,runAppExtraction} from '../core-12/app-extraction.mjs'
 import * as T from 'three'
 import {grid,meshFrom,ends,fixture} from './knife-path-fixture.mjs'
 import {createKnifeViewport} from '../../../src/modules/mesh-21/knife-viewport.mjs'
@@ -65,16 +66,7 @@ test('one actual Three K draft automatically branches by the two clicked faces; 
 
 const project=new URL('../../../',import.meta.url),require=createRequire(new URL('package.json',project))
 const {ref,shallowRef,computed}=require('vue')
-const {parse,babelParse}=require('@vue/compiler-sfc')
-const source=await readFile(new URL('src/App.vue',project),'utf8')
-const {descriptor,errors}=parse(source);assert.deepEqual(errors,[])
-const appScript=descriptor.scriptSetup.content,body=babelParse(appScript,{sourceType:'module'}).program.body
-function declarations(names){
-  return names.map(name=>{
-    const n=body.find(n=>n.id?.name===name||n.declarations?.some(d=>d.id?.name===name))
-    assert.ok(n,name);return appScript.slice(n.start,n.end)
-  }).join('\n')
-}
+const source=await readFile(new URL('src/App.vue',project),'utf8'),appParsed=parseVueApp(source)
 function app(){
   const names=['desc','edit','knifeScope','knifeLiveState','knifeCanStart','knifeModalPresent','startKnife',
     'stopKnife','knifeOutside','knifeBlur','writeKnife']
@@ -87,13 +79,13 @@ function app(){
     localTarget:ref(null),pendingFrame:ref(null),insetActive:ref(false),extrudeActive:ref(false),slideVertexActive:ref(false),
     duplicatePlacement:ref(null),duplicateElementsActive:ref(false),numericTransform:ref(null),meshContextOpen:ref(false),
     opSearchOpen:ref(false),regionPending:ref(false),status:ref(''),err:ref(''),vp:{beginKnife(){return null},clearKnife(){},hasGrab(){return false}},
-    host:ref({querySelector(){return {focus(){}}}}),splitNonplanarOpen:ref(false),globalThis:{document:{querySelector(){return null}}},
+    host:ref({querySelector(){return {focus(){}}}}),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),globalThis:{document:{querySelector(){return null}}},
     readOnlyObject:ref(null),online:ref(true),busy:ref(false),mode,objectPicked:ref(true),sel:ref([0]),
     meshPickHistory:shallowRef([0]),auth:'test',
     api(url,opts){assert.equal(url,'/api/edit');return new Promise(resolve=>posts.push({wire:JSON.parse(opts.body),resolve}))},
     accept(result,fit,selection){accepted.push({mode:mode.value,fit,selection});state.value=result}
   }
-  const actual=new Function(...Object.keys(args),declarations(names)+'\nreturn {'+names.join(',')+'}')(...Object.values(args))
+  const actual=runAppExtraction(appDeclarations(appParsed,names),args,names,{auditNames:names.filter(name=>name!=='edit')})
   return {...actual,...args,posts,accepted}
 }
 test('actual App commits knife_path via normal revision transport, switches to EDGE only after a verified native receipt',async()=>{

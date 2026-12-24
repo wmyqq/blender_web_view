@@ -87,7 +87,7 @@ def material_state(obj):
     return active,tuple(rows)
 
 
-def individual_scope(obj, *, editable, selectable, limit, preview=False):
+def individual_scope(obj, *, editable, selectable, limit, preview=False, minimum=(8,8)):
     if preview:return "预览帧不能进行独立面挤出"
     if (obj is None or obj.type!="MESH" or obj.mode!="OBJECT" or bpy.context.mode!="OBJECT"
             or obj.data is None or obj.data.is_editmode):
@@ -112,7 +112,7 @@ def individual_scope(obj, *, editable, selectable, limit, preview=False):
     if not all(math.isfinite(c) for row in m for c in row) or not math.isfinite(determinant) or determinant<=1e-10:
         return "独立面挤出要求有限、可逆且无镜像翻转的物体变换"
     v,e,f,l=sizes(mesh)
-    if not (8<=v<=min(128,limit) and 8<=e<=min(256,limit) and 2<=f<=min(128,limit)) or l>min(1024,limit*4):
+    if not (minimum[0]<=v<=min(128,limit) and minimum[1]<=e<=min(256,limit) and 2<=f<=min(128,limit)) or l>min(1024,limit*4):
         return "独立面挤出需要满足编辑上限的小型网格"
     try:
         attribute_schema(mesh)

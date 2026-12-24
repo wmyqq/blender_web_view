@@ -22,3 +22,10 @@ selection and native BD diagonal on three quads (selected bent + planar,
 unselected bent). 20 degrees is no-op; 5 degrees yields 12/12/3 -> 12/13/4.
 
 `npm run build && BLENDER_BIN=/usr/bin/blender node --test test/modules/mesh-37/split-nonplanar-http.test.mjs`
+
+Fast browser-contract tests can run without starting any Blender process:
+`node --test --test-concurrency=1 --test-name-pattern 'MESH37 fast UI' test/modules/mesh-37/split-nonplanar-http.test.mjs`.
+These use an explicitly synthetic topology receipt to exercise the actual App
+state machine, modal dependencies and stale/blur/tamper guards; the native
+HTTP/Blender oracle remains a separate, unchanged independent acceptance test
+and must pass in the full regression.

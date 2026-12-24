@@ -1,4 +1,5 @@
 import {createRequire} from 'node:module'
+import {parseVueApp,appDeclarations,runAppExtraction} from '../core-12/app-extraction.mjs'
 import * as logic from '../../../src/modules/mesh-37/split-nonplanar-ui.mjs'
 import {splitNonplanarEligibility,splitNonplanarCommand,validSplitNonplanarReceipt} from '../../../src/modules/mesh-37/split-nonplanar-ui.mjs'
 import test from 'node:test'
@@ -10,32 +11,87 @@ import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 
 const require=createRequire(new URL('../../../package.json',import.meta.url))
-const Vue=require('vue'),{parse,babelParse,compileScript,compileTemplate}=require('@vue/compiler-sfc')
+const Vue=require('vue'),{parse,compileScript,compileTemplate}=require('@vue/compiler-sfc')
 const appRoot=new URL('../../../',import.meta.url)
-const source=await fs.readFile(new URL('src/App.vue',appRoot),'utf8'),script=parse(source).descriptor.scriptSetup.content
-const ast=babelParse(script,{sourceType:'module'}).program.body
+const source=await fs.readFile(new URL('src/App.vue',appRoot),'utf8'),appParsed=parseVueApp(source),script=appParsed.source
 function app(t,mesh,revision){
- const names=['desc','edit','splitNonplanarOpen','splitNonplanarReceiptGeneration','splitNonplanarLiveState','splitNonplanarEligible','openSplitNonplanar','closeSplitNonplanar','applySplitNonplanar']
- const chosen=ast.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id?.name))||
-  n.expression?.callee?.name==='watch'&&(n.expression.arguments[0]?.name==='splitNonplanarEligible'||script.slice(n.start,n.end).includes('splitNonplanarReceiptGeneration++')))
+ const names=['desc','edit','splitNonplanarOpen','splitNonplanarReceiptGeneration','splitNonplanarLiveState','splitNonplanarEligible','openSplitNonplanar','closeSplitNonplanar','interruptSplitNonplanar','applySplitNonplanar']
+ const selected=appDeclarations(appParsed,names,{watchTargets:['splitNonplanarEligible']})
+ const watchGeneration=appParsed.body.filter(n=>n.expression?.callee?.name==='watch'&&script.slice(n.start,n.end).includes('splitNonplanarReceiptGeneration++'))
+ assert.equal(watchGeneration.length,1)
+ const nodes=appParsed.body.filter(n=>selected.nodes.includes(n)||watchGeneration.includes(n))
+ const chosen={...selected,nodes,code:nodes.map(n=>script.slice(n.start,n.end)).join('\n')}
  const ref=Vue.ref,calls=[],accepts=[],state=ref({revision,mesh}),mode=ref('f'),flags={circle:false,lasso:false,modal:false}
  const args={...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
   mesh:Vue.computed(()=>state.value.mesh),mode,sel:ref([1,0]),name:ref(mesh.name),vertexGroupDocumentEpoch:ref(2),
   workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
   meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
+  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
   numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
-  readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),
+  readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),objectSelection:ref({selected:[mesh.name],active:mesh.name}),display:ref('edit'),err:ref(''),status:ref(''),
   meshPickHistory:ref([]),auth:'fixture',
   api(url,init){return new Promise(resolve=>calls.push({url,wire:JSON.parse(init.body),resolve}))},
   accept(r,fit,ids){accepts.push({mode:mode.value,ids});state.value=r}}
  args.vp={isCircleSelecting:()=>flags.circle,isLassoSelecting:()=>flags.lasso}
  const effect=Vue.effectScope();t.after(()=>effect.stop())
  const expose=[...names.filter(n=>n!=='splitNonplanarReceiptGeneration'),'splitNonplanarSession','splitNonplanarDraft']
- const api=effect.run(()=>new Function(...Object.keys(args),chosen.map(n=>script.slice(n.start,n.end)).join('\n')+'\nreturn {'+expose.join(',')+'}')(...Object.values(args)))
+ const api=effect.run(()=>runAppExtraction(chosen,args,expose,{auditNames:names.filter(name=>name!=='edit')}))
  return {...args,...api,calls,accepts,flags}
 }
+
+// Fast, explicitly synthetic browser-contract case; not a native oracle.
+// The native test below still independently verifies genuine Blender output.
+function fastFixture(){
+ const vertices=[[-1,-1,0],[1,-1,0],[1,1,.35],[-1,1,0],[4,-1,0],[6,-1,0],[6,1,0],[4,1,0],[9,-1,0],[11,-1,0],[11,1,.5],[9,1,0]]
+ const faces=[[1,2,3,0],[4,5,6,7],[8,9,10,11]]
+ const edges=faces.flatMap(f=>f.map((v,i)=>[v,f[(i+1)%f.length]]))
+ const mesh={name:'Mask',vertices,edges,faces,count:[12,12,3],hidden:{v:[],e:[],f:[]},splitNonplanarBlock:null,modifierInfo:[]}
+ const product={...mesh,edges:[...edges,[1,3]],faces:[[1,2,3],faces[1],faces[2],[3,0,1]],count:[12,13,4]}
+ const reply={revision:7,mesh:product,selected:[0,1,3],splitNonplanar:{sourceFaces:[0,1],splitSourceFaces:[0],angle:5,edges:[12],faces:[0,1,3]}}
+ return {mesh,reply}
+}
+test('MESH37 fast UI: bounded scope, threshold and explicitly synthetic topology receipt',()=>{
+ const {mesh,reply}=fastFixture(),live={enabled:true,mode:'f',ids:[1,0],mesh,object:mesh.name,revision:6,epoch:2,workspace:'layout'}
+ const scope=splitNonplanarEligibility(live).scope
+ assert.ok(scope)
+ const cmd=splitNonplanarCommand(scope,live,{angle:'5'})
+ assert.deepEqual(cmd,{op:'split_nonplanar_faces',object:'Mask',revision:6,data:{mode:'f',ids:[0,1],angle:5}})
+ assert.equal(splitNonplanarCommand(scope,live,{angle:'20'}),null)
+ assert.equal(splitNonplanarCommand(scope,live,{angle:'0'}),null)
+ assert.equal(validSplitNonplanarReceipt(reply,scope,cmd.data),true)
+ for(const corrupt of [r=>r.mesh.vertices[1][0]+=1,r=>r.selected.reverse(),r=>r.splitNonplanar.edges=[0]]){
+   const r=structuredClone(reply);corrupt(r);assert.equal(validSplitNonplanarReceipt(r,scope,cmd.data),false)
+ }
+})
+test('MESH37 fast UI: actual App strict modal dependencies, one write, stale ABA/blur and invalid receipt',async t=>{
+ const {mesh,reply}=fastFixture(),a=app(t,mesh,6)
+ for(const flag of ['gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','regionPending','knifeScope','proportionalSession','insetActive']){
+  const old=a[flag].value;a[flag].value=true;assert.equal(a.openSplitNonplanar(),false);a[flag].value=old
+  assert.ok(a.openSplitNonplanar());a[flag].value=true;assert.equal(a.splitNonplanarOpen.value,false);a[flag].value=old
+ }
+ assert.ok(a.openSplitNonplanar());a.splitNonplanarDraft.value={angle:'20'}
+ await a.applySplitNonplanar({scope:a.splitNonplanarSession.value,draft:a.splitNonplanarDraft.value})
+ assert.equal(a.calls.length,0);a.closeSplitNonplanar()
+ for(const kind of ['good','modal-aba','blur','malformed']){
+  const x=app(t,mesh,6);assert.ok(x.openSplitNonplanar())
+  const captured={scope:x.splitNonplanarSession.value,draft:x.splitNonplanarDraft.value}
+  const pending=x.applySplitNonplanar(captured);await x.applySplitNonplanar(captured)
+  assert.equal(x.calls.length,1)
+  assert.deepEqual(x.calls[0].wire,{op:'split_nonplanar_faces',object:'Mask',revision:6,data:{mode:'f',ids:[0,1],angle:5}})
+  if(kind==='modal-aba'){x.sphereOpen.value=true;x.sphereOpen.value=false}
+  if(kind==='blur')x.interruptSplitNonplanar()
+  let response=structuredClone(reply);if(kind==='malformed')response.splitNonplanar.edges=[0]
+  x.calls[0].resolve(response);await pending
+  if(kind==='good')assert.deepEqual(x.accepts,[{mode:'f',ids:reply.selected}])
+  else{assert.equal(x.accepts.length,0);assert.match(x.err.value,/不要重复提交/)}
+ }
+ const dialog=await fs.readFile(new URL('../../../src/modules/mesh-37/SplitNonplanarDialog.vue',import.meta.url),'utf8')
+ const {descriptor,errors}=parse(dialog);assert.deepEqual(errors,[])
+ const compiled=compileScript(descriptor,{id:'split-nonplanar'})
+ assert.deepEqual(compileTemplate({source:descriptor.template.content,filename:'SplitNonplanarDialog.vue',id:'split-nonplanar',compilerOptions:{bindingMetadata:compiled.bindings}}).errors,[])
+ assert.match(source,/add\('split-nonplanar'.*openSplitNonplanar/)
+})
 
 const root=fileURLToPath(new URL('../../../',import.meta.url))
 const fixture=fileURLToPath(new URL('fixture.py',import.meta.url))
