@@ -49,8 +49,8 @@ function app(t){
  const args={...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
   mesh:Vue.computed(()=>state.value.mesh),mode,sel:ref(all.slice()),name:ref(mesh.name),vertexGroupDocumentEpoch:ref(2),
   workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
-  meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
-  numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),meshPickHistory:ref([]),auth:'test',
+  meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
+  numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),objectSelection:ref({active:mesh.name,selected:[mesh.name]}),display:ref('edit'),err:ref(''),status:ref(''),meshPickHistory:ref([]),auth:'test',
   api(url,init){return new Promise(resolve=>calls.push({url,wire:JSON.parse(init.body),resolve}))},
   accept(r,fit,ids){accepts.push({mode:mode.value,ids});state.value=r}}
  args.vp={isCircleSelecting:()=>flags.circle,isLassoSelecting:()=>flags.lasso}
@@ -60,7 +60,7 @@ function app(t){
 }
 test('actual App blocks conflicting modes, stale selection and cancel; F3 opens explicit parameter dialog',async t=>{
  const a=app(t)
- for(const k of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
+ for(const k of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
   const p=a[k].value;a[k].value=true;assert.equal(a.openDeleteLoose(),false);a[k].value=p
   assert.ok(a.openDeleteLoose());a[k].value=true;assert.equal(a.deleteLooseOpen.value,false);a[k].value=p
  }
@@ -70,7 +70,7 @@ test('actual App blocks conflicting modes, stale selection and cancel; F3 opens 
  assert.match(source,/add\('delete-loose'.*openDeleteLoose/);assert.match(source,/<DeleteLooseDialog v-model:open="deleteLooseOpen"/)
 })
 test('actual App posts exactly once and accepts native receipt with clear selection, rejects stale/corrupt responses',async t=>{
- for(const kind of ['default','faces','corrupt','ABA']){
+ for(const kind of ['default','faces','corrupt','ABA','split-ABA','checker-ABA','object-ABA','tool-ABA']){
   const a=app(t);assert.ok(a.openDeleteLoose());a.deleteLooseDraft.value={...draft,faces:kind==='faces'}
   const cap={scope:a.deleteLooseSession.value,draft:a.deleteLooseDraft.value}
   const writing=a.applyDeleteLoose(cap);await a.applyDeleteLoose(cap)
@@ -78,6 +78,10 @@ test('actual App posts exactly once and accepts native receipt with clear select
   const r=structuredClone(witness[kind==='faces'?'faces':'default'])
   if(kind==='corrupt')r.selected=[0]
   if(kind==='ABA'){a.sel.value=[11];a.sel.value=all.slice()}
+  if(kind==='object-ABA'){a.objectSelection.value={active:mesh.name,selected:[mesh.name,'other']};a.objectSelection.value={active:mesh.name,selected:[mesh.name]}}
+  if(kind==='tool-ABA'){a.tool.value='move';a.tool.value='select'}
+  if(kind==='split-ABA'){a.splitNonplanarOpen.value=true;a.splitNonplanarOpen.value=false}
+  if(kind==='checker-ABA'){a.checkerOpen.value=true;a.checkerOpen.value=false}
   a.calls[0].resolve(r);await writing
   if(kind==='default'||kind==='faces')assert.deepEqual(a.accepts,[{mode:'v',ids:[]}])
   else{assert.equal(a.accepts.length,0);assert.match(a.err.value,/不要重复提交/)}
