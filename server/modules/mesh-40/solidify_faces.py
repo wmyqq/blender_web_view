@@ -5,7 +5,7 @@ import bpy,bmesh
 from mathutils import Vector
 # Shared native data-proof utilities, loaded by worker before this module.
 from individual_extrude import (local_id, attribute_schema, has_hidden, material_state,
-    capture_attrs, roles, restore_roles, read_topology, read_metadata, _check_attrs, _cycle, _scale)
+    capture_attrs, roles, restore_roles, read_topology, read_metadata, _check_attrs, _cycle, _scale, SHARED_UV_SELECTION_53)
 
 def need(ok,why):
     if not ok:raise ValueError("面实体化："+str(why))
@@ -174,12 +174,24 @@ def apply_solidify(obj,data,*,editable,selectable,limit):
         domain,kind,values=attrs.pop("material_index")
         need(domain=="FACE" and kind=="INT"and all(v==0 for v in values)
              and all(p.material_index==0 for p in mesh.polygons),"材质索引属性丢失")
+    if bpy.app.version==(5,3,1):
+        current=capture_attrs(mesh)
+        synthesized=(set(current)&set(SHARED_UV_SELECTION_53))-set(attrs)
+        if synthesized:
+            need(not (set(attrs)&set(SHARED_UV_SELECTION_53)) and
+                 len(mesh.uv_layers)>0 and
+                 all(key in current and current[key][:2]==shape and not any(current[key][2])
+                     for key,shape in SHARED_UV_SELECTION_53.items()),
+                 "新增了非预期共享 UV 选择属性")
     try:
         _check_attrs(mesh,attrs,{"POINT":v0,"EDGE":em,"FACE":fm,"CORNER":lm},copies)
     except ValueError as error:
         need(False,str(error).replace("独立面挤出",""))
     restore_roles(mesh,oldroles);need(material_state(obj)==oldmat,"材质槽角色变化")
-    need(set(p.index for p in mesh.polygons if p.select)==set(caps),"新帽选择与原生回执不符")
+    need(set(p.index for p in mesh.polygons if p.select)==set(caps)
+         and {v.index for v in mesh.vertices if v.select}==new
+         and {e.index for e in mesh.edges if e.select}=={j for _,j in copies["EDGE"]},
+         "新帽选择与原生回执不符")
     bm=bmesh.new()
     try:
         bm.from_mesh(mesh)

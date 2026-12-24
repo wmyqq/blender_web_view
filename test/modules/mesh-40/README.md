@@ -8,3 +8,24 @@ npm run build
 BLENDER_BIN=/usr/bin/blender node --test --test-concurrency=1 test/modules/mesh-40/*.test.mjs
 ```
 Independent native operator oracles cover adjacent quads, one triangle with no UV, a convex 2×2 grid with interior vertex, reversed winding and transformed object; actual server output is checked by native .blend reopen, real UI receipt validation, custom point and face attributes, materials, UV, seam/sharp, object state and undo bytes. Explicit rejection includes partial selection, negative/oversize thickness, disconnected/folded/loose/nonconvex/closed/hidden/modifier input and authorization/revision.
+
+## Blender 5.3.1 shared UV selection boundary
+
+Uses the MESH-27 shared-selection compatibility helper. On exactly 5.3.1,
+a mesh with UV may acquire the complete previously wholly absent native
+all-false trio of `.uv_select_vert` and `.uv_select_edge` (CORNER BOOLEAN),
+and `.uv_select_face` (FACE BOOLEAN). Any partial old group, nonzero new
+flag, malformed domain/type, no-UV group or unrelated new attribute is not
+accepted by this exception. Existing authored shared selection remains
+under the same exact source and copy checks.
+
+Native edit-mode solidify preserves authored true selection on the original
+cap but does not copy those flags onto new caps and side walls. The candidate
+refuses such input atomically rather than rewrite selection or relax exact
+copy checks. Both absent and existing all-false groups are tested, with
+authored pin flags, exact canonical geometry/attribute/UV selection/role
+reopen comparisons, and native side UV area exactly zero. No-UV triangle
+does not synthesize a selection trio. The postcondition verifies exactly
+new-cap vertices, edges and faces selected. Original 4.3.2 behavior and
+oracle cases remain, now with additional exact attr/selection checks.
+Targeted compatibility only; no full 5.3.1 or Windows regression claim.
