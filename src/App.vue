@@ -155,6 +155,8 @@ import EdgePointerMenu from './modules/ui-edge-menu/EdgePointerMenu.vue'
 import {edgeMenuAllowed,canOpenEdgeMenu} from './modules/ui-edge-menu/edge-menu.mjs'
 import SimilarPointerMenu from './modules/ui-similar-menu/SimilarPointerMenu.vue'
 import {similarAllowed,canOpenSimilarMenu} from './modules/ui-similar-menu/similar-menu.mjs'
+import FacePointerMenu from './modules/ui-face-menu/FacePointerMenu.vue'
+import {faceMenuAllowed,canOpenFaceMenu} from './modules/ui-face-menu/face-menu.mjs'
 import DeletePointerMenu from './modules/ui-delete-menu/DeletePointerMenu.vue'
 import {captureDeleteScope,sameDeleteScope,deleteAllowed,canOpenDeleteMenu} from './modules/ui-delete-menu/delete-menu.mjs'
 import {captureMergeScope,sameMergeScope,mergeAllowed,canOpenMergeMenu} from './modules/ui-merge-menu/merge-menu.mjs'
@@ -169,6 +171,7 @@ import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuCont
 const filePicker=ref(null),host=ref(null), state=shallowRef(null), busy=ref(false), status=ref('正在连接 Blender…'), err=ref('')
 const objectDeleteOpen=ref(false)
 const edgeMenuRequest=shallowRef(null)
+const faceMenuRequest=shallowRef(null)
 const importNotice=ref(''), vertexGroupDocumentEpoch=ref(0)
 const online=ref(false), mode=ref('v'), tool=ref('select'), sel=ref([]), multi=ref(false)
 const xray=ref(false),wire=ref(true), mirror=ref(true), camera=ref('iso'), axis=ref('Z'), amount=ref(.5)
@@ -1827,8 +1830,8 @@ watch([modePieContext,mesh],([key,currentMesh])=>{
 },{flush:'sync'})
 // Header click fallback bypasses keyboard routing; guard live modal refs even
 // before a Reka portal has mounted. This is read-only mode UI, not an edit.
-function modePieModalPresent(excludeCollapse=false,owner='view'){
-  return (!excludeCollapse&&collapseOpen.value)||pointerMenuConflict(owner)||pointerAddModalPresent(excludeCollapse,owner==='edge')||pendingFrame.value!==null||
+function modePieModalPresent(excludeCollapse=false,owner='view',reactiveOnly=false){
+  return (!excludeCollapse&&collapseOpen.value)||pointerMenuConflict(owner)||(!reactiveOnly&&pointerAddModalPresent(excludeCollapse,owner==='edge',owner==='face'))||pendingFrame.value!==null||
     areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
@@ -4866,14 +4869,15 @@ watch(pointerAddContext,key=>{
     pointerAddMenu.value?.close({restoreFocus:false})
   }
 },{flush:'sync'})
-function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false){
+function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeFace=false){
   const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')
-  return !!globalThis.document?.querySelector(dialog+',[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'+(excludeEdge?':not(.edge-pointer-popup)':''))
+  const menu='[role="menu"][data-state="open"]'+(excludeEdge?':not(.edge-pointer-popup)':'')+(excludeFace?':not(.face-pointer-popup)':'')
+  return !!globalThis.document?.querySelector(dialog+',[role="alertdialog"][data-state="open"],'+menu)
 }
 // Shared pointer menus never dispatch across another live intent. Evaluate at
 // call time, after the later setup refs are initialized (avoid watcher TDZ).
 function pointerMenuConflict(owner){
-  return objectDeleteOpen.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+  return objectDeleteOpen.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
     owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
 }
@@ -5120,7 +5124,7 @@ async function writeKnife(payload){
 
 function keyboard(e){
   if(collapseOpen.value)return
-  if(e.defaultPrevented||e.isComposing||e.keyCode===229||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value)return
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
@@ -5265,6 +5269,10 @@ function keyboard(e){
   if(k==='b'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openInset(e.target,true,'bevel_edge')){e.preventDefault();return}
   if(e.code==='KeyE'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
     if(openEdgeMenu(e))e.preventDefault()
+    return
+  }
+  if(e.code==='KeyF'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
+    if(openFaceMenu(e))e.preventDefault()
     return
   }
   if(e.code==='KeyG'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
@@ -5974,7 +5982,8 @@ function openEdgeMenu(e){
   const canvas=host.value?.querySelector('canvas')
   return canOpenEdgeMenu(e,canvas)&&launchEdgeMenu(canvas,snapPointer)
 }
-const edgeMenuButtonDisabled=computed(()=>!edgeMenuScope.value||!!edgeMenuRequest.value||edgeMenuModalPresent())
+// DOM-only portals are checked afresh by launch/accept, not cached in a computed button state.
+const edgeMenuButtonDisabled=computed(()=>!edgeMenuScope.value||!!edgeMenuRequest.value||modePieModalPresent(false,'edge',true))
 function openEdgeMenuFromButton(e){
   const canvas=host.value?.querySelector('canvas'),rect=canvas?.getBoundingClientRect(),button=e?.currentTarget
   if(!rect||!button||button!==edgeMenuButton.value||button.disabled||edgeMenuButtonDisabled.value)return false
@@ -6003,6 +6012,66 @@ async function acceptEdgeMenu(kind,intent){
   return false
 }
 
+// UI19: exact native Face menu order, existing validated routes only.
+// Ctrl+F may belong to the browser; face-domain header fallback shares the scope.
+const faceMenu=ref(null),faceMenuButton=shallowRef(null)
+const faceMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.value&&mode.value==='f'&&
+  !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,mesh:mesh.value,object:name.value,
+  revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
+  objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const faceMenuActions=computed(()=>faceMenuAllowed(faceMenuScope.value,{extrude:canExtrude.value,
+  extrudeNormals:!!extrudeNormalsEligible.value.scope,individualExtrude:!!individualExtrudeEligible.value.scope,
+  inset:canInset.value,poke:canPokeFaces.value,triangulate:canTriangulateFaces.value,triPair:canJoinTriPair.value,
+  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value}))
+function faceMenuModalPresent(){return modePieModalPresent(false,'face')||vp?.hasGrab()}
+function cancelFaceMenu(intent){if(faceMenuRequest.value===intent)faceMenuRequest.value=null}
+watch([faceMenuScope,faceMenuActions,faceMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
+  const intent=faceMenuRequest.value
+  if(intent&&(blocked||view!==intent.view||proj!==intent.projection||!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
+    faceMenuRequest.value=null;faceMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function launchFaceMenu(canvas,point){
+  const scope=faceMenuScope.value
+  if(!canvas||!scope||faceMenuRequest.value||faceMenuModalPresent()||!faceMenu.value)return false
+  const intent=Object.freeze({scope,canvas,view:camera.value,projection:projection.value,allowed:Object.freeze([...faceMenuActions.value])})
+  if(!faceMenu.value.openAt({viewport:canvas,clientX:point?.x,clientY:point?.y,request:intent,mode:'f',allowed:intent.allowed}))return false
+  faceMenuRequest.value=intent
+  return true
+}
+function openFaceMenu(e){
+  const canvas=host.value?.querySelector('canvas')
+  return canOpenFaceMenu(e,canvas)&&launchFaceMenu(canvas,snapPointer)
+}
+const faceMenuButtonDisabled=computed(()=>!faceMenuScope.value||!!faceMenuRequest.value||modePieModalPresent(false,'face',true))
+function openFaceMenuFromButton(e){
+  const canvas=host.value?.querySelector('canvas'),rect=canvas?.getBoundingClientRect(),button=e?.currentTarget
+  if(!rect||!button||button!==faceMenuButton.value||button.disabled||faceMenuButtonDisabled.value)return false
+  const bounds=button.getBoundingClientRect()
+  const x=e.detail>0&&Number.isFinite(e.clientX)?e.clientX:(bounds.left+bounds.right)/2
+  const y=e.detail>0&&Number.isFinite(e.clientY)?e.clientY:(bounds.top+bounds.bottom)/2
+  return launchFaceMenu(canvas,{x:Math.max(rect.left,Math.min(rect.right,x)),y:Math.max(rect.top,Math.min(rect.bottom,y))})
+}
+async function acceptFaceMenu(kind,intent){
+  if(!intent||faceMenuRequest.value!==intent)return false
+  await nextTick()
+  if(faceMenuRequest.value!==intent)return false
+  faceMenuRequest.value=null
+  if(faceMenuModalPresent()||intent.canvas!==host.value?.querySelector('canvas')||intent.canvas.ownerDocument?.activeElement!==intent.canvas||
+      intent.view!==camera.value||intent.projection!==projection.value||!sameDeleteScope(intent.scope,faceMenuScope.value)||
+      !intent.allowed.includes(kind)||!faceMenuActions.value.includes(kind))return false
+  if(kind==='EXTRUDE')return openExtrude()
+  if(kind==='EXTRUDE_NORMALS')return openExtrudeNormals()
+  if(kind==='EXTRUDE_INDIVIDUAL')return openIndividualExtrude()
+  if(kind==='INSET')return openInset(host.value?.querySelector('canvas'),false)
+  if(kind==='POKE')return runPokeFaces()
+  if(kind==='TRIANGULATE')return openTriangulateFaces()
+  if(kind==='TRIS_TO_QUADS')return openJoinTriPair()
+  if(kind==='SOLIDIFY')return openSolidifyFaces()
+  if(kind==='SHADE_SMOOTH'||kind==='SHADE_FLAT')return runFaceShading(kind==='SHADE_SMOOTH')
+  return false
+}
+
 // CORE13 explicit object-delete confirmation; capability is withheld when disabled.
 // Separate from mesh-element X menu.
 const objectDeleteSession=shallowRef(null),objectDeleteProof=shallowRef(null),objectDeleteStage=ref('')
@@ -6010,7 +6079,7 @@ const objectDeleteGeneration=ref(0),objectDeleteSequence=ref(0)
 let objectDeleteReceiptGeneration=0
 function objectDeleteCompeting(allowSearch=false){
   return collapseOpen.value||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
-    deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
+    deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
     materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value||
@@ -6172,6 +6241,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
   <MergePointerMenu ref="mergeMenu" @choose="acceptMergeMenu" @cancel="cancelMergeMenu"/>
   <EdgePointerMenu ref="edgeMenu" @choose="acceptEdgeMenu" @cancel="cancelEdgeMenu"/>
   <SimilarPointerMenu ref="similarMenu" @choose="acceptSimilarMenu" @cancel="cancelSimilarMenu"/>
+  <FacePointerMenu ref="faceMenu" @choose="acceptFaceMenu" @cancel="cancelFaceMenu"/>
   <DeletePointerMenu ref="deleteMenu" @choose="acceptDeleteMenu" @cancel="cancelDeleteMenu"/>
   <ObjectDeleteDialog :open="objectDeleteOpen" :session="objectDeleteSession" :preflight="objectDeleteProof"
     :sequence="objectDeleteSequence" :stage="objectDeleteStage" @update:open="v=>{if(!v)closeObjectDelete()}"
@@ -7275,6 +7345,9 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
               <button v-if="display==='edit'&&mode==='e'" ref="edgeMenuButton" type="button" aria-label="打开边操作菜单"
                 aria-haspopup="menu" :aria-expanded="!!edgeMenuRequest" :disabled="edgeMenuButtonDisabled"
                 title="边操作（Ctrl+E 可能被浏览器占用，点击打开）" @click="openEdgeMenuFromButton($event)">边操作 ▾</button>
+              <button v-if="display==='edit'&&mode==='f'" ref="faceMenuButton" type="button" aria-label="打开面操作菜单"
+                aria-haspopup="menu" :aria-expanded="!!faceMenuRequest" :disabled="faceMenuButtonDisabled"
+                title="面操作（Ctrl+F 可能打开浏览器搜索，点击打开）" @click="openFaceMenuFromButton($event)">面操作 ▾</button>
               <MenubarRoot v-if="display==='edit'" v-model="modelingMenu" class="bar-menu modeling-menubar" aria-label="3D 视口建模菜单">
                 <MenubarMenu value="mesh-select">
                   <MenubarTrigger class="modeling-trigger">选择</MenubarTrigger>

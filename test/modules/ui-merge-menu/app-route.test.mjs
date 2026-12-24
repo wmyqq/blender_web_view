@@ -26,7 +26,7 @@ assert.equal(watches.length,2)
 const nodes=app.body.filter(n=>selected.includes(n)||watches.includes(n)||collapseRange.nodes.includes(n)||collapseWatch.includes(n)),extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
-const closedRefs=`edgeMenuRequest objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest deleteMenuRequest similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog addDialog`.split(' ')
+const closedRefs=`faceMenuRequest edgeMenuRequest objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest deleteMenuRequest similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog addDialog`.split(' ')
 const quad={name:'Cube',editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[3,0]],faces:[[0,1,2,3]],hidden:{v:[],e:[],f:[]}}
 function runtime(t){
  const calls=[],previews=[],flags={openPopup:false,lasso:false,circle:false,grab:false,proportional:false,pointerAdd:false}
@@ -43,7 +43,7 @@ function runtime(t){
  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
- Object.assign(args,{openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+ Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
   busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),objectPicked:ref(true),modelLocked:ref(false),
@@ -228,7 +228,7 @@ test('actual App M43 pending or ready cancellation retires exact nonce, rejects 
  assert.equal(cancelled.url,'/api/cancel-collapse');assert.deepEqual(cancelled.wire,{object:'Cube',revision:1,sequence:oldReply.sequence,proof:oldReply.proof})
  cancelled.resolve({cancelled:true});await flush();assert.equal(h.collapseState.value.phase,'idle')
  assert.equal(await h.applyCollapse(oldScope),false);assert.equal(h.calls.length,0)
- for(const [key,val] of [['workspace','other'],['vertexGroupDocumentEpoch',4],['state',{revision:2,collapseWireEnabled:true}],['mesh',structuredClone(wireMesh)],['outsetOpen',true],['objectDeleteOpen',true],['edgeMenuRequest',{}]]){
+ for(const [key,val] of [['workspace','other'],['vertexGroupDocumentEpoch',4],['state',{revision:2,collapseWireEnabled:true}],['mesh',structuredClone(wireMesh)],['outsetOpen',true],['objectDeleteOpen',true],['edgeMenuRequest',{}],['faceMenuRequest',{}]]){
   const job=await chooseCollapse(h),reply=nativePreview(h,job)
   job.resolve(reply);await flush();const captured=h.collapseState.value
   assert.equal(captured.phase,'ready')
@@ -246,7 +246,7 @@ test('actual App M43 pending or ready cancellation retires exact nonce, rejects 
 })
 test('actual App M43 explicit Escape/blur cancellation and competing menus cannot submit a late or duplicate preview',async t=>{
  const h=runtime(t);wireSetup(h,true)
- for(const flag of ['edgeMenuRequest','objectDeleteOpen','viewPieRequest','pivotPieRequest','deleteMenuRequest','similarMenuRequest','pointerAddRequest','edgeLengthDialog','vertexBevelOpen']){
+ for(const flag of ['faceMenuRequest','edgeMenuRequest','objectDeleteOpen','viewPieRequest','pivotPieRequest','deleteMenuRequest','similarMenuRequest','pointerAddRequest','edgeLengthDialog','vertexBevelOpen']){
   h[flag].value=true;assert.equal(h.openCollapse(),false,flag);h[flag].value=false
  }
  const job=await chooseCollapse(h);job.resolve(nativePreview(h,job));await flush()
