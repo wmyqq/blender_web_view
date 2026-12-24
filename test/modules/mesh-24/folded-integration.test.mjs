@@ -84,7 +84,7 @@ function app(){
     localTarget:ref(null),pendingFrame:ref(null),insetActive:ref(false),extrudeActive:ref(false),slideVertexActive:ref(false),
     duplicatePlacement:ref(null),duplicateElementsActive:ref(false),numericTransform:ref(null),meshContextOpen:ref(false),
     opSearchOpen:ref(false),regionPending:ref(false),status:ref(''),err:ref(''),vp:{beginKnife(){return null},clearKnife(){},hasGrab(){return false}},
-    host:ref({querySelector(){return {focus(){}}}}),individualInsetOpen:ref(false),globalThis:{document:{querySelector(){return null}}},
+    host:ref({querySelector(){return {focus(){}}}}),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),globalThis:{document:{querySelector(){return null}}},
     readOnlyObject:ref(null),online:ref(true),busy:ref(false),mode,objectPicked:ref(true),sel:ref([0]),
     meshPickHistory:shallowRef([0]),auth:'test',
     api(url,opts){assert.equal(url,'/api/edit');return new Promise(resolve=>posts.push({wire:JSON.parse(opts.body),resolve}))},
