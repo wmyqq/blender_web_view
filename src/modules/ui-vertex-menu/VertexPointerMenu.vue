@@ -92,7 +92,11 @@ defineExpose({openAt,close})
  </Teleport>
 </template>
 <style scoped>
-.vertex-pointer-layer{position:fixed;inset:0;z-index:31;pointer-events:none}
+/* Native depth-sorted axes use z-index 11..89 (focused 100). Isolate
+   their stacking context only while this teleported Vertex menu exists.
+   Do not escalate its own layer above the shared modal veil/help (17/18). */
+:global(body:has(.vertex-pointer-layer) .gizmo){isolation:isolate}
+.vertex-pointer-layer{position:fixed;inset:0;z-index:16;pointer-events:none}
 .vertex-pointer-mask{position:absolute;pointer-events:auto;touch-action:none}
 .vertex-pointer-popup{position:fixed;width:420px;box-sizing:border-box;pointer-events:auto;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;container-type:inline-size;padding:4px;background:#2e2e2e;border:1px solid #535353;border-radius:5px;
   box-shadow:0 6px 16px #0009;color:#ebebeb;font:12px/1.3 'Segoe UI','Microsoft YaHei',sans-serif}

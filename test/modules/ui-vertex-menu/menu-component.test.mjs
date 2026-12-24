@@ -114,3 +114,22 @@ test('Vertex popup measures the clamped bilingual width before anchoring, wraps 
   assert.equal(h.doc.activeElement,h.canvas)
  }
 })
+
+test('Vertex-only teleported layer isolates depth-sorted gizmo while open and stays below modal veil',async t=>{
+ const compiled=compileStyle({source:descriptor.styles[0].content,filename:'VertexPointerMenu.vue',id:'vertex-menu',scoped:true})
+ assert.deepEqual(compiled.errors,[])
+ // Compiler must preserve the real global selector (gizmo belongs to App,
+ // not this SFC). A conditional body:has() limits isolation to live UI20.
+ assert.match(compiled.code,/body:has\(\.vertex-pointer-layer\) \.gizmo\s*\{isolation:isolate\}/)
+ const globalCss=await readFile(new URL('../../../src/styles.css',import.meta.url),'utf8')
+ const modalZ=Number(/\.veil\{[^}]*z-index:(\d+)/.exec(globalCss)?.[1])
+ const helpZ=Number(/\.help\{[^}]*z-index:(\d+)/.exec(globalCss)?.[1])
+ const layerZ=Number(/\.vertex-pointer-layer[^{}]*\{[^}]*z-index:(\d+)/.exec(compiled.code)?.[1])
+ assert.equal(layerZ,16);assert.ok(layerZ<modalZ&&layerZ<helpZ)
+ const h=mount(t);const req={key:'layer'}
+ const hasLayer=()=>h.body.children.some(n=>n.props.class==='vertex-pointer-layer')
+ assert.equal(hasLayer(),false);assert.ok(h.open(req,['NEW_EDGE_FACE']));await h.flush();assert.equal(hasLayer(),true)
+ h.press('Escape');await h.flush();assert.equal(hasLayer(),false)
+ assert.deepEqual(h.events,[['cancel',req]]);assert.equal(h.doc.activeElement,h.canvas)
+ // Browser overlap/hit-testing is deliberately left to the physical pass.
+})
