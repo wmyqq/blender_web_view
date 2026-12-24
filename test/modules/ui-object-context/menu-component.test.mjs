@@ -268,3 +268,13 @@ test('compiled CORE20 Geometry to Origin first native row independently availabl
  assert.equal(h.a.chooseOrigin('GEOMETRY_ORIGIN'),true);await h.flush()
  assert.deepEqual(h.events,[['choose','GEOMETRY_ORIGIN',req]])
 })
+
+test('compiled CORE21 native Shade Auto Smooth middle row remains independent and only opens its chosen scoped route',async t=>{
+ const h=mount(t),req={key:'core21'},flags={SHADE_AUTO_SMOOTH:true}
+ assert.ok(h.open(req,flags,undefined,{autoSmoothKey:'native-stock-scope'}));await h.flush()
+ assert.deepEqual(h.rows().map(kind).slice(0,3),['SHADE_SMOOTH','SHADE_AUTO_SMOOTH','SHADE_FLAT'])
+ assert.deepEqual(h.rows().filter(r=>!r.props.disabled).map(kind),['SHADE_AUTO_SMOOTH'])
+ assert.equal(h.events.length,0);assert.equal(h.a.choose('SHADE_SMOOTH'),false)
+ assert.equal(h.a.choose('SHADE_AUTO_SMOOTH'),true);await h.flush()
+ assert.deepEqual(h.events,[['choose','SHADE_AUTO_SMOOTH',req]])
+})

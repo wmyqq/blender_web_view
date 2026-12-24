@@ -61,8 +61,53 @@ def check_stock(out,deg):
     assert len(ev['normals'])==len(ev['tri'])
     assert all(abs(sum(x*x for x in n)-1.)<2e-5 for tri in ev['normals']for n in tri)
 
+NEG_ZERO='0000000000000080'
+POS_ZERO='0000000000000000'
+
+def negative_zero_count(x):
+    if isinstance(x,list):
+        if x==['f64',NEG_ZERO]:return 1
+        return sum(negative_zero_count(v)for v in x)
+    if isinstance(x,dict):return sum(negative_zero_count(v)for v in x.values())
+    return 0
+
+def signed_zero_only(a,b):
+    # Return (equal except sign of exact float zero, count of sign changes).
+    # No numeric approximation or normalization of arbitrary data.
+    if exact(a,b):return True,0
+    if isinstance(a,list)and isinstance(b,list)and len(a)==len(b):
+        if len(a)==2 and a[0]==b[0]=='f64' and {a[1],b[1]}=={POS_ZERO,NEG_ZERO}:return True,1
+        checks=[signed_zero_only(x,y)for x,y in zip(a,b)]
+        return all(v[0]for v in checks),sum(v[1]for v in checks)
+    if isinstance(a,dict)and isinstance(b,dict)and set(a)==set(b):
+        checks=[signed_zero_only(a[k],b[k])for k in a]
+        return all(v[0]for v in checks),sum(v[1]for v in checks)
+    return False,0
+
+
 mode=sys.argv[1]
-if mode=='native-only':
+if mode=='raw-classify':
+    base,out=map(read,sys.argv[2:4])
+    target=base['source'][RICH]['rawSourceBits']
+    count=negative_zero_count(target)
+    if not count:
+        print('BLOCKED_SOURCE_NORMALIZED: no actual target negative-zero scalar in reopened source')
+        sys.exit(0)
+    now=out['source'][RICH]['rawSourceBits']
+    sibling='Archived sibling'
+    peer0=base['source'][sibling]['rawSourceBits'];peer1=out['source'][sibling]['rawSourceBits']
+    source_checks=[signed_zero_only(target,now),signed_zero_only(peer0,peer1)]
+    eval_bits=out['evaluated']['rawSourceBits']
+    eval_checks=[signed_zero_only(now[k],eval_bits[k])for k in ('coords','uv')]
+    checks=source_checks+eval_checks
+    assert all(x[0]for x in checks),'Native changed raw scalar beyond signed zero; no bounded diagnostic acceptance'
+    changes=sum(x[1]for x in checks)
+    if changes:
+        print('NATIVE_SIGNED_ZERO_CHANGED: exact sign-bit changes',changes,'source markers',count)
+    else:
+        check_source(base,out);check_stock(out,30)
+        print('NATIVE_RAW_PRESERVED: negative-zero source markers',count)
+elif mode=='native-only':
     base,native=map(read,sys.argv[2:4]);deg=float(sys.argv[4])
     check_source(base,native);check_stock(native,deg)
     print('PASS genuine native-only stock probe and protected source witness; no candidate claim',deg)
@@ -85,6 +130,23 @@ elif mode=='positive':
         assert receipt['evaluated']=={'count':[len(ev['coords']),len(ev['edges']),len(ev['faces'])],
                                       'sharpEdgeCount':sum(ev['sharp']),'cornerNormalsSha256':ev['cornerNormalsSha256']}
     print('PASS actual native stock operator and candidate exact reopened witness',deg)
+elif mode=='rotation-mode':
+    base,native,leaf=map(read,sys.argv[2:5]);want=sys.argv[5]
+    assert want in ('QUATERNION','AXIS_ANGLE')
+    before=base['source'][RICH]['rawSourceBits']
+    assert before['rotationMode']==want
+    q=before['rotationQuaternion'];axis=before['rotationAxisAngle']
+    fromhex=lambda v:struct.unpack('<d',bytes.fromhex(v[1]))[0]
+    assert [fromhex(x)for x in q]==[.5,.5,.5,.5]
+    assert fromhex(axis[0])==.875 and fromhex(axis[1])>0.59 and fromhex(axis[2])>0.79
+    assert [fromhex(x)for x in before['scale']]==[1.25,.75,1.5]
+    assert [fromhex(x)for x in before['location']]==[.25,-1.5,2.75]
+    for name in ('rotationMode','rotationEuler','rotationQuaternion','rotationAxisAngle','scale','location','matrix'):
+        assert exact(before[name],native['source'][RICH]['rawSourceBits'][name])
+        assert exact(before[name],leaf['source'][RICH]['rawSourceBits'][name])
+    check_source(base,native);check_source(base,leaf);check_stock(native,30);check_stock(leaf,30)
+    assert exact(native,leaf)
+    print('PASS actual native nontrivial raw rotation mode/channels/matrix and stock archive parity',want)
 elif mode=='thresholds':
     lo,hi=map(read,sys.argv[2:4])
     check_stock(lo,float(sys.argv[4]));check_stock(hi,float(sys.argv[5]))

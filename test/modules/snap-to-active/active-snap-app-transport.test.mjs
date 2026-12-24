@@ -13,7 +13,7 @@ const makeState=(after=false)=>fixtureState(p,after)
 function harness(){
  const requests=[],accepted=[],current=shallowRef(makeState()),selection=shallowRef({active:p.active,selected:[...p.objects]})
  const generation=ref(0),owner=shallowRef(null),canvas={isConnected:true},busy=ref(false)
- const args={name:ref(p.active),objectDeleteOpen:ref(false),objectActiveSnapOwner:owner,geometryOriginOwner:ref(null),objectIndividualSnapOwner:shallowRef(null),objectKeepOffsetOwner:shallowRef(null),localTarget:ref(null),numericTransform:ref(null),
+ const args={name:ref(p.active),objectDeleteOpen:ref(false),objectActiveSnapOwner:owner,geometryOriginOwner:ref(null),autoSmoothOwner:ref(null),objectIndividualSnapOwner:shallowRef(null),objectKeepOffsetOwner:shallowRef(null),localTarget:ref(null),numericTransform:ref(null),
   previewing:ref(false),inCamera:ref(false),online:ref(true),busy,state:current,readOnlyObject:ref(null),modelLocked:ref(true),
   objectPicked:ref(false),status:ref(''),err:ref(''),objectSelection:selection,mesh:computed(()=>current.value.mesh),
   mode:ref('v'),display:ref('object'),sel:ref([]),auth:'test',

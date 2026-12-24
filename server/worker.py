@@ -30,6 +30,11 @@ try:
     from geometry_origin_worker_adapter import enabled as geometry_origin_enabled, metadata as geometry_origin_metadata, preflight as geometry_origin_preflight, commit as geometry_origin_commit
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-21-auto-smooth"))
+try:
+    from auto_smooth_worker_adapter import enabled as auto_smooth_enabled, metadata as auto_smooth_metadata, preflight as auto_smooth_preflight, commit as auto_smooth_commit
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-16"))
 try:
     from object_shading import apply_object_shading, object_shading_state
@@ -2801,6 +2806,11 @@ def snapshot(name=None, preview=False):
     if geometry_origin_enabled(os.environ):
         geometry_origin_context,geometry_origin_meta=geometry_origin_metadata(bpy.context,bpy.data,ob,bpy.app.version,preview=preview)
         result["geometryOriginContext"]=geometry_origin_context
+    auto_smooth_meta=auto_smooth_stock=auto_smooth_eval=None
+    if auto_smooth_enabled(os.environ):
+        cap,sctx,auto_smooth_meta,auto_smooth_stock,auto_smooth_eval=auto_smooth_metadata(bpy,ob,editable=editable,selectable=ob is not None and ob.name in selectable_objects,limit=LIMIT,preview=preview)
+        result["objectAutoSmoothCapability"]=cap
+        result["objectAutoSmoothContext"]=sctx
     if os.environ.get("MODELER_DISABLE_CURSOR_ORIGIN_RESET") != "1":
         result["cursorOriginReset"] = None if preview else cursor_origin_reset_state(bpy.context, bpy.data.scenes)
     from mathutils import Matrix
@@ -3011,6 +3021,27 @@ def snapshot(name=None, preview=False):
                 if solved_colors is not None:
                     data["materialColors"]=solved_colors
                 base["evaluated"] = data
+    # Certified official stock-only branch. Do not extend the generic stack
+    # evaluator to NODES. Metadata already verified exact stock graph/archive,
+    # evaluated material-original relation and native raw loop-normal digest.
+    if auto_smooth_meta is not None:
+        base["objectAutoSmooth"]=auto_smooth_meta
+    if auto_smooth_stock is not None and auto_smooth_eval is not None and not preview and not mesh_too_large:
+        solved_mesh=auto_smooth_eval.data
+        data=display_bits(solved_mesh)
+        data["surfaceSource"]="EVALUATED"
+        data["sharpEdges"]=[e.index for e in solved_mesh.edges if e.use_edge_sharp]
+        # Actual native unrounded loop normal digest, not derived from display.
+        import hashlib,struct
+        data["nativeNormalDigest"]=hashlib.sha256(b"".join(struct.pack("<3f",*n.vector)for n in solved_mesh.corner_normals)).hexdigest()
+        require(data["nativeNormalDigest"]==auto_smooth_stock["evaluated"]["cornerNormalsSha256"] and
+                data["sharpEdges"]==auto_smooth_stock["evaluated"]["sharpEdges"],"Stock native evaluation witness changed")
+        if active_colors is not None and not active_colors.get("block"):
+            # Exact original material-slot identity and face assignment were
+            # certified against evaluated IDs by native stock witness above.
+            data["materialColors"]={**active_colors,"surfaceSource":"EVALUATED"}
+        base["evaluated"]=data
+        base["objectAutoSmoothStock"]=auto_smooth_stock
     if geometry_origin_meta is not None:
         base["geometryOrigin"]=geometry_origin_meta
     result["mesh"] = base
@@ -3351,6 +3382,12 @@ def execute(p):
     if op == 'preflight_geometry_to_origin':
         require('output' not in p,"Geometry to Origin preflight cannot save an archive")
         return geometry_origin_preflight(bpy.context,bpy.data,p.get('object'),p.get('data'),bpy.app.version,os.environ)
+    if op == 'preflight_object_auto_smooth':
+        require('output' not in p,"Stock Auto Smooth preflight cannot save an archive")
+        require(auto_smooth_enabled(os.environ),"Stock Auto Smooth draft disabled")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定原始网格")
+        return auto_smooth_preflight(bpy,ob,p.get('object'),p.get('data'),os.environ,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
     if op == 'preflight_preserve_material_delete':
         require(os.environ.get('MODELER_DISABLE_MATERIAL_PRESERVE')!='1' and os.environ.get('MODELER_DISABLE_OBJECT_DELETE')!='1',
                 '独占材质保留删除已禁用，未启用')
@@ -3586,6 +3623,14 @@ def execute(p):
         ob=obj_named(p.get('object'))
         make_single_user_mesh(ob)
         result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='object_auto_smooth':
+        require(auto_smooth_enabled(os.environ),"Stock Auto Smooth draft disabled")
+        require(isinstance(p.get('output'),str) and bool(p.get('output')),"Stock Auto Smooth requires unpublished archive")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定原始网格")
+        result=auto_smooth_commit(bpy,ob,p.get('object'),data,os.environ,snapshot,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         save(p['output'])
         return result
     if op=='object_shading':

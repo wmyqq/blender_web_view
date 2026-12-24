@@ -6,7 +6,7 @@ const row=(kind,label,english,route=false,separator=false,submenu=false)=>
  Object.freeze({kind,label,english,route,separator,submenu})
 const shadeRows=Object.freeze([
  row('SHADE_SMOOTH','平滑着色','Shade Smooth',true),
- row('SHADE_AUTO_SMOOTH','自动平滑着色','Shade Auto Smooth'),
+ row('SHADE_AUTO_SMOOTH','自动平滑着色','Shade Auto Smooth',true),
  row('SHADE_FLAT','平直着色','Shade Flat',true)
 ])
 const joinRow=row('JOIN','合并','Join',true,true)
@@ -95,7 +95,7 @@ const objectFingerprint=o=>Object.freeze([o.name,o.kind,booleanOrNull(o.editable
 // Focus is based on existing viewport selection, never a right-click pick.
 // Reject unknown/nonmesh active types in this bounded first card.
 export function captureObjectContext({enabled,display,tool,revision,epoch,workspace,camera,projection,
- localTarget=null,selection,objects,allowed={},nativePivotMode=null,cursorOriginReset=null,cursorWorld=null,objectShadeState=null,keepOffsetKey=null,individualSnapKey=null,activeSnapKey=null,geometryOriginKey=null}={}){
+ localTarget=null,selection,objects,allowed={},nativePivotMode=null,cursorOriginReset=null,cursorWorld=null,objectShadeState=null,keepOffsetKey=null,individualSnapKey=null,activeSnapKey=null,geometryOriginKey=null,autoSmoothKey=null}={}){
  if(enabled!==true||display!=='object'||tool!=='select'||!Number.isSafeInteger(revision)||revision<0||
   !Number.isSafeInteger(epoch)||epoch<0||![workspace,camera,projection].every(validName)||
   !(localTarget===null||validName(localTarget))||!Array.isArray(selection?.selected)||
@@ -133,10 +133,11 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
  const shadeRoutes=shadeSupported.filter(kind=>snapSafe&&selected.length===1&&shade&&allowed?.[kind]===true&&
   shade[2]!==(kind==='SHADE_SMOOTH'?shade[1]:0))
  const geometryOrigin=allowed?.GEOMETRY_ORIGIN===true&&safeSingle&&typeof geometryOriginKey==='string'&&geometryOriginKey.length>0?geometryOriginKey:null
- const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes,...shadeRoutes,...(geometryOrigin?['GEOMETRY_ORIGIN']:[])])
+ const autoSmooth=allowed?.SHADE_AUTO_SMOOTH===true&&safeSingle&&typeof autoSmoothKey==='string'&&autoSmoothKey.length>0?autoSmoothKey:null
+ const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes,...shadeRoutes,...(autoSmooth?['SHADE_AUTO_SMOOTH']:[]),...(geometryOrigin?['GEOMETRY_ORIGIN']:[])])
  const records=Object.freeze([...new Set([...selected,...(active===null?[]:[active]),...(localTarget===null?[]:[localTarget])])].map(n=>objectFingerprint(index.get(n))))
- const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot,reset,shade,keep,individual,activeSnap,geometryOrigin])
- return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,nativePivot,reset,shade,keep,individual,activeSnap,geometryOrigin,key})
+ const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot,reset,shade,keep,individual,activeSnap,geometryOrigin,autoSmooth])
+ return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,nativePivot,reset,shade,keep,individual,activeSnap,geometryOrigin,autoSmooth,key})
 }
 export const sameObjectContext=(a,b)=>!!a&&!!b&&typeof a.key==='string'&&a.key===b.key
 export function objectContextAllowed(scope){

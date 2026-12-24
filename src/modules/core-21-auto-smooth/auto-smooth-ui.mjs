@@ -74,10 +74,20 @@ function sourcePose(mesh){
  const det=m[0]*(m[5]*m[10]-m[6]*m[9])-m[1]*(m[4]*m[10]-m[6]*m[8])+m[2]*(m[4]*m[9]-m[5]*m[8])
  if(!Number.isFinite(det)||Math.abs(det)<=1e-12)return null
  const extra={}
+ // Generic snapshot rotation is null for native QUATERNION/AXIS_ANGLE
+ // (worker.py), not an absent native pose. Bind this presentation explicitly
+ // to the raw native rotationMode from preflight/readback before authorization.
  for(const key of ['rotation','scale']){
-  if(mesh[key]!==undefined){if(!finiteTuple(mesh[key],3))return null;extra[key]=[...mesh[key]]}
+  if(mesh[key]!==undefined){
+   if(key==='rotation'&&mesh[key]===null){extra.rotation=null;continue}
+   if(!finiteTuple(mesh[key],3))return null
+   extra[key]=[...mesh[key]]
+  }
  }
  return {matrix:[...m],position:[...p],...extra}
+}
+function sourceRotationMatches(pose,mode){
+ return !Object.hasOwn(pose,'rotation')||(pose.rotation===null)===['QUATERNION','AXIS_ANGLE'].includes(mode)
 }
 function sourceMeta(mesh,row){
  const m=validateAutoSmoothSourceMetadata(mesh?.objectAutoSmooth)
@@ -136,7 +146,7 @@ function matchPlan(reply,intent,sequence){
   p.mesh!==n.mesh||!same(p.count,n.count)||p.loopCount!==n.loopCount||p.faceCount!==n.faceCount||p.smoothBefore!==n.smoothBefore||
   !same(p.sharpEdgesBefore,n.sharpEdgesBefore)||p.topologyDigest!==n.topologyDigest||p.sourceDigest!==n.sourceDigest||
   p.protectedDigest!==n.protectedDigest||!same(p.modifierStackBefore,n.modifierStack)||
-  !same(p.transform.matrix,t.matrix)||!same(p.transform.origin,t.position))return null
+  !same(p.transform.matrix,t.matrix)||!same(p.transform.origin,t.position)||!sourceRotationMatches(t,p.transform.rotationMode))return null
  return approved
 }
 export function acceptAutoSmoothPreflight(reply,intent,live,sequence){
@@ -170,7 +180,8 @@ export function captureAutoSmoothReadback(state,mesh=state?.mesh,object=mesh?.na
   !same(mesh.modifiers,['NODES'])||!dense(mesh.modifierInfo,1)||
   mesh.modifierInfo[0]?.name!==m.modifier.name||mesh.modifierInfo[0]?.kind!==m.modifier.kind||
   mesh.modifierInfo[0]?.showViewport!==m.modifier.showViewport||mesh.modifierInfo[0]?.showRender!==m.modifier.showRender)return null
- const source=cage(mesh,m),draw=mesh.evaluated
+ const source=cage(mesh,m),draw=mesh.evaluated,pose=sourcePose(mesh)
+ if(!pose||!sourceRotationMatches(pose,m.transform.rotationMode))return null
  // Strict actual evaluated render payload required (never default client
  // computed normals). Native digest cannot be reconstructed from round7.
  if(!source||!draw||draw.surfaceSource!=='EVALUATED'||!same(draw.vertices,source.vertices)||!same(draw.edges,source.edges)||
@@ -190,6 +201,17 @@ function validPublicReceipt(reply,intent,plan){
  if(!ctx||!same(ctx.context,before.context)||!same(ctx.capability,before.capability)||JSON.stringify(all.map(rowKey))!==before.rows)return false
  const source=cage(reply.mesh,{count:plan.count,loopCount:plan.loopCount}),pose=sourcePose(reply.mesh)
  return !!source&&!!pose&&same(source,before.native.topology)&&same(pose,before.native.pose)
+}
+// Existing source cage remains usable on refresh/import when a *dedicated*
+// stock result is malformed or temporarily unverifiable. Never show the
+// renderer's computed-normal fallback as certified stock native evaluation.
+// Other existing modifier paths are unchanged; no generic NODES is activated.
+export function autoSmoothViewportMesh(snapshot){
+ const mesh=snapshot?.mesh
+ if(!mesh)return mesh
+ const dedicated=mesh.objectAutoSmoothStock!=null||mesh.evaluated?.nativeNormalDigest!==undefined
+ if(!dedicated||!mesh.evaluated||captureAutoSmoothReadback(snapshot))return mesh
+ return {...mesh,evaluated:null}
 }
 // Must be called only by explicit Apply after READY. No passive approval
 // can send a command; pass the exact READY plan identity and sequence from

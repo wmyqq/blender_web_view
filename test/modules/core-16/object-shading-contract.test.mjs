@@ -26,5 +26,7 @@ test('CORE16 native-only gate in backend, actual object operator and independent
  assert.match(source,/bpy\.ops\.object\.shade_smooth if wanted else bpy\.ops\.object\.shade_flat/)
  assert.match(source,/operator\('EXEC_DEFAULT',keep_sharp_edges=True\)/);assert.match(source,/finally:\s*for other,selected in saved\[1\]:/)
  assert.doesNotMatch(source,/bmesh\.ops\.|\.use_smooth\s*=\s*(True|False|wanted|smooth)|bpy\.ops\.object\.mode_set/)
- assert.match(menu,/row\('SHADE_SMOOTH','平滑着色','Shade Smooth'(?:,true)?\)/);assert.match(menu,/row\('SHADE_AUTO_SMOOTH','自动平滑着色','Shade Auto Smooth'\)/)
+ assert.match(menu,/row\('SHADE_SMOOTH','平滑着色','Shade Smooth'(?:,true)?\)/);assert.match(menu,/row\('SHADE_AUTO_SMOOTH','自动平滑着色','Shade Auto Smooth',true\)/)
+ assert.match(menu,/const shadeSupported=Object\.freeze\(\['SHADE_SMOOTH','SHADE_FLAT'\]\)/)
+ assert.match(menu,/const autoSmooth=allowed\?\.SHADE_AUTO_SMOOTH===true&&safeSingle&&typeof autoSmoothKey==='string'&&autoSmoothKey\.length>0\?autoSmoothKey:null/)
 })

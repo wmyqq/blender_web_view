@@ -1,4 +1,5 @@
 import hashlib
+import ast,json
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -182,6 +183,24 @@ class PureTests(unittest.TestCase):
         a,b,ea,eb=self.material_fixture()
         self.assertTrue(leaf.exact_typed((a,0.),(a,0.)))
         self.assertFalse(leaf.exact_typed((a,0.),(b,0.)))
+
+    def test_expanded_raw_audit_no_numeric_approximation(self):
+        # Exercise independent comparator's classification helpers without
+        # importing/executing its actual native CLI or bpy fixture.
+        path=Path(__file__).with_name('compare-native.py')
+        tree=ast.parse(path.read_text())
+        selected=[n for n in tree.body if isinstance(n,ast.FunctionDef)
+                  and n.name in ('exact','negative_zero_count','signed_zero_only')]
+        mod=ast.Module(body=selected,type_ignores=[])
+        env={'json':json,'NEG_ZERO':'0000000000000080','POS_ZERO':'0000000000000000'}
+        exec(compile(mod,str(path),'exec'),env)
+        neg=['f64','0000000000000080'];pos=['f64','0000000000000000']
+        other=['f64','000000000000f03f']
+        self.assertEqual(env['negative_zero_count']({'a':[neg,neg,pos]}),2)
+        self.assertEqual(env['signed_zero_only']({'a':[neg,other]},{'a':[pos,other]}),(True,1))
+        self.assertEqual(env['signed_zero_only']({'a':neg},{'a':other}),(False,0))
+        self.assertEqual(env['signed_zero_only']({'a':neg},{'b':pos}),(False,0))
+        self.assertEqual(env['signed_zero_only'](neg,neg),(True,0))
 
     def test_raw_graph_resource_refusal(self):
         for v in (object(),float('nan'),[1,2],{'node':'pointer'}):

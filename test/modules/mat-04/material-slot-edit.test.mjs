@@ -81,7 +81,7 @@ function fixture(domain){
       refuse:()=>reject(Object.assign(new Error('活动材质槽未改变'),{code:422}))}))
   }
   const modal=ref(false),slideVertexActive=ref(false)
-  const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),...logic,readMaterialSlots,preserveUvPickHistory,computed,ref,state,name,display,mode,vertexGroupDocumentEpoch,
+  const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),autoSmoothOwner:ref(null),...logic,readMaterialSlots,preserveUvPickHistory,computed,ref,state,name,display,mode,vertexGroupDocumentEpoch,
     sel,meshPickHistory,busy,modelLocked,objectPicked,online,previewing,tool,mesh,writable,
     api,accept(value,fit,ids){events.push({value,fit,ids});state.value=value;sel.value=[];sel.value=ids},
     globalThis:{document:{querySelector(selector){assert(selector.includes('data-state="open"'));return modal.value?{}:null}}},

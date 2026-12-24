@@ -57,20 +57,37 @@ def rich(o,with_uv=True,shared_mode='full',role_drift=False):
  m.update();return o
 
 FIELDS={'BOOLEAN':('value',1),'INT':('value',1),'INT8':('value',1),'FLOAT':('value',1),
- 'FLOAT_VECTOR':('vector',3),'FLOAT2':('vector',2),'FLOAT_COLOR':('color',4),'BYTE_COLOR':('color_srgb',4),'INT32_2D':('value',2)}
+ 'FLOAT_VECTOR':('vector',3),'FLOAT2':('vector',2),'FLOAT_COLOR':('color',4),'BYTE_COLOR':('color_srgb',4),'INT32_2D':('value',2),
+ 'INT16_2D':('value',2),'STRING':('value',1)}
+
+def scalar_bits(value):
+ # Exact Python native RNA float representation; signed zero distinct.
+ if type(value)is float:return ['f64',struct.pack('<d',value).hex()]
+ if type(value)is list:return [scalar_bits(x)for x in value]
+ if type(value)is tuple:return [scalar_bits(x)for x in value]
+ if type(value)is dict:return {k:scalar_bits(x)for k,x in value.items()}
+ return value
+
 
 def record(o,m=None):
  m=o.data if m is None else m;m.calc_loop_triangles();attrs={}
  for a in m.attributes:
   field,n=FIELDS[a.data_type]
-  vals=[getattr(r,field)for r in a.data];attrs[a.name]=[a.domain,a.data_type,vals if n==1 else [list(x)for x in vals]]
+  vals=[getattr(r,field)for r in a.data];attrs[a.name]=[a.domain,a.data_type,[{'bytes':x.hex()}if type(x)is bytes else x for x in vals] if n==1 else [list(x)for x in vals]]
  colors=m.color_attributes;ri=colors.render_color_index
  return dict(name=o.name,mesh=m.name,coords=[list(v.co)for v in m.vertices],edges=[list(e.vertices)for e in m.edges],
   faces=[list(p.vertices)for p in m.polygons],loops=[[l.vertex_index,l.edge_index]for l in m.loops],smooth=[p.use_smooth for p in m.polygons],
   flags=[[bool(x.select)for x in seq]for seq in(m.vertices,m.edges,m.polygons)],hides=[[bool(x.hide)for x in seq]for seq in(m.vertices,m.edges,m.polygons)],
   seams=[e.use_seam for e in m.edges],sharp=[e.use_edge_sharp for e in m.edges],materials=[p.material_index for p in m.polygons],slots=[[s.link,s.material.name if s.material else None]for s in o.material_slots],
   activeMaterial=o.active_material_index,roles=[m.attributes.active.name if m.attributes.active else None,colors.active_color.name if colors.active_color else None,colors[ri].name if 0<=ri<len(colors)else None,colors.default_color_name,m.uv_layers.active_index,[[u.name,u.active_render,u.active_clone]for u in m.uv_layers]],
-  attrs=attrs,weights=[[[g.group,g.weight]for g in v.groups]for v in m.vertices],groups=[[g.name,g.lock_weight]for g in o.vertex_groups],matrix=[list(x)for x in o.matrix_world],
+  attrs=attrs,rawSourceBits=scalar_bits({'coords':[list(v.co)for v in m.vertices],
+     'uv':{u.name:[list(x.vector)for x in u.uv]for u in m.uv_layers},
+     'attributes':{k:v for k,v in attrs.items()if k!='sharp_face'},
+     'matrix':[list(x)for x in o.matrix_world],'location':list(o.location),'rotationMode':o.rotation_mode,
+     'rotationEuler':list(o.rotation_euler),'rotationQuaternion':list(o.rotation_quaternion),
+     'rotationAxisAngle':list(o.rotation_axis_angle),'scale':list(o.scale),
+     'weights':[[[g.group,g.weight]for g in v.groups]for v in m.vertices]}),
+  weights=[[[g.group,g.weight]for g in v.groups]for v in m.vertices],groups=[[g.name,g.lock_weight]for g in o.vertex_groups],matrix=[list(x)for x in o.matrix_world],
   modifiers=[[x.name,x.type]for x in o.modifiers],custom=m.has_custom_normals,cornerNormalsSha256=hashlib.sha256(b''.join(struct.pack('<3f',*n.vector)for n in m.corner_normals)).hexdigest(),normals=[[list(m.corner_normals[i].vector)for i in t.loops]for t in m.loop_triangles],
   tri=[[list(t.vertices),t.polygon_index]for t in m.loop_triangles])
 
@@ -88,7 +105,48 @@ def create(variant,p):
     if variant=='all-smooth':
         for f in a.data.polygons:f.use_smooth=True
         a.data.attributes.active=a.data.attributes['position']
+    elif variant in ('quaternion','axis-angle'):
+        a.rotation_mode='QUATERNION' if variant=='quaternion' else 'AXIS_ANGLE'
+        # Store all raw channels, not only visible active orientation.
+        # Nontrivial normalized quaternion and axis; nonuniform scale and
+        # translated world matrix expose any accidental transform loss.
+        a.rotation_euler=(0.13,-0.27,0.41)
+        a.rotation_quaternion=(0.5,0.5,0.5,0.5)
+        a.rotation_axis_angle=(0.875,0.6,0.8,0.0)
+        a.scale=(1.25,0.75,1.5)
+        a.location=(0.25,-1.5,2.75)
+    elif variant=='mixed-slots':
+        a.data.materials.append(a.data.materials[0]);a.data.materials.append(None)
+        for face,index in zip(a.data.polygons,[0,2,3]):face.material_index=index
+        a.active_material_index=3
+    elif variant=='no-slots':
+        a.data.materials.clear();a.active_material_index=0
+        for face in a.data.polygons:face.material_index=0
+    elif variant=='signed-zero':
+        v=a.data.vertices[0];v.co=(-0.0,v.co.y,v.co.z)
+        u=a.data.uv_layers[0].uv[0];u.vector=(-0.0,u.vector.y)
+        a.data.attributes['Shade guard'].data[0].value=-0.0
+        b.location=(b.location.x,-0.0,b.location.z)
+        a.data.update()
     elif variant=='stack':a.modifiers.new('Proof Array','ARRAY')
+    elif variant=='fake-nodes-stack':
+        group=bpy.data.node_groups.new('Smooth by Angle','GeometryNodeTree')
+        mod=a.modifiers.new('Fake Smooth by Angle','NODES');mod.node_group=group
+    elif variant=='foreign-linked-group':
+        lib=Path(p).with_name('foreign-fixture.blend')
+        group=bpy.data.node_groups.new('Smooth by Angle','GeometryNodeTree')
+        bpy.data.libraries.write(str(lib),{group});bpy.data.node_groups.remove(group)
+        with bpy.data.libraries.load(str(lib),link=True,relative=False)as(src,dst):
+            dst.node_groups=['Smooth by Angle']
+        linked=dst.node_groups[0];assert linked.library and not linked.is_linked_packed
+        # Keep the untrusted linked group alive in this synthetic fixture.
+        mod=a.modifiers.new('Untrusted linked','NODES');mod.node_group=linked
+    elif variant=='unknown-attribute':
+        attr(a.data,'Unsupported string proof','STRING','POINT').data[0].value=b'proof'
+    elif variant=='nonplanar':
+        a.data=mesh('Nonplanar proof',[(0,0,0),(1,0,0),(1,1,.25),(0,1,0)],[(0,1,2,3)])
+    elif variant=='degenerate':
+        a.data=mesh('Degenerate proof',[(0,0,0),(1,0,0),(2,0,0)],[(0,1,2)])
     elif variant=='fake-group':
         group=bpy.data.node_groups.new('Smooth by Angle','GeometryNodeTree')
         group.use_fake_user=True
@@ -124,7 +182,7 @@ def direct(name,deg,enable=True):
     with bpy.context.temp_override(object=o,active_object=o,selected_objects=[o],selected_editable_objects=[o]):
         op=bpy.ops.object.shade_auto_smooth
         assert op.poll(),'BLOCKED: native Shade Auto Smooth poll false'
-        result=op('EXEC_DEFAULT',use_auto_smooth=enable,angle=math.radians(deg))
+        result=op('EXEC_DEFAULT') if deg is None else op('EXEC_DEFAULT',use_auto_smooth=enable,angle=math.radians(deg))
         assert result=={'FINISHED'},('BLOCKED: real native operator cancelled',result)
     for t in layer.objects:t.select_set(t in selected,view_layer=layer)
     layer.objects.active=active;layer.update()
@@ -166,7 +224,7 @@ def stock_record(o):
                      sockets=[(x.in_out,x.identifier,x.socket_type,x.name)for x in g.interface.items_tree if x.item_type=='SOCKET'],
                      nodes=[(n.name,n.bl_idname)for n in g.nodes],
                      links=[(l.from_node.name,l.from_socket.identifier,l.to_node.name,l.to_socket.identifier)for l in g.links])
-            if IS_53:
+            if IS_53 and hasattr(mod.properties.inputs,'Input_1') and hasattr(mod.properties.inputs,'Socket_1'):
                 a=mod.properties.inputs.Input_1.value;i=mod.properties.inputs.Socket_1.value
                 structure,full=stock_graph_digests(g)
                 r.update(angle=a,angleBits=struct.pack('<f',a).hex(),ignore=i,ignoreType=type(i).__name__,
@@ -230,6 +288,8 @@ if mode=='create':
     create(args[0],args[1])
 elif mode=='native':
     direct(RICH,float(args[0]));save(args[1])
+elif mode=='native-default':
+    direct(RICH,None);save(args[0])
 elif mode=='leaf':
     receipt=apply(float(args[0]));print('LEAF_RECEIPT',json.dumps(receipt,sort_keys=True));save(args[1])
 elif mode=='inspect':
@@ -248,13 +308,24 @@ elif mode=='reject':
              'bad-angle':'Angle must be finite','extra':'single selected active','missing':'single selected active',
              'wrong-selection':'single selected active','stack':'不支持修改器','fake-group':'Existing node groups',
              'unrelated-group':'Existing node groups','existing-stock':'Existing node groups',
+             'fake-nodes-stack':'Existing node groups','foreign-linked-group':'Existing node groups',
+             'unknown-attribute':'异常或其他类型','nonplanar':'平面多边形','degenerate':'退化面',
              'custom':'自定义法线','shared':'独立本地网格','hidden-face':'隐藏网格元素',
              'hidden-object':'独立本地网格','shape-key':'独立本地网格','parent':'不支持修改器',
-             'incoming':'被其他数据引用','partial-shared':'共享 UV','malformed-shared':'共享 UV'}
+             'incoming':'被其他数据引用','partial-shared':'共享 UV','malformed-shared':'网格属性类型或域不符：.uv_select_edge'}
     # Before mutation failures must retain full semantic archive snapshot.
     # Unknown attributes on a malformed negative are supported by record() typed
     # fixture introspection (no candidate production witness reused).
     before=comprehensive()
+    if variant=='unknown-attribute':
+        actual=bpy.data.objects[RICH].data.attributes.get('Unsupported string proof')
+        assert actual is not None and (actual.data_type,actual.domain)==('STRING','POINT')
+        assert type(actual.data[0].value)is bytes and actual.data[0].value==b'proof'
+        print('ACTUAL_REOPENED_UNSUPPORTED_ATTRIBUTE',actual.data_type,actual.domain,actual.data[0].value.hex())
+    if variant=='malformed-shared':
+        actual=bpy.data.objects[RICH].data.attributes.get('.uv_select_edge')
+        assert actual is not None and (actual.data_type,actual.domain)==('INT','CORNER')
+        print('ACTUAL_REOPENED_MALFORMED_SHARED',actual.name,actual.data_type,actual.domain)
     try:apply(30.,enabled=variant!='default-off',data=data)
     except ValueError as e:
         if variant=='role-drift':

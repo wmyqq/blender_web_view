@@ -10,7 +10,7 @@ const route=path=>{
 }
 test('CORE20 server draft has independent gate, unique generation-bound command and exact precommit rollback',()=>{
  assert.match(s,/const geometryOriginEnabled=process\.env\.MODELER_ENABLE_DRAFT_GEOMETRY_ORIGIN==='1'&&process\.env\.MODELER_DISABLE_GEOMETRY_ORIGIN!=='1'/)
- assert.match(s,/'objects_to_cursor',keepOffsetOp,individualSnapOp,activeSnapOp,geometryOriginOp,'delete'/)
+ assert.match(s,/'objects_to_cursor',keepOffsetOp,individualSnapOp,activeSnapOp,geometryOriginOp,autoSmoothOp,'delete'/)
  assert.match(s,/\.\.\.\(geometryOriginEnabled\?\{geometryOriginEnabled:true\}:\{\}\)/)
  assert.match(s,/const geometryOriginContext=\(worker=client\)=>client===worker&&healthy\(worker\)\?\s*\{revision:info\.revision,entry:info\.entries\[info\.cursor\],generation:worker\}:null/)
  const op=s.slice(s.indexOf('async function op(raw)'),s.indexOf('function enqueue(job)'))
@@ -27,14 +27,14 @@ test('CORE20 server draft has independent gate, unique generation-bound command 
 })
 test('CORE20 all nine-store retirement groups, process ABA, focus, exact authorized preflight/cancel and old routes independent',()=>{
  const all=s.split('\n').filter(line=>line.includes('collapseProof.invalidate();')&&line.includes('materialPreserveProof.invalidate();')&&line.includes('keepOffsetProof.invalidate();'))
- const stores=['collapse','deleteLoop','subdivideWire','extrudeVertex','materialPreserve','keepOffset','individualSnap','activeSnap','geometryOrigin']
+ const stores=['collapse','deleteLoop','subdivideWire','extrudeVertex','materialPreserve','keepOffset','individualSnap','activeSnap','geometryOrigin','autoSmooth']
  assert.ok(all.length>=43,all.length)
  for(const line of all)for(const store of stores){
   assert.equal(line.split(store+'Proof.invalidate();').length,2,'Exact one retirement of '+store)
  }
  assert.match(s,/info = next;[^\n]*geometryOriginProof\.invalidate\(\);/)
- assert.match(s,/if\(client===worker\)\{client=null;keepOffsetProof\.invalidate\(\);individualSnapProof\.invalidate\(\);activeSnapProof\.invalidate\(\);geometryOriginProof\.invalidate\(\);\}/)
- assert.match(s,/keepOffsetProof\.invalidate\(\);individualSnapProof\.invalidate\(\);activeSnapProof\.invalidate\(\);geometryOriginProof\.invalidate\(\);client=worker;/)
+ assert.match(s,/if\(client===worker\)\{client=null;keepOffsetProof\.invalidate\(\);individualSnapProof\.invalidate\(\);activeSnapProof\.invalidate\(\);geometryOriginProof\.invalidate\(\);autoSmoothProof\.invalidate\(\);\}/)
+ assert.match(s,/keepOffsetProof\.invalidate\(\);individualSnapProof\.invalidate\(\);activeSnapProof\.invalidate\(\);geometryOriginProof\.invalidate\(\);autoSmoothProof\.invalidate\(\);client=worker;/)
  assert.match(s,/keepOffsetProof\.observeObject\(name\);individualSnapProof\.observeObject\(name\);activeSnapProof\.observeObject\(name\);geometryOriginProof\.observeObject\(name\);/)
  const pre=route('/api/preflight-geometry-to-origin')
  assert.match(pre,/req\.headers\.origin[^\n]*x-modeler-token/)

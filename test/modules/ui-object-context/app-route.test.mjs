@@ -9,6 +9,8 @@ import * as deletion from '../../../src/modules/core-object-delete/object-delete
 import * as keepOffset from '../../../src/modules/snap-keep-offset/keep-offset-ui.mjs'
 import * as individualSnap from '../../../src/modules/snap-individual/individual-snap-ui.mjs'
 import {fixture as geometryFixture,fixtureState as geometryFixtureState} from '../geometry-origin/synthetic-ui-fixture.mjs'
+import {fixture as autoFixture,fixtureState as autoFixtureState} from '../core-21-auto-smooth/synthetic-ui-fixture.mjs'
+import * as autoSmooth from '../../../src/modules/core-21-auto-smooth/auto-smooth-ui.mjs'
 import * as geometryOrigin from '../../../src/modules/geometry-origin/geometry-origin-ui.mjs'
 import * as activeSnap from '../../../src/modules/snap-to-active/active-snap-ui.mjs'
 import {fixture as activeFixture,fixtureState as activeFixtureState} from '../snap-to-active/synthetic-ui-fixture.mjs'
@@ -20,7 +22,7 @@ import {visibleViewport,fitPopup,fitMenuPair} from '../../../src/modules/ui-05/a
 const require=createRequire(import.meta.url),Vue=require('vue')
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const names=['keyboard','objectDeleteOpen','objectContextRequest','objectKeepOffsetOwner','objectIndividualSnapOwner','objectActiveSnapOwner','geometryOriginOwner','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
+const names=['keyboard','launchOperator','executingSearch','objectDeleteOpen','objectContextRequest','objectKeepOffsetOwner','objectIndividualSnapOwner','objectActiveSnapOwner','geometryOriginOwner','autoSmoothOwner','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
  'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','pivotOverride','nativePivot','pivotMode']
 const selected=appDeclarations(app,names).nodes
 const core=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
@@ -36,10 +38,12 @@ const originalMesh={name:object,editable:true,objectHidden:false,count:[4,4,1],m
  matrix:[1,0,0,1,0,1,0,0,0,0,1,0,0,0,0,1],rotation:[0,0,0],scale:[1,1,1],
  vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[0,3]],faces:[[0,1,2,3]]}
 function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsupported=false,shadeCount=null,shadeCapability=shadeCount!==null,shadeBlock=null,shadeFaces=2}={}){
- const requests=[],commits=[],commitOwners=[],scopeCalls=[],flags={grab:false,lasso:false,circle:false,popup:false,ownPortal:false,geometryPortal:false}
+ const requests=[],commits=[],commitOwners=[],scopeCalls=[],flags={grab:false,lasso:false,circle:false,popup:false,ownPortal:false,geometryPortal:false,autoSmoothPortal:false}
  const listeners=new Map(),windowListeners=new Map()
  const doc={activeElement:null,addEventListener:(k,fn)=>listeners.set(k,fn),removeEventListener:(k,fn)=>{if(listeners.get(k)===fn)listeners.delete(k)},
-  querySelector:selector=>flags.geometryPortal&&selector.startsWith('[role="dialog"][data-state="open"].geometry-origin-dialog')?geometryPortal:
+  querySelector:selector=>flags.autoSmoothPortal&&selector.startsWith('[role="dialog"][data-state="open"].auto-smooth-dialog')?autoSmoothPortal:
+   flags.autoSmoothPortal&&selector.includes('[role="dialog"]')&&!selector.includes(':not(.auto-smooth-dialog[')?autoSmoothPortal:
+   flags.geometryPortal&&selector.startsWith('[role="dialog"][data-state="open"].geometry-origin-dialog')?geometryPortal:
    flags.geometryPortal&&selector.includes('[role="dialog"]')&&!selector.includes(':not(.geometry-origin-dialog[')?geometryPortal:
    flags.popup&&selector.includes('[role="dialog"]')||
    flags.ownPortal&&selector.includes('[role="menu"]')&&!selector.includes(':not(.object-context-popup)')?{}:null}
@@ -51,6 +55,8 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const sidebar=element('div',{'data-ui-region':'sidebar'},doc.body),foreign=element('canvas',{},sidebar),input=element('input',{},sidebar)
  const geometryPortal=element('div',{},doc.body),geometryButton=element('button',{},geometryPortal)
  geometryPortal.contains=target=>target===geometryPortal||target===geometryButton
+ const autoSmoothPortal=element('div',{},doc.body),autoSmoothButton=element('button',{},autoSmoothPortal)
+ autoSmoothPortal.contains=target=>target===autoSmoothPortal||target===autoSmoothButton
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
  const materialMesh=structuredClone(originalMesh)
  if(materialBearing)materialMesh.materialSlotInfo={activeIndex:0,slots:[{index:0,link:'DATA',dataMaterialName:'Exact Material',material:{name:'Exact Material',origin:unsupported?'LINKED':'LOCAL'}}]}
@@ -63,23 +69,23 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const selectedRow={...row,count:materialMesh.count}
  const state=shallowRef({objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,objectShadeEnabled:shadeCapability,revision:7,scene:'Scene',frame:1,mesh:materialMesh,
   objects:[selectedRow,cameraRow,survivor],objectSelection:{active:object,selected:[object]},transformPivot:{mode:'MEDIAN_POINT',cursorWorld:[0,0,0]}})
- Object.assign(args,{...context,...deletion,...objectShade,...keepOffset,...individualSnap,...activeSnap,...geometryOrigin,canSelectObject,activeSelected,getKeyboardContext,
+ Object.assign(args,{...context,...deletion,...objectShade,...keepOffset,...individualSnap,...activeSnap,...geometryOrigin,...autoSmooth,canSelectObject,activeSelected,getKeyboardContext,
   captureObjectContext(input){scopeCalls.push(input);return context.captureObjectContext(input)},
   ref,shallowRef,computed,watch,nextTick,onUnmounted(){},state,mesh:computed(()=>state.value.mesh),
   name:ref(object),display:ref('object'),mode:ref('v'),sel:ref([]),tool:ref('select'),workspace:ref('layout'),
   objectSelection:shallowRef({active:object,selected:[object]}),readOnlyObject:ref(null),numericTransform:shallowRef(null),
   online:ref(true),busy:ref(false),previewing:ref(false),inCamera:ref(false),localTarget:ref(null),pendingFrame:ref(null),
-  camera:ref('iso'),projection:ref('persp'),vertexGroupDocumentEpoch:ref(1),menubarValue:ref(''),
+  camera:ref('iso'),projection:ref('persp'),mirror:ref(false),propTab:ref('object'),vertexGroupDocumentEpoch:ref(1),menubarValue:ref(''),
   pointerAddMenu:ref({isOpen:()=>false}),host:shallowRef({querySelector:()=>canvas}),globalThis:{document:doc,window:{addEventListener:(k,fn)=>windowListeners.set(k,fn),removeEventListener:(k,fn)=>{if(windowListeners.get(k)===fn)windowListeners.delete(k)}}},
-  status:ref(''),err:ref(''),auth:'fixture',joinDraft:shallowRef(null),duplicateDraft:shallowRef(null),
+  status:ref(''),err:ref(''),auth:'fixture',opCatalog:shallowRef([]),joinDraft:shallowRef(null),duplicateDraft:shallowRef(null),
   duplicateName:ref(''),duplicateOffsets:ref([]),duplicateLinked:ref(false),originDraft:shallowRef(null),renameDraft:shallowRef(null),renameText:ref(''),
   vp:{hasGrab:()=>flags.grab,isLassoSelecting:()=>flags.lasso,isCircleSelecting:()=>flags.circle},
   api(url,opts){return new Promise((resolve,reject)=>requests.push({url,body:JSON.parse(opts.body),resolve,reject}))},
   edit(...args){
    commits.push(args);commitOwners.push(api.objectContextRequest.value)
-   if(!['objects_to_cursor_keep_offset','objects_to_cursor_individual','objects_to_active','geometry_to_origin'].includes(args[0]))return true
+   if(!['objects_to_cursor_keep_offset','objects_to_cursor_individual','objects_to_active','geometry_to_origin','object_auto_smooth'].includes(args[0]))return true
    const [op,data,object,authority]=args
-   const owner=op==='objects_to_cursor_keep_offset'?api.objectKeepOffsetOwner:op==='objects_to_cursor_individual'?api.objectIndividualSnapOwner:op==='objects_to_active'?api.objectActiveSnapOwner:api.geometryOriginOwner
+   const owner=op==='objects_to_cursor_keep_offset'?api.objectKeepOffsetOwner:op==='objects_to_cursor_individual'?api.objectIndividualSnapOwner:op==='objects_to_active'?api.objectActiveSnapOwner:op==='geometry_to_origin'?api.geometryOriginOwner:api.autoSmoothOwner
    if(owner.value?.authority!==authority||!authority.checkRequest(op,data,object))return false
    runtimeArgs.busy.value=true
    return new Promise(resolve=>requests.push({url:'/api/edit',body:{op,data,object,revision:state.value.revision},resolve})).then(reply=>{
@@ -93,10 +99,11 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  args.modelLocked=computed(()=>args.objectSelection.value.selected.length>1||!!args.readOnlyObject.value)
  args.writable=computed(()=>args.objectPicked.value&&args.mesh.value?.editable&&!args.busy.value&&args.online.value&&!args.previewing.value&&!args.inCamera.value)
  const owner=effectScope();t.after(()=>owner.stop())
- const exposed=['keyboard','objectContextMenu','objectContextScope','objectContextRequest','cancelObjectContext','openObjectContext','acceptObjectContext',
+ const exposed=['keyboard','launchOperator','autoSmoothLiveState','objectContextMenu','objectContextScope','objectContextRequest','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteOpen','objectDeleteScope','objectDeleteSession','objectDeleteProof','objectDeleteStage','objectDeleteSequence','openObjectDelete','closeObjectDelete','confirmObjectDelete',
-  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode','objectShadeLiveState','runObjectShading','objectKeepOffsetOwner','runKeepOffset','interruptKeepOffset','objectIndividualSnapOwner','runIndividualSnap','interruptIndividualSnap','objectActiveSnapOwner','runActiveSnap','interruptActiveSnap','geometryOriginOwner','geometryOriginPlan','geometryOriginStage','runGeometryOrigin','interruptGeometryOrigin','confirmGeometryOrigin']
+  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode','objectShadeLiveState','runObjectShading','objectKeepOffsetOwner','runKeepOffset','interruptKeepOffset','objectIndividualSnapOwner','runIndividualSnap','interruptIndividualSnap','objectActiveSnapOwner','runActiveSnap','interruptActiveSnap','geometryOriginOwner','geometryOriginPlan','geometryOriginStage','runGeometryOrigin','interruptGeometryOrigin','confirmGeometryOrigin','autoSmoothOwner','autoSmoothAngle','autoSmoothAngleGeneration','autoSmoothPlan','autoSmoothPhase','autoSmoothStage','openAutoSmooth','changeAutoSmoothAngle','preflightAutoSmooth','confirmAutoSmooth','interruptAutoSmooth','autoSmoothReadback']
  const api=owner.run(()=>runAppExtraction(extraction,args,exposed,{auditNames:[
+  'launchOperator','autoSmoothPortal','autoSmoothPortalBlocked','autoSmoothOwnFocus','autoSmoothLiveState','cancelAutoSmoothProof','retireAutoSmoothAttempt','setAutoSmoothStage','closeAutoSmoothOwner','interruptAutoSmooth','openAutoSmooth','changeAutoSmoothAngle','preflightAutoSmooth','confirmAutoSmooth','autoSmoothReadback',
   'geometryOriginPortal','geometryOriginPortalBlocked','geometryOriginOwnFocus','geometryOriginLiveState','cancelGeometryOriginProof','closeGeometryOriginOwner','interruptGeometryOrigin','runGeometryOrigin','confirmGeometryOrigin',
   'objectActiveSnapLiveState','runActiveSnap','interruptActiveSnap','closeActiveSnapOwner','objectIndividualSnapLiveState','runIndividualSnap','interruptIndividualSnap','closeIndividualSnapOwner','objectKeepOffsetLiveState','runKeepOffset','interruptKeepOffset','closeKeepOffsetOwner','objectShadeLiveState','runObjectShading','objectContextBlocked','objectContextRoutePredicates','captureObjectContextScope','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteCompeting','objectDeleteLiveState','objectDeleteScope','canObjectDeleteFromSearch','closeObjectDelete','cancelObjectDeletePreserveProof','returnObjectDeleteFocus','checkObjectDelete','openObjectDelete','launchObjectDeleteFromMenu','confirmObjectDelete','objectDeleteInterrupt',
@@ -121,7 +128,7 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const proof=q=>({revision:q.body.revision,sequence:q.body.sequence,object,data:'RawTargetMesh',collection:'Collection',count:[4,4,1],remainingObjectCount:2,
   nativeSelection:{active:null,selected:[]},expectedMesh:'Survivor',
   ...(q.url==='/api/preflight-material-preserve-delete'?{proof:String(q.body.sequence).padStart(64,'0'),material:{name:'Exact Material',users:1,realUsers:1,fakeUser:false,disposition:deletion.objectDeletePreservePolicy}}:{})})
- return {...args,...api,flags,requests,commits,commitOwners,scopeCalls,doc,canvas,foreign,input,geometryPortal,geometryButton,listeners,windowListeners,open,choose,resetDialog,noMutation,proof,options:()=>popup,closed:()=>closed}
+ return {...args,...api,flags,requests,commits,commitOwners,scopeCalls,doc,canvas,foreign,input,geometryPortal,geometryButton,autoSmoothPortal,autoSmoothButton,listeners,windowListeners,open,choose,resetDialog,noMutation,proof,options:()=>popup,closed:()=>closed}
 }
 test('actual App plain main-canvas RMB is read-only, exact allowed routes and genuine existing handlers after close',async t=>{
  const h=runtime(t),scope=h.objectSelection.value
@@ -1240,4 +1247,130 @@ test('CORE20 late old proof exact cleanup does not close fresh confirmation; pri
  }
  assert.equal(h.commits.length,0);assert.equal(h.interruptGeometryOrigin(),true)
  assert.equal(lastGeometry(h,geomCancel).body.sequence,current.body.sequence)
+})
+
+function installAutoSmooth(h,p=autoFixture()){
+ h.state.value=autoFixtureState(p);h.name.value=p.object
+ h.objectSelection.value={active:p.object,selected:[p.object]};h.doc.activeElement=h.canvas
+ return p
+}
+const autoPre='/api/preflight-object-auto-smooth',autoCancel='/api/cancel-object-auto-smooth'
+const lastAuto=(h,url)=>h.requests.filter(q=>q.url===url).at(-1)
+const autoReply=(p,q)=>({...structuredClone(p),revision:q.body.revision,sequence:q.body.sequence,proof:String(q.body.sequence).padStart(64,'b')})
+async function openAuto(h){
+ assert.ok(h.open());assert.ok(context.objectContextAllowed(h.options().scope).includes('SHADE_AUTO_SMOOTH'))
+ assert.equal(await h.choose('SHADE_AUTO_SMOOTH'),true)
+ assert.equal(h.autoSmoothPhase.value,'params');assert.equal(h.autoSmoothAngle.value,30)
+ assert.equal(h.busy.value,true);assert.equal(h.commits.length,0)
+ h.flags.autoSmoothPortal=true;h.doc.activeElement=h.autoSmoothButton
+ h.listeners.get('focusin')?.({type:'focusin',target:h.autoSmoothButton})
+ assert.ok(h.autoSmoothOwner.value)
+ return h.autoSmoothOwner.value
+}
+function startAuto(h,owner){
+ return h.preflightAutoSmooth({ownerId:owner.id,angle:h.autoSmoothAngle.value})
+}
+async function readyAuto(h,owner,p){
+ const pre=startAuto(h,owner);await nextTick()
+ const q=lastAuto(h,autoPre);assert.ok(q)
+ const response=autoReply(p,q);q.resolve(response);assert.equal(await pre,true)
+ assert.equal(h.autoSmoothPhase.value,'ready');assert.ok(h.autoSmoothPlan.value)
+ return {q,response}
+}
+function confirmAuto(h,owner,q){
+ return h.confirmAutoSmooth({ownerId:owner.id,sequence:q.body.sequence,plan:h.autoSmoothPlan.value,confirm:true})
+}
+test('CORE21 actual App native row and exclusive parameter→preflight→explicit Apply, true evaluated stock readback after receipt',async t=>{
+ const h=runtime(t),p=installAutoSmooth(h)
+ const o=await openAuto(h)
+ assert.equal(h.requests.length,0,'menu open/child only opens parameter dialog')
+ assert.equal(h.autoSmoothReadback.value,null)
+ assert.equal(await h.confirmAutoSmooth({ownerId:o.id,sequence:1,plan:null,confirm:true}),false)
+ assert.equal(h.openObjectDelete(),false);assert.ok(h.pointerMenuConflict('edge'));assert.equal(h.open(),false);h.doc.activeElement=h.autoSmoothButton
+ // Outside pointerdown cannot dismiss then pass a later click into a peer.
+ let stopped=false,prevented=false
+ h.listeners.get('pointerdown')({type:'pointerdown',target:h.input,preventDefault(){prevented=true},stopImmediatePropagation(){stopped=true}})
+ assert.ok(stopped&&prevented);assert.equal(h.autoSmoothOwner.value,o);assert.equal(h.commits.length,0)
+ const {q,response}=await readyAuto(h,o,p)
+ assert.deepEqual(q.body,{object:'A',revision:5,sequence:q.body.sequence,selection:{mode:'OBJECT',selected:['A'],angleDegrees:30}})
+ assert.ok(Object.isFrozen(o.attempt.approval));response.proof='f'.repeat(64);response.sourceDigest='f'.repeat(64)
+ assert.equal(await h.confirmAutoSmooth({ownerId:o.id,sequence:q.body.sequence,plan:h.autoSmoothPlan.value,confirm:false}),false)
+ assert.equal(h.commits.length,0);assert.equal(h.busy.value,true)
+ const pending=confirmAuto(h,o,q);await nextTick()
+ const rq=lastAuto(h,'/api/edit');assert.ok(rq)
+ assert.deepEqual(rq.body,{op:'object_auto_smooth',object:'A',revision:5,data:{mode:'OBJECT',selected:['A'],angleDegrees:30,sequence:q.body.sequence,proof:autoReply(p,q).proof,confirm:true}})
+ assert.equal(await confirmAuto(h,o,q),false);assert.equal(h.commits.length,1)
+ rq.resolve(autoFixtureState(p,true));assert.equal(await pending,true)
+ assert.equal(h.state.value.revision,6);assert.equal(h.autoSmoothOwner.value,null);assert.equal(h.busy.value,false)
+ assert.equal(h.mirror.value,true);assert.equal(h.propTab.value,'mods')
+ assert.equal(h.autoSmoothReadback.value.angleBits,p.angleBits);assert.equal(h.autoSmoothReadback.value.ignoreSharpness,false)
+ assert.equal(h.autoSmoothReadback.value.modifier.pinLast,true);assert.deepEqual(h.objectSelection.value,{active:'A',selected:['A']})
+ h.flags.autoSmoothPortal=false;assert.ok(h.open());assert.ok(!context.objectContextAllowed(h.options().scope).includes('SHADE_AUTO_SMOOTH'))
+})
+test('CORE21 parameter and READY angle/sequence ABA retires exact own proof; pending late proof cannot touch fresh owner',async t=>{
+ const h=runtime(t),p=installAutoSmooth(h),o=await openAuto(h)
+ assert.equal(h.changeAutoSmoothAngle({ownerId:o.id,value:-0}),true);assert.equal(await startAuto(h,o),false)
+ assert.equal(h.requests.length,0)
+ h.changeAutoSmoothAngle({ownerId:o.id,value:30});const first=startAuto(h,o);await nextTick()
+ const old=lastAuto(h,autoPre)
+ h.changeAutoSmoothAngle({ownerId:o.id,value:60});h.changeAutoSmoothAngle({ownerId:o.id,value:30})
+ const {q}=await readyAuto(h,o,p)
+ old.resolve(autoReply(p,old));assert.equal(await first,false)
+ assert.equal(h.autoSmoothOwner.value,o);assert.equal(h.autoSmoothPhase.value,'ready')
+ assert.equal(lastAuto(h,autoCancel).body.sequence,old.body.sequence)
+ assert.equal(h.commits.length,0)
+ h.changeAutoSmoothAngle({ownerId:o.id,value:180})
+ assert.equal(lastAuto(h,autoCancel).body.sequence,q.body.sequence);assert.equal(h.autoSmoothPlan.value,null)
+ const alternate=autoFixture(180,2),fresh=await readyAuto(h,o,alternate)
+ assert.equal(h.autoSmoothPlan.value.angleDegrees,180);assert.equal(h.autoSmoothPhase.value,'ready')
+ h.keyboard({target:h.autoSmoothButton,code:'Escape',preventDefault(){}})
+ assert.equal(h.autoSmoothOwner.value,null);assert.equal(h.busy.value,false);assert.equal(h.state.value.revision,5)
+ assert.equal(lastAuto(h,autoCancel).body.sequence,fresh.q.body.sequence);assert.equal(h.commits.length,0)
+})
+test('CORE21 peer owner/foreign-modal/focus/blur/resize and source ABA cannot commit; submitted cancellation requires readback',async t=>{
+ for(const where of ['peer','focus','blur','resize','raw-drift','epoch','commit']){
+  const h=runtime(t),p=installAutoSmooth(h)
+  if(where==='peer'){
+   for(const peer of [h.objectKeepOffsetOwner,h.objectIndividualSnapOwner,h.objectActiveSnapOwner,h.geometryOriginOwner]){
+    peer.value={stage:'preflight'};assert.equal(h.open(),false);peer.value=null
+   }
+  }
+  const o=await openAuto(h),{q}=await readyAuto(h,o,p)
+  if(where==='peer'){h.originDialog.value=true;h.originDialog.value=false}
+  if(where==='focus')h.listeners.get('focusin')({type:'focusin',target:h.input})
+  if(where==='blur'||where==='resize')h.windowListeners.get(where)()
+  if(where==='raw-drift'){h.state.value.mesh.objectAutoSmooth.protectedDigest='f'.repeat(64);assert.equal(await confirmAuto(h,o,q),false)}
+  if(where==='epoch')h.vertexGroupDocumentEpoch.value++
+  if(where==='commit'){
+   const pending=confirmAuto(h,o,q);await nextTick()
+   h.vertexGroupDocumentEpoch.value++;assert.match(h.status.value,/已提交；结果需核验/)
+   lastAuto(h,'/api/edit').resolve(autoFixtureState(p,true));assert.equal(await pending,false)
+  }
+  assert.equal(h.autoSmoothOwner.value,null,where);assert.equal(h.state.value.revision,5)
+  assert.equal(h.busy.value,false);assert.equal(lastAuto(h,autoCancel).body.sequence,q.body.sequence)
+  assert.equal(h.commits.length,Number(where==='commit'))
+ }
+})
+test('CORE21 actual F3 catalog branch separately gated; native launchOperator fresh scope opens parameter only',async t=>{
+ const h=runtime(t),p=installAutoSmooth(h)
+ // Execute actual narrowly extracted object-shading catalog branch, not a
+ // duplicate synthetic row. No unrelated catalog dependencies for this test.
+ const code=app.source.slice(app.source.indexOf("  if(display.value==='object'&&(state.value?.objectShadeEnabled"),app.source.indexOf("  add('smooth-vertices'"))
+ assert.match(code,/shade-auto-smooth-object/)
+ const rows=[]
+ const fill=new Function('display','state','captureObjectShadeScope','objectShadeLiveState','objectShadeAllowed','runObjectShading',
+  'captureAutoSmoothScope','autoSmoothLiveState','openAutoSmooth','add',code)
+ fill(h.display,h.state,()=>null,()=>null,()=>false,()=>false,autoSmooth.captureAutoSmoothScope,h.autoSmoothLiveState,h.openAutoSmooth,
+  (id,label,aliases,path,enabled,run)=>rows.push({id,enabled,run}))
+ assert.deepEqual(rows.map(r=>r.id),['shade-auto-smooth-object'])
+ assert.equal(rows[0].enabled,true)
+ h.opCatalog.value=rows;h.opSearchOpen.value=true;h.doc.activeElement=h.input
+ h.launchOperator('shade-auto-smooth-object');await nextTick();await nextTick()
+ assert.ok(h.autoSmoothOwner.value);assert.equal(h.autoSmoothPhase.value,'params');assert.equal(h.requests.length,0)
+ h.interruptAutoSmooth();await nextTick()
+ h.state.value.objectAutoSmoothEnabled=false
+ rows.length=0
+ fill(h.display,h.state,()=>null,()=>null,()=>false,()=>false,autoSmooth.captureAutoSmoothScope,h.autoSmoothLiveState,h.openAutoSmooth,
+  (id,label,aliases,path,enabled,run)=>rows.push({id,enabled,run}))
+ assert.deepEqual(rows,[])
 })

@@ -47,7 +47,7 @@ function app(t,mode){
  const selected=ast.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id?.name))||
   n.expression?.callee?.name==='watch'&&(n.expression.arguments[0]?.name==='degenerateDissolveEligible'||script.slice(n.start,n.end).includes('degenerateDissolveReceiptGeneration++')))
  const ref=Vue.ref,state=ref({revision:6,mesh:m}),calls=[],accepts=[],flags={}
- const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),...logic,ref,computed:Vue.computed,shallowRef:Vue.shallowRef,watch:Vue.watch,state,mesh:Vue.computed(()=>state.value.mesh),
+ const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),autoSmoothOwner:ref(null),...logic,ref,computed:Vue.computed,shallowRef:Vue.shallowRef,watch:Vue.watch,state,mesh:Vue.computed(()=>state.value.mesh),
   mode:ref(mode),sel:ref(ids(mode)),name:ref(m.name),vertexGroupDocumentEpoch:ref(2),workspace:ref('layout'),
   canTopologyPreview:ref(true),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),slideVertexActive:ref(false),
   duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),

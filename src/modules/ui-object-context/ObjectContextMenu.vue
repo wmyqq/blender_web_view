@@ -168,7 +168,7 @@ defineExpose({openAt,close,isOpen})
      <button type="button" role="menuitem" tabindex="-1" :aria-haspopup="row.submenu?'menu':undefined" :aria-expanded="row.submenu?submenu===row.kind:undefined"
       :data-object-context-kind="row.kind" class="object-context-row" :class="{active:active===row.kind}"
       :disabled="!enabled(row.kind)" @pointerenter="selectMain(row.kind)" @click="choose(row.kind)"
-      :title="!row.route?'尚未接入此原生物体操作':!enabled(row.kind)?'需要有效的本地可编辑物体选区':row.english">
+      :title="row.kind==='SHADE_AUTO_SMOOTH'?(enabled(row.kind)?'原生首次添加 Smooth by Angle；明确角度预检后确认':'需要官方 Blender 5.3.1、已核验 stock 与单个合格空修改器栈网格'):!row.route?'尚未接入此原生物体操作':!enabled(row.kind)?'需要有效的本地可编辑物体选区':row.english">
       <span>{{row.label}} <small v-if="!row.route">未实现</small><small v-else-if="!enabled(row.kind)">不可用</small></span>
       <small>{{row.english}} <span v-if="row.submenu">▸</span></small>
      </button>

@@ -41,7 +41,7 @@ function app(){
  const names=['desc','edit','gridFillOpen','gridFillLiveState','gridFillEligible','openGridFill','closeGridFill','applyGridFill']
  const selected=appDeclarations(appParsed,names,{watchTargets:['gridFillEligible']})
  const ref=Vue.ref,calls=[],accepts=[],state=ref({revision:6,mesh}),mode=ref('e')
- const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
+ const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),autoSmoothOwner:ref(null),...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
    mesh:Vue.computed(()=>state.value.mesh),mode,sel:ref([...base.ids]),name:ref(mesh.name),vertexGroupDocumentEpoch:ref(2),
    workspace:ref('layout'),canTopologyPreview:ref(true),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
    slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),

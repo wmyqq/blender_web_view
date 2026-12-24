@@ -184,3 +184,14 @@ test('CORE20 exact native first Origin row independently keyed, safe singleton o
   assert.deepEqual(objectContextOriginAllowed(s),[])
  }
 })
+
+test('CORE21 native Shade Auto Smooth independent middle row only when exact scoped key; existing Shade Smooth/Flat unaffected',()=>{
+ const visible=objects.map(o=>({...o,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true}))
+ const flags={SHADE_SMOOTH:true,SHADE_AUTO_SMOOTH:true,SHADE_FLAT:true}
+ const both=scope({objects:visible,allowed:flags,objectShadeState:['A',4,2],autoSmoothKey:'native-stock-scope'})
+ assert.deepEqual(objectContextAllowed(both),['SHADE_SMOOTH','SHADE_AUTO_SMOOTH','SHADE_FLAT'])
+ assert.deepEqual(objectContextAllowed(scope({objects:visible,allowed:flags,objectShadeState:['A',4,2]})),['SHADE_SMOOTH','SHADE_FLAT'])
+ assert.deepEqual(objectContextAllowed(scope({objects:visible,allowed:{SHADE_AUTO_SMOOTH:true},autoSmoothKey:'native-stock-scope'})),['SHADE_AUTO_SMOOTH'])
+ assert.equal(sameObjectContext(both,scope({objects:visible,allowed:flags,objectShadeState:['A',4,2],autoSmoothKey:'different'})),false)
+ assert.deepEqual(objectContextAllowed(scope({objects:visible,allowed:flags,autoSmoothKey:'native-stock-scope',selection:{selected:['A','B'],active:'A'}})),[])
+})

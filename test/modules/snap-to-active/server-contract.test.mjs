@@ -10,7 +10,7 @@ const route=path=>{
 }
 test('CORE19 server draft has independent gate, unique generation-bound command and exact precommit rollback',()=>{
  assert.match(s,/const objectActiveSnapEnabled=process\.env\.MODELER_ENABLE_DRAFT_OBJECT_ACTIVE_SNAP==='1'&&process\.env\.MODELER_DISABLE_OBJECT_ACTIVE_SNAP!=='1'/)
- assert.match(s,/'objects_to_cursor',keepOffsetOp,individualSnapOp,activeSnapOp,geometryOriginOp,'delete'/)
+ assert.match(s,/'objects_to_cursor',keepOffsetOp,individualSnapOp,activeSnapOp,geometryOriginOp,autoSmoothOp,'delete'/)
  assert.match(s,/\.\.\.\(objectActiveSnapEnabled\?\{objectActiveSnapEnabled:true\}:\{\}\)/)
  assert.match(s,/const activeSnapContext=\(worker=client\)=>client===worker&&healthy\(worker\)\?\s*\{revision:info\.revision,entry:info\.entries\[info\.cursor\],generation:worker\}:null/)
  const op=s.slice(s.indexOf('async function op(raw)'),s.indexOf('function enqueue(job)'))
@@ -32,8 +32,8 @@ test('CORE19 all eight-store retirement groups, process ABA, focus, exact author
   assert.equal(line.split(store+'Proof.invalidate();').length,2,'Exact one retirement of '+store)
  }
  assert.match(s,/info = next;[^\n]*activeSnapProof\.invalidate\(\);/)
- assert.match(s,/if\(client===worker\)\{client=null;keepOffsetProof\.invalidate\(\);individualSnapProof\.invalidate\(\);activeSnapProof\.invalidate\(\);geometryOriginProof\.invalidate\(\);\}/)
- assert.match(s,/keepOffsetProof\.invalidate\(\);individualSnapProof\.invalidate\(\);activeSnapProof\.invalidate\(\);geometryOriginProof\.invalidate\(\);client=worker;/)
+ assert.match(s,/if\(client===worker\)\{client=null;keepOffsetProof\.invalidate\(\);individualSnapProof\.invalidate\(\);activeSnapProof\.invalidate\(\);geometryOriginProof\.invalidate\(\);autoSmoothProof\.invalidate\(\);\}/)
+ assert.match(s,/keepOffsetProof\.invalidate\(\);individualSnapProof\.invalidate\(\);activeSnapProof\.invalidate\(\);geometryOriginProof\.invalidate\(\);autoSmoothProof\.invalidate\(\);client=worker;/)
  assert.match(s,/keepOffsetProof\.observeObject\(name\);individualSnapProof\.observeObject\(name\);activeSnapProof\.observeObject\(name\);/)
  const pre=route('/api/preflight-objects-to-active')
  assert.match(pre,/req\.headers\.origin[^\n]*x-modeler-token/)

@@ -224,3 +224,24 @@ test('CORE21 independently verified actual stock and evaluated display, precise 
   h=>h.result.mesh.evaluated.triNormals[0][0]=[1.00000001,0,0],h=>h.result.mesh.evaluated.sharpEdges=[3]
  ]){const h=setup();mutate(h);assert.equal(ui.captureAutoSmoothReadback(h.result),null,mutate.toString())}
 })
+
+test('CORE21 actual snapshot convention rotation:null for raw QUATERNION/AXIS_ANGLE is distinct from missing or malformed Euler data',()=>{
+ for(const mode of ['QUATERNION','AXIS_ANGLE']){
+  const p=plan(30);p.transform.rotationMode=mode
+  const h=setup(p)
+  h.state.mesh.rotation=null;h.result.mesh.rotation=null
+  h.scope=ui.captureAutoSmoothScope(h.live);h.intent=ui.captureAutoSmoothIntent(h.scope,h.live)
+  assert.ok(h.scope);assert.ok(h.intent);assert.ok(approval(h))
+  const a=authority(h);assert.ok(send(a));assert.ok(a.checkReceipt(h.result));assert.ok(ui.captureAutoSmoothReadback(h.result))
+  // A displayed Euler vector contradicts a non-Euler native raw mode.
+  const k=setup(p);k.state.mesh.rotation=[0,0,0]
+  k.scope=ui.captureAutoSmoothScope(k.live);k.intent=ui.captureAutoSmoothIntent(k.scope,k.live)
+  assert.ok(k.scope);assert.equal(approval(k),null)
+  k.result.mesh.rotation=[0,0,0];assert.equal(ui.captureAutoSmoothReadback(k.result),null)
+ }
+ const h=setup();h.state.mesh.rotation=null
+ h.scope=ui.captureAutoSmoothScope(h.live);h.intent=ui.captureAutoSmoothIntent(h.scope,h.live)
+ assert.ok(h.scope);assert.equal(approval(h),null,'Euler raw plan cannot certify non-Euler display marker')
+ h.result.mesh.rotation=null;assert.equal(ui.captureAutoSmoothReadback(h.result),null)
+ const malformed=setup();malformed.state.mesh.rotation='null';assert.equal(ui.captureAutoSmoothScope(malformed.live),null)
+})

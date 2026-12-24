@@ -135,7 +135,7 @@ async function harness(t,createArgs=['create'],{injectAfterNative=false}={}){
     // Copy the server's external shared JS import closure as well as its own
     // tree. Individual, Active Snap and Geometry Origin import Keep Offset's
     // binary32 primitives; keep the full source import closure and minimal dist entry.
-    for(const file of ['src/blend-filename.mjs','src/modules/snap-keep-offset/keep-offset-contract.mjs','src/modules/snap-individual/individual-snap-contract.mjs','src/modules/snap-to-active/active-snap-contract.mjs','src/modules/geometry-origin/geometry-origin-contract.mjs','dist/index.html']){
+    for(const file of ['src/blend-filename.mjs','src/modules/snap-keep-offset/keep-offset-contract.mjs','src/modules/snap-individual/individual-snap-contract.mjs','src/modules/snap-to-active/active-snap-contract.mjs','src/modules/geometry-origin/geometry-origin-contract.mjs','src/modules/core-21-auto-smooth/auto-smooth-contract.mjs','dist/index.html']){
       await fs.mkdir(path.dirname(path.join(app,file)),{recursive:true});
       await fs.copyFile(path.join(root,file),path.join(app,file));
     }
