@@ -17,7 +17,7 @@ const disjoint=(a,b,margin)=>a.some(([lo,hi],i)=>hi+margin<b[i][0]||b[i][1]+marg
 
 // Shared by original isolated-quad extrusion and independent inset. This
 // captures the validated boundary only and never creates output geometry.
-export function isolatedQuadEligibility(s,{blockKey,operation,defaultAction,edgeFraction=1}){
+export function isolatedQuadEligibility(s,{blockKey,operation,defaultAction,edgeFraction=1,adjacentScope=null}){
  if(!s||s.enabled!==true||s.mode!=='f'||!id(s.epoch)||!id(s.revision)||typeof s.object!=='string'||!s.object||
     typeof s.workspace!=='string'||!s.workspace)return fail('请在单个可写原始网格的面选择编辑模式操作。')
  const m=s.mesh
@@ -26,7 +26,7 @@ export function isolatedQuadEligibility(s,{blockKey,operation,defaultAction,edge
  if(m.name!==s.object||!Array.isArray(v)||!Array.isArray(e)||!Array.isArray(f)||!same(m.count,[v.length,e.length,f.length])||
     !Array.isArray(ids)||ids.length<2||ids.length>16||new Set(ids).size!==ids.length||!ids.every(i=>id(i)&&i<f.length))
   return fail('选择2–16个原始面；单面继续使用'+defaultAction+'。')
- if(v.length<8||v.length>128||e.length<8||e.length>256||f.length<2||f.length>128||!v.every(xyz)||
+ if(v.length<(adjacentScope?6:8)||v.length>128||e.length<(adjacentScope?7:8)||e.length>256||f.length<2||f.length>128||!v.every(xyz)||
     new Set(v.map(key)).size!==v.length||f.some(p=>!Array.isArray(p)||p.length<3||new Set(p).size!==p.length||!p.every(i=>id(i)&&i<v.length))||
     f.reduce((n,p)=>n+p.length,0)>1024)
   return fail('原始小型网格、坐标或面索引超出可核对范围。')
@@ -45,6 +45,7 @@ export function isolatedQuadEligibility(s,{blockKey,operation,defaultAction,edge
   const k=edgeIndex.get(pair(x,p[(j+1)%p.length]));if(k===undefined)return fail('原始面和边对应关系异常。')
   edgeFaces[k]++
  }
+ const adjacent=!!adjacentScope?.(v,e,f,ids,eps,edgeIndex,edgeFaces)
  const selected=new Set(ids),used=new Set(),usedEdges=new Set(),components=[]
  let maxDistance=1000
  for(const i of ascending(ids)){
@@ -62,7 +63,7 @@ export function isolatedQuadEligibility(s,{blockKey,operation,defaultAction,edge
     return fail('所选面必须凸且共面。')
   for(const [j,x] of p.entries()){
    const next=p[(j+1)%4],k=edgeIndex.get(pair(x,next))
-   if(used.has(x)||faceAt[x].length!==1||faceAt[x][0]!==i||incident[x].length!==2||edgeFaces[k]!==1)
+   if(!adjacent&&(used.has(x)||faceAt[x].length!==1||faceAt[x][0]!==i||incident[x].length!==2||edgeFaces[k]!==1))
     return fail('所选面必须各自为开放的独立四边面，不得共享点或边，也不得连接其他几何。')
    used.add(x);usedEdges.add(k)
    maxDistance=Math.min(maxDistance,norm(sub(v[next],v[x]))*edgeFraction)
@@ -76,14 +77,14 @@ export function isolatedQuadEligibility(s,{blockKey,operation,defaultAction,edge
     ...e.filter((_,i)=>!usedEdges.has(i)).map(p=>box(p.map(x=>v[x]))),...v.filter((_,i)=>!used.has(i)).map(p=>box([p]))]
  return {reason:null,scope:Object.freeze({object:s.object,epoch:s.epoch,revision:s.revision,workspace:s.workspace,
   mesh:m,ids:Object.freeze([...ids]),sourceFaces:Object.freeze(ascending(ids)),count:Object.freeze([...m.count]),
-  components:Object.freeze(components),unrelated:Object.freeze(unrelated),eps,minDistance,maxDistance})}
+  components:Object.freeze(components),unrelated:Object.freeze(unrelated),eps,minDistance,maxDistance,adjacent})}
 }
 export function individualExtrudeEligibility(s){
  return isolatedQuadEligibility(s,{blockKey:'individualExtrudeBlock',operation:'挤出各个面',defaultAction:'普通挤出 E'})
 }
 export function sameIndividualExtrudeScope(a,b){
  return !!a&&!!b&&a.object===b.object&&a.epoch===b.epoch&&a.revision===b.revision&&a.workspace===b.workspace&&
-    a.mesh===b.mesh&&same(a.ids,b.ids)&&same(a.sourceFaces,b.sourceFaces)&&a.minDistance===b.minDistance&&a.maxDistance===b.maxDistance
+    a.mesh===b.mesh&&same(a.ids,b.ids)&&same(a.sourceFaces,b.sourceFaces)&&a.minDistance===b.minDistance&&a.maxDistance===b.maxDistance&&a.adjacent===b.adjacent
 }
 export function individualExtrudeDefaults(s){
  const d=Math.min(.25,s.maxDistance/2)
@@ -152,20 +153,23 @@ export function validIsolatedQuadProduct(reply,scope,r,verifyCorner){
   else if(!nx&&!ny){const k=pair(toOld.get(x),toOld.get(y));if(!oldEdges.has(k)||survived.has(k))return false;survived.add(k)}
   else {
    const nv=nx?x:y,ov=toOld.get(nx?y:x)
-   if(!selectedOld.has(ov)||rails.has(nv)||railByOld.has(ov))return false
-   rails.set(nv,ov);railByOld.set(ov,nv)
+   if(!selectedOld.has(ov)||rails.has(nv)||(!scope.adjacent&&railByOld.has(ov)))return false
+   rails.set(nv,ov);railByOld.set(ov,[...(railByOld.get(ov)||[]),nv])
   }
  }
- if(!same(nativeCaps,r.edges)||survived.size!==oldEdges.size||rails.size!==n*4||railByOld.size!==n*4)return false
- const capFaces=new Map(),sideExpected=new Set()
+ if(!same(nativeCaps,r.edges)||survived.size!==oldEdges.size||rails.size!==n*4||(!scope.adjacent&&railByOld.size!==n*4))return false
+ const capFaces=new Map(),sideExpected=new Set(),mappedInner=new Set()
  for(const c of scope.components){
-  const cap=c.ids.map(i=>railByOld.get(i))
-  if(cap.some(i=>i===undefined))return false
+  const cap=[]
+  for(const [j,ov] of c.ids.entries()){
+   const matches=(railByOld.get(ov)||[]).filter(nv=>verifyCorner(m.vertices[nv],old.vertices[ov],c,j))
+   if(matches.length!==1||mappedInner.has(matches[0]))return false
+   mappedInner.add(matches[0]);cap.push(matches[0])
+  }
   const ck=cycle(cap);if(capFaces.has(ck))return false
   capFaces.set(ck,c.face)
   for(const [j,ov] of c.ids.entries()){
    const nv=cap[j],next=(j+1)%4
-   if(!verifyCorner(m.vertices[nv],old.vertices[ov],c,j))return false
    sideExpected.add(cycle([toNew.get(ov),toNew.get(c.ids[next]),cap[next],nv]))
   }
  }
@@ -191,5 +195,5 @@ export function validIsolatedQuadProduct(reply,scope,r,verifyCorner){
    seenOld.add(k)
   }
  }
- return seenCap.size===n&&seenSide.size===4*n&&seenOld.size===untouched.size&&usedCapEdges.size===4*n&&r.edges.every(i=>usedCapEdges.has(i))
+ return mappedInner.size===4*n&&seenCap.size===n&&seenSide.size===4*n&&seenOld.size===untouched.size&&usedCapEdges.size===4*n&&r.edges.every(i=>usedCapEdges.has(i))
 }

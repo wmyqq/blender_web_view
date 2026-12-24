@@ -12,7 +12,7 @@ def snap(mesh):
                 count=[len(mesh.vertices), len(mesh.edges), len(mesh.polygons)],
                 hidden={'v': [], 'e': [], 'f': []}, individualInsetBlock=None)
 
-def run(thickness, even, interpolate):
+def run(thickness, even, interpolate, adjacent=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     m = bpy.data.meshes.new('Oracle')
     # Trapezoid, non-axis-aligned planar rectangle, untouched triangle.
@@ -20,6 +20,10 @@ def run(thickness, even, interpolate):
         [(-4,-1,0),(0,-1,0),(-1,1,0),(-4,1,0), (2,-1,0),(4,-1,0),(4,1,1),(2,1,1),
          (7,0,1),(8,0,1),(8,1,2)],
         [], [(0,1,2,3),(4,5,6,7),(8,9,10)])
+    if adjacent:
+        m.clear_geometry()
+        m.from_pydata([(x,y,0) for x in (-3,-1,1,3) for y in (-1,1)],[],
+                      [(0,2,3,1),(2,4,5,3),(4,6,7,5)])
     o = bpy.data.objects.new('Inset quads', m)
     bpy.context.collection.objects.link(o)
     bpy.context.view_layer.objects.active = o
@@ -46,5 +50,5 @@ def run(thickness, even, interpolate):
 
 output = Path(sys.argv[sys.argv.index('--')+1])
 output.write_text(json.dumps({'even':run(.25,True,True),
-                             'bisector':run(.35,False,False)},
+                             'bisector':run(.35,False,False), 'adjacent':run(.25,True,True,True)},
                              separators=(',',':'))+'\n',encoding='utf-8')

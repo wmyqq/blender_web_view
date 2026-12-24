@@ -68,6 +68,12 @@ test('UV-08: native Pin/Unpin acts only on corners of explicit 3D faces', {
   assert.deepEqual(coords.slice(0,4),coords.slice(8,12),'unselected face 2 has identical UV positions as selected face 0');
   assert.deepEqual(coords[1],coords[4]);
   assert.deepEqual(coords[2],coords[7]);
+  assert.equal(original[EMPTY].mesh_state.uv_sticky,'SHARED_LOCATION');
+  const stickyNative=witness(source,'sticky-oracle');
+  assert.deepEqual(stickyNative.disabled,[0,1,2,3]);
+  if(stickyNative.version.join('.')==='5.3.1'){
+    assert.deepEqual(stickyNative.shared,[0,1,2,3,4,7]);
+  }
 
   const emptyNative = witness(source,'oracle',EMPTY,'unpin','0');
   assert.deepEqual(emptyNative.changed,[]);

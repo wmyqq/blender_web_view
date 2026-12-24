@@ -23,6 +23,11 @@ TYPES={"BOOLEAN":("value",1),"INT":("value",1),"INT8":("value",1),
 BUILTIN_NEW={"material_index":("FACE","INT"),"sharp_face":("FACE","BOOLEAN"),
              "sharp_edge":("EDGE","BOOLEAN"),".corner_vert":("CORNER","INT"),
              ".corner_edge":("CORNER","INT")}
+# Native 5.3.1 stores one shared UV selection across all maps. Entering
+# ordinary mesh Edit Mode may create these absent layers with all bits false.
+SHARED_UV_SELECTION_53={".uv_select_vert":("CORNER","BOOLEAN"),
+                        ".uv_select_edge":("CORNER","BOOLEAN"),
+                        ".uv_select_face":("FACE","BOOLEAN")}
 
 
 def local_id(value):
@@ -47,6 +52,9 @@ def attribute_schema(mesh):
         if a.name in SELECTION or a.name in HIDDEN:
             domain=(SELECTION|HIDDEN)[a.name]
             need(a.domain==domain and a.data_type=="BOOLEAN","独立面挤出原始隐藏或选择属性异常")
+        if bpy.app.version==(5,3,1) and a.name in SHARED_UV_SELECTION_53:
+            need((a.domain,a.data_type)==SHARED_UV_SELECTION_53[a.name],
+                 "独立面挤出原生共享 UV 选择属性异常")
         if a.name=="material_index":
             need(a.domain=="FACE" and a.data_type=="INT","独立面挤出原始材质索引属性异常")
         count+=len(a.data)*TYPES[a.data_type][1]
@@ -87,7 +95,7 @@ def material_state(obj):
     return active,tuple(rows)
 
 
-def individual_scope(obj, *, editable, selectable, limit, preview=False):
+def individual_scope(obj, *, editable, selectable, limit, preview=False, minimum=(8,8)):
     if preview:return "预览帧不能进行独立面挤出"
     if (obj is None or obj.type!="MESH" or obj.mode!="OBJECT" or bpy.context.mode!="OBJECT"
             or obj.data is None or obj.data.is_editmode):
@@ -112,7 +120,7 @@ def individual_scope(obj, *, editable, selectable, limit, preview=False):
     if not all(math.isfinite(c) for row in m for c in row) or not math.isfinite(determinant) or determinant<=1e-10:
         return "独立面挤出要求有限、可逆且无镜像翻转的物体变换"
     v,e,f,l=sizes(mesh)
-    if not (8<=v<=min(128,limit) and 8<=e<=min(256,limit) and 2<=f<=min(128,limit)) or l>min(1024,limit*4):
+    if not (minimum[0]<=v<=min(128,limit) and minimum[1]<=e<=min(256,limit) and 2<=f<=min(128,limit)) or l>min(1024,limit*4):
         return "独立面挤出需要满足编辑上限的小型网格"
     try:
         attribute_schema(mesh)
@@ -338,6 +346,15 @@ def _check_attrs(mesh,old,mappings,copy_maps):
         for row in d:_value(row,field,n)
     for name,(domain,kind) in schema.items():
         if name in old or name in SELECTION:continue
+        if bpy.app.version==(5,3,1) and name in SHARED_UV_SELECTION_53:
+            # Only accept Blender's exact native, previously absent, all-false
+            # UV selection flags. Source flags stay under the original strict
+            # per-element/copy comparison above; never erase or rewrite any.
+            need(len(mesh.uv_layers)>0 and all(schema.get(k)==shape
+                 for k,shape in SHARED_UV_SELECTION_53.items()) and
+                 not any(item.value for item in mesh.attributes[name].data),
+                 "独立面挤出新增了非预期共享 UV 选择属性")
+            continue
         need(BUILTIN_NEW.get(name)==(domain,kind),"独立面挤出新增了意外网格属性")
         field,n=TYPES[kind]
         for row in mesh.attributes[name].data:_value(row,field,n)

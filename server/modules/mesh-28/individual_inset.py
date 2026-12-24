@@ -1,4 +1,4 @@
-"""Native Blender Individual Inset, bounded to isolated convex planar quads.
+"""Native Blender Individual Inset, bounded to isolated quads or a simple adjacent quad pair.
 
 Geometry is created only by bpy.ops.mesh.inset. Reindex-safe validation below
 proves the native result still partitions each original quad before archive save.
@@ -12,8 +12,8 @@ from mathutils import Vector
 # Shared isolated-face source proofs and generic mesh attribute readers. This
 # operation does not depend on, or apply, the extrusion algorithm.
 from individual_extrude import (
-    BUILTIN_NEW, MAX_PROJECT_MATERIALS,
-    _bounds, _cycle, _quad, _separate, _source, capture_attrs,
+    BUILTIN_NEW, MAX_PROJECT_MATERIALS, SHARED_UV_SELECTION_53,
+    _bounds, _cycle, _quad, _separate, _scale, _isolated, capture_attrs,
     has_hidden, individual_scope, material_state, read_metadata, read_topology,
     restore_roles, roles,
 )
@@ -34,7 +34,7 @@ def _message(error):
 
 
 def _scope(obj, *, editable, selectable, limit, preview=False):
-    reason = individual_scope(obj, editable=editable, selectable=selectable, limit=limit, preview=preview)
+    reason = individual_scope(obj, editable=editable, selectable=selectable, limit=limit, preview=preview, minimum=(6,7))
     return reason.replace("独立面挤出", LABEL) if reason else None
 
 
@@ -43,10 +43,64 @@ def individual_inset_block(obj, *, editable, selectable, limit, preview=False):
     if reason:
         return reason
     try:
-        _source(obj.data)
+        _inset_source(obj.data)
     except (TypeError, ValueError, RuntimeError, ReferenceError, OverflowError, IndexError) as e:
         return _message(e) if isinstance(e, ValueError) else LABEL + "：无法核查原始网格"
     return None
+
+
+def _strip(topo, points, eps):
+    """Only the complete simple 2–3 quad strip, no loose or attached geometry."""
+    coords,edges,faces,loops,refs=topo
+    n=len(faces)
+    if n not in (2,3) or len(coords)!=2*n+2 or len(edges)!=3*n+1:
+        return None
+    normals={i:_quad(points,f,eps) for i,f in enumerate(faces)}
+    if any(v is None for v in normals.values()) or any(v.dot(normals[0])<.99999 for v in normals.values()):
+        return None
+    origin=points[faces[0][0]]
+    if any(abs((v-origin).dot(normals[0]))>eps for v in points):
+        return None
+    if any(len(r) not in (1,2) for r in refs) or set(v for f in faces for v in f)!=set(range(len(coords))):
+        return None
+    pairs=set()
+    for a in range(n):
+        for b in range(a+1,n):
+            fa,fb=faces[a],faces[b]
+            shared=set(fa)&set(fb)
+            edge_ids=set(loops[a])&set(loops[b])
+            if not shared:
+                if not _separate(_bounds([points[i] for i in fa]),_bounds([points[i] for i in fb]),eps):
+                    return None
+                continue
+            if len(shared)!=2 or len(edge_ids)!=1:
+                return None
+            e=next(iter(edge_ids))
+            if set(edges[e])!=shared or len(refs[e])!=2:
+                return None
+            # Both convex faces must lie strictly on opposite sides of the
+            # same oriented shared edge. No partial overlap or same winding.
+            k=loops[a].index(e)
+            u,v=fa[k],fa[(k+1)%4]
+            j=loops[b].index(e)
+            if (fb[j],fb[(j+1)%4])!=(v,u):
+                return None
+            inward=normals[a].cross((points[v]-points[u]).normalized())
+            if any((points[w]-points[u]).dot(inward)>=-eps for w in fb if w not in shared):
+                return None
+            pairs.add((a,b))
+    return (normals,pairs) if len(pairs)==n-1 else None
+
+
+def _inset_source(mesh):
+    topo=read_topology(mesh)
+    need(len(set(topo[0]))==len(topo[0]),"原始网格含重合点")
+    points,eps=_scale(topo[0])
+    isolated=_isolated(topo,points,eps)
+    strip=_strip(topo,points,eps)
+    need(len(isolated)>=2 or strip is not None,
+         "需要至少两个完全独立的凸平面四边面，或完整的2–3个共面凸四边面条带（暂不支持闭壳或其他相邻面）")
+    return topo,points,eps,isolated,strip
 
 
 def _separated(topology, points, chosen, eps):
@@ -121,7 +175,7 @@ def _area(points, face, normal):
                      for i in range(1, len(face)-1))
 
 
-def _check_attrs(now, old, exact, links):
+def _check_attrs(mesh, now, old, exact, links, shared_corners):
     for name, (domain, kind, old_values) in old.items():
         need(name in now and now[name][:2] == (domain, kind), "原始网格属性被删除或改型：" + name)
         if name in INTERNAL_TOPOLOGY:
@@ -129,10 +183,22 @@ def _check_attrs(now, old, exact, links):
         values = now[name][2]
         need(all(old_values[i] == values[j] for i, j in exact[domain]),
              "原生内插改变了应保留的原始属性：" + name)
+        if bpy.app.version==(5,3,1) and name in SHARED_UV_SELECTION_53 and domain=="CORNER":
+            need(all(old_values[i]==values[j] for i,j in shared_corners),
+                 "原生内插改变了原始共享 UV 选择属性："+name)
         need(all(values[i] == values[j] for i, j in links[domain]),
              "相邻原生内圈角属性不一致：" + name)
     for name, (domain, kind, _) in now.items():
         if name not in old:
+            if bpy.app.version==(5,3,1) and name in SHARED_UV_SELECTION_53:
+                # Only a complete previously absent group of exact all-false
+                # native selection layers on a UV mesh is allowed. Authored
+                # flags use the strict mapping checks above, never rewritten.
+                need(len(mesh.uv_layers)>0 and not (set(old)&set(SHARED_UV_SELECTION_53)) and
+                     all(k in now and now[k][:2]==shape and not any(now[k][2])
+                         for k,shape in SHARED_UV_SELECTION_53.items()),
+                     "新增了非预期共享 UV 选择属性")
+                continue
             need(BUILTIN_NEW.get(name) == (domain, kind), "出现意外新增网格属性：" + name)
 
 
@@ -154,6 +220,7 @@ def _verify_product(mesh, topo, oldpoints, eps, candidates, ids, oldmeta, starts
     meta = read_metadata(mesh)
     exact = {d: [] for d in ("POINT", "EDGE", "FACE", "CORNER")}
     links = {d: [] for d in exact}
+    shared_corners=[]
     exact["POINT"].extend(vertex.items())
     need(all(meta[0][j] == oldmeta[0][i] for i, j in vertex.items()), "原始点可见性变化")
 
@@ -193,16 +260,22 @@ def _verify_product(mesh, topo, oldpoints, eps, candidates, ids, oldmeta, starts
             need(meta[2][j] == oldmeta[2][i], "无关面材质或着色发生变化")
             exact["CORNER"].extend((starts[i]+k, loop_id(j,v)) for k,v in enumerate(outer))
             continue
-        need(all(len(inner_neighbors[v]) == 1 for v in outer), "每个旧角必须对应一个原生内圈角")
-        inner = [inner_neighbors[v][0] for v in outer]
-        need(len(set(inner)) == 4 and not used_inner.intersection(inner), "内圈点映射重复")
-        used_inner.update(inner)
         normal = candidates[i]
         origin = points[outer[0]]
         halfspaces = []
         for k, v in enumerate(outer):
             w=outer[(k+1)%4]
             halfspaces.append((points[v], normal.cross((points[w]-points[v]).normalized())))
+        choices=[]
+        for outer_v in outer:
+            matching=[v for v in inner_neighbors[outer_v]
+                      if abs((points[v]-origin).dot(normal))<=eps and
+                      all((points[v]-base).dot(inward)>eps for base,inward in halfspaces)]
+            need(len(matching)==1, "每个旧角在各自原始面必须对应一个原生内圈角")
+            choices.append(matching[0])
+        inner=choices
+        need(len(set(inner))==4 and not used_inner.intersection(inner), "内圈点映射重复")
+        used_inner.update(inner)
         need(all(abs((points[v]-origin).dot(normal)) <= eps for v in inner)
              and all((points[v]-base).dot(inward)>eps for v in inner for base,inward in halfspaces)
              and all((points[v]-points[w]).length>eps for v,w in zip(inner,outer)),
@@ -224,6 +297,7 @@ def _verify_product(mesh, topo, oldpoints, eps, candidates, ids, oldmeta, starts
         cap.add(j)
         exact["FACE"].append((i,j))
         need(meta[2][j] == oldmeta[2][i], "内圈面材质或着色发生变化")
+        shared_corners.extend((starts[i]+k,loop_id(j,w)) for k,w in enumerate(inner))
         if not interpolate:
             exact["POINT"].extend(zip(f,inner))
             exact["CORNER"].extend((starts[i]+k,loop_id(j,w)) for k,w in enumerate(inner))
@@ -268,7 +342,7 @@ def _verify_product(mesh, topo, oldpoints, eps, candidates, ids, oldmeta, starts
          {f.index for f in mesh.polygons if f.select}==cap and
          tuple(bpy.context.scene.tool_settings.mesh_select_mode)==SELECTION_MODE,
          "原生选择不是仅选内圈面")
-    return exact,links,{"sourceFaces":ids,"thickness":thickness,"even":even,"interpolate":interpolate,
+    return exact,links,shared_corners,{"sourceFaces":ids,"thickness":thickness,"even":even,"interpolate":interpolate,
                         "faces":sorted(cap),"vertices":sorted(inner_pts),"edges":sorted(capedges),
                         "sideFaces":sorted(rim)}
 
@@ -294,12 +368,16 @@ def _apply(obj, data, *, editable, selectable, limit):
          type(even) is bool and type(interpolate) is bool,
          "要求2–16个不重复原始面、有限正厚度、布尔选项")
     ids=sorted(ids)
-    topo,points,eps,candidates=_source(mesh)
+    topo,points,eps,candidates,strip=_inset_source(mesh)
     coordinates,edges,faces,loops,_=topo
-    need(set(ids)<=set(candidates),"仅支持完全独立的凸平面四边面，暂不支持闭壳或相邻面")
+    if set(ids)<=set(candidates):
+        _separated(topo,points,ids,eps)
+    else:
+        need(strip is not None and tuple(ids) in strip[1],
+             "仅支持完全独立的凸平面四边面，或完整条带中的单对相邻凸平面四边面")
+        candidates=strip[0]
     minedge=min((points[a]-points[b]).length for i in ids for e in loops[i] for a,b in [edges[e]])
     need(eps*16<thickness<=minedge/4,"厚度须大于精度下限且不超过选面最短边四分之一")
-    _separated(topo,points,ids,eps)
     n=len(ids)
     need(max(len(coordinates)+4*n,len(edges)+8*n,len(faces)+4*n)<=limit and
          len(mesh.loops)+16*n<=limit*4,"结果将超过编辑预算")
@@ -314,9 +392,9 @@ def _apply(obj, data, *, editable, selectable, limit):
     _invoke_native(obj,ids,thickness,even,interpolate)
     need(obj.data==mesh and bpy.context.mode=="OBJECT" and tuple(bpy.context.selected_objects)==selection and
          bpy.context.view_layer.objects.active==active,"原生内插改变了对象范围")
-    exact,links,receipt=_verify_product(mesh,topo,points,eps,candidates,ids,meta,starts,thickness,even,interpolate)
+    exact,links,shared_corners,receipt=_verify_product(mesh,topo,points,eps,candidates,ids,meta,starts,thickness,even,interpolate)
     need(not has_hidden(mesh) and not mesh.has_custom_normals and material_state(obj)==oldmat and
          {m:m.users for m in bpy.data.materials}==users,"原始材质引用或隐藏状态发生变化")
-    _check_attrs(capture_attrs(mesh),attrs,exact,links)
+    _check_attrs(mesh,capture_attrs(mesh),attrs,exact,links,shared_corners)
     restore_roles(mesh,oldroles)
     return receipt

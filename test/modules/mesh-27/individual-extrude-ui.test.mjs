@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
+import {parseVueApp,appOrRefGuard} from '../core-12/app-extraction.mjs'
 import * as logic from '../../../src/modules/mesh-27/individual-extrude-ui.mjs'
 const fixture=JSON.parse(await readFile(new URL('individual-extrude-native-fixture.json',import.meta.url),'utf8'))
 const mesh=fixture['separate-positive'].source
@@ -68,7 +69,7 @@ function app(t,mesh){
   workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
   meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualInsetOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
+  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
   numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
   readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),
   meshPickHistory:ref([]),auth:'fixture',
@@ -82,7 +83,7 @@ function app(t,mesh){
 }
 test('Actual App no preview/cancel write, competing operations block both ways, stale dialog ABA and invalid distance',async(t)=>{
  const a=app(t,mesh)
- for(const name of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualInsetOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
+ for(const name of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
   const prev=a[name].value;a[name].value=true;assert.equal(a.openIndividualExtrude(),false);a[name].value=prev
   assert.ok(a.openIndividualExtrude());a[name].value=true;assert.equal(a.individualExtrudeOpen.value,false);a[name].value=prev
  }
@@ -100,7 +101,7 @@ test('Actual App no preview/cancel write, competing operations block both ways, 
  assert.match(source,/add\('individual-extrude'.*openIndividualExtrude/)
  assert.match(source,/\['face','面',\[[^\]]*'individual-extrude'/)
  assert.match(source,/f:\[[^\]]*'individual-extrude'/)
- assert.match(source,/function openExtrude\(preferPointer=false\)\{\s*if\([^\n]+individualExtrudeOpen\.value/)
+ appOrRefGuard(parseVueApp(source),'openExtrude',['individualExtrudeOpen'],{returnFalse:true,first:true})
 })
 test('Actual App POST once with exact sorted IDs, f mode genuine caps only, stale in-flight ABA and invalid receipt rejected',async(t)=>{
  for(const [kind,fixtureName] of [['valid','separate-positive'],['valid','separate-negative'],['invalid','separate-positive'],

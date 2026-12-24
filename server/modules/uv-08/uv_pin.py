@@ -209,6 +209,11 @@ def _on_copy(mesh, name, face_ids, pin, topology, coordinates, solve):
         probe.select_set(True, view_layer=view)
         scene.tool_settings.mesh_select_mode = (False, False, True)
         scene.tool_settings.use_uv_select_sync = True
+        # Blender 5's UV sync respects sticky selection across mesh faces.
+        # Our command selects original 3D face corners, not shared UV locations.
+        # Disable expansion only in the disposable scene; keep exact copy-back validation.
+        if bpy.app.version >= (5, 0, 0):
+            scene.tool_settings.uv_sticky_select_mode = "DISABLED"
         # Distinct Mesh IDs may initially share typed data. Use the ordinary
         # RNA attribute API to detach the one intended mutable Boolean layer.
         before = _pin_attr(copy, name)

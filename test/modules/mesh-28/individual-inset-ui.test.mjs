@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
+import {parseVueApp,appOrRefGuard} from '../core-12/app-extraction.mjs'
 import * as logic from '../../../src/modules/mesh-28/individual-inset-ui.mjs'
 
 const fixture=JSON.parse(await readFile(new URL('individual-inset-ui-fixture.json',import.meta.url),'utf8'))
@@ -48,7 +49,7 @@ test('Actual Blender native Even and bisector products validate, index-independe
   const {thickness,even,interpolate}=reply.individualInset
   const p=logic.individualInsetParameters(scope,{thickness:String(thickness),even,interpolate})
   assert.ok(scope);assert.ok(p);assert.notDeepEqual(reply.mesh.faces.slice(0,source.faces.length),source.faces)
-  assert.deepEqual(reply.mesh.count,[19,27,11])
+  assert.deepEqual(reply.mesh.count,source.count.map((x,i)=>x+[8,16,8][i]))
   assert.equal(logic.validIndividualInsetReceipt(reply,scope,p),true)
   assert.equal(logic.validIndividualInsetReceipt(reindex(reply),scope,p),true)
   for(const corrupt of [
@@ -58,9 +59,25 @@ test('Actual Blender native Even and bisector products validate, index-independe
    x=>x.individualInset.sideFaces[0]=x.individualInset.faces[0],
    x=>x.mesh.vertices[x.individualInset.vertices[0]][0]+=.1,x=>x.mesh.vertices[0]=[99,99,99],
    x=>x.mesh.faces[x.individualInset.sideFaces[0]].reverse(),x=>x.mesh.faces[x.individualInset.faces[0]].reverse(),
-   x=>x.mesh.faces.find(f=>f.length===3).reverse(),x=>x.mesh.hidden.f=[x.individualInset.faces[0]]
+   x=>x.mesh.faces.find((f,i)=>!x.individualInset.faces.includes(i)&&!x.individualInset.sideFaces.includes(i)).reverse(),x=>x.mesh.hidden.f=[x.individualInset.faces[0]]
   ]){const bad=structuredClone(reply);corrupt(bad);assert.equal(logic.validIndividualInsetReceipt(bad,scope,p),false)}
  }
+})
+test('Adjacent strip accepted only as adjacent pair: old shared boundary, new rails and per-face identity verified',()=>{
+ const {source,reply}=fixture.adjacent,adjacent=logic.individualInsetEligibility(makeState(source)).scope
+ assert.ok(adjacent?.adjacent)
+ const p=logic.individualInsetParameters(adjacent,draft)
+ assert.ok(logic.validIndividualInsetReceipt(reply,adjacent,p))
+ assert.deepEqual(reply.mesh.count,[16,26,11])
+ for(const ids of [[0,2],[0,1,2]])assert.equal(logic.individualInsetEligibility({...makeState(source),ids}).scope,null)
+ const bent=structuredClone(source);bent.vertices[7][2]=.1
+ assert.equal(logic.individualInsetEligibility(makeState(bent)).scope,null)
+ const loose=structuredClone(source);loose.vertices.push([8,4,0]);loose.count[0]++
+ assert.equal(logic.individualInsetEligibility(makeState(loose)).scope,null)
+ const malformed=structuredClone(reply);const m=malformed.mesh
+ const rails=m.edges.filter(e=>e.includes(2)&&e.some(i=>malformed.individualInset.vertices.includes(i)))
+ assert.equal(rails.length,2);rails[0][rails[0].indexOf(2)]=3
+ assert.equal(logic.validIndividualInsetReceipt(malformed,adjacent,p),false)
 })
 const require=createRequire(new URL('../../../package.json',import.meta.url))
 const Vue=require('vue'),{parse,babelParse,compileScript,compileTemplate}=require('@vue/compiler-sfc')
@@ -77,7 +94,7 @@ function app(t,mesh){
   workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
   meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),pendingFrame:ref(null),
+  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),pendingFrame:ref(null),
   objectSelection:ref({active:mesh.name,selected:[mesh.name]}),knifeModalPresent:()=>flags.modal,
   numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
   readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),
@@ -92,7 +109,7 @@ function app(t,mesh){
 }
 test('Actual App no preview/cancel write, competing operations block both ways, scope ABA and invalid thickness',async(t)=>{
  const a=app(t,mesh)
- for(const name of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
+ for(const name of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
   const prev=a[name].value;a[name].value=true;assert.equal(a.openIndividualInset(),false);a[name].value=prev
   assert.ok(a.openIndividualInset());a[name].value=true;assert.equal(a.individualInsetOpen.value,false);a[name].value=prev
  }
@@ -110,11 +127,11 @@ test('Actual App no preview/cancel write, competing operations block both ways, 
  assert.match(source,/add\('individual-inset'.*openIndividualInset/)
  assert.match(source,/\['face','面',\[[^\]]*'individual-inset'/)
  assert.match(source,/f:\[[^\]]*'individual-inset'/)
- assert.match(source,/function openInset\(trigger,preferPointer=false,op='inset_face'\)\{\s*if\([^\n]+individualInsetOpen\.value/)
+ appOrRefGuard(parseVueApp(source),'openInset',['individualInsetOpen'],{returnFalse:true,first:true})
 })
 test('Actual App POST once with exact sorted IDs, f mode genuine caps only, stale in-flight ABA and invalid receipt rejected',async(t)=>{
  for(const [kind,fixtureName] of [['valid','even'],['valid','bisector'],['invalid','even'],
-    ['ABA-selection','even'],['ABA-workspace','even'],['ABA-preview','even']]){
+    ['ABA-selection','even'],['ABA-workspace','even'],['ABA-preview','even'],['valid','adjacent']]){
   const {source,reply}=fixture[fixtureName],a=app(t,source)
   const {thickness,even,interpolate}=reply.individualInset
   assert.ok(a.openIndividualInset());a.individualInsetDraft.value={thickness:String(thickness),even,interpolate}
@@ -147,7 +164,7 @@ test('Actual keyboard prefix: I still calls region inset; with individual modal,
  const press=(extra={})=>{const e={code:'KeyI',key:'i',ctrlKey:false,shiftKey:false,altKey:false,metaKey:false,target:canvas,
   preventDefault(){this.defaultPrevented=true},...extra};keyboard(e);return e}
  assert.ok(press().defaultPrevented);assert.deepEqual(events,[['ordinary',true]])
- for(const flag of ['individualInsetOpen','gridFillOpen','vertexBevelOpen','knifeScope','proportionalSession','numericTransform']){
+ for(const flag of ['individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','gridFillOpen','vertexBevelOpen','knifeScope','proportionalSession','numericTransform']){
   args[flag].value=true;press();args[flag].value=false
  }
  flags.lasso=true;press();flags.lasso=false;flags.circle=true;press();flags.circle=false
