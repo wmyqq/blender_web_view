@@ -46,7 +46,7 @@ function app(){
    mesh:Vue.computed(()=>state.value.mesh),mode,sel:ref([...base.ids]),name:ref(mesh.name),vertexGroupDocumentEpoch:ref(2),
    workspace:ref('layout'),canTopologyPreview:ref(true),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
    slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
-   meshContextOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),circleActive:ref(false),globalThis:{document:{querySelector(){return null}}},
+   meshContextOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),circleActive:ref(false),globalThis:{document:{querySelector(){return null}}},
    numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
    readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),
    meshPickHistory:ref([]),auth:'fixture',
