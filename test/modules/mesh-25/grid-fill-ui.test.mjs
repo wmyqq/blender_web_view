@@ -46,7 +46,7 @@ function app(){
    mesh:Vue.computed(()=>state.value.mesh),mode,sel:ref([...base.ids]),name:ref(mesh.name),vertexGroupDocumentEpoch:ref(2),
    workspace:ref('layout'),canTopologyPreview:ref(true),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
    slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
-   meshContextOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),circleActive:ref(false),globalThis:{document:{querySelector(){return null}}},
+   meshContextOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),circleActive:ref(false),globalThis:{document:{querySelector(){return null}}},
    numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
    readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),
    meshPickHistory:ref([]),auth:'fixture',
@@ -58,7 +58,7 @@ function app(){
 }
 test('actual App no preview or cancel write, sticky scope ABA, validated response switches face mode only after response',async()=>{
  const a=app()
- for(const flag of ['knifeScope','proportionalSession','circleActive']){
+ for(const flag of ['knifeScope','proportionalSession','circleActive','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen']){
   a[flag].value=true;assert.equal(a.openGridFill(),false);a[flag].value=false
   assert.ok(a.openGridFill());a[flag].value=true;assert.equal(a.gridFillOpen.value,false);a[flag].value=false
  }
