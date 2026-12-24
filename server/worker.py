@@ -15,6 +15,11 @@ try:
     from worker_adapter import enabled as keep_offset_enabled, blocked as keep_offset_blocked, metadata as keep_offset_metadata, preflight as keep_offset_preflight, commit as keep_offset_commit
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "snap-individual"))
+try:
+    from individual_worker_adapter import enabled as individual_snap_enabled, blocked as individual_snap_blocked, metadata as individual_snap_metadata, preflight as individual_snap_preflight, commit as individual_snap_commit
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-16"))
 try:
     from object_shading import apply_object_shading, object_shading_state
@@ -2772,6 +2777,11 @@ def snapshot(name=None, preview=False):
         result["objectKeepOffsetContext"]=context_meta
         for row in result["objects"]:
             row["keepOffset"]=member_meta.get(row["name"]) or keep_offset_blocked(context_meta["block"] or "Unsupported native Keep Offset member")
+    if individual_snap_enabled(os.environ):
+        context_meta,member_meta=individual_snap_metadata(bpy.context,bpy.data,bpy.app.version,preview=preview)
+        result["objectIndividualSnapContext"]=context_meta
+        for row in result["objects"]:
+            row["individualSnap"]=member_meta.get(row["name"]) or individual_snap_blocked(context_meta["block"] or "Unsupported native Individual Snap member")
     if os.environ.get("MODELER_DISABLE_CURSOR_ORIGIN_RESET") != "1":
         result["cursorOriginReset"] = None if preview else cursor_origin_reset_state(bpy.context, bpy.data.scenes)
     from mathutils import Matrix
@@ -3311,6 +3321,9 @@ def execute(p):
     if op == 'preflight_objects_to_cursor_keep_offset':
         require('output' not in p,"Keep Offset preflight cannot save an archive")
         return keep_offset_preflight(bpy.context,bpy.data,p.get('object'),p.get('data'),bpy.app.version,os.environ)
+    if op == 'preflight_objects_to_cursor_individual':
+        require('output' not in p,"Individual Snap preflight cannot save an archive")
+        return individual_snap_preflight(bpy.context,bpy.data,p.get('object'),p.get('data'),bpy.app.version,os.environ)
     if op == 'preflight_preserve_material_delete':
         require(os.environ.get('MODELER_DISABLE_MATERIAL_PRESERVE')!='1' and os.environ.get('MODELER_DISABLE_OBJECT_DELETE')!='1',
                 '独占材质保留删除已禁用，未启用')
@@ -4353,6 +4366,11 @@ def execute(p):
     if op=='objects_to_cursor_keep_offset':
         require(isinstance(p.get('output'),str) and bool(p.get('output')),"Keep Offset requires an unpublished archive destination")
         result=keep_offset_commit(bpy.context,bpy.data,p.get('object'),data,bpy.app.version,os.environ,snapshot)
+        save(p['output'])
+        return result
+    if op=='objects_to_cursor_individual':
+        require(isinstance(p.get('output'),str) and bool(p.get('output')),"Individual Snap requires an unpublished archive destination")
+        result=individual_snap_commit(bpy.context,bpy.data,p.get('object'),data,bpy.app.version,os.environ,snapshot)
         save(p['output'])
         return result
     if op=='objects_to_cursor':

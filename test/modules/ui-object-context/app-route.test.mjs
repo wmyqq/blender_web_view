@@ -7,6 +7,8 @@ import {getKeyboardContext} from '../../../src/modules/ui-03/keyboard-context.mj
 import * as context from '../../../src/modules/ui-object-context/object-context.mjs'
 import * as deletion from '../../../src/modules/core-object-delete/object-delete-ui.mjs'
 import * as keepOffset from '../../../src/modules/snap-keep-offset/keep-offset-ui.mjs'
+import * as individualSnap from '../../../src/modules/snap-individual/individual-snap-ui.mjs'
+import {fixture,fixtureState} from '../snap-individual/synthetic-ui-fixture.mjs'
 import * as objectShade from '../../../src/modules/core-16/object-shading-ui.mjs'
 import {activeSelected} from '../../../src/object-selection.js'
 import {canSelectObject} from '../../../src/outliner-range.js'
@@ -14,7 +16,7 @@ import {visibleViewport,fitPopup,fitMenuPair} from '../../../src/modules/ui-05/a
 const require=createRequire(import.meta.url),Vue=require('vue')
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const names=['keyboard','objectDeleteOpen','objectContextRequest','objectKeepOffsetOwner','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
+const names=['keyboard','objectDeleteOpen','objectContextRequest','objectKeepOffsetOwner','objectIndividualSnapOwner','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
  'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','pivotOverride','nativePivot','pivotMode']
 const selected=appDeclarations(app,names).nodes
 const core=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
@@ -51,7 +53,7 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const selectedRow={...row,count:materialMesh.count}
  const state=shallowRef({objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,objectShadeEnabled:shadeCapability,revision:7,scene:'Scene',frame:1,mesh:materialMesh,
   objects:[selectedRow,cameraRow,survivor],objectSelection:{active:object,selected:[object]},transformPivot:{mode:'MEDIAN_POINT',cursorWorld:[0,0,0]}})
- Object.assign(args,{...context,...deletion,...objectShade,...keepOffset,canSelectObject,activeSelected,getKeyboardContext,
+ Object.assign(args,{...context,...deletion,...objectShade,...keepOffset,...individualSnap,canSelectObject,activeSelected,getKeyboardContext,
   captureObjectContext(input){scopeCalls.push(input);return context.captureObjectContext(input)},
   ref,shallowRef,computed,watch,nextTick,onUnmounted(){},state,mesh:computed(()=>state.value.mesh),
   name:ref(object),display:ref('object'),mode:ref('v'),sel:ref([]),tool:ref('select'),workspace:ref('layout'),
@@ -65,9 +67,10 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
   api(url,opts){return new Promise((resolve,reject)=>requests.push({url,body:JSON.parse(opts.body),resolve,reject}))},
   edit(...args){
    commits.push(args);commitOwners.push(api.objectContextRequest.value)
-   if(args[0]!=='objects_to_cursor_keep_offset')return true
+   if(!['objects_to_cursor_keep_offset','objects_to_cursor_individual'].includes(args[0]))return true
    const [op,data,object,authority]=args
-   if(api.objectKeepOffsetOwner.value?.authority!==authority||!authority.checkRequest(op,data,object))return false
+   const owner=op==='objects_to_cursor_keep_offset'?api.objectKeepOffsetOwner:api.objectIndividualSnapOwner
+   if(owner.value?.authority!==authority||!authority.checkRequest(op,data,object))return false
    runtimeArgs.busy.value=true
    return new Promise(resolve=>requests.push({url:'/api/edit',body:{op,data,object,revision:state.value.revision},resolve})).then(reply=>{
     if(!authority.checkReceipt(reply)||!authority.finish()){runtimeArgs.status.value='保留偏移结果需核验';return false}
@@ -82,9 +85,9 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const owner=effectScope();t.after(()=>owner.stop())
  const exposed=['keyboard','objectContextMenu','objectContextScope','objectContextRequest','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteOpen','objectDeleteScope','objectDeleteSession','objectDeleteProof','objectDeleteStage','objectDeleteSequence','openObjectDelete','closeObjectDelete','confirmObjectDelete',
-  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode','objectShadeLiveState','runObjectShading','objectKeepOffsetOwner','runKeepOffset','interruptKeepOffset']
+  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode','objectShadeLiveState','runObjectShading','objectKeepOffsetOwner','runKeepOffset','interruptKeepOffset','objectIndividualSnapOwner','runIndividualSnap','interruptIndividualSnap']
  const api=owner.run(()=>runAppExtraction(extraction,args,exposed,{auditNames:[
-  'objectKeepOffsetLiveState','runKeepOffset','interruptKeepOffset','closeKeepOffsetOwner','objectShadeLiveState','runObjectShading','objectContextBlocked','objectContextRoutePredicates','captureObjectContextScope','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
+  'objectIndividualSnapLiveState','runIndividualSnap','interruptIndividualSnap','closeIndividualSnapOwner','objectKeepOffsetLiveState','runKeepOffset','interruptKeepOffset','closeKeepOffsetOwner','objectShadeLiveState','runObjectShading','objectContextBlocked','objectContextRoutePredicates','captureObjectContextScope','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteCompeting','objectDeleteLiveState','objectDeleteScope','canObjectDeleteFromSearch','closeObjectDelete','cancelObjectDeletePreserveProof','returnObjectDeleteFocus','checkObjectDelete','openObjectDelete','launchObjectDeleteFromMenu','confirmObjectDelete','objectDeleteInterrupt',
   'pointerMenuConflict','modePieModalPresent','pointerAddModalPresent','joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor'
  ]}))
@@ -766,4 +769,168 @@ test('CORE17 actual mounted menus reject stale native metadata before click and 
  h.requests.findLast(x=>x.url==='/api/edit').resolve(f.result());await mounted.flush()
  assert.equal(h.state.value.revision,7);assert.equal(h.busy.value,false);assert.match(h.status.value,/需核验/)
  assert.equal(h.commits.length,1);assert.equal(mounted.listeners.size,0)
+})
+
+function individualSnapFixture(h,p=fixture('CURSOR')){
+ function state(after=false){
+  const raw=fixtureState(p,after)
+  return {...raw,mesh:{...originalMesh,...raw.mesh}}
+ }
+ h.state.value=state();h.objectSelection.value={active:object,selected:[...p.objects]}
+ const proof=(request,token='d'.repeat(64))=>({...structuredClone(p),revision:request.body.revision,sequence:request.body.sequence,proof:token})
+ return {p,proof,result:()=>state(true)}
+}
+test('CORE18 actual mounted Snap child: capability and raw native scope gate, click-time proof only, exact authority and retained browser selection',async t=>{
+ const h=runtime(t),mounted=mountPolicyRoute(t,h),f=individualSnapFixture(h),source=h.state.value
+ const select=h.objectSelection.value
+ // No passive native proof on menu open or entering Snap, gate off disables.
+ h.state.value={...source,objectIndividualSnapEnabled:false}
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ assert.equal(mounted.menuRow('SNAP_SELECTION_CURSOR').props.disabled,true)
+ assert.equal(h.requests.length,0);h.objectContextMenu.value.close();await mounted.flush()
+ h.state.value=source
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ assert.equal(mounted.menuRow('SNAP_SELECTION_CURSOR').props.disabled,false)
+ assert.equal(h.requests.length,0);assert.equal(h.commits.length,0)
+ mounted.menuRow('SNAP_SELECTION_CURSOR').props.onClick();await mounted.flush()
+ assert.equal(h.objectContextRequest.value,null);assert.equal(mounted.menu().isOpen(),false)
+ assert.equal(h.busy.value,true);assert.ok(h.objectIndividualSnapOwner.value)
+ assert.equal(h.pointerMenuConflict('add'),true);assert.equal(h.open(),false)
+ assert.equal(h.openObjectDelete(),false)
+ const q=h.requests[0]
+ assert.equal(q.url,'/api/preflight-objects-to-cursor-individual')
+ assert.deepEqual(q.body,{object,revision:7,sequence:1,selection:{target:'OBJECT_SELECTION_TO_CURSOR',objects:f.p.objects,active:object}})
+ assert.equal(h.commits.length,0)
+ q.resolve(f.proof(q));await mounted.flush()
+ assert.equal(h.requests.length,2);assert.equal(h.requests[1].url,'/api/edit')
+ assert.deepEqual(h.requests[1].body,{op:'objects_to_cursor_individual',object,revision:7,
+  data:{...q.body.selection,sequence:1,proof:'d'.repeat(64),confirm:true}})
+ assert.equal(h.commits.length,1);assert.deepEqual(h.commitOwners,[null]);assert.equal(h.busy.value,true)
+ assert.equal(h.open(),false);assert.equal(h.pointerMenuConflict('view'),true)
+ h.requests[1].resolve(f.result());await mounted.flush()
+ assert.equal(h.state.value.revision,8);assert.equal(h.objectIndividualSnapOwner.value,null);assert.equal(h.busy.value,false)
+ assert.equal(h.objectSelection.value,select);assert.deepEqual(h.state.value.objectSelection,f.p.archivedSelection)
+ assert.equal(h.requests.length,2);assert.equal(mounted.listeners.size,0)
+})
+
+test('CORE18 mounted pending owner: peer/modal ABA and Escape cancel only own late proof; old cancel cannot suppress fresh exact request',async t=>{
+ const h=runtime(t),mounted=mountPolicyRoute(t,h),f=individualSnapFixture(h)
+ async function choose(){
+  assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+  assert.equal(mounted.menuRow('SNAP_SELECTION_CURSOR').props.disabled,false)
+  mounted.menuRow('SNAP_SELECTION_CURSOR').props.onClick();await mounted.flush()
+  assert.ok(h.objectIndividualSnapOwner.value);return h.requests.findLast(x=>x.url==='/api/preflight-objects-to-cursor-individual')
+ }
+ const old=await choose(),first=h.objectIndividualSnapOwner.value
+ h.workspace.value='model';h.workspace.value='layout'
+ assert.equal(h.objectIndividualSnapOwner.value,null);assert.equal(h.busy.value,false)
+ const fresh=await choose(),owner=h.objectIndividualSnapOwner.value;assert.notEqual(owner,first)
+ old.resolve(f.proof(old,'a'.repeat(64)));await mounted.flush()
+ const cancel=h.requests.find(x=>x.url==='/api/cancel-objects-to-cursor-individual')
+ assert.deepEqual(cancel.body,{object,revision:7,sequence:1,proof:'a'.repeat(64)})
+ assert.equal(h.objectIndividualSnapOwner.value,owner);assert.equal(h.commits.length,0)
+ cancel.resolve({cancelled:true});await mounted.flush();assert.equal(h.objectIndividualSnapOwner.value,owner)
+ let prevented=false
+ h.keyboard({code:'Escape',target:h.canvas,keyCode:27,preventDefault(){prevented=true}})
+ assert.equal(prevented,true);assert.equal(h.objectIndividualSnapOwner.value,null);assert.equal(h.busy.value,false)
+ fresh.resolve(f.proof(fresh,'b'.repeat(64)));await mounted.flush()
+ const second=h.requests.findLast(x=>x.url==='/api/cancel-objects-to-cursor-individual')
+ assert.deepEqual(second.body,{object,revision:7,sequence:2,proof:'b'.repeat(64)})
+ second.resolve({cancelled:true});await mounted.flush()
+ assert.equal(h.commits.length,0);assert.equal(h.state.value.revision,7)
+ const third=await choose()
+ h.opSearchOpen.value=true;h.opSearchOpen.value=false
+ assert.equal(h.objectIndividualSnapOwner.value,null)
+ third.resolve(f.proof(third,'c'.repeat(64)));await mounted.flush()
+ const last=h.requests.findLast(x=>x.url==='/api/cancel-objects-to-cursor-individual')
+ assert.equal(last.body.sequence,3);assert.equal(last.body.proof,'c'.repeat(64));last.resolve({cancelled:true})
+ await mounted.flush();assert.equal(h.commits.length,0);assert.equal(mounted.listeners.size,0)
+})
+
+test('CORE18 actual mounted menus reject stale native metadata before click and during proof; stale committed reply never updates or retries',async t=>{
+ const h=runtime(t),mounted=mountPolicyRoute(t,h),f=individualSnapFixture(h)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+ const old=h.objectContextRequest.value
+ // Native basis signed zero change while all eligibility predicates remain true.
+ const m=h.state.value.objects[0].individualSnap,i=m.matrix.findIndex((v,i)=>v===0&&![3,7,11].includes(i))
+ const raw=m.matrixBits[i];m.matrixBits[i]=raw==='00000000'?'00000080':'00000000'
+ assert.equal(await h.acceptObjectContext('SNAP_SELECTION_CURSOR',old),false)
+ h.objectContextMenu.value.close();await mounted.flush();assert.equal(h.requests.length,0)
+ m.matrixBits[i]=raw
+ async function click(){
+  assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+  mounted.menuRow('SNAP_SELECTION_CURSOR').props.onClick();await mounted.flush()
+  return h.requests.findLast(x=>x.url==='/api/preflight-objects-to-cursor-individual')
+ }
+ const q=await click()
+ m.matrixBits[i]=raw==='00000000'?'00000080':'00000000'
+ q.resolve(f.proof(q));await mounted.flush()
+ assert.equal(h.objectIndividualSnapOwner.value,null);assert.equal(h.commits.length,0)
+ const cancel=h.requests.findLast(x=>x.url==='/api/cancel-objects-to-cursor-individual')
+ assert.equal(cancel.body.sequence,1);cancel.resolve({cancelled:true});m.matrixBits[i]=raw;await mounted.flush()
+ const next=await click();next.resolve(f.proof(next));await mounted.flush()
+ assert.equal(h.commits.length,1);assert.equal(h.busy.value,true)
+ // Real pointer focus interruption while commit is pending; can't claim undo.
+ mounted.listeners.get('doc:focusin')({target:h.foreign})
+ assert.equal(h.objectIndividualSnapOwner.value,null);assert.equal(h.busy.value,true)
+ const retired=h.requests.findLast(x=>x.url==='/api/cancel-objects-to-cursor-individual')
+ assert.equal(retired.body.sequence,2);retired.resolve({cancelled:false})
+ h.requests.findLast(x=>x.url==='/api/edit').resolve(f.result());await mounted.flush()
+ assert.equal(h.state.value.revision,7);assert.equal(h.busy.value,false);assert.match(h.status.value,/需核验/)
+ assert.equal(h.commits.length,1);assert.equal(mounted.listeners.size,0)
+})
+
+test('CORE17 / CORE18 mounted native rows have exclusive proof owners; cross-kind stale exact cancel never retires peer',async t=>{
+ const h=runtime(t),mounted=mountPolicyRoute(t,h),f=individualSnapFixture(h,fixture('MEDIAN_POINT'))
+ // A single native-shaped scene can advertise both independent capabilities.
+ h.state.value={...h.state.value,objectKeepOffsetEnabled:true,objectKeepOffsetContext:structuredClone(h.state.value.objectIndividualSnapContext),
+  objects:h.state.value.objects.map(o=>({...o,keepOffset:structuredClone(o.individualSnap)}))}
+ async function choose(kind){
+  assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+  assert.equal(mounted.menuRow('SNAP_SELECTION_CURSOR').props.disabled,false)
+  assert.equal(mounted.menuRow('SNAP_SELECTION_CURSOR_OFFSET').props.disabled,false)
+  const intent=h.objectContextRequest.value
+  mounted.menuRow(kind).props.onClick();await mounted.flush()
+  return {intent,request:h.requests.at(-1)}
+ }
+ const old=await choose('SNAP_SELECTION_CURSOR')
+ assert.ok(h.objectIndividualSnapOwner.value);assert.equal(h.objectKeepOffsetOwner.value,null)
+ assert.equal(await h.runKeepOffset(old.intent.scope.keep),false)
+ assert.equal(h.requests.length,1);assert.equal(h.openObjectDelete(),false)
+ h.keyboard({code:'Escape',target:h.canvas,keyCode:27,preventDefault(){}})
+ assert.equal(h.objectIndividualSnapOwner.value,null)
+ const peer=await choose('SNAP_SELECTION_CURSOR_OFFSET'),owner=h.objectKeepOffsetOwner.value
+ assert.ok(owner);assert.equal(h.objectIndividualSnapOwner.value,null)
+ assert.equal(await h.runIndividualSnap(peer.intent.scope.individual),false)
+ old.request.resolve(f.proof(old.request,'a'.repeat(64)));await mounted.flush()
+ const cancel=h.requests.at(-1)
+ assert.equal(cancel.url,'/api/cancel-objects-to-cursor-individual')
+ assert.deepEqual(cancel.body,{object,revision:7,sequence:1,proof:'a'.repeat(64)})
+ cancel.resolve({cancelled:true});await mounted.flush();assert.equal(h.objectKeepOffsetOwner.value,owner)
+ h.keyboard({code:'Escape',target:h.canvas,keyCode:27,preventDefault(){}})
+ peer.request.reject(Error('Retired native proof'));await mounted.flush()
+ assert.equal(h.objectKeepOffsetOwner.value,null);assert.equal(h.busy.value,false);assert.equal(h.commits.length,0)
+ const fresh=await choose('SNAP_SELECTION_CURSOR')
+ fresh.request.resolve(f.proof(fresh.request,'b'.repeat(64)));await mounted.flush()
+ assert.equal(h.requests.at(-1).url,'/api/edit')
+ assert.equal(h.requests.at(-1).body.op,'objects_to_cursor_individual')
+ // The committed reply must still match full native authority and real selection.
+ h.requests.at(-1).resolve(f.result());await mounted.flush()
+ assert.equal(h.state.value.revision,8);assert.equal(h.objectKeepOffsetOwner.value,null)
+ assert.equal(h.objectIndividualSnapOwner.value,null);assert.equal(h.commits.length,1)
+})
+
+test('CORE18 singleton and all five pivots through mounted menu, one click-time proof and no passive network',async t=>{
+ for(const pivot of ['MEDIAN_POINT','BOUNDING_BOX_CENTER','ACTIVE_ELEMENT','INDIVIDUAL_ORIGINS','CURSOR']){
+  const h=runtime(t),mounted=mountPolicyRoute(t,h),f=individualSnapFixture(h,fixture(pivot,true))
+  assert.ok(h.open());await mounted.flush();mounted.menuRow('SNAP').props.onClick();await mounted.flush()
+  assert.equal(mounted.menuRow('SNAP_SELECTION_CURSOR').props.disabled,false)
+  assert.equal(mounted.menuRow('SNAP_SELECTION_CURSOR_OFFSET').props.disabled,true)
+  assert.equal(h.requests.length,0)
+  mounted.menuRow('SNAP_SELECTION_CURSOR').props.onClick();await mounted.flush()
+  const q=h.requests[0];assert.deepEqual(q.body.selection,{target:'OBJECT_SELECTION_TO_CURSOR',objects:[object],active:object})
+  q.resolve(f.proof(q));await mounted.flush();assert.equal(h.requests[1].url,'/api/edit')
+  h.requests[1].resolve(f.result());await mounted.flush();assert.equal(h.state.value.revision,8)
+  assert.equal(h.busy.value,false);assert.equal(h.objectIndividualSnapOwner.value,null)
+ }
 })

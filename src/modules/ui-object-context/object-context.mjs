@@ -43,7 +43,7 @@ export const objectContextOriginRows=Object.freeze([
 // VIEW3D_MT_snap in official Blender 5.3.1 space_view3d.py:1489–1507.
 export const objectContextSnapRows=Object.freeze([
  row('SNAP_SELECTION_GRID','选中项到栅格','Selection to Grid'),
- row('SNAP_SELECTION_CURSOR','选中项到游标','Selection to Cursor'),
+ row('SNAP_SELECTION_CURSOR','选中项到游标','Selection to Cursor',true),
  row('SNAP_SELECTION_CURSOR_OFFSET','选中项到游标（保留偏移）','Selection to Cursor (Keep Offset)',true),
  row('SNAP_SELECTION_ACTIVE','选中项到活动项','Selection to Active'),
  row('SNAP_CURSOR_SELECTED','游标到选中项','Cursor to Selected',true,true),
@@ -51,7 +51,7 @@ export const objectContextSnapRows=Object.freeze([
  row('SNAP_CURSOR_GRID','游标到栅格','Cursor to Grid'),
  row('SNAP_CURSOR_ACTIVE','游标到活动项','Cursor to Active',true)
 ])
-const snapSupported=Object.freeze(['SNAP_SELECTION_CURSOR_OFFSET','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'])
+const snapSupported=Object.freeze(['SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'])
 const resetEulerModes=new Set(['XYZ','XZY','YXZ','YZX','ZXY','ZYX'])
 const resetIdentity=Object.freeze(Array.from({length:16},(_,i)=>+(i%5===0)))
 const finiteTuple=(a,n,limit)=>Array.isArray(a)&&a.length===n&&Array.from(a).every(v=>Number.isFinite(v)&&Math.abs(v)<=limit)
@@ -94,7 +94,7 @@ const objectFingerprint=o=>Object.freeze([o.name,o.kind,booleanOrNull(o.editable
 // Focus is based on existing viewport selection, never a right-click pick.
 // Reject unknown/nonmesh active types in this bounded first card.
 export function captureObjectContext({enabled,display,tool,revision,epoch,workspace,camera,projection,
- localTarget=null,selection,objects,allowed={},nativePivotMode=null,cursorOriginReset=null,cursorWorld=null,objectShadeState=null,keepOffsetKey=null}={}){
+ localTarget=null,selection,objects,allowed={},nativePivotMode=null,cursorOriginReset=null,cursorWorld=null,objectShadeState=null,keepOffsetKey=null,individualSnapKey=null}={}){
  if(enabled!==true||display!=='object'||tool!=='select'||!Number.isSafeInteger(revision)||revision<0||
   !Number.isSafeInteger(epoch)||epoch<0||![workspace,camera,projection].every(validName)||
   !(localTarget===null||validName(localTarget))||!Array.isArray(selection?.selected)||
@@ -117,8 +117,10 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
  const nativePivot=typeof nativePivotMode==='string'?nativePivotMode:null
  const reset=allowed?.SNAP_CURSOR_ORIGIN===true?captureCursorOriginReset(cursorOriginReset,cursorWorld):null
  const keep=allowed?.SNAP_SELECTION_CURSOR_OFFSET===true&&typeof keepOffsetKey==='string'&&keepOffsetKey.length>0&&snapSafe&&selected.length>=2&&nativePivot==='MEDIAN_POINT'?keepOffsetKey:null
+ const individual=allowed?.SNAP_SELECTION_CURSOR===true&&typeof individualSnapKey==='string'&&individualSnapKey.length>0&&snapSafe&&
+  ['MEDIAN_POINT','BOUNDING_BOX_CENTER','ACTIVE_ELEMENT','INDIVIDUAL_ORIGINS','CURSOR'].includes(nativePivot)?individualSnapKey:null
  const snapRoutes=snapSupported.filter(kind=>snapSafe&&allowed?.[kind]===true&&
-  (kind!=='SNAP_CURSOR_SELECTED'||nativePivot==='MEDIAN_POINT')&&(kind!=='SNAP_CURSOR_ORIGIN'||!!reset)&&(kind!=='SNAP_SELECTION_CURSOR_OFFSET'||!!keep))
+  (kind!=='SNAP_CURSOR_SELECTED'||nativePivot==='MEDIAN_POINT')&&(kind!=='SNAP_CURSOR_ORIGIN'||!!reset)&&(kind!=='SNAP_SELECTION_CURSOR_OFFSET'||!!keep)&&(kind!=='SNAP_SELECTION_CURSOR'||!!individual))
  // Native shading metadata is another write-authority dimension. Capture
  // exact counts even when both routes remain enabled after a mixed-state change.
  const shade=Array.isArray(objectShadeState)&&objectShadeState.length===3&&objectShadeState[0]===active&&
@@ -129,8 +131,8 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
   shade[2]!==(kind==='SHADE_SMOOTH'?shade[1]:0))
  const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes,...shadeRoutes])
  const records=Object.freeze([...new Set([...selected,...(active===null?[]:[active]),...(localTarget===null?[]:[localTarget])])].map(n=>objectFingerprint(index.get(n))))
- const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot,reset,shade,keep])
- return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,nativePivot,reset,shade,keep,key})
+ const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot,reset,shade,keep,individual])
+ return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,nativePivot,reset,shade,keep,individual,key})
 }
 export const sameObjectContext=(a,b)=>!!a&&!!b&&typeof a.key==='string'&&a.key===b.key
 export function objectContextAllowed(scope){
