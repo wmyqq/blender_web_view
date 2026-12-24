@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
+import {parseVueApp,appDeclarations,runAppExtraction} from '../core-12/app-extraction.mjs'
 import fs from 'node:fs/promises'
 import * as T from 'three'
 import {KNIFE_TRI_LIMIT,knifeEdgeFactor,prepareKnifeProjection,knifeAnchorAt,knifeChord} from '../../../src/modules/mesh-21/knife-projection.mjs'
@@ -100,16 +101,9 @@ test('K request requires exact snapshot and bounded original IDs; receipt must s
 
 const appRoot=new URL('../../../',import.meta.url),require=createRequire(new URL('package.json',appRoot))
 const {ref,shallowRef,computed}=require('vue')
-const {parse,babelParse}=require('@vue/compiler-sfc')
-const appSource=await fs.readFile(new URL('src/App.vue',appRoot),'utf8')
+const appSource=await fs.readFile(new URL('src/App.vue',appRoot),'utf8'),appParsed=parseVueApp(appSource)
 function app(){
-  const {descriptor,errors}=parse(appSource);assert.deepEqual(errors,[])
-  const source=descriptor.scriptSetup.content,body=babelParse(source,{sourceType:'module'}).program.body
   const names=['knifeScope','knifeLiveState','knifeCanStart','knifeModalPresent','startKnife','stopKnife','knifeOutside','knifeBlur','writeKnife']
-  const code=names.map(name=>{
-    const n=body.find(n=>n.id?.name===name||n.declarations?.some(d=>d.id?.name===name))
-    assert.ok(n,name);return source.slice(n.start,n.end)
-  }).join('\n')
   const state=ref({revision:7,mesh,objects:[{name:mesh.name,kind:'MESH'}],context:[]}),calls=[],focus=[]
   const args={...write,ref,shallowRef,computed,state,mesh:computed(()=>state.value.mesh),name:ref(mesh.name),
     vertexGroupDocumentEpoch:ref(4),operandWire:ref(''),writable:ref(true),display:ref('edit'),tool:ref('select'),
@@ -119,9 +113,9 @@ function app(){
     opSearchOpen:ref(false),regionPending:ref(false),cutPreviewPending:ref(false),status:ref(''),vp:{
       beginKnife(){return null},clearKnife(){},hasGrab(){return false}
     },host:ref({querySelector(){return {focus:x=>focus.push(x)}}}),edit(...data){calls.push(data)},
-    globalThis:{document:{querySelector(){return null}}}
+    individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),globalThis:{document:{querySelector(){return null}}}
   }
-  return {...new Function(...Object.keys(args),code+'\nreturn {'+names.join(',')+'}')(...Object.values(args)),...args,calls,focus}
+  return {...runAppExtraction(appDeclarations(appParsed,names),args,names),...args,calls,focus}
 }
 test('Vue App stage is canvas-scoped; Escape/outside/stale writes none; one eligible two-point intent reaches normal archive edit',async()=>{
   const a=app(),data={face:0,points:[{v:0},{v:2}]}

@@ -27,11 +27,11 @@ test('actual App normal extrusion modal: competing tool guards, cancel/stale no 
  const faces=[[0,1,3,2],[2,3,7,6],[6,7,5,4],[4,5,1,0],[2,6,4,0],[7,3,1,5]]
  const edges=[...new Set(faces.flatMap(f=>f.map((a,i)=>[a,f[(i+1)%4]].sort().join(','))))].map(x=>x.split(',').map(Number))
  const mesh={name:'Cube',count:[8,12,6],extrudeNormalsBlock:null,vertices:[[-1,-1,-1],[-1,-1,1],[-1,1,-1],[-1,1,1],[1,-1,-1],[1,-1,1],[1,1,-1],[1,1,1]],edges,faces}
- const {ref,computed,watch,shallowRef}=Vue,state=ref({revision:6,mesh}),calls=[],accepts=[]
- const args={...logic,ref,computed,watch,shallowRef,state,mesh:computed(()=>state.value.mesh),mode:ref('f'),sel:ref([5,1]),name:ref(mesh.name),
+ const {ref,computed,watch,shallowRef}=Vue,state=ref({revision:6,mesh}),calls=[],accepts=[],verified=[]
+ const args={...logic,validExtrudeNormalsReceipt:(...args)=>{verified.push(args);return logic.validExtrudeNormalsReceipt(...args)},ref,computed,watch,shallowRef,state,mesh:computed(()=>state.value.mesh),mode:ref('f'),sel:ref([5,1]),name:ref(mesh.name),
  vertexGroupDocumentEpoch:ref(2),workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),
  extrudeActive:ref(false),slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),knifeScope:ref(null),
- proportionalSession:ref(null),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),pendingFrame:ref(null),
+ proportionalSession:ref(null),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),pendingFrame:ref(null),
  meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeModalPresent:()=>false,vp:{isCircleSelecting:()=>false,isLassoSelecting:()=>false},
  numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),readOnlyObject:ref(null),modelLocked:ref(false),
  objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),meshPickHistory:ref([]),auth:'fixture',
@@ -39,7 +39,7 @@ test('actual App normal extrusion modal: competing tool guards, cancel/stale no 
  const effect=Vue.effectScope();t.after(()=>effect.stop())
  const expose=names.filter(n=>n!=='extrudeNormalsReceiptGeneration').concat(['extrudeNormalsSession','extrudeNormalsDraft'])
  const a={...args,...effect.run(()=>new Function(...Object.keys(args),body.map(n=>script.slice(n.start,n.end)).join('\n')+'\nreturn {'+expose.join(',')+'}')(...Object.values(args)))}
- for(const flag of ['individualExtrudeOpen','vertexBevelOpen','gridFillOpen','knifeScope','proportionalSession','regionPending','pendingFrame']){
+ for(const flag of ['individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','vertexBevelOpen','gridFillOpen','knifeScope','proportionalSession','regionPending','pendingFrame']){
   const prev=a[flag].value;a[flag].value=true;assert.equal(a.openExtrudeNormals(),false);a[flag].value=prev
   assert.ok(a.openExtrudeNormals());a[flag].value=true;assert.equal(a.extrudeNormalsOpen.value,false);a[flag].value=prev
  }
@@ -52,7 +52,16 @@ test('actual App normal extrusion modal: competing tool guards, cancel/stale no 
  const pending=a.applyExtrudeNormals(captured);await a.applyExtrudeNormals(captured)
  assert.equal(calls.length,1);assert.deepEqual(calls[0].wire,{op:'extrude_along_normals',revision:6,object:'Cube',data:{mode:'f',ids:[1,5],distance:.2}})
  calls[0].resolve({revision:7,mesh});await pending
- assert.equal(accepts.length,0);assert.match(a.err.value,/不要重复提交/)
+ assert.equal(accepts.length,0);assert.match(a.err.value,/不要重复提交/);assert.equal(verified.length,1)
+ for(const flag of ['individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen']){
+   assert.ok(a.openExtrudeNormals())
+   a.extrudeNormalsDraft.value={distance:'.2'}
+   const pending=a.applyExtrudeNormals({scope:a.extrudeNormalsSession.value,draft:a.extrudeNormalsDraft.value})
+   a[flag].value=true;a[flag].value=false
+   calls.at(-1).resolve({revision:7,mesh});await pending
+   assert.equal(verified.length,1,'stale modal ABA should not reach receipt validator: '+flag)
+   assert.equal(accepts.length,0);assert.match(a.err.value,/不要重复提交/)
+ }
 })
 test('actual keyboard dispatch: Alt+E uses pointer and distinct extrude menu, E legacy, blocked with modal',()=>{
  const start=script.indexOf('function keyboard(e){'),end=script.indexOf("  if(k==='j'&&!e.shiftKey&&!e.repeat",start)

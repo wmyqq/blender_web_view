@@ -5,9 +5,34 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-29"))
+try:
+    from shortest_path import native_shortest_path
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-31"))
+try:
+    from shrink_fatten import shrink_fatten_state, apply_shrink_fatten
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-33"))
+try:
+    from to_sphere import to_sphere
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-32"))
+try:
+    from native_bisect import bisect_block, apply_bisect
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-27"))
 try:
     from individual_extrude import individual_extrude_block, apply_individual_extrude
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-28"))
+try:
+    from individual_inset import individual_inset_block, apply_individual_inset
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-35"))
@@ -330,6 +355,12 @@ finally:
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-13"))
 try:
     from poke_faces import poke_visible_faces
+finally:
+    sys.path.pop(0)
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-30"))
+try:
+    from checker_deselect import checker_deselect
 finally:
     sys.path.pop(0)
 
@@ -2703,13 +2734,18 @@ def snapshot(name=None, preview=False):
     material_bind_block = material_slot_bind_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview,full=True)
     material_create_bind_block = material_slot_create_bind_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview,full=True,verified_bind_block=material_bind_block)
     knife_reason=knife_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
+    shrink_reason,shrink_range=shrink_fatten_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     mesh_too_large = max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4
     base = {
         "name": ob.name, "count": sizes(target.data), "editable": not preview and bool(editable(ob)),
         "meshWriteBlock": mesh_write_block(ob,editable=editable,preview=preview,too_large=mesh_too_large),
         "gridFillBlock":grid_fill_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "vertexBevelBlock":vertex_bevel_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
+        "shrinkFattenBlock":shrink_reason,
+        "shrinkFattenRange":shrink_range,
+        "bisectBlock":bisect_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "individualExtrudeBlock":individual_extrude_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
+        "individualInsetBlock":individual_inset_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "extrudeNormalsBlock":extrude_normals_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "proportionalMoveBlock":proportional_move_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "knifeBlock":knife_reason,
@@ -3167,8 +3203,17 @@ def execute(p):
         require(ob.name==p.get('object'),"找不到指定的网格对象")
         return proportional_preview(ob,p.get('data'),editable=editable,
                                     selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+    if op == 'select_checker':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        return checker_deselect(ob,p.get('data'),editable=editable,
+                                selectable=ob in bpy.context.selectable_objects)
     if op == 'select_region':
-        return native_select_region(obj_named(p.get('object')),p.get('data'))
+        ob=obj_named(p.get('object'))
+        data=p.get('data')
+        if isinstance(data,dict) and data.get('kind')=='SHORTEST_PATH':
+            return native_shortest_path(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects)
+        return native_select_region(ob,data)
     if op == 'preview_item_center':
         ob=obj_named(p.get('object'))
         proposed,_,center,target=item_center_move_plan(ob,p.get('data'))
@@ -3742,6 +3787,35 @@ def execute(p):
         result["selected"]=sorted(data["ids"])
         save(p['output'])
         return result
+    if op=='inset_individual_faces':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        receipt=apply_individual_inset(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["individualInset"]=receipt
+        result["selected"]=receipt["faces"]
+        save(p['output'])
+        return result
+    if op=='shrink_fatten':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        receipt=apply_shrink_fatten(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["shrinkFatten"]=receipt
+        result["selected"]=receipt["ids"]
+        save(p['output'])
+        return result
+    if op=='bisect_mesh':
+        ob=obj_named(p.get('object'))
+        receipt=apply_bisect(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["bisect"]=receipt
+        result["selected"]=receipt["edges"]
+        save(p['output'])
+        return result
     if op=='extrude_along_normals':
         ob=obj_named(p.get('object'))
         require(ob.name==p.get('object'),"找不到指定的网格对象")
@@ -3804,6 +3878,16 @@ def execute(p):
         result=snapshot(ob.name)
         result["selected"]=receipt["edges"]
         result["knifePathResult"]=receipt
+        save(p['output'])
+        return result
+    if op=='to_sphere':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        receipt=to_sphere(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["toSphere"]=receipt
+        result["selected"]=receipt["ids"]
         save(p['output'])
         return result
     if op=='proportional_move':
