@@ -1,10 +1,13 @@
 <script setup>
 import {computed,nextTick,onBeforeUnmount,ref,shallowRef} from 'vue'
-import {objectContextRows,objectContextOriginRows,objectContextAllowed,objectContextOriginAllowed,stepObjectContextRow} from './object-context.mjs'
+import {objectContextRows,objectContextOriginRows,objectContextSnapRows,objectContextAllowed,objectContextOriginAllowed,objectContextSnapAllowed,stepObjectContextRow} from './object-context.mjs'
 import {visibleViewport,fitPopup,fitMenuPair} from '../ui-05/add-menu.mjs'
 const emit=defineEmits(['choose','cancel'])
 const session=shallowRef(null),main=ref(null),origin=ref(null),layer=ref(null)
-const active=ref(null),activeOrigin=ref(null),subOpen=ref(false),compact=ref(false)
+const active=ref(null),activeOrigin=ref(null),submenu=ref(null),compact=ref(false)
+const subOpen=computed(()=>submenu.value!==null)
+const subRows=computed(()=>submenu.value==='SNAP'?objectContextSnapRows:objectContextOriginRows)
+const subTitle=computed(()=>submenu.value==='SNAP'?'吸附 Snap':'设置原点 Set Origin')
 const bounds=shallowRef(null),position=shallowRef(null),originPosition=shallowRef(null)
 let observer=null,generation=0,layoutGeneration=0
 const primaryWidth=360,secondaryWidth=300
@@ -16,10 +19,27 @@ const popupStyle=(p,preferred)=>p?{left:p.x+'px',top:p.y+'px',width:p.width+'px'
  {visibility:'hidden',width:(bounds.value?Math.min(preferred,bounds.value.width-8):preferred)+'px'}
 const mainStyle=computed(()=>popupStyle(position.value,primaryWidth)),originStyle=computed(()=>popupStyle(originPosition.value,secondaryWidth))
 const enabled=kind=>!!session.value?.allowed.includes(kind)
-const originEnabled=kind=>!!session.value?.originAllowed.includes(kind)
+const subAllowed=computed(()=>submenu.value==='SNAP'?session.value?.snapAllowed??[]:submenu.value==='SET_ORIGIN'?session.value?.originAllowed??[]:[])
+const originEnabled=kind=>submenu.value==='SET_ORIGIN'&&subAllowed.value.includes(kind)
+const snapEnabled=kind=>submenu.value==='SNAP'&&subAllowed.value.includes(kind)
+const childEnabled=kind=>subAllowed.value.includes(kind)
+const snapUnavailable={
+ SNAP_SELECTION_GRID:'尚未接入原生视口栅格步长',
+ SNAP_SELECTION_CURSOR:'尚未接入逐对象吸附',
+ SNAP_SELECTION_CURSOR_OFFSET:'尚未验证枢轴与原生变换设置',
+ SNAP_SELECTION_ACTIVE:'尚未接入逐对象吸附到活动项',
+ SNAP_CURSOR_ORIGIN:'尚未验证完整游标矩阵重置',
+ SNAP_CURSOR_GRID:'尚未接入原生视口栅格步长'
+}
+function childTitle(row){
+ if(!row.route)return snapUnavailable[row.kind]||'尚未接入此原生操作'
+ if(!childEnabled(row.kind)&&row.kind==='SNAP_CURSOR_SELECTED')return '需要已选可见网格及原生中值点枢轴'
+ if(!childEnabled(row.kind)&&row.kind==='SNAP_CURSOR_ACTIVE')return '需要有效的已选活动网格'
+ return row.english
+}
 function close({restoreFocus=true,commit=false}={}){
  const old=session.value;if(!old)return false
- session.value=null;generation++;layoutGeneration++;subOpen.value=false;compact.value=false
+ session.value=null;generation++;layoutGeneration++;submenu.value=null;compact.value=false
  observer?.disconnect();observer=null
  window.removeEventListener('blur',interrupt);window.removeEventListener('resize',interrupt);window.removeEventListener('scroll',externalScroll,true)
  document.removeEventListener('focusin',outside,true);document.removeEventListener('pointerdown',outside,true)
@@ -47,9 +67,9 @@ function openAt({viewport,clientX,clientY,request,scope}={}){
  const rect=visibleViewport(viewport.getBoundingClientRect(),window.innerWidth,window.innerHeight)
  const contextualRows=objectContextRows(scope)
  if(!rect||!contextualRows.length||clientX<rect.left||clientX>rect.right||clientY<rect.top||clientY>rect.bottom)return false
- const permitted=Object.freeze(objectContextAllowed(scope)),originAllowed=Object.freeze(objectContextOriginAllowed(scope))
- const current=Object.freeze({viewport,request,scope,allowed:permitted,originAllowed,point:Object.freeze({x:clientX,y:clientY})})
- bounds.value=rect;position.value=null;originPosition.value=null;subOpen.value=false;compact.value=false
+ const permitted=Object.freeze(objectContextAllowed(scope)),originAllowed=Object.freeze(objectContextOriginAllowed(scope)),snapAllowed=Object.freeze(objectContextSnapAllowed(scope))
+ const current=Object.freeze({viewport,request,scope,allowed:permitted,originAllowed,snapAllowed,point:Object.freeze({x:clientX,y:clientY})})
+ bounds.value=rect;position.value=null;originPosition.value=null;submenu.value=null;compact.value=false
  session.value=current;active.value=permitted[0]??null;activeOrigin.value=null
  const ticket=++generation
  window.addEventListener('blur',interrupt);window.addEventListener('resize',interrupt);window.addEventListener('scroll',externalScroll,true)
@@ -66,13 +86,13 @@ function openAt({viewport,clientX,clientY,request,scope}={}){
  })
  return true
 }
-function openOrigin(){
+function openSubmenu(kind){
  const current=session.value
- if(!current||!enabled('SET_ORIGIN')||subOpen.value)return false
- active.value='SET_ORIGIN';activeOrigin.value=current.originAllowed[0]??null
- const anchorY=selectedRow(main.value,'SET_ORIGIN')?.getBoundingClientRect?.().top??position.value?.y??current.point.y
- const pair=main.value&&fitMenuPair(current.point,{width:primaryWidth,height:main.value.offsetHeight},{width:secondaryWidth,height:160},bounds.value)
- compact.value=!pair;subOpen.value=true;originPosition.value=null
+ if(!current||!['SET_ORIGIN','SNAP'].includes(kind)||!enabled(kind)||subOpen.value)return false
+ active.value=kind;activeOrigin.value=(kind==='SNAP'?current.snapAllowed:current.originAllowed)[0]??null
+ const anchorY=selectedRow(main.value,kind)?.getBoundingClientRect?.().top??position.value?.y??current.point.y
+ const pair=main.value&&fitMenuPair(current.point,{width:primaryWidth,height:main.value.offsetHeight},{width:secondaryWidth,height:kind==='SNAP'?260:160},bounds.value)
+ compact.value=!pair;submenu.value=kind;originPosition.value=null
  if(pair)position.value=pair.main
  const ticket=++layoutGeneration
  void nextTick(()=>{
@@ -84,49 +104,52 @@ function openOrigin(){
  })
  return true
 }
-function closeOrigin(){
+function closeSubmenu(){
  const current=session.value
  if(!current||!subOpen.value)return false
- const ticket=++layoutGeneration;subOpen.value=false;compact.value=false;originPosition.value=null;position.value=null;active.value='SET_ORIGIN'
+ const parent=submenu.value,ticket=++layoutGeneration;submenu.value=null;compact.value=false;originPosition.value=null;position.value=null;active.value=parent
  void nextTick(()=>{
   if(session.value!==current||ticket!==layoutGeneration||subOpen.value)return
   layoutMain(current);void nextTick(()=>{if(session.value===current&&ticket===layoutGeneration&&!subOpen.value)focusActive()})
  })
  return true
 }
+function closeOrigin(){return submenu.value==='SET_ORIGIN'&&closeSubmenu()}
 function choose(kind){
  if(!enabled(kind))return false
- if(kind==='SET_ORIGIN')return openOrigin()
+ if(kind==='SET_ORIGIN'||kind==='SNAP')return openSubmenu(kind)
  if(subOpen.value)return false
  const request=session.value.request;close({commit:true});emit('choose',kind,request);return true
 }
-function chooseOrigin(kind){
- if(!subOpen.value||!originEnabled(kind))return false
+function chooseChild(kind){
+ if(!subOpen.value||!childEnabled(kind))return false
  const request=session.value.request;close({commit:true});emit('choose',kind,request);return true
 }
+function chooseOrigin(kind){return originEnabled(kind)&&chooseChild(kind)}
+function chooseSnap(kind){return snapEnabled(kind)&&chooseChild(kind)}
 function selectMain(kind){
  if(!enabled(kind))return
- if(subOpen.value&&kind!=='SET_ORIGIN'){
-  closeOrigin();active.value=kind
+ if(subOpen.value&&kind!==submenu.value){
+  closeSubmenu();active.value=kind
  }else active.value=kind
 }
 function keys(e){
  e.stopPropagation()
  if(!session.value||e.isComposing||e.keyCode===229)return
  if(e.key==='Escape'||e.key==='Tab'){
-  e.preventDefault();if(e.key==='Escape'&&subOpen.value)closeOrigin();else close();return
+  e.preventDefault();if(e.key==='Escape'&&subOpen.value)closeSubmenu();else close();return
  }
  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return
- const allowed=subOpen.value?session.value.originAllowed:session.value.allowed
+ const allowed=subOpen.value?subAllowed.value:session.value.allowed
  const current=subOpen.value?activeOrigin:active
  if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
   e.preventDefault();current.value=stepObjectContextRow(['Home','End'].includes(e.key)?null:current.value,allowed,['ArrowUp','End'].includes(e.key)?-1:1);focusActive();return
  }
- if(e.key==='ArrowRight'&&!subOpen.value&&active.value==='SET_ORIGIN'){
-  e.preventDefault();if(!e.repeat)openOrigin();return
+ if(e.key==='ArrowRight'&&!subOpen.value&&['SET_ORIGIN','SNAP'].includes(active.value)){
+  e.preventDefault();if(!e.repeat)openSubmenu(active.value);return
  }
- if(e.key==='ArrowLeft'&&subOpen.value){e.preventDefault();closeOrigin();return}
- if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)(subOpen.value?chooseOrigin:choose)(current.value);return}
+ if(e.key==='ArrowLeft'&&subOpen.value){e.preventDefault();closeSubmenu();return}
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)(subOpen.value?chooseChild:choose)(current.value);return}
 }
 function isOpen(){return !!session.value}
 onBeforeUnmount(()=>close({restoreFocus:false}))
@@ -141,7 +164,7 @@ defineExpose({openAt,close,isOpen})
     <div class="object-context-title">物体 Object <kbd>右键</kbd></div>
     <template v-for="row in rows" :key="row.kind">
      <div v-if="row.separator" role="separator" class="divider"/>
-     <button type="button" role="menuitem" tabindex="-1" :aria-haspopup="row.submenu?'menu':undefined" :aria-expanded="row.kind==='SET_ORIGIN'?subOpen:undefined"
+     <button type="button" role="menuitem" tabindex="-1" :aria-haspopup="row.submenu?'menu':undefined" :aria-expanded="row.submenu?submenu===row.kind:undefined"
       :data-object-context-kind="row.kind" class="object-context-row" :class="{active:active===row.kind}"
       :disabled="!enabled(row.kind)" @pointerenter="selectMain(row.kind)" @click="choose(row.kind)"
       :title="!row.route?'尚未接入此原生物体操作':!enabled(row.kind)?'需要有效的本地可编辑物体选区':row.english">
@@ -151,13 +174,16 @@ defineExpose({openAt,close,isOpen})
     </template>
     <div class="object-context-note">保留当前对象选区；预览和确认使用原有安全入口。</div>
    </div>
-   <div v-if="subOpen" ref="origin" :style="originStyle" class="object-context-popup object-origin-popup" role="menu" aria-label="设置原点 Set Origin" tabindex="-1" data-state="open" @contextmenu.prevent.stop="close()">
-    <button type="button" class="object-context-title origin-back" @click="closeOrigin()" aria-label="返回物体菜单">◂ 设置原点 Set Origin</button>
-    <button v-for="row in objectContextOriginRows" :key="row.kind" type="button" role="menuitem" tabindex="-1" :data-object-context-kind="row.kind"
-      class="object-context-row" :class="{active:activeOrigin===row.kind}" :disabled="!originEnabled(row.kind)"
-      @pointerenter="originEnabled(row.kind)&&(activeOrigin=row.kind)" @click="chooseOrigin(row.kind)" :title="row.route?row.english:'尚未接入此原生操作'">
-      <span>{{row.label}} <small v-if="!row.route">未实现</small></span><small>{{row.english}}</small>
-    </button>
+   <div v-if="subOpen" ref="origin" :style="originStyle" class="object-context-popup object-origin-popup" role="menu" :aria-label="subTitle" tabindex="-1" data-state="open" @contextmenu.prevent.stop="close()">
+    <button type="button" class="object-context-title origin-back" @click="closeSubmenu()" aria-label="返回物体菜单">◂ {{subTitle}}</button>
+    <template v-for="row in subRows" :key="row.kind">
+     <div v-if="row.separator" role="separator" class="divider"/>
+     <button type="button" role="menuitem" tabindex="-1" :data-object-context-kind="row.kind"
+       class="object-context-row" :class="{active:activeOrigin===row.kind}" :disabled="!childEnabled(row.kind)"
+       @pointerenter="childEnabled(row.kind)&&(activeOrigin=row.kind)" @click="chooseChild(row.kind)" :title="childTitle(row)">
+       <span>{{row.label}} <small v-if="!row.route">未实现</small><small v-else-if="!childEnabled(row.kind)">不可用</small></span><small>{{row.english}}</small>
+     </button>
+    </template>
    </div>
   </div>
  </Teleport>
