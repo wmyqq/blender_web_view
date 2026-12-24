@@ -11,6 +11,51 @@ BASE={'position','.edge_verts','.corner_vert','.corner_edge','.select_vert','.se
 def need(ok,msg):
     if not ok:raise ValueError(msg)
 
+# 5.3.1 only: typed schema, based on the already measured MESH32 UV
+# conversion. Source may have no shared flags or a complete all-false trio.
+# Outset has no defined copy proof for authored shared selections on new strips.
+BASE_53={'position':('POINT','FLOAT_VECTOR'),'.edge_verts':('EDGE','INT32_2D'),
+         '.corner_vert':('CORNER','INT'),'.corner_edge':('CORNER','INT'),
+         '.select_vert':('POINT','BOOLEAN'),'.select_edge':('EDGE','BOOLEAN'),
+         '.select_poly':('FACE','BOOLEAN'),'.hide_vert':('POINT','BOOLEAN'),
+         '.hide_edge':('EDGE','BOOLEAN'),'.hide_poly':('FACE','BOOLEAN'),
+         'uv_seam':('EDGE','BOOLEAN'),'sharp_edge':('EDGE','BOOLEAN'),
+         'sharp_face':('FACE','BOOLEAN'),'material_index':('FACE','INT')}
+SHARED_53={'.uv_select_vert':('CORNER','BOOLEAN'),'.uv_select_edge':('CORNER','BOOLEAN'),
+           '.uv_select_face':('FACE','BOOLEAN')}
+
+def schema_53(mesh,*,after=False):
+    names={u.name for u in mesh.uv_layers}
+    need(len(names)<=2 and not names & (set(BASE_53)|set(SHARED_53)|{'.uv_seam'}),
+         '外插 UV 图层名称或数量异常')
+    domains={'POINT':len(mesh.vertices),'EDGE':len(mesh.edges),
+             'FACE':len(mesh.polygons),'CORNER':len(mesh.loops)}
+    allowed=BASE_53|SHARED_53|{name:('CORNER','FLOAT2')for name in names}
+    present={a.name for a in mesh.attributes}
+    shared=present&set(SHARED_53)
+    need(shared in (set(),set(SHARED_53)) and (not shared or bool(names)),
+         '外插不支持部分或无 UV 的原生共享选择属性')
+    if after:
+        need(shared==(set(SHARED_53)if names else set()),
+             '原生外插意外改变共享 UV 选择属性结构')
+    need(names<=present,'外插原始 UV 数据缺失')
+    for a in mesh.attributes:
+        need(allowed.get(a.name)==(a.domain,a.data_type) and len(a.data)==domains[a.domain],
+             '外插原生属性异常或包含不支持的自定义属性：'+a.name)
+        if a.name in SHARED_53:
+            need(all(row.value is False for row in a.data),
+                 '外插不支持非空共享 UV 选择，未写入')
+        if a.name in ('.hide_vert','.hide_edge','.hide_poly'):
+            need(not any(row.value for row in a.data),'外插不支持隐藏元素')
+        if a.name=='uv_seam':
+            need(all(row.value==e.use_seam for row,e in zip(a.data,mesh.edges)),
+                 '外插原生 UV 接缝属性与边标记不符')
+
+def uv_rows(mesh,name):
+    if bpy.app.version==(5,3,1):
+        return tuple(tuple(item.vector)for item in mesh.attributes[name].data)
+    return tuple(tuple(item.uv)for item in mesh.uv_layers[name].data)
+
 def cycle(seq):
     f=tuple(seq);return min(f[i:]+f[:i] for i in range(len(f)))
 
@@ -33,8 +78,11 @@ def coordinates(obj,editable,selectable,limit):
          '外插首版仅支持完整3×3矩形四边面网格')
     need(not any(v.hide for v in mesh.vertices) and not any(e.hide for e in mesh.edges) and not any(p.hide for p in mesh.polygons),
          '外插首版不支持隐藏元素')
-    need(len(mesh.uv_layers)<=2 and all(a.name in BASE|{u.name for u in mesh.uv_layers} for a in mesh.attributes),
-         '外插首版仅支持普通UV和原生边标记，不支持其他网格属性或UV固定点')
+    if bpy.app.version==(5,3,1):
+        schema_53(mesh)
+    else:
+        need(len(mesh.uv_layers)<=2 and all(a.name in BASE|{u.name for u in mesh.uv_layers} for a in mesh.attributes),
+             '外插首版仅支持普通UV和原生边标记，不支持其他网格属性或UV固定点')
     need(all(s.link=='DATA' for s in obj.material_slots) and all(0<=p.material_index<max(1,len(mesh.materials)) for p in mesh.polygons),
          '外插原始材质槽无效')
     points=[v.co.copy() for v in mesh.vertices]
@@ -67,10 +115,11 @@ def coordinates(obj,editable,selectable,limit):
     need(set(map(cycle,faces))==set(expected) and cycle(c)==expected[4],'外插面布线或绕向不符完整矩形网格')
     # UVs are verified through genuine per-face affine maps (including seam islands).
     uv_maps={}
+    uv={layer.name:uv_rows(mesh,layer.name)for layer in mesh.uv_layers}
     for p,f in zip(mesh.polygons,faces):
         maps={}
         for layer in mesh.uv_layers:
-            vals=[tuple(layer.data[p.loop_start+i].uv) for i in range(4)]
+            vals=[uv[layer.name][p.loop_start+i]for i in range(4)]
             a,b,d=[xy[f[i]] for i in (0,1,3)]
             dx=(b[0]-a[0],b[1]-a[1]);dy=(d[0]-a[0],d[1]-a[1]);det=dx[0]*dy[1]-dx[1]*dy[0]
             need(abs(det)>eps*eps and all(math.isfinite(x) for row in vals for x in row),'外插 UV 无效')
@@ -144,8 +193,9 @@ def apply_outset(obj,data,*,editable,selectable,limit):
     old_meta=[(p.material_index,p.use_smooth)for p in mesh.polygons]
     old_edge={frozenset(e.vertices):(e.use_seam,e.use_edge_sharp)for e in mesh.edges}
     old_schema={a.name:(a.domain,a.data_type)for a in mesh.attributes if not a.name.startswith('.select_')}
-    old_uv={(p.index,layer.name,a):tuple(layer.data[p.loop_start+k].uv)for p in mesh.polygons
-            for layer in mesh.uv_layers for k,a in enumerate(tuple(p.vertices))}
+    source_uv={layer.name:uv_rows(mesh,layer.name)for layer in mesh.uv_layers}
+    old_uv={(p.index,name,a):rows[p.loop_start+k]for p in mesh.polygons
+            for name,rows in source_uv.items()for k,a in enumerate(tuple(p.vertices))}
     old_materials=tuple(mesh.materials);roles=tuple((l.name,l.active_render,l.active_clone)for l in mesh.uv_layers);active=mesh.uv_layers.active_index
     exp_faces={cycle(f if i==center else [new.get(a,a)for a in f]):(i,False)for i,f in enumerate(faces)}
     neighbor_edges=edges_of(c)
@@ -171,8 +221,13 @@ def apply_outset(obj,data,*,editable,selectable,limit):
     need(tuple(mesh.materials)==old_materials and tuple((l.name,l.active_render,l.active_clone)for l in mesh.uv_layers)==roles and
          mesh.uv_layers.active_index==active,'原生外插改变材质或UV角色')
     schema={a.name:(a.domain,a.data_type)for a in mesh.attributes if not a.name.startswith('.select_')}
-    need(all(schema.get(name)==kind for name,kind in old_schema.items()) and
-         set(schema)<=BASE|{l.name for l in mesh.uv_layers},'原生外插丢失或新增意外的网格属性')
+    need(all(schema.get(name)==kind for name,kind in old_schema.items()),
+         '原生外插丢失或新增意外的网格属性')
+    if bpy.app.version==(5,3,1):
+        schema_53(mesh,after=True)
+    else:
+        need(set(schema)<=BASE|{l.name for l in mesh.uv_layers},'原生外插丢失或新增意外的网格属性')
+    final_uv={layer.name:uv_rows(mesh,layer.name)for layer in mesh.uv_layers}
     used=set();polys=[];selected=[];ring_faces=[];center_face=None
     for p in mesh.polygons:
         logical=tuple(mapping[a]for a in p.vertices);key=cycle(logical)
@@ -186,7 +241,7 @@ def apply_outset(obj,data,*,editable,selectable,limit):
         for i,a in enumerate(p.vertices):
             pos=mesh.vertices[a].co-origin;xy1=(pos.dot(u),pos.dot(v));plane_xy.append(xy1)
             for name,want in uv_maps[source].items():
-                actual=mesh.uv_layers[name].data[p.loop_start+i].uv
+                actual=final_uv[name][p.loop_start+i]
                 need(near_uv(uv_at(want,xy1),actual),'原生外插源面或邻面UV插值不符')
                 logical_id=logical[i]
                 if not strip and logical_id<16:

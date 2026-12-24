@@ -3,13 +3,40 @@ import bpy
 import bmesh
 from individual_extrude import (need, local_id, material_state, attribute_schema,
     has_hidden, capture_attrs, sizes, read_topology, read_metadata, roles,
-    restore_roles, _value, TYPES, SELECTION, _cycle)
+    restore_roles, _value, TYPES, SELECTION, SHARED_UV_SELECTION_53, _cycle)
 
 MAX_VERTICES=4096
 MAX_EDGES=8192
 MAX_FACES=4096
 MAX_LOOPS=16384
 MODES={'v':'VERT','e':'EDGE','f':'FACE'}
+
+def _shared_uv_schema(mesh,schema):
+    """Reject partial/non-UV groups; exact legacy behaviour outside 5.3.1."""
+    if bpy.app.version!=(5,3,1):return
+    present=set(schema)&set(SHARED_UV_SELECTION_53)
+    need(present in (set(),set(SHARED_UV_SELECTION_53)) and
+         (not present or bool(mesh.uv_layers)),
+         '删除松散不支持部分或无 UV 的原生共享选择属性')
+    need(all(schema[name]==SHARED_UV_SELECTION_53[name] for name in present),
+         '删除松散原生共享 UV 选择属性异常')
+
+
+def _verify_new_attrs(mesh,old_attrs,schema):
+    _shared_uv_schema(mesh,schema)
+    added=set(schema)-set(old_attrs)-set(SELECTION)
+    if not added:return
+    # A native edit-mode conversion may create the complete empty shared
+    # selection trio on a UV mesh. This is the sole new-schema exception;
+    # existing authored bits still take the exact survivor path below.
+    need(bpy.app.version==(5,3,1) and bool(mesh.uv_layers) and
+         added==set(SHARED_UV_SELECTION_53) and
+         not (set(old_attrs)&set(SHARED_UV_SELECTION_53)),
+         '删除松散新增了意外属性')
+    need(all(schema[name]==shape and
+         all(row.value is False for row in mesh.attributes[name].data)
+         for name,shape in SHARED_UV_SELECTION_53.items()),
+         '删除松散新增原生共享 UV 选择属性异常')
 
 def delete_loose_block(obj, *, editable, selectable, limit, preview=False):
     if preview:return '预览帧不能删除松散元素'
@@ -30,7 +57,7 @@ def delete_loose_block(obj, *, editable, selectable, limit, preview=False):
     if not 1<=v<=min(limit,MAX_VERTICES) or e>min(limit,MAX_EDGES) or f>min(limit,MAX_FACES) or l>min(limit*4,MAX_LOOPS):
         return '网格超出删除松散的安全核验上限'
     try:
-        attribute_schema(m);material_state(obj)
+        _shared_uv_schema(m,attribute_schema(m));material_state(obj)
         need(not has_hidden(m),'显示全部隐藏元素后再删除松散')
         need(m.users==1,'删除松散需要独占网格')
         need(len(bpy.data.materials)<=4096,'场景材质超出核验上限')
@@ -132,7 +159,7 @@ def _verify(obj,topo,old_meta,old_attrs,old_roles,mat_state,removed,old_starts):
         field,n=TYPES[kind];d=m.attributes[name].data
         if name not in ('.edge_verts','.corner_vert','.corner_edge'):
             need(all(_value(d[j],field,n)==values[i]for i,j in mappings[domain].items()),'删除松散改变了原始保留属性: '+name)
-    need(not any(n not in old_attrs and n not in SELECTION for n in schema),'删除松散新增了意外属性')
+    _verify_new_attrs(m,old_attrs,schema)
     need(not has_hidden(m) and not m.has_custom_normals and material_state(obj)==mat_state,'删除松散改变了材质或可见性')
     restore_roles(m,old_roles)
     need(not any(x.select for seq in (m.vertices,m.edges,m.polygons) for x in seq),'删除松散原生选择未清空')

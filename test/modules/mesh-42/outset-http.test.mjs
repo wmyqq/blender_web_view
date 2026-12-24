@@ -7,12 +7,12 @@ import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {outsetEligibility,validOutsetReceipt} from '../../../src/modules/mesh-42/outset-ui.mjs'
 const root=fileURLToPath(new URL('../../../',import.meta.url)),fixture=fileURLToPath(new URL('outset-fixture.py',import.meta.url)),name='Outset Grid'
-test('Native Outset complete patch: four native Even/Select Outer cases, UV/marks/material and no-write refusals',{timeout:180000},async t=>{
+test('Native Outset complete patch: four native Even/Select Outer cases, UV/marks/material and no-write refusals',{timeout:240000},async t=>{
  const tmp=await fs.mkdtemp(path.join(tmpdir(),'blender-web-mesh42-')),archive=path.join(tmp,'archive'),source=path.join(tmp,'source.blend')
  const bin=process.env.BLENDER_BIN||'blender',blender=/[\\/]/.test(bin)?path.resolve(bin):bin,env={...process.env,BLENDER_USER_CONFIG:path.join(tmp,'config')}
  const native=(mode,out,blend=[],extra=[])=>execFileSync(blender,['-b','--factory-startup','-Y','-t','1','--python-exit-code','17',...blend,'--python',fixture,'--',mode,out,...extra],
     {timeout:25000,encoding:'utf8',env,maxBuffer:1024*1024})
- native('create',source);const originalSource=await fs.readFile(source)
+ const createLog=native('create',source),compat53=/OUTSET_VERSION 5\.3\.1(?:\s|$)/.test(createLog);const originalSource=await fs.readFile(source)
  let child,closed
  t.after(async()=>{if(child?.exitCode===null&&child.signalCode===null)child.kill()
  if(closed){const timer=setTimeout(()=>child.kill('SIGKILL'),5000);try{await closed}finally{clearTimeout(timer)}}
@@ -41,18 +41,52 @@ test('Native Outset complete patch: four native Even/Select Outer cases, UV/mark
  }
  assert.equal((await edit(good,name,'outset_faces',1)).status,409)
  assert.equal((await edit(good,name,'outset_faces',0,{Origin:'http://example.invalid'})).status,403)
- for(const [even,selectOuter]of [[true,false],[false,true],[true,true],[false,false]]){
-  const data={...good,even,selectOuter},before=await state(),scope=outsetEligibility({enabled:true,object:name,mesh:before.mesh,mode:'f',ids:[4],revision,epoch:0,workspace:'layout'})
+ const inspect=async(target,file=source)=>{
+  const dest=path.join(tmp,'inspect-source.json');native('inspect',dest,[file],[target]);return JSON.parse(await fs.readFile(dest,'utf8'))
+ }
+ const expectedShared=(truth,{
+   absent=false,authored=false,partial=false
+ }={})=>{
+  const keys=['.uv_select_edge','.uv_select_face','.uv_select_vert']
+  assert.deepEqual(Object.keys(truth.shared).sort(),absent||!truth.uv.length?[]:partial?keys.slice(1):keys)
+  for(const [name,row]of Object.entries(truth.shared)){
+   const domain=name==='.uv_select_face'?'FACE':'CORNER'
+   assert.equal(row.domain,domain);assert.equal(row.kind,'BOOLEAN')
+   assert.equal(row.size,domain==='FACE'?truth.count[2]:truth.count[2]*4)
+   assert.equal(row.trueCount,authored?(domain==='FACE'?1:4):0)
+  }
+ }
+ const cases=[[true,false,name],[false,true,name],[true,true,name],[false,false,name]]
+ if(compat53){
+  const baseline=await inspect(name);expectedShared(baseline,{absent:true})
+  assert.deepEqual(baseline.attrs.find(a=>a[0]==='uv_seam'),['uv_seam','EDGE','BOOLEAN',24])
+  expectedShared(await inspect('Outset allfalse'))
+  expectedShared(await inspect('Outset authored'),{authored:true})
+  expectedShared(await inspect('Outset partial'),{partial:true})
+  expectedShared(await inspect('Outset no UV'),{absent:true})
+  const two=await inspect('Outset two UVs');assert.equal(two.uv.length,2);expectedShared(two,{absent:true})
+  const wrong=await inspect('Outset wrong seam');assert.ok(wrong.attrs.some(a=>a[0]==='uv_seam'&&a[1]==='POINT'))
+  const pinned=await inspect('Outset pinned UV');assert.ok(pinned.attrs.some(a=>a[0]==='.pn.UV'&&a[1]==='CORNER'&&a[2]==='BOOLEAN'))
+  for(const [label,reason]of [['Outset authored',/非空共享/],['Outset partial',/部分/],['Outset wrong seam',/原生属性异常/],['Outset pinned UV',/不支持的自定义属性/]]){
+   assert.match((await state(label)).mesh.outsetBlock,reason)
+   const r=await edit(good,label);assert.equal(r.status,422,await r.clone().text())
+   assert.equal((await state(label)).revision,revision);assert.deepEqual(await download(),original)
+  }
+  cases.push([true,false,'Outset allfalse'],[false,true,'Outset two UVs'],[true,true,'Outset no UV'])
+ }
+ for(const [even,selectOuter,target]of cases){
+  const data={...good,even,selectOuter},before=await state(target),scope=outsetEligibility({enabled:true,object:target,mesh:before.mesh,mode:'f',ids:[4],revision,epoch:0,workspace:'layout'})
   assert.ok(scope)
-  const response=await edit(data),reply=await response.json();assert.equal(response.status,200,JSON.stringify(reply));assert.equal(reply.revision,++revision)
+  const response=await edit(data,target),reply=await response.json();assert.equal(response.status,200,JSON.stringify(reply));assert.equal(reply.revision,++revision)
   assert.deepEqual(reply.mesh.count,[20,32,13]);assert.ok(validOutsetReceipt(reply,scope,data),JSON.stringify(reply.outset))
   const actual=path.join(tmp,'actual.blend'),oracle=path.join(tmp,'oracle.blend'),a=path.join(tmp,'a.json'),b=path.join(tmp,'b.json')
   const changed=await download();assert.notDeepEqual(changed,original);await fs.writeFile(actual,changed)
-  native('oracle',oracle,[source],[String(even),String(selectOuter),String(data.thickness)])
-  native('inspect',a,[actual]);native('inspect',b,[oracle])
+  native('oracle',oracle,[source],[String(even),String(selectOuter),String(data.thickness),target])
+  native('inspect',a,[actual],[target]);native('inspect',b,[oracle],[target])
   const got=JSON.parse(await fs.readFile(a,'utf8')),truth=JSON.parse(await fs.readFile(b,'utf8'))
   assert.deepEqual(got,truth);assert.equal(got.areas,27.5);assert.equal(got.selected,selectOuter?4:1)
-  const undo=await edit({},name,'undo');assert.equal(undo.status,200);assert.equal((await undo.json()).revision,++revision);assert.deepEqual(await download(),original)
+  if(compat53){expectedShared(got);assert.deepEqual(got.attrs.find(a=>a[0]==='uv_seam'),['uv_seam','EDGE','BOOLEAN',32])}
+  const undo=await edit({},target,'undo');assert.equal(undo.status,200);assert.equal((await undo.json()).revision,++revision);assert.deepEqual(await download(),original)
  }
  assert.deepEqual(await fs.readFile(source),originalSource)
 })

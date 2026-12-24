@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {isDeepStrictEqual} from 'node:util'
 import {test} from 'node:test'
 import {spawn,execFileSync} from 'node:child_process'
 import {once} from 'node:events'
@@ -7,12 +8,12 @@ import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 const root=fileURLToPath(new URL('../../../',import.meta.url)), fixture=fileURLToPath(new URL('./delete-loose-fixture.py',import.meta.url))
-test('native Delete Loose: exact selected scope, default and isolated face opt-in, attrs and byte undo',{timeout:90000},async t=>{
+test('native Delete Loose: exact selected scope, default and isolated face opt-in, attrs and byte undo',{timeout:180000},async t=>{
  const dir=await fs.mkdtemp(path.join(tmpdir(),'delete-loose-')),source=path.join(dir,'source.blend'),file=path.join(dir,'download.blend')
  const env={...process.env,BLENDER_BIN:process.env.BLENDER_BIN||'blender',BLEND_SOURCE:source,MODELER_DATA:path.join(dir,'work'),PORT:'0',XDG_CONFIG_HOME:path.join(dir,'xdg')}
  const native=(load,mode,...args)=>execFileSync(env.BLENDER_BIN,['-b','--factory-startup','-Y','-t','2','--python-exit-code','13',...load,'--python',fixture,'--',mode,source,...args],{env,encoding:'utf8',timeout:20000})
  const read=(load,mode,...args)=>JSON.parse(native([load],mode,...args).split('\n').find(l=>l.startsWith('LOOSE_NATIVE ')).slice(13))
- native([],'create');const sourceBytes=await fs.readFile(source),control=read(source,'inspect','Independent control')
+ const createLog=native([],'create'),compat53=/LOOSE_VERSION 5\.3\.1(?:\s|$)/.test(createLog);const sourceBytes=await fs.readFile(source),control=read(source,'inspect','Independent control')
  const expected=[read(source,'oracle','false'),read(source,'oracle','true')]
  const child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env});const done=once(child,'exit')
  t.after(async()=>{if(child.exitCode===null)child.kill();await done;await fs.rm(dir,{recursive:true,force:true})})
@@ -54,6 +55,49 @@ test('native Delete Loose: exact selected scope, default and isolated face opt-i
   const res=await edit(data);assert.equal(res.status,200,await res.clone().text());const r=await res.json();revision++
   assert.deepEqual(r.deleteLoose.removed.vertices,want);assert.deepEqual(r.selected,[])
   const undo=await edit({},'undo');assert.equal(undo.status,200);revision++;assert.deepEqual(await dl(),base)
+ }
+ if(compat53){
+  const shapes={'.uv_select_vert':'CORNER','.uv_select_edge':'CORNER','.uv_select_face':'FACE'}
+  const sourceOriginal=read(source,'inspect',object)
+  assert.deepEqual(sourceOriginal.shared,{})
+  const complete=(snapshot,counts=0)=>{
+   assert.deepEqual(Object.keys(snapshot.shared).sort(),Object.keys(shapes).sort())
+   for(const [name,domain]of Object.entries(shapes)){
+    const row=snapshot.shared[name]
+    assert.equal(row.domain,domain);assert.equal(row.kind,'BOOLEAN')
+    assert.equal(row.size,domain==='FACE'?snapshot.counts[2]:snapshot.uv.reduce((n,f)=>n+f[1].length,0))
+    assert.equal(row.trueCount,counts?(domain==='FACE'?1:4):0)
+   }
+  }
+  complete(expected[0]);complete(expected[1])
+  const partial=read(source,'inspect','Loose partial')
+  assert.equal(Object.keys(partial.shared).length,2)
+  assert.match((await state('Loose partial')).mesh.deleteLooseBlock,/部分/)
+  await refuse(good,'Loose partial')
+  for(const variant of ['Loose allfalse','Loose authored','Loose no UV']){
+   const before=read(source,'inspect',variant),truth=read(source,'oracle','false',variant)
+   if(variant==='Loose allfalse'){complete(before);complete(truth)}
+   if(variant==='Loose no UV'){assert.deepEqual(before.shared,{});assert.deepEqual(truth.shared,{})}
+   if(variant==='Loose authored')complete(before,1)
+   // Native may not retain authored flags. The source has identical faces
+   // and corners after default deletion, so the independent oracle fixes the
+   // required result: exact surviving authored bits or mandatory refusal.
+   if(variant==='Loose authored'&&!isDeepStrictEqual(truth.shared,before.shared)){
+    const r=await edit(good,'delete_loose',variant)
+    assert.equal(r.status,422,await r.clone().text());assert.equal((await state(variant)).revision,revision)
+    assert.deepEqual(await dl(),base)
+    continue
+   }
+   const response=await edit(good,'delete_loose',variant);assert.equal(response.status,200,await response.clone().text())
+   const r=await response.json();assert.equal(r.revision,++revision)
+   assert.deepEqual(r.mesh.count,[9,10,3]);assert.deepEqual(r.selected,[])
+   await fs.writeFile(file,await dl());const actual=read(file,'inspect',variant)
+   assert.deepEqual(actual,truth)
+   if(variant==='Loose authored')assert.deepEqual(actual.shared,before.shared)
+   assert.deepEqual(read(file,'inspect','Independent control'),control)
+   const undo=await edit({},'undo');assert.equal(undo.status,200);assert.equal((await undo.json()).revision,++revision)
+   assert.deepEqual(await dl(),base)
+  }
  }
  assert.deepEqual(await fs.readFile(source),sourceBytes)
  if(process.env.DELETE_LOOSE_FIXTURE_OUTPUT)await fs.writeFile(process.env.DELETE_LOOSE_FIXTURE_OUTPUT,JSON.stringify(uiFixture,null,2)+'\n')
