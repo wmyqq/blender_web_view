@@ -5,9 +5,9 @@
 const row=(kind,label,english,route=false,separator=false,submenu=false)=>
  Object.freeze({kind,label,english,route,separator,submenu})
 const shadeRows=Object.freeze([
- row('SHADE_SMOOTH','平滑着色','Shade Smooth'),
+ row('SHADE_SMOOTH','平滑着色','Shade Smooth',true),
  row('SHADE_AUTO_SMOOTH','自动平滑着色','Shade Auto Smooth'),
- row('SHADE_FLAT','平直着色','Shade Flat')
+ row('SHADE_FLAT','平直着色','Shade Flat',true)
 ])
 const joinRow=row('JOIN','合并','Join',true,true)
 const convertRows=Object.freeze([
@@ -60,6 +60,7 @@ export function objectContextRows(scope){
    withDivider(commonRows[0]),...commonRows.slice(1),scope.localTarget?localRemove:collection,...endRows]:
   [...commonRows,scope.localTarget?localRemove:collection,...endRows]
 }
+const shadeSupported=Object.freeze(['SHADE_SMOOTH','SHADE_FLAT'])
 const supported=Object.freeze(['JOIN','DUPLICATE','DUPLICATE_LINKED','RENAME','ORIGIN_CURSOR','DELETE'])
 const validName=v=>typeof v==='string'&&v.length>0
 const booleanOrNull=v=>typeof v==='boolean'?v:null
@@ -68,7 +69,7 @@ const objectFingerprint=o=>Object.freeze([o.name,o.kind,booleanOrNull(o.editable
 // Focus is based on existing viewport selection, never a right-click pick.
 // Reject unknown/nonmesh active types in this bounded first card.
 export function captureObjectContext({enabled,display,tool,revision,epoch,workspace,camera,projection,
- localTarget=null,selection,objects,allowed={},nativePivotMode=null}={}){
+ localTarget=null,selection,objects,allowed={},nativePivotMode=null,objectShadeState=null}={}){
  if(enabled!==true||display!=='object'||tool!=='select'||!Number.isSafeInteger(revision)||revision<0||
   !Number.isSafeInteger(epoch)||epoch<0||![workspace,camera,projection].every(validName)||
   !(localTarget===null||validName(localTarget))||!Array.isArray(selection?.selected)||
@@ -91,10 +92,18 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
  const nativePivot=typeof nativePivotMode==='string'?nativePivotMode:null
  const snapRoutes=snapSupported.filter(kind=>snapSafe&&allowed?.[kind]===true&&
   (kind!=='SNAP_CURSOR_SELECTED'||nativePivot==='MEDIAN_POINT'))
- const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes])
+ // Native shading metadata is another write-authority dimension. Capture
+ // exact counts even when both routes remain enabled after a mixed-state change.
+ const shade=Array.isArray(objectShadeState)&&objectShadeState.length===3&&objectShadeState[0]===active&&
+  Number.isSafeInteger(objectShadeState[1])&&objectShadeState[1]>0&&objectShadeState[1]<=30000&&
+  Number.isSafeInteger(objectShadeState[2])&&objectShadeState[2]>=0&&objectShadeState[2]<=objectShadeState[1]?
+  Object.freeze([...objectShadeState]):null
+ const shadeRoutes=shadeSupported.filter(kind=>snapSafe&&selected.length===1&&shade&&allowed?.[kind]===true&&
+  shade[2]!==(kind==='SHADE_SMOOTH'?shade[1]:0))
+ const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes,...shadeRoutes])
  const records=Object.freeze([...new Set([...selected,...(active===null?[]:[active]),...(localTarget===null?[]:[localTarget])])].map(n=>objectFingerprint(index.get(n))))
- const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot])
- return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,nativePivot,key})
+ const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot,shade])
+ return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,nativePivot,shade,key})
 }
 export const sameObjectContext=(a,b)=>!!a&&!!b&&typeof a.key==='string'&&a.key===b.key
 export function objectContextAllowed(scope){

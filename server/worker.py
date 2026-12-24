@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-16"))
+try:
+    from object_shading import apply_object_shading, object_shading_state
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-36"))
 try:
     from planarize_faces import planarize_faces_block, apply_planarize_faces
@@ -2803,10 +2808,14 @@ def snapshot(name=None, preview=False):
     subdivide_wire_reason,subdivide_wire_candidates=subdivide_wire_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if subdivide_wire_enabled else (None,[])
     extrude_vertex_enabled=os.environ.get("MODELER_DISABLE_EXTRUDE_VERTEX")!="1"
     extrude_vertex_reason,extrude_vertex_candidates=extrude_vertex_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if extrude_vertex_enabled else (None,[])
+    object_shade_enabled=(os.environ.get("MODELER_ENABLE_DRAFT_OBJECT_SHADING")=="1" and os.environ.get("MODELER_DISABLE_OBJECT_SHADING")!="1")
+    if object_shade_enabled:
+        shade_block,shade_smooth_count,shade_face_count=object_shading_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     mesh_too_large = max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4
     base = {
         "name": ob.name, "count": sizes(target.data), "editable": not preview and bool(editable(ob)),
         "meshWriteBlock": mesh_write_block(ob,editable=editable,preview=preview,too_large=mesh_too_large),
+        **({"objectShade":{"block":shade_block,"smoothCount":shade_smooth_count,"faceCount":shade_face_count}} if object_shade_enabled else {}),
         "gridFillBlock":grid_fill_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "vertexBevelBlock":vertex_bevel_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "shrinkFattenBlock":shrink_reason,
@@ -3517,6 +3526,16 @@ def execute(p):
         ob=obj_named(p.get('object'))
         make_single_user_mesh(ob)
         result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='object_shading':
+        require(os.environ.get('MODELER_ENABLE_DRAFT_OBJECT_SHADING')=='1' and os.environ.get('MODELER_DISABLE_OBJECT_SHADING')!='1',
+                "原生物体着色尚未启用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        receipt=apply_object_shading(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        result=snapshot(ob.name)
+        result["objectShading"]=receipt
         save(p['output'])
         return result
     if op=='origin_to_cursor':

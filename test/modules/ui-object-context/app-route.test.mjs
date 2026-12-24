@@ -6,6 +6,7 @@ import {parseVueApp,appDeclarations,appRange,runAppExtraction} from '../core-12/
 import {getKeyboardContext} from '../../../src/modules/ui-03/keyboard-context.mjs'
 import * as context from '../../../src/modules/ui-object-context/object-context.mjs'
 import * as deletion from '../../../src/modules/core-object-delete/object-delete-ui.mjs'
+import * as objectShade from '../../../src/modules/core-16/object-shading-ui.mjs'
 import {activeSelected} from '../../../src/object-selection.js'
 import {canSelectObject} from '../../../src/outliner-range.js'
 import {visibleViewport,fitPopup,fitMenuPair} from '../../../src/modules/ui-05/add-menu.mjs'
@@ -27,7 +28,7 @@ const originalMesh={name:object,editable:true,objectHidden:false,count:[4,4,1],m
  transformLocks:{position:[false,false,false],rotation:[false,false,false],scale:[false,false,false]},
  matrix:[1,0,0,1,0,1,0,0,0,0,1,0,0,0,0,1],rotation:[0,0,0],scale:[1,1,1],
  vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[0,3]],faces:[[0,1,2,3]]}
-function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsupported=false}={}){
+function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsupported=false,shadeCount=null,shadeCapability=shadeCount!==null,shadeBlock=null,shadeFaces=2}={}){
  const requests=[],commits=[],commitOwners=[],scopeCalls=[],flags={grab:false,lasso:false,circle:false,popup:false,ownPortal:false}
  const doc={activeElement:null,querySelector:selector=>flags.popup&&selector.includes('[role="dialog"]')||
    flags.ownPortal&&selector.includes('[role="menu"]')&&!selector.includes(':not(.object-context-popup)')?{}:null}
@@ -40,9 +41,16 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
  const materialMesh=structuredClone(originalMesh)
  if(materialBearing)materialMesh.materialSlotInfo={activeIndex:0,slots:[{index:0,link:'DATA',dataMaterialName:'Exact Material',material:{name:'Exact Material',origin:unsupported?'LINKED':'LOCAL'}}]}
- const state=shallowRef({objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,revision:7,scene:'Scene',frame:1,mesh:materialMesh,
-  objects:[row,cameraRow,survivor],objectSelection:{active:object,selected:[object]},transformPivot:{mode:'MEDIAN_POINT',cursorWorld:[0,0,0]}})
- Object.assign(args,{...context,...deletion,canSelectObject,activeSelected,getKeyboardContext,
+ if(shadeCount!==null||shadeBlock){
+  materialMesh.count=[4,5,2];materialMesh.edges=[[0,1],[1,2],[2,3],[3,0],[0,2]];materialMesh.faces=[[0,1,2],[0,2,3]];
+  materialMesh.tri=[[0,1,2,0],[0,2,3,1]];materialMesh.hidden={v:[],e:[],f:[]};
+  if(shadeFaces===3){materialMesh.count=[4,6,3];materialMesh.edges.push([1,3]);materialMesh.faces.push([1,2,3]);materialMesh.tri.push([1,2,3,2])}
+  materialMesh.objectShade={block:shadeBlock,smoothCount:shadeBlock?null:shadeCount,faceCount:shadeBlock?null:shadeFaces}
+ }
+ const selectedRow={...row,count:materialMesh.count}
+ const state=shallowRef({objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,objectShadeEnabled:shadeCapability,revision:7,scene:'Scene',frame:1,mesh:materialMesh,
+  objects:[selectedRow,cameraRow,survivor],objectSelection:{active:object,selected:[object]},transformPivot:{mode:'MEDIAN_POINT',cursorWorld:[0,0,0]}})
+ Object.assign(args,{...context,...deletion,...objectShade,canSelectObject,activeSelected,getKeyboardContext,
   captureObjectContext(input){scopeCalls.push(input);return context.captureObjectContext(input)},
   ref,shallowRef,computed,watch,nextTick,onUnmounted(){},state,mesh:computed(()=>state.value.mesh),
   name:ref(object),display:ref('object'),mode:ref('v'),sel:ref([]),tool:ref('select'),workspace:ref('layout'),
@@ -62,9 +70,9 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const owner=effectScope();t.after(()=>owner.stop())
  const exposed=['keyboard','objectContextMenu','objectContextScope','objectContextRequest','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteOpen','objectDeleteScope','objectDeleteSession','objectDeleteProof','objectDeleteStage','objectDeleteSequence','openObjectDelete','closeObjectDelete','confirmObjectDelete',
-  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode']
+  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode','objectShadeLiveState','runObjectShading']
  const api=owner.run(()=>runAppExtraction(extraction,args,exposed,{auditNames:[
-  'objectContextBlocked','objectContextRoutePredicates','captureObjectContextScope','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
+  'objectShadeLiveState','runObjectShading','objectContextBlocked','objectContextRoutePredicates','captureObjectContextScope','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteCompeting','objectDeleteLiveState','objectDeleteScope','canObjectDeleteFromSearch','closeObjectDelete','cancelObjectDeletePreserveProof','returnObjectDeleteFocus','checkObjectDelete','openObjectDelete','launchObjectDeleteFromMenu','confirmObjectDelete','objectDeleteInterrupt',
   'pointerMenuConflict','modePieModalPresent','pointerAddModalPresent','joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor'
  ]}))
@@ -463,4 +471,90 @@ test('mounted UI22 Snap + CORE14 default-on share modal ownership: late preserve
  assert.deepEqual(h.commitOwners,[null,null])
  assert.equal(h.requests.filter(x=>x.url==='/api/preflight-material-preserve-delete').length,2)
  assert.equal(h.commits.some(x=>x[0].includes('delete')),false)
+})
+
+test('mounted CORE16 native Object menu Smooth/Flat use separate scope and keep-sharp command; exact receipt and stale ABA guarded',async t=>{
+ const h=runtime(t,{shadeCount:1}),mounted=mountPolicyRoute(t,h)
+ function reply(smooth){
+  const source=h.state.value,mesh={...source.mesh,objectShade:{block:null,faceCount:2,smoothCount:smooth?2:0}}
+  if(smooth)mesh.triNormals=mesh.tri.map(()=>[[0,0,1],[0,0,1],[0,0,1]])
+  return {...source,revision:8,mesh,objectShading:{kind:'OBJECT_SHADING',object,smooth,keepSharpEdges:true,faceCount:2,smoothBefore:1,smoothAfter:smooth?2:0}}
+ }
+ assert.ok(h.open());await mounted.flush()
+ const kinds=context.objectContextRows(h.objectContextRequest.value.scope).map(x=>x.kind)
+ assert.deepEqual(kinds.slice(0,3),['SHADE_SMOOTH','SHADE_AUTO_SMOOTH','SHADE_FLAT'])
+ assert.equal(mounted.menuRow('SHADE_SMOOTH').props.disabled,false)
+ assert.equal(mounted.menuRow('SHADE_AUTO_SMOOTH').props.disabled,true)
+ assert.equal(mounted.menuRow('SHADE_FLAT').props.disabled,false)
+ assert.equal(h.commits.length,0);assert.equal(h.requests.length,0)
+ // Native object shading is separate from that object's edit-face flags.
+ mounted.menuRow('SHADE_SMOOTH').props.onClick();await mounted.flush()
+ const command=h.commits[0],authority=command[3]
+ assert.equal(command[0],'object_shading')
+ assert.deepEqual(command[1],{mode:'OBJECT',selected:[object],smooth:true,keepSharpEdges:true})
+ assert.equal(command[2],object);assert.equal(authority.kind,'OBJECT_SHADING');assert.deepEqual(h.commitOwners,[null])
+ assert.ok(authority.checkRequest(command[0],command[1],object))
+ assert.equal(authority.checkRequest('face_shading',{mode:'f',ids:[0],smooth:true},object),false)
+ assert.ok(authority.checkReceipt(reply(true)))
+ const good=reply(true)
+ for(const bad of [{...good,revision:7},{...good,objectShadeEnabled:false},
+  {...good,objectShading:{...good.objectShading,keepSharpEdges:false}},
+  {...good,objectShading:{...good.objectShading,smoothBefore:0}},
+  {...good,mesh:{...good.mesh,objectShade:{...good.mesh.objectShade,smoothCount:1}}},
+  {...good,mesh:{...good.mesh,triNormals:[]}},
+  {...good,mesh:{...good.mesh,vertices:[[9,9,9],...good.mesh.vertices.slice(1)]}},
+  {...good,objectSelection:{active:'Survivor',selected:['Survivor']}}])
+  assert.equal(authority.checkReceipt(bad),false)
+ h.workspace.value='model';h.workspace.value='layout'
+ assert.equal(authority.checkRequest(command[0],command[1],object),false)
+ assert.equal(authority.checkReceipt(reply(true)),false)
+ assert.ok(h.open());await mounted.flush();mounted.menuRow('SHADE_FLAT').props.onClick();await mounted.flush()
+ const flat=h.commits[1];assert.deepEqual(flat[1],{mode:'OBJECT',selected:[object],smooth:false,keepSharpEdges:true})
+ assert.ok(flat[3].checkReceipt(reply(false)));assert.deepEqual(h.commitOwners,[null,null])
+})
+
+test('CORE16 native capability/metadata and exact current singleton only, no-op disables one route, direct F3 handler cannot alias faces',async t=>{
+ for(const cfg of [{shadeCount:0,allowed:['SHADE_SMOOTH']},{shadeCount:2,allowed:['SHADE_FLAT']},
+  {shadeCount:1,shadeCapability:false,allowed:[]},{shadeCount:1,shadeBlock:'unsupported',allowed:[]}]){
+  const h=runtime(t,cfg);assert.ok(h.open())
+  const allowed=context.objectContextAllowed(h.options().scope).filter(id=>id.startsWith('SHADE_'))
+  assert.deepEqual(allowed,cfg.allowed);h.objectContextMenu.value.close()
+  assert.equal(h.commits.length,0)
+ }
+ const h=runtime(t,{shadeCount:1}),s=h.state.value
+ h.objectSelection.value={active:object,selected:[object,'Survivor']}
+ assert.ok(h.open());assert.deepEqual(context.objectContextAllowed(h.options().scope).filter(id=>id.startsWith('SHADE_')),[])
+ h.objectContextMenu.value.close();h.objectSelection.value={active:object,selected:[object]}
+ // Scope captured from the actual server metadata. In-place count change
+ // while shallowRef menu owns scope is rechecked in call-time capture.
+ assert.ok(h.open());const stale=h.options().request
+ s.mesh.objectShade.smoothCount=2
+ assert.equal(await h.choose('SHADE_SMOOTH',stale),false);assert.equal(h.commits.length,0)
+ assert.ok(h.open());assert.ok(!context.objectContextAllowed(h.options().scope).includes('SHADE_SMOOTH'))
+ h.objectContextMenu.value.close();s.mesh.objectShade.smoothCount=1
+ // Generic direct handler is also the F3 route, but requires focused main
+ // canvas, no menu/operation and object scope, never an edit-face operation.
+ h.doc.activeElement=h.input;assert.equal(h.runObjectShading(true),false)
+ h.doc.activeElement=h.canvas;h.display.value='edit';assert.equal(h.runObjectShading(true),false)
+ h.display.value='object';h.opSearchOpen.value=true;assert.equal(h.runObjectShading(true),false)
+ h.opSearchOpen.value=false;assert.equal(await h.runObjectShading(true),true)
+ assert.equal(h.commits.length,1);assert.equal(h.commits[0][0],'object_shading')
+ assert.match(app.source,/add\('shade-smooth-object'.*'物体'.*runObjectShading\(true\)/)
+ assert.match(app.source,/add\('shade-flat-object'.*'物体'.*runObjectShading\(false\)/)
+ assert.match(app.source,/add\('shade-smooth-faces'.*'网格 › 面'.*runFaceShading\(true\)/)
+ assert.match(app.source,/add\('shade-flat-faces'.*'网格 › 面'.*runFaceShading\(false\)/)
+})
+
+
+test('CORE16 mixed-to-mixed in-place native shading count change cancels stale menu even when both rows remain enabled',async t=>{
+ const h=runtime(t,{shadeCount:1,shadeFaces:3})
+ assert.ok(h.open());const stale=h.options().request
+ assert.deepEqual(context.objectContextAllowed(stale.scope).filter(x=>x.startsWith('SHADE_')),['SHADE_SMOOTH','SHADE_FLAT'])
+ h.state.value.mesh.objectShade.smoothCount=2
+ assert.equal(h.objectContextRequest.value,stale,'shallow state may not publish nested mutation before capture')
+ assert.equal(await h.choose('SHADE_SMOOTH',stale),false);assert.equal(h.commits.length,0)
+ assert.ok(h.open());const current=h.options().request
+ assert.deepEqual(context.objectContextAllowed(current.scope).filter(x=>x.startsWith('SHADE_')),['SHADE_SMOOTH','SHADE_FLAT'])
+ assert.notEqual(current.scope.key,stale.scope.key);assert.equal(await h.choose('SHADE_SMOOTH',current),true)
+ assert.equal(h.commits.length,1);assert.deepEqual(h.commitOwners,[null])
 })
