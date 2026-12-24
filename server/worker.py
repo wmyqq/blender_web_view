@@ -10,6 +10,11 @@ try:
     from individual_extrude import individual_extrude_block, apply_individual_extrude
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-38"))
+try:
+    from delete_loose import delete_loose_block, apply_delete_loose
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-26"))
 try:
     from vertex_bevel import vertex_bevel_block, apply_vertex_bevel
@@ -2705,6 +2710,7 @@ def snapshot(name=None, preview=False):
         "gridFillBlock":grid_fill_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "vertexBevelBlock":vertex_bevel_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "individualExtrudeBlock":individual_extrude_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
+        "deleteLooseBlock":delete_loose_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "proportionalMoveBlock":proportional_move_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "knifeBlock":knife_reason,
         "knifePathBlock":knife_reason,
@@ -3734,6 +3740,16 @@ def execute(p):
         result=snapshot(ob.name)
         result["uvUnwrap"]=summary
         result["selected"]=sorted(data["ids"])
+        save(p['output'])
+        return result
+    if op=='delete_loose':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        receipt=apply_delete_loose(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["deleteLoose"]=receipt
+        result["selected"]=[]
         save(p['output'])
         return result
     if op=='extrude_individual_faces':
