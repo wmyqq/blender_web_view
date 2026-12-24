@@ -1,13 +1,15 @@
-# CORE-15 — Native cursor-to-world-origin full transform reset (draft)
+# CORE-15 — Native cursor-to-world-origin full transform reset
 
 ## Source contract
 
-This isolated draft adds only `cursor_place {target:'ORIGIN_MATRIX'}`, enabled
-explicitly with `MODELER_ENABLE_DRAFT_CURSOR_ORIGIN_RESET=1` in both server and
-worker. The older `ORIGIN` target remains position-only. No application,
-viewport or Shift+S change occurs in the original backend draft. An isolated
-UI22 integration enables only the Object-mode Snap submenu child while the
-server opt-in supplies its strict raw metadata; no default activation here.
+The separate release-conversion candidate enables only
+`cursor_place {target:'ORIGIN_MATRIX'}` by default. Independent
+`MODELER_DISABLE_CURSOR_ORIGIN_RESET=1` stops both server and worker and removes
+the cursorOriginReset metadata. Existing cursor_place routes, CORE13/14 and all
+mesh proof capability flags stay independent. The older `ORIGIN` target remains
+position-only; all Shift+S paths are unchanged. Only the UI22 Object-mode Snap
+submenu child uses this new full reset. Exact converted native/browser/full
+gate acceptance is pending; this tree is not released.
 
 Exact Blender 5.3.1 build source 6dba84d904e6:
 
@@ -40,7 +42,7 @@ screen area override, otherwise explicitly label RNA source-equivalent oracle.
   rigid right-handed matrix; maximum 32 scenes / 4096 current-layer objects.
 - Read-only optional top-level `cursorOriginReset` snapshot with native
   rotation mode, raw active representation, actual matrix/location and
-  `needed`, null on unsupported pose, absent when gate off or null on
+  `needed`, null on unsupported pose, absent under the explicit kill switch or null on
   frame preview. Existing transformPivot shape is unchanged.
 - Genuine raw canonical identity is a rejected no-op. An equivalent but
   noncanonical quaternion sign or zero-angle axis is reset intentionally
@@ -70,15 +72,19 @@ mode. Opening/canceling either menu must never commit.
 
 Pure adapter tests (fake setter only) and static JS/Python validation:
 `python test/modules/core-15/test_cursor_origin_reset.py`.
-Native tests were authored before the exclusive slot. Exact gated native
-source bd77481d passed the official 5.3.1 targeted HTTP suite 1/1 in 39.60s;
-all 12 direct independent editor oracles actually executed VIEW3D_OPERATOR,
+Native tests were authored before the exclusive slot. The converted native
+regression is always discovered (no opt-in skip), positive server with kill
+switch absent, negative independent kill control explicitly set to 1. Exact gated native
+source bd77481d passed the official 5.3.1 targeted HTTP suite 1/1 in 39.60s
+and Linux Blender 4.3.2 1/1 in 96.45s (same exact gated source); both runs
+reported
+all 12 direct independent editor oracles actually executed VIEW3D_OPERATOR per runtime,
 11 positive archived readbacks + undo/redo matched, canonical identity
 no-op and default-off legacy ORIGIN passed. Only test-only signed-zero JSON
 normalization differs from original d5a1 native backend. Exact backend command:
-`MODELER_RUN_DRAFT_CURSOR_ORIGIN_RESET=1 BLENDER_BIN=/absolute/path/to/blender node --test --test-concurrency=1 test/modules/core-15/cursor-origin-http.test.mjs`.
+`BLENDER_BIN=/absolute/path/to/blender node --test --test-concurrency=1 test/modules/core-15/cursor-origin-http.test.mjs`.
 Requires built dist/index.html; run separately on actual Blender 4.3.2 and
-5.3.1. Physical browser and full regression pending. No production activation.
+5.3.1. Physical browser and full regression pending. No production release yet.
 
 UI22 guarded integration requires an existing selected visible local editable
 mesh (same 1–64 ordinary selection gate as other Snap children), exact native

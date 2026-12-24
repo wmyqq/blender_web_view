@@ -41,7 +41,7 @@ const extrudeVertexProof=createExtrudeVertexPreviewProof();
 const materialPreserveEnabled=process.env.MODELER_DISABLE_MATERIAL_PRESERVE!=='1'&&process.env.MODELER_DISABLE_OBJECT_DELETE!=='1';
 const materialPreserveProof=createMaterialPreserveProof();
 const materialPreserveContext=()=>({revision:info.revision,entry:info.entries[info.cursor]});
-const cursorOriginResetEnabled=process.env.MODELER_ENABLE_DRAFT_CURSOR_ORIGIN_RESET==='1';
+const cursorOriginResetEnabled=process.env.MODELER_DISABLE_CURSOR_ORIGIN_RESET!=='1';
 const collapseContext=()=>({revision:info.revision,entry:info.entries[info.cursor]});
 await fs.access(path.join(dist,'index.html'));
 await fs.mkdir(dir,{recursive:true,mode:0o700});
@@ -273,7 +273,7 @@ async function op(raw){
       !Object.prototype.hasOwnProperty.call(raw,'object')||
       (raw.object!==null&&(typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')))||
       !raw.data||Array.isArray(raw.data)||typeof raw.data!=='object'||Object.keys(raw.data).length!==1)
-      throw fail(422,'完整游标重置尚未启用或参数无效');
+      throw fail(422,'完整游标重置已停用或参数无效');
   }
 
   // Explicit opt-out kill switch; every deletion still needs exact confirmation.

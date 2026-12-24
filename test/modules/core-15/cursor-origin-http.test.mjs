@@ -6,9 +6,8 @@ import path from 'node:path'
 import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 const root=fileURLToPath(new URL('../../../',import.meta.url)),fixture=fileURLToPath(new URL('./cursor-origin-fixture.py',import.meta.url))
-const go=process.env.MODELER_RUN_DRAFT_CURSOR_ORIGIN_RESET==='1'
 const identity=Array.from({length:16},(_,i)=>+(i%5===0))
-test('CORE15 opt-in native RNA full origin reset, actual editor oracle when poll permits, archived mode/inactive channels/undo', {timeout:360000,skip:!go},async t=>{
+test('CORE15 default-on native RNA full origin reset, actual editor oracle when poll permits, archived mode/inactive channels/undo', {timeout:360000},async t=>{
  const tmp=await fs.mkdtemp(path.join(tmpdir(),'blender-link-core15-'))
  const bin=process.env.BLENDER_BIN||'blender',blender=/[\\/]/.test(bin)?path.resolve(bin):bin
  const native=(mode,args,files=[])=>execFileSync(blender,['-b','-t','2','--factory-startup','-Y','--python-exit-code','13',...files,'--python',fixture,'--',mode,...args],{encoding:'utf8',timeout:35000,env:{...process.env,BLENDER_USER_CONFIG:path.join(tmp,'config')}})
@@ -22,7 +21,7 @@ test('CORE15 opt-in native RNA full origin reset, actual editor oracle when poll
  let serial=0
  async function launch(source,enabled=true){
   const archive=path.join(tmp,'archive-'+(++serial)),env={...process.env,MODELER_DATA:archive,BLEND_SOURCE:source,BLENDER_BIN:blender,PORT:'0',BLENDER_USER_CONFIG:path.join(tmp,'config')}
-  delete env.MODELER_ENABLE_DRAFT_CURSOR_ORIGIN_RESET;if(enabled)env.MODELER_ENABLE_DRAFT_CURSOR_ORIGIN_RESET='1'
+  delete env.MODELER_DISABLE_CURSOR_ORIGIN_RESET;if(!enabled)env.MODELER_DISABLE_CURSOR_ORIGIN_RESET='1'
   child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env,stdio:['ignore','pipe','pipe']})
   closed=new Promise(resolve=>child.once('close',resolve))
   const origin=await new Promise((resolve,reject)=>{let out='',err='';const timer=setTimeout(()=>reject(Error(err)),35000)

@@ -2757,7 +2757,7 @@ def snapshot(name=None, preview=False):
                           for x in sorted(bpy.context.view_layer.objects, key=lambda ob: ob.name)],
               "frame": bpy.context.scene.frame_current, "layout": ui_layout(), "sceneCamera":scene_camera(),
               "mesh": None}
-    if os.environ.get("MODELER_ENABLE_DRAFT_CURSOR_ORIGIN_RESET") == "1":
+    if os.environ.get("MODELER_DISABLE_CURSOR_ORIGIN_RESET") != "1":
         result["cursorOriginReset"] = None if preview else cursor_origin_reset_state(bpy.context, bpy.data.scenes)
     from mathutils import Matrix
     color_budget=ContextColorBudget()
@@ -4301,7 +4301,7 @@ def execute(p):
     if op=='cursor_place':
         require(isinstance(data,dict),"无效的 3D 游标输入")
         if data.get('target')=='ORIGIN_MATRIX':
-            require(os.environ.get("MODELER_ENABLE_DRAFT_CURSOR_ORIGIN_RESET") == "1", "完整游标重置尚未启用")
+            require(os.environ.get("MODELER_DISABLE_CURSOR_ORIGIN_RESET") != "1", "完整游标重置已停用")
             from mathutils import Matrix as CursorMatrix
             proof,witness=apply_cursor_origin_reset(bpy.context, bpy.data.scenes, CursorMatrix.Identity(4), data)
             result=snapshot(p.get('object'))
