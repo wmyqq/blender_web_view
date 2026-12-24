@@ -59,11 +59,12 @@ function mount(t,{width=600,height=500}={}){
 
 test('native order, unsupported choices always disabled, visible keyboard row and one pointer intent',async t=>{
  const h=mount(t),req={key:'doc'},allowed=['edges','only_edges_faces','dissolve-edges']
- assert.ok(h.open(req,[...allowed,'collapse','dissolve-faces','edge-loops']));await h.flush()
+ assert.ok(h.open(req,[...allowed,'collapse','dissolve-faces']));await h.flush()
  const rows=h.rows()
  assert.deepEqual(rows.map(r=>r.props['data-delete-pointer-kind']),['vertices','edges','faces','only_edges_faces','only_faces','dissolve-vertices','dissolve-edges','dissolve-faces','limited-dissolve','collapse','edge-loops'])
  for(const row of rows){const kind=row.props['data-delete-pointer-kind'];assert.equal(row.props.disabled,!allowed.includes(kind))}
- for(const id of ['collapse','dissolve-faces','edge-loops']){const row=rows.find(r=>r.props['data-delete-pointer-kind']===id);assert.match(row.props.title,/尚未接入/);assert.equal(h.a.choose(id),false)}
+ for(const id of ['collapse','dissolve-faces']){const row=rows.find(r=>r.props['data-delete-pointer-kind']===id);assert.match(row.props.title,/尚未接入/);assert.equal(h.a.choose(id),false)}
+ const ring=rows.find(r=>r.props['data-delete-pointer-kind']==='edge-loops');assert.equal(ring.props.disabled,true);assert.equal(h.a.choose('edge-loops'),false);
  const p=h.a.position.value;assert.ok(p.x>=94&&p.x+p.width<=686&&p.y>=74)
  assert.equal(h.doc.activeElement.props['data-delete-pointer-kind'],'edges');assert.equal(h.doc.activeElement.scrolled,true)
  assert.equal(h.press('ArrowDown').prevented,true);assert.equal(h.doc.activeElement.props['data-delete-pointer-kind'],'only_edges_faces')
@@ -91,7 +92,7 @@ test('compiled Vue narrow menu, disabled and IME keys skip choices; Escape/mask/
 })
 test('all actual menu row types dispatch one bounded intent through click, disabled-only menu refuses open',async t=>{
  const h=mount(t)
- assert.equal(h.open({key:'no'},['collapse','dissolve-faces','edge-loops']),false)
+ assert.equal(h.open({key:'no'},['collapse','dissolve-faces']),false)
  for(const kind of logic.actualDeleteActions){
   const req={kind};assert.ok(h.open(req,[kind]));await h.flush()
   h.rows().find(r=>r.props['data-delete-pointer-kind']===kind).props.onClick();await h.flush()

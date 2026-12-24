@@ -70,7 +70,7 @@ test('release Vue integration: server defaults on, explicit opt-out fails closed
 
 test('actual App edit receipt branch refuses changed scope, invalid native result and stale ABA before accepting archive',async()=>{
  const app=await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8')
- const start=app.indexOf("    if(op==='collapse_wire'){"),end=app.indexOf("    if(op==='spin_wire'){",start)
+ const start=app.indexOf("    if(op==='collapse_wire'){"),end=app.indexOf("    if(op==='delete_edge_loop'){",start)
  assert.ok(start>=0&&end>start)
  const branch=app.slice(start,end)
  const ref=value=>({value})
@@ -92,7 +92,7 @@ test('actual App edit receipt branch refuses changed scope, invalid native resul
  assert.equal(call(),true)
  // The actual controlled Reka dialog is confirm-only: no submit handler,
  // Apply disabled until trusted preview, close maps to cancellation.
- const dialog=app.slice(app.indexOf('<DialogRoot :open="collapseOpen"'),app.indexOf('<DialogRoot v-model:open="weldDialog"'))
+ const dialog=app.slice(app.indexOf('<DialogRoot :open="collapseOpen"'),app.indexOf('<DialogRoot :open="deleteLoopOpen"'))
  assert.match(dialog,/@update:open="setCollapseDialog"/)
  assert.match(dialog,/:disabled="!collapseCanApply" @click="applyCollapse\(collapseState\)"/)
  assert.match(dialog,/确认才写入存档/)

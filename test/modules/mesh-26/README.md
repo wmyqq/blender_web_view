@@ -12,3 +12,7 @@ Actual native synthetic authored cube 1 and 2 segments plus plain cube (includin
 Optional direct diagnostic native-product.py takes synthetic authored research .blend path after --, never writes source.
 
 Only isolated candidate. No full regression or formal release claims.
+
+### Blender 5.3.1 targeted native compatibility
+
+The exact-runtime guard recognizes the native complete shared Boolean UV selection trio only on UV meshes, absent or all-false in source and complete all-false in output. Nonempty, partial, malformed, or UV-less authored groups are refused, not cleared or reconstructed; propagation to the vertex bevel replacement corner/cap is not yet certified for nonzero flags. The original mapped survivor properties, material/pin/UV roles, native cap/rail/volume/winding and selection proofs remain; existing 4.3.2 behavior and fixture assertions are retained. The 5.3.1 fixture tests truly absent and existing all-false native groups on the authored one/two segment cases, no-UV plain cube and explicit malformed/authored refusal with archive/journal identity. The focused actual Linux 4.3.2 and official 5.3.1 native HTTP tests passed, including both authored segment cases and a no-UV cube. 5.3.1 uses a genuine local Object override with local Mesh (standalone Mesh.override_create returns None) and separate linked-ID refusals; original real 4.3.2 Mesh override witness remains. Targeted acceptance only, not a full-application 5.3.1 or Windows claim.

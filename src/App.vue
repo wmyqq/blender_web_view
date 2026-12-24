@@ -33,6 +33,8 @@ import {deleteLooseEligibility,sameDeleteLooseScope,deleteLooseDefaults,deleteLo
 import SpinWireDialog from './modules/mesh-41/SpinWireDialog.vue'
 import {spinWireEligibility,sameSpinWireScope,spinWireDefaults,spinWireCommand,validSpinWireReceipt} from './modules/mesh-41/spin-wire-ui.mjs'
 import {collapseEligibility,validCollapseReceipt,sameCollapseScope} from './modules/mesh-43/collapse-ui.mjs'
+import {deleteLoopEligibility,sameDeleteLoopScope,validDeleteLoopReceipt} from './modules/mesh-44/delete-loop-ui.mjs'
+import {createDeleteLoopController} from './modules/mesh-44/delete-loop-controller.mjs'
 import {createCollapseController} from './modules/mesh-43/collapse-controller.mjs'
 import {individualExtrudeEligibility,sameIndividualExtrudeScope,individualExtrudeDefaults,individualExtrudeCommand,validIndividualExtrudeReceipt} from './modules/mesh-27/individual-extrude-ui.mjs'
 import {vertexBevelEligibility,sameVertexBevelScope,vertexBevelDefaults,vertexBevelCommand,validVertexBevelReceipt} from './modules/mesh-26/vertex-bevel-ui.mjs'
@@ -100,7 +102,7 @@ import {cycleTransformAxis} from './mesh-transform-axis.mjs'
 import {version as appRelease} from '../package.json'
 import {blenderReference,blenderSourceLink,runtimeSummary,runtimeBuildSummary} from './release-meta.mjs'
 import {duplicateTypedOffset} from './duplicate-placement.mjs'
-import {computed,nextTick,onMounted,onUnmounted,ref,watch,shallowRef} from 'vue'
+import {computed,nextTick,onMounted,onUnmounted,ref,watch,shallowRef,toRaw} from 'vue'
 import {viewport} from './viewport.js'
 import ViewportMenuBranch from './ViewportMenuBranch.vue'
 import {viewportSelectTree} from './viewport-select-menu.mjs'
@@ -120,7 +122,7 @@ import {similarFaceMaterials} from './face-by-material.mjs'
 import {similarFaceNormals} from './face-by-normal.mjs'
 import {similarFaceMetric} from './face-by-area.mjs'
 import {facesBySides} from './face-by-sides.mjs'
-import {linkedSelection} from './linked-select.mjs'
+import {linkedSelection,linkedPickSelection} from './linked-select.mjs'
 import {expandBoundaryLoops} from './boundary-loop.mjs'
 import {chooseSlideRail} from './slide-rail.mjs'
 import {menuResults,stepMenuSelection} from './menu-search.mjs'
@@ -151,8 +153,12 @@ import TransformPivotPie from './modules/ui-pivot-pie/TransformPivotPie.vue'
 import {canOpenPivotPie,pivotActions} from './modules/ui-pivot-pie/pivot-pie.mjs'
 import {canOpenModePie,modePieActions} from './modules/ui-mode-pie/mode-pie.mjs'
 import MergePointerMenu from './modules/ui-merge-menu/MergePointerMenu.vue'
+import EdgePointerMenu from './modules/ui-edge-menu/EdgePointerMenu.vue'
+import {edgeMenuAllowed,canOpenEdgeMenu} from './modules/ui-edge-menu/edge-menu.mjs'
 import SimilarPointerMenu from './modules/ui-similar-menu/SimilarPointerMenu.vue'
 import {similarAllowed,canOpenSimilarMenu} from './modules/ui-similar-menu/similar-menu.mjs'
+import FacePointerMenu from './modules/ui-face-menu/FacePointerMenu.vue'
+import {faceMenuAllowed,canOpenFaceMenu} from './modules/ui-face-menu/face-menu.mjs'
 import DeletePointerMenu from './modules/ui-delete-menu/DeletePointerMenu.vue'
 import {captureDeleteScope,sameDeleteScope,deleteAllowed,canOpenDeleteMenu} from './modules/ui-delete-menu/delete-menu.mjs'
 import {captureMergeScope,sameMergeScope,mergeAllowed,canOpenMergeMenu} from './modules/ui-merge-menu/merge-menu.mjs'
@@ -166,6 +172,8 @@ import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuCont
   CollapsibleRoot,CollapsibleTrigger,CollapsibleContent} from 'reka-ui'
 const filePicker=ref(null),host=ref(null), state=shallowRef(null), busy=ref(false), status=ref('正在连接 Blender…'), err=ref('')
 const objectDeleteOpen=ref(false)
+const edgeMenuRequest=shallowRef(null)
+const faceMenuRequest=shallowRef(null)
 const importNotice=ref(''), vertexGroupDocumentEpoch=ref(0)
 const online=ref(false), mode=ref('v'), tool=ref('select'), sel=ref([]), multi=ref(false)
 const xray=ref(false),wire=ref(true), mirror=ref(true), camera=ref('iso'), axis=ref('Z'), amount=ref(.5)
@@ -488,6 +496,33 @@ function selectLinkedMesh(){
   if(!ids.length)return false
   sel.value=ids
   status.value='相连选择：'+ids.length+' '+labels[mode.value]+' · 未写入存档'
+  return true
+}
+// Native L/Shift+L are cursor-pick add/subtract, not the Ctrl+L seed route.
+// This first Web subset intentionally refuses faces, X-Ray, overlapping hits
+// and modifier cages rather than pretending the native GPU picker is identical.
+function selectHoveredLinked(e){
+  const canvas=host.value?.querySelector('canvas')
+  if(!canvas||e.target!==canvas||canvas.ownerDocument?.activeElement!==canvas||e.code!=='KeyL'||
+     e.defaultPrevented||e.isComposing||e.keyCode===229||e.repeat||e.ctrlKey||e.metaKey||e.altKey||
+     !canTopologyPreview.value||!mesh.value||mesh.value.objectHidden||localTarget.value||
+     pointerMenuConflict('linked')||modePieModalPresent()||vp?.hasGrab())return false
+  if(!['v','e'].includes(mode.value)||xray.value||shading.value!=='SOLID'||mesh.value.modifierInfo?.length||mesh.value.evaluated){
+    status.value='悬停相连选择仅支持实心点/边、原网格（无修改器）；面接缝、X-Ray 与重叠拾取未接入'
+    return true
+  }
+  const source=mesh.value,seed=vp?.hoveredLinkedElement?.(source,toRaw(source),mode.value)
+  if(!Number.isSafeInteger(seed)){
+    status.value='请悬停一个明确可见的点或边；未改变选区（重叠拾取不支持）'
+    return true
+  }
+  const result=linkedPickSelection(source,mode.value,seed,sel.value,meshPickHistory.value,e.shiftKey===true)
+  if(!result){status.value='当前点或边没有可遍历的可见连通分量；未改变选区';return true}
+  if(result.selected.length!==sel.value.length||result.selected.some((id,i)=>id!==sel.value[i])){
+    sel.value=result.selected
+    meshPickHistory.value=result.history
+  }
+  status.value=(e.shiftKey?'取消相连选择：':'增加相连选择：')+result.component.length+' '+labels[mode.value]+' · 未写入存档'
   return true
 }
 const canSelectNonManifold=computed(()=>edgeSelectReady.value&&Array.isArray(mesh.value?.nonManifoldEdges))
@@ -1317,7 +1352,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
@@ -1460,6 +1495,18 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
           !validCollapseReceipt(r,source,knifeSource.preview,knifeSource.sequence)){
         err.value='原生塌陷回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
         status.value='塌陷结果需核验';return false
+      }
+    }
+    if(op==='delete_edge_loop'){
+      const source=knifeSource?.scope
+      if(!source||deleteLoopGeneration.value!==source.generation||mesh.value!==source.mesh||
+          vertexGroupDocumentEpoch.value!==source.epoch||name.value!==source.object||
+          state.value?.revision!==source.revision||workspace.value!==source.workspace||
+          display.value!=='edit'||mode.value!=='e'||sel.value.length!==source.ids.length||
+          !sel.value.every((id,i)=>id===source.ids[i])||
+          !validDeleteLoopReceipt(r,source,knifeSource.preview,knifeSource.sequence)){
+        err.value='原生删除边循环回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
+        status.value='删除边循环结果需核验';return false
       }
     }
     if(op==='spin_wire'){
@@ -1797,8 +1844,8 @@ watch([modePieContext,mesh],([key,currentMesh])=>{
 },{flush:'sync'})
 // Header click fallback bypasses keyboard routing; guard live modal refs even
 // before a Reka portal has mounted. This is read-only mode UI, not an edit.
-function modePieModalPresent(excludeCollapse=false){
-  return (!excludeCollapse&&collapseOpen.value)||pointerMenuConflict('view')||pointerAddModalPresent(excludeCollapse)||pendingFrame.value!==null||
+function modePieModalPresent(excludeCollapse=false,owner='view',reactiveOnly=false,excludeDeleteLoop=false){
+  return (!excludeCollapse&&collapseOpen.value)||(!excludeDeleteLoop&&deleteLoopBusy.value)||pointerMenuConflict(owner)||(!reactiveOnly&&pointerAddModalPresent(excludeCollapse,owner==='edge',owner==='face',excludeDeleteLoop))||pendingFrame.value!==null||
     areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
@@ -2762,7 +2809,7 @@ function chooseWeldKind(kind){
 }
 function openWeld(direct=false,kind='DISTANCE'){
   const scope=weldScope.value
-  if(!scope||weldDialog.value||insetActive.value||cursorDialog.value||snapDialog.value||
+  if(!scope||deleteLoopBusy.value||weldDialog.value||insetActive.value||cursorDialog.value||snapDialog.value||
      !mergeAllowed(scope).includes(kind))return false
   weldDistance.value='0.001';weldKind.value=kind
   weldDraft.value=scope
@@ -4249,7 +4296,7 @@ watch([deleteDialog,deleteKind,deleteMatching],()=>{
 function openDelete(){return openDeletePreview()}
 function openDeletePreview(kind=''){
   const scope=deleteScope.value
-  if(!scope||deleteDialog.value||dissolveDialog.value||cursorDialog.value||snapDialog.value||weldDialog.value||insetActive.value||vp?.hasGrab()||
+  if(!scope||deleteLoopBusy.value||deleteDialog.value||dissolveDialog.value||cursorDialog.value||snapDialog.value||weldDialog.value||insetActive.value||vp?.hasGrab()||
       kind&&!deleteChoices[scope.mode]?.some(([key])=>key===kind))return false
   deleteDraft.value=scope
   deleteKind.value=kind
@@ -4549,6 +4596,40 @@ function selectShortestPath(){
     .finally(()=>{regionPending.value=false})
   return true
 }
+// MESH44: native closed-box inverse ringcut only.
+const deleteLoopGeneration=ref(0),deleteLoopState=shallowRef(Object.freeze({phase:'idle',stage:''}))
+const deleteLoopBusy=computed(()=>deleteLoopState.value.phase!=='idle')
+const deleteLoopOpen=computed(()=>['pending','ready','error'].includes(deleteLoopState.value.phase))
+function deleteLoopLiveState(){
+  return {enabled:state.value?.deleteEdgeLoopEnabled===true&&canTopologyPreview.value&&
+      !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,
+    mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
+    workspace:workspace.value,generation:deleteLoopGeneration.value,mode:mode.value,ids:sel.value}
+}
+const deleteLoopEligible=computed(()=>deleteLoopEligibility(deleteLoopLiveState()))
+const deleteLoopMenuAvailable=computed(()=>deleteLoopState.value.phase==='idle'&&!!deleteLoopEligible.value)
+function deleteLoopBlocked(){return collapseState.value.phase!=='idle'||pointerMenuConflict('delete-loop')||modePieModalPresent(false,'delete-loop',false,true)||vp?.hasGrab()}
+const deleteLoopController=createDeleteLoopController({
+  getLive:deleteLoopLiveState,blocked:deleteLoopBlocked,
+  preview:cmd=>collapsePost('/api/preview-edge-loop',cmd),
+  cancel:cmd=>collapsePost('/api/cancel-edge-loop',cmd),
+  commit:(cmd,receipt)=>edit(cmd.op,cmd.data,cmd.object,receipt),
+  onState:next=>{
+    const previous=deleteLoopState.value
+    deleteLoopState.value=next
+    if(next.phase==='ready')vp?.weldPreview({object:next.preview.object,moves:[],resultEdges:next.preview.edges.map(e=>e.map(i=>next.preview.vertices[i]))})
+    else if(previous.phase==='ready')vp?.weldPreview(null)
+  },
+  onCommitError:()=>{err.value='删除边循环提交状态无法确认，请核对当前存档，不要重复提交。';status.value='删除边循环结果需核验'}
+})
+function openDeleteLoop(){return deleteLoopController.open()}
+function closeDeleteLoop(){return deleteLoopController.cancel()}
+function interruptDeleteLoop(){deleteLoopGeneration.value++;deleteLoopController.observe()}
+function setDeleteLoopDialog(open){if(!open)closeDeleteLoop()}
+function applyDeleteLoop(captured){return deleteLoopController.apply(captured,true)}
+const deleteLoopCanApply=computed(()=>deleteLoopState.value.phase==='ready'&&sameDeleteLoopScope(deleteLoopState.value.scope,deleteLoopEligible.value))
+
+
 const opCatalog=computed(()=>{
   const rows=[]
   function add(id,label,aliases,path,enabled,run,shortcut='',help=''){
@@ -4661,6 +4742,7 @@ const opCatalog=computed(()=>{
   add('reveal-mesh','显示隐藏元素',['Reveal Hidden'],'网格 › 可见性',canRevealMesh.value,()=>meshVisibility('REVEAL'),'Alt+H')
   add('delete','删除',['Delete','Remove'],'网格 › 编辑',canDelete.value,openDelete,'X')
   if(state.value?.objectDeleteEnabled===true)add('delete-object','删除对象…',['Delete Object','Object Delete'],'物体',canObjectDeleteFromSearch.value,openObjectDelete,'X / Delete','确认删除整个独立本地无材质槽网格对象，原生预检通过后才可写入。')
+  add('delete-edge-loop','删除边循环…',['Delete Edge Loops','Edge Loops 删除'],'网格 › 删除',deleteLoopMenuAvailable.value,openDeleteLoop,'','原生删除完整三层矩形闭壳的中部四边循环；先预览，再确认。')
   add('dissolve','溶解边',['Dissolve Edges'],'网格 › 边',canBevel.value,openDissolve)
   add('slide','顶点滑移',['Vertex Slide','Slide Vertices'],'网格 › 点',canSlideVertex.value,openSlideVertex,'Shift+V')
   add('weld','按距离合并',['Merge by Distance','Weld'],'网格 › 点',canWeld.value,()=>openWeld(true),'','M 打开合并方式菜单；此项直接进入距离预览。')
@@ -4753,7 +4835,7 @@ const meshContextItems=computed(()=>(extrudeContextOnly.value?['extrude','extrud
 const meshContextTitle=computed(()=>extrudeContextOnly.value?'挤出 · Extrude':({v:'顶点',e:'边',f:'面'})[mode.value]+' · 选中 '+sel.value.length)
 const meshContextStyle=computed(()=>({left:(meshContextPoint.value?.[0]||0)+'px',top:(meshContextPoint.value?.[1]||0)+'px'}))
 function openMeshContext(point,extrudeOnly=false){
-  if(objectDeleteOpen.value||!writable.value||display.value!=='edit'||tool.value!=='select'||inCamera.value||previewing.value||
+  if(objectDeleteOpen.value||deleteLoopBusy.value||!writable.value||display.value!=='edit'||tool.value!=='select'||inCamera.value||previewing.value||
       numericTransform.value||insetActive.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||extrudeActive.value||duplicateElementsActive.value||
       slideVertexActive.value||shadeMenu.value||snapDialog.value||modelingMenu.value||opSearchOpen.value||
       !Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return false
@@ -4788,7 +4870,7 @@ watch(activeOp,row=>{
 },{flush:'post'})
 
 function openOperatorSearch(){
-  if(objectDeleteOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
+  if(objectDeleteOpen.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
       edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
       addDialog.value||vp?.hasGrab()||tool.value!=='select')return false
   opSearchQuery.value='';opSearchIndex.value=0;opSearchOpen.value=true
@@ -4836,14 +4918,15 @@ watch(pointerAddContext,key=>{
     pointerAddMenu.value?.close({restoreFocus:false})
   }
 },{flush:'sync'})
-function pointerAddModalPresent(excludeCollapse=false){
-  const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')
-  return !!globalThis.document?.querySelector(dialog+',[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
+function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeFace=false,excludeDeleteLoop=false){
+  const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')+(excludeDeleteLoop?':not(.delete-edge-loop-dialog)':'')
+  const menu='[role="menu"][data-state="open"]'+(excludeEdge?':not(.edge-pointer-popup)':'')+(excludeFace?':not(.face-pointer-popup)':'')
+  return !!globalThis.document?.querySelector(dialog+',[role="alertdialog"][data-state="open"],'+menu)
 }
 // Shared pointer menus never dispatch across another live intent. Evaluate at
 // call time, after the later setup refs are initialized (avoid watcher TDZ).
 function pointerMenuConflict(owner){
-  return objectDeleteOpen.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+  return objectDeleteOpen.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
     owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
 }
@@ -4903,13 +4986,14 @@ function setCollapseDialog(open){if(!open)closeCollapse()}
 function applyCollapse(captured){return collapseController.apply(captured,true)}
 const collapseCanApply=computed(()=>collapseState.value.phase==='ready'&&sameCollapseScope(collapseState.value.scope,collapseEligible.value))
 
+
 function mergePointerAllowed(scope){
   return mergeAllowed(scope,{collapse:collapseMenuAvailable.value})
 }
 // M owns a native-style pointer menu. Choosing a row only enters the
 // existing read-only weld preview; Apply remains the sole archive write.
 const mergeMenu=ref(null),mergeMenuRequest=shallowRef(null)
-const mergePopupBlocked=computed(()=>!weldScope.value||collapseOpen.value||weldDialog.value||regionPending.value||
+const mergePopupBlocked=computed(()=>!weldScope.value||collapseOpen.value||deleteLoopBusy.value||weldDialog.value||regionPending.value||
   pendingFrame.value!==null||insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
   duplicatePlacement.value||knifeScope.value||proportionalSession.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||
   gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||
@@ -4950,7 +5034,7 @@ async function acceptMergeMenu(kind,intent){
 // X/Delete opens the native-shaped menu without selecting/converting elements.
 const deleteMenu=ref(null),deleteMenuRequest=shallowRef(null)
 const deleteMenuAllowed=computed(()=>deleteAllowed(deleteScope.value,{dissolveVertices:canDissolveVertices.value,
-  dissolveEdges:canBevel.value,limitedDissolve:canLimitedDissolve.value}))
+  dissolveEdges:canBevel.value,limitedDissolve:canLimitedDissolve.value,edgeLoops:deleteLoopMenuAvailable.value}))
 function cancelDeleteMenu(intent){if(deleteMenuRequest.value===intent)deleteMenuRequest.value=null}
 watch([deleteScope,deleteMenuAllowed],([scope,allowed])=>{
   const intent=deleteMenuRequest.value
@@ -4991,6 +5075,7 @@ async function acceptDeleteMenu(kind,intent){
   if(kind==='dissolve-vertices')return openDissolveVertices()
   if(kind==='dissolve-edges')return openDissolve()
   if(kind==='limited-dissolve')return openLimitedDissolve()
+  if(kind==='edge-loops')return openDeleteLoop()
   return openDeletePreview(kind)
 }
 
@@ -5089,8 +5174,8 @@ async function writeKnife(payload){
 }
 
 function keyboard(e){
-  if(collapseOpen.value)return
-  if(e.defaultPrevented||e.isComposing||e.keyCode===229||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value)return
+  if(collapseOpen.value||deleteLoopBusy.value)return
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
@@ -5233,6 +5318,14 @@ function keyboard(e){
     return
   }
   if(k==='b'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openInset(e.target,true,'bevel_edge')){e.preventDefault();return}
+  if(e.code==='KeyE'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
+    if(openEdgeMenu(e))e.preventDefault()
+    return
+  }
+  if(e.code==='KeyF'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
+    if(openFaceMenu(e))e.preventDefault()
+    return
+  }
   if(e.code==='KeyG'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
     if(openSimilarMenu(e))e.preventDefault()
     return
@@ -5245,6 +5338,10 @@ function keyboard(e){
      e.target.matches('canvas')&&display.value==='edit'){
     e.preventDefault()
     selectRegion(e.code==='NumpadAdd'?'MORE':'LESS')
+    return
+  }
+  if(e.code==='KeyL'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    if(selectHoveredLinked(e))e.preventDefault()
     return
   }
   if(k==='l'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&selectLinkedMesh()){
@@ -5907,14 +6004,133 @@ function acceptPivotPie(id,intent){
 }
 
 
+// UI18: native Edge menu, deliberately scoped to a current explicit Edge selection.
+const edgeMenu=ref(null),edgeMenuButton=shallowRef(null)
+const edgeMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.value&&mode.value==='e'&&
+  !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,mesh:mesh.value,object:name.value,
+  revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
+  objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const edgeMenuActions=computed(()=>edgeMenuAllowed(edgeMenuScope.value,{extrude:canExtrude.value,bevel:canBevel.value,
+  bridge:canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value}))
+function edgeMenuModalPresent(){return modePieModalPresent(false,'edge')||vp?.hasGrab()}
+function cancelEdgeMenu(intent){if(edgeMenuRequest.value===intent)edgeMenuRequest.value=null}
+watch([edgeMenuScope,edgeMenuActions,edgeMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
+  const intent=edgeMenuRequest.value
+  if(intent&&(blocked||view!==intent.view||proj!==intent.projection||!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
+    edgeMenuRequest.value=null;edgeMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function launchEdgeMenu(canvas,point){
+  const scope=edgeMenuScope.value
+  if(!canvas||!scope||edgeMenuRequest.value||edgeMenuModalPresent()||!edgeMenu.value)return false
+  const intent=Object.freeze({scope,canvas,view:camera.value,projection:projection.value,allowed:Object.freeze([...edgeMenuActions.value])})
+  if(!edgeMenu.value.openAt({viewport:canvas,clientX:point?.x,clientY:point?.y,
+      request:intent,mode:'e',allowed:intent.allowed}))return false
+  edgeMenuRequest.value=intent
+  return true
+}
+function openEdgeMenu(e){
+  const canvas=host.value?.querySelector('canvas')
+  return canOpenEdgeMenu(e,canvas)&&launchEdgeMenu(canvas,snapPointer)
+}
+// DOM-only portals are checked afresh by launch/accept, not cached in a computed button state.
+const edgeMenuButtonDisabled=computed(()=>!edgeMenuScope.value||!!edgeMenuRequest.value||modePieModalPresent(false,'edge',true))
+function openEdgeMenuFromButton(e){
+  const canvas=host.value?.querySelector('canvas'),rect=canvas?.getBoundingClientRect(),button=e?.currentTarget
+  if(!rect||!button||button!==edgeMenuButton.value||button.disabled||edgeMenuButtonDisabled.value)return false
+  const bounds=button.getBoundingClientRect()
+  const x=e.detail>0&&Number.isFinite(e.clientX)?e.clientX:(bounds.left+bounds.right)/2
+  const y=e.detail>0&&Number.isFinite(e.clientY)?e.clientY:(bounds.top+bounds.bottom)/2
+  return launchEdgeMenu(canvas,{x:Math.max(rect.left,Math.min(rect.right,x)),y:Math.max(rect.top,Math.min(rect.bottom,y))})
+}
+async function acceptEdgeMenu(kind,intent){
+  if(!intent||edgeMenuRequest.value!==intent)return false
+  await nextTick()
+  if(edgeMenuRequest.value!==intent)return false
+  edgeMenuRequest.value=null
+  if(edgeMenuModalPresent()||intent.canvas!==host.value?.querySelector('canvas')||intent.canvas.ownerDocument?.activeElement!==intent.canvas||
+      intent.view!==camera.value||intent.projection!==projection.value||!sameDeleteScope(intent.scope,edgeMenuScope.value)||
+      !intent.allowed.includes(kind)||!edgeMenuActions.value.includes(kind))return false
+  if(kind==='EXTRUDE')return openExtrude()
+  if(kind==='BEVEL')return openInset(host.value?.querySelector('canvas'),false,'bevel_edge')
+  if(kind==='BRIDGE')return openBridgeRims()
+  if(kind==='ROTATE_CW'||kind==='ROTATE_CCW')return runRotateSelectedEdge(kind==='ROTATE_CCW')
+  if(kind==='LOOP_CUT')return quickCut()
+  if(kind==='BEVEL_WEIGHT')return openEdgeBevelWeight()
+  if(kind==='CREASE')return openEdgeCrease()
+  if(kind==='MARK_SEAM'||kind==='CLEAR_SEAM')return runEdgeSeam(kind==='MARK_SEAM')
+  if(kind==='MARK_SHARP'||kind==='CLEAR_SHARP')return runEdgeSharp(kind==='MARK_SHARP')
+  return false
+}
+
+// UI19: exact native Face menu order, existing validated routes only.
+// Ctrl+F may belong to the browser; face-domain header fallback shares the scope.
+const faceMenu=ref(null),faceMenuButton=shallowRef(null)
+const faceMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.value&&mode.value==='f'&&
+  !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,mesh:mesh.value,object:name.value,
+  revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
+  objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const faceMenuActions=computed(()=>faceMenuAllowed(faceMenuScope.value,{extrude:canExtrude.value,
+  extrudeNormals:!!extrudeNormalsEligible.value.scope,individualExtrude:!!individualExtrudeEligible.value.scope,
+  inset:canInset.value,poke:canPokeFaces.value,triangulate:canTriangulateFaces.value,triPair:canJoinTriPair.value,
+  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value}))
+function faceMenuModalPresent(){return modePieModalPresent(false,'face')||vp?.hasGrab()}
+function cancelFaceMenu(intent){if(faceMenuRequest.value===intent)faceMenuRequest.value=null}
+watch([faceMenuScope,faceMenuActions,faceMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
+  const intent=faceMenuRequest.value
+  if(intent&&(blocked||view!==intent.view||proj!==intent.projection||!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
+    faceMenuRequest.value=null;faceMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function launchFaceMenu(canvas,point){
+  const scope=faceMenuScope.value
+  if(!canvas||!scope||faceMenuRequest.value||faceMenuModalPresent()||!faceMenu.value)return false
+  const intent=Object.freeze({scope,canvas,view:camera.value,projection:projection.value,allowed:Object.freeze([...faceMenuActions.value])})
+  if(!faceMenu.value.openAt({viewport:canvas,clientX:point?.x,clientY:point?.y,request:intent,mode:'f',allowed:intent.allowed}))return false
+  faceMenuRequest.value=intent
+  return true
+}
+function openFaceMenu(e){
+  const canvas=host.value?.querySelector('canvas')
+  return canOpenFaceMenu(e,canvas)&&launchFaceMenu(canvas,snapPointer)
+}
+const faceMenuButtonDisabled=computed(()=>!faceMenuScope.value||!!faceMenuRequest.value||modePieModalPresent(false,'face',true))
+function openFaceMenuFromButton(e){
+  const canvas=host.value?.querySelector('canvas'),rect=canvas?.getBoundingClientRect(),button=e?.currentTarget
+  if(!rect||!button||button!==faceMenuButton.value||button.disabled||faceMenuButtonDisabled.value)return false
+  const bounds=button.getBoundingClientRect()
+  const x=e.detail>0&&Number.isFinite(e.clientX)?e.clientX:(bounds.left+bounds.right)/2
+  const y=e.detail>0&&Number.isFinite(e.clientY)?e.clientY:(bounds.top+bounds.bottom)/2
+  return launchFaceMenu(canvas,{x:Math.max(rect.left,Math.min(rect.right,x)),y:Math.max(rect.top,Math.min(rect.bottom,y))})
+}
+async function acceptFaceMenu(kind,intent){
+  if(!intent||faceMenuRequest.value!==intent)return false
+  await nextTick()
+  if(faceMenuRequest.value!==intent)return false
+  faceMenuRequest.value=null
+  if(faceMenuModalPresent()||intent.canvas!==host.value?.querySelector('canvas')||intent.canvas.ownerDocument?.activeElement!==intent.canvas||
+      intent.view!==camera.value||intent.projection!==projection.value||!sameDeleteScope(intent.scope,faceMenuScope.value)||
+      !intent.allowed.includes(kind)||!faceMenuActions.value.includes(kind))return false
+  if(kind==='EXTRUDE')return openExtrude()
+  if(kind==='EXTRUDE_NORMALS')return openExtrudeNormals()
+  if(kind==='EXTRUDE_INDIVIDUAL')return openIndividualExtrude()
+  if(kind==='INSET')return openInset(host.value?.querySelector('canvas'),false)
+  if(kind==='POKE')return runPokeFaces()
+  if(kind==='TRIANGULATE')return openTriangulateFaces()
+  if(kind==='TRIS_TO_QUADS')return openJoinTriPair()
+  if(kind==='SOLIDIFY')return openSolidifyFaces()
+  if(kind==='SHADE_SMOOTH'||kind==='SHADE_FLAT')return runFaceShading(kind==='SHADE_SMOOTH')
+  return false
+}
+
 // CORE13 explicit object-delete confirmation; capability is withheld when disabled.
 // Separate from mesh-element X menu.
 const objectDeleteSession=shallowRef(null),objectDeleteProof=shallowRef(null),objectDeleteStage=ref('')
 const objectDeleteGeneration=ref(0),objectDeleteSequence=ref(0)
 let objectDeleteReceiptGeneration=0
 function objectDeleteCompeting(allowSearch=false){
-  return collapseOpen.value||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
-    deleteMenuRequest.value||similarMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
+  return collapseOpen.value||deleteLoopBusy.value||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
+    deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
     materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value||
@@ -6007,11 +6223,21 @@ watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,works
     inCamera.value,localTarget.value,tool.value,pendingFrame.value,numericTransform.value,online.value,
     collapseBlocked()],interruptCollapse,{flush:'sync'})
 watch(busy,()=>collapseController.observe(),{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,
+    mesh.value,[...sel.value],objectSelection.value,objectPicked.value,modelLocked.value,previewing.value,
+    inCamera.value,localTarget.value,tool.value,pendingFrame.value,numericTransform.value,online.value,
+    state.value?.deleteEdgeLoopEnabled,deleteLoopBlocked()],interruptDeleteLoop,{flush:'sync'})
+watch(busy,()=>deleteLoopController.observe(),{flush:'sync'})
 onMounted(()=>{
+  window.addEventListener('blur',interruptDeleteLoop)
+  window.addEventListener('resize',interruptDeleteLoop)
   window.addEventListener('blur',interruptCollapse)
   window.addEventListener('resize',interruptCollapse)
 })
 onUnmounted(()=>{
+  window.removeEventListener('blur',interruptDeleteLoop)
+  window.removeEventListener('resize',interruptDeleteLoop)
+  deleteLoopGeneration.value++;closeDeleteLoop()
   window.removeEventListener('blur',interruptCollapse)
   window.removeEventListener('resize',interruptCollapse)
   collapseGeneration.value++;closeCollapse()
@@ -6074,7 +6300,9 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
   <ViewNavigationPie ref="viewPieMenu" @choose="acceptViewPie" @cancel="cancelViewPie"/>
   <TransformPivotPie ref="pivotPieMenu" @choose="acceptPivotPie" @cancel="cancelPivotPie"/>
   <MergePointerMenu ref="mergeMenu" @choose="acceptMergeMenu" @cancel="cancelMergeMenu"/>
+  <EdgePointerMenu ref="edgeMenu" @choose="acceptEdgeMenu" @cancel="cancelEdgeMenu"/>
   <SimilarPointerMenu ref="similarMenu" @choose="acceptSimilarMenu" @cancel="cancelSimilarMenu"/>
+  <FacePointerMenu ref="faceMenu" @choose="acceptFaceMenu" @cancel="cancelFaceMenu"/>
   <DeletePointerMenu ref="deleteMenu" @choose="acceptDeleteMenu" @cancel="cancelDeleteMenu"/>
   <ObjectDeleteDialog :open="objectDeleteOpen" :session="objectDeleteSession" :preflight="objectDeleteProof"
     :sequence="objectDeleteSequence" :stage="objectDeleteStage" @update:open="v=>{if(!v)closeObjectDelete()}"
@@ -6327,6 +6555,24 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
         <div class="dialog-actions">
           <DialogClose as-child><button type="button">取消</button></DialogClose>
           <button class="apply" type="button" :disabled="!collapseCanApply" @click="applyCollapse(collapseState)">应用塌陷</button>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot :open="deleteLoopOpen" @update:open="setDeleteLoopDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help delete-edge-loop-dialog" @close-auto-focus="contextReturnFocus">
+        <DialogTitle>删除边循环 · Delete Edge Loops</DialogTitle>
+        <DialogDescription>仅支持完整三层矩形闭壳的中部四边循环，保留外围角点和闭壳。不是普通溶解边，不支持任意边环。使用原生默认 Face Split。</DialogDescription>
+        <p class="inset-stage" role="status">{{deleteLoopState.stage}}</p>
+        <template v-if="deleteLoopState.preview">
+          <p>原生预览：点／边／面 {{deleteLoopState.preview.before.join('／')}} → {{deleteLoopState.preview.after.join('／')}}</p>
+          <p>青色线为原生保留边；当前橙色中部循环将移除。确认才写入存档。</p>
+        </template>
+        <div class="dialog-actions">
+          <DialogClose as-child><button type="button">取消</button></DialogClose>
+          <button class="apply" type="button" :disabled="!deleteLoopCanApply" @click="applyDeleteLoop(deleteLoopState)">应用删除边循环</button>
         </div>
       </DialogContent>
     </DialogPortal>
@@ -7175,6 +7421,12 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
               <div v-if="display==='edit'" class="pickers" aria-label="网格选择模式">
                 <button v-for="[key,label,short] in modes" :key="key" :aria-label="label+'选择'" :title="label+'选择 '+short" :aria-pressed="mode===key" @click="setMode(key)"><Icon :name="{v:'vertex',e:'edge',f:'face'}[key]"/></button>
               </div>
+              <button v-if="display==='edit'&&mode==='e'" ref="edgeMenuButton" type="button" aria-label="打开边操作菜单"
+                aria-haspopup="menu" :aria-expanded="!!edgeMenuRequest" :disabled="edgeMenuButtonDisabled"
+                title="边操作（Ctrl+E 可能被浏览器占用，点击打开）" @click="openEdgeMenuFromButton($event)">边操作 ▾</button>
+              <button v-if="display==='edit'&&mode==='f'" ref="faceMenuButton" type="button" aria-label="打开面操作菜单"
+                aria-haspopup="menu" :aria-expanded="!!faceMenuRequest" :disabled="faceMenuButtonDisabled"
+                title="面操作（Ctrl+F 可能打开浏览器搜索，点击打开）" @click="openFaceMenuFromButton($event)">面操作 ▾</button>
               <MenubarRoot v-if="display==='edit'" v-model="modelingMenu" class="bar-menu modeling-menubar" aria-label="3D 视口建模菜单">
                 <MenubarMenu value="mesh-select">
                   <MenubarTrigger class="modeling-trigger">选择</MenubarTrigger>
@@ -7418,7 +7670,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
                   <div class="row"><button :aria-pressed="tool==='box'" @click="boxTool">框选 B</button><button :aria-pressed="tool==='circle'" :disabled="!canCircleSelect()" @click="startCircleSelect">刷选 C</button><button :aria-pressed="multi" @click="multi=!multi">连续多选</button><button @click="selectAll">全选</button></div>
                   <div class="row"><button :aria-pressed="tool==='lasso'" :disabled="!canLassoTool()&&tool!=='lasso'" title="穿透模式：左键套索替换；实心仅 Ctrl+右键加选、Ctrl+Shift+右键减选" @click="tool==='lasso'?cancelLassoTool():startLassoTool()">套索</button></div><div class="hint">Ctrl+右键套索加选；Ctrl+Shift+右键减选。替换需开启穿透。</div>
                   <button class="wide" :disabled="!canInvertMeshSelection" @click="invertCurrentMeshSelection">反选 Ctrl+I</button>
-                  <button class="wide" :disabled="!canSelectLinked" @click="selectLinkedMesh">选择相连元素</button>
+                  <button class="wide" :disabled="!canSelectLinked" title="Ctrl+L：扩展现有选区；L / Shift+L：实心点/边悬停相连增选/减选（无修改器，拒绝重叠）" @click="selectLinkedMesh">选择相连元素</button>
                   <button v-if="mode!=='f'" class="wide" :disabled="!shortestPathEligible||regionPending" @click="selectShortestPath">选择最短路径</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectEdgeLength" @click="openSimilarEdgeLength">按相似边长选边…</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectEdgeLength" @click="openSimilarEdgeDirection">按相似方向选边…</button>

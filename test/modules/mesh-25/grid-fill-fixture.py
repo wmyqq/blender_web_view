@@ -2,6 +2,33 @@
 import bpy,bmesh,math,sys,json
 from pathlib import Path
 
+IS_53=bpy.app.version==(5,3,1)
+SHARED={'.uv_select_vert':'CORNER','.uv_select_edge':'CORNER','.uv_select_face':'FACE'}
+def clear_shared(m):
+    for name in SHARED:
+        if a:=m.attributes.get(name):m.attributes.remove(a)
+def shared(m,variant):
+    clear_shared(m)
+    for name,domain in SHARED.items():
+        if variant=='partial' and name=='.uv_select_edge':continue
+        kind='INT' if variant=='wrong type' and name=='.uv_select_edge' else 'BOOLEAN'
+        a=m.attributes.new(name,kind,domain)
+        if variant=='authored' and len(a.data):a.data[-1].value=True
+def shared_rows(m):
+    return {name:[a.domain,a.data_type,[row.value for row in a.data]]
+            for name in SHARED if (a:=m.attributes.get(name)) is not None}
+def pin_rows(m,name):
+    a=m.attributes.get('.pn.'+name)
+    return None if a is None else [a.domain,a.data_type,[row.value for row in a.data]]
+def uvrows53(m,name):
+    values=m.attributes[name]
+    assert (values.domain,values.data_type)==('CORNER','FLOAT2')
+    return [list(row.vector)for row in values.data]
+
+EXTRA_53=("GridFill shared empty","GridFill shared authored","GridFill shared partial",
+          "GridFill shared malformed","GridFill no UV with shared")
+REFUSE_53=EXTRA_53[1:]
+
 RIM="GridFill authored annulus"
 WIRE="GridFill wire"
 CONTROL="GridFill unrelated active"
@@ -33,12 +60,23 @@ def rich(o):
         p.use_smooth=p.index%3!=0
     uv0=m.uv_layers.new(name="Author UV");uv1=m.uv_layers.new(name="Other UV")
     m.uv_layers.active=uv1;uv0.active_render=True;uv0.active_clone=True
-    for j,uv in enumerate(m.uv_layers):
-        for p in m.polygons:
-            for i in p.loop_indices:
-                co=m.vertices[m.loops[i].vertex_index].co
-                uv.uv[i].vector=(co.x*.4+j*p.index*.31,co.y*.2+j*p.index*.17)
-                uv.pin[i].value=i%3==0;uv.vertex_selection[i].value=i%2==0;uv.edge_selection[i].value=i%5==0
+    if IS_53:
+        for j,name in enumerate(tuple(u.name for u in m.uv_layers)):
+            pin=m.attributes.new('.pn.'+name,'BOOLEAN','CORNER')
+            assert pin.name=='.pn.'+name
+            for p in m.polygons:
+                for i in p.loop_indices:
+                    co=m.vertices[m.loops[i].vertex_index].co
+                    m.attributes[name].data[i].vector=(co.x*.4+j*p.index*.31,co.y*.2+j*p.index*.17)
+                    m.attributes['.pn.'+name].data[i].value=i%3==0
+        clear_shared(m)
+    else:
+        for j,uv in enumerate(m.uv_layers):
+            for p in m.polygons:
+                for i in p.loop_indices:
+                    co=m.vertices[m.loops[i].vertex_index].co
+                    uv.uv[i].vector=(co.x*.4+j*p.index*.31,co.y*.2+j*p.index*.17)
+                    uv.pin[i].value=i%3==0;uv.vertex_selection[i].value=i%2==0;uv.edge_selection[i].value=i%5==0
     a=m.color_attributes.new(name="Author corners",type="BYTE_COLOR",domain="CORNER")
     b=m.color_attributes.new(name="Author points",type="FLOAT_COLOR",domain="POINT")
     for i,v in enumerate(a.data):v.color_srgb=((i%7)/6,.2,.7,.8)
@@ -62,7 +100,9 @@ def native_data(obj):
         "edges":[[list(e.vertices),e.use_seam,e.use_edge_sharp,e.hide] for e in m.edges],
         "faces":[[list(p.vertices),p.material_index,p.use_smooth,p.hide] for p in m.polygons],
         "loops":[[l.vertex_index,l.edge_index] for l in m.loops],
-        "uv":{u.name:[[list(v.vector),p.value,s.value,e.value] for v,p,s,e in zip(u.uv,u.pin,u.vertex_selection,u.edge_selection)] for u in m.uv_layers},
+        "uv":({u.name:[uvrows53(m,u.name),pin_rows(m,u.name)]for u in m.uv_layers}if IS_53 else
+              {u.name:[[list(v.vector),p.value,s.value,e.value] for v,p,s,e in zip(u.uv,u.pin,u.vertex_selection,u.edge_selection)] for u in m.uv_layers}),
+        "sharedUV":shared_rows(m)if IS_53 else {},
         "uvRoles":[m.uv_layers.active_index,[[u.name,u.active_render,u.active_clone] for u in m.uv_layers]],
         "materials":[a.name if a else None for a in m.materials],"activeSlot":obj.active_material_index,
         "colorCorners":[list(c.color_srgb) for c in m.color_attributes["Author corners"].data] if m.color_attributes.get("Author corners") else [],
@@ -112,7 +152,14 @@ if action=="create":
     circ=new(CIRCLE,ring=circle)
     circ.data.materials.append(bpy.data.materials["Rim A"]);circ.data.materials.append(None);circ.active_material_index=1
     # Valid open cylinder: all side faces meet cap boundary, none cross interior.
-    new("GridFill cylinder cap",faces=ringfaces,extra=[(x,y,-.7) for x,y,z in SQUARE])
+    cylinder=new("GridFill cylinder cap",faces=ringfaces,extra=[(x,y,-.7) for x,y,z in SQUARE])
+    if IS_53:
+        for name,variant in zip(EXTRA_53,('empty','authored','partial','wrong type','empty')):
+            clone=new(name,data=(cylinder if name==EXTRA_53[-1]else ann).data.copy())
+            if name!=EXTRA_53[-1]:
+                clone.active_material_index=ann.active_material_index
+            shared(clone.data,variant)
+    print('MESH25_VERSION '+'.'.join(map(str,bpy.app.version)))
     new(CONTROL,ring=SQUARE).location.x=8
     odd=[(math.cos(i*math.tau/7),math.sin(i*math.tau/7),0.) for i in range(7)]
     new("Odd rim",ring=odd)
@@ -171,8 +218,17 @@ if action=="create":
     bpy.context.scene.collection.objects.link(object_override)
     assert object_override.override_library is not None
     linked=to.meshes[0];override=linked.override_create(remap_local_usages=False)
-    override_ob=new("Local Object Mesh override",data=override)
-    assert override_ob.library is None and override_ob.override_library is None and override.library is None and override.override_library and override.users==1
+    if IS_53:
+        # Actual 5.3.1 no longer creates standalone Mesh overrides. Keep the
+        # real local Object override on local single-user Mesh, and retain the
+        # independently linked Mesh/Object refusals; never create fake IDs.
+        assert override is None
+        assert object_override and object_override.library is None and object_override.override_library
+        object_override.data=linked.copy()
+        assert object_override.data.library is None and object_override.data.override_library is None and object_override.data.users==1
+    else:
+        override_ob=new("Local Object Mesh override",data=override)
+        assert override_ob.library is None and override_ob.override_library is None and override.library is None and override.override_library and override.users==1
     new("Linked Mesh",data=linked)
     control=bpy.data.objects[CONTROL];control.select_set(True);wire.select_set(True);bpy.context.view_layer.objects.active=control
     bpy.context.view_layer.update()
@@ -180,11 +236,19 @@ if action=="create":
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=paths[0],compress=True)
 elif action=="oracle":
-    old={name:native_data(bpy.data.objects[name]) for name in (RIM,WIRE,CIRCLE,"GridFill cylinder cap","Explicit false layer")}
+    if IS_53:
+        obj=bpy.data.objects["Real Object override"]
+        assert obj.library is None and obj.override_library
+        assert bpy.data.objects["Linked Mesh"].data.library
+        assert bpy.data.objects["Real linked object"].library
+    names=(RIM,WIRE,CIRCLE,"GridFill cylinder cap","Explicit false layer")+(EXTRA_53 if IS_53 else ())
+    old={name:native_data(bpy.data.objects[name]) for name in names}
     # Native oracle on actual original fixture, with separate command
     # process and not the product's function or postvalidation.
     result={"old":old,"scene":scene_data()}
-    for name,n,span,offset,simple in ((RIM,8,2,0,False),(WIRE,8,2,0,False),(CIRCLE,10,2,-1,True),("GridFill cylinder cap",8,2,0,False)):
+    cases=((RIM,8,2,0,False),(WIRE,8,2,0,False),(CIRCLE,10,2,-1,True),("GridFill cylinder cap",8,2,0,False))
+    if IS_53:cases+=((EXTRA_53[0],8,2,0,False),)
+    for name,n,span,offset,simple in cases:
         o=bpy.data.objects[name]
         run_native(o,n,span,offset,simple)
         result[name]=native_data(o)
@@ -192,14 +256,14 @@ elif action=="oracle":
 elif action=="check":
     with open(paths[0],encoding="utf-8") as f:expected=json.load(f)
     updated=set(paths[1:])
-    for name in (RIM,WIRE,CIRCLE,"GridFill cylinder cap","Explicit false layer"):
+    for name in (RIM,WIRE,CIRCLE,"GridFill cylinder cap","Explicit false layer")+(EXTRA_53 if IS_53 else ()):
         actual=native_data(bpy.data.objects[name])
         if name not in updated:
             assert actual==expected["old"][name],name
             continue
         old=expected["old"][name];oracle=expected[name]
         for key in ("coords","edges","faces","loops","uv","uvRoles","materials","activeSlot","colorCorners",
-                    "colorPoints","edgeFlags","pointScalar","colorRoles"):
+                    "colorPoints","edgeFlags","pointScalar","colorRoles","sharedUV"):
             assert actual[key]==oracle[key],(name,key)
         assert actual["focus"]==old["focus"],(name,actual["focus"],old["focus"])
         selected=list(range(len(old["faces"]),len(actual["faces"])))

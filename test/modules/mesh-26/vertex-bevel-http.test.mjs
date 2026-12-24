@@ -26,7 +26,7 @@ test('native Vertex Bevel exact native geometry and all archive attributes; refu
     if(closed){const timer=setTimeout(()=>child.kill('SIGKILL'),5000);try{await closed}finally{clearTimeout(timer)}}
     await fs.rm(temp,{force:true,recursive:true})
   })
-  native('create',[source])
+  const createLog=native('create',[source]),compat53=/MESH26_VERSION 5\.3\.1(?:\s|$)/.test(createLog)
   const library=path.join(temp,'external.blend')
   const oldSource=await fs.readFile(source),oldLibrary=await fs.readFile(library)
   native('oracle',[oracle],[source])
@@ -76,11 +76,35 @@ test('native Vertex Bevel exact native geometry and all archive attributes; refu
     {...good,segments:1.5},{...good,extra:true}])await refuse(primary,raw,/顶点倒角/)
   for(const [name,pattern] of [['Open surface',/封闭|凸壳/],['Nonmanifold',/非流形|凸壳/],['Concave',/凸/],
     ['Custom normals',/角法线/],['Hidden face',/隐藏/],['Shared source',/独占/],['Modifier',/修改器/],
-    ['Invalid raw',/材质索引/],['Shape keys',/独占|形态键/],['Local mesh override',/库覆写|独占/],['Linked mesh',/链接|独占/]]){
+    ['Invalid raw',/材质索引/],['Shape keys',/独占|形态键/],[compat53?'Local object override':'Local mesh override',/库覆写|独占/],['Linked mesh',/链接|独占/],...(compat53?[['External Cube object',/链接|独占/]]:[])]){
     const current=await state(name);assert.match(current.mesh.vertexBevelBlock,pattern);await refuse(name,good,pattern)
   }
   const explicit=await state('Explicit false layer');assert.equal(explicit.mesh.vertexBevelBlock,null)
   await refuse('Explicit false layer',good,/属性/)
+  if(compat53){
+    const old=truth.oldShared,authored='Bevel shared authored',partial='Bevel shared partial',malformed='Bevel shared malformed',nouv='Bevel no UV with shared'
+    const domains={'.uv_select_vert':'CORNER','.uv_select_edge':'CORNER','.uv_select_face':'FACE'}
+    const checkShared=(group,faces,corners,hasTrue=false)=>{
+      assert.deepEqual(Object.keys(group).sort(),Object.keys(domains).sort())
+      for(const [name,domain]of Object.entries(domains)){
+        const [actualDomain,type,bits]=group[name]
+        assert.equal(actualDomain,domain);assert.equal(type,'BOOLEAN')
+        assert.equal(bits.length,domain==='FACE'?faces:corners)
+        assert.equal(bits.some(Boolean),hasTrue)
+      }
+    }
+    assert.deepEqual(old[primary],{});checkShared(old['Authored two'],6,24)
+    checkShared(old[authored],6,24,true)
+    assert.equal(Object.keys(old[partial]).length,2)
+    assert.equal(old[malformed]['.uv_select_edge'][1],'INT')
+    assert.equal(truth[nouv].uv.length,0);checkShared(old[nouv],6,24)
+    for(const name of [primary,'Authored two'])checkShared(truth[name].sharedUV,truth[name].faces.length,truth[name].loops.length)
+    assert.deepEqual(old['Plain cube'],{});assert.deepEqual(truth['Plain cube'].sharedUV,{})
+    for(const [name,pattern]of [[authored,/非空共享/],[partial,/部分/],[malformed,/类型或域/],[nouv,/无 UV/]]){
+      const current=await state(name);assert.match(current.mesh.vertexBevelBlock,pattern)
+      await refuse(name,good,pattern)
+    }
+  }
   const frame=await request('/api/preview-frame',{method:'POST',headers,body:JSON.stringify({object:primary,revision,sequence:1,frame:3})})
   assert.equal(frame.status,200);assert.match((await frame.json()).mesh.vertexBevelBlock,/预览帧/)
   assert.deepEqual(await stamp(),first)

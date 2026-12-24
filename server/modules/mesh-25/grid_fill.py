@@ -24,6 +24,32 @@ BUILTIN_NEW={"material_index":("FACE","INT"),"sharp_face":("FACE","BOOLEAN"),
              ".corner_edge":("CORNER","INT")}
 
 
+# Exact native 5.3.1 mesh/BMesh shared UV selection schema. The new topology
+# of this operation has no proof for authored true UV selections; refuse
+# those before performing the native edit rather than clearing/copying flags.
+SHARED_53={".uv_select_vert":("CORNER","BOOLEAN"),
+           ".uv_select_edge":("CORNER","BOOLEAN"),
+           ".uv_select_face":("FACE","BOOLEAN")}
+
+
+def shared_schema_53(mesh,schema,*,after=False):
+    if bpy.app.version!=(5,3,1):return
+    present=set(schema)&set(SHARED_53)
+    need(present in (set(),set(SHARED_53)) and (not present or bool(mesh.uv_layers)),
+         "网格填充不支持部分或无 UV 的原生共享选择属性")
+    for name in present:
+        need(schema[name]==SHARED_53[name],
+             "网格填充原生共享 UV 选择属性类型或域不符")
+        need(all(row.value is False for row in mesh.attributes[name].data),
+             "网格填充暂不支持非空共享 UV 选择，未写入")
+    need(".uv_seam" not in schema and
+         ("uv_seam" not in schema or schema["uv_seam"]==("EDGE","BOOLEAN")),
+         "网格填充原生 UV 接缝属性类型或域不符")
+    if after:
+        need(present==(set(SHARED_53)if mesh.uv_layers else set()),
+             "网格填充结果共享 UV 选择属性结构异常，未保存")
+
+
 def local_id(value):
     return (value.library is None and value.override_library is None and value.is_editable
             and not value.is_evaluated and not value.is_runtime_data and not value.is_missing)
@@ -51,6 +77,7 @@ def attribute_schema(mesh):
         count+=len(a.data)*TYPES[a.data_type][1]
         need(count<=MAX_ATTR_CELLS,"网格填充原始属性核验超过上限")
         schema[a.name]=(a.domain,a.data_type)
+    shared_schema_53(mesh,schema)
     return schema
 
 
@@ -140,6 +167,7 @@ def capture_attrs(mesh):
 
 def verify_attrs(mesh,old):
     schema=attribute_schema(mesh)
+    shared_schema_53(mesh,schema,after=True)
     for name,(domain,kind,values) in old.items():
         need(schema.get(name)==(domain,kind),"网格填充改变了原始网格属性，未保存")
         field,n=TYPES[kind];data=mesh.attributes[name].data
@@ -148,6 +176,13 @@ def verify_attrs(mesh,old):
         for i in range(len(values),len(data)):_value(data[i],field,n)
     for name,(domain,kind) in schema.items():
         if name in SELECTION or name in old:continue
+        if bpy.app.version==(5,3,1) and name in SHARED_53:
+            # shared_schema_53 already certified all three types, domain
+            # lengths, UV presence and every bit false. Only wholly absent
+            # previous group may be added; no blanket builtin allowance.
+            need(not(set(old)&set(SHARED_53)),
+                 "原生共享 UV 选择属性不是完整新增组，未保存")
+            continue
         need(BUILTIN_NEW.get(name)==(domain,kind),
              "网格填充新增了意外网格属性，未保存")
         field,n=TYPES[kind]

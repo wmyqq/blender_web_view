@@ -2,6 +2,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { createRpcFrameDecoder } from './modules/core-09/rpc-frame.mjs';
 import {createCollapsePreviewProof} from './modules/mesh-43/preview-proof.mjs';
+import {createDeleteLoopPreviewProof} from './modules/mesh-44/preview-proof.mjs';
 import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -19,7 +20,7 @@ const binary = binArg.includes('/') || binArg.includes('\\') ? path.resolve(binA
 const token = randomBytes(32).toString('hex');
 const portFlag=process.argv.indexOf('--port');
 const port = Number(portFlag<0 ? (process.env.PORT ?? 8787) : process.argv[portFlag+1]);
-const allowed = new Set(['cube','empty','add','make','move','proportional_move','to_sphere','mesh_linear','cursor_place','viewport_pose','selection_to_cursor','item_center','objects_to_cursor','delete','extrude','duplicate_elements','split_faces','bridge_rims','fill_rim','outset_faces','dissolve_degenerate','planarize_faces','split_nonplanar_faces','solidify_faces','bisect_mesh','shrink_fatten','extrude_along_normals','delete_loose','spin_wire','collapse_wire','extrude_individual_faces','inset_individual_faces','vertex_bevel','grid_fill','triangulate_faces','join_tri_pair','inset_face','knife_segment','knife_path','knife_folded_path','bevel_edge','vertex_slide','dissolve_edge','connect_vertex_path','rotate_edge','poke_faces','smooth_vertices','edge_crease','edge_bevel_weight','vertex_group','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap','edge_seam','edge_sharp','face_shading','dissolve_vertices','limited_dissolve','symmetrize','weld_distance','merge_target','normals','mirror','undo','redo','history','object_transform','object_dimensions','primitive','boolean','boolean_pair_difference','boolean_pair_operation','boolean_bake','boolean_visibility','mirror_visibility','solidify','bevel_modifier','array_modifier','subdivision_modifier','triangulate_modifier','weld_modifier','edge_split_modifier','planar_decimate_modifier','mirror_bake','modifier_stack_move','mirror_reorder','reorder_pair','loopcut','delete_mesh_object','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','mesh_visibility','separate_islands','join_meshes','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','rename_mesh','apply_mesh_transform','origin_to_cursor','adjust_primitive']);
+const allowed = new Set(['cube','empty','add','make','move','proportional_move','to_sphere','mesh_linear','cursor_place','viewport_pose','selection_to_cursor','item_center','objects_to_cursor','delete','extrude','duplicate_elements','split_faces','bridge_rims','fill_rim','outset_faces','dissolve_degenerate','planarize_faces','split_nonplanar_faces','solidify_faces','bisect_mesh','shrink_fatten','extrude_along_normals','delete_loose','spin_wire','collapse_wire','delete_edge_loop','extrude_individual_faces','inset_individual_faces','vertex_bevel','grid_fill','triangulate_faces','join_tri_pair','inset_face','knife_segment','knife_path','knife_folded_path','bevel_edge','vertex_slide','dissolve_edge','connect_vertex_path','rotate_edge','poke_faces','smooth_vertices','edge_crease','edge_bevel_weight','vertex_group','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap','edge_seam','edge_sharp','face_shading','dissolve_vertices','limited_dissolve','symmetrize','weld_distance','merge_target','normals','mirror','undo','redo','history','object_transform','object_dimensions','primitive','boolean','boolean_pair_difference','boolean_pair_operation','boolean_bake','boolean_visibility','mirror_visibility','solidify','bevel_modifier','array_modifier','subdivision_modifier','triangulate_modifier','weld_modifier','edge_split_modifier','planar_decimate_modifier','mirror_bake','modifier_stack_move','mirror_reorder','reorder_pair','loopcut','delete_mesh_object','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','mesh_visibility','separate_islands','join_meshes','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','rename_mesh','apply_mesh_transform','origin_to_cursor','adjust_primitive']);
 const fail = (status,msg) => Object.assign(new Error(msg),{status});
 let info, client, serial = 0, cache, pendingCount = 0;
 let queue = Promise.resolve(), importing=false;
@@ -27,6 +28,8 @@ let queue = Promise.resolve(), importing=false;
 // acceptance. The explicit opt-out fails closed without changing other edits.
 const collapseEnabled=process.env.MODELER_DISABLE_COLLAPSE!=='1';
 const collapseProof=createCollapsePreviewProof();
+const deleteLoopEnabled=process.env.MODELER_DISABLE_DELETE_EDGE_LOOP!=='1';
+const deleteLoopProof=createDeleteLoopPreviewProof();
 const collapseContext=()=>({revision:info.revision,entry:info.entries[info.cursor]});
 await fs.access(path.join(dist,'index.html'));
 await fs.mkdir(dir,{recursive:true,mode:0o700});
@@ -57,7 +60,7 @@ async function journal(next){
     try{await f.writeFile(JSON.stringify(next)); await f.sync();}
     finally{await f.close();}
     await fs.rename(tmp,record);
-    info = next; collapseProof.invalidate();
+    info = next; collapseProof.invalidate();deleteLoopProof.invalidate();
   } finally{await fs.rm(tmp,{force:true});}
 }
 // A worker is a generation. Retire synchronously before terminating it so a
@@ -161,13 +164,13 @@ async function discardOutput(w,file){
   await fs.rm(file,{force:true}).catch(()=>{});
 }
 const events = {cube:'添加立方体',empty:'新建空网格',add:'加点',make:'建边／面',move:'移动顶点组',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',
-delete:'删除所选',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',outset_faces:'外插邻面',dissolve_degenerate:'退化溶解',planarize_faces:'面平面化',split_nonplanar_faces:'拆分非平面',solidify_faces:'面实体化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',extrude_along_normals:'沿法线挤出',delete_loose:'删除松散元素',spin_wire:'旋绕',collapse_wire:'塌陷独立线链',extrude_individual_faces:'独立面挤出',inset_individual_faces:'独立面内插',vertex_bevel:'顶点倒角',grid_fill:'网格填充',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',proportional_move:'比例移动',to_sphere:'球形化',knife_segment:'单面刀切',knife_path:'跨面直线刀切',knife_folded_path:'有限折面刀切',bevel_edge:'边倒角',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',rotate_edge:'旋转选中边',poke_faces:'面中心细分',smooth_vertices:'平滑顶点',edge_crease:'设置边折痕',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',material_slot_create_bind:'在活动空槽新建纯色材质',material_slot_bind:'将已有材质绑定到空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改材质槽链接',material_slot_move:'移动材质槽',material_slot_rename:'重命名材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',face_shading:'设置面着色',edge_sharp:'设置锐边标记',edge_seam:'设置 UV 接缝',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',weld_distance:'按距离合并',merge_target:'合并到目标',normals:'重算法线',normals_flip:'翻转所选面法线',mirror:'X 镜像',import:'打开 Blender 文件',object_transform:'对象变换',object_dimensions:'调整对象尺寸', primitive:'添加几何体', boolean:'布尔', boolean_pair_difference:'快速差集修改器', boolean_pair_operation:'快速布尔修改器', boolean_bake:'应用原生布尔至网格', boolean_visibility:'布尔显示开关', mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',array_modifier:'阵列修改器',subdivision_modifier:'细分曲面修改器', weld_modifier:'焊接修改器', edge_split_modifier:'拆边修改器',planar_decimate_modifier:'平面简化修改器',triangulate_modifier:'三角化修改器', mirror_bake:'应用原生镜像至网格', modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像', reorder_pair:'调整镜像与布尔顺序', loopcut:'环切',delete_mesh_object:'删除单个网格对象',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',visibility:'对象可见性',render_visibility:'对象渲染可见性',mesh_visibility:'网格元素可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用旋转／缩放',origin_to_cursor:'原点到 3D 游标'};
+delete:'删除所选',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',outset_faces:'外插邻面',dissolve_degenerate:'退化溶解',planarize_faces:'面平面化',split_nonplanar_faces:'拆分非平面',solidify_faces:'面实体化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',extrude_along_normals:'沿法线挤出',delete_loose:'删除松散元素',spin_wire:'旋绕',collapse_wire:'塌陷独立线链',delete_edge_loop:'删除完整边循环',extrude_individual_faces:'独立面挤出',inset_individual_faces:'独立面内插',vertex_bevel:'顶点倒角',grid_fill:'网格填充',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',proportional_move:'比例移动',to_sphere:'球形化',knife_segment:'单面刀切',knife_path:'跨面直线刀切',knife_folded_path:'有限折面刀切',bevel_edge:'边倒角',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',rotate_edge:'旋转选中边',poke_faces:'面中心细分',smooth_vertices:'平滑顶点',edge_crease:'设置边折痕',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',material_slot_create_bind:'在活动空槽新建纯色材质',material_slot_bind:'将已有材质绑定到空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改材质槽链接',material_slot_move:'移动材质槽',material_slot_rename:'重命名材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',face_shading:'设置面着色',edge_sharp:'设置锐边标记',edge_seam:'设置 UV 接缝',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',weld_distance:'按距离合并',merge_target:'合并到目标',normals:'重算法线',normals_flip:'翻转所选面法线',mirror:'X 镜像',import:'打开 Blender 文件',object_transform:'对象变换',object_dimensions:'调整对象尺寸', primitive:'添加几何体', boolean:'布尔', boolean_pair_difference:'快速差集修改器', boolean_pair_operation:'快速布尔修改器', boolean_bake:'应用原生布尔至网格', boolean_visibility:'布尔显示开关', mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',array_modifier:'阵列修改器',subdivision_modifier:'细分曲面修改器', weld_modifier:'焊接修改器', edge_split_modifier:'拆边修改器',planar_decimate_modifier:'平面简化修改器',triangulate_modifier:'三角化修改器', mirror_bake:'应用原生镜像至网格', modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像', reorder_pair:'调整镜像与布尔顺序', loopcut:'环切',delete_mesh_object:'删除单个网格对象',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',visibility:'对象可见性',render_visibility:'对象渲染可见性',mesh_visibility:'网格元素可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用旋转／缩放',origin_to_cursor:'原点到 3D 游标'};
 function labels(){
   return info.entries.map((_,i)=>typeof info.labels?.[i]==='string'?info.labels[i]:(i===0?'初始场景':'历史存档 '+i));
 }
 const objectDeleteEnabled=process.env.MODELER_DISABLE_OBJECT_DELETE!=='1';
 function shape(payload){
-  return {...payload,collapseWireEnabled:collapseEnabled,...(objectDeleteEnabled?{objectDeleteEnabled:true}:{}),revision:info.revision,undo:info.cursor>0,redo:info.cursor<info.entries.length-1,
+  return {...payload,collapseWireEnabled:collapseEnabled,deleteEdgeLoopEnabled:deleteLoopEnabled,...(objectDeleteEnabled?{objectDeleteEnabled:true}:{}),revision:info.revision,undo:info.cursor>0,redo:info.cursor<info.entries.length-1,
     cursor:info.cursor,history:labels(),lastAdd:info.lastAdd?.id===info.entries[info.cursor]?info.lastAdd?.settings:null};
 }
 // The edge is anchored to two actual history entries, not localized labels or mesh names.
@@ -199,7 +202,7 @@ async function commit(id,result,event,rename=null){
   return {...shape(result),...(rename?{selectionRename:rename}:{})};
 }
 async function importBlend(req){
-  collapseProof.invalidate();
+  collapseProof.invalidate();deleteLoopProof.invalidate();
   const revision=Number(req.headers['x-modeler-revision']);
   if(!Number.isSafeInteger(revision)||revision!==info.revision) throw fail(409,'场景已变化，请重新同步后打开文件');
   const cap=64*1024*1024;
@@ -244,10 +247,11 @@ async function importBlend(req){
 async function op(raw){
   // Even same-revision intervening write intent retires a pending preview.
   if(raw?.op!=='collapse_wire')collapseProof.invalidate();
+  if(raw?.op!=='delete_edge_loop')deleteLoopProof.invalidate();
   if(!raw || typeof raw!=='object'||!allowed.has(raw.op)||!Number.isSafeInteger(raw.revision)||
     (raw.object !== null && raw.object !== undefined && (typeof raw.object !== 'string'||raw.object.length>256)))
-    {collapseProof.invalidate();throw fail(400,'不支持的指令');}
-  if(raw.revision!==info.revision){collapseProof.invalidate();throw fail(409,'另一个窗口已修改场景，已重新同步，请重选。');}
+    {collapseProof.invalidate();deleteLoopProof.invalidate();throw fail(400,'不支持的指令');}
+  if(raw.revision!==info.revision){collapseProof.invalidate();deleteLoopProof.invalidate();throw fail(409,'另一个窗口已修改场景，已重新同步，请重选。');}
   let workerData=raw.data;
   // Explicit opt-out kill switch; every deletion still needs exact confirmation.
   if(raw.op==='delete_mesh_object'){
@@ -304,6 +308,14 @@ async function op(raw){
     typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')||
     !raw.data||typeof raw.data!=='object'||Array.isArray(raw.data)))
     throw fail(422,'沿法线挤出参数无效');
+  if(raw.op==='delete_edge_loop'){
+    if(!deleteLoopEnabled||Object.keys(raw).length!==4||
+      typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')){
+      deleteLoopProof.invalidate();throw fail(422,'删除边循环已禁用或参数无效');
+    }
+    workerData=deleteLoopProof.consume(collapseContext(),raw.object,raw.data);
+    if(!workerData)throw fail(422,'缺少当前一次性原生删除边循环预览确认，未写入');
+  }
   if(raw.op==='collapse_wire'){
     if(!collapseEnabled||Object.keys(raw).length!==4||
       typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')){
@@ -404,7 +416,7 @@ async function handle(req,res){
   if(p==='/api/state'&&req.method==='GET') {
     const name=url.searchParams.get('object');
     const v=await enqueue(async()=>{
-      collapseProof.observeObject(name);
+      collapseProof.observeObject(name);deleteLoopProof.observeObject(name);
       return shape(name && cache?.mesh?.name!==name ? await rpc(await live(),{op:'read',object:name}) : cache);
     });
     return send(res,200,{...v,token});
@@ -784,6 +796,41 @@ async function handle(req,res){
     });
     return send(res,200,result);
   }
+  if(p==='/api/preview-edge-loop'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    if(!deleteLoopEnabled)throw fail(422,'删除边循环已禁用');
+    const data=await payload(req);
+    if(!data||Object.keys(data).length!==4||!Number.isSafeInteger(data.revision)||!Number.isSafeInteger(data.sequence)||data.sequence<1||
+       typeof data.object!=='string'||!data.object||data.object.length>256||data.object.includes('\u0000')||
+       !data.edgeLoop||typeof data.edgeLoop!=='object'||Array.isArray(data.edgeLoop))throw fail(400,'删除边循环预览参数无效');
+    const result=await enqueue(async()=>{
+      deleteLoopProof.invalidate();collapseProof.invalidate();
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const w=await live(),old=versionFile(info.entries[info.cursor]);
+      try{
+        const value=await rpc(w,{op:'preview_delete_edge_loop',object:data.object,data:data.edgeLoop});
+        const proof=deleteLoopProof.issue(collapseContext(),data.object,data.sequence,data.edgeLoop,value);
+        if(!proof)throw fail(422,'原生删除边循环预览回执无法签发');
+        return {...value,revision:info.revision,sequence:data.sequence,proof};
+      }catch(e){await restoreWorker(w,old);throw e;}
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/cancel-edge-loop'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'取消请求未获本机授权');
+    if(!deleteLoopEnabled)throw fail(422,'删除边循环已禁用');
+    const data=await payload(req);
+    if(!data||Object.keys(data).length!==4||!Number.isSafeInteger(data.revision)||!Number.isSafeInteger(data.sequence)||data.sequence<1||
+       typeof data.object!=='string'||!data.object||data.object.length>256||typeof data.proof!=='string'||!/^[0-9a-f]{64}$/.test(data.proof))
+      throw fail(400,'删除边循环取消参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变');
+      return {cancelled:deleteLoopProof.cancel(collapseContext(),data.object,data.sequence,data.proof),revision:info.revision};
+    });
+    return send(res,200,result);
+  }
   if(p==='/api/preview-collapse'&&req.method==='POST'){
     if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
        req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
@@ -793,7 +840,7 @@ async function handle(req,res){
        typeof data.object!=='string'||!data.object||data.object.length>256||data.object.includes('\u0000')||
        !data.collapse||typeof data.collapse!=='object'||Array.isArray(data.collapse))throw fail(400,'独立线链塌陷预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const w=await live(),old=versionFile(info.entries[info.cursor]);
       try{
@@ -880,7 +927,7 @@ async function handle(req,res){
        (data.object!=null&&(typeof data.object!=='string'||data.object.length>256)))throw fail(400,'预览帧参数无效');
     const result=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新读取');
-      collapseProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();
       const value=await rpc(await live(),{op:'preview_frame',frame:data.frame,object:data.object});
       return {...shape(value),sequence:data.sequence};
     });

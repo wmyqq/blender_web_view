@@ -12,7 +12,7 @@ export const deleteRows=Object.freeze([
  ['dissolve-faces','溶解面','Dissolve Faces',null,null],
  ['limited-dissolve','有限溶解','Limited Dissolve','f','limited'],
  ['collapse','塌陷边和面','Collapse Edges & Faces',null,null],
- ['edge-loops','删除边循环','Edge Loops',null,null]
+ ['edge-loops','删除边循环','Edge Loops','e','native-loop']
 ].map(([kind,label,english,domain,route])=>Object.freeze({kind,label,english,domain,route})))
 export const actualDeleteActions=Object.freeze(deleteRows.filter(r=>r.route).map(r=>r.kind))
 const channel={v:'vertices',e:'edges',f:'faces'}
@@ -28,10 +28,10 @@ export function captureDeleteScope({enabled,mesh,object,revision,epoch,workspace
 export function sameDeleteScope(a,b){
  return !!a&&!!b&&['mesh','object','revision','epoch','workspace','localTarget','objectSelection','mode'].every(k=>a[k]===b[k])&&same(a.ids,b.ids)
 }
-export function deleteAllowed(scope,{dissolveVertices=false,dissolveEdges=false,limitedDissolve=false}={}){
+export function deleteAllowed(scope,{dissolveVertices=false,dissolveEdges=false,limitedDissolve=false,edgeLoops=false}={}){
  return scope?deleteRows.filter(row=>row.domain===scope.mode&&(row.route==='delete'||
    row.kind==='dissolve-vertices'&&dissolveVertices||row.kind==='dissolve-edges'&&dissolveEdges||
-   row.kind==='limited-dissolve'&&limitedDissolve)).map(r=>r.kind):[]
+   row.kind==='limited-dissolve'&&limitedDissolve||row.kind==='edge-loops'&&edgeLoops)).map(r=>r.kind):[]
 }
 export function canOpenDeleteMenu(event,canvas){
  return !!event&&!!canvas&&event.target===canvas&&canvas.ownerDocument?.activeElement===canvas&&

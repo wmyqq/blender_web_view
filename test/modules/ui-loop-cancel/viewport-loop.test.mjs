@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import * as T from 'three'
 import {typedSlidePercent} from '../../../src/loopcut.js'
 const src=await readFile(new URL('../../../src/viewport.js',import.meta.url),'utf8')
-const hits=src.slice(src.indexOf('  function hits(e,preview=false)'),src.indexOf('  function rectFor(e)'))
+const hits=src.slice(src.indexOf('  function hits(e,preview=false,readOnly=false)'),src.indexOf('  function rectFor(e)'))
 const finish=src.slice(src.indexOf('  function finishLoop(center)'),src.indexOf('  function confirmLoop()'))
 const mesh={vertices:[[10,10,0],[90,10,0],[90,90,0],[10,90,0]],edges:[[0,1],[1,2],[2,3],[3,0]],faces:[[0,1,2,3]],objectHidden:false}
 function fixture(mode,{hiddenEdges=[],hiddenVertices=[]}={}){
