@@ -143,6 +143,8 @@ import {booleanReturnTarget} from './boolean-return.mjs'
 import {derivePanels,findWorkspace} from './native-layout.js'
 import AreaDock from './modules/ui-01/AreaDock.vue'
 import ObjectAddMenu from './modules/ui-05/ObjectAddMenu.vue'
+import ViewNavigationPie from './modules/ui-view-pie/ViewNavigationPie.vue'
+import {canOpenViewPie,viewPieActions} from './modules/ui-view-pie/view-pie.mjs'
 import {canOpenMeshAdd} from './modules/ui-05/add-menu.mjs'
 import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,
   MenubarRoot,MenubarMenu,MenubarTrigger,MenubarPortal,MenubarContent,MenubarItem,MenubarSeparator,MenubarSub,MenubarSubTrigger,MenubarSubContent,
@@ -1705,6 +1707,37 @@ function frameSelectedMeshes(allowObjectFallback=false){
   return true
 }
 function toggleProjection(){if(numericTransform.value)return;leaveSceneCamera();projection.value=projection.value==='persp'?'ortho':'persp';vp?.project(projection.value)}
+const viewPieMenu=ref(null),viewPieRequest=shallowRef(null)
+const viewPieContext=computed(()=>online.value&&!busy.value&&!!state.value&&!previewing.value&&
+  !numericTransform.value&&['select','move','place'].includes(tool.value)?
+  JSON.stringify([vertexGroupDocumentEpoch.value,state.value.revision,workspace.value,name.value,display.value,
+    mode.value,sel.value,objectSelection.value,tool.value,inCamera.value,camera.value,projection.value,localTarget.value]):null)
+function viewPieAllowed(){
+  return viewPieActions.filter(id=>id==='camera'?inCamera.value||!!frameCamera.value?.projection&&!localTarget.value:
+    id==='frame'?canFrameViewport.value&&(display.value==='edit'?sel.value.length>0:objectSelection.value.selected.length>0):true)
+}
+function cancelViewPie(intent){if(viewPieRequest.value===intent)viewPieRequest.value=null}
+watch(viewPieContext,key=>{
+  const intent=viewPieRequest.value
+  if(intent&&intent.key!==key){viewPieRequest.value=null;viewPieMenu.value?.close({restoreFocus:false})}
+},{flush:'sync'})
+function openViewPie(e){
+  const canvas=host.value?.querySelector('canvas'),key=viewPieContext.value
+  if(!key||!vp||vp.hasGrab()||viewPieRequest.value||pointerAddModalPresent()||!canOpenViewPie(e,canvas)||!viewPieMenu.value)return false
+  const intent=Object.freeze({key})
+  if(!viewPieMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,allowed:viewPieAllowed()}))return false
+  viewPieRequest.value=intent
+  return true
+}
+function acceptViewPie(id,intent){
+  if(!intent||viewPieRequest.value!==intent)return false
+  viewPieRequest.value=null
+  if(intent.key!==viewPieContext.value||!vp||vp.hasGrab()||pointerAddModalPresent()||!viewPieAllowed().includes(id))return false
+  if(id==='camera')toggleSceneCamera()
+  else if(id==='frame')frameSelectedMeshes()
+  else setCam(id)
+  return true
+}
 // Blender 4.3.2 toggles SpaceView3D.show_region_ui and
 // show_region_toolbar; this overlay never changes the native saved flags.
 const viewportRegionOverrides=shallowRef({})
@@ -4764,7 +4797,7 @@ async function writeKnife(payload){
 }
 
 function keyboard(e){
-  if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen())return
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen()||viewPieRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
@@ -4876,6 +4909,10 @@ function keyboard(e){
     return
   }
   if(vp?.grabKey(e)){e.preventDefault();return}
+  if(e.code==='Backquote'){
+    if(openViewPie(e))e.preventDefault()
+    return
+  }
   if(e.code==='Space'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
       e.target.matches('canvas')&&toggleMaxViewport()){
     e.preventDefault();return
@@ -5555,6 +5592,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
 
 <template>
   <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" @add="acceptPointerAdd" @cancel="cancelPointerAdd"/>
+  <ViewNavigationPie ref="viewPieMenu" @choose="acceptViewPie" @cancel="cancelViewPie"/>
 <div :class="['workbench',{'viewport-max':maxViewport}]">
   <input ref="filePicker" type="file" hidden accept=".blend" @change="importFile">
   <header class="topbar">
