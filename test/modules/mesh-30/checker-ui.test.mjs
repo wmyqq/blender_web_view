@@ -56,7 +56,7 @@ function app(t){
    meshPickHistory,activeMeshElement:computed(()=>meshPickHistory.value.at(-1)??null),
    localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),slideVertexActive:ref(false),
    duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-   gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),pendingFrame:ref(null),
+   gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),pendingFrame:ref(null),
    meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),auth:'token',err:ref(''),status:ref(''),
    labels:{v:'点',e:'边',f:'面'},knifeModalPresent:()=>flags.modal,vp:{hasGrab:()=>flags.grab},
    api(url,opts){return new Promise((resolve,reject)=>calls.push({url,opts,resolve,reject}))}}
@@ -72,7 +72,7 @@ test('actual App F3 action opens native modal, blocks unsupported edits, never i
  const a=app(t)
  assert.match(appText,/add\('select-nth-mesh','间隔取消选择',\['Checker Deselect'/)
  assert.match(appText,/<CheckerSelectionDialog :open="checkerOpen"/)
- assert.match(appText,/individualExtrudeOpen\.value\|\|checkerOpen\.value\|\|triangulateDialog\.value/)
+ assert.match(appText,/individualExtrudeOpen\.value\|\|individualInsetOpen\.value\|\|checkerOpen\.value\|\|triangulateDialog\.value/)
  a.flags.modal=true;assert.equal(a.openCheckerSelection(),false);a.flags.modal=false
  a.flags.grab=true;assert.equal(a.openCheckerSelection(),false);a.flags.grab=false
  assert.equal(a.openCheckerSelection(),true)
@@ -101,6 +101,8 @@ test('actual App cancels on camera/workspace/selection changes and rejects stale
   a=>{a.state.value={...a.state.value,revision:1};a.state.value={...a.state.value,revision:0}},
   a=>{a.meshPickHistory.value=[3];a.meshPickHistory.value=[...v]},
   a=>{a.inCamera.value=true;a.inCamera.value=false},
+  a=>{a.individualInsetOpen.value=true;a.individualInsetOpen.value=false},
+  a=>{a.individualExtrudeOpen.value=true;a.individualExtrudeOpen.value=false},
   a=>{a.opSearchOpen.value=true;a.opSearchOpen.value=false}
  ]){
   const a=app(t)
