@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
+import {parseVueApp,appRange,runAppExtraction} from '../core-12/app-extraction.mjs'
 import {createLassoGesture,lassoMode} from '../../../src/modules/lasso-select/lasso-gesture.mjs'
 import {createScreenSelectionProjection} from '../../../src/modules/lasso-select/projected-selection.mjs'
 import {createCircleVisibility} from '../../../src/modules/circle-select/circle-select.mjs'
@@ -9,10 +10,9 @@ import {proportionalViewStamp} from '../../../src/modules/mesh-23/proportional-v
 import {nearestLoopSurface,nearestLoopHit} from '../../../src/loop-depth-pick.mjs'
 import * as T from 'three'
 const root=new URL('../../../',import.meta.url),req=createRequire(new URL('package.json',root))
-const {ref,watch,effectScope}=req('vue'),{parse}=req('@vue/compiler-sfc')
+const {ref,watch,effectScope}=req('vue')
 const app=readFileSync(new URL('src/App.vue',root),'utf8'),viewport=readFileSync(new URL('src/viewport.js',root),'utf8')
-const {descriptor,errors}=parse(app);assert.deepEqual(errors,[])
-const js=descriptor.scriptSetup.content
+const appParsed=parseVueApp(app),js=appParsed.source
 const appStart=js.indexOf('function lassoSelectionState('),appEnd=js.length
 assert(appStart>=0&&appEnd>appStart)
 test('actual Vue App Lasso eligibility, menu, explicit Xray tool, no archive write, selected/history scope and ABA',t=>{
@@ -32,8 +32,8 @@ test('actual Vue App Lasso eligibility, menu, explicit Xray tool, no archive wri
     checkLassoSelect:()=>{checks++;if(captured&&JSON.stringify(c.lassoSelectionState())!==captured)captured=null},
     cancelLassoSelect:()=>{if(!captured)return false;captured=null;c.finishLassoSelection();return true}}
   const scope=effectScope();t.after(()=>scope.stop())
-  c=scope.run(()=>new Function(...Object.keys(args),js.slice(appStart,appEnd)+
-    '\nreturn {lassoSelectionState,canLassoTool,startLassoTool,acceptLassoSelection,finishLassoSelection,cancelLassoTool}')( ...Object.values(args)))
+  c=scope.run(()=>runAppExtraction(appRange(appParsed,appStart,appEnd),args,
+    ['lassoSelectionState','canLassoTool','startLassoTool','acceptLassoSelection','finishLassoSelection','cancelLassoTool']))
   assert(c.lassoSelectionState());assert(!c.canLassoTool())
   args.xray.value=true;assert(c.canLassoTool());args.opSearchOpen.value=true
   assert(c.canLassoTool());assert.equal(c.lassoSelectionState(),null)

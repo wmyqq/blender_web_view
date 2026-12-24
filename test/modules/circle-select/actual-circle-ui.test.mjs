@@ -2,14 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
+import {parseVueApp,appRange,runAppExtraction} from '../core-12/app-extraction.mjs'
 const root=new URL('../../../',import.meta.url)
 const req=createRequire(new URL('package.json',root))
 const {ref,watch,effectScope}=req('vue')
-const {parse}=req('@vue/compiler-sfc')
 const app=readFileSync(new URL('src/App.vue',root),'utf8')
 const viewport=readFileSync(new URL('src/viewport.js',root),'utf8')
-const {descriptor,errors}=parse(app);assert.deepEqual(errors,[])
-const js=descriptor.scriptSetup.content
+const appParsed=parseVueApp(app),js=appParsed.source
 const start=js.indexOf('function circleSelectionState(){'),end=js.indexOf('onMounted(async()=>{',start)
 assert(start>=0&&end>start)
 test('actual App scope and selection use current geometry, no edit transaction, preserve surviving history; shape/circle/modal scope gates',t=>{
@@ -25,8 +24,8 @@ test('actual App scope and selection use current geometry, no edit transaction, 
   let starts=0,checks=0
   args.vp={hasGrab:()=>false,beginCircleSelect:()=>{starts++;return true},checkCircleSelect:()=>checks++}
   const scope=effectScope();t.after(()=>scope.stop())
-  const c=scope.run(()=>new Function(...Object.keys(args),js.slice(start,end)+
-    '\nreturn {circleSelectionState,canCircleSelect,startCircleSelect,acceptCircleSelection,finishCircleSelection}')( ...Object.values(args)))
+  const c=scope.run(()=>runAppExtraction(appRange(appParsed,start,end),args,
+    ['circleSelectionState','canCircleSelect','startCircleSelect','acceptCircleSelection','finishCircleSelection']))
   for(const flag of ['knifeScope','proportionalSession','insetActive','numericTransform','opSearchOpen','gridFillOpen','vertexBevelOpen','individualExtrudeOpen']){
     args[flag].value={};assert(!c.canCircleSelect());args[flag].value=null
   }
