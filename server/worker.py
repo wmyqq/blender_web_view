@@ -328,6 +328,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-30"))
+try:
+    from checker_deselect import checker_deselect
+finally:
+    sys.path.pop(0)
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-12"))
 try:
     from rotate_edge import rotate_visible_edge
@@ -3161,6 +3167,11 @@ def execute(p):
         require(ob.name==p.get('object'),"找不到指定的网格对象")
         return proportional_preview(ob,p.get('data'),editable=editable,
                                     selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+    if op == 'select_checker':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        return checker_deselect(ob,p.get('data'),editable=editable,
+                                selectable=ob in bpy.context.selectable_objects)
     if op == 'select_region':
         return native_select_region(obj_named(p.get('object')),p.get('data'))
     if op == 'preview_item_center':

@@ -6,6 +6,8 @@ import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
 import {routeShortcut} from './modules/ui-03/shortcut-router.mjs'
 import GridFillDialog from './modules/mesh-25/GridFillDialog.vue'
 import VertexBevelDialog from './modules/mesh-26/VertexBevelDialog.vue'
+import CheckerSelectionDialog from './modules/mesh-30/CheckerSelectionDialog.vue'
+import {checkerEligibility,checkerDefaults,sameCheckerScope,checkerRequest,validCheckerReply} from './modules/mesh-30/checker-selection.mjs'
 import IndividualExtrudeDialog from './modules/mesh-27/IndividualExtrudeDialog.vue'
 import {individualExtrudeEligibility,sameIndividualExtrudeScope,individualExtrudeDefaults,individualExtrudeCommand,validIndividualExtrudeReceipt} from './modules/mesh-27/individual-extrude-ui.mjs'
 import {vertexBevelEligibility,sameVertexBevelScope,vertexBevelDefaults,vertexBevelCommand,validVertexBevelReceipt} from './modules/mesh-26/vertex-bevel-ui.mjs'
@@ -2742,6 +2744,56 @@ function applyIndividualExtrude(captured){
   individualExtrudeOpen.value=false
   return edit(request.op,request.data,request.object,{...captured.scope,receiptGeneration:individualExtrudeReceiptGeneration})
 }
+const checkerOpen=ref(false),checkerSession=shallowRef(null),checkerDraft=shallowRef(null),checkerPending=ref(false)
+let checkerEpoch=0
+function checkerLiveState(){
+  return {enabled:canTopologyPreview.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&
+    !insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&
+    (!regionPending.value||checkerPending.value)&&!knifeScope.value&&!proportionalSession.value&&
+    !gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&pendingFrame.value===null&&
+    !vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
+    !((checkerOpen.value||checkerPending.value)&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
+    mode:mode.value,ids:sel.value,mesh:mesh.value,object:name.value,revision:state.value?.revision,
+    epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,active:activeMeshElement.value}
+}
+const checkerEligible=computed(()=>checkerEligibility(checkerLiveState()))
+function closeCheckerSelection(){
+  checkerOpen.value=false
+  checkerSession.value=null
+  checkerDraft.value=null
+}
+function openCheckerSelection(){
+  if(checkerOpen.value||regionPending.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||knifeModalPresent()||vp?.hasGrab())return false
+  const scope=checkerEligibility(checkerLiveState()).scope
+  if(!scope)return false
+  checkerSession.value=scope
+  checkerDraft.value=checkerDefaults()
+  checkerOpen.value=true
+  return true
+}
+async function applyCheckerSelection(captured){
+  if(!checkerOpen.value||checkerPending.value||captured?.scope!==checkerSession.value||captured?.draft!==checkerDraft.value||vp?.hasGrab())return
+  const request=checkerRequest(captured.scope,checkerEligibility(checkerLiveState()).scope,captured.draft)
+  if(!request)return
+  const scope=captured.scope,epoch=checkerEpoch
+  const history=[...meshPickHistory.value]
+  const current=()=>epoch===checkerEpoch&&sameCheckerScope(scope,checkerEligibility(checkerLiveState()).scope)&&
+    !knifeModalPresent()&&!vp?.hasGrab()
+  closeCheckerSelection()
+  checkerPending.value=true
+  regionPending.value=true
+  try{
+    const reply=await api('/api/select-checker',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+      body:JSON.stringify(request)})
+    if(!current())return
+    if(!validCheckerReply(reply,request)){err.value='间隔取消选择：无法验证 Blender 选区回执';return}
+    sel.value=reply.ids
+    meshPickHistory.value=reply.active===null?[]:history.filter(i=>reply.ids.includes(i))
+    err.value=''
+    status.value='间隔取消选择：'+reply.ids.length+' '+labels[scope.mode]+' · 未写入存档'
+  }catch(error){if(current())err.value='间隔取消选择失败：'+error.message}
+  finally{regionPending.value=false;checkerPending.value=false}
+}
 const fillDialog=ref(false),fillDraft=shallowRef(null),fillResult=shallowRef(null),fillStage=ref('')
 const canFillRim=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length>=3&&sel.value.length<=128)
 const fillParams=computed(()=>{
@@ -3883,6 +3935,8 @@ const opCatalog=computed(()=>{
     add('select-edge-loop','边循环',['Edge Loops'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'loop',true))
     add('select-edge-ring','边环',['Edge Rings'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'ring',true))
     add('select-mirror-mesh','选择镜像元素',['Select Mirror','Mirror Selection'],'选择',canSelectRegion.value,()=>selectRegion('MIRROR'))
+    add('select-nth-mesh','间隔取消选择',['Checker Deselect','Select Nth','棋盘取消选择'],'选择',!!checkerEligible.value.scope,
+      openCheckerSelection,'',checkerEligible.value.reason||'从活动元素开始交替取消／保留；只改选区，不写入存档。')
     add('select-sharp-mesh','选择锐边（30°）',['Select Sharp Edges','Sharp Edges'],'选择',canSelectSharp.value,()=>selectRegion('SHARP'))
     add('select-more','扩大选区',['Select More','Grow Selection'],'选择 › 扩大／缩小',canSelectRegion.value,()=>selectRegion('MORE'),'Ctrl+Num+')
     add('select-less','缩小选区',['Select Less','Shrink Selection'],'选择 › 扩大／缩小',canSelectRegion.value,()=>selectRegion('LESS'),'Ctrl+Num−')
@@ -4142,7 +4196,7 @@ function keyboard(e){
     if((e.code==='Enter'||e.code==='NumpadEnter')&&!e.repeat)applySlideVertex()
     return
   }
-  if(stackPairOpen.value||namedBlendOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||triangulateDialog.value||triPairDialog.value||bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value)return
+  if(stackPairOpen.value||namedBlendOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||checkerOpen.value||triangulateDialog.value||triPairDialog.value||bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value)return
   if(e.code==='F3'&&!e.shiftKey&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&
       !e.target.closest('input,select,textarea,[role="dialog"]')&&openOperatorSearch()){
     e.preventDefault();return
@@ -4667,6 +4721,10 @@ watch(vertexBevelEligible,value=>{if(vertexBevelOpen.value&&!sameVertexBevelScop
 watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value]],
   ()=>{vertexBevelReceiptGeneration++},{flush:'sync'})
 watch(individualExtrudeEligible,value=>{if(individualExtrudeOpen.value&&!sameIndividualExtrudeScope(individualExtrudeSession.value,value.scope))closeIndividualExtrude()},{flush:'sync'})
+watch(checkerEligible,value=>{if(checkerOpen.value&&!sameCheckerScope(checkerSession.value,value.scope))closeCheckerSelection()},{flush:'sync'})
+watch([sel,meshPickHistory,mode,display,tool,name,workspace,previewing,inCamera,localTarget,busy,online,pendingFrame,
+  meshContextOpen,modelingMenu,opSearchOpen,vertexGroupDocumentEpoch,()=>state.value?.revision],()=>{checkerEpoch++},{flush:'sync'})
+onUnmounted(()=>{checkerEpoch++})
 watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value]],
   ()=>{individualExtrudeReceiptGeneration++},{flush:'sync'})
 watch([materialSlotFaceSelection,workspace,propTab,objectSelection],()=>materialSlotFacesReader.invalidate(),{flush:'sync'})
@@ -5116,6 +5174,9 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
     </DialogPortal>
   </DialogRoot>
 
+  <CheckerSelectionDialog :open="checkerOpen" :session="checkerSession" v-model:draft="checkerDraft"
+    @update:open="value=>{if(!value)closeCheckerSelection()}" @confirm="applyCheckerSelection"
+    @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
   <IndividualExtrudeDialog v-model:open="individualExtrudeOpen" :session="individualExtrudeSession" v-model:draft="individualExtrudeDraft"
     @confirm="applyIndividualExtrude" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
   <VertexBevelDialog v-model:open="vertexBevelOpen" :session="vertexBevelSession" v-model:draft="vertexBevelDraft"

@@ -511,6 +511,20 @@ async function handle(req,res){
     });
     return send(res,200,result);
   }
+  if(p==='/api/select-checker'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'选区请求未获本机授权');
+    const data=await payload(req);
+    if(!data||Object.keys(data).length!==3||!Number.isSafeInteger(data.revision)||data.revision<0||
+       typeof data.object!=='string'||!data.object||data.object.length>256||data.object.includes('\u0000')||
+       !data.selection||Array.isArray(data.selection)||typeof data.selection!=='object')throw fail(400,'间隔取消选择请求无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'select_checker',object:data.object,data:data.selection});
+      return {...value,revision:info.revision};
+    });
+    return send(res,200,result);
+  }
   if(p==='/api/select-region'&&req.method==='POST'){
     if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
        req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'选区请求未获本机授权');
