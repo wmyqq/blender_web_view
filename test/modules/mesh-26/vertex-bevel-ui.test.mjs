@@ -98,7 +98,7 @@ test('Actual App POST exactly once; v mode retained only genuine cap selected; s
  }
 })
 test('Actual App keyboard dispatch up to adjacent edge route: Ctrl+Shift+B is vertex only, Ctrl+B stays edge, focus and modals win',()=>{
- const start=appScript.indexOf('function keyboard(e){'),ending=appScript.indexOf("  if((k==='x'||k==='delete')",start)
+ const start=appScript.indexOf('function keyboard(e){'),ending=appScript.indexOf("  if(['KeyX','Delete'].includes(e.code)",start)
  assert.ok(start>=0&&ending>start)
  const code=appScript.slice(start,ending)+'\n}\nreturn keyboard'
  const flags={focus:'viewport',lasso:false,circle:false},events=[],ref=Vue.ref

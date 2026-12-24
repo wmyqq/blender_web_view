@@ -149,6 +149,8 @@ import TransformPivotPie from './modules/ui-pivot-pie/TransformPivotPie.vue'
 import {canOpenPivotPie,pivotActions} from './modules/ui-pivot-pie/pivot-pie.mjs'
 import {canOpenModePie,modePieActions} from './modules/ui-mode-pie/mode-pie.mjs'
 import MergePointerMenu from './modules/ui-merge-menu/MergePointerMenu.vue'
+import DeletePointerMenu from './modules/ui-delete-menu/DeletePointerMenu.vue'
+import {captureDeleteScope,sameDeleteScope,deleteAllowed,canOpenDeleteMenu} from './modules/ui-delete-menu/delete-menu.mjs'
 import {captureMergeScope,sameMergeScope,mergeAllowed,canOpenMergeMenu} from './modules/ui-merge-menu/merge-menu.mjs'
 import {canOpenMeshAdd} from './modules/ui-05/add-menu.mjs'
 import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,
@@ -4183,11 +4185,10 @@ const deleteChoices={
   f:[['faces','面'],['only_faces','仅面（保留边）']]
 }
 const canDelete=computed(()=>canTopologyPreview.value&&!mesh.value?.objectHidden&&sel.value.length>0)
-const deleteMatching=computed(()=>{
-  const d=deleteDraft.value
-  return !!d&&canDelete.value&&d.revision===state.value?.revision&&d.object===name.value&&d.mode===mode.value&&
-    d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])
-})
+const deleteScope=computed(()=>captureDeleteScope({enabled:canDelete.value,mesh:mesh.value,object:name.value,
+  revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
+  objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const deleteMatching=computed(()=>sameDeleteScope(deleteDraft.value,deleteScope.value))
 const deleteQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-delete',{
   method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
 }),(result,error)=>{
@@ -4207,10 +4208,13 @@ watch([deleteDialog,deleteKind,deleteMatching],()=>{
   deleteStage.value='正在计算删除范围…'
   deleteQueue.submit({object:d.object,delete:{mode:d.mode,ids:d.ids,kind:deleteKind.value}})
 },{flush:'sync'})
-function openDelete(){
-  if(!canDelete.value||deleteDialog.value||dissolveDialog.value||cursorDialog.value||snapDialog.value||weldDialog.value||insetActive.value)return false
-  deleteDraft.value={object:name.value,revision:state.value.revision,mode:mode.value,ids:[...sel.value]}
-  deleteKind.value=''
+function openDelete(){return openDeletePreview()}
+function openDeletePreview(kind=''){
+  const scope=deleteScope.value
+  if(!scope||deleteDialog.value||dissolveDialog.value||cursorDialog.value||snapDialog.value||weldDialog.value||insetActive.value||vp?.hasGrab()||
+      kind&&!deleteChoices[scope.mode]?.some(([key])=>key===kind))return false
+  deleteDraft.value=scope
+  deleteKind.value=kind
   deleteDialog.value=true
   return true
 }
@@ -4801,7 +4805,7 @@ function pointerAddModalPresent(){
 function pointerMenuConflict(owner){
   return owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
-    owner!=='merge'&&mergeMenuRequest.value
+    owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value
 }
 function openPointerAdd(e){
   const canvas=host.value?.querySelector('canvas'),key=pointerAddContext.value
@@ -4864,6 +4868,47 @@ async function acceptMergeMenu(kind,intent){
   return openWeld(true,kind)
 }
 
+// X/Delete opens the native-shaped menu without selecting/converting elements.
+const deleteMenu=ref(null),deleteMenuRequest=shallowRef(null)
+const deleteMenuAllowed=computed(()=>deleteAllowed(deleteScope.value,{dissolveVertices:canDissolveVertices.value,
+  dissolveEdges:canBevel.value,limitedDissolve:canLimitedDissolve.value}))
+function cancelDeleteMenu(intent){if(deleteMenuRequest.value===intent)deleteMenuRequest.value=null}
+watch([deleteScope,deleteMenuAllowed],([scope,allowed])=>{
+  const intent=deleteMenuRequest.value
+  if(intent&&(!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
+    deleteMenuRequest.value=null;deleteMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function deleteMenuModalPresent(){
+  // Reuse the broad call-time mode fallback guard (includes unmounted Reka
+  // dialogs/gestures), and check every peer pointer request, including view.
+  return pointerMenuConflict('delete')||modePieModalPresent()||vp?.hasGrab()
+}
+function openDeleteMenu(e){
+  const canvas=host.value?.querySelector('canvas'),scope=deleteScope.value
+  if(!canOpenDeleteMenu(e,canvas)||deleteMenuRequest.value||deleteMenuModalPresent())return false
+  // Object-mode X/Delete is a different Blender operator, not mesh.delete.
+  if(display.value==='object'){if(busy.value||previewing.value)return false;status.value='物体删除尚未接入；未修改项目';return true}
+  if(!scope||!deleteMenuAllowed.value.length||!deleteMenu.value)return false
+  const intent=Object.freeze({scope,allowed:[...deleteMenuAllowed.value]})
+  if(!deleteMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,allowed:intent.allowed}))return false
+  deleteMenuRequest.value=intent
+  return true
+}
+async function acceptDeleteMenu(kind,intent){
+  if(!intent||deleteMenuRequest.value!==intent)return false
+  // The menu's role=menu DOM node needs to be removed before the modal check.
+  await nextTick()
+  if(deleteMenuRequest.value!==intent)return false
+  deleteMenuRequest.value=null
+  if(deleteMenuModalPresent()||!sameDeleteScope(intent.scope,deleteScope.value)||
+     !intent.allowed.includes(kind)||!deleteMenuAllowed.value.includes(kind))return false
+  if(kind==='dissolve-vertices')return openDissolveVertices()
+  if(kind==='dissolve-edges')return openDissolve()
+  if(kind==='limited-dissolve')return openLimitedDissolve()
+  return openDeletePreview(kind)
+}
+
 watch([shortestPathEligible,vertexGroupDocumentEpoch,meshContextOpen,modelingMenu,opSearchOpen],()=>{
   shortestPathEpoch++
 },{flush:'sync'})
@@ -4915,7 +4960,7 @@ async function writeKnife(payload){
 }
 
 function keyboard(e){
-  if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value)return
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
@@ -5058,7 +5103,10 @@ function keyboard(e){
     return
   }
   if(k==='b'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openInset(e.target,true,'bevel_edge')){e.preventDefault();return}
-  if((k==='x'||k==='delete')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openDelete()){e.preventDefault();return}
+  if(['KeyX','Delete'].includes(e.code)&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey){
+    if(openDeleteMenu(e))e.preventDefault()
+    return
+  }
   if((e.code==='NumpadAdd'||e.code==='NumpadSubtract')&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
      e.target.matches('canvas')&&display.value==='edit'){
     e.preventDefault()
@@ -5781,6 +5829,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
   <ViewNavigationPie ref="viewPieMenu" @choose="acceptViewPie" @cancel="cancelViewPie"/>
   <TransformPivotPie ref="pivotPieMenu" @choose="acceptPivotPie" @cancel="cancelPivotPie"/>
   <MergePointerMenu ref="mergeMenu" @choose="acceptMergeMenu" @cancel="cancelMergeMenu"/>
+  <DeletePointerMenu ref="deleteMenu" @choose="acceptDeleteMenu" @cancel="cancelDeleteMenu"/>
 <div :class="['workbench',{'viewport-max':maxViewport}]">
   <input ref="filePicker" type="file" hidden accept=".blend" @change="importFile">
   <header class="topbar">
