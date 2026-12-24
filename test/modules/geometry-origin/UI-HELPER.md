@@ -1,0 +1,13 @@
+# CORE20 Geometry to Origin — browser authority leaf (draft)
+
+This independent UI helper validates the native adapter's exact read-only scope, preflight and receipt. It does not generate coordinates, simulate the operation, mutate the viewport, activate a menu route, or release the existing default-off capability. Current tests are synthetic certificate/transport tests, not native, browser or archive evidence.
+
+- Requires a single explicit selected active, ordinary visible editable mesh; only dedicated capability and native compact metadata are authority, never legacy Snap/Origin to Cursor, generic pivot overrides, or renderer context.
+- All five raw native pivots are bound to the adapter's native MEDIAN/BOUNDS choice. Both supported runtime tags and 1–1024 source vertices, original vertex/edge/face/hidden order, raw transform and cursor bits, protected digest, timeline, and archived native selection are frozen; the actual native selection is distinct from explicit browser selection.
+- Generic display vertices are verified only against the contract's seven-decimal display envelope. Dedicated raw binary32 position/transform/cursor bits are authoritative even if neighboring raw values look identical in the view.
+- The read-only preflight must match the exact original scope. State/mesh/selection/canvas identity, revision, generation, epoch and view context are captured. App must advance epoch/generation on scope changes including ABA and keep an exclusive owner through pending/ready/committing.
+- A returned authority contains the immutable native plan and exact one-use confirmation command, intended for an explicit user confirmation (Cancel default). Merely receiving the preflight cannot write or accept a receipt. App must never automatically dispatch it and must validate the native result before accepting the new revision.
+- Cancel only the immutable token owned by this request. Stale scope/foreign token/old sequence cannot authorize a new write; App must arrange owner retirement and notify that a submitted command may already have executed if interrupted.
+- After commit, structural metadata must remain valid, but a native no-op actionBlock or actionable residual is permitted. Original object row identity, transform, topology and archived selection, cursor, protected digest and native after bits are verified before receipt acceptance.
+
+Separate pending App/menu wiring should preserve native Set Origin ordering, only enable Geometry to Origin with its independent owner, show exact native center read-only with explicit warning that the world geometry moves while object origin and transform stay fixed, and leave current Origin to Cursor behavior and all prior CORE15–19 routes unchanged.
