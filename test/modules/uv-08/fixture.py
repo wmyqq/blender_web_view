@@ -214,11 +214,12 @@ def inspect(ob):
             'object_mode': ob.mode,
             'selection_mode': list(bpy.context.scene.tool_settings.mesh_select_mode),
             'uv_sync': bpy.context.scene.tool_settings.use_uv_select_sync,
+            'uv_sticky': bpy.context.scene.tool_settings.uv_sticky_select_mode,
         },
     }
 
 
-def direct_pin(ob, face_ids, pin):
+def direct_pin(ob, face_ids, pin, *, sticky=None):
     """Real native operation on disposable file, never product logic or save."""
     me = ob.data
     source_topology = topology(me)
@@ -231,6 +232,10 @@ def direct_pin(ob, face_ids, pin):
     ob.select_set(True)
     bpy.context.scene.tool_settings.mesh_select_mode = (False, False, True)
     bpy.context.scene.tool_settings.use_uv_select_sync = True
+    if sticky is not None:
+        bpy.context.scene.tool_settings.uv_sticky_select_mode = sticky
+    elif bpy.app.version >= (5, 0, 0):
+        bpy.context.scene.tool_settings.uv_sticky_select_mode = 'DISABLED'
     assert bpy.ops.object.mode_set(mode='EDIT') == {'FINISHED'}
     try:
         bm = bmesh.from_edit_mesh(me)
@@ -267,6 +272,17 @@ if __name__ == '__main__':
         emit({name: inspect(bpy.data.objects[name]) for name in args[1:]})
     elif args[0] == 'oracle':
         emit(direct_pin(bpy.data.objects[args[1]], [int(i) for i in args[3:]], args[2] == 'pin'))
+    elif args[0] == 'sticky-oracle':
+        # Independent positive and negative native controls on the same continuous shared seam.
+        # Reset the pin data between probes; this process never saves the loaded fixture.
+        ob = bpy.data.objects[EMPTY]
+        shared = direct_pin(ob, [0], True, sticky='SHARED_LOCATION')
+        attr = ob.data.attributes.get(PIN_KEY)
+        if attr is not None:
+            ob.data.attributes.remove(attr)
+        disabled = direct_pin(ob, [0], True, sticky='DISABLED')
+        emit({'version': list(bpy.app.version),
+              'shared': shared['changed'], 'disabled': disabled['changed']})
     elif args[0] == 'matrix':
         empty, mixed = bpy.data.objects[EMPTY], bpy.data.objects[MIXED]
         no_op = direct_pin(empty, [0], False)
