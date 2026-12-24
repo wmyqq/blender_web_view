@@ -24,6 +24,31 @@ ANIMATION = 'Animated workpiece'
 NATIVE_ACTIVE = 'Native active control'
 
 
+IS_53=bpy.app.version==(5,3,1)
+SHARED_53={'.uv_select_vert':'CORNER','.uv_select_edge':'CORNER','.uv_select_face':'FACE'}
+
+
+def typed_flag(mesh,name,domain='CORNER'):
+    flag=mesh.attributes.get(name)
+    if flag is None:flag=mesh.attributes.new(name,'BOOLEAN',domain)
+    assert flag.name==name and flag.domain==domain and flag.data_type=='BOOLEAN'
+    assert len(flag.data)==(len(mesh.loops)if domain=='CORNER'else len(mesh.polygons))
+    return flag
+
+
+def clear_shared53(mesh):
+    for name in SHARED_53:
+        if a:=mesh.attributes.get(name):mesh.attributes.remove(a)
+
+
+def add_shared53(mesh):
+    # One actual global native selection on the third/unselected polygon.
+    # Do not model different shared selections for different UV maps.
+    for name,domain in SHARED_53.items():
+        flag=typed_flag(mesh,name,domain)
+        selected=set(mesh.polygons[2].loop_indices)if domain=='CORNER'else {2}
+        for i,row in enumerate(flag.data):row.value=i in selected
+
 def mesh_object(name, coords, faces, x=0):
     mesh = bpy.data.meshes.new(name + ' mesh')
     mesh.from_pydata(coords, [], faces)
@@ -66,19 +91,35 @@ def folded(name, x, *, maps=True, hide=False, pin_selected=False, pin_all=False,
             assert layer.name == label
             for i in range(len(mesh.loops)):
                 offset = 10 * k + 2 * (i // 4)
-                corner = mesh.attributes[layer.name].data[i]
+                corner = mesh.attributes[label if IS_53 else layer.name].data[i]
                 corner.vector = (offset + (i % 4 in (1, 2)) * .29, 2 * k + (i % 4 in (2, 3)) * .43)
                 if not missing_active_flags or k != 0:
-                    layer.pin[i].value = i == 10 or (pin_selected and k == 0 and i == 0)
-                    if pin_selected and k == 0 and i == 0:
-                        corner.vector = (.375, -.75)
-                    if pin_all and k == 0 and i < 4:
-                        corner.vector = ((0, 0), (.5, 0), (.5, .5), (0, .5))[i]
-                        layer.pin[i].value = True
-                    layer.vertex_selection[i].value = i in (0, 8)
-                    layer.edge_selection[i].value = i in (2, 9)
+                    if IS_53:
+                        # Blender 5.3.1 layer.pin is not Boolean RNA, and older
+                        # per-layer vertex_selection/edge_selection are absent.
+                        # Use the actual typed per-map pin; the version's
+                        # native selection is populated once globally below.
+                        pinned=i == 10 or (pin_selected and k == 0 and i == 0)
+                        typed_flag(mesh,'.pn.'+label).data[i].value=pinned
+                        if pin_selected and k == 0 and i == 0:
+                            mesh.attributes[label].data[i].vector=(.375,-.75)
+                        if pin_all and k == 0 and i < 4:
+                            mesh.attributes[label].data[i].vector=((0,0),(.5,0),(.5,.5),(0,.5))[i]
+                            typed_flag(mesh,'.pn.'+label).data[i].value=True
+                    else:
+                        layer.pin[i].value = i == 10 or (pin_selected and k == 0 and i == 0)
+                        if pin_selected and k == 0 and i == 0:
+                            corner.vector = (.375, -.75)
+                        if pin_all and k == 0 and i < 4:
+                            corner.vector = ((0, 0), (.5, 0), (.5, .5), (0, .5))[i]
+                            layer.pin[i].value = True
+                        layer.vertex_selection[i].value = i in (0, 8)
+                        layer.edge_selection[i].value = i in (2, 9)
         mesh.uv_layers.active_index = 0
         mesh.uv_layers[1].active_render = True
+        if IS_53:
+            clear_shared53(mesh)
+            if not missing_active_flags:add_shared53(mesh)
     return ob
 
 
@@ -131,6 +172,7 @@ def create(destination, guards=False):
     control.select_set(True)
     bpy.context.scene.tool_settings.mesh_select_mode = (False, True, False)
     bpy.context.scene.tool_settings.use_uv_select_sync = False
+    print('UV02_VERSION '+'.'.join(map(str,bpy.app.version)))
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=destination, compress=True)
 

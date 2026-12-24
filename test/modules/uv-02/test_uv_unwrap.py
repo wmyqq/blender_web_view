@@ -25,6 +25,32 @@ OTHER = "Other UV"
 LIMIT = 30_000
 
 
+IS_53=bpy.app.version==(5,3,1)
+SHARED_53={'.uv_select_vert':'CORNER','.uv_select_edge':'CORNER','.uv_select_face':'FACE'}
+
+
+def typed_bool(mesh,name,domain='CORNER'):
+    flag=mesh.attributes.get(name)
+    if flag is None:flag=mesh.attributes.new(name,'BOOLEAN',domain)
+    assert (flag.name,flag.domain,flag.data_type)==(name,domain,'BOOLEAN')
+    assert len(flag.data)==(len(mesh.loops)if domain=='CORNER'else len(mesh.polygons))
+    return flag
+
+
+def set_shared53(mesh,with_flags):
+    for name in SHARED_53:
+        if attr:=mesh.attributes.get(name):mesh.attributes.remove(attr)
+    if with_flags:
+        for name,domain in SHARED_53.items():
+            flag=typed_bool(mesh,name,domain)
+            ids=set(mesh.polygons[2].loop_indices)if domain=='CORNER'else {2}
+            for i,row in enumerate(flag.data):row.value=i in ids
+
+
+def shared_values(mesh):
+    return tuple((name,a.domain,a.data_type,tuple(row.value for row in a.data))
+                 for name in SHARED_53 if (a:=mesh.attributes.get(name)) is not None)
+
 def make_mesh(name, *, maps=True, seam=False, selected_pin=False, with_flags=True):
     points = []
     for x, height, z in [(0, 1, 0), (1, 1.2, 0), (1.5, 1.4, 1), (2.4, .65, 1.7)]:
@@ -54,9 +80,13 @@ def make_mesh(name, *, maps=True, seam=False, selected_pin=False, with_flags=Tru
                 # Reacquire by name: creating the first flag storage can invalidate a layer reference.
                 me.uv_layers[uv_name].uv[i].vector = vector
                 if with_flags:
-                    me.uv_layers[uv_name].vertex_selection[i].value = i in (0, 8)
-                    me.uv_layers[uv_name].edge_selection[i].value = i in (2, 9)
-                    me.uv_layers[uv_name].pin[i].value = i == 10 or (selected_pin and i == 0)
+                    if IS_53:
+                        typed_bool(me,'.pn.'+uv_name).data[i].value=i == 10 or (selected_pin and i == 0)
+                    else:
+                        me.uv_layers[uv_name].vertex_selection[i].value = i in (0, 8)
+                        me.uv_layers[uv_name].edge_selection[i].value = i in (2, 9)
+                        me.uv_layers[uv_name].pin[i].value = i == 10 or (selected_pin and i == 0)
+        if IS_53:set_shared53(me,with_flags)
     me.update()
     ob.select_set(True)
     return ob
@@ -96,7 +126,8 @@ def flags(ob):
             uv(ob, OTHER) if OTHER in me.uv_layers else (),
             ob.mode, ctx.active_object.name, ctx.mode, tuple(o.name for o in ctx.selected_objects),
             tuple(ctx.scene.tool_settings.mesh_select_mode),
-            ctx.scene.tool_settings.use_uv_select_sync)
+            ctx.scene.tool_settings.use_uv_select_sync,
+            shared_values(me)if IS_53 else ())
 
 
 def footprint():
@@ -152,8 +183,14 @@ def native_cases():
     assert alias.data != pinned.data and alias.data.users == pinned.data.users == 1
     all_pin = make_mesh("All pinned")
     for i in range(4):
-        all_pin.data.uv_layers.active.pin[i].value = True
+        if IS_53:
+            typed_bool(all_pin.data,'.pn.'+MAP).data[i].value=True
+        else:
+            all_pin.data.uv_layers.active.pin[i].value = True
     for method, seam, ob in strips:
+        if IS_53:
+            assert len(shared_values(ob.data))==3
+            assert all(any(row[3])for row in shared_values(ob.data))
         before = uv(ob), flags(ob), footprint()
         result = run(ob, method)
         assert result == {"uvMap": MAP, "method": method, "selectedFaces": 2, "changedLoops": 8}, result
@@ -272,6 +309,7 @@ def flag_schema_cases():
     assert ob.data != alias.data and ob.data.users == alias.data.users == 1
     assert uv_flag_values(ob.data, MAP) == (None, None, None)
     assert uv_flag_values(ob.data, OTHER) == (None, None, None)
+    if IS_53:assert not shared_values(ob.data) and not shared_values(alias.data)
     alias_before = uv(alias), flags(alias)
     before = uv(ob), flags(ob), footprint()
     assert run(ob)["changedLoops"] == 8

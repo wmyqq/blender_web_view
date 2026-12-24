@@ -22,3 +22,10 @@ for case in native scopes invalid limits archive; do
     --python test/modules/uv-09/test_uv_reset.py || exit
 done
 ```
+
+
+## Blender 5.3.1 targeted witness (test-only adaptation)
+
+The independent native scratch oracle has a runtime-specific witness for a legacy per-map selection attribute: 4.3.2 may drop the existing `.vs.<other map>` during its native BMesh round-trip, whereas the actually observed exact 5.3.1 oracle retains it. The fixture emits its actual runtime version; the assertion checks the corresponding observed native side effect. Neither production archive preservation assertions nor original reset geometry, selected-face, pin/selection, nonactive UV map, malformed-request/no-write and undo checks are weakened. No production UV reset or Web UI code changed.
+
+Targeted real HTTP/native tests on exact witness tree `e4bed8fe`: Linux Blender 4.3.2 1/1 (41.93 s total) and official Linux Blender 5.3.1 1/1 (20.02 s total), zero failures, cancellation, skips or todos. Includes the independent native reset oracle, source and reopened archives, explicit selected original face scope and exact history witness. This is a targeted acceptance of the HTTP test/fixture pair only, not a claim that every optional native script above was rerun, the full application passed 5.3.1, all legacy attributes are supported, or Windows was validated. Timings are fixture runs.

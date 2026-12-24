@@ -79,8 +79,18 @@ test('UV-09: selected native Reset preserves other UV loops and the full native 
   assert.deepEqual(matrix.selected_pin_moves.pinnedMoved,[4]);
   assert.deepEqual(matrix.unselected_pin_unchanged.pinnedMoved,[]);
   assert.deepEqual(matrix.native_degenerate_geometry.after,matrix.finite_zero_uv.after);
-  assert.ok(matrix.triangle.nativeRemovedAttributes.includes('.vs.'+OTHER),
-    'independent oracle reproduces scope-dangerous native BMesh side effect');
+  // The independent oracle actually observed 4.3.2 dropping this old
+  // per-map selection attribute; official 5.3.1 retained the legacy generic
+  // attr (earlier native diagnostic). In either case all product archive
+  // attribute-preservation assertions below remain identical.
+  assert.ok(Array.isArray(matrix.runtime)&&matrix.runtime.length===3&&matrix.runtime.every(Number.isSafeInteger));
+  if(matrix.runtime.join('.')==='5.3.1'){
+    assert.equal(matrix.triangle.nativeRemovedAttributes.includes('.vs.'+OTHER),false,
+      '5.3.1 independent native oracle preserves the legacy per-map selection attribute');
+  }else{
+    assert.ok(matrix.triangle.nativeRemovedAttributes.includes('.vs.'+OTHER),
+      'independent oracle reproduces scope-dangerous native BMesh side effect');
+  }
 
   child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env,stdio:['ignore','pipe','pipe']});
   done=once(child,'exit');
