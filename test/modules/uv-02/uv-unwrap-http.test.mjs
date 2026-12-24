@@ -49,27 +49,57 @@ test('UV-02: selected-only original UV loops from both Blender algorithms, with 
     await fs.rm(dir, {recursive: true, force: true});
   });
 
-  native([], ['create', source, 'guards']);
+  const createLog=native([], ['create', source, 'guards']);
+  const version=createLog.match(/^UV02_VERSION (\d+\.\d+\.\d+)$/m)?.[1];
+  assert.ok(version, 'fixture must identify the actual Blender version');
+  const compat53=version==='5.3.1';
   const sourceBytes = await fs.readFile(source);
   const initialNative = nativeJson(source, ['inspect', ...OBJECTS]);
   const companionNames = ['.pn.', '.vs.', '.es.'].map(prefix => prefix + ACTIVE);
+  const shared53={'.uv_select_vert':'CORNER','.uv_select_edge':'CORNER','.uv_select_face':'FACE'};
   function assertFlagsAreAbsent(scene) {
     for (const name of companionNames) {
       assert.equal(Object.hasOwn(scene[ANGLE].mesh_attributes, name), false,
         'reading an absent native flag must not materialize '+name);
     }
+    if(compat53)for(const name of Object.keys(shared53)){
+      assert.equal(Object.hasOwn(scene[ANGLE].mesh_attributes,name),false,
+        'source UV unwrap must not materialize a scratch-only shared selection '+name);
+    }
   }
   assertFlagsAreAbsent(initialNative);
-  for (const name of companionNames) assert.ok(Object.hasOwn(initialNative[CONFORMAL].mesh_attributes, name));
-  for (const prefix of ['.pn.', '.vs.', '.es.']) {
-    const longFlag = prefix + OTHER;
-    assert.equal(Buffer.byteLength(longFlag, 'utf8'), 67);
-    assert.ok(initialNative[ANGLE].mesh_attributes[longFlag].values.some(Boolean),
-      '67-byte native companion must be found under its exact full name');
+  if(compat53){
+    for(const object of [CONFORMAL,PINNED])for(const [name,domain]of Object.entries(shared53)){
+      const face=domain==='FACE';
+      const attribute=initialNative[object].mesh_attributes[name];
+      assert.deepEqual(attribute,{domain,data_type:'BOOLEAN',
+        values:Array.from({length:face?3:12},(_,i)=>face?i===2:i>=8)},
+        'actual shared selection is global, authored and nonempty');
+    }
   }
-  assert.equal(initialNative[ANGLE].layer_state.flags[OTHER].pinned[10], true);
-  assert.equal(initialNative[ANGLE].layer_state.flags[OTHER].vertex_selection[0], true);
-  assert.equal(initialNative[ANGLE].layer_state.flags[OTHER].edge_selection[2], true);
+  if(compat53){
+    // The per-map pin still has a real exact long companion name in 5.3.1.
+    // Native UV selection is no longer per map; assert old named selection
+    // attrs remain absent rather than manufacturing nonnative layer flags.
+    assert.ok(Object.hasOwn(initialNative[CONFORMAL].mesh_attributes,'.pn.'+ACTIVE));
+    for(const object of OBJECTS)for(const map of [ACTIVE,OTHER])for(const prefix of ['.vs.','.es.']){
+      assert.equal(Object.hasOwn(initialNative[object].mesh_attributes,prefix+map),false);
+    }
+    assert.equal(Buffer.byteLength('.pn.'+OTHER,'utf8'),67);
+    assert.ok(initialNative[ANGLE].mesh_attributes['.pn.'+OTHER].values.some(Boolean));
+    assert.equal(initialNative[ANGLE].layer_state.flags[OTHER].pinned[10],true);
+  }else{
+    for (const name of companionNames) assert.ok(Object.hasOwn(initialNative[CONFORMAL].mesh_attributes, name));
+    for (const prefix of ['.pn.', '.vs.', '.es.']) {
+      const longFlag = prefix + OTHER;
+      assert.equal(Buffer.byteLength(longFlag, 'utf8'), 67);
+      assert.ok(initialNative[ANGLE].mesh_attributes[longFlag].values.some(Boolean),
+        '67-byte native companion must be found under its exact full name');
+    }
+    assert.equal(initialNative[ANGLE].layer_state.flags[OTHER].pinned[10], true);
+    assert.equal(initialNative[ANGLE].layer_state.flags[OTHER].vertex_selection[0], true);
+    assert.equal(initialNative[ANGLE].layer_state.flags[OTHER].edge_selection[2], true);
+  }
 
 
   const expected = {

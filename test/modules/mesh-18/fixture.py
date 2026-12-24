@@ -3,7 +3,26 @@ import json
 import sys
 
 import bpy
+import bmesh
 
+
+SHARED={'.uv_select_vert':'CORNER','.uv_select_edge':'CORNER','.uv_select_face':'FACE'}
+def clear_shared(mesh):
+    for name in SHARED:
+        if attr:=mesh.attributes.get(name):mesh.attributes.remove(attr)
+def add_shared(mesh,*,partial=False):
+    clear_shared(mesh)
+    for name,domain in SHARED.items():
+        if partial and name=='.uv_select_edge':continue
+        attr=mesh.attributes.new(name,'BOOLEAN',domain)
+        for i in (mesh.polygons[2].loop_indices if domain=='CORNER' else [2]):
+            attr.data[i].value=True
+def native_flags(mesh):
+    return {name:[attr.domain,attr.data_type,[row.value for row in attr.data]]
+            for name in SHARED if (attr:=mesh.attributes.get(name)) is not None}
+def pin_flags(mesh):
+    return {l.name:[attr.domain,attr.data_type,[row.value for row in attr.data]]
+            for l in mesh.uv_layers if (attr:=mesh.attributes.get('.pn.'+l.name)) is not None}
 
 def edge_key(edge):
     return tuple(sorted(edge.vertices))
@@ -35,13 +54,14 @@ def wedge(name, x):
     map_a = mesh.uv_layers.new(name='Continuous UV')
     for loop in mesh.loops:
         v = mesh.vertices[loop.vertex_index].co
-        map_a.data[loop.index].uv = (v.x / 4, (v.y + v.z) / 4)
+        mesh.attributes[map_a.name].data[loop.index].vector = (v.x / 4, (v.y + v.z) / 4)
     map_b = mesh.uv_layers.new(name='Split UV')
     for face in mesh.polygons:
         for li in face.loop_indices:
             v = mesh.vertices[mesh.loops[li].vertex_index].co
-            map_b.data[li].uv = (v.x / 4 + (1 if face.index == 1 else 0), (v.y + v.z) / 4)
+            mesh.attributes[map_b.name].data[li].vector = (v.x / 4 + (1 if face.index == 1 else 0), (v.y + v.z) / 4)
     mesh.uv_layers.active_index = 0
+    if bpy.app.version==(5,3,1):clear_shared(mesh)
     for elements in (mesh.vertices, mesh.edges, mesh.polygons):
         for element in elements:
             element.select = False
@@ -65,8 +85,11 @@ def inspect(obj):
         faces=[list(p.vertices) for p in m.polygons],
         material=[p.material_index for p in m.polygons],
         slots=[mat.name for mat in m.materials],
-        uv=[list(loop.uv) for loop in m.uv_layers.active.data],
-        uvMaps=[[layer.name,[list(loop.uv) for loop in layer.data]] for layer in m.uv_layers],
+        uv=[list(row.vector)for row in m.attributes[m.uv_layers.active.name].data],
+        uvMaps=[[layer.name,[list(row.vector)for row in m.attributes[layer.name].data]] for layer in m.uv_layers],
+        shared=native_flags(m),pins=pin_flags(m),
+        legacy={a.name:[a.domain,a.data_type,[row.value for row in a.data]] for a in m.attributes if a.name.startswith(('.vs.','.es.'))},
+        seamSchema=[[a.name,a.domain,a.data_type,len(a.data)]for a in m.attributes if a.name in ('uv_seam','.uv_seam')],
         uvActive=m.uv_layers.active_index,
         sharp=sorted(edge_key(e) for e in m.edges if e.use_edge_sharp),
         sharpIds=[e.index for e in m.edges if e.use_edge_sharp],
@@ -89,6 +112,19 @@ def create(destination):
     wedge('Hidden edge', 6)
     custom = wedge('Custom wedge', 12)
     custom.data.normals_split_custom_set([(0, 0.6, 0.8)] * len(custom.data.loops))
+    if bpy.app.version==(5,3,1):
+        authored=wedge('Authored UV flags',18)
+        add_shared(authored.data)
+        authored.data.attributes.new('.pn.Continuous UV','BOOLEAN','CORNER').data[0].value=True
+        authored.data.attributes.new('.vs.Split UV','BOOLEAN','CORNER').data[1].value=True
+        partial=wedge('Partial UV flags',24);add_shared(partial.data,partial=True)
+        for label,typ,domain in [('Wrong seam domain','BOOLEAN','POINT'),('Wrong seam type','INT','EDGE')]:
+            m=wedge(label,30).data
+            m.attributes.remove(m.attributes['uv_seam'])
+            m.attributes.new('uv_seam',typ,domain)
+        absent=wedge('Absent seam',36)
+        absent.data.attributes.remove(absent.data.attributes['uv_seam'])
+    print('MESH18_VERSION '+'.'.join(map(str,bpy.app.version)))
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
     bpy.context.preferences.filepaths.save_version = 0
@@ -96,10 +132,28 @@ def create(destination):
 
 
 if __name__ == '__main__':
-    command, value = sys.argv[sys.argv.index('--') + 1:]
+    command, value, *args = sys.argv[sys.argv.index('--') + 1:]
     if command == 'create':
         create(value)
     elif command == 'inspect':
         inspect(bpy.data.objects[value])
+    elif command == 'oracle':
+        obj=bpy.data.objects[value];m=obj.data
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(m);bm.edges.ensure_lookup_table()
+            edge=bm.edges[int(args[0])]
+            assert edge.seam is not (args[1]=='true')
+            edge.seam=args[1]=='true'
+            bm.select_history.clear()
+            for seq in (bm.faces,bm.edges,bm.verts):
+                for el in seq:
+                    if el.select:el.select_set(False)
+            edge.select_set(True);bm.select_history.add(edge)
+            bm.normal_update()
+            for seq in (bm.verts,bm.edges,bm.faces):seq.index_update()
+            bm.to_mesh(m);m.update()
+        finally:bm.free()
+        inspect(obj)
     else:
         raise ValueError(command)

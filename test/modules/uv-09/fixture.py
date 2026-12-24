@@ -292,7 +292,7 @@ if __name__ == '__main__':
         # The triangle and quad first corner were already (0,0).
         assert collapse['changed'] == [1,2,4,5,6,7,8,9,10,11],collapse
         assert collapse['after'] == quad_pent['after'] == degenerate['after'],collapse
-        emit({'triangle':tri,'quad_pentagon':quad_pent,'native_exact_repeat':repeat,'selected_pin_moves':pin,
+        emit({'runtime':list(bpy.app.version),'triangle':tri,'quad_pentagon':quad_pent,'native_exact_repeat':repeat,'selected_pin_moves':pin,
               'unselected_pin_unchanged':untouched,'finite_zero_uv':collapse,'native_degenerate_geometry':degenerate})
     else:
         raise ValueError(args[0])

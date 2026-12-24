@@ -2,25 +2,31 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
-import {parseVueApp,appDeclarations,runAppExtraction} from '../core-12/app-extraction.mjs'
+import {parseVueApp,appDeclarations,appRange,runAppExtraction} from '../core-12/app-extraction.mjs'
 import {getKeyboardContext} from '../../../src/modules/ui-03/keyboard-context.mjs'
 import {routeShortcut} from '../../../src/modules/ui-03/shortcut-router.mjs'
 import * as logic from '../../../src/modules/ui-merge-menu/merge-menu.mjs'
+import {collapseEligibility,sameCollapseScope} from '../../../src/modules/mesh-43/collapse-ui.mjs'
+import {createCollapseController} from '../../../src/modules/mesh-43/collapse-controller.mjs'
 import {latestQueue} from '../../../src/frame-queue.js'
 import {switchMeshSelection} from '../../../src/mesh-selection-domains.mjs'
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=createRequire(import.meta.url)('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview',
+const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview','modePieModalPresent',
  'weldDialog','weldResult','weldKind','weldLabel','weldScope','canWeld','orderMerge','weldMatching','weldValid','weldActive','weldQueue',
  'weldPayload','chooseWeldKind','openWeld','applyWeld','mergeMenu','mergePopupBlocked','cancelMergeMenu','openMergeMenu','acceptMergeMenu']
 const selected=appDeclarations(app,names).nodes
+const collapseRange=appRange(app,app.source.indexOf('const collapseGeneration='),app.source.indexOf('const mergeMenu='))
+const collapseWatch=app.body.filter(n=>n.type==='ExpressionStatement'&&n.expression?.callee?.name==='watch'&&
+ (app.source.slice(n.start,n.end).includes('collapseBlocked()],interruptCollapse')||app.source.slice(n.start,n.end).startsWith('watch(busy,()=>collapseController.observe()')))
+assert.equal(collapseWatch.length,2)
 const watches=app.body.filter(n=>n.type==='ExpressionStatement'&&n.expression?.callee?.name==='watch'&&
  (/^watch\(\[weldActive,/.test(app.source.slice(n.start,n.end))||/^watch\(\[weldScope,/.test(app.source.slice(n.start,n.end))))
 assert.equal(watches.length,2)
-const nodes=app.body.filter(n=>selected.includes(n)||watches.includes(n)),extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
+const nodes=app.body.filter(n=>selected.includes(n)||watches.includes(n)||collapseRange.nodes.includes(n)||collapseWatch.includes(n)),extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
-const closedRefs=`allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest`.split(' ')
+const closedRefs=`objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest deleteMenuRequest similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog addDialog`.split(' ')
 const quad={name:'Cube',editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[3,0]],faces:[[0,1,2,3]],hidden:{v:[],e:[],f:[]}}
 function runtime(t){
  const calls=[],previews=[],flags={openPopup:false,lasso:false,circle:false,grab:false,proportional:false,pointerAdd:false}
@@ -41,20 +47,20 @@ function runtime(t){
   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
   busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),objectPicked:ref(true),modelLocked:ref(false),
-  filePicker:ref(null),name:ref('Cube'),state:ref({revision:1}),status:ref(''),menubarValue:ref(''),
-  ref,shallowRef,computed,watch,nextTick,...logic,latestQueue,localTarget:ref(null),workspace:ref('model'),vertexGroupDocumentEpoch:ref(3),pendingFrame:ref(null),vertexPickOrder:ref([0,1]),auth:'fixture',
+  filePicker:ref(null),name:ref('Cube'),state:ref({revision:1}),status:ref(''),err:ref(''),menubarValue:ref(''),
+  ref,shallowRef,computed,watch,nextTick,...logic,collapseEligibility,sameCollapseScope,createCollapseController,latestQueue,localTarget:ref(null),workspace:ref('model'),vertexGroupDocumentEpoch:ref(3),pendingFrame:ref(null),vertexPickOrder:ref([0,1]),auth:'fixture',
   objectSelection:ref({active:'Cube',selected:['Cube']}),insetActive:ref(false),frameCamera:ref({name:'Camera',projection:'PERSP'}),
   camera:ref('iso'),projection:ref('persp'),snapPointer:{x:431,y:317},
   proportionalConnected:ref(false),proportionalRadius:ref(1),xray:ref(false),shrinkFattenEligible:ref(null),vertexBevelEligible:ref({}),
   getKeyboardContext,routeShortcut,switchMeshSelection,globalThis:{document:doc},
   blendOpenKey:()=>false,blendSaveKey:()=>null,openOperatorSearch:()=>false,loopOwnedKeys:[],
   api(url,options){return new Promise(resolve=>previews.push({url,wire:JSON.parse(options.body),resolve}))},
-  edit:(...v)=>calls.push(['edit',...v]),
+  edit:(...v)=>{calls.push(['edit',...v]);return true},
 
   startProportionalGrab:()=>{calls.push(['start-proportional']);return flags.proportional},
   cancelLassoTool:()=>calls.push(['lasso-cancel']),stopKnife:()=>calls.push(['knife-cancel']),
   numericTransformKey:e=>{calls.push(['numeric',e.code]);return true},openExtrude:()=>{calls.push(['extrude']);return true},
-  vp:{weldPreview:()=>{},isLassoSelecting:()=>flags.lasso,isCircleSelecting:()=>flags.circle,
+  vp:{weldPreview:r=>{flags.overlay=r},isLassoSelecting:()=>flags.lasso,isCircleSelecting:()=>flags.circle,
    circleSelectKey:e=>calls.push(['circle',e.code]),grabKey:e=>{if(!flags.grab)return false;calls.push(['grab-key',e.code]);return true},
    view:(id,fit)=>calls.push(['view',id,fit]),
    showSceneCamera:c=>{calls.push(['camera',c?.name??null]);return true},
@@ -64,7 +70,7 @@ function runtime(t){
  })
  args.writable=computed(()=>args.mesh.value.editable&&args.online.value&&!args.busy.value&&!args.previewing.value&&!args.inCamera.value&&args.objectPicked.value)
  const scope=effectScope();t.after(()=>scope.stop())
- const api=scope.run(()=>runAppExtraction(extraction,args,['keyboard','mergeMenu','mergeMenuRequest','cancelMergeMenu','acceptMergeMenu','weldDialog','weldResult','weldKind','weldMatching','weldSettings','weldDistance','openWeld','applyWeld','chooseWeldKind']))
+ const api=scope.run(()=>runAppExtraction(extraction,args,['keyboard','mergeMenu','mergeMenuRequest','cancelMergeMenu','acceptMergeMenu','weldDialog','weldResult','weldKind','weldMatching','weldSettings','weldDistance','openWeld','applyWeld','chooseWeldKind','collapseState','collapseOpen','collapseCanApply','openCollapse','applyCollapse','closeCollapse','interruptCollapse']))
  let popupOptions=null
  const menu={openAt:o=>{if(flags.refuseOpen)return false;popupOptions=o;return true},close:()=>{if(popupOptions)api.cancelMergeMenu(popupOptions.request)}}
  api.mergeMenu.value=menu
@@ -148,4 +154,109 @@ test('actual App sticky scope and modal ABA reject stale menu or late preview; c
  assert.ok(h.press());assert.ok(await h.acceptMergeMenu('CENTER',h.options().request));const job2=h.previews.at(-1)
  h.weldDialog.value=false;await settle(h,job2);h.applyWeld()
  assert.equal(h.calls.filter(c=>c[0]==='edit').length,0)
+})
+
+// Actual App M + real client controller. Synthetic native certificates only;
+// the separate native HTTP/oracle fixture proves real Blender geometry.
+const wireMesh={name:'Cube',editable:true,collapseWireBlock:null,
+ vertices:[[.1,0,0],[1.234567,0,0],[5.3,0,0],[12,0,0],[16,0,0],[30,0,0],[32,0,0],[40,0,0]].map(p=>p.map(x=>Number(Math.fround(x).toFixed(7)))),
+ edges:[[0,1],[1,2],[3,4],[5,6]],faces:[],hidden:{v:[],e:[],f:[]},count:[8,4,0]}
+const wireIds=[4,2,1,0,3]
+function wireSetup(h,enabled=true){h.mesh.value=structuredClone(wireMesh);h.sel.value=[...wireIds];h.vertexPickOrder.value=[...wireIds];h.state.value={revision:1,collapseWireEnabled:enabled}}
+function nativePreview(h,job){
+ const components=[{source:[0,1,2],vertex:4,co:[Math.fround(2.55),0,0]},{source:[3,4],vertex:1,co:[14,0,0]}]
+ return {kind:'COLLAPSE',object:'Cube',revision:job.wire.revision,sequence:job.wire.sequence,proof:'ab'.repeat(32),
+  sourceIds:[0,1,2,3,4],components,selected:[1,4],before:[8,4,0],after:[5,1,0],
+  moves:components.flatMap(r=>r.source.map(i=>[h.mesh.value.vertices[i].map(Math.fround),r.co]))}
+}
+const flush=async()=>{for(let i=0;i<8;i++)await nextTick()}
+async function chooseCollapse(h){
+ assert.ok(h.press());assert.ok(h.options().allowed.includes('COLLAPSE'));assert.equal(h.options().collapseEnabled,true)
+ assert.equal(await h.acceptMergeMenu('COLLAPSE',h.options().request),true)
+ const job=h.previews.at(-1)
+ assert.equal(job.url,'/api/preview-collapse')
+ assert.deepEqual(job.wire,{object:'Cube',revision:h.state.value.revision,sequence:job.wire.sequence,collapse:{mode:'v',ids:[0,1,2,3,4]}})
+ assert.equal(h.collapseState.value.phase,'pending');assert.equal(h.collapseCanApply.value,false)
+ return job
+}
+test('actual App gated M43 Collapse only eligible complete independent wire selection, legacy Center and Distance remain separate',async t=>{
+ const h=runtime(t)
+ wireSetup(h,false);assert.ok(h.press());assert.equal(h.options().allowed.includes('COLLAPSE'),false)
+ assert.equal(await h.acceptMergeMenu('COLLAPSE',h.options().request),false);assert.equal(h.previews.length,0)
+ wireSetup(h,true)
+ for(const [key,val] of [['sel',[0,1]],['mode','e'],['mesh',{...wireMesh,faces:[[0,1,2]]}],['mesh',{...wireMesh,collapseWireBlock:'unsupported'}],
+  ['localTarget','Cube'],['pendingFrame',3],['mesh',{...wireMesh,hidden:{v:[0],e:[],f:[]}}]]){
+  const before=h[key].value;h[key].value=val
+  if(h.press()){assert.equal(h.options().allowed.includes('COLLAPSE'),false,key);assert.equal(await h.acceptMergeMenu('COLLAPSE',h.options().request),false,key)}
+  assert.equal(h.openCollapse(),false,key);h[key].value=before
+ }
+ assert.ok(h.press());assert.ok(h.options().allowed.includes('COLLAPSE'))
+ const intent=h.options().request;h.state.value={revision:1,collapseWireEnabled:false}
+ assert.equal(await h.acceptMergeMenu('COLLAPSE',intent),false)
+ h.state.value={revision:1,collapseWireEnabled:true};assert.equal(h.previews.length,0)
+ assert.ok(h.press());assert.equal(await h.acceptMergeMenu('CENTER',h.options().request),true)
+ assert.equal(h.previews.at(-1).url,'/api/preview-weld')
+ assert.equal(h.previews.at(-1).wire.weld.kind,'CENTER')
+ assert.equal(h.collapseState.value.phase,'idle')
+})
+test('actual App M43 native preview read-only, overlay, explicit Apply exactly one proof-bound collapse_wire, no Center alias',async t=>{
+ const h=runtime(t);wireSetup(h,true)
+ const before=h.snapshot(),job=await chooseCollapse(h)
+ assert.equal(h.collapseOpen.value,true);assert.equal(await h.applyCollapse(h.collapseState.value),false);h.unchanged(before)
+ const reply=nativePreview(h,job);job.resolve(reply);await flush()
+ assert.equal(h.collapseState.value.phase,'ready');assert.equal(h.collapseCanApply.value,true)
+ assert.deepEqual(h.flags.overlay,reply);h.unchanged(before)
+ const captured=h.collapseState.value
+ const result=await Promise.all([h.applyCollapse(captured),h.applyCollapse(captured)])
+ assert.deepEqual(result,[true,false]);assert.equal(h.collapseOpen.value,false);assert.equal(h.flags.overlay,null)
+ assert.equal(h.collapseState.value.phase,'idle');assert.equal(h.calls.length,1);assert.equal(h.previews.length,1)
+ const [_,op,data,object,receipt]=h.calls[0]
+ assert.equal(op,'collapse_wire');assert.equal(object,'Cube')
+ assert.deepEqual(data,{mode:'v',ids:[0,1,2,3,4],confirm:true,sequence:job.wire.sequence,proof:reply.proof,
+   preview:reply.components.map(r=>({source:r.source,co:r.co}))})
+ assert.equal(receipt.scope.mesh,h.mesh.value);assert.deepEqual(receipt.preview,reply)
+ assert.equal(await h.applyCollapse(captured),false);assert.equal(h.calls.length,1)
+})
+test('actual App M43 pending or ready cancellation retires exact nonce, rejects stale ABA and malformed preview, no write',async t=>{
+ const h=runtime(t);wireSetup(h,true)
+ const oldJob=await chooseCollapse(h),oldReply=nativePreview(h,oldJob)
+ const oldScope=h.collapseState.value
+ h.sel.value=[0,1,2];h.sel.value=[...wireIds]
+ assert.equal(h.collapseOpen.value,false);assert.equal(h.collapseState.value.phase,'retiring')
+ assert.equal(h.openCollapse(),false);oldJob.resolve(oldReply);await flush()
+ const cancelled=h.previews.at(-1)
+ assert.equal(cancelled.url,'/api/cancel-collapse');assert.deepEqual(cancelled.wire,{object:'Cube',revision:1,sequence:oldReply.sequence,proof:oldReply.proof})
+ cancelled.resolve({cancelled:true});await flush();assert.equal(h.collapseState.value.phase,'idle')
+ assert.equal(await h.applyCollapse(oldScope),false);assert.equal(h.calls.length,0)
+ for(const [key,val] of [['workspace','other'],['vertexGroupDocumentEpoch',4],['state',{revision:2,collapseWireEnabled:true}],['mesh',structuredClone(wireMesh)],['outsetOpen',true],['objectDeleteOpen',true]]){
+  const job=await chooseCollapse(h),reply=nativePreview(h,job)
+  job.resolve(reply);await flush();const captured=h.collapseState.value
+  assert.equal(captured.phase,'ready')
+  const before=h[key].value;h[key].value=val;h[key].value=before
+  assert.equal(h.collapseOpen.value,false,key);assert.equal(h.flags.overlay,null)
+  assert.equal(await h.applyCollapse(captured),false)
+  const cancel=h.previews.at(-1);assert.equal(cancel.url,'/api/cancel-collapse');assert.equal(cancel.wire.proof,reply.proof);assert.equal(cancel.wire.sequence,reply.sequence)
+  cancel.resolve({cancelled:true});await flush();assert.equal(h.collapseState.value.phase,'idle')
+ }
+ const bad=await chooseCollapse(h),reply=nativePreview(h,bad);reply.components[0].co=[999,0,0]
+ bad.resolve(reply);await flush();const cancel=h.previews.at(-1)
+ assert.equal(cancel.url,'/api/cancel-collapse');assert.equal(cancel.wire.proof,reply.proof)
+ cancel.resolve({cancelled:true});await flush();assert.equal(h.collapseState.value.phase,'error');assert.equal(h.collapseCanApply.value,false)
+ h.closeCollapse();assert.equal(h.collapseState.value.phase,'idle');assert.equal(h.calls.length,0)
+})
+test('actual App M43 explicit Escape/blur cancellation and competing menus cannot submit a late or duplicate preview',async t=>{
+ const h=runtime(t);wireSetup(h,true)
+ for(const flag of ['objectDeleteOpen','viewPieRequest','pivotPieRequest','deleteMenuRequest','similarMenuRequest','pointerAddRequest','edgeLengthDialog','vertexBevelOpen']){
+  h[flag].value=true;assert.equal(h.openCollapse(),false,flag);h[flag].value=false
+ }
+ const job=await chooseCollapse(h);job.resolve(nativePreview(h,job));await flush()
+ assert.equal(h.press('KeyF'),false);assert.equal(h.press('KeyM'),false)
+ const captured=h.collapseState.value
+ h.interruptCollapse();assert.equal(h.collapseState.value.phase,'retiring')
+ assert.equal(await h.applyCollapse(captured),false)
+ const cancellation=h.previews.at(-1);assert.equal(cancellation.url,'/api/cancel-collapse')
+ cancellation.resolve({cancelled:true});await flush();assert.equal(h.collapseState.value.phase,'idle')
+ const pending=await chooseCollapse(h);h.closeCollapse();pending.resolve(nativePreview(h,pending));await flush()
+ const cancel=h.previews.at(-1);assert.equal(cancel.url,'/api/cancel-collapse');cancel.resolve({cancelled:true});await flush()
+ assert.equal(h.calls.length,0);assert.equal(h.collapseState.value.phase,'idle')
 })

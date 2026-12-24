@@ -43,7 +43,7 @@ function app(t){
  const chosen=body.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id?.name))||
   n.expression?.callee?.name==='watch'&&(n.expression.arguments[0]?.name==='vertexBevelEligible'||appScript.slice(n.start,n.end).includes('vertexBevelReceiptGeneration++')))
  const ref=Vue.ref,calls=[],accepts=[],state=ref({revision:6,mesh}),mode=ref('v'),flags={circle:false,lasso:false,modal:false}
- const args={...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
+ const args={objectDeleteOpen:ref(false),...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
    mesh:Vue.computed(()=>state.value.mesh),mode,sel:ref([0]),name:ref(mesh.name),vertexGroupDocumentEpoch:ref(2),
    workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
    slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
@@ -98,7 +98,7 @@ test('Actual App POST exactly once; v mode retained only genuine cap selected; s
  }
 })
 test('Actual App keyboard dispatch up to adjacent edge route: Ctrl+Shift+B is vertex only, Ctrl+B stays edge, focus and modals win',()=>{
- const start=appScript.indexOf('function keyboard(e){'),ending=appScript.indexOf("  if((k==='x'||k==='delete')",start)
+ const start=appScript.indexOf('function keyboard(e){'),ending=appScript.indexOf("  if(['KeyX','Delete'].includes(e.code)",start)
  assert.ok(start>=0&&ending>start)
  const code=appScript.slice(start,ending)+'\n}\nreturn keyboard'
  const flags={focus:'viewport',lasso:false,circle:false},events=[],ref=Vue.ref

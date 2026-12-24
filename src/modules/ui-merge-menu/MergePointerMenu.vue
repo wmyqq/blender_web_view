@@ -25,13 +25,13 @@ function outside(event){if(session.value&&layer.value&&!layer.value.contains(eve
 function focusActive(){
  panel.value?.querySelector('[data-merge-kind="'+active.value+'"]')?.focus({preventScroll:true})
 }
-function openAt({viewport,clientX,clientY,request,allowed}={}){
+function openAt({viewport,clientX,clientY,request,allowed,collapseEnabled=false}={}){
  if(session.value||!viewport?.isConnected||typeof viewport.focus!=='function'||!request||!Array.isArray(allowed))return false
  const rect=visibleViewport(viewport.getBoundingClientRect(),window.innerWidth,window.innerHeight)
- const permitted=mergeRows.filter(r=>r.kind!=='COLLAPSE'&&allowed.includes(r.kind)).map(r=>r.kind)
+ const permitted=mergeRows.filter(r=>(r.kind!=='COLLAPSE'||collapseEnabled===true)&&allowed.includes(r.kind)).map(r=>r.kind)
  if(!rect||!permitted.length)return false
  bounds.value=rect;position.value=null
- const current={viewport,request,allowed:permitted}
+ const current={viewport,request,allowed:permitted,collapseEnabled:collapseEnabled===true}
  session.value=current;active.value=permitted[0];const ticket=++generation
  window.addEventListener('blur',interrupt);window.addEventListener('resize',interrupt);window.addEventListener('scroll',externalScroll,true)
  document.addEventListener('focusin',outside,true);document.addEventListener('pointerdown',outside,true)
@@ -74,8 +74,8 @@ defineExpose({openAt,close})
      <div v-if="row.kind==='DISTANCE'" role="separator" class="divider"/>
      <button type="button" role="menuitem" tabindex="-1" class="merge-row" :class="{active:active===row.kind}"
        :data-merge-kind="row.kind" :disabled="!enabled(row.kind)" @pointerenter="enabled(row.kind)&&(active=row.kind)" @click="choose(row.kind)"
-       :title="row.kind==='COLLAPSE'?'原生 Collapse 是逐连通分量塌陷，尚未接入；不是到中心':!enabled(row.kind)?'需要逐个点击所有选中顶点，保留明确顺序':row.english">
-       <span>{{row.label}}</span><small>{{row.english}}</small>
+       :title="row.kind==='COLLAPSE'?(enabled(row.kind)?'仅原生完整独立开放线链；逐连通分量塌陷': '仅支持已启用、完整独立开放线链；不支持面塌陷'):!enabled(row.kind)?'需要逐个点击所有选中顶点，保留明确顺序':row.english">
+       <span>{{row.label}}<small v-if="row.kind==='COLLAPSE'&&!enabled(row.kind)">（不可用）</small></span><small>{{row.english}}</small>
      </button>
     </template>
     <div class="merge-note">选择方式后预览，确认才写入。</div>

@@ -18,3 +18,10 @@ The [native RNA implementation](https://github.com/blender/blender/blob/v4.3.2/s
 
 
 The selection case uses Blender's native view-layer selectable objects: a directly or ancestrally restricted collection may contain a visible object whose own hide-select flag is false. Such a target is rejected without writing. The same hierarchy is accepted for a mesh with an independent unrestricted collection path.
+
+
+## Blender 5.3.1 targeted witness (test-only adaptation)
+
+The independent fixture/oracle witness now branches on the actual exact 5.3.1 runtime using generic typed pin and shared UV selection attributes instead of its unavailable/changed legacy MeshUVLoopLayer accessors. Existing 4.3.2 witness behavior, explicit selected-corner scope, pin/seam/nonactive map checks, authored shared flags, refusal and byte-exact archive undo/redo assertions remain. No production UV unwrap solver, write path or Web UI changed in this adaptation.
+
+Targeted real HTTP/native test on exact witness tree `222e6ebb`: Linux Blender 4.3.2 1/1 (32.74 s total), official Linux Blender 5.3.1 1/1 (17.20 s total); zero failures, cancellations, skips or todos. Bare source / successful archive / no-op native reopen preserved attribute counts 16/16/16 (4.3.2) and 14/14/14 (5.3.1), active UV flag attributes absent in all three snapshots. The HTTP case compares both native Angle Based and Conformal outcomes with independent native archives. The six separate native Python witness cases above (`native`, `invalid`, `islands`, `flags`, `selection`, `archive`) also passed on each real runtime, 12/12 total with version/case PASS markers, on the same exact witness source. These direct Python invocations are separate from default-discovered Node test leaves. No full-application 5.3.1 or Windows compatibility claim. Timings are fixture runs, not performance guarantees.

@@ -5,7 +5,7 @@
 export const mergeRows=Object.freeze([
  ['FIRST','到首选点','At First'],['LAST','到末选点','At Last'],
  ['CENTER','到中心','At Center'],['CURSOR','到 3D 游标','At Cursor'],
- ['COLLAPSE','塌陷（未接入）','Collapse'],['DISTANCE','按距离','By Distance']
+ ['COLLAPSE','塌陷独立线链','Collapse'],['DISTANCE','按距离','By Distance']
 ].map(([kind,label,english])=>Object.freeze({kind,label,english})))
 const same=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((id,i)=>id===b[i])
 const orderKind=kind=>kind==='FIRST'||kind==='LAST'
@@ -25,8 +25,8 @@ export function sameMergeScope(a,b){
  return !!a&&!!b&&['mesh','object','revision','epoch','workspace','localTarget','objectSelection'].every(k=>a[k]===b[k])&&
    same(a.ids,b.ids)&&(a.order===null&&b.order===null||same(a.order,b.order))
 }
-export function mergeAllowed(scope){
- return scope?mergeRows.filter(row=>row.kind!=='COLLAPSE'&&(!orderKind(row.kind)||scope.order!==null)).map(row=>row.kind):[]
+export function mergeAllowed(scope,{collapse=false}={}){
+ return scope?mergeRows.filter(row=>(row.kind!=='COLLAPSE'||collapse===true)&&(!orderKind(row.kind)||scope.order!==null)).map(row=>row.kind):[]
 }
 export function canOpenMergeMenu(event,canvas){
  return !!event&&!!canvas&&event.target===canvas&&canvas.ownerDocument?.activeElement===canvas&&

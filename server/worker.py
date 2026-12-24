@@ -35,6 +35,16 @@ try:
     from individual_extrude import individual_extrude_block, apply_individual_extrude
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-43"))
+try:
+    from native_collapse import collapse_block, apply_collapse, preview_collapse
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-object-delete"))
+try:
+    from object_delete import apply_object_delete, preflight_object_delete
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-42"))
 try:
     from native_outset import outset_block, apply_outset
@@ -359,7 +369,7 @@ finally:
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-18"))
 try:
-    from edge_seam import set_edge_seam
+    from edge_seam import set_edge_seam, capture_seam53, verify_seam53
 finally:
     sys.path.pop(0)
 
@@ -2791,6 +2801,7 @@ def snapshot(name=None, preview=False):
         "extrudeNormalsBlock":extrude_normals_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "deleteLooseBlock":delete_loose_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "spinWireBlock":spin_wire_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
+        "collapseWireBlock":collapse_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "proportionalMoveBlock":proportional_move_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "knifeBlock":knife_reason,
         "knifePathBlock":knife_reason,
@@ -3228,6 +3239,13 @@ def execute(p):
             return {'object':ob.name,**result}
         finally:
             bm.free()
+    if op == 'preview_collapse':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        return preview_collapse(ob,p.get('data'),editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+    if op == 'preflight_object_delete':
+        ob=obj_named(p.get('object'))
+        return preflight_object_delete(ob,p.get('data'),editable=editable,limit=LIMIT)
     if op == 'preview_weld':
         ob=obj_named(p.get('object'))
         require(editable(ob) and ob.visible_get(),"此网格无法预览按距离合并")
@@ -3477,6 +3495,20 @@ def execute(p):
     if op in ('duplicate_mesh','duplicate_linked_mesh'):
         ob=duplicate_mesh(obj_named(p.get('object')),data,op=='duplicate_linked_mesh')
         result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='delete_mesh_object':
+        deleted,expected_selection,expected_mesh=apply_object_delete(obj_named(p.get('object')),data,editable=editable,limit=LIMIT)
+        result=snapshot(None)
+        require(len(result['objects'])==deleted['remainingObjectCount'] and
+                all(o['name']!=deleted['object'] for o in result['objects']) and
+                result['objectSelection']['active']==expected_selection['active'] and
+                sorted(result['objectSelection']['selected'])==expected_selection['selected'] and
+                all(o['name']!=deleted['object'] for o in result['context']) and
+                (result['mesh']['name'] if result['mesh'] else None)==expected_mesh,
+                "原生删除回执无法核验，未保存")
+        result['objectDeletion']=deleted
+        result['selected']=[]
         save(p['output'])
         return result
     if op=='join_meshes':
@@ -3918,6 +3950,16 @@ def execute(p):
         result=snapshot(ob.name)
         result["solidifyFaces"]=receipt
         result["selected"]=receipt["faces"]
+        save(p['output'])
+        return result
+    if op=='collapse_wire':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        receipt=apply_collapse(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["collapseWire"]=receipt
+        result["selected"]=receipt["selected"]
         save(p['output'])
         return result
     if op=='spin_wire':
@@ -4363,6 +4405,7 @@ def execute(p):
                     ob.modifiers.remove(web)
         else:
             require(max(sizes(ob.data)) <= LIMIT and len(ob.data.loops) <= LIMIT * 4, "网格超过编辑上限")
+            seam53_before=(capture_seam53(ob.data) if op=='edge_seam' and bpy.app.version==(5,3,1) else None)
             bm = bmesh.new(use_operators=True)
             try:
                 bm.from_mesh(ob.data)
@@ -4478,9 +4521,10 @@ def execute(p):
                 elif op == 'edge_seam':
                     require(set(data)=={'mode','ids','seam'} and mode=='e', "UV 接缝仅支持边选择模式")
                     require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法标记接缝")
-                    attribute=ob.data.attributes.get('.uv_seam')
-                    require(attribute is None or (attribute.domain=='EDGE' and attribute.data_type=='BOOLEAN'),
-                            "原文件的接缝属性类型不匹配")
+                    if seam53_before is None:
+                        attribute=ob.data.attributes.get('.uv_seam')
+                        require(attribute is None or (attribute.domain=='EDGE' and attribute.data_type=='BOOLEAN'),
+                                "原文件的接缝属性类型不匹配")
                     keep=pick(bm.edges,ids,1,2000)
                     require(set_edge_seam(keep,data['seam'])>0, "选中边的接缝标记没有变化，未写入")
                     bm.select_history.clear()
@@ -4707,6 +4751,8 @@ def execute(p):
                 selected = [el.index for el in keep if el.is_valid]
                 bm.to_mesh(ob.data)
                 ob.data.update()
+                if seam53_before is not None:
+                    verify_seam53(ob.data,seam53_before,ids,data['seam'])
             finally:
                 bm.free()
     active(ob)
