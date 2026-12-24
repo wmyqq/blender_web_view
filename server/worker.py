@@ -40,6 +40,11 @@ try:
     from native_collapse import collapse_block, apply_collapse, preview_collapse
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-object-delete"))
+try:
+    from object_delete import apply_object_delete, preflight_object_delete
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-42"))
 try:
     from native_outset import outset_block, apply_outset
@@ -3238,6 +3243,9 @@ def execute(p):
         ob=obj_named(p.get('object'))
         require(ob.name==p.get('object'),"找不到指定网格")
         return preview_collapse(ob,p.get('data'),editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+    if op == 'preflight_object_delete':
+        ob=obj_named(p.get('object'))
+        return preflight_object_delete(ob,p.get('data'),editable=editable,limit=LIMIT)
     if op == 'preview_weld':
         ob=obj_named(p.get('object'))
         require(editable(ob) and ob.visible_get(),"此网格无法预览按距离合并")
@@ -3487,6 +3495,20 @@ def execute(p):
     if op in ('duplicate_mesh','duplicate_linked_mesh'):
         ob=duplicate_mesh(obj_named(p.get('object')),data,op=='duplicate_linked_mesh')
         result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='delete_mesh_object':
+        deleted,expected_selection,expected_mesh=apply_object_delete(obj_named(p.get('object')),data,editable=editable,limit=LIMIT)
+        result=snapshot(None)
+        require(len(result['objects'])==deleted['remainingObjectCount'] and
+                all(o['name']!=deleted['object'] for o in result['objects']) and
+                result['objectSelection']['active']==expected_selection['active'] and
+                sorted(result['objectSelection']['selected'])==expected_selection['selected'] and
+                all(o['name']!=deleted['object'] for o in result['context']) and
+                (result['mesh']['name'] if result['mesh'] else None)==expected_mesh,
+                "原生删除回执无法核验，未保存")
+        result['objectDeletion']=deleted
+        result['selected']=[]
         save(p['output'])
         return result
     if op=='join_meshes':
