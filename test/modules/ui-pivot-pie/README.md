@@ -1,0 +1,7 @@
+# Period — pivot point menu (mesh Edit only)
+
+Reference: Blender 5.3.1 bundled `5.3/scripts/startup/bl_ui/space_view3d.py` 6277–6297 (`VIEW3D_MT_pivot_pie`) and `5.3/scripts/presets/keyconfig/keymap_data/blender_default.py` 1876 (`PERIOD`); `NUMPAD_PERIOD` remains View Selected. The five original mesh edit entries keep the source's pie order. Object/pose/Grease Pencil-specific options are outside this scope.
+
+The browser uses only the previously implemented numeric Edit R/S pivots: unique selected vertex world-space center (existing MEDIAN_POINT behavior), or the scene's finite 3D cursor. No new geometry operation, native tool-settings writes, auto-selection or archive revision. Both dropdown and pie call the same validating setter; disabled native options are not aliases for supported pivots. An imported unsupported tool-setting still displays the existing effective center fallback, not a new supported action. Object mode and other transforms are unchanged.
+
+Tests execute real extracted App declarations and compiled SFC in a Vue renderer. They cover focus, Period vs keypad frame, five slots and disabled tamper guard, shared local override feeding the existing R/S command, no archive/edit call, current effective pivot, cursor absence, context and modal ABA, arrow/digit/mouse, cancellation/mask/blur/resize, and clipping/narrow menu fallback. Browser/Blender native manual acceptance is separate.

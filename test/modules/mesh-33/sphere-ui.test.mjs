@@ -40,7 +40,7 @@ function app(t,real=false){
   sel:ref([...live.ids]),workspace:ref('layout'),vertexGroupDocumentEpoch:ref(3),pivotMode:ref('MEDIAN_POINT'),cursorWorld:ref(null),
   canTopologyPreview:ref(true),localTarget:ref(null),proportionalOn:ref(false),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
-  knifeScope:ref(null),proportionalSession:ref(null),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),
+  knifeScope:ref(null),proportionalSession:ref(null),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),deleteLooseOpen:ref(false),degenerateDissolveOpen:ref(false),solidifyFacesOpen:ref(false),spinWireOpen:ref(false),outsetOpen:ref(false),
   pendingFrame:ref(null),meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),tool:ref('select'),display:ref('edit'),
   previewing:ref(false),inCamera:ref(false),objectSelection:ref({selected:[mesh.name]}),objectPicked:ref(true),modelLocked:ref(false),
   vp:{hasGrab:()=>flag.grab},knifeModalPresent:()=>flag.modal,edit(...params){calls.push(params)}}
@@ -60,7 +60,7 @@ test('actual App dialog scope/stale cancellation and one native edit',t=>{
  const a=app(t)
  assert.match(txt,/add\('to-sphere','球形化',\['To Sphere'/)
  assert.match(txt,/e.code==='KeyS'&&e.shiftKey&&e.altKey/)
- for(const modal of ['individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','gridFillOpen','vertexBevelOpen','individualExtrudeOpen']){
+ for(const modal of ['individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen','outsetOpen','gridFillOpen','vertexBevelOpen','individualExtrudeOpen']){
   a[modal].value=true;assert.equal(a.openSphere(),false);a[modal].value=false
   assert.ok(a.openSphere());a[modal].value=true;assert.equal(a.sphereOpen.value,false);a[modal].value=false
  }
@@ -123,7 +123,7 @@ test('Actual keyboard dispatch: Shift+Alt+S owns native sphere; Alt+S retains sh
  assert.deepEqual(calls,['sphere','shrink'])
  for(const key of ['metaKey','ctrlKey','isComposing','repeat'])press({[key]:true})
  flags.focus='text';press();flags.focus='viewport'
- for(const modal of ['sphereOpen','bisectOpen','checkerOpen','individualInsetOpen','shrinkFattenOpen']){args[modal].value=true;press();args[modal].value=false}
+ for(const modal of ['sphereOpen','bisectOpen','checkerOpen','individualInsetOpen','shrinkFattenOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen','outsetOpen']){args[modal].value=true;press();args[modal].value=false}
  args.display.value='object';press();args.display.value='edit'
  assert.deepEqual(calls,['sphere','shrink'])
 })

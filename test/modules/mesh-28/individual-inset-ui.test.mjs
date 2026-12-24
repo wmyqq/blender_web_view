@@ -94,7 +94,7 @@ function app(t,mesh){
   workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
   meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),pendingFrame:ref(null),
+  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),deleteLooseOpen:ref(false),degenerateDissolveOpen:ref(false),solidifyFacesOpen:ref(false),spinWireOpen:ref(false),outsetOpen:ref(false),pendingFrame:ref(null),
   objectSelection:ref({active:mesh.name,selected:[mesh.name]}),knifeModalPresent:()=>flags.modal,
   numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
   readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),
@@ -109,7 +109,7 @@ function app(t,mesh){
 }
 test('Actual App no preview/cancel write, competing operations block both ways, scope ABA and invalid thickness',async(t)=>{
  const a=app(t,mesh)
- for(const name of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
+ for(const name of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen','outsetOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
   const prev=a[name].value;a[name].value=true;assert.equal(a.openIndividualInset(),false);a[name].value=prev
   assert.ok(a.openIndividualInset());a[name].value=true;assert.equal(a.individualInsetOpen.value,false);a[name].value=prev
  }
@@ -164,7 +164,7 @@ test('Actual keyboard prefix: I still calls region inset; with individual modal,
  const press=(extra={})=>{const e={code:'KeyI',key:'i',ctrlKey:false,shiftKey:false,altKey:false,metaKey:false,target:canvas,
   preventDefault(){this.defaultPrevented=true},...extra};keyboard(e);return e}
  assert.ok(press().defaultPrevented);assert.deepEqual(events,[['ordinary',true]])
- for(const flag of ['individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','gridFillOpen','vertexBevelOpen','knifeScope','proportionalSession','numericTransform']){
+ for(const flag of ['individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen','outsetOpen','gridFillOpen','vertexBevelOpen','knifeScope','proportionalSession','numericTransform']){
   args[flag].value=true;press();args[flag].value=false
  }
  flags.lasso=true;press();flags.lasso=false;flags.circle=true;press();flags.circle=false

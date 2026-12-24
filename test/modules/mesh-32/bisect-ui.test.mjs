@@ -33,7 +33,7 @@ function harness(t){
  const args={...logic,ref,shallowRef,computed,watch,state,mode,mesh:computed(()=>state.value.mesh),name:ref(mesh.name),sel:ref(ids),workspace:ref('layout'),
   vertexGroupDocumentEpoch:ref(3),canTopologyPreview:ref(true),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),sphereOpen:ref(false),tool:ref('select'),pendingFrame:ref(null),meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),
+  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),deleteLooseOpen:ref(false),degenerateDissolveOpen:ref(false),solidifyFacesOpen:ref(false),spinWireOpen:ref(false),outsetOpen:ref(false),tool:ref('select'),pendingFrame:ref(null),meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),
   knifeModalPresent:()=>!!flags.modal,vp:{isCircleSelecting:()=>!!flags.circle,isLassoSelecting:()=>!!flags.lasso},numericTransform:ref(null),
   previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),
   status:ref(''),err:ref(''),meshPickHistory:ref([]),auth:'test',
@@ -45,7 +45,7 @@ function harness(t){
 }
 test('Actual App guards modal/context, cancel/no write, sticky stale scope; valid confirmation sends one exact edit',async t=>{
  const h=harness(t)
- for(const key of ['gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','sphereOpen','knifeScope','proportionalSession','regionPending','insetActive','extrudeActive']){
+ for(const key of ['gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen','outsetOpen','knifeScope','proportionalSession','regionPending','insetActive','extrudeActive']){
   h[key].value=true;assert.equal(h.openBisect(),false);h[key].value=false
   assert.ok(h.openBisect());h[key].value=true;assert.equal(h.bisectOpen.value,false);h[key].value=false
  }

@@ -60,7 +60,7 @@ function app(t){
     display:ref('edit'),tool:ref('select'),previewing:ref(false),inCamera:ref(false),workspace:ref('layout'),
     opSearchOpen:ref(false),vertexGroupDocumentEpoch:ref(1),meshContextOpen:ref(false),modelingMenu:ref(''),
     localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),slideVertexActive:ref(false),duplicateElementsActive:ref(false),
-    duplicatePlacement:ref(null),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),
+    duplicatePlacement:ref(null),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),deleteLooseOpen:ref(false),degenerateDissolveOpen:ref(false),solidifyFacesOpen:ref(false),spinWireOpen:ref(false),outsetOpen:ref(false),
     knifeScope:ref(null),proportionalSession:ref(null),
     knifeModalPresent:()=>flags.modal,vp:{hasGrab:()=>flags.grab,isCircleSelecting:()=>flags.circle,isLassoSelecting:()=>flags.lasso},
     err:ref(''),status:ref(''),auth:'test-token',onUnmounted:callback=>listeners.push(callback),
@@ -85,7 +85,7 @@ test('Actual App dispatches one authenticated read-only request and applies only
 test('Actual App rejects competing gestures, archive ABA, selection ABA, invalid result and detached view',async t=>{
   const flags=['modal','grab','circle','lasso'],ui=app(t)
   for(const key of flags){ui.flags[key]=true;assert.equal(ui.selectShortestPath(),false,key);ui.flags[key]=false}
-  for(const ref of ['canTopologyPreview','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeActive','knifeScope',
+  for(const ref of ['canTopologyPreview','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen','outsetOpen','extrudeActive','knifeScope',
      'proportionalSession','localTarget','meshContextOpen','modelingMenu','opSearchOpen']){
     const previous=ui[ref].value;ui[ref].value=!previous;assert.equal(ui.selectShortestPath(),false,ref);ui[ref].value=previous
   }

@@ -16,7 +16,22 @@ import BisectDialog from './modules/mesh-32/BisectDialog.vue'
 import {bisectEligibility,sameBisectScope,bisectDefaults,bisectCommand,validBisectReceipt} from './modules/mesh-32/bisect-ui.mjs'
 import ToSphereDialog from './modules/mesh-33/ToSphereDialog.vue'
 import {sphereScope,sameSphereScope,sphereDefaults,sphereCommand,validSphereReceipt} from './modules/mesh-33/to-sphere.mjs'
+import {planarizeFacesEligibility,planarizeFacesCommand,validPlanarizeFacesReceipt} from './modules/mesh-36/planarize-faces-ui.mjs'
+import SplitNonplanarDialog from './modules/mesh-37/SplitNonplanarDialog.vue'
+import {splitNonplanarEligibility,sameSplitNonplanarScope,splitNonplanarDefaults,splitNonplanarCommand,validSplitNonplanarReceipt} from './modules/mesh-37/split-nonplanar-ui.mjs'
+import DegenerateDissolveDialog from './modules/mesh-39/DegenerateDissolveDialog.vue'
+import {degenerateDissolveEligibility,sameDegenerateDissolveScope,degenerateDissolveDefaults,degenerateDissolveCommand,validDegenerateDissolveReceipt} from './modules/mesh-39/degenerate-dissolve-ui.mjs'
+import SolidifyFacesDialog from './modules/mesh-40/SolidifyFacesDialog.vue'
+import {solidifyFacesEligibility,sameSolidifyFacesScope,solidifyFacesDefaults,solidifyFacesCommand,validSolidifyFacesReceipt} from './modules/mesh-40/solidify-faces.mjs'
+import OutsetDialog from './modules/mesh-42/OutsetDialog.vue'
+import {outsetEligibility,sameOutsetScope,outsetDefaults,outsetCommand,validOutsetReceipt} from './modules/mesh-42/outset-ui.mjs'
 import IndividualExtrudeDialog from './modules/mesh-27/IndividualExtrudeDialog.vue'
+import ExtrudeNormalsDialog from './modules/mesh-35/ExtrudeNormalsDialog.vue'
+import {extrudeNormalsEligibility,sameExtrudeNormalsScope,extrudeNormalsDefaults,extrudeNormalsCommand,validExtrudeNormalsReceipt} from './modules/mesh-35/extrude-normals-ui.mjs'
+import DeleteLooseDialog from './modules/mesh-38/DeleteLooseDialog.vue'
+import {deleteLooseEligibility,sameDeleteLooseScope,deleteLooseDefaults,deleteLooseCommand,validDeleteLooseReceipt} from './modules/mesh-38/delete-loose-ui.mjs'
+import SpinWireDialog from './modules/mesh-41/SpinWireDialog.vue'
+import {spinWireEligibility,sameSpinWireScope,spinWireDefaults,spinWireCommand,validSpinWireReceipt} from './modules/mesh-41/spin-wire-ui.mjs'
 import {individualExtrudeEligibility,sameIndividualExtrudeScope,individualExtrudeDefaults,individualExtrudeCommand,validIndividualExtrudeReceipt} from './modules/mesh-27/individual-extrude-ui.mjs'
 import {vertexBevelEligibility,sameVertexBevelScope,vertexBevelDefaults,vertexBevelCommand,validVertexBevelReceipt} from './modules/mesh-26/vertex-bevel-ui.mjs'
 import {gridFillEligibility,sameGridScope,gridFillDefaults,gridFillCommand,validGridFillReceipt} from './modules/mesh-25/grid-fill-ui.mjs'
@@ -128,7 +143,14 @@ import {booleanReturnTarget} from './boolean-return.mjs'
 import {derivePanels,findWorkspace} from './native-layout.js'
 import AreaDock from './modules/ui-01/AreaDock.vue'
 import ObjectAddMenu from './modules/ui-05/ObjectAddMenu.vue'
-import {canOpenObjectAdd} from './modules/ui-05/add-menu.mjs'
+import ViewNavigationPie from './modules/ui-view-pie/ViewNavigationPie.vue'
+import {canOpenViewPie,viewPieActions} from './modules/ui-view-pie/view-pie.mjs'
+import TransformPivotPie from './modules/ui-pivot-pie/TransformPivotPie.vue'
+import {canOpenPivotPie,pivotActions} from './modules/ui-pivot-pie/pivot-pie.mjs'
+import {canOpenModePie,modePieActions} from './modules/ui-mode-pie/mode-pie.mjs'
+import MergePointerMenu from './modules/ui-merge-menu/MergePointerMenu.vue'
+import {captureMergeScope,sameMergeScope,mergeAllowed,canOpenMergeMenu} from './modules/ui-merge-menu/merge-menu.mjs'
+import {canOpenMeshAdd} from './modules/ui-05/add-menu.mjs'
 import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,
   MenubarRoot,MenubarMenu,MenubarTrigger,MenubarPortal,MenubarContent,MenubarItem,MenubarSeparator,MenubarSub,MenubarSubTrigger,MenubarSubContent,
   TabsRoot,TabsList,TabsTrigger,TabsContent,
@@ -1286,7 +1308,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
@@ -1350,6 +1372,91 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
         return false
       }
     }
+    if(op==='extrude_along_normals'){
+      if(!knifeSource||extrudeNormalsReceiptGeneration!==knifeSource.receiptGeneration||mesh.value!==knifeSource.mesh||
+          vertexGroupDocumentEpoch.value!==knifeSource.epoch||name.value!==knifeSource.object||
+          state.value?.revision!==knifeSource.revision||workspace.value!==knifeSource.workspace||
+          display.value!=='edit'||mode.value!=='f'||sel.value.length!==knifeSource.ids.length||
+          !sel.value.every((id,i)=>id===knifeSource.ids[i])||!validExtrudeNormalsReceipt(r,knifeSource,data)){
+        err.value='Blender 返回的沿法线挤出回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
+        status.value='沿法线挤出结果需核验'
+        return false
+      }
+    }
+    if(op==='planarize_faces'){
+      if(!knifeSource||planarizeFacesReceiptGeneration!==knifeSource.receiptGeneration||mesh.value!==knifeSource.mesh||
+          vertexGroupDocumentEpoch.value!==knifeSource.epoch||name.value!==knifeSource.object||
+          state.value?.revision!==knifeSource.revision||workspace.value!==knifeSource.workspace||
+          display.value!=='edit'||mode.value!=='f'||sel.value.length!==1||sel.value[0]!==0||
+          !validPlanarizeFacesReceipt(r,knifeSource,data)){
+        err.value='Blender 返回的面平面化回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
+        status.value='面平面化结果需核验'
+        return false
+      }
+    }
+    if(op==='split_nonplanar_faces'){
+      if(!knifeSource||splitNonplanarReceiptGeneration!==knifeSource.receiptGeneration||mesh.value!==knifeSource.mesh||
+          vertexGroupDocumentEpoch.value!==knifeSource.epoch||name.value!==knifeSource.object||
+          state.value?.revision!==knifeSource.revision||workspace.value!==knifeSource.workspace||
+          display.value!=='edit'||mode.value!=='f'||sel.value.length!==knifeSource.ids.length||
+          !sel.value.every((id,i)=>id===knifeSource.ids[i])||!validSplitNonplanarReceipt(r,knifeSource,data)){
+        err.value='Blender 返回的非平面拆分回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
+        status.value='非平面拆分结果需核验'
+        return false
+      }
+    }
+    if(op==='delete_loose'){
+      if(!knifeSource||deleteLooseReceiptGeneration!==knifeSource.receiptGeneration||mesh.value!==knifeSource.mesh||
+          vertexGroupDocumentEpoch.value!==knifeSource.epoch||name.value!==knifeSource.object||
+          state.value?.revision!==knifeSource.revision||workspace.value!==knifeSource.workspace||
+          display.value!=='edit'||mode.value!==knifeSource.mode||sel.value.length!==knifeSource.ids.length||
+          !sel.value.every((id,i)=>id===knifeSource.ids[i])||!validDeleteLooseReceipt(r,knifeSource,data)){
+        err.value='Blender 返回的删除松散回执或编辑范围无法确认，请核对存档，不要重复提交。'
+        status.value='删除松散结果需核验';return false
+      }
+    }
+    if(op==='dissolve_degenerate'){
+      if(!knifeSource||degenerateDissolveReceiptGeneration!==knifeSource.receiptGeneration||mesh.value!==knifeSource.mesh||
+          vertexGroupDocumentEpoch.value!==knifeSource.epoch||name.value!==knifeSource.object||
+          state.value?.revision!==knifeSource.revision||workspace.value!==knifeSource.workspace||
+          display.value!=='edit'||mode.value!==knifeSource.mode||sel.value.length!==knifeSource.ids.length||
+          !sel.value.every((id,i)=>id===knifeSource.ids[i])||!validDegenerateDissolveReceipt(r,knifeSource,data)){
+        err.value='Blender 返回的退化溶解回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
+        status.value='退化溶解结果需核验'
+        return false
+      }
+    }
+    if(op==='solidify_faces'){
+      if(!knifeSource||solidifyFacesEpoch!==knifeSource.receiptEpoch||mesh.value!==knifeSource.mesh||
+        vertexGroupDocumentEpoch.value!==knifeSource.epoch||name.value!==knifeSource.object||
+        state.value?.revision!==knifeSource.revision||workspace.value!==knifeSource.workspace||
+        display.value!=='edit'||mode.value!=='f'||sel.value.length!==knifeSource.ids.length||
+        !sel.value.every((id,i)=>id===knifeSource.ids[i])||!validSolidifyFacesReceipt(r,knifeSource,data)){
+        err.value='Blender 面实体化回执或范围无法确认，请核对当前存档，不要重复提交。'
+        status.value='面实体化结果需核验';return false
+      }
+    }
+    if(op==='spin_wire'){
+      if(!knifeSource||spinWireReceiptGeneration!==knifeSource.receiptGeneration||mesh.value!==knifeSource.mesh||
+          vertexGroupDocumentEpoch.value!==knifeSource.epoch||name.value!==knifeSource.object||
+          state.value?.revision!==knifeSource.revision||workspace.value!==knifeSource.workspace||
+          display.value!=='edit'||mode.value!==knifeSource.mode||sel.value.length!==knifeSource.ids.length||
+          !sel.value.every((id,i)=>id===knifeSource.ids[i])||!validSpinWireReceipt(r,knifeSource,data)){
+        err.value='Blender 返回的旋绕回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
+        status.value='旋绕结果需核验'
+        return false
+      }
+    }
+    if(op==='outset_faces'){
+      if(!knifeSource||outsetGeneration!==knifeSource.generation||mesh.value!==knifeSource.mesh||
+          vertexGroupDocumentEpoch.value!==knifeSource.epoch||name.value!==knifeSource.object||
+          state.value?.revision!==knifeSource.revision||workspace.value!==knifeSource.workspace||
+          display.value!=='edit'||mode.value!=='f'||sel.value.length!==knifeSource.ids.length||
+          !sel.value.every((id,i)=>id===knifeSource.ids[i])||!validOutsetReceipt(r,knifeSource,data)){
+        err.value='原生外插回执或编辑范围不一致，请核对当前存档，不要重复提交。'
+        status.value='外插结果需核验';return false
+      }
+    }
     if(op==='extrude_individual_faces'){
       if(!knifeSource||individualExtrudeReceiptGeneration!==knifeSource.receiptGeneration||mesh.value!==knifeSource.mesh||
           vertexGroupDocumentEpoch.value!==knifeSource.epoch||name.value!==knifeSource.object||
@@ -1391,12 +1498,13 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
       }
       mode.value='e'
     }
-    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','proportional_move','to_sphere','shrink_fatten','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
+    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','proportional_move','planarize_faces','to_sphere','shrink_fatten','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
       op==='visibility'&&data.target!==name.value
     const uvSelectionContext=()=>({epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
       object:name.value,mode:mode.value,display:display.value,ids:[...sel.value],history:[...meshPickHistory.value]})
-    const uvPickBefore=(['proportional_move','to_sphere','shrink_fatten','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
+    const uvPickBefore=(['proportional_move','planarize_faces','to_sphere','shrink_fatten','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
       uvSelectionContext():null
+    if(op==='loopcut'){mode.value='e';tool.value='select'}
     accept(r,['cube','empty','primitive'].includes(op)&&data.geometryMode!=='edit',preserveMeshSelection?[...sel.value]:r.selected??[])
     if(uvPickBefore)meshPickHistory.value=preserveUvPickHistory(uvPickBefore,uvSelectionContext(),mesh.value)
     if(['undo','redo','history'].includes(op)){cutterRoute.value=null;importNotice.value=''}
@@ -1604,6 +1712,100 @@ function frameSelectedMeshes(allowObjectFallback=false){
   return true
 }
 function toggleProjection(){if(numericTransform.value)return;leaveSceneCamera();projection.value=projection.value==='persp'?'ortho':'persp';vp?.project(projection.value)}
+const viewPieMenu=ref(null),viewPieRequest=shallowRef(null)
+const viewPieContext=computed(()=>online.value&&!busy.value&&!!state.value&&!previewing.value&&
+  !numericTransform.value&&['select','move','place'].includes(tool.value)?
+  JSON.stringify([vertexGroupDocumentEpoch.value,state.value.revision,workspace.value,name.value,display.value,
+    mode.value,sel.value,objectSelection.value,tool.value,inCamera.value,camera.value,projection.value,localTarget.value]):null)
+function viewPieAllowed(){
+  return viewPieActions.filter(id=>id==='camera'?inCamera.value||!!frameCamera.value?.projection&&!localTarget.value:
+    id==='frame'?canFrameViewport.value&&(display.value==='edit'?sel.value.length>0:objectSelection.value.selected.length>0):true)
+}
+function cancelViewPie(intent){if(viewPieRequest.value===intent)viewPieRequest.value=null}
+watch(viewPieContext,key=>{
+  const intent=viewPieRequest.value
+  if(intent&&intent.kind!=='mode'&&intent.key!==key){viewPieRequest.value=null;viewPieMenu.value?.close({restoreFocus:false})}
+},{flush:'sync'})
+function openViewPie(e){
+  const canvas=host.value?.querySelector('canvas'),key=viewPieContext.value
+  if(!key||!vp||vp.hasGrab()||viewPieRequest.value||pointerMenuConflict('view')||pointerAddModalPresent()||!canOpenViewPie(e,canvas)||!viewPieMenu.value)return false
+  const intent=Object.freeze({key})
+  if(!viewPieMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,allowed:viewPieAllowed()}))return false
+  viewPieRequest.value=intent
+  return true
+}
+function acceptViewPie(id,intent){
+  if(!intent||viewPieRequest.value!==intent)return false
+  if(intent.kind==='mode')return acceptModePie(id,intent)
+  viewPieRequest.value=null
+  if(intent.key!==viewPieContext.value||!vp||vp.hasGrab()||pointerMenuConflict('view')||pointerAddModalPresent()||!viewPieAllowed().includes(id))return false
+  if(id==='camera')toggleSceneCamera()
+  else if(id==='frame')frameSelectedMeshes()
+  else setCam(id)
+  return true
+}
+// Default Blender Ctrl+Tab invokes a mode pie for a mesh, but directly
+// toggles Object/Pose for a non-edit armature. Never emulate that special
+// path: this frontend only exposes existing single editable mesh modes.
+const modePieContext=computed(()=>writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&
+  mesh.value?.name===name.value&&state.value?.objects?.some(o=>o.name===name.value&&o.kind==='MESH')?
+  viewPieContext.value:null)
+watch([modePieContext,mesh],([key,currentMesh])=>{
+  const intent=viewPieRequest.value
+  if(intent?.kind==='mode'&&(intent.key!==key||intent.mesh!==currentMesh)){
+    viewPieRequest.value=null;viewPieMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+// Header click fallback bypasses keyboard routing; guard live modal refs even
+// before a Reka portal has mounted. This is read-only mode UI, not an edit.
+function modePieModalPresent(){
+  return pointerMenuConflict('view')||pointerAddModalPresent()||pendingFrame.value!==null||
+    addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
+    uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
+    materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value||
+    duplicatePlacement.value||extrudeGesture.value||insetGesture.value||slideVertexGesture.value||proportionalSession.value||knifeScope.value||
+    insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
+    bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||
+    duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||
+    gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
+    bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
+    extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
+    edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value||
+    vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()
+}
+function launchModePie(canvas,point){
+  const key=modePieContext.value
+  if(!canvas||!key||!vp||vp.hasGrab()||viewPieRequest.value||modePieModalPresent()||!viewPieMenu.value)return false
+  const intent=Object.freeze({kind:'mode',key,mesh:mesh.value})
+  if(!viewPieMenu.value.openAt({viewport:canvas,clientX:point?.x,clientY:point?.y,
+      request:intent,variant:'mode',current:display.value,allowed:modePieActions}))return false
+  viewPieRequest.value=intent
+  return true
+}
+function openModePie(e){
+  const canvas=host.value?.querySelector('canvas')
+  return canOpenModePie(e,canvas)&&launchModePie(canvas,snapPointer)
+}
+function openModePieFromButton(e){
+  // Chrome or the OS may reserve Ctrl+Tab; the adjacent button provides
+  // an explicit pointer route without replacing the original mode dropdown.
+  const canvas=host.value?.querySelector('canvas'),rect=canvas?.getBoundingClientRect()
+  if(!rect||!e?.currentTarget)return false
+  const button=e.currentTarget.getBoundingClientRect()
+  const x=e.detail>0&&Number.isFinite(e.clientX)?e.clientX:(button.left+button.right)/2
+  const y=e.detail>0&&Number.isFinite(e.clientY)?e.clientY:(button.top+button.bottom)/2
+  const point={x:Math.max(rect.left,Math.min(rect.right,x)),y:Math.max(rect.top,Math.min(rect.bottom,y))}
+  return launchModePie(canvas,point)
+}
+function acceptModePie(id,intent){
+  if(!intent||intent.kind!=='mode'||viewPieRequest.value!==intent)return false
+  viewPieRequest.value=null
+  if(intent.key!==modePieContext.value||intent.mesh!==mesh.value||!vp||vp.hasGrab()||modePieModalPresent()||!modePieActions.includes(id))return false
+  // Mode menu is an explicit set, not a toggle. Choosing the current mode
+  // must not clear its current selection or disturb archive state.
+  if(id!==display.value)setDisplay(id)
+  return true
+}
 // Blender 4.3.2 toggles SpaceView3D.show_region_ui and
 // show_region_toolbar; this overlay never changes the native saved flags.
 const viewportRegionOverrides=shallowRef({})
@@ -1768,19 +1970,57 @@ function boxSelection(ids,subtract){
   tool.value='select'
 }
 function cancelBox(){tool.value='select';status.value='框选已取消'}
+// Loop picking uses a temporary edge hit-test in viewport.js. Keep the user's
+// domain, selection and pick history untouched until a native cut is accepted.
+const loopSession=shallowRef(null)
+const loopContext=computed(()=>display.value==='edit'&&writable.value&&!modelLocked.value&&
+  !mesh.value?.objectHidden&&!numericTransform.value&&pendingFrame.value===null?
+  JSON.stringify([vertexGroupDocumentEpoch.value,state.value?.revision,name.value,workspace.value,
+    mode.value,sel.value,meshPickHistory.value,localTarget.value]):null)
+function clearLoopFeedback(){
+  slip.value=null;slipDigits.value='';slipInvalid.value=false;loopCount.value=1
+}
+function releaseCut(session){
+  loopSession.value=null
+  if(tool.value==='loop')tool.value=session?.key===loopContext.value&&session?.mesh===mesh.value?session.tool:'select'
+  clearLoopFeedback()
+}
+watch([loopContext,tool,mesh],([key,currentTool,currentMesh])=>{
+  const session=loopSession.value
+  if(session&&(session.key!==key||currentTool!=='loop'||session.mesh!==currentMesh)){
+    // Never restore an old object's tool or selection over a changed scope.
+    releaseCut(session)
+    status.value='环切范围已变化，未写入网格'
+  }
+},{flush:'sync'})
 function quickCut(){
-  if(numericTransform.value||!writable.value)return
-  if(display.value!=='edit')setDisplay('edit')
-  if(mode.value!=='e')setMode('e')
-  tool.value=tool.value==='loop'?'select':'loop'
-  if(tool.value==='loop')status.value='悬停四边面环起始边，滚轮设置 1–4 刀，右键取消';
+  if(tool.value==='loop')return cancelCut()
+  const key=loopContext.value
+  if(!key||!['select','move','place'].includes(tool.value)||vp?.hasGrab()||
+      globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'))return false
+  loopSession.value=Object.freeze({key,tool:tool.value,mesh:mesh.value})
+  tool.value='loop'
+  status.value='悬停四边面环起始边，滚轮设置 1–4 刀，右键取消'
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+  return true
 }
 function cutAt({i,factor,anchor,cuts=1}){
-  if(!writable.value||tool.value!=='loop')return
-  tool.value='select';slip.value=null
-  edit('loopcut',{mode:'e',ids:[i],factor,anchor,cuts})
+  const session=loopSession.value
+  if(!session||tool.value!=='loop')return false
+  if(session.key!==loopContext.value||session.mesh!==mesh.value){cancelCut();return false}
+  // Restore the prior tool before submitting, so a rejected/failed request
+  // leaves UI state intact. Only edit()'s success path selects the new edges.
+  releaseCut(session)
+  return edit('loopcut',{mode:'e',ids:[i],factor,anchor,cuts})
 }
-function cancelCut(){tool.value='select';slip.value=null;status.value='环切已取消，网格未改动'}
+function cancelCut(){
+  const session=loopSession.value
+  if(!session||tool.value!=='loop')return false
+  releaseCut(session)
+  status.value='环切已取消，网格未改动'
+  return true
+}
+function loopBlur(){if(loopSession.value)cancelCut()}
 function slideCut(factor,digits='',invalid=false){
   slip.value=factor;slipDigits.value=digits;slipInvalid.value=invalid
   status.value=invalid?'百分比须在 1–99 · 未写入存档':
@@ -2408,7 +2648,7 @@ function insetKey(e){
   insetThickness.value=insetTyped||'0'
 }
 function openInset(trigger,preferPointer=false,op='inset_face'){
-  if(!(op==='bevel_edge'?canBevel.value:canInset.value)||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||insetActive.value||vp?.hasGrab()||cursorDialog.value||snapDialog.value)return false
+  if(!(op==='bevel_edge'?canBevel.value:canInset.value)||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||insetActive.value||vp?.hasGrab()||cursorDialog.value||snapDialog.value)return false
   insetTrigger=trigger
   insetTyped=null
   const basis=preferPointer?vp?.insetBasis(op==='bevel_edge'):null
@@ -2442,15 +2682,15 @@ function returnInsetFocus(e){
 const weldDialog=ref(false),weldSettings=ref(false),weldDistance=ref('0.001'),weldDraft=shallowRef(null)
 const weldResult=shallowRef(null),weldStage=ref(''),weldKind=ref('DISTANCE')
 const weldLabel=computed(()=>({DISTANCE:'按距离合并',CENTER:'合并到中心',CURSOR:'合并到 3D 游标',FIRST:'合并到首选点',LAST:'合并到末选点'})[weldKind.value])
-const canWeld=computed(()=>canTopologyPreview.value&&mode.value==='v'&&sel.value.length>=2&&sel.value.length<=2000)
+const weldScope=computed(()=>captureMergeScope({
+  enabled:canTopologyPreview.value&&mode.value==='v',mesh:mesh.value,object:name.value,
+  revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,
+  localTarget:localTarget.value,objectSelection:objectSelection.value,ids:sel.value,manual:vertexPickOrder.value
+}))
+const canWeld=computed(()=>!!weldScope.value)
 const orderMerge=kind=>kind==='FIRST'||kind==='LAST'
-const weldMatching=computed(()=>{
-  const d=weldDraft.value
-  return !!d&&canWeld.value&&state.value?.revision===d.revision&&name.value===d.object&&
-    sel.value.length===d.ids.length&&sel.value.every((id,i)=>id===d.ids[i])&&
-    (!orderMerge(weldKind.value)||d.order&&vertexPickOrder.value?.length===d.order.length&&
-      vertexPickOrder.value.every((id,i)=>id===d.order[i]))
-})
+const weldMatching=computed(()=>sameMergeScope(weldDraft.value,weldScope.value)&&
+  mergeAllowed(weldScope.value).includes(weldKind.value))
 const weldValid=computed(()=>weldKind.value!=='DISTANCE'||String(weldDistance.value).trim()!==''&&Number.isFinite(Number(weldDistance.value))&&
   Number(weldDistance.value)>=1e-6&&Number(weldDistance.value)<=10)
 const weldActive=computed(()=>weldDialog.value&&weldSettings.value)
@@ -2476,16 +2716,16 @@ function weldPayload(d){
     ...(orderMerge(weldKind.value)?{order:d.order}:{})}
 }
 function chooseWeldKind(kind){
-  if(!weldDialog.value||orderMerge(kind)&&!weldDraft.value?.order)return
+  if(!weldDialog.value||!sameMergeScope(weldDraft.value,weldScope.value)||!mergeAllowed(weldDraft.value).includes(kind))return
   weldKind.value=kind
   weldSettings.value=true
 }
-function openWeld(direct=false){
-  if(!canWeld.value||weldDialog.value||insetActive.value||cursorDialog.value||snapDialog.value)return false
-  weldDistance.value='0.001';weldKind.value='DISTANCE'
-  const manual=vertexPickOrder.value
-  const order=manual?.length===sel.value.length&&manual.every((id,i)=>id===sel.value[i])?[...manual]:null
-  weldDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value],order}
+function openWeld(direct=false,kind='DISTANCE'){
+  const scope=weldScope.value
+  if(!scope||weldDialog.value||insetActive.value||cursorDialog.value||snapDialog.value||
+     !mergeAllowed(scope).includes(kind))return false
+  weldDistance.value='0.001';weldKind.value=kind
+  weldDraft.value=scope
   weldSettings.value=direct
   weldDialog.value=true
   return true
@@ -2724,13 +2964,13 @@ function gridFillLiveState(){
   return {enabled:canTopologyPreview.value&&!localTarget.value&&!insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&
     !duplicateElementsActive.value&&!duplicatePlacement.value&&!regionPending.value&&!meshContextOpen.value&&
     !knifeScope.value&&!proportionalSession.value&&!vp?.isCircleSelecting()&&!vp?.isLassoSelecting?.()&&
-    !vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value,
+    !vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value,
     mode:mode.value,ids:sel.value,mesh:mesh.value,object:name.value,revision:state.value?.revision,
     epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value}
 }
 const gridFillEligible=computed(()=>gridFillEligibility(gridFillLiveState()))
 function openGridFill(){
-  if(gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'))return false
+  if(gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'))return false
   const scope=gridFillEligibility(gridFillLiveState()).scope
   if(!scope)return false
   gridFillSession.value=scope;gridFillDraft.value=gridFillDefaults(scope);gridFillOpen.value=true
@@ -2749,7 +2989,7 @@ let vertexBevelReceiptGeneration=0
 function vertexBevelLiveState(){
   return {enabled:canTopologyPreview.value&&tool.value==='select'&&!localTarget.value&&!insetActive.value&&
     !extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&
-    !regionPending.value&&!knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&
+    !regionPending.value&&!knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
     pendingFrame.value===null&&!vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
     !(vertexBevelOpen.value&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
     mode:mode.value,ids:sel.value,mesh:mesh.value,object:name.value,revision:state.value?.revision,
@@ -2757,7 +2997,7 @@ function vertexBevelLiveState(){
 }
 const vertexBevelEligible=computed(()=>vertexBevelEligibility(vertexBevelLiveState()))
 function openVertexBevel(){
-  if(vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||knifeModalPresent())return false
+  if(vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||knifeModalPresent())return false
   const scope=vertexBevelEligibility(vertexBevelLiveState()).scope
   if(!scope)return false
   vertexBevelSession.value=scope;vertexBevelDraft.value=vertexBevelDefaults(scope);vertexBevelOpen.value=true
@@ -2776,7 +3016,7 @@ let individualExtrudeReceiptGeneration=0
 function individualExtrudeLiveState(){
   return {enabled:canTopologyPreview.value&&tool.value==='select'&&!localTarget.value&&!insetActive.value&&
     !extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&
-    !regionPending.value&&!knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&
+    !regionPending.value&&!knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
     pendingFrame.value===null&&!vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
     !(individualExtrudeOpen.value&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
     mode:mode.value,ids:sel.value,mesh:mesh.value,object:name.value,revision:state.value?.revision,
@@ -2784,7 +3024,7 @@ function individualExtrudeLiveState(){
 }
 const individualExtrudeEligible=computed(()=>individualExtrudeEligibility(individualExtrudeLiveState()))
 function openIndividualExtrude(){
-  if(individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||knifeModalPresent())return false
+  if(individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||knifeModalPresent())return false
   const scope=individualExtrudeEligibility(individualExtrudeLiveState()).scope
   if(!scope)return false
   individualExtrudeSession.value=scope;individualExtrudeDraft.value=individualExtrudeDefaults(scope);individualExtrudeOpen.value=true
@@ -2803,7 +3043,7 @@ let individualInsetReceiptGeneration=0
 function individualInsetLiveState(){
   return {enabled:canTopologyPreview.value&&tool.value==='select'&&!localTarget.value&&!insetActive.value&&
     !extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&
-    !regionPending.value&&!knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&
+    !regionPending.value&&!knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
     pendingFrame.value===null&&!vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
     !(individualInsetOpen.value&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
     mode:mode.value,ids:sel.value,mesh:mesh.value,object:name.value,revision:state.value?.revision,
@@ -2831,7 +3071,7 @@ function checkerLiveState(){
   return {enabled:canTopologyPreview.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&
     !insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&
     (!regionPending.value||checkerPending.value)&&!knifeScope.value&&!proportionalSession.value&&
-    !gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&pendingFrame.value===null&&
+    !gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&pendingFrame.value===null&&
     !vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
     !((checkerOpen.value||checkerPending.value)&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
     mode:mode.value,ids:sel.value,mesh:mesh.value,object:name.value,revision:state.value?.revision,
@@ -2882,7 +3122,7 @@ function shrinkFattenLiveState(){
   return {enabled:canTopologyPreview.value&&!localTarget.value&&!previewing.value&&!inCamera.value&&
     !insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&
     !duplicatePlacement.value&&!regionPending.value&&!knifeScope.value&&!proportionalSession.value&&
-    !gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!bisectOpen.value&&!sphereOpen.value&&pendingFrame.value===null&&
+    !gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&pendingFrame.value===null&&
     !vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
     !(shrinkFattenOpen.value&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
     mode:mode.value,ids:sel.value,mesh:mesh.value,object:name.value,revision:state.value?.revision,
@@ -2910,7 +3150,7 @@ let bisectGeneration=0
 function bisectLiveState(){
  return {enabled:canTopologyPreview.value&&!localTarget.value&&!insetActive.value&&!extrudeActive.value&&
     !slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&!regionPending.value&&
-    !knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!sphereOpen.value&&
+    !knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
     pendingFrame.value===null&&!vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
     !(bisectOpen.value&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
     mesh:mesh.value,object:name.value,mode:mode.value,ids:sel.value,revision:state.value?.revision,
@@ -2925,7 +3165,7 @@ function openBisect(){
 function closeBisect(){bisectOpen.value=false}
 function interruptBisect(){bisectGeneration++;closeBisect()}
 function applyBisect(captured){
- if(!bisectOpen.value||sphereOpen.value||captured?.scope!==bisectSession.value||captured?.draft!==bisectDraft.value)return
+ if(!bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||captured?.scope!==bisectSession.value||captured?.draft!==bisectDraft.value)return
  const request=bisectCommand(captured.scope,bisectLiveState(),captured.draft);if(!request)return
  bisectOpen.value=false
  return edit(request.op,request.data,request.object,{...captured.scope,generation:bisectGeneration})
@@ -2935,7 +3175,7 @@ let sphereReceiptEpoch=0
 function sphereLive(){
   return {enabled:canTopologyPreview.value&&!localTarget.value&&!proportionalOn.value&&!insetActive.value&&!extrudeActive.value&&
     !slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&!regionPending.value&&
-    !knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&
+    !knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
     pendingFrame.value===null&&!vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
     !(sphereOpen.value&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
     mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
@@ -2957,6 +3197,220 @@ function applySphere(captured){
   if(!command)return
   closeSphere()
   return edit(command.op,command.data,command.object,{...captured.scope,receiptEpoch:sphereReceiptEpoch})
+}
+const extrudeNormalsOpen=ref(false),extrudeNormalsSession=shallowRef(null),extrudeNormalsDraft=shallowRef(null)
+let extrudeNormalsReceiptGeneration=0
+function extrudeNormalsLiveState(){
+  return {enabled:canTopologyPreview.value&&tool.value==='select'&&!localTarget.value&&!insetActive.value&&
+    !extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&
+    !regionPending.value&&!knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
+    pendingFrame.value===null&&!vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
+    !(extrudeNormalsOpen.value&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
+    mode:mode.value,ids:sel.value,mesh:mesh.value,object:name.value,revision:state.value?.revision,
+    epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value}
+}
+const extrudeNormalsEligible=computed(()=>extrudeNormalsEligibility(extrudeNormalsLiveState()))
+function openExtrudeNormals(){
+  if(extrudeNormalsOpen.value||individualExtrudeOpen.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||knifeModalPresent())return false
+  const scope=extrudeNormalsEligibility(extrudeNormalsLiveState()).scope
+  if(!scope)return false
+  extrudeNormalsSession.value=scope;extrudeNormalsDraft.value=extrudeNormalsDefaults(scope);extrudeNormalsOpen.value=true
+  return true
+}
+function closeExtrudeNormals(){if(extrudeNormalsOpen.value)extrudeNormalsOpen.value=false}
+function interruptExtrudeNormals(){extrudeNormalsReceiptGeneration++;closeExtrudeNormals()}
+function applyExtrudeNormals(captured){
+  if(!extrudeNormalsOpen.value||captured?.scope!==extrudeNormalsSession.value||captured?.draft!==extrudeNormalsDraft.value)return
+  const request=extrudeNormalsCommand(captured.scope,extrudeNormalsLiveState(),captured.draft)
+  if(!request)return
+  extrudeNormalsOpen.value=false
+  return edit(request.op,request.data,request.object,{...captured.scope,receiptGeneration:extrudeNormalsReceiptGeneration})
+}
+let planarizeFacesReceiptGeneration=0
+function planarizeFacesLiveState(){
+  return {enabled:canTopologyPreview.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&
+    !insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&
+    !duplicatePlacement.value&&!regionPending.value&&!knifeScope.value&&!proportionalSession.value&&
+    !gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&
+    !bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&pendingFrame.value===null&&
+    !vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&!vp?.hasGrab?.(),
+    mode:mode.value,ids:sel.value,mesh:mesh.value,object:name.value,revision:state.value?.revision,
+    epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value}
+}
+const planarizeFacesEligible=computed(()=>planarizeFacesEligibility(planarizeFacesLiveState()))
+function makeFacesPlanar(){
+  if(busy.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||knifeModalPresent()||vp?.hasGrab?.())return false
+  const r=planarizeFacesCommand(planarizeFacesLiveState())
+  if(!r)return false
+  return edit(r.op,r.data,r.object,{...r.scope,receiptGeneration:planarizeFacesReceiptGeneration})
+}
+const splitNonplanarOpen=ref(false),splitNonplanarSession=shallowRef(null),splitNonplanarDraft=shallowRef(null)
+let splitNonplanarReceiptGeneration=0
+function splitNonplanarLiveState(){
+  return {enabled:canTopologyPreview.value&&tool.value==='select'&&!localTarget.value&&!insetActive.value&&
+    !extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&
+    !regionPending.value&&!knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
+    pendingFrame.value===null&&!vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
+    !(splitNonplanarOpen.value&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
+    mode:mode.value,ids:sel.value,mesh:mesh.value,object:name.value,revision:state.value?.revision,
+    epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value}
+}
+const splitNonplanarEligible=computed(()=>splitNonplanarEligibility(splitNonplanarLiveState()))
+function openSplitNonplanar(){
+  if(splitNonplanarOpen.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||knifeModalPresent())return false
+  const scope=splitNonplanarEligibility(splitNonplanarLiveState()).scope
+  if(!scope)return false
+  splitNonplanarSession.value=scope;splitNonplanarDraft.value=splitNonplanarDefaults(scope);splitNonplanarOpen.value=true
+  return true
+}
+function closeSplitNonplanar(){if(splitNonplanarOpen.value)splitNonplanarOpen.value=false}
+function interruptSplitNonplanar(){splitNonplanarReceiptGeneration++;closeSplitNonplanar()}
+function applySplitNonplanar(captured){
+  if(!splitNonplanarOpen.value||captured?.scope!==splitNonplanarSession.value||captured?.draft!==splitNonplanarDraft.value)return
+  const request=splitNonplanarCommand(captured.scope,splitNonplanarLiveState(),captured.draft)
+  if(!request)return
+  splitNonplanarOpen.value=false
+  return edit(request.op,request.data,request.object,{...captured.scope,receiptGeneration:splitNonplanarReceiptGeneration})
+}
+const deleteLooseOpen=ref(false),deleteLooseSession=shallowRef(null),deleteLooseDraft=shallowRef(null)
+let deleteLooseReceiptGeneration=0
+function deleteLooseLiveState(){
+  return {enabled:canTopologyPreview.value&&tool.value==='select'&&!localTarget.value&&!insetActive.value&&
+    !extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&
+    !regionPending.value&&!knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
+    pendingFrame.value===null&&!vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
+    !(deleteLooseOpen.value&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
+    mode:mode.value,ids:sel.value,mesh:mesh.value,object:name.value,revision:state.value?.revision,
+    epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value}
+}
+const deleteLooseEligible=computed(()=>deleteLooseEligibility(deleteLooseLiveState()))
+function openDeleteLoose(){
+  if(deleteLooseOpen.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||knifeModalPresent())return false
+  const scope=deleteLooseEligibility(deleteLooseLiveState()).scope
+  if(!scope)return false
+  deleteLooseSession.value=scope;deleteLooseDraft.value=deleteLooseDefaults();deleteLooseOpen.value=true
+  return true
+}
+function closeDeleteLoose(){if(deleteLooseOpen.value)deleteLooseOpen.value=false}
+function interruptDeleteLoose(){deleteLooseReceiptGeneration++;closeDeleteLoose()}
+function applyDeleteLoose(captured){
+  if(!deleteLooseOpen.value||captured?.scope!==deleteLooseSession.value||captured?.draft!==deleteLooseDraft.value)return
+  const request=deleteLooseCommand(captured.scope,deleteLooseLiveState(),captured.draft)
+  if(!request)return
+  deleteLooseOpen.value=false
+  return edit(request.op,request.data,request.object,{...captured.scope,receiptGeneration:deleteLooseReceiptGeneration})
+}
+const degenerateDissolveOpen=ref(false),degenerateDissolveSession=shallowRef(null),degenerateDissolveDraft=shallowRef(null)
+let degenerateDissolveReceiptGeneration=0
+function degenerateDissolveLiveState(){
+  return {enabled:canTopologyPreview.value&&!localTarget.value&&!previewing.value&&!inCamera.value&&
+    !insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&
+    !duplicatePlacement.value&&!regionPending.value&&!knifeScope.value&&!proportionalSession.value&&
+    !gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&
+    !bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&pendingFrame.value===null&&
+    !vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&!vp?.hasGrab?.()&&
+    !(degenerateDissolveOpen.value&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
+    mode:mode.value,ids:sel.value,mesh:mesh.value,object:name.value,revision:state.value?.revision,
+    epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value}
+}
+const degenerateDissolveEligible=computed(()=>degenerateDissolveEligibility(degenerateDissolveLiveState()))
+function openDegenerateDissolve(){
+  if(degenerateDissolveOpen.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||knifeModalPresent())return false
+  const scope=degenerateDissolveEligibility(degenerateDissolveLiveState()).scope
+  if(!scope)return false
+  degenerateDissolveSession.value=scope;degenerateDissolveDraft.value=degenerateDissolveDefaults(scope);degenerateDissolveOpen.value=true
+  return true
+}
+function closeDegenerateDissolve(){if(degenerateDissolveOpen.value)degenerateDissolveOpen.value=false}
+function interruptDegenerateDissolve(){degenerateDissolveReceiptGeneration++;closeDegenerateDissolve()}
+function applyDegenerateDissolve(captured){
+  if(!degenerateDissolveOpen.value||captured?.scope!==degenerateDissolveSession.value||captured?.draft!==degenerateDissolveDraft.value)return
+  const request=degenerateDissolveCommand(captured.scope,degenerateDissolveLiveState(),captured.draft)
+  if(!request)return
+  degenerateDissolveOpen.value=false
+  return edit(request.op,request.data,request.object,{...captured.scope,receiptGeneration:degenerateDissolveReceiptGeneration})
+}
+const solidifyFacesOpen=ref(false),solidifyFacesSession=shallowRef(null),solidifyFacesDraft=shallowRef(null)
+let solidifyFacesEpoch=0
+function solidifyFacesLive(){
+ return {enabled:canTopologyPreview.value&&!localTarget.value&&!insetActive.value&&!extrudeActive.value&&
+   !slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&!regionPending.value&&
+   !knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
+   pendingFrame.value===null&&!vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
+   !(solidifyFacesOpen.value&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
+   mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
+   workspace:workspace.value,mode:mode.value,ids:sel.value}
+}
+const solidifyFacesEligible=computed(()=>solidifyFacesEligibility(solidifyFacesLive()))
+function openSolidifyFaces(){
+ if(solidifyFacesOpen.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||knifeModalPresent()||vp?.hasGrab())return false
+ const scope=solidifyFacesEligibility(solidifyFacesLive()).scope
+ if(!scope)return false
+ solidifyFacesSession.value=scope;solidifyFacesDraft.value=solidifyFacesDefaults(scope);solidifyFacesOpen.value=true
+ return true
+}
+function closeSolidifyFaces(){solidifyFacesOpen.value=false}
+function interruptSolidifyFaces(){solidifyFacesEpoch++;closeSolidifyFaces()}
+function applySolidifyFaces(captured){
+ if(!solidifyFacesOpen.value||captured?.scope!==solidifyFacesSession.value||captured?.draft!==solidifyFacesDraft.value)return
+ const command=solidifyFacesCommand(captured.scope,solidifyFacesLive(),captured.draft)
+ if(!command)return
+ closeSolidifyFaces()
+ return edit(command.op,command.data,command.object,{...captured.scope,receiptEpoch:solidifyFacesEpoch})
+}
+const spinWireOpen=ref(false),spinWireSession=shallowRef(null),spinWireDraft=shallowRef(null)
+let spinWireReceiptGeneration=0
+function spinWireLiveState(){
+  return {enabled:canTopologyPreview.value&&tool.value==='select'&&!localTarget.value&&!insetActive.value&&
+    !extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&
+    !regionPending.value&&!knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!outsetOpen.value&&
+    pendingFrame.value===null&&!vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
+    !(spinWireOpen.value&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
+    mode:mode.value,ids:sel.value,mesh:mesh.value,object:name.value,revision:state.value?.revision,
+    epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value}
+}
+const spinWireEligible=computed(()=>spinWireEligibility(spinWireLiveState()))
+function openSpinWire(){
+  if(spinWireOpen.value||individualExtrudeOpen.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||knifeModalPresent())return false
+  const scope=spinWireEligibility(spinWireLiveState()).scope
+  if(!scope)return false
+  spinWireSession.value=scope;spinWireDraft.value=spinWireDefaults(scope);spinWireOpen.value=true
+  return true
+}
+function closeSpinWire(){if(spinWireOpen.value)spinWireOpen.value=false}
+function interruptSpinWire(){spinWireReceiptGeneration++;closeSpinWire()}
+function applySpinWire(captured){
+  if(!spinWireOpen.value||captured?.scope!==spinWireSession.value||captured?.draft!==spinWireDraft.value)return
+  const request=spinWireCommand(captured.scope,spinWireLiveState(),captured.draft)
+  if(!request)return
+  spinWireOpen.value=false
+  return edit(request.op,request.data,request.object,{...captured.scope,receiptGeneration:spinWireReceiptGeneration})
+}
+const outsetOpen=ref(false),outsetSession=shallowRef(null),outsetDraft=shallowRef(null)
+let outsetGeneration=0
+function outsetLiveState(){
+ return {enabled:canTopologyPreview.value&&tool.value==='select'&&!localTarget.value&&!insetActive.value&&!extrudeActive.value&&
+    !slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&!regionPending.value&&
+    !knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&
+    !bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&
+    !degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&pendingFrame.value===null&&!vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&!vp?.hasGrab?.()&&
+    !(outsetOpen.value&&(meshContextOpen.value||modelingMenu.value||opSearchOpen.value)),
+    mesh:mesh.value,object:name.value,mode:mode.value,ids:sel.value,revision:state.value?.revision,
+    epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value}
+}
+const outsetEligible=computed(()=>outsetEligibility(outsetLiveState()))
+function openOutset(){
+ if(outsetOpen.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||knifeModalPresent())return false
+ const scope=outsetEligibility(outsetLiveState());if(!scope)return false
+ outsetSession.value=scope;outsetDraft.value=outsetDefaults(scope);outsetOpen.value=true;return true
+}
+function closeOutset(){outsetOpen.value=false}
+function interruptOutset(){outsetGeneration++;closeOutset()}
+function applyOutset(captured){
+ if(!outsetOpen.value||captured?.scope!==outsetSession.value||captured?.draft!==outsetDraft.value)return
+ const request=outsetCommand(captured.scope,outsetLiveState(),captured.draft);if(!request)return
+ outsetOpen.value=false
+ return edit(request.op,request.data,request.object,{...captured.scope,generation:outsetGeneration})
 }
 const fillDialog=ref(false),fillDraft=shallowRef(null),fillResult=shallowRef(null),fillStage=ref('')
 const canFillRim=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length>=3&&sel.value.length<=128)
@@ -3438,7 +3892,7 @@ watch([extrudeActive,extrudeMatching,extrudeDistance,extrudeDirection],(_,previo
   extrudeQueue.submit({object:d.object,extrude:{mode:d.mode,ids:d.ids,direction:extrudeDirection.value,distance}})
 },{flush:'sync'})
 function openExtrude(preferPointer=false){
-  if(!canExtrude.value||extrudeActive.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||insetActive.value||cursorDialog.value||snapDialog.value||
+  if(!canExtrude.value||extrudeActive.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||insetActive.value||cursorDialog.value||snapDialog.value||
      weldDialog.value||deleteDialog.value||dissolveDialog.value||separateDialog.value||slideVertexOpen.value)return false
   extrudeDraft.value={object:name.value,mode:mode.value,ids:[...sel.value],revision:state.value.revision}
   extrudeDirection.value=mode.value==='f'?'NORMAL':'Z'
@@ -3875,11 +4329,14 @@ async function placeCursorFromView(position,surface){
 }
 const nativePivot=computed(()=>state.value?.transformPivot?.mode||'MEDIAN_POINT')
 const pivotMode=computed(()=>cursorWorld.value&&(pivotOverride.value??nativePivot.value)==='CURSOR'?'CURSOR':'MEDIAN_POINT')
-function choosePivot(event){
-  if(numericTransform.value||busy.value||previewing.value)return
-  pivotOverride.value=event.target.value
+function setPivotMode(value){
+  if(numericTransform.value||busy.value||previewing.value||display.value!=='edit'||
+     !pivotActions.includes(value)||value==='CURSOR'&&!cursorWorld.value)return false
+  pivotOverride.value=value
   status.value=pivotMode.value==='CURSOR'?'R/S 枢轴：场景的 3D 游标（未改存档）':'R/S 枢轴：选中顶点中心（未改存档）'
+  return true
 }
+function choosePivot(event){if(!setPivotMode(event.target.value))event.target.value=pivotMode.value}
 function startNumericTransform(kind){
   if(proportionalOn.value){status.value='此版本比例编辑仅支持 G；关闭 O 后可使用普通 R/S';return false}
   if(!writable.value||display.value!=='edit'||!sel.value.length||numericTransform.value)return false
@@ -4019,7 +4476,7 @@ let executingSearch=false
 const shortestPathEligible=computed(()=>shortestPathScope({
   enabled:canTopologyPreview.value&&!mesh.value?.objectHidden&&!localTarget.value&&
     !insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&
-    !duplicatePlacement.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&
+    !duplicatePlacement.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
     !knifeScope.value&&!proportionalSession.value,
   mesh:mesh.value,object:name.value,mode:mode.value,ids:sel.value,revision:state.value?.revision
 }))
@@ -4091,6 +4548,15 @@ const opCatalog=computed(()=>{
   add('extrude','挤出选中边／面',['Extrude Region','Extrude Edges','Extrude'],'网格 › 挤出',canExtrude.value,openExtrude,'E')
   add('shrink-fatten','法向缩放…',['Shrink/Fatten','Shrink Fatten','收缩／膨胀','法向移动'],'网格 › 变换',!!shrinkFattenEligible.value.scope,openShrinkFatten,'Alt+S','全选一个凸闭壳，按原生法线正值膨胀或负值收缩；确认才写入。')
   add('bisect','平分网格…',['Bisect','平分'],'网格',!!bisectEligible.value,openBisect,'','全选凸平面闭壳，局部轴切面，原生操作。')
+  add('extrude-normals','沿法线挤出…',['Extrude Faces Along Normals','Extrude Along Normals'],'网格 › 挤出',!!extrudeNormalsEligible.value.scope,openExtrudeNormals,'','原生区域挤出并沿相邻选面法线位移，首版闭合长方体两个相邻面。')
+  add('split-nonplanar','拆分非平面…',['Split Non-Planar Faces','Split Nonplanar Faces','连接非平面面顶点'],'网格 › 面',!!splitNonplanarEligible.value.scope,openSplitNonplanar,'','Native Blender 原生按角度拆分独立凸四边面；不移动顶点。')
+  add('solidify-faces','面实体化',['Solidify Faces','Edit Mesh Solidify'],'网格 › 面',!!solidifyFacesEligible.value.scope,openSolidifyFaces,'',
+    solidifyFacesEligible.value.reason||'沿反法线加厚完整凸平面面组，新增闭壳；不是修改器。')
+  add('planarize-faces','面平面化',['Make Planar Faces','Flatten Faces','Planarize Faces'],'网格 › 面',!!planarizeFacesEligible.value.scope,makeFacesPlanar,'','单个独立翘曲四边面，真实 Blender 平面化，一步写入，不改变拓扑。')
+  add('delete-loose','删除松散元素…',['Delete Loose','Loose','清理松散'],'网格 › 清理',!!deleteLooseEligible.value.scope,openDeleteLoose,'','仅清理选区中孤立点、松散边；孤立面必须明确启用。')
+  add('degenerate-dissolve','退化溶解…',['Degenerate Dissolve','Dissolve Degenerate','退化边溶解'],'网格 › 清理',!!degenerateDissolveEligible.value.scope,openDegenerateDissolve,'','单独凸平面四边面的短边退化，净减一个点一条边，确认才写入。')
+  add('spin-wire','旋绕…',['Spin','旋转成面'],'网格 › 边',!!spinWireEligible.value.scope,openSpinWire,'','原生 Blender 旋绕完整开放线链；无预览，新表面需另行UV展开。')
+  add('outset','外插邻面…',['Outset','Inset Outset','外插'],'网格 › 面',!!outsetEligible.value,openOutset,'','原生 Outset：只对完整3×3直角共面网格的中心面，从邻面分出四条带。')
   add('individual-extrude','挤出各个面…',['Extrude Individual Faces','Individual Faces','独立面挤出'],'网格 › 面',!!individualExtrudeEligible.value.scope,openIndividualExtrude,'','沿各自法线原生独立挤出2–16个分离开放四边面，无预览，确认才写入。')
   add('inset','面内插',['Inset Faces'],'网格 › 面',canInset.value,
     ()=>openInset(host.value.querySelector('canvas')),'I')
@@ -4154,7 +4620,7 @@ const opCatalog=computed(()=>{
   add('delete','删除',['Delete','Remove'],'网格 › 编辑',canDelete.value,openDelete,'X')
   add('dissolve','溶解边',['Dissolve Edges'],'网格 › 边',canBevel.value,openDissolve)
   add('slide','顶点滑移',['Vertex Slide','Slide Vertices'],'网格 › 点',canSlideVertex.value,openSlideVertex,'Shift+V')
-  add('weld','按距离合并',['Merge by Distance','Weld'],'网格 › 点',canWeld.value,()=>openWeld(true),'M')
+  add('weld','按距离合并',['Merge by Distance','Weld'],'网格 › 点',canWeld.value,()=>openWeld(true),'','M 打开合并方式菜单；此项直接进入距离预览。')
   add('ring','选边环',['Select Edge Ring'],'选择 › 边',edgeSelectionSeed.value!==null,
     ()=>chooseEdges(edgeSelectionSeed.value,'ring'),'Ctrl+Alt+左键')
   add('loopselect','选边循环',['Select Edge Loop'],'选择 › 边',edgeSelectionSeed.value!==null,
@@ -4183,10 +4649,10 @@ const opCatalog=computed(()=>{
 // Show only mapped operations and keep the F3 catalog as the single action registry.
 const modelingMenu=ref('')
 const modelingGroups=[
-  ['mesh','网格',['shrink-fatten','to-sphere','bisect','duplicate-elements','split-faces','separate','normals-outside','normals-flip','hide-mesh','reveal-mesh','delete']],
+  ['mesh','网格',['shrink-fatten','to-sphere','bisect','duplicate-elements','split-faces','separate','normals-outside','normals-flip','hide-mesh','reveal-mesh','degenerate-dissolve','delete']],
   ['vertex','顶点',['connect-vertex-path','vertex-bevel','slide','weld']],
-  ['edge','边',['extrude','bevel','bridge-rims','loop','dissolve','select-boundary']],
-  ['face','面',['extrude','individual-extrude','inset','individual-inset','triangulate-faces','join-tri-pair','fill-rim','grid-fill']]
+  ['edge','边',['extrude','spin-wire','bevel','bridge-rims','loop','dissolve','select-boundary']],
+  ['face','面',['extrude','extrude-normals','individual-extrude','inset','outset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','planarize-faces','join-tri-pair','fill-rim','grid-fill']]
 ]
 const viewportSelectMenu=computed(()=>viewportSelectTree(opCatalog.value))
 let returnViewportFocus=false
@@ -4232,21 +4698,23 @@ function launchViewportOperation(group,id){
 // decides the visible column. Like the native menu, opening it is not a pick.
 const meshContextOpen=ref(false),meshContextPoint=shallowRef(null)
 const meshContextGroups={
-  v:['slide','vertex-bevel','weld','separate','hide-mesh','reveal-mesh','delete'],
-  e:['extrude','bevel','bridge-rims','loop','dissolve','select-boundary','hide-mesh','reveal-mesh','delete'],
-  f:['extrude','individual-extrude','inset','individual-inset','triangulate-faces','join-tri-pair','split-faces','normals-outside','normals-flip','hide-mesh','reveal-mesh','delete']
+  v:['spin-wire','slide','vertex-bevel','weld','separate','hide-mesh','reveal-mesh','delete'],
+  e:['spin-wire','extrude','bevel','bridge-rims','loop','dissolve','select-boundary','hide-mesh','reveal-mesh','delete'],
+  f:['extrude','extrude-normals','individual-extrude','inset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','join-tri-pair','split-faces','normals-outside','normals-flip','hide-mesh','reveal-mesh','delete']
 }
-const meshContextItems=computed(()=>meshContextGroups[mode.value].flatMap(key=>{
+const extrudeContextOnly=ref(false)
+const meshContextItems=computed(()=>(extrudeContextOnly.value?['extrude','extrude-normals','individual-extrude']:meshContextGroups[mode.value]).flatMap(key=>{
   const item=opCatalog.value.find(x=>x.id===key)
   return item?[item]:[]
 }))
-const meshContextTitle=computed(()=>({v:'顶点',e:'边',f:'面'})[mode.value]+' · 选中 '+sel.value.length)
+const meshContextTitle=computed(()=>extrudeContextOnly.value?'挤出 · Extrude':({v:'顶点',e:'边',f:'面'})[mode.value]+' · 选中 '+sel.value.length)
 const meshContextStyle=computed(()=>({left:(meshContextPoint.value?.[0]||0)+'px',top:(meshContextPoint.value?.[1]||0)+'px'}))
-function openMeshContext(point){
+function openMeshContext(point,extrudeOnly=false){
   if(!writable.value||display.value!=='edit'||tool.value!=='select'||inCamera.value||previewing.value||
-      numericTransform.value||insetActive.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeActive.value||duplicateElementsActive.value||
+      numericTransform.value||insetActive.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||extrudeActive.value||duplicateElementsActive.value||
       slideVertexActive.value||shadeMenu.value||snapDialog.value||modelingMenu.value||opSearchOpen.value||
       !Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return false
+  extrudeContextOnly.value=extrudeOnly
   meshContextPoint.value=point
   meshContextOpen.value=true
   return true
@@ -4277,7 +4745,7 @@ watch(activeOp,row=>{
 },{flush:'post'})
 
 function openOperatorSearch(){
-  if(individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
+  if(individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
       edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
       addDialog.value||vp?.hasGrab()||tool.value!=='select')return false
   opSearchQuery.value='';opSearchIndex.value=0;opSearchOpen.value=true
@@ -4307,12 +4775,93 @@ function searchMenuKeys(e){
   }
 }
 const loopOwnedKeys=[{owner:'modal',modal:'loop',key:'r',ctrlKey:true,repeat:true,action:'hold-loop'}]
-const pointerAddMenu=ref(null)
-const allowPointerAdd=computed(()=>display.value==='object'&&online.value&&!busy.value&&
-  !!state.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&!modelLocked.value&&
-  !numericTransform.value&&tool.value!=='loop'&&tool.value!=='box')
-function acceptPointerAdd(kind){
-  if(allowPointerAdd.value&&!vp?.hasGrab()&&primitives.some(([key])=>key===kind))shape(kind)
+const pointerAddMenu=ref(null),pointerAddRequest=shallowRef(null)
+const allowPointerAdd=computed(()=>['object','edit'].includes(display.value)&&online.value&&!busy.value&&
+  !!state.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&!modelLocked.value&&pendingFrame.value===null&&
+  !numericTransform.value&&['select','move','place'].includes(tool.value)&&
+  (display.value==='object'||writable.value&&!mesh.value?.objectHidden))
+const pointerAddContext=computed(()=>allowPointerAdd.value?JSON.stringify([
+  vertexGroupDocumentEpoch.value,state.value.revision,name.value,workspace.value,display.value,mode.value,tool.value,sel.value
+]):null)
+function cancelPointerAdd(intent){
+  if(pointerAddRequest.value===intent)pointerAddRequest.value=null
+}
+watch(pointerAddContext,key=>{
+  const intent=pointerAddRequest.value
+  if(intent&&intent.key!==key){
+    pointerAddRequest.value=null
+    pointerAddMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function pointerAddModalPresent(){
+  return !!globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
+}
+// Shared pointer menus never dispatch across another live intent. Evaluate at
+// call time, after the later setup refs are initialized (avoid watcher TDZ).
+function pointerMenuConflict(owner){
+  return owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+    owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
+    owner!=='merge'&&mergeMenuRequest.value
+}
+function openPointerAdd(e){
+  const canvas=host.value?.querySelector('canvas'),key=pointerAddContext.value
+  if(!canvas||canvas.ownerDocument?.activeElement!==canvas||pointerMenuConflict('add')||pointerAddModalPresent()||
+      !canOpenMeshAdd(e,{mode:display.value,viewport:canvas,blocked:!key||!!vp?.hasGrab()})||
+      pointerAddRequest.value||!pointerAddMenu.value)return false
+  const intent=Object.freeze({key,mode:display.value})
+  // Pointer coordinates position the menu only; shape() keeps native 3D cursor placement.
+  if(!pointerAddMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,mode:intent.mode,request:intent}))return false
+  pointerAddRequest.value=intent
+  menubarValue.value=''
+  return true
+}
+function acceptPointerAdd(kind,intent){
+  if(!intent||pointerAddRequest.value!==intent)return false
+  pointerAddRequest.value=null
+  if(intent.key!==pointerAddContext.value||intent.mode!==display.value||pointerMenuConflict('add')||pointerAddModalPresent()||
+      vp?.hasGrab()||kind==='empty'&&intent.mode==='edit'||!primitives.some(([key])=>key===kind))return false
+  shape(kind)
+  return true
+}
+
+// M owns a native-style pointer menu. Choosing a row only enters the
+// existing read-only weld preview; Apply remains the sole archive write.
+const mergeMenu=ref(null),mergeMenuRequest=shallowRef(null)
+const mergePopupBlocked=computed(()=>!weldScope.value||weldDialog.value||regionPending.value||
+  pendingFrame.value!==null||insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
+  duplicatePlacement.value||knifeScope.value||proportionalSession.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||
+  gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||
+  shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||
+  deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
+  pointerAddRequest.value||viewPieRequest.value||cursorDialog.value||snapDialog.value||deleteDialog.value||dissolveDialog.value)
+function cancelMergeMenu(intent){
+  if(mergeMenuRequest.value===intent)mergeMenuRequest.value=null
+}
+watch([weldScope,mergePopupBlocked],([scope,blocked])=>{
+  const intent=mergeMenuRequest.value
+  if(intent&&(blocked||!sameMergeScope(intent.scope,scope))){
+    mergeMenuRequest.value=null;mergeMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function openMergeMenu(e){
+  const canvas=host.value?.querySelector('canvas'),scope=weldScope.value
+  if(!scope||mergePopupBlocked.value||mergeMenuRequest.value||!mergeMenu.value||pointerMenuConflict('merge')||pointerAddModalPresent()||
+     vp?.hasGrab()||vp?.isCircleSelecting?.()||vp?.isLassoSelecting?.()||!canOpenMergeMenu(e,canvas))return false
+  const intent=Object.freeze({scope})
+  if(!mergeMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,allowed:mergeAllowed(scope)}))return false
+  mergeMenuRequest.value=intent
+  return true
+}
+async function acceptMergeMenu(kind,intent){
+  if(!intent||mergeMenuRequest.value!==intent)return false
+  // The menu's role=menu DOM node is removed before checking other popups.
+  await nextTick()
+  if(mergeMenuRequest.value!==intent)return false
+  mergeMenuRequest.value=null
+  if(mergePopupBlocked.value||!sameMergeScope(intent.scope,weldScope.value)||
+     !mergeAllowed(weldScope.value).includes(kind)||pointerMenuConflict('merge')||pointerAddModalPresent()||
+     vp?.hasGrab()||vp?.isCircleSelecting?.()||vp?.isLassoSelecting?.())return false
+  return openWeld(true,kind)
 }
 
 watch([shortestPathEligible,vertexGroupDocumentEpoch,meshContextOpen,modelingMenu,opSearchOpen],()=>{
@@ -4332,7 +4881,7 @@ function knifeLiveState(){
 }
 const knifeCanStart=computed(()=>!!captureKnifeScope(knifeLiveState())&&!knifeScope.value&&tool.value==='select')
 function knifeModalPresent(){
-  return individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||!!globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
+  return individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||!!globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
 }
 function startKnife(){
   if(!vp||knifeScope.value||tool.value!=='select'||knifeModalPresent())return
@@ -4366,10 +4915,22 @@ async function writeKnife(payload){
 }
 
 function keyboard(e){
-  if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen())return
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
+  if(outsetOpen.value||globalThis.document?.querySelector('.outset-dialog[data-state="open"]'))return
+  if(degenerateDissolveOpen.value||globalThis.document?.querySelector('.degenerate-dissolve-dialog[data-state="open"]'))return
+  // These edit shortcuts belong to the focused main 3D canvas, not to every
+  // canvas or the window. Apply before modal routing so another region's number
+  // keystrokes cannot leak into a staged transform either.
+  // Camera keypad and Local View belong to the same focused region.
+  if(['KeyF','KeyG','Digit1','Digit2','Digit3','Tab'].includes(e.code)||
+      /^(?:Numpad[0-9]|NumpadDecimal|NumpadDivide)$/.test(e.code)){
+    const canvas=host.value?.querySelector('canvas')
+    if(!canvas||e.target!==canvas||canvas.ownerDocument?.activeElement!==canvas||
+        globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'))return
+  }
   // A freshly mounted Reka dialog owns keyboard input even before focus moves.
   if(shrinkFattenOpen.value||globalThis.document?.querySelector('.shrink-fatten-dialog[data-state="open"]'))return
   if(vp?.isLassoSelecting()||tool.value==='lasso'){
@@ -4407,7 +4968,7 @@ function keyboard(e){
     if((e.code==='Enter'||e.code==='NumpadEnter')&&!e.repeat)applySlideVertex()
     return
   }
-  if(bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value)return
+  if(bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value)return
   if(e.code==='F3'&&!e.shiftKey&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&
       !e.target.closest('input,select,textarea,[role="dialog"]')&&openOperatorSearch()){
     e.preventDefault();return
@@ -4468,6 +5029,14 @@ function keyboard(e){
     return
   }
   if(vp?.grabKey(e)){e.preventDefault();return}
+  if(e.code==='Period'){
+    if(openPivotPie(e))e.preventDefault()
+    return
+  }
+  if(e.code==='Backquote'){
+    if(openViewPie(e))e.preventDefault()
+    return
+  }
   if(e.code==='Space'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
       e.target.matches('canvas')&&toggleMaxViewport()){
     e.preventDefault();return
@@ -4504,6 +5073,10 @@ function keyboard(e){
   if(k==='h'&&display.value==='object'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.target.matches('canvas')&&hideSelectedObjects()){e.preventDefault();return}
   if(k==='h'&&!e.ctrlKey&&!e.metaKey&&!(e.altKey&&e.shiftKey)&&e.target.matches('canvas')&&
      meshVisibility(e.altKey?'REVEAL':e.shiftKey?'ISOLATE':'HIDE')){e.preventDefault();return}
+  if(e.code==='KeyE'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target===host.value?.querySelector('canvas')&&display.value==='edit'&&mode.value==='f'){
+    const rect=e.target.getBoundingClientRect()
+    if(openMeshContext([snapPointer?snapPointer.x-rect.left:rect.width/2,snapPointer?snapPointer.y-rect.top:rect.height/2],true)){e.preventDefault();return}
+  }
   if((k==='n'||k==='t')&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&
      toggleViewportRegion(k==='n'?'sidebar':'toolbar')){e.preventDefault();return}
   if(e.code==='KeyN'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openRecalcNormals()){e.preventDefault();return}
@@ -4517,7 +5090,10 @@ function keyboard(e){
   if(k==='j'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openJoin()){e.preventDefault();return}
   if(k==='p'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSeparate()){e.preventDefault();return}
   if(k==='v'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSlideVertex(true)){e.preventDefault();return}
-  if(k==='m'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openWeld()){e.preventDefault();return}
+  if(e.code==='KeyM'){
+    if(openMergeMenu(e))e.preventDefault()
+    return
+  }
   if(k==='i'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openInset(e.target,true)){e.preventDefault();return}
   if(e.code==='KeyS'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&
       e.target===host.value?.querySelector('canvas')&&display.value==='edit'&&mesh.value?.shrinkFattenBlock!==undefined){
@@ -4530,15 +5106,8 @@ function keyboard(e){
   if(e.code==='F9'&&sharpAdjustment.value){e.preventDefault();showSharpAdjustment();return}
   if(e.code==='F9'&&mirrorAdjustment.value){e.preventDefault();showMirrorAdjustment();return}
   if(e.code==='F9'&&state.value?.lastAdd){e.preventDefault();configureLastAdd();return}
-  if(e.shiftKey&&k==='a'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')){
-    if(display.value==='edit'){e.preventDefault();menubarValue.value='add';return}
-    const canvas=host.value?.querySelector('canvas')
-    const open=canOpenObjectAdd(e,{mode:display.value,viewport:canvas,blocked:!allowPointerAdd.value||!!vp?.hasGrab()})
-    e.preventDefault()
-    if(open){
-      menubarValue.value=''
-      pointerAddMenu.value?.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y})
-    }
+  if(e.shiftKey&&k==='a'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    if(openPointerAdd(e))e.preventDefault()
     return
   }
   if(e.code==='KeyO'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&display.value==='edit'){
@@ -4547,7 +5116,8 @@ function keyboard(e){
     else toggleProportional()
     return
   }
-  if(k==='g'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&tool.value!=='loop'&&tool.value!=='box'){
+  if(e.code==='KeyG'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&display.value==='edit'&&
+      writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&tool.value!=='loop'&&tool.value!=='box'){
     if(startProportionalGrab()||vp?.beginGrab()){e.preventDefault();return}
   }
   if(e.code==='Numpad9'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')){
@@ -4573,12 +5143,28 @@ function keyboard(e){
     if(e.code==='NumpadDecimal'){e.preventDefault();frameSelectedMeshes();return}
     if(['Numpad2','Numpad4','Numpad6','Numpad8'].includes(e.code)&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();vp?.stepOrbit(e.code);return}
   }
-  if(e.code==='Tab'&&e.target.matches('canvas')){e.preventDefault();setDisplay(display.value==='edit'?'object':'edit');return}
+  if(e.code==='Tab'){
+    if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
+      if(openModePie(e))e.preventDefault()
+      return
+    }
+    if(!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!busy.value&&!previewing.value&&
+        tool.value!=='box'&&(display.value==='edit'||objectPicked.value)){
+      e.preventDefault();setDisplay(display.value==='edit'?'object':'edit')
+    }
+    return
+  }
   if(k==='z'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openShadeMenu(e.target)){e.preventDefault();return}
   if(e.altKey&&k==='z'&&e.target.matches('canvas')){e.preventDefault();xray.value=!xray.value;return}
   if(e.code==='KeyC'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.target.matches('canvas')&&display.value==='edit'){e.preventDefault();if(!startCircleSelect())status.value='刷选 C 仅支持普通单网格编辑、实心视图、无修改器';return}
   if(k==='b'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.matches('canvas')){e.preventDefault();boxTool();return}
-  if(e.ctrlKey&&k==='r'&&e.target.matches('canvas')){e.preventDefault();quickCut();return}
+  if(e.code==='KeyR'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
+      e.target===host.value?.querySelector('canvas')&&e.target.ownerDocument?.activeElement===e.target){
+    // Do not reload the web app from its viewport, but never auto-enter edit mode.
+    e.preventDefault()
+    if(!quickCut())status.value='环切需要可写的编辑模式网格'
+    return
+  }
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();edit(e.shiftKey?'redo':'undo');return}
   if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey&&e.code==='KeyI'&&e.target.matches('canvas')&&(display.value==='edit'?invertCurrentMeshSelection():invertCurrentObjectSelection())){e.preventDefault();return}
   if(e.code==='KeyA'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&(e.altKey?deselectAll():selectAll())){e.preventDefault();return}
@@ -4586,11 +5172,20 @@ function keyboard(e){
     e.preventDefault();if(!openSphere())status.value='球形化需要选中完整可写凸形。';return
   }
   if(e.ctrlKey||e.metaKey||e.altKey)return
-  if(['1','2','3'].includes(k))setMode(modes[Number(k)-1][0])
-  if(k==='g'&&writable.value&&!e.target.matches('canvas'))setTool('move')
+  if(['Digit1','Digit2','Digit3'].includes(e.code)){
+    // Multi-domain/expand selection is not yet supported: never silently
+    // translate a modified stroke into a different single-domain selection.
+    if(!e.shiftKey&&display.value==='edit'&&!busy.value&&!previewing.value&&objectPicked.value&&tool.value!=='box'){
+      e.preventDefault();setMode(modes[Number(e.code.at(-1))-1][0])
+    }
+    return
+  }
   if(k==='e'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openExtrude(true)){e.preventDefault();return}
   if(k==='j'&&!e.shiftKey&&!e.repeat&&e.target.matches('canvas')&&runConnectVertexPath()){e.preventDefault();return}
-  if(k==='f'&&writable.value&&mode.value==='v'&&sel.value.length>=2)selectedOp('make')
+  if(e.code==='KeyF'&&!e.shiftKey&&display.value==='edit'&&writable.value&&!modelLocked.value&&
+      !mesh.value?.objectHidden&&tool.value!=='box'&&mode.value==='v'&&sel.value.length>=2){
+    e.preventDefault();selectedOp('make');return
+  }
   if(k==='escape'){if(tool.value==='loop')cancelCut();else if(tool.value==='box')cancelBox();else{sel.value=[];tool.value='select'}}
 }
 const materialCreateBindOpen=ref(false),materialCreateBindSession=shallowRef(null)
@@ -4852,7 +5447,7 @@ function circleSelectionState(){
   if(!writable.value||modelLocked.value||display.value!=='edit'||!['v','e','f'].includes(mode.value)||
     !['select','circle'].includes(tool.value)||shading.value!=='SOLID'||inCamera.value||previewing.value||localTarget.value||
     numericTransform.value||insetActive.value||extrudeActive.value||duplicateElementsActive.value||slideVertexActive.value||
-    regionPending.value||knifeScope.value||proportionalSession.value||gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||meshContextOpen.value||opSearchOpen.value||
+    regionPending.value||knifeScope.value||proportionalSession.value||gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||meshContextOpen.value||opSearchOpen.value||
     mesh.value?.objectHidden||mesh.value?.modifierInfo?.length||vp?.hasGrab()||
     ![mesh.value?.vertices?.length,mesh.value?.edges?.length,mesh.value?.faces?.length].every(n=>Number.isSafeInteger(n)&&n<=8000)||
     !Number.isSafeInteger(mesh.value?.tri?.length)||mesh.value.tri.length>12000)return null
@@ -4884,7 +5479,7 @@ function circleOutside(e){
   if(vp?.isCircleSelecting()&&e.target!==host.value?.querySelector('canvas'))vp.finishCircleSelect()
 }
 function circleBlur(){vp?.finishCircleSelect()}
-watch([state,display,mode,tool,shading,xray,busy,localTarget,workspace,objectSelection,gridFillOpen,vertexBevelOpen,individualExtrudeOpen,individualInsetOpen,checkerOpen,shrinkFattenOpen,bisectOpen,sphereOpen],()=>{vp?.checkCircleSelect()},{flush:'sync'})
+watch([state,display,mode,tool,shading,xray,busy,localTarget,workspace,objectSelection,gridFillOpen,vertexBevelOpen,individualExtrudeOpen,individualInsetOpen,checkerOpen,shrinkFattenOpen,bisectOpen,sphereOpen,extrudeNormalsOpen,splitNonplanarOpen,deleteLooseOpen,degenerateDissolveOpen,solidifyFacesOpen,spinWireOpen,outsetOpen],()=>{vp?.checkCircleSelect()},{flush:'sync'})
 
 onMounted(async()=>{
   try{vp=viewport(host.value,{select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d,space,unavailable)=>{status.value=unavailable?'局部轴不可用：对象矩阵存在剪切或不可逆 · Esc 取消':'移动'+(axis?' '+(space==='LOCAL'?'局部 ':'世界 ')+axis.toUpperCase():'')+' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · Enter 确认，Esc 取消'},
@@ -4901,6 +5496,7 @@ onMounted(async()=>{
   try{await refresh();status.value='Blender 已连接'}catch(e){err.value=e.message}
   window.addEventListener('keydown',keyboard)
   window.addEventListener('blur',insetBlur)
+  window.addEventListener('blur',loopBlur)
   window.addEventListener('blur',knifeBlur)
   window.addEventListener('blur',lassoBlur)
   window.addEventListener('resize',lassoBlur)
@@ -4922,6 +5518,20 @@ onMounted(async()=>{
   window.addEventListener('blur',interruptBisect)
   window.addEventListener('resize',interruptSphere)
   window.addEventListener('blur',interruptSphere)
+  window.addEventListener('resize',interruptExtrudeNormals)
+  window.addEventListener('blur',interruptExtrudeNormals)
+  window.addEventListener('resize',interruptSplitNonplanar)
+  window.addEventListener('blur',interruptSplitNonplanar)
+  window.addEventListener('resize',interruptDeleteLoose)
+  window.addEventListener('blur',interruptDeleteLoose)
+  window.addEventListener('resize',interruptDegenerateDissolve)
+  window.addEventListener('blur',interruptDegenerateDissolve)
+  window.addEventListener('resize',interruptSolidifyFaces)
+  window.addEventListener('blur',interruptSolidifyFaces)
+  window.addEventListener('resize',interruptSpinWire)
+  window.addEventListener('blur',interruptSpinWire)
+  window.addEventListener('resize',interruptOutset)
+  window.addEventListener('blur',interruptOutset)
   window.addEventListener('resize',closeIndividualExtrude)
   window.addEventListener('blur',closeIndividualExtrude)
   window.addEventListener('resize',closeIndividualInset)
@@ -4948,36 +5558,103 @@ watch([mesh,()=>state.value?.revision,vertexGroupDocumentEpoch,workspace,display
 watchMaterialCreateBindScope()
 watch(gridFillEligible,value=>{if(gridFillOpen.value&&!sameGridScope(gridFillSession.value,value.scope))closeGridFill()},{flush:'sync'})
 watch(vertexBevelEligible,value=>{if(vertexBevelOpen.value&&!sameVertexBevelScope(vertexBevelSession.value,value.scope))closeVertexBevel()},{flush:'sync'})
-watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],sphereOpen.value],
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
   ()=>{vertexBevelReceiptGeneration++},{flush:'sync'})
 watch(shrinkFattenEligible,value=>{if(shrinkFattenOpen.value&&!sameShrinkFattenScope(shrinkFattenSession.value,value.scope))closeShrinkFatten()},{flush:'sync'})
 watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
-    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,individualInsetOpen.value,checkerOpen.value,bisectOpen.value,sphereOpen.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,individualInsetOpen.value,checkerOpen.value,bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
   ()=>{shrinkFattenReceiptGeneration++},{flush:'sync'})
 watch(bisectEligible,value=>{if(bisectOpen.value&&!sameBisectScope(bisectSession.value,value))closeBisect()},{flush:'sync'})
 watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
-    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,sphereOpen.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
   ()=>{bisectGeneration++},{flush:'sync'})
 watch(sphereEligible,value=>{if(sphereOpen.value&&!sameSphereScope(sphereSession.value,value))closeSphere()},{flush:'sync'})
 watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
     pivotMode.value,cursorWorld.value,previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,proportionalOn.value,
     objectSelection.value,objectPicked.value,modelLocked.value,
-    individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,bisectOpen.value,gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value],
+    individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,bisectOpen.value,gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
   ()=>{sphereReceiptEpoch++},{flush:'sync'})
 onUnmounted(()=>{sphereReceiptEpoch++})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+    regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+    duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+    gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+    bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],()=>{planarizeFacesReceiptGeneration++},{flush:'sync'})
+onUnmounted(()=>{planarizeFacesReceiptGeneration++})
+watch(splitNonplanarEligible,value=>{if(splitNonplanarOpen.value&&!sameSplitNonplanarScope(splitNonplanarSession.value,value.scope))closeSplitNonplanar()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+    regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+    duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+    gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+    bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{splitNonplanarReceiptGeneration++},{flush:'sync'})
+onUnmounted(()=>{splitNonplanarReceiptGeneration++})
+
+watch(deleteLooseEligible,value=>{if(deleteLooseOpen.value&&!sameDeleteLooseScope(deleteLooseSession.value,value.scope))closeDeleteLoose()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+    regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+    duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+    gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+    bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{deleteLooseReceiptGeneration++},{flush:'sync'})
+onUnmounted(()=>{deleteLooseReceiptGeneration++})
+watch(degenerateDissolveEligible,value=>{if(degenerateDissolveOpen.value&&!sameDegenerateDissolveScope(degenerateDissolveSession.value,value.scope))closeDegenerateDissolve()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+   previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+   regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+   duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+   gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+   bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+ ()=>{degenerateDissolveReceiptGeneration++},{flush:'sync'})
+onUnmounted(()=>{degenerateDissolveReceiptGeneration++})
+watch(solidifyFacesEligible,value=>{if(solidifyFacesOpen.value&&!sameSolidifyFacesScope(solidifyFacesSession.value,value.scope))closeSolidifyFaces()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+    regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+    duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+    gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+    bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{solidifyFacesEpoch++},{flush:'sync'})
+onUnmounted(()=>{solidifyFacesEpoch++})
+watch(outsetEligible,value=>{if(outsetOpen.value&&!sameOutsetScope(outsetSession.value,value))closeOutset()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+   previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+   regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+   duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+   gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+   bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,
+   solidifyFacesOpen.value,spinWireOpen.value],
+ ()=>{outsetGeneration++},{flush:'sync'})
+onUnmounted(()=>{outsetGeneration++})
 watch(individualExtrudeEligible,value=>{if(individualExtrudeOpen.value&&!sameIndividualExtrudeScope(individualExtrudeSession.value,value.scope))closeIndividualExtrude()},{flush:'sync'})
 watch(checkerEligible,value=>{if(checkerOpen.value&&!sameCheckerScope(checkerSession.value,value.scope))closeCheckerSelection()},{flush:'sync'})
 watch([sel,meshPickHistory,mode,display,tool,name,workspace,previewing,inCamera,localTarget,busy,online,pendingFrame,
   meshContextOpen,modelingMenu,opSearchOpen,vertexGroupDocumentEpoch,mesh,canTopologyPreview,
   insetActive,extrudeActive,slideVertexActive,duplicateElementsActive,duplicatePlacement,knifeScope,proportionalSession,
-  gridFillOpen,vertexBevelOpen,individualExtrudeOpen,individualInsetOpen,shrinkFattenOpen,bisectOpen,sphereOpen,()=>state.value?.revision],()=>{checkerEpoch++},{flush:'sync'})
+  gridFillOpen,vertexBevelOpen,individualExtrudeOpen,individualInsetOpen,shrinkFattenOpen,bisectOpen,sphereOpen,extrudeNormalsOpen,splitNonplanarOpen,deleteLooseOpen,degenerateDissolveOpen,solidifyFacesOpen,spinWireOpen,outsetOpen,()=>state.value?.revision],()=>{checkerEpoch++},{flush:'sync'})
 onUnmounted(()=>{checkerEpoch++})
-watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],sphereOpen.value],
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
   ()=>{individualExtrudeReceiptGeneration++},{flush:'sync'})
 watch(individualInsetEligible,value=>{if(individualInsetOpen.value&&!sameIndividualInsetScope(individualInsetSession.value,value.scope))closeIndividualInset()},{flush:'sync'})
 watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
-    previewing.value,inCamera.value,localTarget.value,objectSelection.value,pendingFrame.value,tool.value,checkerOpen.value,shrinkFattenOpen.value,bisectOpen.value,sphereOpen.value],
+    previewing.value,inCamera.value,localTarget.value,objectSelection.value,pendingFrame.value,tool.value,checkerOpen.value,shrinkFattenOpen.value,bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
   ()=>{individualInsetReceiptGeneration++},{flush:'sync'})
+watch(extrudeNormalsEligible,value=>{if(extrudeNormalsOpen.value&&!sameExtrudeNormalsScope(extrudeNormalsSession.value,value.scope))closeExtrudeNormals()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,bisectOpen.value,sphereOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{extrudeNormalsReceiptGeneration++},{flush:'sync'})
+watch(spinWireEligible,value=>{if(spinWireOpen.value&&!sameSpinWireScope(spinWireSession.value,value.scope))closeSpinWire()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+    regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+    duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+    gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+    bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,outsetOpen.value],
+  ()=>{spinWireReceiptGeneration++},{flush:'sync'})
+onUnmounted(()=>{spinWireReceiptGeneration++})
 watch([materialSlotFaceSelection,workspace,propTab,objectSelection],()=>materialSlotFacesReader.invalidate(),{flush:'sync'})
 watch(materialLinkModeEligible,eligible=>{
   if(materialLinkModeOpen.value&&!materialLinkModeConfirmationCurrent(materialLinkModeSession.value,eligible))
@@ -4991,13 +5668,67 @@ watch(materialRemoveEligible,eligible=>{
   if(materialRemoveOpen.value&&!sameMaterialRemoveScope(materialRemoveSession.value,eligible.scope))
     materialRemoveStale.value=true
 },{flush:'sync'})
-onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();vp?.cancelLassoSelect();window.removeEventListener('blur',lassoBlur);window.removeEventListener('resize',lassoBlur);window.removeEventListener('pointerdown',lassoOutside,true);vp?.finishCircleSelect();window.removeEventListener('blur',circleBlur);window.removeEventListener('pointerdown',circleOutside,true);proportionalController.cancel();window.removeEventListener('blur',proportionalBlur);window.removeEventListener('resize',proportionalWindowResize);window.removeEventListener('pointerdown',proportionalOutside,true);materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('blur',knifeBlur);window.removeEventListener('pointerdown',knifeOutside,true);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('resize',closeGridFill);window.removeEventListener('blur',closeGridFill);window.removeEventListener('resize',closeVertexBevel);window.removeEventListener('blur',closeVertexBevel);window.removeEventListener('resize',interruptShrinkFatten);window.removeEventListener('blur',interruptShrinkFatten);window.removeEventListener('resize',interruptBisect);window.removeEventListener('blur',interruptBisect);window.removeEventListener('resize',interruptSphere);window.removeEventListener('blur',interruptSphere);window.removeEventListener('resize',closeIndividualExtrude);window.removeEventListener('blur',closeIndividualExtrude);window.removeEventListener('resize',closeIndividualInset);window.removeEventListener('blur',closeIndividualInset);window.removeEventListener('resize',interruptCheckerSelection);window.removeEventListener('blur',interruptCheckerSelection);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
+onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();vp?.cancelLassoSelect();window.removeEventListener('blur',lassoBlur);window.removeEventListener('resize',lassoBlur);window.removeEventListener('pointerdown',lassoOutside,true);vp?.finishCircleSelect();window.removeEventListener('blur',circleBlur);window.removeEventListener('pointerdown',circleOutside,true);proportionalController.cancel();window.removeEventListener('blur',proportionalBlur);window.removeEventListener('resize',proportionalWindowResize);window.removeEventListener('pointerdown',proportionalOutside,true);materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('blur',loopBlur);window.removeEventListener('blur',knifeBlur);window.removeEventListener('pointerdown',knifeOutside,true);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('resize',closeGridFill);window.removeEventListener('blur',closeGridFill);window.removeEventListener('resize',closeVertexBevel);window.removeEventListener('blur',closeVertexBevel);window.removeEventListener('resize',interruptShrinkFatten);window.removeEventListener('blur',interruptShrinkFatten);window.removeEventListener('resize',interruptBisect);window.removeEventListener('blur',interruptBisect);window.removeEventListener('resize',interruptSphere);window.removeEventListener('blur',interruptSphere);window.removeEventListener('resize',interruptExtrudeNormals);window.removeEventListener('blur',interruptExtrudeNormals);window.removeEventListener('resize',interruptSplitNonplanar);window.removeEventListener('blur',interruptSplitNonplanar);window.removeEventListener('resize',interruptDeleteLoose);window.removeEventListener('blur',interruptDeleteLoose);window.removeEventListener('resize',interruptDegenerateDissolve);window.removeEventListener('blur',interruptDegenerateDissolve);window.removeEventListener('resize',interruptSolidifyFaces);window.removeEventListener('blur',interruptSolidifyFaces);window.removeEventListener('resize',interruptSpinWire);window.removeEventListener('blur',interruptSpinWire);window.removeEventListener('resize',interruptOutset);window.removeEventListener('blur',interruptOutset);window.removeEventListener('resize',closeIndividualExtrude);window.removeEventListener('blur',closeIndividualExtrude);window.removeEventListener('resize',closeIndividualInset);window.removeEventListener('blur',closeIndividualInset);window.removeEventListener('resize',interruptCheckerSelection);window.removeEventListener('blur',interruptCheckerSelection);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
+// The native period pie is an edit-mode shortcut to the existing browser R/S
+// controls only. Neither opening nor choosing persists a Blender tool setting.
+const pivotPieMenu=ref(null),pivotPieRequest=shallowRef(null)
+const pivotPieContext=computed(()=>{
+  if(!state.value||!writable.value||display.value!=='edit'||modelLocked.value||
+     !online.value||busy.value||previewing.value||inCamera.value||localTarget.value||
+     pendingFrame.value!==null||tool.value!=='select'||regionPending.value||
+     insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
+     numericTransform.value||duplicatePlacement.value||proportionalSession.value||knifeScope.value||
+     addDialog.value||menubarValue.value||pointerAddRequest.value||viewPieRequest.value||mergeMenuRequest.value||
+     modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
+     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||
+     uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||materialCreateOpen.value||materialColorOpen.value||
+     materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||
+     materialRenameOpen.value||materialLinkModeOpen.value||bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||
+     opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||
+     duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||
+     normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||gridFillOpen.value||
+     vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||
+     shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||bakeBooleanDialog.value||
+     bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||
+     sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||
+     degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
+     edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||
+     sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||
+     weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value)return null
+  return JSON.stringify([vertexGroupDocumentEpoch.value,state.value.revision,workspace.value,name.value,display.value,
+    mode.value,sel.value,objectSelection.value,objectPicked.value,tool.value,camera.value,projection.value,
+    pivotOverride.value,nativePivot.value,cursorWorld.value])
+})
+function pivotPieAllowed(){return pivotActions.filter(id=>id==='MEDIAN_POINT'||!!cursorWorld.value)}
+function cancelPivotPie(intent){if(pivotPieRequest.value===intent)pivotPieRequest.value=null}
+watch(pivotPieContext,key=>{
+  const intent=pivotPieRequest.value
+  if(intent&&intent.key!==key){pivotPieRequest.value=null;pivotPieMenu.value?.close({restoreFocus:false})}
+},{flush:'sync'})
+function openPivotPie(e){
+  const canvas=host.value?.querySelector('canvas'),key=pivotPieContext.value
+  if(!key||!vp||vp.hasGrab()||vp.isCircleSelecting()||vp.isLassoSelecting()||
+     pivotPieRequest.value||pointerMenuConflict('pivot')||pointerAddModalPresent()||!canOpenPivotPie(e,canvas)||!pivotPieMenu.value)return false
+  const intent=Object.freeze({key})
+  if(!pivotPieMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,
+    allowed:pivotPieAllowed(),current:pivotMode.value}))return false
+  pivotPieRequest.value=intent
+  return true
+}
+function acceptPivotPie(id,intent){
+  if(!intent||pivotPieRequest.value!==intent)return false
+  pivotPieRequest.value=null
+  if(intent.key!==pivotPieContext.value||!vp||vp.hasGrab()||vp.isCircleSelecting()||vp.isLassoSelecting()||
+     pointerMenuConflict('pivot')||pointerAddModalPresent()||!pivotPieAllowed().includes(id))return false
+  return setPivotMode(id)
+}
+
 // Lasso is a one-shot browser-only selection. No mesh command is dispatched.
 function lassoSelectionState({menu=false}={}){
   if(!writable.value||modelLocked.value||display.value!=='edit'||!['v','e','f'].includes(mode.value)||
     !['select','lasso'].includes(tool.value)||shading.value!=='SOLID'||inCamera.value||previewing.value||localTarget.value||
     numericTransform.value||insetActive.value||extrudeActive.value||duplicateElementsActive.value||slideVertexActive.value||
-    duplicatePlacement.value||regionPending.value||knifeScope.value||proportionalSession.value||gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||
+    duplicatePlacement.value||regionPending.value||knifeScope.value||proportionalSession.value||gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
     meshContextOpen.value||(!menu&&(opSearchOpen.value||modelingMenu.value))||pendingFrame.value!==null||
     shadeMenu.value||snapDialog.value||cursorDialog.value||mesh.value?.objectHidden||mesh.value?.modifierInfo?.length||
     vp?.hasGrab()||vp?.isCircleSelecting()||(tool.value==='lasso'&&!xray.value)||
@@ -5042,10 +5773,14 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
   if(tool.value==='lasso'&&!lassoSelectionState())cancelLassoTool()
 },{flush:'sync'})
 
+
 </script>
 
 <template>
-  <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" @add="acceptPointerAdd"/>
+  <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" @add="acceptPointerAdd" @cancel="cancelPointerAdd"/>
+  <ViewNavigationPie ref="viewPieMenu" @choose="acceptViewPie" @cancel="cancelViewPie"/>
+  <TransformPivotPie ref="pivotPieMenu" @choose="acceptPivotPie" @cancel="cancelPivotPie"/>
+  <MergePointerMenu ref="mergeMenu" @choose="acceptMergeMenu" @cancel="cancelMergeMenu"/>
 <div :class="['workbench',{'viewport-max':maxViewport}]">
   <input ref="filePicker" type="file" hidden accept=".blend" @change="importFile">
   <header class="topbar">
@@ -5282,7 +6017,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
 
   <DialogRoot v-model:open="weldDialog">
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
-      <DialogContent class="help inset-help">
+      <DialogContent class="help inset-help" @close-auto-focus="contextReturnFocus">
         <DialogTitle>{{weldSettings?weldLabel:'合并 · M'}}</DialogTitle>
         <DialogDescription>{{!weldSettings?'选择合并方式。':weldKind==='DISTANCE'?'仅合并距离内的选中顶点；距离使用网格本地单位。青色标记是合并后的保留点。':'只合并选中顶点，青色标记是合并后的保留点。'}}</DialogDescription>
         <div v-if="!weldSettings">
@@ -5436,6 +6171,20 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
     @confirm="applyBisect" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
   <ToSphereDialog v-model:open="sphereOpen" :session="sphereSession" v-model:draft="sphereDraft" @confirm="applySphere"
     @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <ExtrudeNormalsDialog v-model:open="extrudeNormalsOpen" :session="extrudeNormalsSession" v-model:draft="extrudeNormalsDraft"
+    @confirm="applyExtrudeNormals" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <SplitNonplanarDialog v-model:open="splitNonplanarOpen" :session="splitNonplanarSession" v-model:draft="splitNonplanarDraft"
+    @confirm="applySplitNonplanar" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <DeleteLooseDialog v-model:open="deleteLooseOpen" :session="deleteLooseSession" v-model:draft="deleteLooseDraft"
+    @confirm="applyDeleteLoose" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <DegenerateDissolveDialog v-model:open="degenerateDissolveOpen" :session="degenerateDissolveSession" v-model:draft="degenerateDissolveDraft"
+    @confirm="applyDegenerateDissolve" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <SolidifyFacesDialog v-model:open="solidifyFacesOpen" :session="solidifyFacesSession" v-model:draft="solidifyFacesDraft" @confirm="applySolidifyFaces"
+    @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <SpinWireDialog v-model:open="spinWireOpen" :session="spinWireSession" v-model:draft="spinWireDraft"
+    @confirm="applySpinWire" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <OutsetDialog v-model:open="outsetOpen" :session="outsetSession" v-model:draft="outsetDraft"
+    @confirm="applyOutset" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
   <IndividualExtrudeDialog v-model:open="individualExtrudeOpen" :session="individualExtrudeSession" v-model:draft="individualExtrudeDraft"
     @confirm="applyIndividualExtrude" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
   <VertexBevelDialog v-model:open="vertexBevelOpen" :session="vertexBevelSession" v-model:draft="vertexBevelDraft"
@@ -6103,6 +6852,9 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
             <div class="editorbar">
               <Icon name="scene"/>
               <select aria-label="编辑器模式" :value="display" @change="setDisplay($event.target.value)"><option value="object">物体模式</option><option value="edit">编辑模式</option></select>
+              <button type="button" aria-label="打开模式切换菜单" aria-haspopup="dialog"
+                :aria-expanded="viewPieRequest?.kind==='mode'" :disabled="!modePieContext||!!viewPieRequest||!!pivotPieRequest||!!mergeMenuRequest||!!pointerAddRequest"
+                title="模式切换（Ctrl+Tab 可能被浏览器拦截，点击打开）" @click="openModePieFromButton($event)">模式 ▾</button>
               <div v-if="display==='edit'" class="pickers" aria-label="网格选择模式">
                 <button v-for="[key,label,short] in modes" :key="key" :aria-label="label+'选择'" :title="label+'选择 '+short" :aria-pressed="mode===key" @click="setMode(key)"><Icon :name="{v:'vertex',e:'edge',f:'face'}[key]"/></button>
               </div>
@@ -6149,7 +6901,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
                 <input type="number" aria-label="比例半径（世界单位）" min="0.001" max="100" step="0.1" :value="proportionalRadius"
                   :disabled="!!proportionalSession||busy" style="width:4.8em"
                   @change="e=>{if(!changeProportionalRadius(Number(e.target.value)))e.target.value=proportionalRadius}"/></label>
-              <label v-if="display==='edit'" class="pivot-menu" :title="!pivotOverride&&nativePivot!=='MEDIAN_POINT'&&nativePivot!=='CURSOR'?'此原生枢轴模式尚未支持，使用选点中心':'只影响当前网页 R/S，不改 .blend 中的设置'">
+              <label v-if="display==='edit'" class="pivot-menu" :title="!pivotOverride&&nativePivot!=='MEDIAN_POINT'&&nativePivot!=='CURSOR'?'此原生枢轴模式尚未支持，使用选点中心':'只影响当前网页 R/S，不改 .blend 中的设置；. 打开枢轴菜单'">
                 <select aria-label="旋转缩放枢轴" :value="pivotMode" :disabled="!!numericTransform||busy||previewing" @change="choosePivot">
                   <option value="MEDIAN_POINT">枢轴：选点中心</option>
                   <option value="CURSOR" :disabled="!cursorWorld">枢轴：3D 游标</option>
@@ -6387,7 +7139,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
                   <button v-if="mode==='f'" class="wide" :disabled="!canLimitedDissolve" @click="openLimitedDissolve">有限溶解…</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canBevel" @click="openDissolve">溶解边</button>
                   <button v-if="mode==='v'" class="wide" :disabled="!canSlideVertex" @click="openSlideVertex">顶点滑移 Shift+V</button>
-                  <div class="row"><button :disabled="!canWeld" @click="openWeld(true)">按距离合并 M</button></div>
+                  <div class="row"><button :disabled="!canWeld" @click="openWeld(true)">按距离合并</button></div>
                   <div class="row"><button :disabled="mode!=='v'||sel.length<2" @click="selectedOp('make')">建边／面 F</button><button @click="quickCut">环切</button></div>
                   <div class="row"><button :disabled="!canDelete" @click="openDelete">删除 X</button><button :disabled="!canRecalcNormals" @click="openRecalcNormals">重算外侧法线 ⇧N</button></div>
                   <button v-if="mode==='f'" class="wide" :disabled="!canFlipNormals" @click="openRecalcNormals(true)">翻转所选面法线</button>

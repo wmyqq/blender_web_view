@@ -57,7 +57,7 @@ function app(t){
    meshPickHistory,activeMeshElement:computed(()=>meshPickHistory.value.at(-1)??null),
    localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),slideVertexActive:ref(false),
    duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-   gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),pendingFrame:ref(null),
+   gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),deleteLooseOpen:ref(false),degenerateDissolveOpen:ref(false),solidifyFacesOpen:ref(false),spinWireOpen:ref(false),outsetOpen:ref(false),pendingFrame:ref(null),
    meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),auth:'token',err:ref(''),status:ref(''),
    labels:{v:'点',e:'边',f:'面'},knifeModalPresent:()=>flags.modal,vp:{hasGrab:()=>flags.grab},
    api(url,opts){return new Promise((resolve,reject)=>calls.push({url,opts,resolve,reject}))}}
