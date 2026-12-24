@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
+import {parseVueApp,appDeclarations,runAppExtraction} from '../core-12/app-extraction.mjs'
 import * as logic from '../../../src/modules/mesh-40/solidify-faces.mjs'
 const vertices=[[-2,-1,0],[0,-1,0],[2,-1,0],[-2,1,0],[0,1,0],[2,1,0]]
 const mesh={name:'Disc',vertices,edges:[[0,3],[0,1],[1,4],[3,4],[1,2],[2,5],[4,5]],faces:[[0,1,4,3],[1,2,5,4]],
@@ -31,29 +32,41 @@ test('actual authored native topology receipt and selected reverse cap; reject m
   x=>x.mesh.vertices[6][2]=.25,x=>x.mesh.hidden.v=[1]
  ]){const r=structuredClone(reply);corrupt(r);assert.equal(logic.validSolidifyFacesReceipt(r,scope,command.data),false)}
 })
-const require=createRequire(new URL('../../../package.json',import.meta.url)),Vue=require('vue'),{parse,babelParse,compileScript,compileTemplate}=require('@vue/compiler-sfc')
-const txt=await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),script=parse(txt).descriptor.scriptSetup.content
-function app(t){
- const names=['solidifyFacesOpen','solidifyFacesEpoch','solidifyFacesLive','solidifyFacesEligible','openSolidifyFaces','closeSolidifyFaces','applySolidifyFaces']
- const picked=babelParse(script,{sourceType:'module'}).program.body.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id?.name))||
-  n.expression?.callee?.name==='watch'&&/solidifyFacesEligible|solidifyFacesEpoch\+\+/.test(script.slice(n.start,n.end)))
- const {ref,shallowRef,computed,watch}=Vue,calls=[],flag={grab:false,modal:false}
+const require=createRequire(new URL('../../../package.json',import.meta.url)),Vue=require('vue'),{parse,compileScript,compileTemplate}=require('@vue/compiler-sfc')
+const txt=await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),appParsed=parseVueApp(txt),script=appParsed.source
+function app(t,actualEdit=false){
+ const names=[...(actualEdit?['desc','edit']:[]),'solidifyFacesOpen','solidifyFacesEpoch','solidifyFacesLive','solidifyFacesEligible','openSolidifyFaces','closeSolidifyFaces','interruptSolidifyFaces','applySolidifyFaces']
+ const chosen=appDeclarations(appParsed,names,{watchTargets:['solidifyFacesEligible']})
+ const generation=appParsed.body.filter(n=>n.expression?.callee?.name==='watch'&&script.slice(n.start,n.end).includes('solidifyFacesEpoch++'))
+ assert.equal(generation.length,1)
+ const nodes=appParsed.body.filter(n=>chosen.nodes.includes(n)||generation.includes(n))
+ const picked={...chosen,nodes,code:nodes.map(n=>script.slice(n.start,n.end)).join('\n')}
+ const {ref,shallowRef,computed,watch}=Vue,calls=[],accepts=[],flag={grab:false,modal:false}
  const state=ref({revision:3,mesh})
  const args={...logic,ref,shallowRef,computed,watch,mesh:computed(()=>state.value.mesh),state,name:ref(mesh.name),mode:ref('f'),
   sel:ref([...live.ids]),workspace:ref('layout'),vertexGroupDocumentEpoch:ref(1),canTopologyPreview:ref(true),localTarget:ref(null),
   insetActive:ref(false),extrudeActive:ref(false),slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),
-  regionPending:ref(false),knifeScope:ref(null),proportionalSession:ref(null),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),
+  regionPending:ref(false),knifeScope:ref(null),proportionalSession:ref(null),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),deleteLooseOpen:ref(false),degenerateDissolveOpen:ref(false),
   pendingFrame:ref(null),meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),tool:ref('select'),display:ref('edit'),
-  previewing:ref(false),inCamera:ref(false),vp:{hasGrab:()=>flag.grab},knifeModalPresent:()=>flag.modal,edit(...params){calls.push(params)}}
+  previewing:ref(false),inCamera:ref(false),vp:{hasGrab:()=>flag.grab},knifeModalPresent:()=>flag.modal,
+  objectSelection:ref({selected:[mesh.name],active:mesh.name}),objectPicked:ref(true),modelLocked:ref(false),readOnlyObject:ref(null),online:ref(true),busy:ref(false),
+  numericTransform:ref(null),meshPickHistory:ref([]),auth:'fixture',status:ref(''),err:ref(''),
+  api(url,opt){return new Promise(resolve=>calls.push({url,wire:JSON.parse(opt.body),resolve}))},
+  accept(r,fit,ids){accepts.push(ids);state.value=r}}
+ if(!actualEdit)args.edit=(...params)=>calls.push(params)
  const effect=Vue.effectScope();t.after(()=>effect.stop())
- const fn=new Function(...Object.keys(args),picked.map(n=>script.slice(n.start,n.end)).join('\n')+
-  '\nreturn {solidifyFacesOpen,solidifyFacesSession,solidifyFacesDraft,openSolidifyFaces,applySolidifyFaces,closeSolidifyFaces,solidifyFacesEligible}')
- return {...args,...effect.run(()=>fn(...Object.values(args))),calls,flag}
+ const expose=['solidifyFacesOpen','solidifyFacesSession','solidifyFacesDraft','openSolidifyFaces','applySolidifyFaces','closeSolidifyFaces','interruptSolidifyFaces','solidifyFacesEligible']
+ const actual=effect.run(()=>runAppExtraction(picked,args,expose,{auditNames:names.filter(n=>n!=='edit')}))
+ return {...args,...actual,calls,accepts,flag}
 }
 test('actual App scope/dialog stale selection and single native request',t=>{
  const a=app(t)
  assert.match(txt,/add\('solidify-faces','面实体化',\['Solidify Faces'/)
  a.flag.grab=true;assert.equal(a.openSolidifyFaces(),false);a.flag.grab=false
+ for(const flag of ['individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen']){
+  a[flag].value=true;assert.equal(a.openSolidifyFaces(),false);a[flag].value=false
+  assert.ok(a.openSolidifyFaces());a[flag].value=true;assert.equal(a.solidifyFacesOpen.value,false);a[flag].value=false
+ }
  assert.ok(a.openSolidifyFaces());a.sel.value=[0];a.sel.value=[1,0];assert.equal(a.solidifyFacesOpen.value,false)
  assert.ok(a.openSolidifyFaces());a.workspace.value='model';a.workspace.value='layout';assert.equal(a.solidifyFacesOpen.value,false)
  assert.ok(a.openSolidifyFaces());a.solidifyFacesDraft.value={thickness:'-.25'}
@@ -70,4 +83,20 @@ test('actual Vue modal exposes native thickness, warning collapsed side UV, not 
  const compiled=compileScript(descriptor,{id:'solidify-faces'})
  assert.deepEqual(compileTemplate({source:descriptor.template.content,filename:file,id:'solidify-faces',compilerOptions:{bindingMetadata:compiled.bindings}}).errors,[])
  assert.match(src,/UV 沿原边折叠、面积为零/);assert.match(src,/不添加修改器/);assert.match(src,/:disabled="!valid"/)
+})
+
+test('actual App native receipt gate validates write, competing modal ABA, blur and malformed receipt without Blender',async t=>{
+ // Explicit synthetic contract receipt from the same topology fixture; native HTTP is separate.
+ for(const kind of ['good','competing-modal','blur','malformed']){
+  const a=app(t,true);assert.ok(a.openSolidifyFaces())
+  const captured={scope:a.solidifyFacesSession.value,draft:a.solidifyFacesDraft.value}
+  const pending=a.applySolidifyFaces(captured);await a.applySolidifyFaces(captured)
+  assert.equal(a.calls.length,1);assert.deepEqual(a.calls[0].wire,{op:'solidify_faces',object:mesh.name,revision:3,data:command.data})
+  if(kind==='competing-modal'){a.degenerateDissolveOpen.value=true;a.degenerateDissolveOpen.value=false}
+  if(kind==='blur')a.interruptSolidifyFaces()
+  const result=structuredClone(reply);if(kind==='malformed')result.solidifyFaces.faces=[0,1]
+  a.calls[0].resolve(result);await pending
+  if(kind==='good')assert.deepEqual(a.accepts, [reply.selected])
+  else{assert.equal(a.accepts.length,0);assert.match(a.err.value,/不要重复提交/)}
+ }
 })

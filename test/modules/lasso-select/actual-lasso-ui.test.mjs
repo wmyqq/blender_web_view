@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
+import {parseVueApp,appRange,runAppExtraction} from '../core-12/app-extraction.mjs'
 import {createLassoGesture,lassoMode} from '../../../src/modules/lasso-select/lasso-gesture.mjs'
 import {createScreenSelectionProjection} from '../../../src/modules/lasso-select/projected-selection.mjs'
 import {createCircleVisibility} from '../../../src/modules/circle-select/circle-select.mjs'
@@ -9,10 +10,9 @@ import {proportionalViewStamp} from '../../../src/modules/mesh-23/proportional-v
 import {nearestLoopSurface,nearestLoopHit} from '../../../src/loop-depth-pick.mjs'
 import * as T from 'three'
 const root=new URL('../../../',import.meta.url),req=createRequire(new URL('package.json',root))
-const {ref,watch,effectScope}=req('vue'),{parse}=req('@vue/compiler-sfc')
+const {ref,watch,effectScope}=req('vue')
 const app=readFileSync(new URL('src/App.vue',root),'utf8'),viewport=readFileSync(new URL('src/viewport.js',root),'utf8')
-const {descriptor,errors}=parse(app);assert.deepEqual(errors,[])
-const js=descriptor.scriptSetup.content
+const appParsed=parseVueApp(app),js=appParsed.source
 const appStart=js.indexOf('function lassoSelectionState('),appEnd=js.length
 assert(appStart>=0&&appEnd>appStart)
 test('actual Vue App Lasso eligibility, menu, explicit Xray tool, no archive write, selected/history scope and ABA',t=>{
@@ -20,7 +20,7 @@ test('actual Vue App Lasso eligibility, menu, explicit Xray tool, no archive wri
     tool:ref('select'),shading:ref('SOLID'),inCamera:ref(false),previewing:ref(false),localTarget:ref(null),
     numericTransform:ref(null),insetActive:ref(false),extrudeActive:ref(false),duplicateElementsActive:ref(false),
     slideVertexActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),knifeScope:ref(null),
-    proportionalSession:ref(null),meshContextOpen:ref(false),opSearchOpen:ref(false),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),
+    proportionalSession:ref(null),meshContextOpen:ref(false),opSearchOpen:ref(false),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),deleteLooseOpen:ref(false),degenerateDissolveOpen:ref(false),solidifyFacesOpen:ref(false),
     modelingMenu:ref(''),pendingFrame:ref(null),shadeMenu:ref(false),snapDialog:ref(false),cursorDialog:ref(false),
     mesh:ref({vertices:[[0,0,0],[1,0,0],[2,0,0]],edges:[[0,1],[1,2]],faces:[],tri:[],modifierInfo:[]}),
     state:ref({revision:3}),vertexGroupDocumentEpoch:ref(2),name:ref('原生模型'),xray:ref(false),
@@ -32,8 +32,8 @@ test('actual Vue App Lasso eligibility, menu, explicit Xray tool, no archive wri
     checkLassoSelect:()=>{checks++;if(captured&&JSON.stringify(c.lassoSelectionState())!==captured)captured=null},
     cancelLassoSelect:()=>{if(!captured)return false;captured=null;c.finishLassoSelection();return true}}
   const scope=effectScope();t.after(()=>scope.stop())
-  c=scope.run(()=>new Function(...Object.keys(args),js.slice(appStart,appEnd)+
-    '\nreturn {lassoSelectionState,canLassoTool,startLassoTool,acceptLassoSelection,finishLassoSelection,cancelLassoTool}')( ...Object.values(args)))
+  c=scope.run(()=>runAppExtraction(appRange(appParsed,appStart,appEnd),args,
+    ['lassoSelectionState','canLassoTool','startLassoTool','acceptLassoSelection','finishLassoSelection','cancelLassoTool']))
   assert(c.lassoSelectionState());assert(!c.canLassoTool())
   args.xray.value=true;assert(c.canLassoTool());args.opSearchOpen.value=true
   assert(c.canLassoTool());assert.equal(c.lassoSelectionState(),null)
@@ -43,7 +43,7 @@ test('actual Vue App Lasso eligibility, menu, explicit Xray tool, no archive wri
   c.acceptLassoSelection({selected:[0,1],history:[0]});assert.deepEqual(args.sel.value,[0,1]);assert.deepEqual(args.meshPickHistory.value,[0])
   captured=JSON.stringify(c.lassoSelectionState());args.xray.value=false;args.xray.value=true
   assert.equal(captured,null);assert.equal(args.tool.value,'select');assert.deepEqual(args.sel.value,[0,1])
-  for(const flag of ['knifeScope','proportionalSession','insetActive','numericTransform','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','pendingFrame']){
+  for(const flag of ['knifeScope','proportionalSession','insetActive','numericTransform','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','pendingFrame']){
     const old=args[flag].value;args[flag].value={};assert.equal(c.lassoSelectionState(),null);args[flag].value=old
   }
   for(const t of ['box','circle','loop','move','knife']){args.tool.value=t;assert.equal(c.lassoSelectionState(),null)}

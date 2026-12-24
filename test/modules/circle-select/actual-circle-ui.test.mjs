@@ -2,14 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
+import {parseVueApp,appRange,runAppExtraction} from '../core-12/app-extraction.mjs'
 const root=new URL('../../../',import.meta.url)
 const req=createRequire(new URL('package.json',root))
 const {ref,watch,effectScope}=req('vue')
-const {parse}=req('@vue/compiler-sfc')
 const app=readFileSync(new URL('src/App.vue',root),'utf8')
 const viewport=readFileSync(new URL('src/viewport.js',root),'utf8')
-const {descriptor,errors}=parse(app);assert.deepEqual(errors,[])
-const js=descriptor.scriptSetup.content
+const appParsed=parseVueApp(app),js=appParsed.source
 const start=js.indexOf('function circleSelectionState(){'),end=js.indexOf('onMounted(async()=>{',start)
 assert(start>=0&&end>start)
 test('actual App scope and selection use current geometry, no edit transaction, preserve surviving history; shape/circle/modal scope gates',t=>{
@@ -17,7 +16,7 @@ test('actual App scope and selection use current geometry, no edit transaction, 
     tool:ref('select'),shading:ref('SOLID'),inCamera:ref(false),previewing:ref(false),localTarget:ref(null),
     numericTransform:ref(null),insetActive:ref(false),extrudeActive:ref(false),duplicateElementsActive:ref(false),
     slideVertexActive:ref(false),regionPending:ref(false),knifeScope:ref(null),proportionalSession:ref(null),meshContextOpen:ref(false),
-    opSearchOpen:ref(false),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),mesh:ref({vertices:[[0,0,0],[1,0,0],[2,0,0]],edges:[[0,1],[1,2]],faces:[],tri:[],modifierInfo:[]}),
+    opSearchOpen:ref(false),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),deleteLooseOpen:ref(false),degenerateDissolveOpen:ref(false),solidifyFacesOpen:ref(false),mesh:ref({vertices:[[0,0,0],[1,0,0],[2,0,0]],edges:[[0,1],[1,2]],faces:[],tri:[],modifierInfo:[]}),
     state:ref({revision:3}),vertexGroupDocumentEpoch:ref(2),name:ref('原生模型'),xray:ref(false),busy:ref(false),
     workspace:ref('layout'),objectSelection:ref({selected:['原生模型']}),status:ref(''),sel:ref([0]),
     meshPickHistory:ref([0]),labels:{e:'边'},host:ref(null),
@@ -25,9 +24,9 @@ test('actual App scope and selection use current geometry, no edit transaction, 
   let starts=0,checks=0
   args.vp={hasGrab:()=>false,beginCircleSelect:()=>{starts++;return true},checkCircleSelect:()=>checks++}
   const scope=effectScope();t.after(()=>scope.stop())
-  const c=scope.run(()=>new Function(...Object.keys(args),js.slice(start,end)+
-    '\nreturn {circleSelectionState,canCircleSelect,startCircleSelect,acceptCircleSelection,finishCircleSelection}')( ...Object.values(args)))
-  for(const flag of ['knifeScope','proportionalSession','insetActive','numericTransform','opSearchOpen','gridFillOpen','vertexBevelOpen','individualExtrudeOpen']){
+  const c=scope.run(()=>runAppExtraction(appRange(appParsed,start,end),args,
+    ['circleSelectionState','canCircleSelect','startCircleSelect','acceptCircleSelection','finishCircleSelection']))
+  for(const flag of ['knifeScope','proportionalSession','insetActive','numericTransform','opSearchOpen','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen']){
     args[flag].value={};assert(!c.canCircleSelect());args[flag].value=null
   }
   args.shading.value='WIREFRAME';assert(!c.canCircleSelect());args.shading.value='SOLID'
