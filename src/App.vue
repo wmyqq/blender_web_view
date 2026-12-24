@@ -4487,6 +4487,14 @@ function keyboard(e){
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
+  // These edit shortcuts belong to the focused main 3D canvas, not to every
+  // canvas or the window. Apply before modal routing so another region's number
+  // keystrokes cannot leak into a staged transform either.
+  if(['KeyF','KeyG','Digit1','Digit2','Digit3','Tab'].includes(e.code)){
+    const canvas=host.value?.querySelector('canvas')
+    if(!canvas||e.target!==canvas||canvas.ownerDocument?.activeElement!==canvas||
+        globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'))return
+  }
   // A freshly mounted Reka dialog owns keyboard input even before focus moves.
   if(shrinkFattenOpen.value||globalThis.document?.querySelector('.shrink-fatten-dialog[data-state="open"]'))return
   if(vp?.isLassoSelecting()||tool.value==='lasso'){
@@ -4668,7 +4676,8 @@ function keyboard(e){
     else toggleProportional()
     return
   }
-  if(k==='g'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&tool.value!=='loop'&&tool.value!=='box'){
+  if(e.code==='KeyG'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&display.value==='edit'&&
+      writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&tool.value!=='loop'&&tool.value!=='box'){
     if(startProportionalGrab()||vp?.beginGrab()){e.preventDefault();return}
   }
   if(e.code==='Numpad9'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')){
@@ -4694,7 +4703,13 @@ function keyboard(e){
     if(e.code==='NumpadDecimal'){e.preventDefault();frameSelectedMeshes();return}
     if(['Numpad2','Numpad4','Numpad6','Numpad8'].includes(e.code)&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();vp?.stepOrbit(e.code);return}
   }
-  if(e.code==='Tab'&&e.target.matches('canvas')){e.preventDefault();setDisplay(display.value==='edit'?'object':'edit');return}
+  if(e.code==='Tab'){
+    if(!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!busy.value&&!previewing.value&&
+        tool.value!=='box'&&(display.value==='edit'||objectPicked.value)){
+      e.preventDefault();setDisplay(display.value==='edit'?'object':'edit')
+    }
+    return
+  }
   if(k==='z'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openShadeMenu(e.target)){e.preventDefault();return}
   if(e.altKey&&k==='z'&&e.target.matches('canvas')){e.preventDefault();xray.value=!xray.value;return}
   if(e.code==='KeyC'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.target.matches('canvas')&&display.value==='edit'){e.preventDefault();if(!startCircleSelect())status.value='刷选 C 仅支持普通单网格编辑、实心视图、无修改器';return}
@@ -4707,11 +4722,20 @@ function keyboard(e){
     e.preventDefault();if(!openSphere())status.value='球形化需要选中完整可写凸形。';return
   }
   if(e.ctrlKey||e.metaKey||e.altKey)return
-  if(['1','2','3'].includes(k))setMode(modes[Number(k)-1][0])
-  if(k==='g'&&writable.value&&!e.target.matches('canvas'))setTool('move')
+  if(['Digit1','Digit2','Digit3'].includes(e.code)){
+    // Multi-domain/expand selection is not yet supported: never silently
+    // translate a modified stroke into a different single-domain selection.
+    if(!e.shiftKey&&display.value==='edit'&&!busy.value&&!previewing.value&&objectPicked.value&&tool.value!=='box'){
+      e.preventDefault();setMode(modes[Number(e.code.at(-1))-1][0])
+    }
+    return
+  }
   if(k==='e'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openExtrude(true)){e.preventDefault();return}
   if(k==='j'&&!e.shiftKey&&!e.repeat&&e.target.matches('canvas')&&runConnectVertexPath()){e.preventDefault();return}
-  if(k==='f'&&writable.value&&mode.value==='v'&&sel.value.length>=2)selectedOp('make')
+  if(e.code==='KeyF'&&!e.shiftKey&&display.value==='edit'&&writable.value&&!modelLocked.value&&
+      !mesh.value?.objectHidden&&tool.value!=='box'&&mode.value==='v'&&sel.value.length>=2){
+    e.preventDefault();selectedOp('make');return
+  }
   if(k==='escape'){if(tool.value==='loop')cancelCut();else if(tool.value==='box')cancelBox();else{sel.value=[];tool.value='select'}}
 }
 const materialCreateBindOpen=ref(false),materialCreateBindSession=shallowRef(null)
