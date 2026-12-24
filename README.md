@@ -5,7 +5,7 @@
 
 ## 启动与使用
 
-需要 Node.js 22.12+、Blender 与启用 WebGL 2 的桌面浏览器。此仓库提供源码。克隆后先在项目目录运行 `npm ci` 和 `npm run build`。完整回归的基线为云端 Linux + Chrome + Blender 4.3.2。Blender 5.3.1 Linux 已有针对性验证（启动、居中环切、原生存档下载与撤销，以及部分编辑/UV 属性兼容），尚不代表完整兼容。Windows 11 打包脚本未在实机完成全套复验。
+需要 Node.js 22.12+、Blender 与启用 WebGL 2 的桌面浏览器。此仓库提供源码。克隆后先在项目目录运行 `npm ci` 和 `npm run build`。完整回归的基线为云端 Linux + Chrome + Blender 4.3.2。Blender 5.3.1 Linux 已有针对性验证（启动、居中环切、原生存档下载与撤销、部分编辑/UV 属性兼容，以及带仿射 UV 的 MESH-42 外插邻面真实 Chrome 操作和原生重开），尚不代表完整兼容。Windows 11 打包脚本未在实机完成全套复验。
 
 - **Windows 11**：构建后，双击 `Start-Windows.cmd`。若 Blender 在 D 盘且无法自动找到，打开 CMD，指定 `set "BLENDER_BIN=D:\Apps\Blender\blender.exe"` 再运行脚本。
 - **Linux / macOS**：`BLENDER_BIN=/path/to/blender node server/index.mjs`；若 Blender 已加入 PATH，可直接运行 `node server/index.mjs`。
@@ -31,6 +31,8 @@
 - **不宣称整套 UI 已像素级一比一。** 布局工作区底部提供只读动画时间轴，不编辑关键帧；版本历史也可恢复存档。相机灯光只显示、不可编辑；已有受限 UV 图层查看/新建/切换/命名、按面原生展开/固定点/重置、整张活动图层打包与统一岛比例，以及材质槽查看/新建/绑定/分配/调整与实心材质显示色。不是完整 UV 编辑器或材质节点编辑器；材质预览/渲染、雕刻、关键帧编辑、任意区域拆分未移植。非 Mesh 数据不会被编辑；共享/链接和形态键网格主要只读。单对象原始网格上限 30,000 点、边或面，额外的场景网格有轻量显示预算。
 
 ## 源码、安全与复验
+
+验收状态：已合入主干的 [PR #250](https://github.com/wmyqq/blender_web_view/pull/250)（MESH29–34、CORE12 及限定 5.3.1 兼容）在 Linux Blender 4.3.2 完整回归 873/873。较新的累计候选（961 项门禁）尚在单独执行；后续 UI 候选及文档记录不等同该累计门禁已经通过。
 
 `npm ci && npm run build` 重建。运行 `npm test` 需要 Blender；样例和验收记录见 `qa/`。此版本只绑定 127.0.0.1；只接受同源有令牌的编辑请求，不接收任意 Python 指令，加载 .blend 时禁用脚本。不要直接开放到公网。远程主机可通过已有授权的 SSH 隧道（例如 `ssh -N -L 8787:127.0.0.1:8787 user@your-server`）使用。该发行包不含 Blender 二进制，不需要克隆官方仓库才能运行。
 
