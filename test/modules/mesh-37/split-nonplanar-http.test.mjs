@@ -139,7 +139,7 @@ test('native nonplanar split, geometry and UV/material oracle, threshold no-op a
   }
 
   const before=await state(primary),R=before.revision,initial=await download(),headers={Origin:origin,'x-modeler-token':before.token,'Content-Type':'application/json'}
-  const edit=(op,data,revision=R)=>request('/api/edit',{method:'POST',headers,body:JSON.stringify({op,object:primary,revision,data})})
+  const edit=(op,data,revision=R,object=primary)=>request('/api/edit',{method:'POST',headers,body:JSON.stringify({op,object,revision,data})})
   const live={enabled:true,mode:'f',ids:[1,0],mesh:before.mesh,object:primary,revision:R,epoch:1,workspace:'layout'}
   const scope=splitNonplanarEligibility(live).scope
   assert.ok(scope,JSON.stringify(before.mesh).slice(0,1000))
@@ -147,6 +147,34 @@ test('native nonplanar split, geometry and UV/material oracle, threshold no-op a
   for(const data of [{...good,angle:20},{...good,ids:[1]},{...good,angle:0},{...good,ids:[0,0]},{...good,angle:'5'}]){
     const res=await edit('split_nonplanar_faces',data);assert.equal(res.status,422,await res.clone().text())
     assert.deepEqual(await download(),initial);assert.equal((await state(primary)).revision,R)
+  }
+  const sourceInspect=path.join(temp,'source-inspect.json')
+  native('inspect',[sourceInspect],[source])
+  const sourceNative=JSON.parse(await fs.readFile(sourceInspect,'utf8'))
+  assert.equal(sourceNative.seam.filter(Boolean).length,2)
+  assert.equal(sourceNative.sharp.filter(Boolean).length,2)
+  assert.equal(sourceNative.pin.filter(Boolean).length,4)
+  assert.deepEqual(sourceNative.roles,['UV',true,'Point label'])
+  if(truth.sharedUV){
+    assert.ok(Object.values(sourceNative.sharedUV).every(x=>x===null),'source genuinely lacks native shared selection')
+    for(const [name,expected]of [['Mask UV split selected',[4,4,1]],['Mask UV partial',[8,null,2]]]){
+      native('inspect',[sourceInspect,name],[source])
+      const witness=JSON.parse(await fs.readFile(sourceInspect,'utf8'))
+      assert.deepEqual(Object.values(witness.sharedUV).map(x=>x?.[2].filter(Boolean).length??null),expected)
+      const unsafeOracle=path.join(temp,'unsafe-native.json')
+      native('oracle',[unsafeOracle,name],[source])
+      const unsafe=JSON.parse(await fs.readFile(unsafeOracle,'utf8'))
+      // Native loses the duplicated split corner/face selection semantics;
+      // or clears the old partial authored selector. No product copy-back.
+      const wanted=name.endsWith('selected')?[6,6,2]:[10,null,3]
+      const actualCounts=Object.values(unsafe.sharedUV).map(x=>x?.[2].filter(Boolean).length??null)
+      assert.deepEqual(actualCounts,name.endsWith('selected')?[4,4,1]:[0,0,0])
+      assert.notDeepEqual(actualCounts,wanted)
+      const response=await edit('split_nonplanar_faces',good,R,name)
+      assert.equal(response.status,422,await response.clone().text())
+      assert.match((await response.json()).error,/原始保留属性|原生新帽|原生属性/)
+      assert.deepEqual(await download(),initial);assert.equal((await state(primary)).revision,R)
+    }
   }
   const command=splitNonplanarCommand(scope,live,{angle:'5'})
   assert.ok(command)
@@ -180,4 +208,21 @@ test('native nonplanar split, geometry and UV/material oracle, threshold no-op a
   assert.deepEqual(await fs.readFile(source),oldSource)
   assert.equal((await edit('undo',{},R+1)).status,200);assert.deepEqual(await download(),initial)
   assert.equal((await edit('redo',{},R+2)).status,200);assert.deepEqual(await download(),saved)
+  if(truth.sharedUV){
+    assert.ok(Object.values(truth.sharedUV).every(x=>x&&x[1]==='BOOLEAN'&&x[2].every(v=>v===false)),'only full empty native UV selectors are created')
+    assert.equal((await edit('undo',{},R+3)).status,200);assert.deepEqual(await download(),initial)
+    const name='Mask UV protected',expected=path.join(temp,'protected-oracle.json')
+    native('inspect',[sourceInspect,name],[source]);const authored=JSON.parse(await fs.readFile(sourceInspect,'utf8'))
+    assert.deepEqual(Object.values(authored.sharedUV).map(x=>x[2].filter(Boolean).length),[8,8,2])
+    native('oracle',[expected,name],[source])
+    const protectedOracle=JSON.parse(await fs.readFile(expected,'utf8'))
+    assert.deepEqual(Object.values(protectedOracle.sharedUV).map(x=>x[2].filter(Boolean).length),[8,8,2])
+    const response=await edit('split_nonplanar_faces',good,R+4,name)
+    assert.equal(response.status,200,await response.clone().text())
+    const nativeReply=await response.json();assert.deepEqual(nativeReply.mesh.count,[12,13,4]);assert.deepEqual(nativeReply.objectSelection,before.objectSelection)
+    await fs.writeFile(output,await download())
+    assert.match(native('check',[expected,name],[output]),/SPLIT_NONPLANAR_NATIVE_ARCHIVE_PASS/)
+    assert.equal((await edit('undo',{},R+5)).status,200);assert.deepEqual(await download(),initial)
+    assert.deepEqual(await fs.readFile(source),oldSource)
+  }
 })
