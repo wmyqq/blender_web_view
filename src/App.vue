@@ -143,7 +143,7 @@ import {booleanReturnTarget} from './boolean-return.mjs'
 import {derivePanels,findWorkspace} from './native-layout.js'
 import AreaDock from './modules/ui-01/AreaDock.vue'
 import ObjectAddMenu from './modules/ui-05/ObjectAddMenu.vue'
-import {canOpenObjectAdd} from './modules/ui-05/add-menu.mjs'
+import {canOpenMeshAdd} from './modules/ui-05/add-menu.mjs'
 import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,
   MenubarRoot,MenubarMenu,MenubarTrigger,MenubarPortal,MenubarContent,MenubarItem,MenubarSeparator,MenubarSub,MenubarSubTrigger,MenubarSubContent,
   TabsRoot,TabsList,TabsTrigger,TabsContent,
@@ -4632,12 +4632,46 @@ function searchMenuKeys(e){
   }
 }
 const loopOwnedKeys=[{owner:'modal',modal:'loop',key:'r',ctrlKey:true,repeat:true,action:'hold-loop'}]
-const pointerAddMenu=ref(null)
-const allowPointerAdd=computed(()=>display.value==='object'&&online.value&&!busy.value&&
-  !!state.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&!modelLocked.value&&
-  !numericTransform.value&&tool.value!=='loop'&&tool.value!=='box')
-function acceptPointerAdd(kind){
-  if(allowPointerAdd.value&&!vp?.hasGrab()&&primitives.some(([key])=>key===kind))shape(kind)
+const pointerAddMenu=ref(null),pointerAddRequest=shallowRef(null)
+const allowPointerAdd=computed(()=>['object','edit'].includes(display.value)&&online.value&&!busy.value&&
+  !!state.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&!modelLocked.value&&pendingFrame.value===null&&
+  !numericTransform.value&&['select','move','place'].includes(tool.value)&&
+  (display.value==='object'||writable.value&&!mesh.value?.objectHidden))
+const pointerAddContext=computed(()=>allowPointerAdd.value?JSON.stringify([
+  vertexGroupDocumentEpoch.value,state.value.revision,name.value,workspace.value,display.value,mode.value,tool.value,sel.value
+]):null)
+function cancelPointerAdd(intent){
+  if(pointerAddRequest.value===intent)pointerAddRequest.value=null
+}
+watch(pointerAddContext,key=>{
+  const intent=pointerAddRequest.value
+  if(intent&&intent.key!==key){
+    pointerAddRequest.value=null
+    pointerAddMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function pointerAddModalPresent(){
+  return !!globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
+}
+function openPointerAdd(e){
+  const canvas=host.value?.querySelector('canvas'),key=pointerAddContext.value
+  if(!canvas||canvas.ownerDocument?.activeElement!==canvas||pointerAddModalPresent()||
+      !canOpenMeshAdd(e,{mode:display.value,viewport:canvas,blocked:!key||!!vp?.hasGrab()})||
+      pointerAddRequest.value||!pointerAddMenu.value)return false
+  const intent=Object.freeze({key,mode:display.value})
+  // Pointer coordinates position the menu only; shape() keeps native 3D cursor placement.
+  if(!pointerAddMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,mode:intent.mode,request:intent}))return false
+  pointerAddRequest.value=intent
+  menubarValue.value=''
+  return true
+}
+function acceptPointerAdd(kind,intent){
+  if(!intent||pointerAddRequest.value!==intent)return false
+  pointerAddRequest.value=null
+  if(intent.key!==pointerAddContext.value||intent.mode!==display.value||pointerAddModalPresent()||
+      vp?.hasGrab()||kind==='empty'&&intent.mode==='edit'||!primitives.some(([key])=>key===kind))return false
+  shape(kind)
+  return true
 }
 
 watch([shortestPathEligible,vertexGroupDocumentEpoch,meshContextOpen,modelingMenu,opSearchOpen],()=>{
@@ -4697,6 +4731,14 @@ function keyboard(e){
   if(['text','control','popup'].includes(keyContext.focus))return
   if(outsetOpen.value||globalThis.document?.querySelector('.outset-dialog[data-state="open"]'))return
   if(degenerateDissolveOpen.value||globalThis.document?.querySelector('.degenerate-dissolve-dialog[data-state="open"]'))return
+  // These edit shortcuts belong to the focused main 3D canvas, not to every
+  // canvas or the window. Apply before modal routing so another region's number
+  // keystrokes cannot leak into a staged transform either.
+  if(['KeyF','KeyG','Digit1','Digit2','Digit3','Tab'].includes(e.code)){
+    const canvas=host.value?.querySelector('canvas')
+    if(!canvas||e.target!==canvas||canvas.ownerDocument?.activeElement!==canvas||
+        globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'))return
+  }
   // A freshly mounted Reka dialog owns keyboard input even before focus moves.
   if(shrinkFattenOpen.value||globalThis.document?.querySelector('.shrink-fatten-dialog[data-state="open"]'))return
   if(vp?.isLassoSelecting()||tool.value==='lasso'){
@@ -4861,15 +4903,8 @@ function keyboard(e){
   if(e.code==='F9'&&sharpAdjustment.value){e.preventDefault();showSharpAdjustment();return}
   if(e.code==='F9'&&mirrorAdjustment.value){e.preventDefault();showMirrorAdjustment();return}
   if(e.code==='F9'&&state.value?.lastAdd){e.preventDefault();configureLastAdd();return}
-  if(e.shiftKey&&k==='a'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')){
-    if(display.value==='edit'){e.preventDefault();menubarValue.value='add';return}
-    const canvas=host.value?.querySelector('canvas')
-    const open=canOpenObjectAdd(e,{mode:display.value,viewport:canvas,blocked:!allowPointerAdd.value||!!vp?.hasGrab()})
-    e.preventDefault()
-    if(open){
-      menubarValue.value=''
-      pointerAddMenu.value?.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y})
-    }
+  if(e.shiftKey&&k==='a'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    if(openPointerAdd(e))e.preventDefault()
     return
   }
   if(e.code==='KeyO'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&display.value==='edit'){
@@ -4878,7 +4913,8 @@ function keyboard(e){
     else toggleProportional()
     return
   }
-  if(k==='g'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&tool.value!=='loop'&&tool.value!=='box'){
+  if(e.code==='KeyG'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&display.value==='edit'&&
+      writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&tool.value!=='loop'&&tool.value!=='box'){
     if(startProportionalGrab()||vp?.beginGrab()){e.preventDefault();return}
   }
   if(e.code==='Numpad9'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')){
@@ -4904,7 +4940,13 @@ function keyboard(e){
     if(e.code==='NumpadDecimal'){e.preventDefault();frameSelectedMeshes();return}
     if(['Numpad2','Numpad4','Numpad6','Numpad8'].includes(e.code)&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();vp?.stepOrbit(e.code);return}
   }
-  if(e.code==='Tab'&&e.target.matches('canvas')){e.preventDefault();setDisplay(display.value==='edit'?'object':'edit');return}
+  if(e.code==='Tab'){
+    if(!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!busy.value&&!previewing.value&&
+        tool.value!=='box'&&(display.value==='edit'||objectPicked.value)){
+      e.preventDefault();setDisplay(display.value==='edit'?'object':'edit')
+    }
+    return
+  }
   if(k==='z'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openShadeMenu(e.target)){e.preventDefault();return}
   if(e.altKey&&k==='z'&&e.target.matches('canvas')){e.preventDefault();xray.value=!xray.value;return}
   if(e.code==='KeyC'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.target.matches('canvas')&&display.value==='edit'){e.preventDefault();if(!startCircleSelect())status.value='刷选 C 仅支持普通单网格编辑、实心视图、无修改器';return}
@@ -4917,11 +4959,20 @@ function keyboard(e){
     e.preventDefault();if(!openSphere())status.value='球形化需要选中完整可写凸形。';return
   }
   if(e.ctrlKey||e.metaKey||e.altKey)return
-  if(['1','2','3'].includes(k))setMode(modes[Number(k)-1][0])
-  if(k==='g'&&writable.value&&!e.target.matches('canvas'))setTool('move')
+  if(['Digit1','Digit2','Digit3'].includes(e.code)){
+    // Multi-domain/expand selection is not yet supported: never silently
+    // translate a modified stroke into a different single-domain selection.
+    if(!e.shiftKey&&display.value==='edit'&&!busy.value&&!previewing.value&&objectPicked.value&&tool.value!=='box'){
+      e.preventDefault();setMode(modes[Number(e.code.at(-1))-1][0])
+    }
+    return
+  }
   if(k==='e'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openExtrude(true)){e.preventDefault();return}
   if(k==='j'&&!e.shiftKey&&!e.repeat&&e.target.matches('canvas')&&runConnectVertexPath()){e.preventDefault();return}
-  if(k==='f'&&writable.value&&mode.value==='v'&&sel.value.length>=2)selectedOp('make')
+  if(e.code==='KeyF'&&!e.shiftKey&&display.value==='edit'&&writable.value&&!modelLocked.value&&
+      !mesh.value?.objectHidden&&tool.value!=='box'&&mode.value==='v'&&sel.value.length>=2){
+    e.preventDefault();selectedOp('make');return
+  }
   if(k==='escape'){if(tool.value==='loop')cancelCut();else if(tool.value==='box')cancelBox();else{sel.value=[];tool.value='select'}}
 }
 const materialCreateBindOpen=ref(false),materialCreateBindSession=shallowRef(null)
@@ -5457,7 +5508,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
 </script>
 
 <template>
-  <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" @add="acceptPointerAdd"/>
+  <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" @add="acceptPointerAdd" @cancel="cancelPointerAdd"/>
 <div :class="['workbench',{'viewport-max':maxViewport}]">
   <input ref="filePicker" type="file" hidden accept=".blend" @change="importFile">
   <header class="topbar">

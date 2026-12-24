@@ -2,10 +2,10 @@
 import {computed, nextTick, onBeforeUnmount, ref, shallowRef, watch} from 'vue'
 import Icon from '../../Icon.vue'
 import {stepMenuSelection} from '../../menu-search.mjs'
-import {MESH_PRIMITIVES, searchObjectAdd, visibleViewport, fitPopup, fitMenuPair} from './add-menu.mjs'
+import {MESH_PRIMITIVES, EDIT_MESH_PRIMITIVES, searchObjectAdd, searchEditMeshAdd, visibleViewport, fitPopup, fitMenuPair} from './add-menu.mjs'
 
 const props = defineProps({enabled:{type:Boolean, default:true}})
-const emit = defineEmits(['add'])
+const emit = defineEmits(['add','cancel'])
 const width = 192
 const meshPairWidth = width * 2 + 8
 const categories = ['曲线','曲面','融球','文本','毛发曲线','点云','体积','蜡笔',
@@ -13,9 +13,11 @@ const categories = ['曲线','曲面','融球','文本','毛发曲线','点云',
 const open = ref(false), stage = ref('root'), active = ref(1), rootActive = ref(1), query = ref('')
 const shell = ref(null), main = ref(null), sub = ref(null), meshButton = ref(null), search = ref(null)
 const bounds = shallowRef(null), mainPosition = shallowRef(null), subPosition = shallowRef(null)
-const results = computed(() => searchObjectAdd(query.value))
+const editOnly = ref(false)
+const entries = computed(() => editOnly.value ? EDIT_MESH_PRIMITIVES : MESH_PRIMITIVES)
+const results = computed(() => editOnly.value ? searchEditMeshAdd(query.value) : searchObjectAdd(query.value))
 const narrow = computed(() => (bounds.value?.width ?? 0) < meshPairWidth)
-let viewport = null, anchor = null, observer = null, generation = 0
+let viewport = null, anchor = null, observer = null, generation = 0, intent = null
 
 function pixelStyle(box) {
   return box ? {left:box.x+'px', top:box.y+'px', width:box.width+'px',
@@ -27,9 +29,10 @@ const backdropStyle = computed(() => bounds.value ? {
 } : {})
 
 function isOpen() { return open.value }
-function close({restoreFocus = true} = {}) {
+function close({restoreFocus = true, commit = false} = {}) {
   if (!open.value) return false
-  const lastViewport = viewport
+  const lastViewport = viewport, lastIntent = intent
+  intent = null
   open.value = false
   ++generation
   viewport = null
@@ -41,6 +44,7 @@ function close({restoreFocus = true} = {}) {
   document.removeEventListener('pointerdown', outside, true)
   document.removeEventListener('focusin', outside, true)
   if (restoreFocus && lastViewport?.isConnected) lastViewport.focus({preventScroll:true})
+  if (!commit) emit('cancel',lastIntent)
   return true
 }
 function outside(event) {
@@ -88,16 +92,19 @@ async function reflow() {
   if (restoreMeshFocus) void focusRow({scrollIntoView:true, afterMeshReflow:true})
   return true
 }
-function openAt({viewport: element, clientX, clientY} = {}) {
-  if (!props.enabled || open.value || !element?.isConnected ||
+function openAt({viewport: element, clientX, clientY, mode='object', request=null} = {}) {
+  if (!props.enabled || open.value || !['object','edit'].includes(mode) || !element?.isConnected ||
       typeof element.getBoundingClientRect !== 'function' || typeof element.focus !== 'function') return false
   const rect = viewBounds(element)
   if (!rect) return false
   viewport = element
   anchor = {x:clientX, y:clientY}
   bounds.value = rect
-  stage.value = 'root'
-  rootActive.value = active.value = 1
+  intent = request
+  editOnly.value = mode==='edit'
+  stage.value = editOnly.value ? 'edit' : 'root'
+  rootActive.value = 1
+  active.value = editOnly.value ? 0 : 1
   query.value = ''
   mainPosition.value = subPosition.value = null
   open.value = true
@@ -111,7 +118,7 @@ function openAt({viewport: element, clientX, clientY} = {}) {
     observer = new ResizeObserver(reflow)
     observer.observe(element)
   }
-  void reflow().then(positioned => { if (positioned && stage.value === 'root') void focusRow() })
+  void reflow().then(positioned => { if (positioned && ['root','edit'].includes(stage.value)) void focusRow() })
   return true
 }
 
@@ -160,10 +167,11 @@ watch(query, () => {
 watch(() => props.enabled, enabled => { if (!enabled) close() }, {flush:'sync'})
 
 function add(kind) {
-  if (!props.enabled || !open.value || !MESH_PRIMITIVES.some(row => row.kind === kind)) return
+  if (!props.enabled || !open.value || !entries.value.some(row => row.kind === kind)) return
   // Native button activation or a second event cannot dispatch the same menu twice.
-  close()
-  emit('add', kind)
+  const captured = intent
+  close({commit:true})
+  emit('add', kind, captured)
 }
 function onKey(event) {
   event.stopPropagation()
@@ -176,7 +184,7 @@ function onKey(event) {
   const mode = stage.value
   if (key === 'ArrowDown' || key === 'ArrowUp') {
     prevent()
-    const count = mode === 'root' ? 2 : mode === 'mesh' ? MESH_PRIMITIVES.length : results.value.length
+    const count = mode === 'root' ? 2 : ['mesh','edit'].includes(mode) ? entries.value.length : results.value.length
     active.value = stepMenuSelection(active.value, count, key === 'ArrowDown' ? 1 : -1)
     if (mode === 'root') rootActive.value = active.value
     void focusRow({scrollIntoView:true})
@@ -188,7 +196,7 @@ function onKey(event) {
     prevent()
     if (event.repeat) return
     if (mode === 'root') active.value === 0 ? openSearch() : openMesh()
-    else add((mode === 'search' ? results.value : MESH_PRIMITIVES)[active.value]?.kind)
+    else add((mode === 'search' ? results.value : entries.value)[active.value]?.kind)
     return
   }
   if (mode !== 'search' && key?.length === 1 && !event.repeat) {
@@ -209,7 +217,7 @@ defineExpose({openAt, close, isOpen})
       <div ref="main" class="add-popup" :style="pixelStyle(mainPosition)" @scroll.passive="stage==='mesh' && !narrow && reflow()">
         <template v-if="stage==='search'">
           <label class="search-bar">
-            <Icon name="search" /><input ref="search" v-model="query" aria-label="搜索可添加物体" placeholder="搜索添加项目..." />
+            <Icon name="search" /><input ref="search" v-model="query"  :aria-label="editOnly?'搜索可添加网格':'搜索可添加物体'" placeholder="搜索添加项目..." />
           </label>
           <div role="menu" aria-label="搜索结果">
             <button v-for="(row,i) in results" :key="row.kind" role="menuitem" type="button" tabindex="-1"
@@ -218,6 +226,16 @@ defineExpose({openAt, close, isOpen})
               <Icon :name="row.icon" /><span>{{row.label}}</span><small>网格</small>
             </button>
             <div v-if="!results.length" role="status" class="no-result">没有可添加的项目</div>
+          </div>
+        </template>
+        <template v-else-if="stage==='edit'">
+          <div class="menu-title">添加网格</div>
+          <div role="menu" aria-label="添加网格">
+            <button v-for="(row,i) in entries" :key="row.kind" type="button" role="menuitem" tabindex="-1"
+              class="add-row" :class="{active:i===active}" :data-row-index="i" :data-kind="row.kind"
+              @pointerenter="active=i" @click="add(row.kind)">
+              <Icon :name="row.icon" /><span>{{row.label}}</span>
+            </button>
           </div>
         </template>
         <template v-else-if="stage==='mesh' && narrow">
