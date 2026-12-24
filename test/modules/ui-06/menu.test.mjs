@@ -214,3 +214,56 @@ test('To Sphere, Shrink/Fatten and root Bisect use exact enabled catalogue rows 
   assert.equal(root[position+1].id,'knife-project');
   assert.equal(root[position].shortcut,undefined);
 });
+
+test('native Extrude and Clean Up keep ordered existing rows, with no added keyboard hints',()=>{
+  const tree=buildMeshMenu(inputs('f'));
+  assert.deepEqual(tree.find(row=>row.id==='extrude').children.map(row=>row.separator?'|':row.id),[
+    'extrude-faces','extrude-along-normals','extrude-individual-faces','extrude-manifold',
+    'extrude-edges','extrude-vertices','|','extrude-repeat','spin',
+  ]);
+  const cleanup=tree.find(row=>row.id==='clean-up');
+  assert.deepEqual(cleanup.children.map(row=>row.separator?'|':row.id),[
+    'delete-loose','|','decimate','dissolve-degenerate','clean-limited-dissolve','make-planar',
+    '|','connect-nonplanar','connect-concave','clean-weld','fill-holes',
+  ]);
+  for(const row of [...tree.find(row=>row.id==='extrude').children,...cleanup.children]){
+    if(['extrude-along-normals','spin','delete-loose','dissolve-degenerate','make-planar','connect-nonplanar'].includes(row.id)){
+      assert.equal(row.shortcut,undefined);
+    }
+  }
+  for(const row of ['solidify-faces','individual-inset','outset','merge-collapse',
+    'extrude-manifold','extrude-repeat','decimate','connect-concave','fill-holes']){
+    const injected=inputs('f',{catalog:[{id:row,enabled:true}]});
+    assert.equal(canRunMeshMenuAction(injected,{id:row}),false);
+    assert.equal(meshMenuAction(buildMeshMenu(injected),row),null);
+  }
+});
+
+test('new Extrude and Clean Up actions are legal only in their original live modes',()=>{
+  const cases=[
+    {row:'extrude-along-normals',id:'extrude-normals',backend:'extrude_along_normals',modes:['f']},
+    {row:'spin',id:'spin-wire',backend:'spin_wire',modes:['v','e']},
+    {row:'delete-loose',id:'delete-loose',backend:'delete_loose',modes:['v','e','f']},
+    {row:'dissolve-degenerate',id:'degenerate-dissolve',backend:'dissolve_degenerate',modes:['v','e']},
+    {row:'make-planar',id:'planarize-faces',backend:'planarize_faces',modes:['f']},
+    {row:'connect-nonplanar',id:'split-nonplanar',backend:'split_nonplanar_faces',modes:['f']},
+  ];
+  for(const {row,id,backend,modes} of cases){
+    const payload={id};
+    const liveCatalog=[{id,enabled:true}];
+    assert.equal(meshMenuAction(buildMeshMenu({selectionMode:modes[0]}),row),null);
+    for(const mode of ['v','e','f','object']){
+      const expected=modes.includes(mode);
+      const live=inputs(mode,{catalog:liveCatalog});
+      assert.deepEqual(meshMenuAction(buildMeshMenu(live),row),expected?payload:null,row+' / '+mode);
+      assert.equal(canRunMeshMenuAction(live,payload),expected);
+      for(const bad of [[],[{id,enabled:false}],[{id,enabled:1}],[{id:backend,enabled:true}]]){
+        const lost=inputs(mode,{catalog:bad});
+        assert.equal(meshMenuAction(buildMeshMenu(lost),row),null);
+        assert.equal(canRunMeshMenuAction(lost,payload),false);
+      }
+      assert.equal(canRunMeshMenuAction(live,{id,kind:'unexpected'}),false);
+      if(row!==id) assert.equal(canRunMeshMenuAction(live,{id:row}),false);
+    }
+  }
+});

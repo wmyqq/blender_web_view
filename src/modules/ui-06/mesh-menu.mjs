@@ -37,13 +37,13 @@ const shapes = [
   command('duplicate-elements','复制',{shortcut:'Shift+D'}),
   group('extrude','挤出',[
     command('extrude-faces','挤出面',{catalog:'extrude',modes:'f',shortcut:'E'}),
-    unavailable('extrude-along-normals','沿法线挤出面'),
+    command('extrude-along-normals','沿法线挤出面',{catalog:'extrude-normals',modes:'f'}),
     command('extrude-individual-faces','挤出独立面',{catalog:'individual-extrude',modes:'f'}),
     unavailable('extrude-manifold','流形挤出'),
     command('extrude-edges','挤出边',{catalog:'extrude',modes:'e',shortcut:'E'}),
     unavailable('extrude-vertices','挤出顶点'),
     divider('extrude-more'),
-    unavailable('extrude-repeat','重复挤出'), unavailable('spin','旋绕'),
+    unavailable('extrude-repeat','重复挤出'), command('spin','旋绕',{catalog:'spin-wire',modes:['v','e']}),
   ]),
   divider('create-end'),
   group('merge','合并',[
@@ -105,11 +105,11 @@ const shapes = [
       operation:'hide-unselected-mesh',permission:'hideUnselected',shortcut:'Shift+H'}),
   ]),
   group('clean-up','清理',[
-    unavailable('delete-loose','删除松散元素'), divider('cleanup-loose-end'),
-    unavailable('decimate','精简'), unavailable('dissolve-degenerate','溶解退化元素'),
+    command('delete-loose','删除松散元素'), divider('cleanup-loose-end'),
+    unavailable('decimate','精简'), command('dissolve-degenerate','溶解退化元素',{catalog:'degenerate-dissolve',modes:['v','e']}),
     command('clean-limited-dissolve','有限溶解',{catalog:'limited-dissolve'}),
-    unavailable('make-planar','使面平面化'), divider('cleanup-planar-end'),
-    unavailable('connect-nonplanar','连接非平面面'), unavailable('connect-concave','连接凹面'),
+    command('make-planar','使面平面化',{catalog:'planarize-faces',modes:'f'}), divider('cleanup-planar-end'),
+    command('connect-nonplanar','连接非平面面',{catalog:'split-nonplanar',modes:'f'}), unavailable('connect-concave','连接凹面'),
     command('clean-weld','按距离合并',{catalog:'weld',modes:'v'}),
     unavailable('fill-holes','填充孔洞'),
   ]),
@@ -139,7 +139,7 @@ export function buildMeshMenu({catalog, selectionMode, mergeTargets, hideUnselec
     if (items) return {...item, children:items.map(project)};
     return {
       ...item, action,
-      enabled: Boolean(action && validMode && (!modes || modes === selectionMode) &&
+      enabled: Boolean(action && validMode && (!modes || (Array.isArray(modes) ? modes.includes(selectionMode) : modes === selectionMode)) &&
         enabledIds.has(catalogId) &&
         (permission !== 'target' || (Object.hasOwn(mergeTargets ?? {},action.kind) && mergeTargets[action.kind] === true)) &&
         (permission !== 'hideUnselected' || hideUnselected === true)),
