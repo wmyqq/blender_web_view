@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vertexMenuAllowed} from '../../../src/modules/ui-vertex-menu/vertex-menu.mjs'
 const mesh={vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[2,0,0],[2,1,0],[5,0,0],[6,0,0],[7,1,0],[5,1,0]],
- edges:[[0,1],[1,2],[2,3],[3,0],[1,4],[4,5],[5,2],[6,7],[7,8],[8,9],[9,6]],faces:[[0,1,2,3],[1,4,5,2],[6,7,8,9]],hidden:{v:[],e:[],f:[]}}
+ edges:[[0,1],[1,2],[2,3],[3,0],[1,4],[4,5],[5,2],[6,7],[7,8],[8,9],[9,6]],faces:[[0,1,2,3],[1,4,5,2],[6,7,8,9]],edgeFaceCounts:[1,2,1,1,1,1,1,1,1,1,1],hidden:{v:[],e:[],f:[]}}
 const enabled={bevel:false,connect:true,slide:true,smooth:true}
 const rows=(ids,m=mesh)=>vertexMenuAllowed({mode:'v',ids,mesh:m},enabled)
 test('bounded native simple edge creation vs distinct path, existing edges and disconnected visible surface preconditions',()=>{
@@ -26,4 +26,29 @@ test('slide/smooth known hidden neighborhoods, invalid face sides, clipped Mirro
  assert.deepEqual(vertexMenuAllowed({mode:'f',ids:[0],mesh},enabled),[])
  assert.deepEqual(rows([0,0]),[]);assert.deepEqual(rows([0,99]),[])
  assert.deepEqual(rows([0],{...mesh,edges:[null]}),[])
+})
+
+test('Slide never offers a dialog with all original-cage rails nonmanifold; one viable wire is enough',()=>{
+ // Six distinct triangles through vertex 0, each of its four radial
+ // edges incident to exactly three faces. Counts are native diagnostics.
+ const radial={vertices:[[0,0,0],[1,0,0],[0,1,0],[0,0,1],[-1,-1,-1]],
+  edges:[[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]],
+  faces:[[0,1,2],[0,1,3],[0,1,4],[0,2,3],[0,2,4],[0,3,4]],
+  edgeFaceCounts:[3,3,3,3,1,1,1,1,1,1],hidden:{v:[],e:[],f:[]}}
+ assert.deepEqual(rows([0],radial),['SMOOTH'])
+ const wire={...radial,vertices:[...radial.vertices,[2,2,2]],edges:[...radial.edges,[0,5]],edgeFaceCounts:[...radial.edgeFaceCounts,0]}
+ assert.deepEqual(rows([0],wire),['SLIDE','SMOOTH'])
+ assert.deepEqual(rows([0],{...wire,vertices:[...radial.vertices,[0,0,0]]}),['SMOOTH'])
+ assert.deepEqual(rows([0],{...wire,hidden:{v:[],e:[10],f:[]}}),[])
+ assert.deepEqual(rows([0],{...wire,edgeFaceCounts:undefined}),['SMOOTH'])
+ assert.deepEqual(rows([0],{...wire,edgeFaceCounts:[...radial.edgeFaceCounts,null]}),['SMOOTH'])
+})
+test('Smooth mirrors native clipping-plane activation, inactive and axes-none do not block; unknown remains conservative',()=>{
+ const active={kind:'MIRROR',showViewport:true,mirror:{clipping:true,axes:[true,false,false]}}
+ const withModifier=m=>rows([0],{...mesh,modifierInfo:[m]})
+ assert.deepEqual(withModifier(active),['SLIDE'])
+ assert.deepEqual(withModifier({...active,showViewport:false}),['SLIDE','SMOOTH'])
+ assert.deepEqual(withModifier({...active,mirror:{clipping:true,axes:[false,false,false]}}),['SLIDE','SMOOTH'])
+ assert.deepEqual(withModifier({...active,mirror:{clipping:true,axes:[false,false,0]}}),['SLIDE'])
+ assert.deepEqual(withModifier({...active,mirror:{clipping:false,axes:[true,false,false]}}),['SLIDE','SMOOTH'])
 })

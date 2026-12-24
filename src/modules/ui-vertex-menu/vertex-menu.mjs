@@ -59,9 +59,19 @@ export function vertexMenuAllowed(scope,{bevel=false,connect=false,slide=false,s
  }
  const slideFacesOK=ids.length===1&&mesh.faces.every((f,i)=>!f.includes(ids[0])||!hiddenF.has(i)&&[3,4].includes(f.length))
  const hasNonzeroRail=adjacent.some(({e})=>validDistance(mesh.vertices[e[0]],mesh.vertices[e[1]]))
- const clipping=mesh.modifierInfo?.some(m=>m.kind==='MIRROR'&&m.mirror?.clipping)
+ // worker.py:slide_one_vertex requires a visible edge with at most two
+ // linked faces. The server's original-cage edgeFaceCounts is the same
+ // BMesh count; don't offer the dialog if every rail is non-manifold.
+ // Missing/malformed count isn't permission to claim a usable rail.
+ const counts=mesh.edgeFaceCounts
+ const usableRail=Array.isArray(counts)&&counts.length===mesh.edges.length&&adjacent.some(({e,i})=>
+  Number.isSafeInteger(counts[i])&&counts[i]>=0&&counts[i]<=2&&validDistance(mesh.vertices[e[0]],mesh.vertices[e[1]]))
+ // MOD-01 capture_planes ignores a disabled viewport Mirror or one with
+ // no enabled axes. Unknown/malformed axis metadata stays conservative.
+ const clipping=mesh.modifierInfo?.some(m=>m.kind==='MIRROR'&&m.mirror?.clipping&&m.showViewport!==false&&
+  !(Array.isArray(m.mirror.axes)&&m.mirror.axes.length===3&&m.mirror.axes.every(a=>a===false)))
  const enabled={BEVEL:bevel,NEW_EDGE_FACE:newEdge,CONNECT_PATH:canPath,
-  SLIDE:slide&&visibleNeighborhood&&slideFacesOK&&hasNonzeroRail,
+  SLIDE:slide&&visibleNeighborhood&&slideFacesOK&&usableRail,
   SMOOTH:smooth&&visibleNeighborhood&&hasNonzeroRail&&!clipping}
  return vertexRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind)
 }

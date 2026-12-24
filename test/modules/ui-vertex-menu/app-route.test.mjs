@@ -184,3 +184,26 @@ test('actual App vertex-only header fallback same scope, clamped anchoring, fres
  assert.ok(click(h.vertexButton,{detail:1,clientX:800,clientY:200}));assert.deepEqual([h.options().clientX,h.options().clientY],[690,200]);h.menu.close()
  assert.equal(h.calls.length,1)
 })
+
+test('actual App suppresses impossible Slide and clipped Smooth rows without changing direct paths, selection or archive',async t=>{
+ const h=runtime(t)
+ const radial={...quad,vertices:[[0,0,0],[1,0,0],[0,1,0],[0,0,1],[-1,-1,-1]],
+  edges:[[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]],
+  faces:[[0,1,2],[0,1,3],[0,1,4],[0,2,3],[0,2,4],[0,3,4]],
+  edgeFaceCounts:[3,3,3,3,1,1,1,1,1,1],hidden:{v:[],e:[],f:[]}}
+ h.sel.value=[0];h.mesh.value=radial
+ const before=h.snapshot()
+ assert.ok(pressVertex(h));assert.deepEqual(h.options().allowed,['SMOOTH'])
+ assert.equal(await h.acceptVertexMenu('SLIDE',h.options().request),false)
+ h.unchanged(before);assert.equal(h.previews.length,0)
+ h.mesh.value={...radial,vertices:[...radial.vertices,[2,2,2]],edges:[...radial.edges,[0,5]],edgeFaceCounts:[...radial.edgeFaceCounts,0]}
+ assert.ok(pressVertex(h));assert.deepEqual(h.options().allowed,['SLIDE','SMOOTH']);h.menu.close()
+ const active={kind:'MIRROR',showViewport:true,mirror:{clipping:true,axes:[true,false,false]}}
+ for(const [modifier,allowed] of [[active,['SLIDE']],
+    [{...active,showViewport:false},['SLIDE','SMOOTH']],
+    [{...active,mirror:{clipping:true,axes:[false,false,false]}},['SLIDE','SMOOTH']]]){
+  h.mesh.value={...quad,modifierInfo:[modifier]}
+  assert.ok(pressVertex(h));assert.deepEqual(h.options().allowed,allowed);h.menu.close()
+ }
+ h.unchanged(before);assert.equal(h.previews.length,0)
+})
