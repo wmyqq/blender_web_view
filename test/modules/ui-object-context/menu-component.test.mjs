@@ -36,7 +36,7 @@ function mount(t,{width=720,height=500}={}){
  const C=Vue.defineComponent({emits:['choose','cancel'],render,setup(_,ctx){
   const args={...logic,visibleViewport,fitPopup,fitMenuPair,computed:Vue.computed,nextTick:Vue.nextTick,onBeforeUnmount:Vue.onBeforeUnmount,ref:Vue.ref,shallowRef:Vue.shallowRef,
    defineEmits:()=>ctx.emit,defineExpose:()=>{},window:win,document:doc,ResizeObserver}
-  api=new Function(...Object.keys(args),scriptCode+'\nreturn {session,main,origin,layer,active,activeOrigin,position,originPosition,mainStyle,originStyle,subOpen,compact,maskStyle,openAt,close,choose,chooseOrigin,selectMain,keys,outside,enabled,rows,isOpen,objectContextOriginRows,originEnabled,closeOrigin}')(...Object.values(args))
+  api=new Function(...Object.keys(args),scriptCode+'\nreturn {session,main,origin,layer,active,activeOrigin,position,originPosition,mainStyle,originStyle,subOpen,compact,maskStyle,openAt,close,choose,chooseOrigin,selectMain,keys,outside,enabled,rows,isOpen,objectContextOriginRows,originEnabled,closeOrigin,submenu,subRows,subTitle,subAllowed,childEnabled,childTitle,chooseChild,chooseSnap,snapEnabled,closeSubmenu}')(...Object.values(args))
   return api
  }})
  const renderer=Vue.createRenderer({createElement:node,createText:t=>node('#text',t),createComment:t=>node('#comment',t),
@@ -172,4 +172,74 @@ test('Object-context-only gizmo isolation compiled globally, layer below modal h
  h.press('Enter');await h.flush();assert.equal(hasLayer(),true)
  h.press('Escape');await h.flush();assert.equal(hasLayer(),true)
  h.press('Escape');await h.flush();assert.equal(hasLayer(),false);assert.deepEqual(h.events,[['cancel',req]])
+})
+
+const snapOrder=['SNAP_SELECTION_GRID','SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID','SNAP_CURSOR_ACTIVE']
+const snapFlags={SNAP_CURSOR_SELECTED:true,SNAP_CURSOR_ACTIVE:true}
+const snapScope={nativePivotMode:'MEDIAN_POINT',selection:{selected:['A','B'],active:'A'},objects:['A','B'].map(name=>({name,kind:'MESH',editable:true,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true}))}
+test('compiled Vue UI22 Snap native order+separator, no immediate write, explicit children only, keyboard and mouse dispatch exactly once',async t=>{
+ const h=mount(t),req={key:'snap-wide'},top=[...order.slice(0,3),'JOIN',...order.slice(3)]
+ assert.ok(h.open(req,{...snapFlags,SNAP_SELECTION_CURSOR_OFFSET:true,SNAP_CURSOR_ORIGIN:true},{x:140,y:100},snapScope));await h.flush()
+ assert.deepEqual(h.rows().map(kind),top);assert.equal(kind(h.doc.activeElement),'SNAP')
+ assert.equal(h.a.chooseSnap('SNAP_CURSOR_ACTIVE'),false)
+ h.press('ArrowRight',{repeat:true});assert.equal(h.a.subOpen.value,false)
+ h.press('ArrowRight');await h.flush()
+ assert.equal(h.a.submenu.value,'SNAP');assert.equal(h.a.compact.value,false)
+ const children=h.rows().filter(r=>snapOrder.includes(kind(r)))
+ assert.deepEqual(children.map(kind),snapOrder)
+ assert.deepEqual(children.map(r=>r.props.disabled),[true,true,true,true,false,true,true,false])
+ assert.equal(children[4].parent.children[children[4].parent.children.indexOf(children[4])-1].props.role,'separator')
+ assert.equal(children[4].parent.props['aria-label'],'吸附 Snap')
+ assert.match(children[5].props.title,/游标矩阵重置/);assert.match(children[2].props.title,/枢轴与原生变换设置/)
+ assert.equal(kind(h.doc.activeElement),'SNAP_CURSOR_SELECTED')
+ assert.equal(h.rows().find(r=>kind(r)==='SNAP').props['aria-expanded'],true)
+ for(const disabled of snapOrder.filter(x=>!['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'].includes(x)))assert.equal(h.a.chooseSnap(disabled),false)
+ assert.equal(h.a.chooseOrigin('ORIGIN_CURSOR'),false)
+ assert.deepEqual(h.events,[])
+ h.press('End');assert.equal(kind(h.doc.activeElement),'SNAP_CURSOR_ACTIVE')
+ h.press('ArrowDown');assert.equal(kind(h.doc.activeElement),'SNAP_CURSOR_SELECTED')
+ h.press('Enter',{repeat:true});h.press('Enter',{isComposing:true});h.press('Enter',{keyCode:229});assert.deepEqual(h.events,[])
+ h.press('ArrowLeft');await h.flush();assert.equal(kind(h.doc.activeElement),'SNAP');assert.equal(h.a.subOpen.value,false)
+ h.rows().find(r=>kind(r)==='SNAP').props.onClick();await h.flush();h.rows().find(r=>kind(r)==='SNAP_CURSOR_ACTIVE').props.onClick();await h.flush()
+ assert.deepEqual(h.events,[['choose','SNAP_CURSOR_ACTIVE',req]])
+ assert.equal(h.doc.activeElement,h.canvas);assert.equal(h.a.chooseSnap('SNAP_CURSOR_ACTIVE'),false);assert.equal(h.listeners.size,0)
+ const next={key:'snap-selected'};assert.ok(h.open(next,snapFlags,{x:140,y:100},snapScope));await h.flush()
+ h.press('Enter');await h.flush();h.press('Enter');await h.flush()
+ assert.deepEqual(h.events,[['choose','SNAP_CURSOR_ACTIVE',req],['choose','SNAP_CURSOR_SELECTED',next]])
+})
+test('UI22 Snap uses existing responsive submenu geometry and correct back focus, cancellation and absent pivot remain fail closed',async t=>{
+ for(const width of [180,190,260,300,360,420,720]){
+  const h=mount(t,{width,height:170}),req={key:'snap-width-'+width},point={x:90+width-2,y:238}
+  assert.ok(h.open(req,snapFlags,point,{...snapScope,nativePivotMode:undefined}));await h.flush()
+  assert.equal(kind(h.doc.activeElement),'SNAP');h.press('Enter');await h.flush()
+  const measure=h.measurements.at(-1)
+  assert.equal(measure.label,'吸附 Snap');assert.equal(measure.style.width,Math.min(width-8,300)+'px')
+  assert.equal(measure.style.visibility,'hidden')
+  assert.equal(h.a.compact.value,width<668)
+  const pos=h.a.originPosition.value,rect=h.canvas.getBoundingClientRect()
+  assert.ok(pos.x>=rect.left+4&&pos.x+pos.width<=rect.right-4&&pos.y>=rect.top+4&&pos.y+Math.min(measure.height,pos.maxHeight)<=rect.bottom-4)
+  assert.equal(kind(h.doc.activeElement),'SNAP_CURSOR_ACTIVE')
+  assert.equal(h.rows().find(r=>kind(r)==='SNAP_CURSOR_SELECTED').props.disabled,true)
+  assert.match(h.rows().find(r=>kind(r)==='SNAP_CURSOR_SELECTED').props.title,/原生中值点枢轴/)
+  assert.equal(h.a.chooseSnap('SNAP_CURSOR_SELECTED'),false)
+  h.press('Escape');await h.flush();assert.equal(h.a.subOpen.value,false);assert.equal(kind(h.doc.activeElement),'SNAP')
+  h.press('Enter');await h.flush();h.press('Tab');await h.flush()
+  assert.deepEqual(h.events,[['cancel',req]]);assert.equal(h.doc.activeElement,h.canvas)
+  assert.equal(h.a.chooseSnap('SNAP_CURSOR_ACTIVE'),false);assert.equal(h.listeners.size,0)
+ }
+})
+test('UI22 wide origin and Snap child switching, resize and outside cancellation invalidate pending focus/dispatch',async t=>{
+ const h=mount(t),req={key:'snap-origin'},scope={...snapScope,selection:{selected:['A'],active:'A'}}
+ assert.ok(h.open(req,{...snapFlags,ORIGIN_CURSOR:true},{x:140,y:100},scope));await h.flush()
+ h.press('ArrowRight');await h.flush();assert.equal(h.a.submenu.value,'SET_ORIGIN')
+ assert.equal(h.a.chooseSnap('SNAP_CURSOR_ACTIVE'),false)
+ h.a.selectMain('SNAP');h.rows().find(r=>kind(r)==='SNAP').props.onClick();await h.flush()
+ assert.equal(h.a.submenu.value,'SNAP');assert.equal(kind(h.doc.activeElement),'SNAP_CURSOR_SELECTED')
+ h.press('ArrowLeft');await h.flush();assert.equal(kind(h.doc.activeElement),'SNAP');h.press('Enter')
+ h.listeners.get('win:resize')();await h.flush();assert.equal(h.a.isOpen(),false);assert.equal(h.a.chooseSnap('SNAP_CURSOR_ACTIVE'),false)
+ assert.deepEqual(h.events,[['cancel',req]])
+ const second={key:'snap-external'};assert.ok(h.open(second,snapFlags,{x:140,y:100},snapScope));await h.flush();h.press('Enter');await h.flush()
+ h.other.focus();h.listeners.get('doc:focusin')({target:h.other});await h.flush()
+ assert.deepEqual(h.events,[['cancel',req],['cancel',second]])
+ assert.equal(h.doc.activeElement,h.other);assert.equal(h.a.chooseSnap('SNAP_CURSOR_SELECTED'),false)
 })

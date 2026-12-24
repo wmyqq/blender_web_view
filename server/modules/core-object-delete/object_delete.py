@@ -112,7 +112,7 @@ def _check_explicit_references(ids, targets):
                 visit(getattr(item, "default_value", None))
 
 
-def _ownership(obj, *, editable, limit):
+def _ownership(obj, *, editable, limit, _exclusive_material_draft=False):
     context = bpy.context
     scene, layer = context.scene, context.view_layer
     need(obj is not None and obj.type == "MESH" and obj.data is not None
@@ -132,8 +132,15 @@ def _ownership(obj, *, editable, limit):
                   obj.asset_data, mesh.asset_data, list(obj.keys()), list(mesh.keys())))
          and obj.instance_type == "NONE" and not mesh.shape_keys,
          "暂不支持层级、约束、修改器、动画、实例、资产或自定义 ID 属性")
-    need(len(mesh.materials) == 0 and len(obj.material_slots) == 0,
-         "首版拒绝带材质槽的目标：尚未核验专用材质的孤立存档行为")
+    # The ordinary CORE13 call still uses exactly its zero-slot predicate.
+    # Only CORE14's private separate preserve operator supplies this internal
+    # flag, and independently certifies the exclusive material before a write.
+    if _exclusive_material_draft:
+        need(len(mesh.materials) == len(obj.material_slots) == 1,
+             "独占材质保留仅支持单个材质槽")
+    else:
+        need(len(mesh.materials) == 0 and len(obj.material_slots) == 0,
+             "首版拒绝带材质槽的目标：尚未核验专用材质的孤立存档行为")
     need(max(len(mesh.vertices), len(mesh.edges), len(mesh.polygons)) <= limit
          and len(mesh.loops) <= limit * 4,
          "目标网格超过删除核验上限")

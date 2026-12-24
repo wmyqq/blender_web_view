@@ -43,6 +43,8 @@ finally:
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-object-delete"))
 try:
     from object_delete import apply_object_delete, preflight_object_delete
+    from material_preserve import (preflight_preserve_material, apply_preserve_material,
+                                   verify_preserved_archive)
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-44"))
@@ -3280,6 +3282,11 @@ def execute(p):
         ob=obj_named(p.get('object'))
         require(ob.name==p.get('object'),"找不到指定网格")
         return preview_collapse(ob,p.get('data'),editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+    if op == 'preflight_preserve_material_delete':
+        require(os.environ.get('MODELER_DISABLE_MATERIAL_PRESERVE')!='1' and os.environ.get('MODELER_DISABLE_OBJECT_DELETE')!='1',
+                '独占材质保留删除已禁用，未启用')
+        ob=obj_named(p.get('object'))
+        return preflight_preserve_material(ob,p.get('data'),editable=editable,limit=LIMIT)
     if op == 'preflight_object_delete':
         ob=obj_named(p.get('object'))
         return preflight_object_delete(ob,p.get('data'),editable=editable,limit=LIMIT)
@@ -3533,6 +3540,27 @@ def execute(p):
         ob=duplicate_mesh(obj_named(p.get('object')),data,op=='duplicate_linked_mesh')
         result=snapshot(ob.name)
         save(p['output'])
+        return result
+    if op=='delete_mesh_object_preserve_material':
+        require(os.environ.get('MODELER_DISABLE_MATERIAL_PRESERVE')!='1' and os.environ.get('MODELER_DISABLE_OBJECT_DELETE')!='1',
+                '独占材质保留删除已禁用，未启用')
+        deleted,expected_selection,expected_mesh,archive=apply_preserve_material(
+            obj_named(p.get('object')),data,editable=editable,limit=LIMIT)
+        save(p['output'])
+        # Verify the genuine native archive before server publication or reply.
+        require(bpy.ops.wm.open_mainfile(filepath=p['output'],use_scripts=False)=={'FINISHED'},
+                "无法重开独占材质保留存档")
+        verify_preserved_archive(archive)
+        result=snapshot(None)
+        require(len(result['objects'])==deleted['remainingObjectCount'] and
+                all(o['name']!=deleted['object'] for o in result['objects']) and
+                result['objectSelection']['active']==expected_selection['active'] and
+                sorted(result['objectSelection']['selected'])==expected_selection['selected'] and
+                all(o['name']!=deleted['object'] for o in result['context']) and
+                (result['mesh']['name'] if result['mesh'] else None)==expected_mesh,
+                "原生独占材质保留删除回执无法核验，未提交")
+        result['objectDeletion']=deleted
+        result['selected']=[]
         return result
     if op=='delete_mesh_object':
         deleted,expected_selection,expected_mesh=apply_object_delete(obj_named(p.get('object')),data,editable=editable,limit=LIMIT)

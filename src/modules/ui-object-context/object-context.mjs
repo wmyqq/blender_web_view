@@ -21,7 +21,7 @@ const commonRows=Object.freeze([
  row('DUPLICATE_LINKED','关联复制','Duplicate Linked',true),
  row('RENAME','重命名活动物体…','Rename Active Object…',true,true),
  row('MIRROR','镜像','Mirror',false,true,true),
- row('SNAP','吸附','Snap',false,false,true),
+ row('SNAP','吸附','Snap',true,false,true),
  row('PARENT','父级','Parent',false,false,true)
 ])
 const collection=row('MOVE_TO_COLLECTION','移动到集合','Move to Collection',false,false,true)
@@ -40,6 +40,18 @@ export const objectContextOriginRows=Object.freeze([
  row('ORIGIN_CENTER_OF_MASS','原点到质心（表面）','Origin to Center of Mass (Surface)'),
  row('ORIGIN_CENTER_OF_VOLUME','原点到质心（体积）','Origin to Center of Mass (Volume)')
 ])
+// VIEW3D_MT_snap in official Blender 5.3.1 space_view3d.py:1489–1507.
+export const objectContextSnapRows=Object.freeze([
+ row('SNAP_SELECTION_GRID','选中项到栅格','Selection to Grid'),
+ row('SNAP_SELECTION_CURSOR','选中项到游标','Selection to Cursor'),
+ row('SNAP_SELECTION_CURSOR_OFFSET','选中项到游标（保留偏移）','Selection to Cursor (Keep Offset)'),
+ row('SNAP_SELECTION_ACTIVE','选中项到活动项','Selection to Active'),
+ row('SNAP_CURSOR_SELECTED','游标到选中项','Cursor to Selected',true,true),
+ row('SNAP_CURSOR_ORIGIN','游标到世界原点','Cursor to World Origin'),
+ row('SNAP_CURSOR_GRID','游标到栅格','Cursor to Grid'),
+ row('SNAP_CURSOR_ACTIVE','游标到活动项','Cursor to Active',true)
+])
+const snapSupported=Object.freeze(['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
 const withDivider=r=>r.separator?r:Object.freeze({...r,separator:true})
 export function objectContextRows(scope){
  if(!scope||!Array.isArray(scope.selected)||!['MESH',null].includes(scope.activeKind))return []
@@ -56,7 +68,7 @@ const objectFingerprint=o=>Object.freeze([o.name,o.kind,booleanOrNull(o.editable
 // Focus is based on existing viewport selection, never a right-click pick.
 // Reject unknown/nonmesh active types in this bounded first card.
 export function captureObjectContext({enabled,display,tool,revision,epoch,workspace,camera,projection,
- localTarget=null,selection,objects,allowed={}}={}){
+ localTarget=null,selection,objects,allowed={},nativePivotMode=null}={}){
  if(enabled!==true||display!=='object'||tool!=='select'||!Number.isSafeInteger(revision)||revision<0||
   !Number.isSafeInteger(epoch)||epoch<0||![workspace,camera,projection].every(validName)||
   !(localTarget===null||validName(localTarget))||!Array.isArray(selection?.selected)||
@@ -71,18 +83,30 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
  const safeMesh=o=>o?.kind==='MESH'&&o.editable===true&&!o.hidden&&!o.viewportHidden&&!o.viewportGloballyHidden&&o.selectableInView!==false
  const hasActive=active!==null&&selected.includes(active),safeSingle=hasActive&&selected.length===1&&safeMesh(activeObject)&&!localTarget
  const safeJoin=hasActive&&selected.length===2&&selectedObjects.every(safeMesh)&&!localTarget
- const routes=Object.freeze(supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)))
+ // A conservative read/coordinate scope; no reliance on an inferred default
+ // pivot or omitted visibility metadata. Cursor actions still mutate the archive.
+ const snapSafe=hasActive&&!localTarget&&selected.length>=1&&selected.length<=64&&selected.every(n=>n.length<=256)&&
+  selectedObjects.every(o=>o.kind==='MESH'&&o.editable===true&&o.hidden===false&&o.viewportHidden===false&&
+   o.viewportGloballyHidden===false&&o.selectableInView===true)
+ const nativePivot=typeof nativePivotMode==='string'?nativePivotMode:null
+ const snapRoutes=snapSupported.filter(kind=>snapSafe&&allowed?.[kind]===true&&
+  (kind!=='SNAP_CURSOR_SELECTED'||nativePivot==='MEDIAN_POINT'))
+ const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes])
  const records=Object.freeze([...new Set([...selected,...(active===null?[]:[active]),...(localTarget===null?[]:[localTarget])])].map(n=>objectFingerprint(index.get(n))))
- const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes])
- return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,key})
+ const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot])
+ return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,nativePivot,key})
 }
 export const sameObjectContext=(a,b)=>!!a&&!!b&&typeof a.key==='string'&&a.key===b.key
 export function objectContextAllowed(scope){
  if(!scope||!Array.isArray(scope.routes))return []
- return objectContextRows(scope).filter(r=>r.route&&(r.kind==='SET_ORIGIN'?scope.routes.includes('ORIGIN_CURSOR'):scope.routes.includes(r.kind))).map(r=>r.kind)
+ return objectContextRows(scope).filter(r=>r.route&&(r.kind==='SET_ORIGIN'?scope.routes.includes('ORIGIN_CURSOR'):r.kind==='SNAP'?objectContextSnapAllowed(scope).length>0:scope.routes.includes(r.kind))).map(r=>r.kind)
 }
 export function objectContextOriginAllowed(scope){
  return objectContextAllowed(scope).includes('SET_ORIGIN')?['ORIGIN_CURSOR']:[]
+}
+export function objectContextSnapAllowed(scope){
+ if(!scope||!Array.isArray(scope.routes))return []
+ return snapSupported.filter(kind=>scope.routes.includes(kind))
 }
 export function canOpenObjectContext(event,{canvas,scope,blocked=false}={}){
  return !!event&&!!canvas&&!!scope&&!blocked&&event.target===canvas&&canvas.isConnected!==false&&
