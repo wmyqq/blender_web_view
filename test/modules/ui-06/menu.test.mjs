@@ -367,3 +367,51 @@ test('edge loop deletion fails closed for absent or disallowed host capability a
   assert.equal(canRunMeshMenuAction(live,payload),true);
   assert.equal(canRunMeshMenuAction(lostAfterMenu,payload),false);
 });
+
+test('Extrude Vertices has its native menu position and contextual web E cue, not region extrude',()=>{
+  const row='extrude-vertices',id='extrude-vertex-wire',payload={id};
+  const liveCatalog=[...catalog,{id,enabled:true}];
+  const tree=buildMeshMenu(inputs('v',{catalog:liveCatalog}));
+  const group=tree.find(item=>item.id==='extrude');
+  assert.deepEqual(group.children.map(item=>item.separator?'|':item.id),[
+    'extrude-faces','extrude-along-normals','extrude-individual-faces','extrude-manifold',
+    'extrude-edges','extrude-vertices','|','extrude-repeat','spin',
+  ]);
+  assert.equal(group.children.find(item=>item.id===row).shortcut,'E');
+  assert.deepEqual(meshMenuAction(tree,row),payload);
+  assert.equal(canRunMeshMenuAction(inputs('v',{catalog:liveCatalog}),payload),true);
+  assert.equal(meshMenuAction(tree,'extrude-edges'),null);
+  assert.equal(meshMenuAction(tree,'extrude-faces'),null);
+  for(const [mode,regionRow] of [['e','extrude-edges'],['f','extrude-faces']]){
+    const live=inputs(mode,{catalog:liveCatalog}),otherTree=buildMeshMenu(live);
+    assert.equal(meshMenuAction(otherTree,row),null);
+    assert.equal(canRunMeshMenuAction(live,payload),false);
+    assert.deepEqual(meshMenuAction(otherTree,regionRow),{id:'extrude'});
+    assert.equal(group.children.find(item=>item.id===regionRow).shortcut,'E');
+  }
+  assert.equal(canRunMeshMenuAction(inputs('object',{catalog:liveCatalog}),payload),false);
+});
+
+test('Extrude Vertices requires its own native capability and live eligibility; no aliases or fake kinds',()=>{
+  const row='extrude-vertices',id='extrude-vertex-wire',payload={id};
+  assert.equal(meshMenuAction(buildMeshMenu({selectionMode:'v'}),row),null);
+  for(const vertexCatalog of [
+    [],[{id,enabled:false}],[{id,enabled:1}],[{id,enabled:'true'}],
+    [{id:row,enabled:true}],[{id:'extrude_vertex_wire',enabled:true}],
+    [{id:'extrude_vertices_move',enabled:true}],
+  ]){
+    // Even when the generic region Extrude is present, a missing/denied
+    // vertex capability in the host's projected catalogue stays unavailable.
+    const denied=inputs('v',{catalog:[...catalog,...vertexCatalog]});
+    assert.equal(meshMenuAction(buildMeshMenu(denied),row),null);
+    assert.equal(canRunMeshMenuAction(denied,payload),false);
+  }
+  const live=inputs('v',{catalog:[...catalog,{id,enabled:true}]});
+  for(const request of [{id:row},{id:'extrude_vertex_wire'},{id:'extrude_vertices_move'},
+      {id,kind:'region'},{id,kind:'VERTEX'},{id:'extrude',kind:'VERTEX'}]){
+    assert.equal(canRunMeshMenuAction(live,request),false);
+  }
+  assert.equal(canRunMeshMenuAction(live,payload),true);
+  const lostAfterMenu=inputs('v',{catalog:[...catalog,{id,enabled:false}]});
+  assert.equal(canRunMeshMenuAction(lostAfterMenu,payload),false);
+});

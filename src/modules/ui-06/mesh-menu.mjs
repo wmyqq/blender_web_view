@@ -41,7 +41,7 @@ const shapes = [
     command('extrude-individual-faces','挤出独立面',{catalog:'individual-extrude',modes:'f'}),
     unavailable('extrude-manifold','流形挤出'),
     command('extrude-edges','挤出边',{catalog:'extrude',modes:'e',shortcut:'E'}),
-    unavailable('extrude-vertices','挤出顶点'),
+    command('extrude-vertices','挤出顶点',{catalog:'extrude-vertex-wire',modes:'v',shortcut:'E'}),
     divider('extrude-more'),
     unavailable('extrude-repeat','重复挤出'), command('spin','旋绕',{catalog:'spin-wire',modes:['v','e']}),
   ]),

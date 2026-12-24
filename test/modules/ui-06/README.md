@@ -204,3 +204,30 @@ Edge Collapse 保持禁用，且不把普通 Delete、Dissolve Edges 或后端�
 `deleteLoopBlocked()` 替代 `deleteLoopMenuAvailable`，也不得移除控制器守卫。
 启动只做只读原生预览；确认才由现有控制器提交，取消/过期由其处理。
 本卡不直接调用 API、不改 App、不接管指针 X 菜单。
+
+## 挤出 → 挤出顶点（MESH-46）
+
+Blender 5.3.1 的 `VIEW3D_MT_edit_mesh_extrude` 将
+`mesh.extrude_vertices_move` 放在挤出边之后、分隔线之前。保留行 ID
+`extrude-vertices`。原生默认 E 键绑定的是上下文挤出
+`view3d.edit_mesh_extrude_move_normal`，不是单独的顶点挤出操作。
+这里的 E 只是主线已存在的网页上下文快捷键提示：点模式中，画布聚焦时的
+未组合、非重复 E 调用 `openExtrudeVertex()`。不新增键盘监听，也不修改
+边/面模式原本的 E 区域挤出。
+
+主线 `8a2b46c` 的独立目录 ID 是 `extrude-vertex-wire`。
+服务端默认启用，`MODELER_DISABLE_EXTRUDE_VERTEX=1` 时关闭；
+只有实时状态 `extrudeVertexEnabled===true`、单个独立点或开放裸线端点
+及其它原生作用域通过，且没有占用的 wire preview owner，才由现有
+`extrudeVertexMenuAvailable` 投影为可用。不宣称支持任意点网格或多个选择点。
+Leaf 仅在点模式及该条实时目录严格启用时发出 `{id:'extrude-vertex-wire'}`，
+不由通用区域 `extrude`、后端操作名或行 ID 替代。
+
+父层捕获同一文档/对象、版本和选择域/选区，关闭菜单、等待 DOM 退出、
+恢复画布焦点并复核当前上下文与实时目录、`canRunMeshMenuAction`；
+通过后仅零参数调用现有 `openExtrudeVertex()` handler。实际启动时其自身
+再核验 `wireEditBlocked('extrude-vertex')`，不可绕开；也不要用这个会
+识别当前菜单模态的函数来替代展开菜单期间的可用性计算。
+打开只建立数值参数草稿，**不发送预览或写入**；用户明确点击 Preview
+才请求原生预览，明确 Apply 才走已存在的控制器提交。取消或过期沿用现有流程。
+本卡不接管顶点菜单或 E、不直接调后端，也不实现裸边细分。
