@@ -646,7 +646,7 @@ export function viewport(host, handlers){
     if(sceneView||grab||moving||boxDrag||tool==='loop')return false
     const up=numpadRolledUp(camera.quaternion,code)
     if(!up)return false
-    viewKey='iso'
+    viewKey='iso';gridView(viewKey)
     camera.up.copy(up)
     orbit.update();camera.updateMatrixWorld();gizmo();frame()
     handlers.orbitStarted?.(camera.isOrthographicCamera?'ortho':'persp')
