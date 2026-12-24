@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
+import {parseVueApp,appOrRefGuard} from '../core-12/app-extraction.mjs'
 import * as logic from '../../../src/modules/mesh-28/individual-inset-ui.mjs'
 
 const fixture=JSON.parse(await readFile(new URL('individual-inset-ui-fixture.json',import.meta.url),'utf8'))
@@ -126,7 +127,7 @@ test('Actual App no preview/cancel write, competing operations block both ways, 
  assert.match(source,/add\('individual-inset'.*openIndividualInset/)
  assert.match(source,/\['face','面',\[[^\]]*'individual-inset'/)
  assert.match(source,/f:\[[^\]]*'individual-inset'/)
- assert.match(source,/function openInset\(trigger,preferPointer=false,op='inset_face'\)\{\s*if\([^\n]+individualInsetOpen\.value/)
+ appOrRefGuard(parseVueApp(source),'openInset',['individualInsetOpen'],{returnFalse:true,first:true})
 })
 test('Actual App POST once with exact sorted IDs, f mode genuine caps only, stale in-flight ABA and invalid receipt rejected',async(t)=>{
  for(const [kind,fixtureName] of [['valid','even'],['valid','bisector'],['invalid','even'],

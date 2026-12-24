@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
+import {parseVueApp,appOrRefGuard} from '../core-12/app-extraction.mjs'
 import * as logic from '../../../src/modules/mesh-30/checker-selection.mjs'
 
 const mesh={name:'Checker Strip',vertices:Array.from({length:14},(_,i)=>[i%7,i>=7?1:0,0]),
@@ -72,7 +73,7 @@ test('actual App F3 action opens native modal, blocks unsupported edits, never i
  const a=app(t)
  assert.match(appText,/add\('select-nth-mesh','间隔取消选择',\['Checker Deselect'/)
  assert.match(appText,/<CheckerSelectionDialog :open="checkerOpen"/)
- assert.match(appText,/individualExtrudeOpen\.value\|\|individualInsetOpen\.value\|\|checkerOpen\.value\|\|shrinkFattenOpen\.value\|\|triangulateDialog\.value/)
+ appOrRefGuard(parseVueApp(appText),'keyboard',['individualExtrudeOpen', 'individualInsetOpen', 'checkerOpen', 'shrinkFattenOpen', 'triangulateDialog'],{beforeCall:'openOperatorSearch'})
  a.flags.modal=true;assert.equal(a.openCheckerSelection(),false);a.flags.modal=false
  a.flags.grab=true;assert.equal(a.openCheckerSelection(),false);a.flags.grab=false
  assert.equal(a.openCheckerSelection(),true)
