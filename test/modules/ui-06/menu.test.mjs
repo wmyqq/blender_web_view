@@ -168,3 +168,49 @@ test('individual face extrusion only opens its existing face-mode command',()=>{
   assert.deepEqual(meshMenuAction(buildMeshMenu(base),'extrude-faces'),{id:'extrude'});
   assert.deepEqual(meshMenuAction(buildMeshMenu(base),row),action);
 });
+
+test('native Transform order and exact menu intent, including unavailable operations',()=>{
+  const tree=buildMeshMenu(inputs('v',{catalog:[{id:'to-sphere',enabled:true},{id:'shrink-fatten',enabled:true}]}));
+  const transform=tree.find(row=>row.id==='transform');
+  assert.deepEqual(transform.children.map(row=>row.separator ? '|' : row.id),[
+    'transform-translate','transform-rotate','transform-scale','|','to-sphere','transform-shear',
+    'transform-bend','transform-push-pull','|','transform-to-circle','transform-flatten','shrink-fatten',
+    'transform-space-edge-loops','transform-relax-edge-loops','transform-curve-edge-loops',
+    'transform-fit-edge-loops','transform-skin-resize','transform-warp','transform-randomize',
+  ]);
+  assert.equal(transform.children.find(row=>row.id==='to-sphere').shortcut,'Shift+Alt+S');
+  assert.equal(transform.children.find(row=>row.id==='shrink-fatten').shortcut,'Alt+S');
+  assert.equal(meshMenuAction(tree,'transform'),null);
+  const placeholders=transform.children.filter(row=>row.unimplemented).map(row=>row.id);
+  assert.equal(placeholders.length,15);
+  const injected=inputs('v',{catalog:placeholders.map(id=>({id,enabled:true}))});
+  for(const id of placeholders){
+    assert.equal(meshMenuAction(buildMeshMenu(injected),id),null);
+    assert.equal(canRunMeshMenuAction(injected,{id}),false);
+  }
+});
+
+test('To Sphere, Shrink/Fatten and root Bisect use exact enabled catalogue rows and eligible modes',()=>{
+  const modes={'to-sphere':['v'],'shrink-fatten':['v','e','f'],bisect:['f']};
+  for(const [id,allowed] of Object.entries(modes)){
+    const request={id};
+    const live=[{id,enabled:true}];
+    assert.equal(meshMenuAction(buildMeshMenu({selectionMode:allowed[0]}),id),null);
+    for(const mode of ['v','e','f','object']){
+      const expected=allowed.includes(mode);
+      const input=inputs(mode,{catalog:live});
+      assert.deepEqual(meshMenuAction(buildMeshMenu(input),id),expected?request:null);
+      assert.equal(canRunMeshMenuAction(input,request),expected);
+      assert.equal(canRunMeshMenuAction(inputs(mode,{catalog:[{id,enabled:false}]}),request),false);
+      assert.equal(canRunMeshMenuAction(inputs(mode,{catalog:[{id,enabled:'true'}]}),request),false);
+      assert.equal(canRunMeshMenuAction(input,{id,kind:'fake'}),false);
+    }
+    const backendId=id==='bisect'?'bisect_mesh':id.replaceAll('-','_');
+    assert.equal(canRunMeshMenuAction(inputs(allowed[0],{catalog:[{id:backendId,enabled:true}]}),request),false);
+  }
+  const root=buildMeshMenu(inputs('f',{catalog:[{id:'bisect',enabled:true}]}));
+  const position=root.findIndex(row=>row.id==='bisect');
+  assert.equal(root[position-1].id,'parts-end');
+  assert.equal(root[position+1].id,'knife-project');
+  assert.equal(root[position].shortcut,undefined);
+});
