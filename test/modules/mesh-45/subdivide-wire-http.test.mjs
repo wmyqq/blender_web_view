@@ -6,8 +6,8 @@ import path from 'node:path'
 import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 const root=fileURLToPath(new URL('../../../',import.meta.url)),fixture=fileURLToPath(new URL('subdivide-wire-fixture.py',import.meta.url))
-test('DRAFT actual native Subdivide one cut on independent bare edges, one-shot preview and exact archive oracle',
- {timeout:240000,skip:process.env.MODELER_RUN_DRAFT_SUBDIVIDE_WIRE!=='1'},async t=>{
+test('Actual native Subdivide one cut on independent bare edges, one-shot preview and exact archive oracle',
+ {timeout:240000},async t=>{
  const tmp=await fs.mkdtemp(path.join(tmpdir(),'blender-link-mesh45-')),source=path.join(tmp,'source.blend'),oraclePath=path.join(tmp,'oracle.json'),actual=path.join(tmp,'actual.blend')
  const bin=process.env.BLENDER_BIN||'blender',blender=/[\\/]/.test(bin)?path.resolve(bin):bin
  const native=(mode,args,blend=[])=>execFileSync(blender,['-b','-t','2','--factory-startup','-Y','--python-exit-code','13',...blend,'--python',fixture,'--',mode,...args],
@@ -22,8 +22,11 @@ test('DRAFT actual native Subdivide one cut on independent bare edges, one-shot 
  const original=await fs.readFile(source),oracle=JSON.parse(await fs.readFile(oraclePath,'utf8'))
  async function launch(enabled){
   const archive=path.join(tmp,enabled?'archive':'disabled')
-  child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env:{...process.env,BLENDER_USER_CONFIG:path.join(tmp,'config'),
-   MODELER_DATA:archive,BLEND_SOURCE:source,BLENDER_BIN:blender,PORT:'0',MODELER_ENABLE_DRAFT_SUBDIVIDE_WIRE:enabled?'1':'0'},stdio:['ignore','pipe','pipe']})
+  const env={...process.env,BLENDER_USER_CONFIG:path.join(tmp,'config'),MODELER_DATA:archive,BLEND_SOURCE:source,BLENDER_BIN:blender,PORT:'0'}
+  for(const flag of ['MODELER_DISABLE_COLLAPSE','MODELER_DISABLE_DELETE_EDGE_LOOP','MODELER_DISABLE_SUBDIVIDE_WIRE','MODELER_DISABLE_EXTRUDE_VERTEX'])delete env[flag]
+  // Real default path: flag absent, never explicitly set to '0'.
+  if(!enabled)env.MODELER_DISABLE_SUBDIVIDE_WIRE='1'
+  child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env,stdio:['ignore','pipe','pipe']})
   closed=new Promise(resolve=>child.once('close',resolve))
   const origin=await new Promise((resolve,reject)=>{let out='',err='';const timer=setTimeout(()=>reject(Error(err)),35000)
    child.stdout.on('data',b=>{out=(out+b).slice(-8192);const m=out.match(/MODELER_READY (http:\/\/127\.0\.0\.1:\d+)\s/);if(m){clearTimeout(timer);resolve(m[1])}})
@@ -111,9 +114,10 @@ test('DRAFT actual native Subdivide one cut on independent bare edges, one-shot 
   const r=await edit('Bare Wires',{},revision,'redo');assert.equal(r.status,200,await r.clone().text());revision++;assert.deepEqual(await s.down(),versions[i])
  }
  assert.deepEqual(await fs.readFile(source),original);await stop()
- await t.test('default-off separate archive refuses native preview/confirm/cancel and never advertises scope',async()=>{
+ await t.test('explicit kill-switch separate archive refuses native preview/confirm/cancel and never advertises scope',async()=>{
   const x=await launch(false),before=await x.stamp(),object='Bare Wires',revision=x.init.revision,sequence=1,proof='a'.repeat(64)
-  assert.notEqual(x.init.subdivideWireEnabled,true);assert.equal(x.init.mesh.subdivideWireBlock,undefined)
+  assert.equal(x.init.subdivideWireEnabled,undefined);assert.equal(x.init.mesh.subdivideWireBlock,undefined);assert.equal(x.init.mesh.subdivideWireCandidates,undefined)
+  assert.equal(x.init.extrudeVertexEnabled,true);assert.equal(x.init.collapseWireEnabled,true);assert.equal(x.init.deleteEdgeLoopEnabled,true)
   for(const [route,body]of [['/api/preview-subdivide-wire',{object,revision,sequence,subdivide:base}],
    ['/api/edit',{op:'subdivide_wire',object,revision,data:{...base,confirm:true,sequence,proof}}],
    ['/api/cancel-subdivide-wire',{object,revision,sequence,proof}]]){

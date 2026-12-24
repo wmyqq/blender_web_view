@@ -58,12 +58,14 @@ test('actual four-proof server AST: all retire before issue, edit mismatch and s
  assert.equal(result.pass,true)
  assert.equal(result.checks.length,18)
 })
-test('four independent proof stores, both drafts still default-off and capability-gated App/menu routes',()=>{
+test('four independent proof stores, both operators default-on with explicit kill switches and capability-gated App/menu routes',()=>{
  const code=readFileSync(server,'utf8'),py=readFileSync(worker,'utf8'),front=readFileSync(app,'utf8')
- for(const [flag,cap,key] of [['MODELER_ENABLE_DRAFT_SUBDIVIDE_WIRE','subdivideWireEnabled','subdivideWireBlock'],['MODELER_ENABLE_DRAFT_EXTRUDE_VERTEX','extrudeVertexEnabled','extrudeVertexBlock']]){
-  assert.ok(code.includes('process.env.'+flag+"==='1'"))
+ for(const [flag,cap,key] of [['MODELER_DISABLE_SUBDIVIDE_WIRE','subdivideWireEnabled','subdivideWireBlock'],['MODELER_DISABLE_EXTRUDE_VERTEX','extrudeVertexEnabled','extrudeVertexBlock']]){
+  assert.ok(code.includes('process.env.'+flag+"!=='1'"))
   assert.ok(code.includes('...('+cap+'?{'+cap+':true}:{})'))
-  assert.ok(py.includes(flag)&&py.includes(key))
+  assert.ok(py.includes('os.environ.get("'+flag+'")!="1"')&&py.includes(key))
+  assert.equal(py.split("os.environ.get('"+flag+"')!='1'").length-1,2)
+  assert.ok(!code.includes(flag.replace('DISABLE_','ENABLE_DRAFT_'))&&!py.includes(flag.replace('DISABLE_','ENABLE_DRAFT_')))
   assert.ok(front.includes(cap))
   const ui=readFileSync(new URL('../../../src/modules/mesh-45-46/wire-proof-ui.mjs',import.meta.url),'utf8');assert.ok(ui.includes(key))
  }

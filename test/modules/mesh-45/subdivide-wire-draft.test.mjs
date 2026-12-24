@@ -52,16 +52,18 @@ test('malformed native product is never signed; bounded unique indices/counts, r
  assert.equal(q.issue(context,object,sequence,{...data,ids:Array.from({length:17},(_,i)=>i)},native),null)
  assert.equal(q.issue(context,object,sequence,{...data,cuts:2},native),null)
 })
-test('default-off native operator and proof invalidations; gated App and Edge menu route',async()=>{
+test('default-on native operator with explicit kill-switch and proof invalidations; gated App and Edge menu route',async()=>{
  const files=await Promise.all(['server/index.mjs','server/worker.py','server/modules/mesh-45/native_subdivide_wire.py','src/App.vue','src/modules/ui-edge-menu/edge-menu.mjs']
  .map(f=>readFile(new URL('../../../'+f,import.meta.url),'utf8')))
  const [server,worker,module,app,menu]=files
- assert.match(server,/MODELER_ENABLE_DRAFT_SUBDIVIDE_WIRE==='1'/)
+ assert.match(server,/MODELER_DISABLE_SUBDIVIDE_WIRE!=='1'/)
  assert.match(server,/if\(raw\?\.op!=='subdivide_wire'\)subdivideWireProof.invalidate\(\)/)
  assert.match(server,/collapseProof.observeObject\(name\);deleteLoopProof.observeObject\(name\);subdivideWireProof.observeObject\(name\);extrudeVertexProof.observeObject\(name\)/)
  assert.match(server,/collapseProof.invalidate\(\);deleteLoopProof.invalidate\(\);subdivideWireProof.invalidate\(\);extrudeVertexProof.invalidate\(\)/)
  assert.match(server,/deleteLoopProof.invalidate\(\);collapseProof.invalidate\(\);subdivideWireProof.invalidate\(\);extrudeVertexProof.invalidate\(\)/)
- assert.match(worker,/MODELER_ENABLE_DRAFT_SUBDIVIDE_WIRE/)
+ assert.match(worker,/os\.environ\.get\("MODELER_DISABLE_SUBDIVIDE_WIRE"\)!="1"/)
+ assert.equal((worker.match(/os\.environ\.get\('MODELER_DISABLE_SUBDIVIDE_WIRE'\)!='1'/g)??[]).length,2)
+ assert.doesNotMatch(server+worker,/MODELER_ENABLE_DRAFT_SUBDIVIDE_WIRE/)
  assert.match(worker,/if op=='subdivide_wire':/)
  assert.match(module,/bpy.ops.mesh.subdivide\('EXEC_DEFAULT',\*\*PARAMS\)/)
  assert.doesNotMatch(module,/bmesh\.ops\.subdivide_edges|from_pydata/)

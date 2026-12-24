@@ -9,8 +9,8 @@ const root=fileURLToPath(new URL('../../../',import.meta.url))
 const fixture=fileURLToPath(new URL('../mesh-45/subdivide-wire-fixture.py',import.meta.url))
 // Draft only: use one actual disposable project and its existing native
 // geometry fixture. Source fixture is unchanged; no synthetic preview response.
-test('DRAFT combined native HTTP four-peer retirement matrix, exact stale cancellation, no-write and fresh subdivide/extrude round trips',
- {timeout:600000,skip:process.env.MODELER_RUN_DRAFT_PEER_PROOFS!=='1'},async t=>{
+test('Combined native HTTP four-peer retirement matrix, exact stale cancellation, no-write and fresh subdivide/extrude round trips',
+ {timeout:600000},async t=>{
  const tmp=await fs.mkdtemp(path.join(tmpdir(),'blender-link-four-peer-')),source=path.join(tmp,'source.blend')
  const bin=process.env.BLENDER_BIN||'blender',blender=/[\\/]/.test(bin)?path.resolve(bin):bin
  execFileSync(blender,['-b','-t','2','--factory-startup','-Y','--python-exit-code','13','--python',fixture,'--','create',source],
@@ -25,10 +25,11 @@ test('DRAFT combined native HTTP four-peer retirement matrix, exact stale cancel
  t.after(async()=>{await stop();await fs.rm(tmp,{recursive:true,force:true})})
  async function launch(enabled){
   const archive=path.join(tmp,enabled?'enabled':'disabled')
-  child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env:{...process.env,BLENDER_USER_CONFIG:path.join(tmp,'config'),
-   MODELER_DATA:archive,BLEND_SOURCE:source,BLENDER_BIN:blender,PORT:'0',
-   MODELER_DISABLE_COLLAPSE:'0',MODELER_DISABLE_DELETE_EDGE_LOOP:'0',
-   MODELER_ENABLE_DRAFT_SUBDIVIDE_WIRE:enabled?'1':'0',MODELER_ENABLE_DRAFT_EXTRUDE_VERTEX:enabled?'1':'0'},stdio:['ignore','pipe','pipe']})
+  const env={...process.env,BLENDER_USER_CONFIG:path.join(tmp,'config'),MODELER_DATA:archive,BLEND_SOURCE:source,BLENDER_BIN:blender,PORT:'0'}
+  for(const flag of ['MODELER_DISABLE_COLLAPSE','MODELER_DISABLE_DELETE_EDGE_LOOP','MODELER_DISABLE_SUBDIVIDE_WIRE','MODELER_DISABLE_EXTRUDE_VERTEX'])delete env[flag]
+  // Default path deliberately has neither M45 nor M46 flag set.
+  if(!enabled){env.MODELER_DISABLE_SUBDIVIDE_WIRE='1';env.MODELER_DISABLE_EXTRUDE_VERTEX='1'}
+  child=spawn(process.execPath,['server/index.mjs'],{cwd:root,env,stdio:['ignore','pipe','pipe']})
   closed=new Promise(resolve=>child.once('close',resolve))
   const origin=await new Promise((resolve,reject)=>{let out='',err='';const timer=setTimeout(()=>reject(Error(err)),60000)
    child.stdout.on('data',b=>{out=(out+b).slice(-8192);const m=out.match(/MODELER_READY (http:\/\/127\.0\.0\.1:\d+)\s/);if(m){clearTimeout(timer);resolve(m[1])}})
@@ -96,11 +97,12 @@ test('DRAFT combined native HTTP four-peer retirement matrix, exact stale cancel
   assert.deepEqual(await s.down(),initial.bytes)
  }
  assert.deepEqual(await fs.readFile(source),original);await stop()
- await t.test('both default-off gates absent and independently reject each draft preview/edit/cancel without archive change',async()=>{
+ await t.test('both explicit kill switches remove capabilities and independently reject each preview/edit/cancel without archive change',async()=>{
   const off=await launch(false),before=await off.stamp(),rev=off.init.revision
   assert.equal(off.init.collapseWireEnabled,true);assert.equal(off.init.deleteEdgeLoopEnabled,true)
   assert.equal(off.init.subdivideWireEnabled,undefined);assert.equal(off.init.extrudeVertexEnabled,undefined)
   assert.equal(off.init.mesh.subdivideWireBlock,undefined);assert.equal(off.init.mesh.extrudeVertexBlock,undefined)
+  assert.equal(off.init.mesh.subdivideWireCandidates,undefined);assert.equal(off.init.mesh.extrudeVertexCandidates,undefined)
   for(const spec of specs.slice(2)){
    const proof='a'.repeat(64),common={object:spec.object,revision:rev,sequence:1}
    for(const [route,packet] of [[spec.preview,{...common,[spec.field]:spec.data}],[spec.cancel,{...common,proof}],['/api/edit',{op:spec.op,object:spec.object,revision:rev,data:{...spec.data,confirm:true,sequence:1,proof}}]]){

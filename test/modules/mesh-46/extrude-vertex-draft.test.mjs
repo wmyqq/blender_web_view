@@ -41,15 +41,17 @@ test('malformed native candidate never signed; same outer source topology, uniqu
  for(const d of [{...data,ids:[0,0]},{...data,ids:[]},{...data,axis:'XY'},{...data,distance:0},{...data,distance:1001},{...data,distance:Infinity}])
   assert.equal(q.issue(context,object,sequence,d,native),null)
 })
-test('default-off isolated native vertex macro, scoped E and vertex menu, proof context shared with active M43/M44',async()=>{
+test('default-on isolated native vertex macro with explicit kill-switch, scoped E and vertex menu, proof context shared with active M43/M44',async()=>{
  const [server,worker,module,app]=await Promise.all(['server/index.mjs','server/worker.py','server/modules/mesh-46/native_extrude_vertex.py','src/App.vue']
   .map(f=>readFile(new URL('../../../'+f,import.meta.url),'utf8')))
- assert.match(server,/MODELER_ENABLE_DRAFT_EXTRUDE_VERTEX==='1'/)
+ assert.match(server,/MODELER_DISABLE_EXTRUDE_VERTEX!=='1'/)
  assert.match(server,/if\(raw\?\.op!=='extrude_vertex_wire'\)extrudeVertexProof.invalidate\(\)/)
  assert.match(server,/collapseProof.observeObject\(name\);deleteLoopProof.observeObject\(name\);subdivideWireProof.observeObject\(name\);extrudeVertexProof.observeObject\(name\)/)
  assert.match(server,/collapseProof.invalidate\(\);deleteLoopProof.invalidate\(\);subdivideWireProof.invalidate\(\);extrudeVertexProof.invalidate\(\)/)
  assert.match(server,/deleteLoopProof.invalidate\(\);collapseProof.invalidate\(\);subdivideWireProof.invalidate\(\);extrudeVertexProof.invalidate\(\)/)
- assert.match(worker,/MODELER_ENABLE_DRAFT_EXTRUDE_VERTEX/)
+ assert.match(worker,/os\.environ\.get\("MODELER_DISABLE_EXTRUDE_VERTEX"\)!="1"/)
+ assert.equal((worker.match(/os\.environ\.get\('MODELER_DISABLE_EXTRUDE_VERTEX'\)!='1'/g)??[]).length,2)
+ assert.doesNotMatch(server+worker,/MODELER_ENABLE_DRAFT_EXTRUDE_VERTEX/)
  assert.match(worker,/if op=='extrude_vertex_wire':/)
  assert.match(module,/bpy.ops.mesh.extrude_vertices_move\('EXEC_DEFAULT',/)
  assert.match(module,/TRANSFORM_OT_translate=\{'value':c\['world'\]/)
