@@ -48,7 +48,7 @@ function app(t){
    workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
    slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
    meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-   gridFillOpen:ref(false),individualExtrudeOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
+   gridFillOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
    numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
    readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),
    meshPickHistory:ref([]),auth:'fixture',
@@ -61,7 +61,7 @@ function app(t){
 }
 test('Actual App modal can cancel without API, cannot start during Grid/Knife/O/C/Lasso, sticky scope changes invalidate old confirm',async(t)=>{
  const a=app(t)
- for(const name of ['knifeScope','proportionalSession','gridFillOpen','individualExtrudeOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
+ for(const name of ['knifeScope','proportionalSession','gridFillOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','regionPending','extrudeActive','insetActive','pendingFrame']){
   const prev=a[name].value;a[name].value=true;assert.equal(a.openVertexBevel(),false);a[name].value=prev
   assert.ok(a.openVertexBevel());a[name].value=true;assert.equal(a.vertexBevelOpen.value,false);a[name].value=prev
  }
@@ -114,7 +114,7 @@ test('Actual App keyboard dispatch up to adjacent edge route: Ctrl+Shift+B is ve
  assert.ok(press().defaultPrevented);assert.deepEqual(events,['vertex'])
  args.mode.value='e';press();assert.deepEqual(events,['vertex'])
  press(false);assert.deepEqual(events,['vertex','bevel_edge']);args.mode.value='v'
- for(const flag of ['gridFillOpen','vertexBevelOpen','individualExtrudeOpen','knifeScope','proportionalSession','numericTransform']){
+ for(const flag of ['gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','knifeScope','proportionalSession','numericTransform']){
   args[flag].value=true
   press();args[flag].value=false
  }
