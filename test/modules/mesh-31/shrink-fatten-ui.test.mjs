@@ -78,7 +78,7 @@ function runtime(t){
   workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
   meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>!!flags.modal,
+  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>!!flags.modal,
   numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
   readOnlyObject:ref(false),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),
   meshPickHistory:ref([2,4]),preserveUvPickHistory:before=>before.history,auth:'fixture',
@@ -93,7 +93,7 @@ function runtime(t){
 
 test('Actual App modal cancellation, competing tool, stale captured draft and signed write',async t=>{
  const a=runtime(t)
- for(const n of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','regionPending','extrudeActive','insetActive','pendingFrame','previewing','inCamera']){
+ for(const n of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','regionPending','extrudeActive','insetActive','pendingFrame','previewing','inCamera']){
   const old=a[n].value;a[n].value=true;assert.equal(a.openShrinkFatten(),false);a[n].value=old
   assert.ok(a.openShrinkFatten());a[n].value=true;assert.equal(a.shrinkFattenOpen.value,false);a[n].value=old
  }
@@ -115,13 +115,15 @@ test('Actual App modal cancellation, competing tool, stale captured draft and si
 })
 
 test('Actual App rejects stale in-flight selection/workspace ABA and tampered receipt',async t=>{
- for(const kind of ['selection','workspace','receipt']){
+ for(const kind of ['selection','workspace','receipt','checker','inset']){
   const a=runtime(t)
   assert.ok(a.openShrinkFatten());a.shrinkFattenDraft.value=draft
   const pending=a.applyShrinkFatten(a.capture()),reply=makeReply('e',-.35)
   if(kind==='selection'){a.sel.value=[];a.sel.value=ids('e')}
   if(kind==='workspace'){a.workspace.value='modeling';a.workspace.value='layout'}
   if(kind==='receipt')reply.selected=[]
+  if(kind==='checker'){a.checkerOpen.value=true;a.checkerOpen.value=false}
+  if(kind==='inset'){a.individualInsetOpen.value=true;a.individualInsetOpen.value=false}
   a.calls[0].resolve(reply);assert.equal(await pending,false);assert.deepEqual(a.accepts,[])
   assert.match(a.err.value,/不要重复提交/)
  }

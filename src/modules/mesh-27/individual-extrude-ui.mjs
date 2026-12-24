@@ -15,15 +15,17 @@ const box=ps=>[0,1,2].map(j=>[Math.min(...ps.map(p=>p[j])),Math.max(...ps.map(p=
 const translated=(p,n,d)=>p.map((x,i)=>x+n[i]*d)
 const disjoint=(a,b,margin)=>a.some(([lo,hi],i)=>hi+margin<b[i][0]||b[i][1]+margin<lo)
 
-export function individualExtrudeEligibility(s){
+// Shared by original isolated-quad extrusion and independent inset. This
+// captures the validated boundary only and never creates output geometry.
+export function isolatedQuadEligibility(s,{blockKey,operation,defaultAction,edgeFraction=1}){
  if(!s||s.enabled!==true||s.mode!=='f'||!id(s.epoch)||!id(s.revision)||typeof s.object!=='string'||!s.object||
     typeof s.workspace!=='string'||!s.workspace)return fail('请在单个可写原始网格的面选择编辑模式操作。')
  const m=s.mesh
- if(m?.individualExtrudeBlock!==null)return fail(typeof m?.individualExtrudeBlock==='string'?m.individualExtrudeBlock:'尚未确认后端支持挤出各个面。')
+ if(m?.[blockKey]!==null)return fail(typeof m?.[blockKey]==='string'?m[blockKey]:'尚未确认后端支持'+operation+'。')
  const v=m.vertices,e=m.edges,f=m.faces,ids=s.ids
  if(m.name!==s.object||!Array.isArray(v)||!Array.isArray(e)||!Array.isArray(f)||!same(m.count,[v.length,e.length,f.length])||
     !Array.isArray(ids)||ids.length<2||ids.length>16||new Set(ids).size!==ids.length||!ids.every(i=>id(i)&&i<f.length))
-  return fail('选择2–16个原始面；单面继续使用普通挤出 E。')
+  return fail('选择2–16个原始面；单面继续使用'+defaultAction+'。')
  if(v.length<8||v.length>128||e.length<8||e.length>256||f.length<2||f.length>128||!v.every(xyz)||
     new Set(v.map(key)).size!==v.length||f.some(p=>!Array.isArray(p)||p.length<3||new Set(p).size!==p.length||!p.every(i=>id(i)&&i<v.length))||
     f.reduce((n,p)=>n+p.length,0)>1024)
@@ -63,11 +65,11 @@ export function individualExtrudeEligibility(s){
    if(used.has(x)||faceAt[x].length!==1||faceAt[x][0]!==i||incident[x].length!==2||edgeFaces[k]!==1)
     return fail('所选面必须各自为开放的独立四边面，不得共享点或边，也不得连接其他几何。')
    used.add(x);usedEdges.add(k)
-   maxDistance=Math.min(maxDistance,norm(sub(v[next],v[x])))
+   maxDistance=Math.min(maxDistance,norm(sub(v[next],v[x]))*edgeFraction)
   }
   components.push(Object.freeze({face:i,ids:Object.freeze([...p]),normal:Object.freeze(unit)}))
  }
- if(!(maxDistance>minDistance))return fail('允许的局部挤出距离太小，无法可靠核对。')
+ if(!(maxDistance>minDistance))return fail('允许的局部'+operation+'距离太小，无法可靠核对。')
  // The conservative browser box filter is only a precheck; actual original
  // float32 geometry/face identity and post-validation remain native.
  const unrelated=[...f.filter((_,i)=>!selected.has(i)).map(p=>box(p.map(x=>v[x]))),
@@ -75,6 +77,9 @@ export function individualExtrudeEligibility(s){
  return {reason:null,scope:Object.freeze({object:s.object,epoch:s.epoch,revision:s.revision,workspace:s.workspace,
   mesh:m,ids:Object.freeze([...ids]),sourceFaces:Object.freeze(ascending(ids)),count:Object.freeze([...m.count]),
   components:Object.freeze(components),unrelated:Object.freeze(unrelated),eps,minDistance,maxDistance})}
+}
+export function individualExtrudeEligibility(s){
+ return isolatedQuadEligibility(s,{blockKey:'individualExtrudeBlock',operation:'挤出各个面',defaultAction:'普通挤出 E'})
 }
 export function sameIndividualExtrudeScope(a,b){
  return !!a&&!!b&&a.object===b.object&&a.epoch===b.epoch&&a.revision===b.revision&&a.workspace===b.workspace&&
@@ -117,7 +122,14 @@ export function validIndividualExtrudeReceipt(reply,scope,data){
  if(!m||!r||!scope||!data||reply.revision!==scope.revision+1||m.name!==scope.object||data.mode!=='f'||
    !same(data.ids,scope.sourceFaces)||!same(r.sourceFaces,scope.sourceFaces)||r.distance!==data.distance||
    !individualExtrudeParameters(scope,{distance:String(data.distance)}))return false
- const n=scope.sourceFaces.length,d=individualExtrudeDelta(scope),a=[m.vertices,m.edges,m.faces]
+ return validIsolatedQuadProduct(reply,scope,r,(point,original,c)=>
+   norm(sub(point,translated(original,c.normal,data.distance)))<=8*scope.eps+Math.abs(data.distance)*2e-6)
+}
+// Both operators keep the four outer edges, add rails, and replace each
+// original face with a cap and four oriented quads. The caller checks the
+// native operation's corner coordinates against its own geometric contract.
+export function validIsolatedQuadProduct(reply,scope,r,verifyCorner){
+ const m=reply.mesh,n=scope.sourceFaces.length,d=individualExtrudeDelta(scope),a=[m.vertices,m.edges,m.faces]
  if(a.some((x,i)=>!Array.isArray(x)||x.length!==scope.count[i]+d[i]||m.count?.[i]!==x.length)||
    !validIds(r.vertices,4*n,a[0].length)||!validIds(r.edges,4*n,a[1].length)||!validIds(r.faces,n,a[2].length)||
    !validIds(r.sideFaces,4*n,a[2].length)||!same(reply.selected,r.faces)||
@@ -153,7 +165,7 @@ export function validIndividualExtrudeReceipt(reply,scope,data){
   capFaces.set(ck,c.face)
   for(const [j,ov] of c.ids.entries()){
    const nv=cap[j],next=(j+1)%4
-   if(norm(sub(m.vertices[nv],translated(old.vertices[ov],c.normal,data.distance)))>8*scope.eps+Math.abs(data.distance)*2e-6)return false
+   if(!verifyCorner(m.vertices[nv],old.vertices[ov],c,j))return false
    sideExpected.add(cycle([toNew.get(ov),toNew.get(c.ids[next]),cap[next],nv]))
   }
  }
