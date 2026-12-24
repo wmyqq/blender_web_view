@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
+import {parseVueApp,appOrRefGuard} from '../core-12/app-extraction.mjs'
 import * as logic from '../../../src/modules/mesh-27/individual-extrude-ui.mjs'
 const fixture=JSON.parse(await readFile(new URL('individual-extrude-native-fixture.json',import.meta.url),'utf8'))
 const mesh=fixture['separate-positive'].source
@@ -100,7 +101,7 @@ test('Actual App no preview/cancel write, competing operations block both ways, 
  assert.match(source,/add\('individual-extrude'.*openIndividualExtrude/)
  assert.match(source,/\['face','面',\[[^\]]*'individual-extrude'/)
  assert.match(source,/f:\[[^\]]*'individual-extrude'/)
- assert.match(source,/function openExtrude\(preferPointer=false\)\{\s*if\([^\n]+individualExtrudeOpen\.value/)
+ appOrRefGuard(parseVueApp(source),'openExtrude',['individualExtrudeOpen'],{returnFalse:true,first:true})
 })
 test('Actual App POST once with exact sorted IDs, f mode genuine caps only, stale in-flight ABA and invalid receipt rejected',async(t)=>{
  for(const [kind,fixtureName] of [['valid','separate-positive'],['valid','separate-negative'],['invalid','separate-positive'],

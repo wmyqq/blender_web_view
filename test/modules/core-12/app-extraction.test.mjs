@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
-import {parseVueApp,appDeclarations,appRange,runAppExtraction} from './app-extraction.mjs'
+import {parseVueApp,appDeclarations,appRange,runAppExtraction,appOrRefGuard} from './app-extraction.mjs'
 const wrap=source=>parseVueApp('<script setup>\n'+source+'\n</script><template><div/></template>','Harness.vue')
 test('AST selects actual multi-name declaration once in original source order and requested real watch',()=>{
  const app=wrap('const first=5, second=first+2\nconst third=second*2\nwatch(third,()=>{})')
@@ -38,6 +38,21 @@ test('App range rejects partial statements and explicit audit controls unrelated
  assert.throws(()=>runAppExtraction(x,{actual:{value:true}},['gate']),/branchOnly/)
  assert.equal(runAppExtraction(x,{actual:{value:true}},['gate'],{auditNames:['gate']}).gate(),true)
  assert.throws(()=>runAppExtraction(x,{},['gate'],{auditNames:['nonexistent']}),/audit target absent/)
+ // Direct positive OR terms and exact early-return behavior, not positional regexes.
+ const ref=['shade','solid']
+ const make=body=>wrap('function keyboard(){'+body+'}')
+ const proof=appOrRefGuard(make('if(solid.value||other.value||shade.value)return;search()'),'keyboard',ref,{beforeCall:'search'})
+ assert.deepEqual(proof.names,['solid','other','shade'])
+ assert.equal(proof.condition,'solid.value||other.value||shade.value')
+ assert.ok(appOrRefGuard(make('if(shade.value||solid.value)return false;send()'),'keyboard',ref,{returnFalse:true,first:true}))
+ for(const body of ['if(shade.value&&solid.value)return;search()','if(!shade.value||solid.value)return;search()',
+  'if(shade.value||solid.value)return true;search()','if(shade.value||solid.value)send();search()',
+  'if(shade.value||solid.value){send();return}search()','if(shade.value||solid.value)return;else send();search()',
+  'search();if(shade.value||solid.value)return','if(other.value){if(shade.value||solid.value)return}search()']){
+   assert.throws(()=>appOrRefGuard(make(body),'keyboard',ref,{beforeCall:'search'}),/direct independent guard|precede/)
+ }
+ assert.throws(()=>appOrRefGuard(make('send();if(shade.value||solid.value)return false'),'keyboard',ref,{returnFalse:true,first:true}),/first statement/)
+
 })
 test('extracting real Vue App scope works and omission is reported without executing real App startup',async()=>{
  const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'))

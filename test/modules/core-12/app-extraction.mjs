@@ -120,3 +120,40 @@ export function runAppExtraction(extraction,provided,expose,{auditNames}={}){
  // No generated dependencies; the selected real source executes with caller-supplied values.
  return new Function(...names,extraction.code+'\nreturn {'+expose.join(',')+'}')(...Object.values(provided))
 }
+
+/** Assert an actual top-level early return on independent positive ref OR terms.
+ * Never accepts an occurrence inside AND/NOT/callback/string or the wrong return.
+ * Optional first/beforeCall constrain guard placement before actual operations.
+ */
+export function appOrRefGuard(app,functionName,required,{returnFalse=false,first=false,beforeCall}={}){
+ assert.ok(required.length&&new Set(required).size===required.length,'expected unique positive guard refs')
+ const {nodes:[fn]}=appDeclarations(app,[functionName])
+ assert.equal(fn.type,'FunctionDeclaration','guard target must be a real App function')
+ const flatten=node=>node.type==='LogicalExpression'&&node.operator==='||'
+   ?[...flatten(node.left),...flatten(node.right)]:[node]
+ const termName=node=>node.type==='MemberExpression'&&!node.computed&&
+   node.object?.type==='Identifier'&&node.property?.type==='Identifier'&&node.property.name==='value'
+   ?node.object.name:null
+ const bareReturn=node=>{
+  const r=node.type==='BlockStatement'&&node.body.length===1?node.body[0]:node
+  return r.type==='ReturnStatement'&&(returnFalse
+   ?r.argument?.type==='BooleanLiteral'&&r.argument.value===false
+   :!r.argument)
+ }
+ const stmts=fn.body.body
+ const matches=stmts.filter(n=>n.type==='IfStatement'&&!n.alternate&&bareReturn(n.consequent)&&
+   required.every(ref=>flatten(n.test).some(term=>termName(term)===ref)))
+ assert.equal(matches.length,1,app.filename+' '+functionName+' needs one direct independent guard returning '+(returnFalse?'false':'void')+': '+required.join(', '))
+ const guard=matches[0],index=stmts.indexOf(guard)
+ if(first)assert.equal(index,0,app.filename+' '+functionName+' blocker must be first statement')
+ if(beforeCall){
+  function hasCall(node){
+   if(!node||typeof node.type!=='string')return false
+   if(node.type==='CallExpression'&&node.callee?.type==='Identifier'&&node.callee.name===beforeCall)return true
+   return (VISITOR_KEYS[node.type]??[]).some(k=>Array.isArray(node[k])?node[k].some(hasCall):hasCall(node[k]))
+  }
+  const operation=stmts.findIndex(hasCall)
+  assert.ok(operation>=0&&index<operation,app.filename+' '+functionName+' blocker must precede '+beforeCall)
+ }
+ return {node:guard,terms:flatten(guard.test),names:flatten(guard.test).map(termName),condition:app.source.slice(guard.test.start,guard.test.end)}
+}
