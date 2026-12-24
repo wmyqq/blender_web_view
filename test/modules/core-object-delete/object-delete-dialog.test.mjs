@@ -22,10 +22,11 @@ const proof={revision:2,sequence:7,object,data:'RawMesh',collection:'Collection'
 test('compiled actual Vue object confirmation: exact named target, native preflight only then destructive action; invalid/stale/closed remains disabled',async t=>{
  const received=[],props=Vue.reactive({open:true,session:scope,preflight:null,sequence:7,stage:'正在核验原生对象和依赖关系…'})
  const C=Vue.defineComponent({props:['open','session','preflight','sequence','stage'],emits:['update:open','confirm','return-focus'],render,setup(p,ctx){
-  const args={...logic,computed:Vue.computed,defineProps:()=>p,defineEmits:()=>ctx.emit}
-  return {...args,...new Function(...Object.keys(args),script+'\nreturn {valid,apply,emit}')(...Object.values(args))}
+  const args={...logic,computed:Vue.computed,shallowRef:Vue.shallowRef,nextTick:Vue.nextTick,defineProps:()=>p,defineEmits:()=>ctx.emit}
+  return {...args,...new Function(...Object.keys(args),script+'\nreturn {valid,preserve,apply,applyPreserve,focusCancel,cancelButton,emit}')(...Object.values(args))}
  }})
- const elem=(tag,text='')=>({tag,text,props:{},children:[],parent:null})
+ let focused=null
+ const elem=(tag,text='')=>({tag,text,props:{},children:[],parent:null,focus(){focused=this}})
  const detach=n=>{if(n.parent){n.parent.children.splice(n.parent.children.indexOf(n),1);n.parent=null}}
  const walk=(n,p)=>[...(p(n)?[n]:[]),...n.children.flatMap(c=>walk(c,p))]
  const text=n=>n.tag==='#comment'?'':n.text+n.children.map(text).join('')
@@ -49,4 +50,27 @@ test('compiled actual Vue object confirmation: exact named target, native prefli
  props.sequence=7;props.preflight={...proof,nativeSelection:{active:object,selected:[object]}};await Vue.nextTick()
  assert.equal(button().props.disabled,true)
  props.preflight=proof;props.open=false;await Vue.nextTick();assert.equal(button().props.disabled,true);submit();assert.equal(received.length,1)
+
+ // Separate mode, native proof exact material name, generic submit never
+ // emits a preserve action, and Cancel receives explicit initial focus.
+ const materialMesh={...mesh,materialSlotInfo:{slots:[{index:0,link:'DATA',dataMaterialName:'Native Matte',material:{name:'Native Matte',origin:'LOCAL'}}]}}
+ const preserveScope=logic.captureObjectDeleteScope({...live,materialPreserveEnabled:true,mesh:materialMesh,state:{...state,mesh:materialMesh}})
+ const materialProof={...proof,material:{name:'Native Matte',users:1,realUsers:1,fakeUser:false,disposition:logic.objectDeletePreservePolicy},proof:'a'.repeat(64)}
+ props.session=preserveScope;props.sequence=7;props.open=true;props.preflight=null;await Vue.nextTick()
+ const preserveButton=()=>walk(root,n=>n.tag==='button'&&text(n)==='删除对象并保留材质（Fake User）')[0]
+ const cancel=()=>walk(root,n=>n.tag==='button'&&text(n)==='取消')[0]
+ assert.ok(preserveButton());assert.equal(preserveButton().props.type,'button');assert.equal(preserveButton().props.disabled,true)
+ assert.equal(button(),undefined);assert.doesNotMatch(text(root),/原生独占材质：Native Matte/)
+ const content=walk(root,n=>n.tag==='stub-Content')[0]
+ let prevented=false;content.props.onOpenAutoFocus({preventDefault(){prevented=true}});await Vue.nextTick()
+ assert.equal(prevented,true);assert.equal(focused,cancel())
+ props.preflight=materialProof;await Vue.nextTick()
+ assert.match(text(root),/原生独占材质：Native Matte/);assert.match(text(root),/1 个实际用户，未设 Fake User/)
+ assert.equal(preserveButton().props.disabled,false)
+ submit();assert.equal(received.length,1)
+ preserveButton().props.onClick();assert.equal(received.length,2)
+ assert.deepEqual(received[1],{scope:preserveScope,proof:materialProof,sequence:7,choice:logic.objectDeletePreservePolicy})
+ props.preflight={...materialProof,material:{...materialProof.material,name:'Other'}};await Vue.nextTick()
+ assert.equal(preserveButton().props.disabled,true);preserveButton().props.onClick();assert.equal(received.length,2)
+
 })

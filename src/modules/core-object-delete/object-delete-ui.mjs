@@ -1,7 +1,11 @@
 // Explicit native object deletion scope and exact receipt helpers.
-// Material-bearing and dependent objects remain excluded by native preflight.
+// CORE13 remains zero-slot. CORE14 is a separate opt-in proof and explicit
+// Fake User choice; never fall back to ordinary material-bearing deletion.
 const validName=n=>typeof n==='string'&&new TextEncoder().encode(n).length>0&&
  new TextEncoder().encode(n).length<=63&&[...n].every(c=>{const cp=c.codePointAt(0);return cp>=32&&cp!==127&&(cp<0xd800||cp>0xdfff)})
+export const objectDeletePreservePolicy='PRESERVE_FAKE_USER'
+const proofToken=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x)
+const exact=(v,names)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===names.length&&names.every(k=>Object.hasOwn(v,k))
 const singleton=(selection,name)=>selection?.active===name&&Array.isArray(selection.selected)&&
  selection.selected.length===1&&selection.selected[0]===name
 const rowFingerprint=row=>JSON.stringify([row.name,row.kind,row.collections,row.parent,row.hidden,row.viewportHidden,
@@ -26,7 +30,7 @@ function nativeSelection(state,rows){
 }
 function equalNative(a,b){return !!a&&!!b&&a.active===b.active&&JSON.stringify(a.selected)===JSON.stringify(b.selected)}
 export function captureObjectDeleteScope(live){
- const {enabled,state,object,display,selection,mesh,workspace,epoch,generation,camera,projection}=live??{}
+ const {enabled,materialPreserveEnabled,state,object,display,selection,mesh,workspace,epoch,generation,camera,projection}=live??{}
  const rows=rowsOf(state),row=rows?.find(o=>o.name===object),native=nativeSelection(state,rows)
  if(!native||enabled!==true||display!=='object'||!validName(object)||!singleton(selection,object)||
    !row||row.kind!=='MESH'||row.editable!==true||row.hidden!==false||row.selectableInView!==true||
@@ -35,18 +39,30 @@ export function captureObjectDeleteScope(live){
    mesh.editable!==true||mesh.objectHidden===true||!Number.isSafeInteger(state.revision)||state.revision<0||
    !Number.isSafeInteger(epoch)||epoch<0||!Number.isSafeInteger(generation)||generation<0||
    typeof workspace!=='string')return null
+ // This is only an eligibility hint from the live mesh snapshot; native
+ // preflight independently proves exclusive owner/fake-user/origin/geometry.
+ // With capability off retain the existing CORE13 refusal flow. With it on,
+ // a known material-bearing cage can never open an ordinary delete route.
+ let material=null
+ const slots=mesh?.materialSlotInfo?.slots
+ if(materialPreserveEnabled===true&&Array.isArray(slots)&&slots.length){
+  if(slots.length!==1||slots[0]?.index!==0||slots[0].link!=='DATA'||
+     !validName(slots[0].material?.name)||slots[0].material.origin!=='LOCAL'||
+     slots[0].dataMaterialName!==slots[0].material.name)return null
+  material=slots[0].material.name
+ }
  const remaining=rows.filter(o=>o.name!==object)
  const nativeActive=native.active===object?null:native.active
  const expectedSelection=Object.freeze({active:nativeActive,selected:Object.freeze(native.selected.filter(n=>n!==object))})
  const expectedMesh=remaining.find(o=>o.name===nativeActive&&o.kind==='MESH')?.name??
    remaining.filter(o=>o.kind==='MESH').map(o=>o.name).sort(compareNames)[0]??null
- return Object.freeze({object,collection:row.collections[0],state,mesh,workspace,epoch,generation,camera,projection,revision:state.revision,
+ return Object.freeze({object,material,collection:row.collections[0],state,mesh,workspace,epoch,generation,camera,projection,revision:state.revision,
    scene:state.scene,frame:state.frame,
    nativeBefore:Object.freeze({active:native.active,selected:Object.freeze(native.selected)}),
    expectedSelection,expectedMesh,survivors:Object.freeze(remaining.map(rowFingerprint).sort())})
 }
 export function objectDeleteCommand(scope,live,confirmed){
- if(confirmed!==true||!sameObjectDeleteScope(scope,captureObjectDeleteScope(live)))return null
+ if(confirmed!==true||scope?.material!==null||!sameObjectDeleteScope(scope,captureObjectDeleteScope(live)))return null
  return {op:'delete_mesh_object',object:scope.object,data:{mode:'OBJECT',selected:[scope.object],confirm:true}}
 }
 export function validObjectDeleteReceipt(reply,scope){
@@ -54,6 +70,7 @@ export function validObjectDeleteReceipt(reply,scope){
  if(!scope||!r||!rows||reply.revision!==scope.revision+1||reply.scene!==scope.scene||reply.frame!==scope.frame||
    r.object!==scope.object||r.collection!==scope.collection||!validName(r.data)||
    r.remainingObjectCount!==rows.length||rows.some(o=>o.name===scope.object)||
+   (scope.material===null?Object.hasOwn(r,'material'):!validPreserveReceiptMaterial(r.material,scope.material))||
    JSON.stringify(rows.map(rowFingerprint).sort())!==JSON.stringify(scope.survivors)||
    !equalNative(native,scope.expectedSelection)||
    !Array.isArray(reply.selected)||reply.selected.length!==0||
@@ -67,10 +84,10 @@ export function validObjectDeleteReceipt(reply,scope){
  })
 }
 
-// Inactive by default; only the explicit opt-in backend publishes capability.
+// CORE14 capability remains inactive unless the server is explicitly opted in.
 export function sameObjectDeleteScope(scope,now){
  return !!scope&&!!now&&scope.state===now.state&&scope.mesh===now.mesh&&
-  ['object','collection','revision','workspace','epoch','generation','camera','projection'].every(k=>scope[k]===now[k])&&
+  ['object','material','collection','revision','workspace','epoch','generation','camera','projection'].every(k=>scope[k]===now[k])&&
   equalNative(scope.nativeBefore,now.nativeBefore)&&scope.expectedMesh===now.expectedMesh&&
   JSON.stringify(scope.survivors)===JSON.stringify(now.survivors)
 }
@@ -83,13 +100,32 @@ export function validObjectDeletePreflight(reply,scope,sequence){
  if(!scope||!reply||reply.revision!==scope.revision||reply.sequence!==sequence||!validName(reply.data)||
     reply.object!==scope.object||reply.collection!==scope.collection||reply.remainingObjectCount!==scope.survivors.length||
     !Array.isArray(reply.count)||reply.count.length!==3||!reply.count.every(n=>Number.isSafeInteger(n)&&n>=0)||
-    JSON.stringify(reply.count)!==JSON.stringify(scope.mesh.count)||reply.expectedMesh!==scope.expectedMesh)return false
+    JSON.stringify(reply.count)!==JSON.stringify(scope.mesh.count)||reply.expectedMesh!==scope.expectedMesh||
+    (scope.material===null?(Object.hasOwn(reply,'material')||Object.hasOwn(reply,'proof')):
+      !validPreservePreflightMaterial(reply.material,scope.material)||!proofToken(reply.proof)))return false
  const rows=rowsOf(scope.state)?.filter(o=>o.name!==scope.object)
  return !!rows&&equalNative(nativeSelection({objectSelection:reply.nativeSelection},rows),scope.expectedSelection)
 }
+function validPreservePreflightMaterial(m,name){
+ return exact(m,['name','users','fakeUser','realUsers','disposition'])&&m.name===name&&m.users===1&&
+   m.fakeUser===false&&m.realUsers===1&&m.disposition===objectDeletePreservePolicy
+}
+function validPreserveReceiptMaterial(m,name){
+ return exact(m,['name','disposition','fakeUser','retainedNow','realUsers','persistent'])&&m.name===name&&
+   m.disposition===objectDeletePreservePolicy&&m.fakeUser===true&&m.retainedNow===true&&
+   m.realUsers===0&&m.persistent===true
+}
 export function confirmedObjectDeleteCommand(scope,live,proof,sequence,confirmed){
  if(!validObjectDeletePreflight(proof,scope,sequence))return null
- return objectDeleteCommand(scope,live,confirmed)
+ if(scope.material===null)return objectDeleteCommand(scope,live,confirmed)
+ // Distinct explicit consent: true/generic form submit cannot authorize this.
+ if(confirmed!==objectDeletePreservePolicy||!sameObjectDeleteScope(scope,captureObjectDeleteScope(live)))return null
+ return {op:'delete_mesh_object_preserve_material',object:scope.object,data:{mode:'OBJECT',selected:[scope.object],
+    confirm:true,material:proof.material.name,materialDisposition:objectDeletePreservePolicy,sequence,proof:proof.proof}}
+}
+export function objectDeletePreserveCancelCommand(scope,proof,sequence){
+ if(!scope?.material||!validObjectDeletePreflight(proof,scope,sequence))return null
+ return {object:scope.object,revision:scope.revision,sequence,proof:proof.proof}
 }
 export function validObjectDeleteConfirmedReceipt(reply,scope,proof,sequence){
  return validObjectDeletePreflight(proof,scope,sequence)&&validObjectDeleteReceipt(reply,scope)&&

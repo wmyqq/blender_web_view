@@ -20,7 +20,7 @@ const object='Target',row={name:object,kind:'MESH',collections:['Collection'],pa
 const survivor={...row,name:'Survivor'}
 const camera={...row,name:'Camera',kind:'CAMERA',count:null,editable:false}
 const originalMesh={name:object,editable:true,objectHidden:false,count:[4,4,1],vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[0,3]],faces:[[0,1,2,3]]}
-function runtime(t,{enabled=true,last=false}={}){
+function runtime(t,{enabled=true,last=false,preserve=false,materialBearing=preserve,unsupported=false}={}){
  const requests=[],accepted=[],viewportSync=[],flags={grab:false,lasso:false,circle:false,popup:false}
  const doc={activeElement:null,querySelector:sel=>flags.popup&&sel.includes('[role="dialog"]')?{}:null}
  function element(tag,attrs={},parentNode=null){return {nodeType:1,localName:tag,ownerDocument:doc,parentNode,getAttribute:k=>attrs[k]??null,
@@ -29,7 +29,9 @@ function runtime(t,{enabled=true,last=false}={}){
  const region=element('div',{'data-ui-region':'viewport'},doc.body),canvas=element('canvas',{},region)
  const sidebar=element('div',{'data-ui-region':'sidebar'},doc.body),foreign=element('canvas',{},sidebar),input=element('input',{},sidebar)
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
- const state=shallowRef({objectDeleteEnabled:enabled,revision:7,scene:'Scene',frame:1,mesh:originalMesh,
+ const materialMesh=materialBearing?{...originalMesh,materialSlotInfo:{activeIndex:0,
+  slots:[{index:0,link:'DATA',dataMaterialName:'Exact Material',material:{name:'Exact Material',origin:unsupported?'LINKED':'LOCAL'}}]}}:originalMesh
+ const state=shallowRef({objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,revision:7,scene:'Scene',frame:1,mesh:materialMesh,
   objects:last?[row,camera]:[row,camera,survivor],objectSelection:last?{active:object,selected:['Camera',object]}:{active:'Survivor',selected:['Camera','Survivor']}})
  Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,...logic,ref,shallowRef,computed,watch,nextTick,onUnmounted(){},state,mesh:computed(()=>state.value.mesh),
   name:ref(object),display:ref('object'),mode:ref('v'),sel:ref([]),tool:ref('select'),workspace:ref('layout'),
@@ -53,7 +55,7 @@ function runtime(t,{enabled=true,last=false}={}){
   'openObjectDelete','closeObjectDelete','confirmObjectDelete','canObjectDeleteFromSearch','objectDeleteInterrupt','launchObjectDeleteFromMenu']
  const api=owner.run(()=>runAppExtraction(extraction,args,exposed,{auditNames:[
   'keyboard','objectDeleteOpen','openDeleteMenu','pointerMenuConflict','modePieModalPresent','deleteMenuModalPresent','objectDeleteCompeting','objectDeleteLiveState',
-  'objectDeleteScope','canObjectDeleteFromSearch','closeObjectDelete','returnObjectDeleteFocus','openObjectDelete','checkObjectDelete',
+  'objectDeleteScope','canObjectDeleteFromSearch','closeObjectDelete','cancelObjectDeletePreserveProof','returnObjectDeleteFocus','openObjectDelete','checkObjectDelete',
   'launchObjectDeleteFromMenu','confirmObjectDelete','objectDeleteInterrupt'
  ]}))
  function press(code='KeyX',extra={}){
@@ -65,11 +67,14 @@ function runtime(t,{enabled=true,last=false}={}){
  const flush=async()=>{for(let i=0;i<5;i++)await nextTick()}
  const proof=job=>({object,data:'RawTargetMesh',collection:'Collection',count:[4,4,1],remainingObjectCount:last?1:2,
   nativeSelection:last?{selected:['Camera'],active:null}:{selected:['Camera','Survivor'],active:'Survivor'},
-  expectedMesh:last?null:'Survivor',revision:job.body.revision,sequence:job.body.sequence})
- const reply=()=>({objectDeleteEnabled:true,revision:8,scene:'Scene',frame:1,mesh:last?null:{name:'Survivor',editable:true},
+  expectedMesh:last?null:'Survivor',revision:job.body.revision,sequence:job.body.sequence,
+  ...(job.url==='/api/preflight-material-preserve-delete'?{proof:String(job.body.sequence).padStart(64,'0'),
+    material:{name:'Exact Material',users:1,realUsers:1,fakeUser:false,disposition:logic.objectDeletePreservePolicy}}:{})})
+ const reply=()=>({objectDeleteEnabled:true,materialPreserveEnabled:preserve,revision:8,scene:'Scene',frame:1,mesh:last?null:{name:'Survivor',editable:true},
   objects:last?[camera]:[camera,survivor],context:[{name:'Camera',kind:'CAMERA'}],
   objectSelection:last?{selected:['Camera'],active:null}:{selected:['Camera','Survivor'],active:'Survivor'},
-  selected:[],objectDeletion:{object,data:'RawTargetMesh',collection:'Collection',remainingObjectCount:last?1:2}})
+  selected:[],objectDeletion:{object,data:'RawTargetMesh',collection:'Collection',remainingObjectCount:last?1:2,
+    ...(preserve?{material:{name:'Exact Material',disposition:logic.objectDeletePreservePolicy,retainedNow:true,fakeUser:true,realUsers:0,persistent:true}}:{})}})
  return {...args,...api,requests,accepted,viewportSync,doc,canvas,foreign,input,flags,press,flush,proof,reply}
 }
 test('actual App explicit kill-switch X/Delete has no preflight/write; enabled explicit current target opens read-only preflight and no confirm until proof',async t=>{
@@ -102,7 +107,7 @@ test('actual App explicit kill-switch X/Delete has no preflight/write; enabled e
 test('actual App invalid preflight, cancellation and ABA discard stale scope and late proof; F3 availability without opening over search',async t=>{
  const a=runtime(t)
  a.opSearchOpen.value=true;assert.equal(a.canObjectDeleteFromSearch.value,true);assert.equal(a.openObjectDelete(),false);a.opSearchOpen.value=false
- for(const flag of ['vertexMenuRequest','deleteLoopBusy','edgeMenuRequest','faceMenuRequest','collapseOpen','outsetOpen','splitNonplanarOpen','similarMenuRequest','mergeMenuRequest','regionPending','busy','modelLocked','previewing','inCamera']){
+ for(const flag of ['objectContextRequest','wirePreviewOwner','vertexMenuRequest','deleteLoopBusy','edgeMenuRequest','faceMenuRequest','collapseOpen','outsetOpen','splitNonplanarOpen','similarMenuRequest','mergeMenuRequest','regionPending','busy','modelLocked','previewing','inCamera']){
   a[flag].value=true;assert.equal(a.openObjectDelete(),false,flag);a[flag].value=false
  }
  assert.ok(a.openObjectDelete());let job=a.requests.at(-1)
@@ -111,7 +116,7 @@ test('actual App invalid preflight, cancellation and ABA discard stale scope and
  const old=a.objectDeleteSession.value;a.closeObjectDelete()
  assert.equal(await a.confirmObjectDelete({scope:old,proof:null,sequence:job.body.sequence}),false)
  for(const [key,value] of [['workspace','model'],['vertexGroupDocumentEpoch',2],['name','Other'],['state',{...a.state.value,revision:8}],
-  ['display','edit'],['camera','front'],['projection','ortho'],['objectSelection',{selected:['Survivor'],active:'Survivor'}],['outsetOpen',true],['similarMenuRequest',{}],['collapseOpen',true],['edgeMenuRequest',{}],['faceMenuRequest',{}],['deleteLoopBusy',true],['vertexMenuRequest',{}]]){
+  ['display','edit'],['camera','front'],['projection','ortho'],['objectSelection',{selected:['Survivor'],active:'Survivor'}],['outsetOpen',true],['similarMenuRequest',{}],['collapseOpen',true],['edgeMenuRequest',{}],['faceMenuRequest',{}],['deleteLoopBusy',true],['wirePreviewOwner','subdivide-wire'],['wirePreviewOwner','extrude-vertex'],['objectContextRequest',{}],['vertexMenuRequest',{}]]){
   assert.ok(a.openObjectDelete());job=a.requests.at(-1);const s=a.objectDeleteSession.value,before=a[key].value
   a[key].value=value;a[key].value=before
   assert.equal(a.objectDeleteOpen.value,false,key)
@@ -135,5 +140,99 @@ test('actual App validates exact receipt and generation after native write, fina
   const result=x.reply();if(change==='tamper')result.objectSelection={active:null,selected:['Camera','Survivor']}
   x.requests.at(-1).resolve(result)
   assert.equal(await pending,false);assert.match(x.status.value,/需核验/);assert.equal(x.accepted.length,0)
+ }
+})
+
+
+test('CORE14 actual App opt-in opens a separate native proof and requires explicit Fake User choice, not ordinary confirm',async t=>{
+ const a=runtime(t,{preserve:true})
+ assert.equal(a.press('KeyX'),true);assert.equal(a.objectDeleteOpen.value,true)
+ const q=a.requests[0],scope=a.objectDeleteSession.value
+ assert.equal(scope.material,'Exact Material')
+ assert.equal(q.url,'/api/preflight-material-preserve-delete')
+ assert.deepEqual(q.body,{object,revision:7,sequence:1,selection:{mode:'OBJECT',selected:[object]}})
+ assert.equal(await a.confirmObjectDelete({scope,proof:null,sequence:1,choice:logic.objectDeletePreservePolicy}),false)
+ assert.equal(a.requests.length,1)
+ q.resolve(a.proof(q));await a.flush()
+ const proof=a.objectDeleteProof.value
+ assert.ok(proof);assert.equal(proof.material.name,'Exact Material')
+ assert.equal(Object.isFrozen(proof.material),true)
+ for(const choice of [undefined,true,false,'ALLOW_NATIVE_ORPHAN'])assert.equal(await a.confirmObjectDelete({scope,proof,sequence:1,choice}),false)
+ assert.equal(a.requests.length,1)
+ assert.equal(await a.edit('delete_mesh_object_preserve_material',{},object),false)
+ const sent=a.confirmObjectDelete({scope,proof,sequence:1,choice:logic.objectDeletePreservePolicy})
+ assert.equal(a.requests.length,2);assert.equal(a.objectDeleteOpen.value,false)
+ assert.deepEqual(a.requests[1].body,{op:'delete_mesh_object_preserve_material',revision:7,object,
+  data:{mode:'OBJECT',selected:[object],confirm:true,material:'Exact Material',materialDisposition:'PRESERVE_FAKE_USER',sequence:1,proof:proof.proof}})
+ assert.equal(await a.confirmObjectDelete({scope,proof,sequence:1,choice:logic.objectDeletePreservePolicy}),false)
+ a.requests[1].resolve(a.reply());assert.equal(await sent,true)
+ assert.deepEqual(a.objectSelection.value,emptySelection());assert.equal(a.name.value,'Survivor')
+ assert.equal(a.accepted.length,1);assert.equal(a.accepted[0].fit,false)
+})
+test('CORE14 actual App disabled/unsupported capability and failed native origin preflight cannot fall back to ordinary deletion',async t=>{
+ const off=runtime(t,{preserve:false,materialBearing:true})
+ assert.equal(off.press('KeyX'),true);assert.equal(off.requests[0].url,'/api/preflight-object-delete')
+ off.requests[0].reject(Error('首版拒绝带材质槽'));await off.flush()
+ assert.equal(off.objectDeleteProof.value,null)
+ assert.equal(await off.confirmObjectDelete({scope:off.objectDeleteSession.value,proof:null,sequence:1}),false)
+ assert.equal(off.requests.length,1)
+ const bad=runtime(t,{preserve:true,unsupported:true})
+ assert.equal(bad.press('KeyX'),true);assert.equal(bad.objectDeleteOpen.value,false)
+ assert.equal(bad.requests.length,0)
+ const refused=runtime(t,{preserve:true})
+ assert.ok(refused.openObjectDelete());const q=refused.requests[0]
+ q.reject(Error('材质存在原生库来源弱引用，暂不允许删除'));await refused.flush()
+ assert.match(refused.objectDeleteStage.value,/库来源弱引用/)
+ assert.equal(refused.objectDeleteProof.value,null)
+ assert.equal(await refused.confirmObjectDelete({scope:refused.objectDeleteSession.value,proof:null,sequence:1,choice:logic.objectDeletePreservePolicy}),false)
+ assert.equal(refused.requests.length,1) // never issue ordinary preflight fallback or edit
+})
+test('CORE14 actual App cancellation retires exact one-shot token; late proof/new-modal ABA never triggers a write',async t=>{
+ const a=runtime(t,{preserve:true})
+ assert.ok(a.openObjectDelete());const old=a.requests[0],oldScope=a.objectDeleteSession.value
+ a.closeObjectDelete();assert.equal(a.requests.length,1)
+ assert.ok(a.openObjectDelete());const current=a.requests[1],scope=a.objectDeleteSession.value
+ old.resolve(a.proof(old));await a.flush()
+ assert.equal(a.requests[2].url,'/api/cancel-material-preserve-delete')
+ assert.deepEqual(a.requests[2].body,{object,revision:7,sequence:old.body.sequence,proof:a.proof(old).proof})
+ a.requests[2].resolve({cancelled:false})
+ current.resolve(a.proof(current));await a.flush()
+ const proof=a.objectDeleteProof.value;assert.ok(proof);assert.equal(a.objectDeleteSession.value,scope)
+ assert.equal(await a.confirmObjectDelete({scope:oldScope,proof:a.proof(old),sequence:old.body.sequence,choice:logic.objectDeletePreservePolicy}),false)
+ a.closeObjectDelete()
+ assert.equal(a.requests[3].url,'/api/cancel-material-preserve-delete')
+ assert.deepEqual(a.requests[3].body,{object,revision:7,sequence:current.body.sequence,proof:proof.proof})
+ a.requests[3].resolve({cancelled:true})
+ assert.equal(a.requests.filter(r=>r.url==='/api/edit').length,0)
+ for(const flag of ['objectContextRequest','wirePreviewOwner','deleteLoopBusy','collapseOpen','similarMenuRequest','splitNonplanarOpen','workspace','objectSelection']){
+  assert.ok(a.openObjectDelete());const q=a.requests.at(-1)
+  q.resolve(a.proof(q));await a.flush();const before=a[flag].value
+  a[flag].value=flag==='wirePreviewOwner'?'extrude-vertex':flag==='workspace'?'model':flag==='objectSelection'?{active:'Survivor',selected:['Survivor']}:true
+  a[flag].value=before
+  assert.equal(a.objectDeleteOpen.value,false,flag)
+  const cancellation=a.requests.at(-1);assert.equal(cancellation.url,'/api/cancel-material-preserve-delete',flag)
+  cancellation.resolve({cancelled:true})
+ }
+ assert.equal(a.requests.filter(r=>r.url==='/api/edit').length,0)
+})
+test('CORE14 actual App wrong native material/token/policy receipts and late write ABA fail closed',async t=>{
+ for(const change of ['name','fake','owners','policy','token']){
+  const a=runtime(t,{preserve:true});assert.ok(a.openObjectDelete());const q=a.requests[0],p=a.proof(q)
+  if(change==='name')p.material.name='Other'
+  if(change==='fake')p.material.fakeUser=true
+  if(change==='owners')p.material.realUsers=2
+  if(change==='policy')p.material.disposition='ALLOW_NATIVE_ORPHAN'
+  if(change==='token')p.proof='wrong'
+  q.resolve(p);await a.flush();assert.equal(a.objectDeleteProof.value,null);assert.match(a.objectDeleteStage.value,/不一致/)
+ }
+ for(const change of ['fake','name','extra','ABA']){
+  const a=runtime(t,{preserve:true});assert.ok(a.openObjectDelete());const q=a.requests[0],scope=a.objectDeleteSession.value
+  q.resolve(a.proof(q));await a.flush();const request=a.confirmObjectDelete({scope,proof:a.objectDeleteProof.value,sequence:1,choice:logic.objectDeletePreservePolicy})
+  const reply=a.reply()
+  if(change==='fake')reply.objectDeletion.material.fakeUser=false
+  if(change==='name')reply.objectDeletion.material.name='Other'
+  if(change==='extra')reply.objectDeletion.material.extra=true
+  if(change==='ABA'){const before=a.workspace.value;a.workspace.value='model';a.workspace.value=before}
+  a.requests.at(-1).resolve(reply);assert.equal(await request,false);assert.equal(a.accepted.length,0);assert.match(a.status.value,/需核验/)
  }
 })

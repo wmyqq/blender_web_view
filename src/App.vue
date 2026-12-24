@@ -170,7 +170,7 @@ import {captureDeleteScope,sameDeleteScope,deleteAllowed,canOpenDeleteMenu} from
 import {captureMergeScope,sameMergeScope,mergeAllowed,canOpenMergeMenu} from './modules/ui-merge-menu/merge-menu.mjs'
 import {canOpenMeshAdd} from './modules/ui-05/add-menu.mjs'
 import ObjectDeleteDialog from './modules/core-object-delete/ObjectDeleteDialog.vue'
-import {captureObjectDeleteScope,sameObjectDeleteScope,objectDeletePreflightCommand,validObjectDeletePreflight,confirmedObjectDeleteCommand,validObjectDeleteConfirmedReceipt} from './modules/core-object-delete/object-delete-ui.mjs'
+import {captureObjectDeleteScope,sameObjectDeleteScope,objectDeletePreflightCommand,validObjectDeletePreflight,confirmedObjectDeleteCommand,validObjectDeleteConfirmedReceipt,objectDeletePreserveCancelCommand} from './modules/core-object-delete/object-delete-ui.mjs'
 import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,
   MenubarRoot,MenubarMenu,MenubarTrigger,MenubarPortal,MenubarContent,MenubarItem,MenubarSeparator,MenubarSub,MenubarSubTrigger,MenubarSubContent,
   TabsRoot,TabsList,TabsTrigger,TabsContent,
@@ -1364,7 +1364,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
@@ -1379,10 +1379,13 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(readOnlyObject.value&&!['cursor_place','viewport_pose','objects_to_cursor','undo','redo','history'].includes(op)){status.value='当前对象只读，未修改项目';return}
   if(modelLocked.value&&!['cursor_place','viewport_pose','objects_to_cursor','join_meshes','boolean_pair_difference','boolean_pair_operation','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','undo','redo','history'].includes(op)){status.value='建模写入仅支持单个已选中的活跃网格';return}
   if(!objectPicked.value&&!['cursor_place','viewport_pose','objects_to_cursor','join_meshes','boolean_pair_difference','boolean_pair_operation','cube','empty','primitive','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','undo','redo','history'].includes(op)){status.value='请先选中一个网格';return}
-  if(op==='delete_mesh_object'&&(!knifeSource||
-      knifeSource.receiptGeneration!==objectDeleteReceiptGeneration||
-      JSON.stringify(confirmedObjectDeleteCommand(knifeSource.scope,objectDeleteLiveState(),knifeSource.proof,knifeSource.sequence,true)?.data)!==JSON.stringify(data)||
-      objectName!==knifeSource.scope.object)){status.value='对象删除确认已失效；未写入存档';return false}
+  if(op==='delete_mesh_object'||op==='delete_mesh_object_preserve_material'){
+    const confirmed=knifeSource&&confirmedObjectDeleteCommand(knifeSource.scope,objectDeleteLiveState(),
+      knifeSource.proof,knifeSource.sequence,op==='delete_mesh_object_preserve_material'?knifeSource.choice:true)
+    if(!knifeSource||knifeSource.receiptGeneration!==objectDeleteReceiptGeneration||
+       confirmed?.op!==op||JSON.stringify(confirmed?.data)!==JSON.stringify(data)||
+       objectName!==knifeSource.scope.object){status.value='对象删除确认已失效；未写入存档';return false}
+  }
   const editLabel=op==='normals'&&data.method==='FLIP'?'翻转所选面法线':op==='uv_pin'?(data.pin?'固定所选面 UV':'取消固定所选面 UV'):desc[op]
   busy.value=true;err.value='';status.value=editLabel+'…'
   const stamp=performance.now()
@@ -1607,7 +1610,7 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
       }
       mode.value='e'
     }
-    if(op==='delete_mesh_object'){
+    if(op==='delete_mesh_object'||op==='delete_mesh_object_preserve_material'){
       if(!knifeSource||knifeSource.receiptGeneration!==objectDeleteReceiptGeneration||
          !sameObjectDeleteScope(knifeSource.scope,captureObjectDeleteScope(objectDeleteLiveState(true)))||
          !validObjectDeleteConfirmedReceipt(r,knifeSource.scope,knifeSource.proof,knifeSource.sequence)){
@@ -1625,7 +1628,7 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
     if(op==='loopcut'){mode.value='e';tool.value='select'}
     accept(r,['cube','empty','primitive'].includes(op)&&data.geometryMode!=='edit',preserveMeshSelection?[...sel.value]:r.selected??[])
     if(uvPickBefore)meshPickHistory.value=preserveUvPickHistory(uvPickBefore,uvSelectionContext(),mesh.value)
-    if(op==='delete_mesh_object'){
+    if(op==='delete_mesh_object'||op==='delete_mesh_object_preserve_material'){
       objectSelection.value=emptySelection();outlinerAnchor.value=null;sel.value=[]
       cutterRoute.value=null;quickBoolDisplay.value=null;tool.value='select';syncViewport()
     }
@@ -4846,7 +4849,11 @@ const opCatalog=computed(()=>{
   add('hide-mesh','隐藏所选元素',['Hide Selected'],'网格 › 可见性',canHideMesh.value,()=>meshVisibility('HIDE'),'H')
   add('reveal-mesh','显示隐藏元素',['Reveal Hidden'],'网格 › 可见性',canRevealMesh.value,()=>meshVisibility('REVEAL'),'Alt+H')
   add('delete','删除',['Delete','Remove'],'网格 › 编辑',canDelete.value,openDelete,'X')
-  if(state.value?.objectDeleteEnabled===true)add('delete-object','删除对象…',['Delete Object','Object Delete'],'物体',canObjectDeleteFromSearch.value,openObjectDelete,'X / Delete','确认删除整个独立本地无材质槽网格对象，原生预检通过后才可写入。')
+  if(state.value?.objectDeleteEnabled===true){
+    const retain=state.value?.materialPreserveEnabled===true&&mesh.value?.materialSlotInfo?.slots?.length===1
+    if(retain)add('delete-object-preserve-material','删除对象并保留材质（Fake User）',['Delete Object Preserve Material','Delete Object','Fake User'],'物体',canObjectDeleteFromSearch.value,openObjectDelete,'X / Delete','仅原生预检通过的本地独占材质；明确确认设置 Fake User 后才删除整个对象。')
+    else add('delete-object','删除对象…',['Delete Object','Object Delete'],'物体',canObjectDeleteFromSearch.value,openObjectDelete,'X / Delete','确认删除整个独立本地无材质槽网格对象，原生预检通过后才可写入。')
+  }
   add('delete-edge-loop','删除边循环…',['Delete Edge Loops','Edge Loops 删除'],'网格 › 删除',deleteLoopMenuAvailable.value,openDeleteLoop,'','原生删除完整三层矩形闭壳的中部四边循环；先预览，再确认。')
   add('dissolve','溶解边',['Dissolve Edges'],'网格 › 边',canBevel.value,openDissolve)
   add('slide','顶点滑移',['Vertex Slide','Slide Vertices'],'网格 › 点',canSlideVertex.value,openSlideVertex,'Shift+V')
@@ -6297,7 +6304,8 @@ async function acceptFaceMenu(kind,intent){
   return false
 }
 
-// CORE13 explicit object-delete confirmation; capability is withheld when disabled.
+// CORE13 explicit object-delete confirmation; CORE14 material preserve uses a separate proof and explicit policy.
+// Material-preserve capability is withheld unless explicitly opted in.
 // Separate from mesh-element X menu.
 const objectDeleteSession=shallowRef(null),objectDeleteProof=shallowRef(null),objectDeleteStage=ref('')
 const objectDeleteGeneration=ref(0),objectDeleteSequence=ref(0)
@@ -6322,16 +6330,27 @@ function objectDeleteLiveState(allowBusy=false,allowSearch=false,allowObjectCont
   return {enabled:state.value?.objectDeleteEnabled===true&&online.value&&(allowBusy||!busy.value)&&
     objectPicked.value&&!modelLocked.value&&!readOnlyObject.value&&!previewing.value&&pendingFrame.value===null&&
     !inCamera.value&&!localTarget.value&&!numericTransform.value&&tool.value==='select'&&!objectDeleteCompeting(allowSearch,allowObjectContext),
+    materialPreserveEnabled:state.value?.materialPreserveEnabled===true,
     state:state.value,object:name.value,display:display.value,selection:objectSelection.value,mesh:mesh.value,
     workspace:workspace.value,epoch:vertexGroupDocumentEpoch.value,generation:objectDeleteGeneration.value,camera:camera.value,projection:projection.value}
 }
 const objectDeleteScope=computed(()=>captureObjectDeleteScope(objectDeleteLiveState()))
 const canObjectDeleteFromSearch=computed(()=>!!captureObjectDeleteScope(objectDeleteLiveState(false,true)))
+function cancelObjectDeletePreserveProof(scope,proof,sequence){
+  const request=objectDeletePreserveCancelCommand(scope,proof,sequence)
+  if(!request)return
+  // Matching token/sequence only. A delayed cancel cannot retire a newer
+  // native proof, nor does cancellation ever call an edit endpoint.
+  void api('/api/cancel-material-preserve-delete',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    body:JSON.stringify(request)}).catch(()=>{})
+}
 function closeObjectDelete(){
   if(!objectDeleteOpen.value&&!objectDeleteSession.value)return false
+  const scope=objectDeleteSession.value,proof=objectDeleteProof.value,sequence=objectDeleteSequence.value
   objectDeleteOpen.value=false;objectDeleteSession.value=null;objectDeleteProof.value=null
   objectDeleteGeneration.value++
   status.value='已取消对象删除；未写入存档'
+  if(scope?.material)cancelObjectDeletePreserveProof(scope,proof,sequence)
   return true
 }
 function returnObjectDeleteFocus(e){
@@ -6352,12 +6371,18 @@ async function checkObjectDelete(scope,sequence){
   const request=objectDeletePreflightCommand(scope,objectDeleteLiveState(),sequence)
   if(!request)return
   try{
-    const result=await api('/api/preflight-object-delete',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(request)})
+    const result=await api(scope.material?'/api/preflight-material-preserve-delete':'/api/preflight-object-delete',
+      {method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(request)})
     if(!objectDeleteOpen.value||objectDeleteSession.value!==scope||objectDeleteSequence.value!==sequence||
-       !sameObjectDeleteScope(scope,objectDeleteScope.value))return
+       !sameObjectDeleteScope(scope,objectDeleteScope.value)){
+      if(scope.material)cancelObjectDeletePreserveProof(scope,result,sequence)
+      return
+    }
     if(!validObjectDeletePreflight(result,scope,sequence)){objectDeleteStage.value='原生预检回执不一致；不可删除';return}
-    objectDeleteProof.value=Object.freeze(result)
-    objectDeleteStage.value='原生预检通过。确认后才删除并写入存档；取消不修改项目。'
+    objectDeleteProof.value=scope.material?Object.freeze({...result,material:Object.freeze({...result.material})}):Object.freeze(result)
+    objectDeleteStage.value=scope.material?
+      '原生预检通过。只有明确选择“删除对象并保留材质（Fake User）”才写入；取消不修改项目。':
+      '原生预检通过。确认后才删除并写入存档；取消不修改项目。'
   }catch(error){
     if(objectDeleteOpen.value&&objectDeleteSession.value===scope&&objectDeleteSequence.value===sequence){
       objectDeleteProof.value=null;objectDeleteStage.value=error?.message||'原生预检未通过；不可删除'
@@ -6380,13 +6405,14 @@ function launchObjectDeleteFromMenu(){
   nextTick(()=>{host.value?.querySelector('canvas')?.focus({preventScroll:true});openObjectDelete()})
 }
 async function confirmObjectDelete(captured){
-  const {scope,proof,sequence}=captured??{}
+  const {scope,proof,sequence,choice}=captured??{}
   if(!objectDeleteOpen.value||objectDeleteSession.value!==scope||objectDeleteProof.value!==proof||objectDeleteSequence.value!==sequence)return false
-  const request=confirmedObjectDeleteCommand(scope,objectDeleteLiveState(),proof,sequence,true)
+  const consent=scope?.material?choice:true
+  const request=confirmedObjectDeleteCommand(scope,objectDeleteLiveState(),proof,sequence,consent)
   if(!request)return false
   const receiptGeneration=objectDeleteReceiptGeneration
   objectDeleteSession.value=null;objectDeleteProof.value=null;objectDeleteOpen.value=false
-  return edit(request.op,request.data,request.object,{scope,proof,sequence,receiptGeneration})
+  return edit(request.op,request.data,request.object,{scope,proof,sequence,receiptGeneration,choice:consent})
 }
 function objectDeleteInterrupt(){if(objectDeleteOpen.value)closeObjectDelete();else objectDeleteReceiptGeneration++}
 onUnmounted(()=>{objectDeleteInterrupt();window.removeEventListener('blur',objectDeleteInterrupt);window.removeEventListener('resize',objectDeleteInterrupt)})
@@ -6648,7 +6674,7 @@ async function acceptObjectContext(kind,intent){
         </template>
       </MenubarContent></MenubarPortal></MenubarMenu>
       <MenubarMenu v-if="display==='object'" value="object"><MenubarTrigger>物体</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
-        <MenubarItem v-if="state?.objectDeleteEnabled===true" :disabled="!objectDeleteScope" @select="launchObjectDeleteFromMenu">删除对象… <kbd>X / Delete</kbd></MenubarItem>
+        <MenubarItem v-if="state?.objectDeleteEnabled===true" :disabled="!objectDeleteScope" @select="launchObjectDeleteFromMenu">{{objectDeleteScope?.material?'删除对象并保留材质（Fake User）…':'删除对象…'}} <kbd>X / Delete</kbd></MenubarItem>
         <MenubarItem :disabled="!canHideObjects" @select="hideSelectedObjects">隐藏所选对象 <kbd>H</kbd></MenubarItem>
         <MenubarItem :disabled="!canHideUnselectedObjects" @select="hideUnselectedObjects">隐藏未选网格 <kbd>Shift+H</kbd></MenubarItem>
         <MenubarItem :disabled="!canRevealObjects" @select="revealHiddenObjects">显示隐藏对象 <kbd>Alt+H</kbd></MenubarItem>

@@ -1,0 +1,32 @@
+# CORE14 → MAT17 cross-feature acceptance (SOURCE ONLY, UNRUN)
+
+Separate test-only draft atop exact CORE14 draft tree `3fd4b24d102edadcd749ae50cf2a65a68b1de354`. **Current CORE14 positive HTTP preflights refused safely**; this cross-test is not proof that CORE14 or MAT17 reuse after that deletion is working. No production files, UI, flags, material guards or existing test behavior changed. Test is opt-in and must not enter a release gate until CORE14 real 4.3.2/5.3.1 repairs and independent gate have passed, then cross test real verification. No destructive orphan disposition or global cleanup, nor MAT07 recolor of fake-user material.
+
+## Why this matters
+
+A material kept by Fake User is useful only if a later operation can reuse the **same** original material, without clone, lost nodes or clearing Fake User. Existing MAT17 implementation `server/modules/mat-17/material_slot_bind.py` checks exact empty active DATA slot, named local unique Material ID, direct ownership and original raw indices/metadata. Lines around 231–251 capture target material name/Fake User/node tree and native users; bind existing RNA material once and verify exact users+1 with all other materials/objects untouched. These are existing operation invariants, not new assumptions that the cross-feature case will pass.
+
+## Fixture and witnesses
+
+`native-rebind-fixture.py` authors a dedicated small scene in a directly linked Collection:
+- ExclusiveDonation / DonationCage, one simple Principled→Output DATA material `CORE14 Reusable Material`, distinctive color/roughness/metallic, actual users1, fake=false, exactly donor Mesh owner.
+- IndependentDestination / DestinationCage, distinct 2-quad mesh with two original slots: nonempty unrelated Material at slot0 (pre-existing Fake User=true), **active empty DATA slot1**, raw face indices [0,1]. UV data, point scalar attribute and seam/sharp flags provide original cage proof.
+- UnrelatedControl, another local mesh and distinct real-user material with Fake User=false. Archived native selected Destination+Control, active Destination; explicit deletion target not native selected. No Camera data, complex modifiers, drivers, assets or known external dependencies. Target material must still clear all production CORE14 narrow guards; no special fixture bypass.
+
+The fixture imports only the pre-existing independent MAT17 test fixture (exact raw native signature and independent RNA assignment oracle); no application worker or material-bind product module. `native-oracle.py` / `oracle-compare.py` (existing independent actual policy witnesses) compare general native scene, graph, original material/node data and exact lifetime across first and second native save/reopen. Cross fixture additionally snapshots all existing materials' actual typed library weak-reference metadata (where present; exact source-defined filepath/id_name; no resolution or file loading), and exact MAT17 raw geometry/attrs/selection/slots/material semantics. Non-null weak reference is distinct from null and is not deemed harmless. Any mismatch refuses cross-test.
+
+## Acceptance sequence
+
+1. Read source native and archive R0. Target actual material uses1, fake=false, sole donor Mesh incoming occurrence1. Destination had an original empty slot (not created by delete operation). Verify source/archive semantically equal, native selection intact. Ordinary materialless deletion still refuses donor, no write.
+2. Read-only new explicit CORE14 preserve preflight exact donor/name/material/sequence/context. Confirm the explicit preserve policy (no auto Fake User). R1 only intended donor disappears; native reopen owner list empty, users1, fake=true. Original donor Mesh disappears, no source rewrite. Full material structure unchanged, other mesh/material flags and native selection exact. Real second save/reopen of *disposable* R1 copy again fake-only users1, no real owner, graph invariant. Independent general native policy comparator and MAT17 raw signature both required. R1 itself remains current byte-identical; no orphan cleanup.
+3. MAT17 uses actual `GET /api/material-library-bind?object=IndependentDestination&revision=1&q=CORE14+Reusable+Material` to discover real retained material exact name; no new archive. Invalid stale revision, occupied/non-active slot and nonexistent name refuse unchanged. Independent stock Blender native RNA assignment oracle on a separate copy of genuine R1 verifies pointer identity to the original Material, unchanged embedded tree pointer and Material count, sole new destination Mesh occurrence1, users2 including original Fake User=true, destination Object direct Material refs0; then independently saves real expected binding archive.
+4. Actual MAT17 `POST /api/edit` op `material_slot_bind`, exact R1 and data `{index:1,fromCount:2,name:"CORE14 Reusable Material"}`. R2 separate native archive. Verify native slot index/backing pointer exact same named ID; no clone/new Material/name suffix; real users1 (Destination Mesh only), total users2 including fake; old donor absent globally. Native material fingerprint/node tree, all unrelated Material flags/counts, weak metadata, destination original cage/attrs/raw indices and selection unchanged except sole slot pointer; compare reopened R2 exactly to independent native RNA oracle. Real second disposable save/reopen after binding proves both flags/users and node data persist.
+5. Undo MAT17 alone returns exact R1 bytes, still no real users and Fake User=true; undo CORE14 returns exact R0 bytes donor and Material original fake=false/owner1; redo returns exact R1 then R2 bytes, each separate revision/history cursor. Original source SHA unchanged. Existing direct mode/material palette and no global purge remain untouched.
+
+**Execution pending** both exact Linux runtimes, serial only, when root grants native slot. Do not infer cross-feature PASS if earlier CORE14 safe refusal keeps this unrun. No Windows/browser claim.
+
+```sh
+MODELER_RUN_DRAFT_CORE14_MAT17_CROSS=1 BLENDER_BIN=/usr/bin/blender node --test --test-concurrency=1 test/modules/core-14/material-preserve-rebind-http.test.mjs
+```
+
+Run separately with absolute official Blender5.3.1 executable after independently repairing CORE14. Failure diagnostics distinguish CORE14 preflight vs actual MAT17 and native oracle stage. Test default discovery intentionally skips this unpublished acceptance; only explicit run counts.
