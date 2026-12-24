@@ -3,11 +3,12 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
 import * as logic from '../../../src/modules/mesh-36/planarize-faces-ui.mjs'
+import {parseVueApp,runAppExtraction} from '../core-12/app-extraction.mjs'
+import {preserveUvPickHistory} from '../../../src/modules/uv-03/uv-create.mjs'
 const require=createRequire(new URL('../../../package.json',import.meta.url))
-const Vue=require('vue'),{parse,babelParse}=require('@vue/compiler-sfc')
+const Vue=require('vue')
 const root=new URL('../../../',import.meta.url)
-const app=await readFile(new URL('src/App.vue',root),'utf8'),script=parse(app).descriptor.scriptSetup.content
-const ast=babelParse(script,{sourceType:'module'}).program.body
+const app=await readFile(new URL('src/App.vue',root),'utf8'),parsed=parseVueApp(app,'App.vue'),script=parsed.source,ast=parsed.body
 const m={name:'Warped',count:[4,4,1],vertices:[[-1,-1,0],[1,-1,0],[1,1,.4],[-1,1,0]],
  edges:[[0,1],[1,2],[2,3],[0,3]],faces:[[0,1,2,3]],hidden:{v:[],e:[],f:[]},modifierInfo:[],planarizeFacesBlock:null}
 const live={enabled:true,mesh:m,mode:'f',ids:[0],object:m.name,workspace:'layout',revision:6,epoch:2}
@@ -43,23 +44,27 @@ function runtime(t){
   canTopologyPreview:ref(true),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
   meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),
-  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),pendingFrame:ref(null),
+  gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),
+  shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),pendingFrame:ref(null),tool:ref('select'),
+  objectSelection:ref({selected:[m.name]}),
   knifeModalPresent:()=>!!flags.modal,numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),
   readOnlyObject:ref(false),modelLocked:ref(false),objectPicked:ref(true),display:ref('edit'),err:ref(''),status:ref(''),
-  meshPickHistory:ref([0]),preserveUvPickHistory:before=>before.history,auth:'fixture',
+  meshPickHistory:ref([0]),preserveUvPickHistory,auth:'fixture',
   api(url,init){return new Promise(resolve=>calls.push({url,wire:JSON.parse(init.body),resolve}))},
   accept(r,fit,selected){accepts.push(selected);state.value=r}}
- args.vp={isCircleSelecting:()=>!!flags.circle,isLassoSelecting:()=>!!flags.lasso}
+ args.vp={isCircleSelecting:()=>!!flags.circle,isLassoSelecting:()=>!!flags.lasso,hasGrab:()=>!!flags.grab}
  const effect=Vue.effectScope();t.after(()=>effect.stop())
- const api=effect.run(()=>new Function(...Object.keys(args),nodes.map(n=>script.slice(n.start,n.end)).join('\n')+'\nreturn {makeFacesPlanar,planarizeFacesEligible}')(...Object.values(args)))
+ const extraction={app:parsed,nodes,code:nodes.map(n=>script.slice(n.start,n.end)).join('\n')}
+ const api=effect.run(()=>runAppExtraction(extraction,args,['makeFacesPlanar','planarizeFacesEligible'],{
+  auditNames:['planarizeFacesLiveState','planarizeFacesEligible','makeFacesPlanar']}))
  return {...args,...api,calls,accepts,flags}
 }
 test('Actual App F3/menu immediate single write; busy, input and no-op disabled',async t=>{
  const a=runtime(t)
- for(const name of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','regionPending','extrudeActive','insetActive','pendingFrame','previewing','inCamera']){
+ for(const name of ['knifeScope','proportionalSession','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','regionPending','extrudeActive','insetActive','pendingFrame','previewing','inCamera']){
   const old=a[name].value;a[name].value=true;assert.equal(a.makeFacesPlanar(),false);a[name].value=old
  }
- for(const flag of ['circle','lasso','modal']){a.flags[flag]=true;assert.equal(a.makeFacesPlanar(),false);a.flags[flag]=false}
+ for(const flag of ['circle','lasso','modal','grab']){a.flags[flag]=true;assert.equal(a.makeFacesPlanar(),false);a.flags[flag]=false}
  a.sel.value=[];assert.equal(a.makeFacesPlanar(),false);a.sel.value=[0]
  assert.equal(a.calls.length,0)
  const writing=a.makeFacesPlanar()
@@ -69,13 +74,16 @@ test('Actual App F3/menu immediate single write; busy, input and no-op disabled'
  a.calls[0].resolve(reply);assert.equal(await writing,true)
  assert.deepEqual(a.accepts,[[0]]);assert.equal(a.makeFacesPlanar(),false)
  assert.match(app,/add\('planarize-faces'.*makeFacesPlanar/)
- assert.match(app,/\['face','面',\['extrude','planarize-faces'/)
+ assert.match(app,/\['face','面',\[[^\]]*'planarize-faces'/)
 })
 test('Actual App rejects stale selection/workspace ABA and malformed native receipt',async t=>{
- for(const kind of ['selection','workspace','receipt']){
+ for(const kind of ['selection','workspace','receipt','object','checker','inset','shrink','bisect','sphere','normals']){
   const a=runtime(t),writing=a.makeFacesPlanar(),bad=structuredClone(reply)
   if(kind==='selection'){a.sel.value=[];a.sel.value=[0]}
   if(kind==='workspace'){a.workspace.value='modeling';a.workspace.value='layout'}
+  if(kind==='object'){a.objectPicked.value=false;a.objectPicked.value=true}
+  const competitor={checker:'checkerOpen',inset:'individualInsetOpen',shrink:'shrinkFattenOpen',bisect:'bisectOpen',sphere:'sphereOpen',normals:'extrudeNormalsOpen'}[kind]
+  if(competitor){a[competitor].value=true;a[competitor].value=false}
   if(kind==='receipt')bad.planarizeFaces.deviationAfter=.5
   a.calls[0].resolve(bad);assert.equal(await writing,false);assert.equal(a.accepts.length,0)
   assert.match(a.err.value,/不要重复提交/)
