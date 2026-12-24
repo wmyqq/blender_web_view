@@ -15,7 +15,7 @@ const selection=appDeclarations(app,names).nodes
 const block=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
 const nodes=app.body.filter(n=>selection.includes(n)||block.nodes.includes(n))
 const extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
-const closedRefs=`collapseOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest mergeMenuRequest addDialog deleteMenuRequest similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog`.split(' ')
+const closedRefs=`edgeMenuRequest collapseOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest mergeMenuRequest addDialog deleteMenuRequest similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog`.split(' ')
 const object='Target',row={name:object,kind:'MESH',collections:['Collection'],parent:null,hidden:false,viewportHidden:false,viewportGloballyHidden:false,renderHidden:false,selectableInView:true,count:[4,4,1],editable:true}
 const survivor={...row,name:'Survivor'}
 const camera={...row,name:'Camera',kind:'CAMERA',count:null,editable:false}
@@ -31,7 +31,7 @@ function runtime(t,{enabled=true,last=false}={}){
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
  const state=shallowRef({objectDeleteEnabled:enabled,revision:7,scene:'Scene',frame:1,mesh:originalMesh,
   objects:last?[row,camera]:[row,camera,survivor],objectSelection:last?{active:object,selected:['Camera',object]}:{active:'Survivor',selected:['Camera','Survivor']}})
- Object.assign(args,{...logic,ref,shallowRef,computed,watch,nextTick,onUnmounted(){},state,mesh:computed(()=>state.value.mesh),
+ Object.assign(args,{openEdgeMenu:()=>false,selectHoveredLinked:()=>false,...logic,ref,shallowRef,computed,watch,nextTick,onUnmounted(){},state,mesh:computed(()=>state.value.mesh),
   name:ref(object),display:ref('object'),mode:ref('v'),sel:ref([]),tool:ref('select'),workspace:ref('layout'),
   objectSelection:ref({active:object,selected:[object]}),objectPicked:ref(true),writable:ref(true),shrinkFattenEligible:ref({}),vertexBevelEligible:ref({}),modelLocked:ref(false),readOnlyObject:ref(null),
   online:ref(true),busy:ref(false),previewing:ref(false),inCamera:ref(false),localTarget:ref(null),pendingFrame:ref(null),
@@ -102,7 +102,7 @@ test('actual App explicit kill-switch X/Delete has no preflight/write; enabled e
 test('actual App invalid preflight, cancellation and ABA discard stale scope and late proof; F3 availability without opening over search',async t=>{
  const a=runtime(t)
  a.opSearchOpen.value=true;assert.equal(a.canObjectDeleteFromSearch.value,true);assert.equal(a.openObjectDelete(),false);a.opSearchOpen.value=false
- for(const flag of ['collapseOpen','outsetOpen','splitNonplanarOpen','similarMenuRequest','mergeMenuRequest','regionPending','busy','modelLocked','previewing','inCamera']){
+ for(const flag of ['edgeMenuRequest','collapseOpen','outsetOpen','splitNonplanarOpen','similarMenuRequest','mergeMenuRequest','regionPending','busy','modelLocked','previewing','inCamera']){
   a[flag].value=true;assert.equal(a.openObjectDelete(),false,flag);a[flag].value=false
  }
  assert.ok(a.openObjectDelete());let job=a.requests.at(-1)
@@ -111,7 +111,7 @@ test('actual App invalid preflight, cancellation and ABA discard stale scope and
  const old=a.objectDeleteSession.value;a.closeObjectDelete()
  assert.equal(await a.confirmObjectDelete({scope:old,proof:null,sequence:job.body.sequence}),false)
  for(const [key,value] of [['workspace','model'],['vertexGroupDocumentEpoch',2],['name','Other'],['state',{...a.state.value,revision:8}],
-  ['display','edit'],['camera','front'],['projection','ortho'],['objectSelection',{selected:['Survivor'],active:'Survivor'}],['outsetOpen',true],['similarMenuRequest',{}],['collapseOpen',true]]){
+  ['display','edit'],['camera','front'],['projection','ortho'],['objectSelection',{selected:['Survivor'],active:'Survivor'}],['outsetOpen',true],['similarMenuRequest',{}],['collapseOpen',true],['edgeMenuRequest',{}]]){
   assert.ok(a.openObjectDelete());job=a.requests.at(-1);const s=a.objectDeleteSession.value,before=a[key].value
   a[key].value=value;a[key].value=before
   assert.equal(a.objectDeleteOpen.value,false,key)

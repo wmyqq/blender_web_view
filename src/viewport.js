@@ -1200,12 +1200,15 @@ export function viewport(host, handlers){
     return true
   }
   const edgePickPoint=new T.Vector3()
-  function hits(e,preview=false){
+  function hits(e,preview=false,readOnly=false){
     if(sceneView)return
-    if(busy||moving||(!preview&&e.button!==0))return
+    if(busy||moving||(!preview&&!readOnly&&e.button!==0))return
+    if(readOnly&&(preview||tool!=='select'||display!=='edit'||xray||!['v','e'].includes(mode)))return null
     if(tool==='loop'&&loopSlide){if(preview)moveSlide(e);else{moveSlide(e);finishLoop(false)};return}
     const r=renderer.domElement.getBoundingClientRect()
     const x=e.clientX-r.left,y=e.clientY-r.top
+    if(readOnly&&(!Number.isFinite(x)||!Number.isFinite(y)||!(r.width>0&&r.height>0)||
+       x<0||x>=r.width||y<0||y>=r.height))return null
     ndc.set(x/r.width*2-1,1-y/r.height*2)
     camera.updateMatrixWorld()
     rc.setFromCamera(ndc,camera)
@@ -1242,18 +1245,27 @@ export function viewport(host, handlers){
     const slack=(apparentSpan()*sizeRatio())*.10/(camera.far-camera.near)
     const finger=e.pointerType==='touch'
     const max=pickMode==='v'?(finger?20:11):(finger?18:9)
-    let best=null, bd=max
+    let best=null, bd=max,visibleCandidates=0
     const near=(p,i)=>{
       if(hidden[pickMode]?.has(i))return
       if(!candidateDepth&&(p.z>Math.min(1,hitZ+slack)||p.z< -1))return
       const d=Math.hypot(p.x-x,p.y-y)
       if(loopPicking&&d>max)return
-      if(!(d<bd-0.25||(Math.abs(d-bd)<=.25&&best&&p.z<best.z)))return
+      const rank=d<bd-0.25||(Math.abs(d-bd)<=.25&&best&&p.z<best.z)
+      // Linked Pick reuses the original click candidate/depth logic, but
+      // refuses ambiguity: count ALL visible candidates in the click radius,
+      // not only candidates better than the current nearest hit. This avoids
+      // pretending the Web nearest heuristic implements Blender GPU cycling.
+      if(readOnly){
+        if(!candidateDepth||!Number.isFinite(d)||d>max||p.x<0||p.x>=r.width||p.y<0||p.y>=r.height)return
+        if(pickMode==='e'&&mesh.edges[i]?.some(id=>hidden.v.has(id)))return
+      }else if(!rank)return
       if(anchorDepth&&pickDepthReason(p,{depthAt:anchorDepth,slack:2e-7})!=='visible')return
       if(candidateDepth){
         const reason=pickDepthReason(p,{depthAt:candidateDepth,slack:2e-7})
         if(reason!=='visible')return
       }
+      if(readOnly){visibleCandidates++;if(!rank)return}
       bd=d;best={i,z:p.z}
     }
     if(pickMode==='v') project.forEach(near)
@@ -1272,6 +1284,7 @@ export function viewport(host, handlers){
       if(candidates)for(const i of candidates)testEdge(mesh.edges[i],i)
       else mesh.edges.forEach(testEdge)
     }
+    if(readOnly)return visibleCandidates===1&&best?best.i:null
     if(tool==='loop'){
       ringPreview(best?.i??null)
       if(!preview&&loopRoute&&best){
@@ -1286,6 +1299,30 @@ export function viewport(host, handlers){
         if(best)handlers.edgeSelect?.(best.i,e.ctrlKey?'ring':'loop',e.shiftKey)
       }else handlers.select(best?.i??null,e.shiftKey||e.ctrlKey||e.metaKey)
     }
+  }
+  // Pointer location comes from actual canvas events. No synthetic mouse
+  // dispatch, no fallback to the last chosen point or the viewport center.
+  let linkedPointer=null
+  function rememberLinkedPointer(e){
+    linkedPointer=e.pointerType==='mouse'&&!e.buttons&&Number.isFinite(e.clientX)&&Number.isFinite(e.clientY)?
+      {x:e.clientX,y:e.clientY}:null
+  }
+  function clearLinkedPointer(){linkedPointer=null}
+  function hoveredLinkedElement(source,rawSource,sourceMode){
+    if(mesh!==meshBase||mesh!==source&&mesh!==rawSource||mode!==sourceMode||!['v','e'].includes(mode)||
+      !mesh?.editable||mesh.objectHidden||!mesh.edges?.length||mesh.modifierInfo?.length||mesh.evaluated||
+      !solid||display!=='edit'||tool!=='select'||shading!=='SOLID'||xray||previewing||sceneView||localPose||
+      moving||busy||grab||boxDrag||navGesture||pointer||modalClick||cursorClick||lassoPointer||
+      circle.isActive()||knife.isActive()||handlers.linearActive?.()||handlers.proportionalActive?.()||
+      !linkedPointer||canvas.ownerDocument?.activeElement!==canvas||canvas.ownerDocument?.hasFocus?.()===false||!canvas.matches(':hover'))return null
+    const {x,y}=linkedPointer,r=canvas.getBoundingClientRect()
+    if(x<r.left||x>=r.left+r.width||y<r.top||y>=r.top+r.height||
+      canvas.ownerDocument?.elementFromPoint?.(x,y)!==canvas)return null
+    // Update only matrices/raycast caches, never selection/tool/archive state.
+    g.updateWorldMatrix(true,true)
+    for(const o of contextDepthSurfaces(surroundings))o.updateWorldMatrix(true,false)
+    const id=hits({clientX:x,clientY:y,pointerType:'mouse'},false,true)
+    return Number.isSafeInteger(id)?id:null
   }
   function rectFor(e){
     const r=renderer.domElement.getBoundingClientRect(), ex=e.clientX-r.left,ey=e.clientY-r.top
@@ -1441,6 +1478,18 @@ export function viewport(host, handlers){
     if(hit)handlers.placeCursor?.(blender(hit.point),hit.name)
     else handlers.placeCursor?.(null,null)
   }
+  // Capture current mouse coordinates before a modal listener can consume
+  // events; the read-only query independently refuses all live gestures.
+  canvas.addEventListener('pointerenter',rememberLinkedPointer,true)
+  canvas.addEventListener('pointermove',rememberLinkedPointer,true)
+  canvas.addEventListener('pointerup',rememberLinkedPointer,true)
+  canvas.addEventListener('pointerdown',clearLinkedPointer,true)
+  canvas.addEventListener('pointerleave',clearLinkedPointer,true)
+  canvas.addEventListener('pointercancel',clearLinkedPointer,true)
+  canvas.addEventListener('blur',clearLinkedPointer,true)
+  const linkedWindow=canvas.ownerDocument?.defaultView
+  linkedWindow?.addEventListener('blur',clearLinkedPointer)
+  linkedWindow?.addEventListener('resize',clearLinkedPointer)
   const downCapture=e=>{
     modalClick=null
     if(lassoPointer){
@@ -1624,5 +1673,5 @@ export function viewport(host, handlers){
     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
       lens,clipStart,clipEnd,camera.isOrthographicCamera)
   }
-  return {setMesh,setState,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();tx.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
+  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();tx.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
 }

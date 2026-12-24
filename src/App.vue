@@ -100,7 +100,7 @@ import {cycleTransformAxis} from './mesh-transform-axis.mjs'
 import {version as appRelease} from '../package.json'
 import {blenderReference,blenderSourceLink,runtimeSummary,runtimeBuildSummary} from './release-meta.mjs'
 import {duplicateTypedOffset} from './duplicate-placement.mjs'
-import {computed,nextTick,onMounted,onUnmounted,ref,watch,shallowRef} from 'vue'
+import {computed,nextTick,onMounted,onUnmounted,ref,watch,shallowRef,toRaw} from 'vue'
 import {viewport} from './viewport.js'
 import ViewportMenuBranch from './ViewportMenuBranch.vue'
 import {viewportSelectTree} from './viewport-select-menu.mjs'
@@ -120,7 +120,7 @@ import {similarFaceMaterials} from './face-by-material.mjs'
 import {similarFaceNormals} from './face-by-normal.mjs'
 import {similarFaceMetric} from './face-by-area.mjs'
 import {facesBySides} from './face-by-sides.mjs'
-import {linkedSelection} from './linked-select.mjs'
+import {linkedSelection,linkedPickSelection} from './linked-select.mjs'
 import {expandBoundaryLoops} from './boundary-loop.mjs'
 import {chooseSlideRail} from './slide-rail.mjs'
 import {menuResults,stepMenuSelection} from './menu-search.mjs'
@@ -151,6 +151,8 @@ import TransformPivotPie from './modules/ui-pivot-pie/TransformPivotPie.vue'
 import {canOpenPivotPie,pivotActions} from './modules/ui-pivot-pie/pivot-pie.mjs'
 import {canOpenModePie,modePieActions} from './modules/ui-mode-pie/mode-pie.mjs'
 import MergePointerMenu from './modules/ui-merge-menu/MergePointerMenu.vue'
+import EdgePointerMenu from './modules/ui-edge-menu/EdgePointerMenu.vue'
+import {edgeMenuAllowed,canOpenEdgeMenu} from './modules/ui-edge-menu/edge-menu.mjs'
 import SimilarPointerMenu from './modules/ui-similar-menu/SimilarPointerMenu.vue'
 import {similarAllowed,canOpenSimilarMenu} from './modules/ui-similar-menu/similar-menu.mjs'
 import DeletePointerMenu from './modules/ui-delete-menu/DeletePointerMenu.vue'
@@ -166,6 +168,7 @@ import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuCont
   CollapsibleRoot,CollapsibleTrigger,CollapsibleContent} from 'reka-ui'
 const filePicker=ref(null),host=ref(null), state=shallowRef(null), busy=ref(false), status=ref('正在连接 Blender…'), err=ref('')
 const objectDeleteOpen=ref(false)
+const edgeMenuRequest=shallowRef(null)
 const importNotice=ref(''), vertexGroupDocumentEpoch=ref(0)
 const online=ref(false), mode=ref('v'), tool=ref('select'), sel=ref([]), multi=ref(false)
 const xray=ref(false),wire=ref(true), mirror=ref(true), camera=ref('iso'), axis=ref('Z'), amount=ref(.5)
@@ -488,6 +491,33 @@ function selectLinkedMesh(){
   if(!ids.length)return false
   sel.value=ids
   status.value='相连选择：'+ids.length+' '+labels[mode.value]+' · 未写入存档'
+  return true
+}
+// Native L/Shift+L are cursor-pick add/subtract, not the Ctrl+L seed route.
+// This first Web subset intentionally refuses faces, X-Ray, overlapping hits
+// and modifier cages rather than pretending the native GPU picker is identical.
+function selectHoveredLinked(e){
+  const canvas=host.value?.querySelector('canvas')
+  if(!canvas||e.target!==canvas||canvas.ownerDocument?.activeElement!==canvas||e.code!=='KeyL'||
+     e.defaultPrevented||e.isComposing||e.keyCode===229||e.repeat||e.ctrlKey||e.metaKey||e.altKey||
+     !canTopologyPreview.value||!mesh.value||mesh.value.objectHidden||localTarget.value||
+     pointerMenuConflict('linked')||modePieModalPresent()||vp?.hasGrab())return false
+  if(!['v','e'].includes(mode.value)||xray.value||shading.value!=='SOLID'||mesh.value.modifierInfo?.length||mesh.value.evaluated){
+    status.value='悬停相连选择仅支持实心点/边、原网格（无修改器）；面接缝、X-Ray 与重叠拾取未接入'
+    return true
+  }
+  const source=mesh.value,seed=vp?.hoveredLinkedElement?.(source,toRaw(source),mode.value)
+  if(!Number.isSafeInteger(seed)){
+    status.value='请悬停一个明确可见的点或边；未改变选区（重叠拾取不支持）'
+    return true
+  }
+  const result=linkedPickSelection(source,mode.value,seed,sel.value,meshPickHistory.value,e.shiftKey===true)
+  if(!result){status.value='当前点或边没有可遍历的可见连通分量；未改变选区';return true}
+  if(result.selected.length!==sel.value.length||result.selected.some((id,i)=>id!==sel.value[i])){
+    sel.value=result.selected
+    meshPickHistory.value=result.history
+  }
+  status.value=(e.shiftKey?'取消相连选择：':'增加相连选择：')+result.component.length+' '+labels[mode.value]+' · 未写入存档'
   return true
 }
 const canSelectNonManifold=computed(()=>edgeSelectReady.value&&Array.isArray(mesh.value?.nonManifoldEdges))
@@ -1797,8 +1827,8 @@ watch([modePieContext,mesh],([key,currentMesh])=>{
 },{flush:'sync'})
 // Header click fallback bypasses keyboard routing; guard live modal refs even
 // before a Reka portal has mounted. This is read-only mode UI, not an edit.
-function modePieModalPresent(excludeCollapse=false){
-  return (!excludeCollapse&&collapseOpen.value)||pointerMenuConflict('view')||pointerAddModalPresent(excludeCollapse)||pendingFrame.value!==null||
+function modePieModalPresent(excludeCollapse=false,owner='view'){
+  return (!excludeCollapse&&collapseOpen.value)||pointerMenuConflict(owner)||pointerAddModalPresent(excludeCollapse,owner==='edge')||pendingFrame.value!==null||
     areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
@@ -4836,14 +4866,14 @@ watch(pointerAddContext,key=>{
     pointerAddMenu.value?.close({restoreFocus:false})
   }
 },{flush:'sync'})
-function pointerAddModalPresent(excludeCollapse=false){
+function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false){
   const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')
-  return !!globalThis.document?.querySelector(dialog+',[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
+  return !!globalThis.document?.querySelector(dialog+',[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'+(excludeEdge?':not(.edge-pointer-popup)':''))
 }
 // Shared pointer menus never dispatch across another live intent. Evaluate at
 // call time, after the later setup refs are initialized (avoid watcher TDZ).
 function pointerMenuConflict(owner){
-  return objectDeleteOpen.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+  return objectDeleteOpen.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
     owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
 }
@@ -5090,7 +5120,7 @@ async function writeKnife(payload){
 
 function keyboard(e){
   if(collapseOpen.value)return
-  if(e.defaultPrevented||e.isComposing||e.keyCode===229||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value)return
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
@@ -5233,6 +5263,10 @@ function keyboard(e){
     return
   }
   if(k==='b'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openInset(e.target,true,'bevel_edge')){e.preventDefault();return}
+  if(e.code==='KeyE'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
+    if(openEdgeMenu(e))e.preventDefault()
+    return
+  }
   if(e.code==='KeyG'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
     if(openSimilarMenu(e))e.preventDefault()
     return
@@ -5245,6 +5279,10 @@ function keyboard(e){
      e.target.matches('canvas')&&display.value==='edit'){
     e.preventDefault()
     selectRegion(e.code==='NumpadAdd'?'MORE':'LESS')
+    return
+  }
+  if(e.code==='KeyL'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    if(selectHoveredLinked(e))e.preventDefault()
     return
   }
   if(k==='l'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&selectLinkedMesh()){
@@ -5907,6 +5945,64 @@ function acceptPivotPie(id,intent){
 }
 
 
+// UI18: native Edge menu, deliberately scoped to a current explicit Edge selection.
+const edgeMenu=ref(null),edgeMenuButton=shallowRef(null)
+const edgeMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.value&&mode.value==='e'&&
+  !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,mesh:mesh.value,object:name.value,
+  revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
+  objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const edgeMenuActions=computed(()=>edgeMenuAllowed(edgeMenuScope.value,{extrude:canExtrude.value,bevel:canBevel.value,
+  bridge:canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value}))
+function edgeMenuModalPresent(){return modePieModalPresent(false,'edge')||vp?.hasGrab()}
+function cancelEdgeMenu(intent){if(edgeMenuRequest.value===intent)edgeMenuRequest.value=null}
+watch([edgeMenuScope,edgeMenuActions,edgeMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
+  const intent=edgeMenuRequest.value
+  if(intent&&(blocked||view!==intent.view||proj!==intent.projection||!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
+    edgeMenuRequest.value=null;edgeMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function launchEdgeMenu(canvas,point){
+  const scope=edgeMenuScope.value
+  if(!canvas||!scope||edgeMenuRequest.value||edgeMenuModalPresent()||!edgeMenu.value)return false
+  const intent=Object.freeze({scope,canvas,view:camera.value,projection:projection.value,allowed:Object.freeze([...edgeMenuActions.value])})
+  if(!edgeMenu.value.openAt({viewport:canvas,clientX:point?.x,clientY:point?.y,
+      request:intent,mode:'e',allowed:intent.allowed}))return false
+  edgeMenuRequest.value=intent
+  return true
+}
+function openEdgeMenu(e){
+  const canvas=host.value?.querySelector('canvas')
+  return canOpenEdgeMenu(e,canvas)&&launchEdgeMenu(canvas,snapPointer)
+}
+const edgeMenuButtonDisabled=computed(()=>!edgeMenuScope.value||!!edgeMenuRequest.value||edgeMenuModalPresent())
+function openEdgeMenuFromButton(e){
+  const canvas=host.value?.querySelector('canvas'),rect=canvas?.getBoundingClientRect(),button=e?.currentTarget
+  if(!rect||!button||button!==edgeMenuButton.value||button.disabled||edgeMenuButtonDisabled.value)return false
+  const bounds=button.getBoundingClientRect()
+  const x=e.detail>0&&Number.isFinite(e.clientX)?e.clientX:(bounds.left+bounds.right)/2
+  const y=e.detail>0&&Number.isFinite(e.clientY)?e.clientY:(bounds.top+bounds.bottom)/2
+  return launchEdgeMenu(canvas,{x:Math.max(rect.left,Math.min(rect.right,x)),y:Math.max(rect.top,Math.min(rect.bottom,y))})
+}
+async function acceptEdgeMenu(kind,intent){
+  if(!intent||edgeMenuRequest.value!==intent)return false
+  await nextTick()
+  if(edgeMenuRequest.value!==intent)return false
+  edgeMenuRequest.value=null
+  if(edgeMenuModalPresent()||intent.canvas!==host.value?.querySelector('canvas')||intent.canvas.ownerDocument?.activeElement!==intent.canvas||
+      intent.view!==camera.value||intent.projection!==projection.value||!sameDeleteScope(intent.scope,edgeMenuScope.value)||
+      !intent.allowed.includes(kind)||!edgeMenuActions.value.includes(kind))return false
+  if(kind==='EXTRUDE')return openExtrude()
+  if(kind==='BEVEL')return openInset(host.value?.querySelector('canvas'),false,'bevel_edge')
+  if(kind==='BRIDGE')return openBridgeRims()
+  if(kind==='ROTATE_CW'||kind==='ROTATE_CCW')return runRotateSelectedEdge(kind==='ROTATE_CCW')
+  if(kind==='LOOP_CUT')return quickCut()
+  if(kind==='BEVEL_WEIGHT')return openEdgeBevelWeight()
+  if(kind==='CREASE')return openEdgeCrease()
+  if(kind==='MARK_SEAM'||kind==='CLEAR_SEAM')return runEdgeSeam(kind==='MARK_SEAM')
+  if(kind==='MARK_SHARP'||kind==='CLEAR_SHARP')return runEdgeSharp(kind==='MARK_SHARP')
+  return false
+}
+
 // CORE13 explicit object-delete confirmation; capability is withheld when disabled.
 // Separate from mesh-element X menu.
 const objectDeleteSession=shallowRef(null),objectDeleteProof=shallowRef(null),objectDeleteStage=ref('')
@@ -5914,7 +6010,7 @@ const objectDeleteGeneration=ref(0),objectDeleteSequence=ref(0)
 let objectDeleteReceiptGeneration=0
 function objectDeleteCompeting(allowSearch=false){
   return collapseOpen.value||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
-    deleteMenuRequest.value||similarMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
+    deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
     materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value||
@@ -6074,6 +6170,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
   <ViewNavigationPie ref="viewPieMenu" @choose="acceptViewPie" @cancel="cancelViewPie"/>
   <TransformPivotPie ref="pivotPieMenu" @choose="acceptPivotPie" @cancel="cancelPivotPie"/>
   <MergePointerMenu ref="mergeMenu" @choose="acceptMergeMenu" @cancel="cancelMergeMenu"/>
+  <EdgePointerMenu ref="edgeMenu" @choose="acceptEdgeMenu" @cancel="cancelEdgeMenu"/>
   <SimilarPointerMenu ref="similarMenu" @choose="acceptSimilarMenu" @cancel="cancelSimilarMenu"/>
   <DeletePointerMenu ref="deleteMenu" @choose="acceptDeleteMenu" @cancel="cancelDeleteMenu"/>
   <ObjectDeleteDialog :open="objectDeleteOpen" :session="objectDeleteSession" :preflight="objectDeleteProof"
@@ -7175,6 +7272,9 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
               <div v-if="display==='edit'" class="pickers" aria-label="网格选择模式">
                 <button v-for="[key,label,short] in modes" :key="key" :aria-label="label+'选择'" :title="label+'选择 '+short" :aria-pressed="mode===key" @click="setMode(key)"><Icon :name="{v:'vertex',e:'edge',f:'face'}[key]"/></button>
               </div>
+              <button v-if="display==='edit'&&mode==='e'" ref="edgeMenuButton" type="button" aria-label="打开边操作菜单"
+                aria-haspopup="menu" :aria-expanded="!!edgeMenuRequest" :disabled="edgeMenuButtonDisabled"
+                title="边操作（Ctrl+E 可能被浏览器占用，点击打开）" @click="openEdgeMenuFromButton($event)">边操作 ▾</button>
               <MenubarRoot v-if="display==='edit'" v-model="modelingMenu" class="bar-menu modeling-menubar" aria-label="3D 视口建模菜单">
                 <MenubarMenu value="mesh-select">
                   <MenubarTrigger class="modeling-trigger">选择</MenubarTrigger>
@@ -7418,7 +7518,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
                   <div class="row"><button :aria-pressed="tool==='box'" @click="boxTool">框选 B</button><button :aria-pressed="tool==='circle'" :disabled="!canCircleSelect()" @click="startCircleSelect">刷选 C</button><button :aria-pressed="multi" @click="multi=!multi">连续多选</button><button @click="selectAll">全选</button></div>
                   <div class="row"><button :aria-pressed="tool==='lasso'" :disabled="!canLassoTool()&&tool!=='lasso'" title="穿透模式：左键套索替换；实心仅 Ctrl+右键加选、Ctrl+Shift+右键减选" @click="tool==='lasso'?cancelLassoTool():startLassoTool()">套索</button></div><div class="hint">Ctrl+右键套索加选；Ctrl+Shift+右键减选。替换需开启穿透。</div>
                   <button class="wide" :disabled="!canInvertMeshSelection" @click="invertCurrentMeshSelection">反选 Ctrl+I</button>
-                  <button class="wide" :disabled="!canSelectLinked" @click="selectLinkedMesh">选择相连元素</button>
+                  <button class="wide" :disabled="!canSelectLinked" title="Ctrl+L：扩展现有选区；L / Shift+L：实心点/边悬停相连增选/减选（无修改器，拒绝重叠）" @click="selectLinkedMesh">选择相连元素</button>
                   <button v-if="mode!=='f'" class="wide" :disabled="!shortestPathEligible||regionPending" @click="selectShortestPath">选择最短路径</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectEdgeLength" @click="openSimilarEdgeLength">按相似边长选边…</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectEdgeLength" @click="openSimilarEdgeDirection">按相似方向选边…</button>

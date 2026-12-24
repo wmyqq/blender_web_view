@@ -1,0 +1,42 @@
+// Blender 5.3.1 VIEW3D_MT_edit_mesh_edges order and separators, without
+// unsupported asset catalog injection. Only existing Web routes are enabled.
+export const edgeRows=Object.freeze([
+ ['EXTRUDE','挤出边','Extrude Edges',true],
+ ['BEVEL','边倒角','Bevel Edges',true],
+ ['BRIDGE','桥接边循环','Bridge Edge Loops',true],
+ ['SCREW','螺旋','Screw',false],
+ ['SUBDIVIDE','细分','Subdivide',false,true],
+ ['SUBDIVIDE_RING','细分边环','Subdivide Edge-Ring',false],
+ ['UNSUBDIVIDE','反细分','Un-Subdivide',false],
+ ['ROTATE_CW','顺时针旋转边','Rotate Edge CW',true,true],
+ ['ROTATE_CCW','逆时针旋转边','Rotate Edge CCW',true],
+ ['EDGE_SLIDE','边滑移','Edge Slide',false,true],
+ ['LOOP_CUT','环切并滑移','Loop Cut and Slide',true],
+ ['OFFSET_LOOPS','偏移边循环','Offset Edge Loops',false],
+ ['BEVEL_WEIGHT','边倒角权重','Edge Bevel Weight',true,true],
+ ['CREASE','边折痕','Edge Crease',true],
+ ['MARK_SEAM','标记接缝','Mark Seam',true,true],
+ ['CLEAR_SEAM','清除接缝','Clear Seam',true],
+ ['MARK_SHARP','标记锐边','Mark Sharp',true,true],
+ ['CLEAR_SHARP','清除锐边','Clear Sharp',true],
+ ['MARK_SHARP_VERTS','按顶点标记锐边','Mark Sharp from Vertices',false],
+ ['CLEAR_SHARP_VERTS','按顶点清除锐边','Clear Sharp from Vertices',false],
+ ['SHARPNESS_ANGLE','按角度设置锐边','Set Sharpness by Angle',false],
+ ['MARK_FREESTYLE','标记 Freestyle 边','Mark Freestyle Edge',false,true],
+ ['CLEAR_FREESTYLE','清除 Freestyle 边','Clear Freestyle Edge',false]
+].map(([kind,label,english,route,separator=false])=>Object.freeze({kind,label,english,route,separator})))
+export function edgeMenuAllowed(scope,{extrude=false,bevel=false,bridge=false,rotate=false,loop=false,attribute=false,flags=false}={}){
+ const enabled={EXTRUDE:extrude,BEVEL:bevel,BRIDGE:bridge,ROTATE_CW:rotate,ROTATE_CCW:rotate,LOOP_CUT:loop,
+ BEVEL_WEIGHT:attribute,CREASE:attribute,MARK_SEAM:flags,CLEAR_SEAM:flags,MARK_SHARP:flags,CLEAR_SHARP:flags}
+ return scope?.mode==='e'?edgeRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind):[]
+}
+export function canOpenEdgeMenu(event,canvas){
+ return !!event&&!!canvas&&event.target===canvas&&canvas.ownerDocument?.activeElement===canvas&&
+ event.code==='KeyE'&&event.ctrlKey&&!event.shiftKey&&!event.altKey&&!event.metaKey&&
+ !event.defaultPrevented&&!event.repeat&&!event.isComposing&&event.keyCode!==229
+}
+export function stepEdgeRow(active,allowed,step){
+ if(!allowed.length)return null
+ const i=allowed.indexOf(active)
+ return allowed[i<0?(step<0?allowed.length-1:0):(i+step+allowed.length)%allowed.length]
+}

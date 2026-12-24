@@ -51,3 +51,25 @@ export function linkedSelection(mesh,mode,source){
   }
   return walk(source.filter(validV),v=>(incident.get(v)??[]).map(e=>edges[e][0]===v?edges[e][1]:edges[e][0]))
 }
+
+// Linked Pick is intentionally distinct from Ctrl+L. For the native fresh
+// vertex/edge defaults there is no delimiter; face mode has a seam delimiter
+// and is not implemented here. A loose isolated point is not a traversable
+// edge shell in native Linked Pick. Preserve unrelated selections and never
+// invent direct pick order for newly selected vertices.
+export function linkedPickSelection(mesh,mode,seed,selected,history,deselect=false){
+  if(!mesh||!['v','e'].includes(mode)||!Array.isArray(mesh.vertices)||!Array.isArray(mesh.edges)||
+    !Array.isArray(selected)||!Array.isArray(history)||typeof deselect!=='boolean')return null
+  const hiddenV=new Set(mesh.hidden?.v??[]),hiddenE=new Set(mesh.hidden?.e??[])
+  const visibleV=id=>Number.isSafeInteger(id)&&id>=0&&id<mesh.vertices.length&&!hiddenV.has(id)
+  const visibleE=id=>Number.isSafeInteger(id)&&id>=0&&id<mesh.edges.length&&!hiddenE.has(id)&&
+    Array.isArray(mesh.edges[id])&&mesh.edges[id].length===2&&mesh.edges[id].every(visibleV)
+  const valid=mode==='v'?visibleV:visibleE
+  if(!valid(seed)||new Set(selected).size!==selected.length||selected.some(id=>!valid(id)))return null
+  const component=linkedSelection(mesh,mode,[seed])
+  if(!component.length||mode==='v'&&component.length<2||component.some(id=>!valid(id)))return null
+  const group=new Set(component)
+  const next=deselect?selected.filter(id=>!group.has(id)):[...new Set([...selected,...component])]
+  const retained=new Set(next),old=new Set(selected)
+  return {selected:next,history:[...new Set(history.filter(id=>old.has(id)&&retained.has(id)&&valid(id)))],component}
+}
