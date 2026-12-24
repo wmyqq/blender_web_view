@@ -32,6 +32,8 @@ import DeleteLooseDialog from './modules/mesh-38/DeleteLooseDialog.vue'
 import {deleteLooseEligibility,sameDeleteLooseScope,deleteLooseDefaults,deleteLooseCommand,validDeleteLooseReceipt} from './modules/mesh-38/delete-loose-ui.mjs'
 import SpinWireDialog from './modules/mesh-41/SpinWireDialog.vue'
 import {spinWireEligibility,sameSpinWireScope,spinWireDefaults,spinWireCommand,validSpinWireReceipt} from './modules/mesh-41/spin-wire-ui.mjs'
+import {collapseEligibility,validCollapseReceipt,sameCollapseScope} from './modules/mesh-43/collapse-ui.mjs'
+import {createCollapseController} from './modules/mesh-43/collapse-controller.mjs'
 import {individualExtrudeEligibility,sameIndividualExtrudeScope,individualExtrudeDefaults,individualExtrudeCommand,validIndividualExtrudeReceipt} from './modules/mesh-27/individual-extrude-ui.mjs'
 import {vertexBevelEligibility,sameVertexBevelScope,vertexBevelDefaults,vertexBevelCommand,validVertexBevelReceipt} from './modules/mesh-26/vertex-bevel-ui.mjs'
 import {gridFillEligibility,sameGridScope,gridFillDefaults,gridFillCommand,validGridFillReceipt} from './modules/mesh-25/grid-fill-ui.mjs'
@@ -1312,7 +1314,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={collapse_wire:'塌陷独立线链',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose'].includes(op)||
@@ -1438,6 +1440,18 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
         !sel.value.every((id,i)=>id===knifeSource.ids[i])||!validSolidifyFacesReceipt(r,knifeSource,data)){
         err.value='Blender 面实体化回执或范围无法确认，请核对当前存档，不要重复提交。'
         status.value='面实体化结果需核验';return false
+      }
+    }
+    if(op==='collapse_wire'){
+      const source=knifeSource?.scope
+      if(!source||collapseGeneration.value!==source.generation||mesh.value!==source.mesh||
+          vertexGroupDocumentEpoch.value!==source.epoch||name.value!==source.object||
+          state.value?.revision!==source.revision||workspace.value!==source.workspace||
+          display.value!=='edit'||mode.value!=='v'||sel.value.length!==source.ids.length||
+          !sel.value.every((id,i)=>id===source.ids[i])||
+          !validCollapseReceipt(r,source,knifeSource.preview,knifeSource.sequence)){
+        err.value='原生塌陷回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
+        status.value='塌陷结果需核验';return false
       }
     }
     if(op==='spin_wire'){
@@ -1762,8 +1776,8 @@ watch([modePieContext,mesh],([key,currentMesh])=>{
 },{flush:'sync'})
 // Header click fallback bypasses keyboard routing; guard live modal refs even
 // before a Reka portal has mounted. This is read-only mode UI, not an edit.
-function modePieModalPresent(){
-  return pointerMenuConflict('view')||pointerAddModalPresent()||pendingFrame.value!==null||
+function modePieModalPresent(excludeCollapse=false){
+  return (!excludeCollapse&&collapseOpen.value)||pointerMenuConflict('view')||pointerAddModalPresent(excludeCollapse)||pendingFrame.value!==null||
     areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
@@ -4800,8 +4814,9 @@ watch(pointerAddContext,key=>{
     pointerAddMenu.value?.close({restoreFocus:false})
   }
 },{flush:'sync'})
-function pointerAddModalPresent(){
-  return !!globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
+function pointerAddModalPresent(excludeCollapse=false){
+  const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')
+  return !!globalThis.document?.querySelector(dialog+',[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
 }
 // Shared pointer menus never dispatch across another live intent. Evaluate at
 // call time, after the later setup refs are initialized (avoid watcher TDZ).
@@ -4831,10 +4846,48 @@ function acceptPointerAdd(kind,intent){
   return true
 }
 
+// MESH43: the native API advertises a gated capability. Only whole,
+ // independently selected open loose-wire paths may reach its native preview.
+const collapseGeneration=ref(0),collapseState=shallowRef(Object.freeze({phase:'idle',stage:''}))
+const collapseOpen=computed(()=>['pending','ready','error'].includes(collapseState.value.phase))
+function collapseLiveState(){
+  return {enabled:state.value?.collapseWireEnabled===true&&canTopologyPreview.value&&
+      !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,
+    mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
+    workspace:workspace.value,generation:collapseGeneration.value,mode:mode.value,ids:sel.value}
+}
+const collapseEligible=computed(()=>collapseEligibility(collapseLiveState()))
+const collapseMenuAvailable=computed(()=>collapseState.value.phase==='idle'&&!!collapseEligible.value)
+function collapseBlocked(){return pointerMenuConflict('collapse')||modePieModalPresent(true)||vp?.hasGrab()}
+function collapsePost(route,body){return api(route,{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+  body:JSON.stringify(body)})}
+const collapseController=createCollapseController({
+  getLive:collapseLiveState,blocked:collapseBlocked,
+  preview:cmd=>collapsePost('/api/preview-collapse',cmd),
+  cancel:cmd=>collapsePost('/api/cancel-collapse',cmd),
+  commit:(cmd,receipt)=>edit(cmd.op,cmd.data,cmd.object,receipt),
+  onState:next=>{
+    const previous=collapseState.value
+    collapseState.value=next
+    if(next.phase==='ready')vp?.weldPreview(next.preview)
+    else if(previous.phase==='ready')vp?.weldPreview(null)
+  },
+  onCommitError:()=>{err.value='塌陷提交状态无法确认，请核对当前存档，不要重复提交。';status.value='塌陷结果需核验'}
+})
+function openCollapse(){return collapseController.open()}
+function closeCollapse(){return collapseController.cancel()}
+function interruptCollapse(){collapseGeneration.value++;collapseController.observe()}
+function setCollapseDialog(open){if(!open)closeCollapse()}
+function applyCollapse(captured){return collapseController.apply(captured,true)}
+const collapseCanApply=computed(()=>collapseState.value.phase==='ready'&&sameCollapseScope(collapseState.value.scope,collapseEligible.value))
+
+function mergePointerAllowed(scope){
+  return mergeAllowed(scope,{collapse:collapseMenuAvailable.value})
+}
 // M owns a native-style pointer menu. Choosing a row only enters the
 // existing read-only weld preview; Apply remains the sole archive write.
 const mergeMenu=ref(null),mergeMenuRequest=shallowRef(null)
-const mergePopupBlocked=computed(()=>!weldScope.value||weldDialog.value||regionPending.value||
+const mergePopupBlocked=computed(()=>!weldScope.value||collapseOpen.value||weldDialog.value||regionPending.value||
   pendingFrame.value!==null||insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
   duplicatePlacement.value||knifeScope.value||proportionalSession.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||
   gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||
@@ -4844,9 +4897,9 @@ const mergePopupBlocked=computed(()=>!weldScope.value||weldDialog.value||regionP
 function cancelMergeMenu(intent){
   if(mergeMenuRequest.value===intent)mergeMenuRequest.value=null
 }
-watch([weldScope,mergePopupBlocked],([scope,blocked])=>{
+watch([weldScope,mergePopupBlocked,collapseMenuAvailable],([scope,blocked])=>{
   const intent=mergeMenuRequest.value
-  if(intent&&(blocked||!sameMergeScope(intent.scope,scope))){
+  if(intent&&(blocked||!sameMergeScope(intent.scope,scope)||intent.allowed.join(',')!==mergePointerAllowed(scope).join(','))){
     mergeMenuRequest.value=null;mergeMenu.value?.close({restoreFocus:false})
   }
 },{flush:'sync'})
@@ -4854,8 +4907,9 @@ function openMergeMenu(e){
   const canvas=host.value?.querySelector('canvas'),scope=weldScope.value
   if(!scope||mergePopupBlocked.value||mergeMenuRequest.value||!mergeMenu.value||pointerMenuConflict('merge')||pointerAddModalPresent()||
      vp?.hasGrab()||vp?.isCircleSelecting?.()||vp?.isLassoSelecting?.()||!canOpenMergeMenu(e,canvas))return false
-  const intent=Object.freeze({scope})
-  if(!mergeMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,allowed:mergeAllowed(scope)}))return false
+  const intent=Object.freeze({scope,allowed:mergePointerAllowed(scope)})
+  if(!mergeMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,
+    allowed:intent.allowed,collapseEnabled:intent.allowed.includes('COLLAPSE')}))return false
   mergeMenuRequest.value=intent
   return true
 }
@@ -4866,9 +4920,9 @@ async function acceptMergeMenu(kind,intent){
   if(mergeMenuRequest.value!==intent)return false
   mergeMenuRequest.value=null
   if(mergePopupBlocked.value||!sameMergeScope(intent.scope,weldScope.value)||
-     !mergeAllowed(weldScope.value).includes(kind)||pointerMenuConflict('merge')||pointerAddModalPresent()||
+     !intent.allowed.includes(kind)||!mergePointerAllowed(weldScope.value).includes(kind)||pointerMenuConflict('merge')||pointerAddModalPresent()||
      vp?.hasGrab()||vp?.isCircleSelecting?.()||vp?.isLassoSelecting?.())return false
-  return openWeld(true,kind)
+  return kind==='COLLAPSE'?openCollapse():openWeld(true,kind)
 }
 
 // X/Delete opens the native-shaped menu without selecting/converting elements.
@@ -5007,6 +5061,7 @@ async function writeKnife(payload){
 }
 
 function keyboard(e){
+  if(collapseOpen.value)return
   if(e.defaultPrevented||e.isComposing||e.keyCode===229||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
@@ -5823,6 +5878,21 @@ function acceptPivotPie(id,intent){
 }
 
 // Lasso is a one-shot browser-only selection. No mesh command is dispatched.
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,
+    mesh.value,[...sel.value],objectSelection.value,objectPicked.value,modelLocked.value,previewing.value,
+    inCamera.value,localTarget.value,tool.value,pendingFrame.value,numericTransform.value,online.value,
+    collapseBlocked()],interruptCollapse,{flush:'sync'})
+watch(busy,()=>collapseController.observe(),{flush:'sync'})
+onMounted(()=>{
+  window.addEventListener('blur',interruptCollapse)
+  window.addEventListener('resize',interruptCollapse)
+})
+onUnmounted(()=>{
+  window.removeEventListener('blur',interruptCollapse)
+  window.removeEventListener('resize',interruptCollapse)
+  collapseGeneration.value++;closeCollapse()
+})
+
 function lassoSelectionState({menu=false}={}){
   if(!writable.value||modelLocked.value||display.value!=='edit'||!['v','e','f'].includes(mode.value)||
     !['select','lasso'].includes(tool.value)||shading.value!=='SOLID'||inCamera.value||previewing.value||localTarget.value||
@@ -6112,6 +6182,24 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
             <button class="apply" type="submit" :disabled="!validInset||!matchingInset||!insetApproved">{{bevelDraft?'应用倒角':'应用内插'}}</button>
           </div>
         </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot :open="collapseOpen" @update:open="setCollapseDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help collapse-wire-dialog" @close-auto-focus="contextReturnFocus">
+        <DialogTitle>塌陷独立线链 · Collapse</DialogTitle>
+        <DialogDescription>仅支持完整、互相独立的开放线链；每个连通分量变成一个原生顶点。不是到中心，不支持面塌陷。</DialogDescription>
+        <p class="inset-stage" role="status">{{collapseState.stage}}</p>
+        <template v-if="collapseState.preview">
+          <p>原生预览：{{collapseState.preview.components.length}} 个连通分量 · 点／边／面 {{collapseState.preview.before.join('／')}} → {{collapseState.preview.after.join('／')}}</p>
+          <p>青色标记显示实际原生保留点。确认才写入存档；未选独立线链保留。</p>
+        </template>
+        <div class="dialog-actions">
+          <DialogClose as-child><button type="button">取消</button></DialogClose>
+          <button class="apply" type="button" :disabled="!collapseCanApply" @click="applyCollapse(collapseState)">应用塌陷</button>
+        </div>
       </DialogContent>
     </DialogPortal>
   </DialogRoot>

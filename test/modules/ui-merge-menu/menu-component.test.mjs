@@ -51,18 +51,18 @@ function mount(t,{width=600,height=500}={}){
  const press=(key,extra={})=>{const e={key,preventDefault(){this.prevented=true},stopPropagation(){this.stopped=true},...extra};api.keys(e);return e}
  const rows=()=>walk(body,n=>n.tag==='button'&&n.props['data-merge-kind'])
  const mask=()=>walk(body,n=>n.props.class==='merge-mask')[0]
- function open(request={key:'doc2'},allowed=logic.mergeRows.map(r=>r.kind),point={x:685,y:565}){
-  return api.openAt({viewport:canvas,clientX:point.x,clientY:point.y,request,allowed})
+ function open(request={key:'doc2'},allowed=logic.mergeRows.map(r=>r.kind),point={x:685,y:565},collapseEnabled=false){
+  return api.openAt({viewport:canvas,clientX:point.x,clientY:point.y,request,allowed,collapseEnabled})
  }
  return {a:api,events,doc,canvas,other,body,rows,press,flush,listeners,mask,open,resizeObservers}
 }
-test('native merge list order, unsupported Collapse always disabled and exact viewport clipping',async t=>{
+test('native merge list order, Collapse disabled without explicit capability and exact viewport clipping',async t=>{
  const h=mount(t),req={key:'doc'}
  assert.ok(h.open(req,['FIRST','LAST','CENTER','CURSOR','DISTANCE','COLLAPSE']));await h.flush()
  const rows=h.rows()
  assert.deepEqual(rows.map(r=>r.props['data-merge-kind']),['FIRST','LAST','CENTER','CURSOR','COLLAPSE','DISTANCE'])
  assert.equal(rows.find(r=>r.props['data-merge-kind']==='COLLAPSE').props.disabled,true)
- assert.match(rows.find(r=>r.props['data-merge-kind']==='COLLAPSE').props.title,/尚未接入/)
+ assert.match(rows.find(r=>r.props['data-merge-kind']==='COLLAPSE').props.title,/不支持面塌陷/)
  assert.equal(h.a.choose('COLLAPSE'),false);assert.equal(h.events.length,0)
  const p=h.a.position.value;assert.ok(p.x>=94&&p.x+p.width<=686&&p.y>=74)
  assert.equal(h.doc.activeElement.props['data-merge-kind'],'FIRST')
@@ -114,4 +114,16 @@ test('reopening follows current pointer; unchanged ResizeObserver does not close
  assert.equal(h.a.session.value,null);assert.equal(h.events.filter(e=>e[0]==='choose').length,0)
  assert.ok(h.open(req));await h.flush();h.listeners.get('doc:pointerdown')({target:h.other});await h.flush()
  assert.equal(h.a.session.value,null);assert.equal(h.events.filter(e=>e[0]==='choose').length,0)
+})
+test('compiled Vue Collapse is enabled only with explicit capability plus allowed row; click emits one isolated intent',async t=>{
+ const h=mount(t),req={key:'wire'}
+ assert.ok(h.open(req,['CENTER','COLLAPSE','DISTANCE'],{x:400,y:300},true));await h.flush()
+ const row=h.rows().find(r=>r.props['data-merge-kind']==='COLLAPSE')
+ assert.equal(row.props.disabled,false);assert.match(row.props.title,/完整独立开放线链/)
+ row.props.onClick();await h.flush()
+ assert.deepEqual(h.events,[['choose','COLLAPSE',req]])
+ assert.equal(h.a.choose('COLLAPSE'),false)
+ assert.ok(h.open(req,['CENTER','DISTANCE'],{x:400,y:300},true));await h.flush()
+ assert.equal(h.rows().find(r=>r.props['data-merge-kind']==='COLLAPSE').props.disabled,true)
+ assert.equal(h.a.choose('COLLAPSE'),false)
 })

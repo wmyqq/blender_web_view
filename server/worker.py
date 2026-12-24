@@ -35,6 +35,11 @@ try:
     from individual_extrude import individual_extrude_block, apply_individual_extrude
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-43"))
+try:
+    from native_collapse import collapse_block, apply_collapse, preview_collapse
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-42"))
 try:
     from native_outset import outset_block, apply_outset
@@ -2791,6 +2796,7 @@ def snapshot(name=None, preview=False):
         "extrudeNormalsBlock":extrude_normals_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "deleteLooseBlock":delete_loose_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "spinWireBlock":spin_wire_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
+        "collapseWireBlock":collapse_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "proportionalMoveBlock":proportional_move_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "knifeBlock":knife_reason,
         "knifePathBlock":knife_reason,
@@ -3228,6 +3234,10 @@ def execute(p):
             return {'object':ob.name,**result}
         finally:
             bm.free()
+    if op == 'preview_collapse':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        return preview_collapse(ob,p.get('data'),editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
     if op == 'preview_weld':
         ob=obj_named(p.get('object'))
         require(editable(ob) and ob.visible_get(),"此网格无法预览按距离合并")
@@ -3918,6 +3928,16 @@ def execute(p):
         result=snapshot(ob.name)
         result["solidifyFaces"]=receipt
         result["selected"]=receipt["faces"]
+        save(p['output'])
+        return result
+    if op=='collapse_wire':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        receipt=apply_collapse(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["collapseWire"]=receipt
+        result["selected"]=receipt["selected"]
         save(p['output'])
         return result
     if op=='spin_wire':
