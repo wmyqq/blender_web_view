@@ -4910,6 +4910,10 @@ const opCatalog=computed(()=>{
   add('normals-flip','翻转所选面法线',['Flip Normals','Flip Face Normals'],'网格 › 法线',canFlipNormals.value,()=>openRecalcNormals(true))
   add('normals-outside','重算所选壳外侧法线',['Recalculate Outside','Recalculate Normals'],'网格 › 法线',canRecalcNormals.value,openRecalcNormals,'Shift+N')
   add('origin-to-cursor','原点到 3D 游标',['Origin to 3D Cursor','Set Origin'],'物体 › 设置原点',canApplyTransform.value,openOriginToCursor)
+  if(display.value==='object'&&state.value?.geometryOriginEnabled===true){
+    const geometry=captureGeometryOriginScope(geometryOriginLiveState(false,false,null,opSearchOpen.value?'search':null))
+    add('geometry-to-origin','几何体到原点…',['Geometry to Origin'],'物体 › 设置原点',!!geometry,()=>launchGeometryOriginEntry('search'),'','仅使用已核验的原生预检、确认和单次提交；对象变换保持不变。')
+  }
   add('join','合并为活动对象',['Join Objects','Join'],'编辑 › 对象',!!joinPair.value,openJoin,'Ctrl+J')
   add('separate','分离所选部件',['Separate Selection','Separate'],'网格 › 分离',canSeparate.value,openSeparate,'P')
   add('select-similar-area','按相似面积选面',['Select Similar Area','Face Area'],'选择 › 选择相似',canSelectArea.value,()=>openSimilarFaceMetric('AREA'))
@@ -5093,6 +5097,7 @@ function openOperatorSearch(){
 function launchOperator(id){
   const item=opCatalog.value.find(row=>row.id===id&&row.enabled)
   if(!opSearchOpen.value||!item||busy.value)return
+  if(id==='geometry-to-origin')return launchGeometryOriginEntry('search')
   executingSearch=true
   opSearchOpen.value=false
   nextTick(()=>{
@@ -7010,17 +7015,77 @@ function geometryOriginPortalBlocked(owner){
 function geometryOriginOwnFocus(owner,canvas,target=canvas?.ownerDocument?.activeElement){
   return target===canvas||!!(owner&&geometryOriginPortal(owner)?.contains?.(target))
 }
-function geometryOriginLiveState(allowBusy=false,allowContext=false,owner=null){
+function geometryOriginLiveState(allowBusy=false,allowContext=false,owner=null,entry=null){
   const canvas=host.value?.querySelector('canvas')
+  // Prospective eligibility for the exact entry portal only; no proof or
+  // write path receives entry. All actual native calls still require canvas
+  // focus and the closed-portal normal scope.
+  const search=entry==='search'&&opSearchOpen.value&&!menubarValue.value
+  const menu=entry==='menu'&&menubarValue.value==='object'&&!opSearchOpen.value
   return {enabled:state.value?.geometryOriginEnabled===true&&online.value&&(allowBusy||!busy.value)&&
     (owner?geometryOriginOwner.value===owner:!geometryOriginOwner.value)&&
     !readOnlyObject.value&&!previewing.value&&pendingFrame.value===null&&!inCamera.value&&
-    !localTarget.value&&!numericTransform.value&&tool.value==='select'&&!objectDeleteOpen.value&&!menubarValue.value&&
-    !objectDeleteCompeting(false,allowContext,false,false,false,!!owner)&&
-    !!canvas&&(allowContext||!geometryOriginPortalBlocked(owner)&&geometryOriginOwnFocus(owner,canvas)),
+    !localTarget.value&&!numericTransform.value&&tool.value==='select'&&!objectDeleteOpen.value&&(!menubarValue.value||menu)&&
+    (entry===null||search||menu)&&!objectDeleteCompeting(search,allowContext,false,false,false,!!owner)&&
+    !!canvas&&(allowContext||search||menu||!geometryOriginPortalBlocked(owner)&&geometryOriginOwnFocus(owner,canvas)),
     state:state.value,mesh:mesh.value,object:name.value,selection:objectSelection.value,display:display.value,tool:tool.value,
     epoch:vertexGroupDocumentEpoch.value,generation:geometryOriginGeneration,workspace:workspace.value,camera:camera.value,
     projection:projection.value,canvas}
+}
+const geometryOriginMenuScope=computed(()=>captureGeometryOriginScope(geometryOriginLiveState(false,false,null,menubarValue.value==='object'?'menu':null)))
+function launchGeometryOriginEntry(entry){
+  if(!['search','menu'].includes(entry))return false
+  const scope=captureGeometryOriginScope(geometryOriginLiveState(false,false,null,entry))
+  const canvas=scope?.canvas,doc=canvas?.ownerDocument
+  const marker=entry==='search'?
+    '[role="dialog"][data-geometry-origin-entry="search"][data-state="open"]':
+    '[role="menu"][data-geometry-origin-entry="menu"][data-geometry-origin-portal="set-origin"][data-state="open"]'
+  const portal=doc?.activeElement?.closest?.(marker)
+  if(!scope||!portal||!portal.isConnected||!portal.contains(doc.activeElement))return false
+  // At click time, only the actual owned Reka portal is allowed. The
+  // Object submenu may coexist with its one marked parent menu; no other
+  // open menu/dialog is permitted (even if it disappears before nextTick).
+  const openPortals=[...doc.querySelectorAll('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')]
+  const otherPortals=openPortals.filter(p=>p!==portal)
+  const mainMarker='[role="menu"][data-geometry-origin-entry="menu"][data-geometry-origin-portal="object-main"][data-state="open"]'
+  if(!openPortals.includes(portal)||(entry==='search'?otherPortals.length!==0:
+    otherPortals.length>1||otherPortals.some(p=>!p.isConnected||!p.matches(mainMarker))))return false
+  const trigger=entry==='menu'?doc.querySelector('[data-geometry-origin-trigger="object"]'):null
+  let stale=false
+  // The ticket exists only until the source portal closes. Observe identity
+  // changes synchronously (including away-and-back before the next tick).
+  const stop=watch(()=>[state.value,mesh.value,objectSelection.value,name.value,display.value,tool.value,
+    state.value?.geometryOriginEnabled,state.value?.scene,state.value?.frame,state.value?.timeline?.subframe,
+    vertexGroupDocumentEpoch.value,workspace.value,camera.value,projection.value,online.value,busy.value,previewing.value,
+    pendingFrame.value,inCamera.value,localTarget.value,numericTransform.value,readOnlyObject.value,objectDeleteOpen.value,
+    geometryOriginOwner.value,!!objectDeleteCompeting(entry==='search'),host.value],(now,old)=>{
+      if(old&&now.some((v,i)=>!Object.is(v,old[i])))stale=true
+    },{flush:'sync'})
+  const stopPortal=watch([menubarValue,opSearchOpen],([menu,search])=>{if(menu||search)stale=true},{flush:'sync'})
+  const allowedFocus=target=>target===canvas||target===doc.body||target===trigger&&!!trigger||portal.contains(target)
+  const outside=e=>{if(!allowedFocus(e.target))stale=true}
+  const invalidate=()=>{stale=true}
+  doc.addEventListener('focusin',outside,true);doc.addEventListener('pointerdown',outside,true)
+  globalThis.window?.addEventListener('blur',invalidate);globalThis.window?.addEventListener('resize',invalidate)
+  if(entry==='search'){executingSearch=true;opSearchOpen.value=false}
+  else menubarValue.value=''
+  void nextTick(()=>{
+    let fresh=null
+    try{
+      if(!stale&&!menubarValue.value&&!opSearchOpen.value&&!geometryOriginPortalBlocked(null)&&
+        canvas.isConnected&&canvas===host.value?.querySelector('canvas')&&allowedFocus(doc.activeElement)){
+        canvas.focus({preventScroll:true})
+        if(!stale&&doc.activeElement===canvas)fresh=captureGeometryOriginScope(geometryOriginLiveState())
+      }
+    }finally{
+      stop();stopPortal()
+      doc.removeEventListener('focusin',outside,true);doc.removeEventListener('pointerdown',outside,true)
+      globalThis.window?.removeEventListener('blur',invalidate);globalThis.window?.removeEventListener('resize',invalidate)
+      if(entry==='search')executingSearch=false
+    }
+    if(!stale&&sameGeometryOriginScope(scope,fresh))void runGeometryOrigin(scope.key)
+  })
+  return true
 }
 function cancelGeometryOriginProof(request){
   if(!request)return
@@ -7650,7 +7715,7 @@ async function acceptObjectContext(kind,intent){
           <MenubarItem :disabled="!online||busy||previewing||modelLocked||(display==='edit'&&(key==='empty'||!writable))" @select="shape(key)"><Icon :name="key==='plane'?'plane':'logo'"/>{{title}}</MenubarItem>
         </template>
       </MenubarContent></MenubarPortal></MenubarMenu>
-      <MenubarMenu v-if="display==='object'" value="object"><MenubarTrigger>物体</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
+      <MenubarMenu v-if="display==='object'" value="object"><MenubarTrigger data-geometry-origin-trigger="object">物体</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2" data-geometry-origin-entry="menu" data-geometry-origin-portal="object-main">
         <MenubarItem v-if="state?.objectDeleteEnabled===true" :disabled="!objectDeleteScope" @select="launchObjectDeleteFromMenu">{{objectDeleteScope?.material?'删除对象并保留材质（Fake User）…':'删除对象…'}} <kbd>X / Delete</kbd></MenubarItem>
         <MenubarItem :disabled="!canHideObjects" @select="hideSelectedObjects">隐藏所选对象 <kbd>H</kbd></MenubarItem>
         <MenubarItem :disabled="!canHideUnselectedObjects" @select="hideUnselectedObjects">隐藏未选网格 <kbd>Shift+H</kbd></MenubarItem>
@@ -7658,8 +7723,12 @@ async function acceptObjectContext(kind,intent){
         <MenubarItem :disabled="!canMakeSingleUser" @select="openSingleUserMesh">解除选中对象的网格共享</MenubarItem>
         <MenubarItem :disabled="!quickBoolPair" @select="openQuickDifference()">快速布尔（两个所选网格）</MenubarItem>
         <MenubarSub><MenubarSubTrigger>设置原点 <kbd>›</kbd></MenubarSubTrigger>
-          <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
+          <MenubarPortal><MenubarSubContent class="pop" :side-offset="3" data-geometry-origin-entry="menu" data-geometry-origin-portal="set-origin">
+            <MenubarItem :disabled="state?.geometryOriginEnabled!==true||!geometryOriginMenuScope" @select="launchGeometryOriginEntry('menu')">几何体到原点…</MenubarItem>
+            <MenubarItem disabled>原点到几何体 <small>未实现</small></MenubarItem>
             <MenubarItem :disabled="!canApplyTransform" @select="openOriginToCursor">原点到 3D 游标</MenubarItem>
+            <MenubarItem disabled>原点到质心（表面） <small>未实现</small></MenubarItem>
+            <MenubarItem disabled>原点到质心（体积） <small>未实现</small></MenubarItem>
           </MenubarSubContent></MenubarPortal>
         </MenubarSub>
       </MenubarContent></MenubarPortal></MenubarMenu>
@@ -8435,7 +8504,7 @@ async function acceptObjectContext(kind,intent){
 
   <DialogRoot v-model:open="opSearchOpen">
     <DialogPortal><DialogOverlay class="veil opsearch-veil"/>
-      <DialogContent class="help opsearch"
+      <DialogContent class="help opsearch" data-geometry-origin-entry="search"
           @open-auto-focus="e=>{e.preventDefault();opSearchInput?.focus()}"
           @close-auto-focus="e=>{e.preventDefault();if(!executingSearch)host?.querySelector('canvas')?.focus({preventScroll:true})}">
         <DialogTitle>菜单搜索 <kbd>F3</kbd></DialogTitle>
