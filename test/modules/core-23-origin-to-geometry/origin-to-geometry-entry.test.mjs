@@ -46,7 +46,7 @@ function harness(entry='search'){
  const args={ref,shallowRef,computed,watch,nextTick,...ui,state,mesh,objectSelection:selection,name:ref(p.object),
   display:ref('object'),tool:ref('select'),vertexGroupDocumentEpoch:ref(1),workspace:ref('layout'),camera:ref('iso'),projection:ref('persp'),
   online:ref(true),busy,previewing:ref(false),pendingFrame:ref(null),inCamera:ref(false),localTarget:ref(null),numericTransform:ref(null),
-  readOnlyObject:ref(null),objectDeleteOpen:ref(false),originToGeometryOwner:owner,nativeObjectSnapOwner:ref(null),nativeObjectSnapOpen:ref(false),vp:{hasGrab:()=>false},menubarValue,opSearchOpen,host,
+  readOnlyObject:ref(null),objectDeleteOpen:ref(false),originToGeometryOwner:owner,originToSurfaceOwner:ref(null),nativeObjectSnapOwner:ref(null),nativeObjectSnapOpen:ref(false),vp:{hasGrab:()=>false},menubarValue,opSearchOpen,host,
   objectDeleteCompeting:(allowSearch=false,_context,_keep,_individual,_active,_geometry,_auto,_stock,allowGeometry=false)=>peer.value||(!allowSearch&&opSearchOpen.value)||(!allowGeometry&&!!owner.value),
   pointerAddModalPresent:()=>peer.value||!!menubarValue.value||opSearchOpen.value,
   status:ref(''),err:ref(''),auth:'synthetic-authority',
@@ -65,14 +65,16 @@ function replyFor(h){
  assert.ok(rq);return {...structuredClone(p),revision:rq.body.revision,sequence:rq.body.sequence,proof:'a'.repeat(64)}
 }
 function launch(h,entry){return entry==='search'?h.exposed.launchOperator('origin-to-geometry'):h.exposed.launchOriginToGeometryEntry('menu')}
-test('CORE23 precise distinct routes; old direction and cursor preserved, other two disabled',()=>{
- const menu=sfc.slice(sfc.indexOf('<MenubarSub><MenubarSubTrigger>设置原点'),sfc.indexOf('</MenubarSub>',sfc.indexOf('<MenubarSub><MenubarSubTrigger>设置原点')))
+test('CORE23 precise distinct routes; old direction and cursor preserved, Surface independent, Volume disabled',()=>{
+ const menu=sfc.slice(sfc.indexOf('<MenubarSub><MenubarSubTrigger data-origin-to-surface-trigger="set-origin">设置原点'),sfc.indexOf('</MenubarSub>',sfc.indexOf('<MenubarSub><MenubarSubTrigger data-origin-to-surface-trigger="set-origin">设置原点')))
  assert.match(menu,/launchGeometryOriginEntry\('menu'\)/)
  assert.match(menu,/state\?\.originToGeometryEnabled!==true\|\|!originToGeometryMenuScope" @select="launchOriginToGeometryEntry\('menu'\)"/)
  assert.match(menu,/openOriginToCursor/)
  const rows=[...menu.matchAll(/<MenubarItem([^>]*)>(.*?)<\/MenubarItem>/gs)]
  assert.equal(rows.length,5);assert.deepEqual(rows.map(m=>m[2].replace(/<small>未实现<\/small>/,'').trim()),['几何体到原点…','原点到几何体','原点到 3D 游标','原点到质心（表面）','原点到质心（体积）'])
- assert.equal(rows.filter(m=>m[1].includes('@select=')).length,3)
+ assert.equal(rows.filter(m=>m[1].includes('@select=')).length,4)
+ assert.match(rows[3][1],/launchOriginToSurfaceEntry\('menu',\$event\)/)
+ assert.match(rows[4][1],/disabled/);assert.doesNotMatch(rows[4][1],/@select=/)
  assert.match(app.source,/if\(id==='origin-to-geometry'\)return launchOriginToGeometryEntry\('search'\)/)
  assert.match(appDeclarations(app,['runOriginToGeometry']).code,/api\('\/api\/preflight-origin-to-geometry'/)
  assert.match(appDeclarations(app,['confirmOriginToGeometry']).code,/await edit\(command.op,command.data,command.object,owner.authority\)/)

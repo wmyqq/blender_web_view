@@ -207,3 +207,16 @@ test('CORE23 independent second Set Origin key: no reverse or cursor fallback, e
  assert.deepEqual(objectContextOriginAllowed(scope({...both,localTarget:'A'})),[])
  assert.deepEqual(objectContextOriginAllowed(scope({...both,selection:{active:'A',selected:['A','B']}})),[])
 })
+
+
+test('CORE24 Surface fourth scoped child is independent, Volume never dispatches and old fingerprint stays stable when absent',()=>{
+ const old={allowed:{GEOMETRY_ORIGIN:true,ORIGIN_GEOMETRY:true,ORIGIN_CURSOR:true},geometryOriginKey:'old',originToGeometryKey:'geometry'}
+ const all={...old,allowed:{...old.allowed,ORIGIN_CENTER_OF_MASS:true,ORIGIN_CENTER_OF_VOLUME:true},originToSurfaceKey:'surface'}
+ assert.deepEqual(objectContextOriginAllowed(scope(all)),['GEOMETRY_ORIGIN','ORIGIN_GEOMETRY','ORIGIN_CURSOR','ORIGIN_CENTER_OF_MASS'])
+ assert.equal(scope(all).originToSurface,'surface')
+ assert.equal(sameObjectContext(scope(old),scope({...all,originToSurfaceKey:null})),true)
+ assert.equal(sameObjectContext(scope(all),scope({...all,originToSurfaceKey:'stale'})),false)
+ for(const change of [{originToSurfaceKey:null},{localTarget:'A'},{selection:{active:'A',selected:['A','B']}}]){
+  assert.equal(objectContextOriginAllowed(scope({...all,...change})).includes('ORIGIN_CENTER_OF_MASS'),false)
+ }
+})

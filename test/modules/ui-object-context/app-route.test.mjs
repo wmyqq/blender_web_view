@@ -16,6 +16,8 @@ import {float32Bits} from '../../../src/modules/snap-keep-offset/keep-offset-con
 import * as autoSmooth from '../../../src/modules/core-21-auto-smooth/auto-smooth-ui.mjs'
 import {plan as originFixture,state as originFixtureState} from '../core-23-origin-to-geometry/synthetic-ui-fixture.mjs'
 import * as originToGeometry from '../../../src/modules/core-23-origin-to-geometry/origin-to-geometry-ui.mjs'
+import {plan as surfaceFixture,state as surfaceFixtureState} from '../core-24-origin-to-surface/synthetic-ui-fixture.mjs'
+import * as originToSurface from '../../../src/modules/core-24-origin-to-surface/origin-to-surface-ui.mjs'
 import * as geometryOrigin from '../../../src/modules/geometry-origin/geometry-origin-ui.mjs'
 import * as activeSnap from '../../../src/modules/snap-to-active/active-snap-ui.mjs'
 import {fixture as activeFixture,fixtureState as activeFixtureState} from '../snap-to-active/synthetic-ui-fixture.mjs'
@@ -27,7 +29,7 @@ import {visibleViewport,fitPopup,fitMenuPair} from '../../../src/modules/ui-05/a
 const require=createRequire(import.meta.url),Vue=require('vue')
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const names=['keyboard','launchOperator','executingSearch','objectDeleteOpen','objectContextRequest','objectKeepOffsetOwner','objectIndividualSnapOwner','objectActiveSnapOwner','geometryOriginOwner','originToGeometryOwner','autoSmoothOwner','stockAngleOwner','nativeObjectSnapMode','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
+const names=['keyboard','launchOperator','executingSearch','objectDeleteOpen','objectContextRequest','objectKeepOffsetOwner','objectIndividualSnapOwner','objectActiveSnapOwner','geometryOriginOwner','originToGeometryOwner','originToSurfaceOwner','autoSmoothOwner','stockAngleOwner','nativeObjectSnapMode','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
  'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','pivotOverride','nativePivot','pivotMode']
 const selected=appDeclarations(app,names).nodes
 const core=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
@@ -43,7 +45,7 @@ const originalMesh={name:object,editable:true,objectHidden:false,count:[4,4,1],m
  matrix:[1,0,0,1,0,1,0,0,0,0,1,0,0,0,0,1],rotation:[0,0,0],scale:[1,1,1],
  vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[0,3]],faces:[[0,1,2,3]]}
 function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsupported=false,shadeCount=null,shadeCapability=shadeCount!==null,shadeBlock=null,shadeFaces=2}={}){
- const requests=[],commits=[],commitOwners=[],scopeCalls=[],flags={grab:false,lasso:false,circle:false,popup:false,ownPortal:false,geometryPortal:false,originToGeometryPortal:false,autoSmoothPortal:false,stockAnglePortal:false}
+ const requests=[],commits=[],commitOwners=[],scopeCalls=[],flags={grab:false,lasso:false,circle:false,popup:false,ownPortal:false,geometryPortal:false,originToGeometryPortal:false,originToSurfacePortal:false,autoSmoothPortal:false,stockAnglePortal:false}
  const listeners=new Map(),windowListeners=new Map()
  const doc={activeElement:null,addEventListener:(k,fn)=>listeners.set(k,fn),removeEventListener:(k,fn)=>{if(listeners.get(k)===fn)listeners.delete(k)},
   querySelector:selector=>flags.stockAnglePortal&&selector.startsWith('[role="dialog"][data-state="open"].stock-angle-dialog')?stockAnglePortal:
@@ -66,7 +68,14 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  autoSmoothPortal.contains=target=>target===autoSmoothPortal||target===autoSmoothButton
  const originToGeometryPortal=element('div',{},doc.body),originToGeometryButton=element('button',{},originToGeometryPortal)
  originToGeometryPortal.contains=target=>target===originToGeometryPortal||target===originToGeometryButton
- doc.querySelectorAll=selector=>selector.includes('.origin-to-geometry-dialog')?flags.originToGeometryPortal?[originToGeometryPortal]:[]:flags.originToGeometryPortal?[originToGeometryPortal]:[]
+ const originToSurfacePortal=element('div',{},doc.body),originToSurfaceButton=element('button',{},originToSurfacePortal)
+ const originToSurfaceCancel=element('button',{},originToSurfacePortal)
+ originToSurfaceButton.disabled=false;originToSurfaceCancel.disabled=false
+ originToSurfacePortal.contains=target=>target===originToSurfacePortal||target===originToSurfaceButton||target===originToSurfaceCancel
+ originToSurfacePortal.querySelectorAll=q=>q==='button.origin-to-surface-confirm'?[originToSurfaceButton]:q==='button.origin-to-surface-close'?[originToSurfaceCancel]:[]
+ doc.querySelectorAll=selector=>selector.includes('.origin-to-surface-dialog')?(flags.originToSurfacePortal?[originToSurfacePortal]:[]):
+  selector.includes('.origin-to-geometry-dialog')?(flags.originToGeometryPortal?[originToGeometryPortal]:[]):
+   [...(flags.originToGeometryPortal?[originToGeometryPortal]:[]),...(flags.originToSurfacePortal?[originToSurfacePortal]:[])]
  const stockAnglePortal=element('div',{},doc.body),stockAngleApply=element('button',{},stockAnglePortal),stockAngleEntry=element('button',{},sidebar)
  stockAnglePortal.contains=target=>target===stockAnglePortal||target===stockAngleApply
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
@@ -81,7 +90,7 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const selectedRow={...row,count:materialMesh.count}
  const state=shallowRef({objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,objectShadeEnabled:shadeCapability,revision:7,scene:'Scene',frame:1,mesh:materialMesh,
   objects:[selectedRow,cameraRow,survivor],objectSelection:{active:object,selected:[object]},transformPivot:{mode:'MEDIAN_POINT',cursorWorld:[0,0,0]}})
- Object.assign(args,{...context,...deletion,...objectShade,...keepOffset,...individualSnap,...activeSnap,...geometryOrigin,...originToGeometry,...autoSmooth,...stockAngle,canSelectObject,activeSelected,getKeyboardContext,
+ Object.assign(args,{...context,...deletion,...objectShade,...keepOffset,...individualSnap,...activeSnap,...geometryOrigin,...originToGeometry,...originToSurface,...autoSmooth,...stockAngle,canSelectObject,activeSelected,getKeyboardContext,
   captureObjectContext(input){scopeCalls.push(input);return context.captureObjectContext(input)},
   ref,shallowRef,computed,watch,nextTick,onUnmounted(){},state,mesh:computed(()=>state.value.mesh),
   name:ref(object),display:ref('object'),mode:ref('v'),sel:ref([]),tool:ref('select'),workspace:ref('layout'),
@@ -95,9 +104,9 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
   api(url,opts){return new Promise((resolve,reject)=>requests.push({url,body:JSON.parse(opts.body),resolve,reject}))},
   edit(...args){
    commits.push(args);commitOwners.push(api.objectContextRequest.value)
-   if(!['objects_to_cursor_keep_offset','objects_to_cursor_individual','objects_to_active','geometry_to_origin','origin_to_geometry','object_auto_smooth','object_auto_smooth_angle'].includes(args[0]))return true
+   if(!['objects_to_cursor_keep_offset','objects_to_cursor_individual','objects_to_active','geometry_to_origin','origin_to_geometry','origin_to_surface','object_auto_smooth','object_auto_smooth_angle'].includes(args[0]))return true
    const [op,data,object,authority]=args
-   const owner=op==='objects_to_cursor_keep_offset'?api.objectKeepOffsetOwner:op==='objects_to_cursor_individual'?api.objectIndividualSnapOwner:op==='objects_to_active'?api.objectActiveSnapOwner:op==='geometry_to_origin'?api.geometryOriginOwner:op==='origin_to_geometry'?api.originToGeometryOwner:op==='object_auto_smooth_angle'?api.stockAngleOwner:api.autoSmoothOwner
+   const owner=op==='objects_to_cursor_keep_offset'?api.objectKeepOffsetOwner:op==='objects_to_cursor_individual'?api.objectIndividualSnapOwner:op==='objects_to_active'?api.objectActiveSnapOwner:op==='geometry_to_origin'?api.geometryOriginOwner:op==='origin_to_geometry'?api.originToGeometryOwner:op==='origin_to_surface'?api.originToSurfaceOwner:op==='object_auto_smooth_angle'?api.stockAngleOwner:api.autoSmoothOwner
    if(owner.value?.authority!==authority||!authority.checkRequest(op,data,object))return false
    runtimeArgs.busy.value=true
    return new Promise(resolve=>requests.push({url:'/api/edit',body:{op,data,object,revision:state.value.revision},resolve})).then(reply=>{
@@ -113,10 +122,11 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const owner=effectScope();t.after(()=>owner.stop())
  const exposed=['keyboard','launchOperator','autoSmoothLiveState','objectContextMenu','objectContextScope','objectContextRequest','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteOpen','objectDeleteScope','objectDeleteSession','objectDeleteProof','objectDeleteStage','objectDeleteSequence','openObjectDelete','closeObjectDelete','confirmObjectDelete',
-  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode','objectShadeLiveState','runObjectShading','objectKeepOffsetOwner','runKeepOffset','interruptKeepOffset','objectIndividualSnapOwner','runIndividualSnap','interruptIndividualSnap','objectActiveSnapOwner','runActiveSnap','interruptActiveSnap','geometryOriginOwner','geometryOriginPlan','geometryOriginStage','runGeometryOrigin','interruptGeometryOrigin','confirmGeometryOrigin','originToGeometryOwner','originToGeometryPlan','originToGeometryStage','runOriginToGeometry','interruptOriginToGeometry','confirmOriginToGeometry','autoSmoothOwner','autoSmoothAngle','autoSmoothAngleGeneration','autoSmoothPlan','autoSmoothPhase','autoSmoothStage','openAutoSmooth','changeAutoSmoothAngle','preflightAutoSmooth','confirmAutoSmooth','interruptAutoSmooth','autoSmoothReadback','stockAngleOwner','stockAngleButton','stockAngleDraft','stockAnglePlan','stockAnglePhase','stockAngleStage','stockAngleEligible','openStockAngle','changeStockAngle','preflightStockAngle','confirmStockAngle','interruptStockAngle']
+  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode','objectShadeLiveState','runObjectShading','objectKeepOffsetOwner','runKeepOffset','interruptKeepOffset','objectIndividualSnapOwner','runIndividualSnap','interruptIndividualSnap','objectActiveSnapOwner','runActiveSnap','interruptActiveSnap','geometryOriginOwner','geometryOriginPlan','geometryOriginStage','runGeometryOrigin','interruptGeometryOrigin','confirmGeometryOrigin','originToGeometryOwner','originToGeometryPlan','originToGeometryStage','runOriginToGeometry','interruptOriginToGeometry','confirmOriginToGeometry','originToSurfaceOwner','originToSurfacePlan','originToSurfaceStage','runOriginToSurface','interruptOriginToSurface','confirmOriginToSurface','autoSmoothOwner','autoSmoothAngle','autoSmoothAngleGeneration','autoSmoothPlan','autoSmoothPhase','autoSmoothStage','openAutoSmooth','changeAutoSmoothAngle','preflightAutoSmooth','confirmAutoSmooth','interruptAutoSmooth','autoSmoothReadback','stockAngleOwner','stockAngleButton','stockAngleDraft','stockAnglePlan','stockAnglePhase','stockAngleStage','stockAngleEligible','openStockAngle','changeStockAngle','preflightStockAngle','confirmStockAngle','interruptStockAngle']
  const api=owner.run(()=>runAppExtraction(extraction,args,exposed,{auditNames:[
   'launchOperator','autoSmoothPortal','autoSmoothPortalBlocked','autoSmoothOwnFocus','autoSmoothLiveState','cancelAutoSmoothProof','retireAutoSmoothAttempt','setAutoSmoothStage','closeAutoSmoothOwner','interruptAutoSmooth','openAutoSmooth','changeAutoSmoothAngle','preflightAutoSmooth','confirmAutoSmooth','autoSmoothReadback',
   'originToGeometryPortal','originToGeometryPortalBlocked','originToGeometryOwnFocus','originToGeometryLiveState','cancelOriginToGeometryProof','closeOriginToGeometryOwner','interruptOriginToGeometry','runOriginToGeometry','confirmOriginToGeometry',
+  'originToSurfacePortal','originToSurfacePortalBlocked','originToSurfaceOwnFocus','originToSurfaceLiveState','cancelOriginToSurfaceProof','closeOriginToSurfaceOwner','interruptOriginToSurface','runOriginToSurface','confirmOriginToSurface',
   'geometryOriginPortal','geometryOriginPortalBlocked','geometryOriginOwnFocus','geometryOriginLiveState','cancelGeometryOriginProof','closeGeometryOriginOwner','interruptGeometryOrigin','runGeometryOrigin','confirmGeometryOrigin',
   'objectActiveSnapLiveState','runActiveSnap','interruptActiveSnap','closeActiveSnapOwner','objectIndividualSnapLiveState','runIndividualSnap','interruptIndividualSnap','closeIndividualSnapOwner','objectKeepOffsetLiveState','runKeepOffset','interruptKeepOffset','closeKeepOffsetOwner','objectShadeLiveState','runObjectShading','objectContextBlocked','objectContextRoutePredicates','captureObjectContextScope','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteCompeting','objectDeleteLiveState','objectDeleteScope','canObjectDeleteFromSearch','closeObjectDelete','cancelObjectDeletePreserveProof','returnObjectDeleteFocus','checkObjectDelete','openObjectDelete','launchObjectDeleteFromMenu','confirmObjectDelete','objectDeleteInterrupt',
@@ -143,7 +153,7 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const proof=q=>({revision:q.body.revision,sequence:q.body.sequence,object,data:'RawTargetMesh',collection:'Collection',count:[4,4,1],remainingObjectCount:2,
   nativeSelection:{active:null,selected:[]},expectedMesh:'Survivor',
   ...(q.url==='/api/preflight-material-preserve-delete'?{proof:String(q.body.sequence).padStart(64,'0'),material:{name:'Exact Material',users:1,realUsers:1,fakeUser:false,disposition:deletion.objectDeletePreservePolicy}}:{})})
- return {...args,...api,flags,requests,commits,commitOwners,scopeCalls,doc,canvas,foreign,input,geometryPortal,geometryButton,originToGeometryPortal,originToGeometryButton,autoSmoothPortal,autoSmoothButton,stockAnglePortal,stockAngleApply,stockAngleEntry,listeners,windowListeners,open,choose,resetDialog,noMutation,proof,options:()=>popup,closed:()=>closed}
+ return {...args,...api,flags,requests,commits,commitOwners,scopeCalls,doc,canvas,foreign,input,geometryPortal,geometryButton,originToGeometryPortal,originToGeometryButton,originToSurfacePortal,originToSurfaceButton,originToSurfaceCancel,autoSmoothPortal,autoSmoothButton,stockAnglePortal,stockAngleApply,stockAngleEntry,listeners,windowListeners,open,choose,resetDialog,noMutation,proof,options:()=>popup,closed:()=>closed}
 }
 test('actual App plain main-canvas RMB is read-only, exact allowed routes and genuine existing handlers after close',async t=>{
  const h=runtime(t),scope=h.objectSelection.value
@@ -1509,4 +1519,86 @@ test('CORE23 submitted actual receipt cannot be accepted after connected own por
  edit.resolve(originFixtureState(p,true));assert.equal(await pending,false)
  assert.equal(h.state.value,original);assert.equal(h.state.value.revision,7)
  assert.equal(h.originToGeometryOwner.value,null);assert.match(h.status.value,/核验/)
+})
+
+test('CORE24 actual RMB owner routes native fourth Surface item only and confirms with exact actual public before receipt',async t=>{
+ const h=runtime(t),p=surfaceFixture()
+ h.state.value=surfaceFixtureState(p);h.name.value=p.object
+ h.objectSelection.value={active:p.object,selected:[p.object]}
+ assert.ok(h.open());assert.ok(context.objectContextOriginAllowed(h.options().scope).includes('ORIGIN_CENTER_OF_MASS'))
+ assert.ok(!context.objectContextOriginAllowed(h.options().scope).includes('GEOMETRY_ORIGIN'))
+ assert.ok(!context.objectContextOriginAllowed(h.options().scope).includes('ORIGIN_GEOMETRY'))
+ assert.ok(!context.objectContextOriginAllowed(h.options().scope).includes('ORIGIN_CENTER_OF_VOLUME'))
+ assert.equal(h.requests.length,0)
+ const preview=h.choose('ORIGIN_CENTER_OF_MASS');await nextTick()
+ const q=h.requests.at(-1);assert.equal(q.url,'/api/preflight-origin-to-surface')
+ assert.deepEqual(q.body.selection,{target:'ORIGIN_CENTER_OF_MASS',object:'A'})
+ h.flags.originToSurfacePortal=true;h.doc.activeElement=h.originToSurfaceButton
+ h.listeners.get('focusin')?.({type:'focusin',target:h.originToSurfaceButton})
+ q.resolve({...structuredClone(p),revision:q.body.revision,sequence:q.body.sequence,proof:'a'.repeat(64)})
+ assert.equal(await preview,true)
+ const plan=h.originToSurfacePlan.value
+ assert.deepEqual(plan.transformBefore.origin,[10,-5,2]);assert.deepEqual(plan.transformAfterExpected.origin,[23,1.5,2])
+ assert.equal(await h.confirmOriginToSurface({sequence:q.body.sequence,plan}),false)
+ assert.equal(h.commits.length,0)
+ const pending=h.confirmOriginToSurface({sequence:q.body.sequence,plan,confirm:true})
+ await nextTick();const edit=h.requests.at(-1)
+ assert.equal(edit.url,'/api/edit');assert.equal(edit.body.op,'origin_to_surface')
+ edit.resolve(surfaceFixtureState(p,true));assert.equal(await pending,true)
+ assert.equal(h.originToSurfaceOwner.value,null);assert.equal(h.state.value.revision,8)
+ assert.equal(h.geometryOriginOwner.value,null)
+ assert.deepEqual(h.state.value.mesh.originToSurface.worldBits,p.worldBits)
+})
+
+test('CORE24 submitted actual receipt cannot be accepted after connected own portal disappears before transport resolves',async t=>{
+ const h=runtime(t),p=surfaceFixture()
+ h.state.value=surfaceFixtureState(p);h.name.value=p.object;h.objectSelection.value={active:p.object,selected:[p.object]}
+ const original=h.state.value
+ assert.ok(h.open());const preview=h.choose('ORIGIN_CENTER_OF_MASS');await nextTick()
+ const q=h.requests.at(-1);h.flags.originToSurfacePortal=true;h.doc.activeElement=h.originToSurfaceButton
+ q.resolve({...structuredClone(p),revision:q.body.revision,sequence:q.body.sequence,proof:'a'.repeat(64)})
+ assert.equal(await preview,true)
+ const plan=h.originToSurfacePlan.value,pending=h.confirmOriginToSurface({sequence:q.body.sequence,plan,confirm:true})
+ await nextTick();const edit=h.requests.at(-1);assert.equal(edit.url,'/api/edit')
+ h.flags.originToSurfacePortal=false;h.doc.activeElement=h.canvas
+ edit.resolve(surfaceFixtureState(p,true));assert.equal(await pending,false)
+ assert.equal(h.state.value,original);assert.equal(h.state.value.revision,7)
+ assert.equal(h.originToSurfaceOwner.value,null);assert.match(h.status.value,/核验/)
+})
+
+
+test('CORE24 RMB actual submitted receipt refuses canvas focus-away/back while still connected; no retry or accept',async t=>{
+ const h=runtime(t),p=surfaceFixture()
+ h.state.value=surfaceFixtureState(p);h.name.value=p.object;h.objectSelection.value={active:p.object,selected:[p.object]}
+ const original=h.state.value
+ assert.ok(h.open());const preview=h.choose('ORIGIN_CENTER_OF_MASS');await nextTick()
+ const q=h.requests.at(-1);h.flags.originToSurfacePortal=true;h.doc.activeElement=h.originToSurfaceButton
+ q.resolve({...structuredClone(p),revision:q.body.revision,sequence:q.body.sequence,proof:'a'.repeat(64)})
+ assert.equal(await preview,true)
+ const plan=h.originToSurfacePlan.value,pending=h.confirmOriginToSurface({sequence:q.body.sequence,plan,confirm:true})
+ await nextTick();const edit=h.requests.at(-1);assert.equal(edit.url,'/api/edit')
+ h.doc.activeElement=h.canvas;h.listeners.get('focusin')?.({type:'focusin',target:h.canvas})
+ assert.equal(h.originToSurfaceOwner.value,null)
+ h.doc.activeElement=h.originToSurfaceButton
+ edit.resolve(surfaceFixtureState(p,true));assert.equal(await pending,false)
+ assert.equal(h.state.value,original);assert.equal(h.state.value.revision,7);assert.equal(h.commits.length,1)
+})
+
+
+test('CORE24 actual Close during submitted request retires local receipt, does not claim undone or retry',async t=>{
+ const h=runtime(t),p=surfaceFixture()
+ h.state.value=surfaceFixtureState(p);h.name.value=p.object;h.objectSelection.value={active:p.object,selected:[p.object]}
+ const original=h.state.value
+ assert.ok(h.open());const preview=h.choose('ORIGIN_CENTER_OF_MASS');await nextTick()
+ const q=h.requests.at(-1);h.flags.originToSurfacePortal=true;h.doc.activeElement=h.originToSurfaceButton
+ q.resolve({...structuredClone(p),revision:q.body.revision,sequence:q.body.sequence,proof:'a'.repeat(64)})
+ assert.equal(await preview,true)
+ const plan=h.originToSurfacePlan.value,pending=h.confirmOriginToSurface({sequence:q.body.sequence,plan,confirm:true})
+ await nextTick();const edit=h.requests.at(-1);assert.equal(edit.url,'/api/edit')
+ assert.equal(h.doc.activeElement,h.originToSurfaceCancel);assert.equal(h.busy.value,true)
+ assert.equal(h.interruptOriginToSurface(),true);assert.equal(h.busy.value,true)
+ assert.match(h.status.value,/已提交；结果需核验/);assert.doesNotMatch(h.status.value,/未写入/)
+ const cancel=h.requests.at(-1);assert.equal(cancel.url,'/api/cancel-origin-to-surface');cancel.resolve({cancelled:false})
+ edit.resolve(surfaceFixtureState(p,true));assert.equal(await pending,false)
+ assert.equal(h.state.value,original);assert.equal(h.commits.length,1);assert.equal(h.busy.value,false)
 })

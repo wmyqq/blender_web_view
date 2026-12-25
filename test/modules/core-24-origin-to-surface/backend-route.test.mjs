@@ -1,0 +1,41 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const read=p=>readFileSync(new URL('../../../'+p,import.meta.url),'utf8')
+const server=read('server/index.mjs'),worker=read('server/worker.py'),adapter=read('server/modules/core-24-origin-to-surface/origin_to_surface_worker_adapter.py'),leaf=read('server/modules/core-24-origin-to-surface/origin_to_surface.py')
+const chains=server.split('\n').filter(l=>l.includes('collapseProof.invalidate();')&&l.includes('originToGeometryProof.invalidate();'))
+const block=(start,end)=>{const a=server.indexOf(start),b=server.indexOf(end,a+start.length);assert.ok(a>=0&&b>a);return server.slice(a,b)}
+test('CORE24 separate default-off Surface routes exact existing serial family, no old origin fallback',()=>{
+ assert.match(server,/const originToSurfaceEnabled=originToSurfaceFeatureEnabled\(process.env\)/)
+ assert.match(server,/const originToSurfaceProof=createOriginToSurfaceWorkflow\(\{enabled:originToSurfaceEnabled\}\)/)
+ assert.match(server,/originToGeometryOp,originToSurfaceOp\]\)/)
+ assert.match(server,/\[originToGeometryOp\]:'原点到几何体',\[originToSurfaceOp\]:'原点到表面质心'/)
+ assert.match(server,/\.\.\.\(originToSurfaceEnabled\?\{originToSurfaceEnabled:true\}:\{\}\)/)
+ const pre=block("if(p==='/api/preflight-origin-to-surface'", "if(p==='/api/cancel-origin-to-surface'")
+ for(const check of ['x-modeler-token','content-type','originToSurfaceEnabled','parseOriginToSurfacePreflight(raw)','data.revision!==info.revision','observeOriginFocus(data.object)',"op:'preflight_origin_to_surface'", "op:'read'",'observeOriginState(data.object,snapshot)','originToSurfaceProof.issue(originToSurfaceContext(w),data,native,snapshot,shape(snapshot))','await restoreWorker(w,old)'])assert.ok(pre.includes(check),check)
+ assert.doesNotMatch(pre,/op:'preflight_origin_to_geometry'/)
+ const cancel=block("if(p==='/api/cancel-origin-to-surface'", "if(p==='/api/preflight-object-delete'");assert.match(cancel,/originToSurfaceProof.cancel\(originToSurfaceContext\(\),data\)/)
+ const confirm=block('if(raw.op===originToSurfaceOp){',"if(raw.op==='cursor_place'");assert.match(confirm,/surfaceConsumed=originToSurfaceProof.consume\(originToSurfaceContext\(originToSurfaceWorker\),raw\)/);assert.match(confirm,/workerData=surfaceConsumed.worker/)
+ assert.match(server,/if\(raw.op===originToSurfaceOp&&\(w!==originToSurfaceWorker\|\|client!==w\|\|!healthy\(w\)\)\)/)
+ const post=block('const r=await rpc(w,{op:raw.op,object:raw.object,data:workerData,output});', 'function enqueue(job)')
+ assert.ok(post.indexOf('originToSurfaceProof.verify(r,{...shape(r),revision:info.revision+1},surfaceConsumed,info.revision)')<post.indexOf('return await commit(vid,r,'));assert.match(post,/await restoreWorker\(w,old\);\s+await discardOutput\(w,output\)/)
+})
+test('CORE24 thirteenth proof retirement on all 47 common chains, selected focus/scene and worker generation',()=>{
+ assert.equal(chains.length,47);assert.ok(chains.every(x=>x.includes('originToGeometryProof.invalidate();originToSurfaceProof.invalidate();')))
+ assert.match(server,/if\(raw\?\.op!==originToGeometryOp\)originToGeometryProof.invalidate\(\);\s+if\(raw\?\.op!==originToSurfaceOp\)originToSurfaceProof.invalidate\(\);/)
+ assert.match(server,/if\(client===worker\)originToSurfaceProof.invalidate\(\);/)
+ assert.match(server,/originToGeometryProof.invalidate\(\);originToSurfaceProof.invalidate\(\);originFocus=\{object,generation:\{\},scene:null,frame:null,subframe:null\}/)
+ assert.match(server,/originToGeometryProof.invalidate\(\);originToSurfaceProof.invalidate\(\);originFocus=\{object,generation:\{\},scene,frame,subframe\}/)
+ assert.match(server,/return current\?\{\.\.\.current,account:surfaceAccount,workspace:surfaceWorkspace\}:null/)
+})
+test('CORE24 only leaf mutates exact native Surface enum, genuine version metadata and unpublished output',()=>{
+ assert.match(worker,/origin_to_surface_metadata\(bpy.context,bpy.data,ob,bpy.app.version,preview=preview\)/)
+ assert.match(worker,/invalidate_origin_to_geometry\(\)\s+invalidate_origin_to_surface\(\)/)
+ assert.match(worker,/if op == 'preflight_origin_to_surface':[\s\S]*?require\('output' not in p,[\s\S]*?return origin_to_surface_preflight\(bpy.context,bpy.data,p.get\('object'\),p.get\('data'\),bpy.app.version,os.environ\)/)
+ assert.match(worker,/if op=='origin_to_surface':[\s\S]*?return origin_to_surface_commit\(bpy.context,bpy.data,p.get\('object'\),data,bpy.app.version,os.environ,snapshot,save,p\['output'\]\)/)
+ assert.doesNotMatch(adapter,/bpy\.ops\.|\.co\s*=/);assert.match(leaf,/op\(type='ORIGIN_CENTER_OF_MASS',center='MEDIAN'\)/)
+ assert.match(adapter,/actual=leaf.strict_context\(context,data_api,\{'target':TARGET,'object':ob.name\},version\)/)
+ assert.match(adapter,/pending is not None and identity.raw_equal\(pending,\(plan,before,expected\)\)/)
+ assert.match(adapter,/verify_snapshot\(result,plan,read\)\s+save\(output\)\s+result=snapshot\(name\)\s+actual,after=verify_change/)
+ assert.match(read('test/modules/mat-18/material-slot-create-bind-http.test.mjs'),/src\/modules\/core-24-origin-to-surface\/origin-to-surface-contract.mjs/)
+})

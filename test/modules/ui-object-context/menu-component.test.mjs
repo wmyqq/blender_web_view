@@ -289,3 +289,15 @@ test('compiled CORE23 second Set Origin child routes only own certified origin m
  assert.equal(h.a.chooseOrigin('ORIGIN_GEOMETRY'),true);await h.flush()
  assert.deepEqual(h.events,[['choose','ORIGIN_GEOMETRY',req]])
 })
+
+
+test('compiled CORE24 fourth original Surface child routes only explicit Surface, never Volume or Geometry',async t=>{
+ const h=mount(t),req={key:'core24'},flags={GEOMETRY_ORIGIN:true,ORIGIN_GEOMETRY:true,ORIGIN_CURSOR:true,ORIGIN_CENTER_OF_MASS:true,ORIGIN_CENTER_OF_VOLUME:true}
+ assert.ok(h.open(req,flags,undefined,{originToSurfaceKey:'native-surface-scope'}));await h.flush()
+ assert.equal(h.a.choose('SET_ORIGIN'),true);await h.flush()
+ assert.deepEqual(h.rows().filter(r=>originOrder.includes(kind(r))).map(kind),originOrder)
+ assert.deepEqual(h.rows().filter(r=>originOrder.includes(kind(r))&&!r.props.disabled).map(kind),['ORIGIN_CURSOR','ORIGIN_CENTER_OF_MASS'])
+ assert.equal(h.a.chooseOrigin('ORIGIN_CENTER_OF_VOLUME'),false);assert.equal(h.a.chooseOrigin('ORIGIN_GEOMETRY'),false)
+ assert.equal(h.events.length,0);assert.equal(h.a.chooseOrigin('ORIGIN_CENTER_OF_MASS'),true);await h.flush()
+ assert.deepEqual(h.events,[['choose','ORIGIN_CENTER_OF_MASS',req]])
+})

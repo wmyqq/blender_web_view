@@ -44,7 +44,7 @@ function harness(entry='search'){
  const args={ref,shallowRef,computed,watch,nextTick,...ui,state,mesh,objectSelection:selection,name:ref(p.object),
   display:ref('object'),tool:ref('select'),vertexGroupDocumentEpoch:ref(1),workspace:ref('layout'),camera:ref('iso'),projection:ref('persp'),
   online:ref(true),busy,previewing:ref(false),pendingFrame:ref(null),inCamera:ref(false),localTarget:ref(null),numericTransform:ref(null),
-  readOnlyObject:ref(null),objectDeleteOpen:ref(false),geometryOriginOwner:owner,originToGeometryOwner:ref(null),menubarValue,opSearchOpen,host,
+  readOnlyObject:ref(null),objectDeleteOpen:ref(false),geometryOriginOwner:owner,originToGeometryOwner:ref(null),originToSurfaceOwner:ref(null),menubarValue,opSearchOpen,host,
   objectDeleteCompeting:(allowSearch=false,_context,_keep,_individual,_active,allowGeometry=false)=>peer.value||(!allowSearch&&opSearchOpen.value)||(!allowGeometry&&!!owner.value),
   pointerAddModalPresent:()=>peer.value||!!menubarValue.value||opSearchOpen.value,
   status:ref(''),err:ref(''),auth:'synthetic-authority',
@@ -64,19 +64,21 @@ function replyFor(h){
 }
 function launch(h,entry){return entry==='search'?h.exposed.launchOperator('geometry-to-origin'):h.exposed.launchGeometryOriginEntry('menu')}
 test('UI24 actual source menu relative order and one gated F3 row route only to existing Geometry to Origin authority',()=>{
- const menu=sfc.slice(sfc.indexOf('<MenubarSub><MenubarSubTrigger>设置原点'),sfc.indexOf('</MenubarSub>',sfc.indexOf('<MenubarSub><MenubarSubTrigger>设置原点')))
+ const menu=sfc.slice(sfc.indexOf('<MenubarSub><MenubarSubTrigger data-origin-to-surface-trigger="set-origin">设置原点'),sfc.indexOf('</MenubarSub>',sfc.indexOf('<MenubarSub><MenubarSubTrigger data-origin-to-surface-trigger="set-origin">设置原点')))
  assert.match(menu,/:disabled="state\?\.geometryOriginEnabled!==true\|\|!geometryOriginMenuScope" @select="launchGeometryOriginEntry\('menu'\)">几何体到原点…/)
  assert.match(menu,/MenubarItem :disabled="!canApplyTransform" @select="openOriginToCursor">原点到 3D 游标/)
  const names=['几何体到原点…','原点到几何体','原点到 3D 游标','原点到质心（表面）','原点到质心（体积）']
  const rows=[...menu.matchAll(/<MenubarItem([^>]*)>(.*?)<\/MenubarItem>/gs)]
  assert.equal(rows.length,5)
  assert.deepEqual(rows.map(m=>m[2].replace(/<small>未实现<\/small>/,'').trim()),names)
- for(const i of [3,4]){
+ for(const i of [4]){
   assert.equal(rows[i][1].trim(),'disabled')
   assert.match(rows[i][2],/<small>未实现<\/small>/);assert.doesNotMatch(rows[i][2],/<kbd>|@select|@click/)
  }
  assert.match(rows[1][1],/:disabled="state\?\.originToGeometryEnabled!==true\|\|!originToGeometryMenuScope" @select="launchOriginToGeometryEntry\('menu'\)"/)
- assert.equal(rows.filter(m=>m[1].includes('@select=')).length,3)
+ assert.equal(rows.filter(m=>m[1].includes('@select=')).length,4)
+ assert.match(rows[3][1],/launchOriginToSurfaceEntry\('menu',\$event\)/)
+ assert.match(rows[4][1],/disabled/);assert.doesNotMatch(rows[4][1],/@select=/)
  assert.match(menu,/data-geometry-origin-entry="menu" data-geometry-origin-portal="set-origin"/)
  assert.match(sfc,/data-geometry-origin-entry="menu" data-geometry-origin-portal="object-main"/)
  assert.match(sfc,/class="help opsearch" data-geometry-origin-entry="search"/)
