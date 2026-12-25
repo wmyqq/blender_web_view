@@ -186,7 +186,7 @@ import {canOpenMeshAdd} from './modules/ui-05/add-menu.mjs'
 import ObjectDeleteDialog from './modules/core-object-delete/ObjectDeleteDialog.vue'
 import {captureObjectDeleteScope,sameObjectDeleteScope,objectDeletePreflightCommand,validObjectDeletePreflight,confirmedObjectDeleteCommand,validObjectDeleteConfirmedReceipt,objectDeletePreserveCancelCommand} from './modules/core-object-delete/object-delete-ui.mjs'
 import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,
-  MenubarRoot,MenubarMenu,MenubarTrigger,MenubarPortal,MenubarContent,MenubarItem,MenubarSeparator,MenubarSub,MenubarSubTrigger,MenubarSubContent,
+  MenubarRoot,MenubarMenu,MenubarTrigger,MenubarPortal,MenubarContent,MenubarItem,MenubarSeparator,MenubarSub,MenubarSubTrigger,MenubarSubContent,MenubarLabel,
   TabsRoot,TabsList,TabsTrigger,TabsContent,
   DialogRoot,DialogTrigger,DialogPortal,DialogOverlay,DialogContent,DialogTitle,DialogDescription,DialogClose,
   CollapsibleRoot,CollapsibleTrigger,CollapsibleContent} from 'reka-ui'
@@ -8104,6 +8104,153 @@ function launchObjectShadeMenu(kind,event){
 }
 onUnmounted(()=>{if(objectShadeMenuTicket)objectShadeMenuTicket.stale=true})
 
+// UI27: native Object group layout, reusing only existing bounded actions.
+// This ticket is entrance provenance/staleness, not a new edit or native proof.
+const objectGroupKinds=Object.freeze(['duplicate','linked','join','reveal','hide','hide-unselected','delete','preserve'])
+const objectGroupVisibilityKinds=Object.freeze(['reveal','hide','hide-unselected'])
+let objectGroupMenuTicket=null
+function objectGroupDeleteRows(version){
+  // Native 5.3 reverses the 4.3 Delete pair. Unknown runtimes have no
+  // claimed Global layout; Global is never an action or ordinary fallback.
+  return version==='5.3.1'?['global','delete']:version==='4.3.2'?['delete','global']:['delete']
+}
+function objectGroupMenuScope(kind,prospective=true){
+  if(!objectGroupKinds.includes(kind)||display.value!=='object'||tool.value!=='select'||opSearchOpen.value||
+     (prospective?menubarValue.value!=='object':!!menubarValue.value)||objectShadeMenuTicket||nativeObjectSnapOwner.value||nativeObjectSnapOpen.value||
+     !online.value||busy.value||previewing.value||pendingFrame.value!==null||inCamera.value||localTarget.value||numericTransform.value||
+     objectDeleteOpen.value||objectDeleteCompeting()||vp?.hasGrab()||vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.())return null
+  // Join and view-layer Hide legitimately allow multi-selection, where
+  // global modelLocked and objectPicked intentionally denote singleton edits.
+  if(readOnlyObject.value||['duplicate','linked','delete','preserve'].includes(kind)&&modelLocked.value)return null
+  const source=state.value,m=mesh.value,selection=objectSelection.value,canvas=host.value?.querySelector('canvas'),doc=canvas?.ownerDocument
+  const rows=source?.objects,chosen=selection?.selected,active=selection?.active
+  if(!source||!Number.isSafeInteger(source.revision)||source.revision<0||typeof source.scene!=='string'||!Number.isFinite(source.frame)||!Array.isArray(rows)||!Array.isArray(chosen)||new Set(chosen).size!==chosen.length||
+     !chosen.every(n=>typeof n==='string'&&n.length>0)||!rows.every(r=>r&&typeof r.name==='string'&&r.name.length>0)||new Set(rows.map(r=>r.name)).size!==rows.length||
+     !canvas?.isConnected||!doc||!prospective&&(doc.activeElement!==canvas||pointerAddModalPresent()))return null
+  const safeVisible=r=>r?.kind==='MESH'&&r.editable===true&&r.hidden===false&&r.viewportHidden===false&&r.viewportGloballyHidden===false&&r.selectableInView===true
+  const activeRow=rows.find(r=>r.name===active),selectedRows=chosen.map(n=>rows.find(r=>r.name===n))
+  if((active!==null&&!activeRow)||selectedRows.some(r=>!r))return null
+  let nativeDelete=null,pair=null,targets=null
+  if(kind==='duplicate'||kind==='linked'||kind==='join'){
+    if((kind!=='join'&&!objectPicked.value)||active!==name.value||m?.name!==active||!chosen.includes(active)||!selectedRows.every(safeVisible)||
+       m.editable!==true||m.tooLarge===true||m.meshUsers!==1||!Array.isArray(m.modifierInfo)||m.modifierInfo.length!==0)return null
+    // Use the previously certified RMB predicate and old dialog eligibility.
+    // Native preview remains the authority for backend dependencies.
+    const allowed=objectContextRoutePredicates(null,null,null,null,null,null,null)
+    if(kind==='join'){
+      pair=joinPair.value
+      if(!allowed.JOIN||!pair||chosen.length!==2||pair.object!==active||pair.source!==chosen.find(n=>n!==active))return null
+    }else{
+      // Native Duplicate refuses any location lock; a missing, short or
+      // sparse published lock tuple is not evidence of three unlocked axes.
+      const locks=m.transformLocks?.position
+      if(!canDuplicate.value||chosen.length!==1||!(kind==='linked'?allowed.DUPLICATE_LINKED:allowed.DUPLICATE)||
+         !Array.isArray(locks)||locks.length!==3||![0,1,2].every(i=>Object.hasOwn(locks,i)&&locks[i]===false))return null
+    }
+  }else if(kind==='hide'||kind==='hide-unselected'){
+    if(!canHideObjects.value||!chosen.length||chosen.length>64||!selectedRows.every(safeVisible)||
+       !Array.isArray(hideObjectTargets.value)||hideObjectTargets.value.length!==chosen.length||hideObjectTargets.value.some((n,i)=>n!==chosen[i]))return null
+    if(kind==='hide-unselected'){
+      const candidates=rows.filter(r=>r.kind==='MESH'&&r.editable===true&&r.hidden===false&&!chosen.includes(r.name))
+      if(!canHideUnselectedObjects.value||candidates.length<1||candidates.length>64)return null
+    }
+    targets=Object.freeze([...hideObjectTargets.value])
+  }else if(kind==='reveal'){
+    if(!canRevealObjects.value)return null
+    // This is a published known eligibility witness, NOT a fabricated
+    // native reveal target list. The old backend discovers real targets.
+    targets=Object.freeze(rows.filter(r=>r.kind==='MESH'&&r.editable===true&&r.viewportHidden===true&&r.viewportGloballyHidden===false).map(r=>r.name))
+    if(!targets.length||targets.length>64)return null
+  }else{
+    if(!objectPicked.value||source.objectDeleteEnabled!==true)return null
+    nativeDelete=captureObjectDeleteScope(objectDeleteLiveState())
+    const info=m?.materialSlotInfo
+    if(!nativeDelete||!!nativeDelete.material!==(kind==='preserve')||info?.block!==null||!Array.isArray(info.slots)||
+       info.slots.length!==(kind==='preserve'?1:0))return null
+  }
+  return Object.freeze({kind,source,mesh:m,selection,selectedArray:chosen,rowsRef:rows,objectRows:Object.freeze([...rows]),canvas,doc,activeRow,pair:pair?Object.freeze({...pair}):null,targets,nativeDelete,
+    name:name.value,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,camera:camera.value,projection:projection.value,
+    revision:source.revision,scene:source.scene,frame:source.frame,subframe:source.timeline?.subframe})
+}
+function objectGroupMenuWitness(captured){
+  if(!captured)return null
+  const {source,mesh,selection,pair,targets,nativeDelete}=captured
+  // Raw received publication, not inferred geometry or proof. Bind all rows
+  // (visibility/ownership/collection) and existing active source pose/cage.
+  try{return JSON.stringify([source.version,source.buildHash,source.scene,source.frame,source.timeline?.subframe,source.objectDeleteEnabled,source.materialPreserveEnabled,
+    source.objects,source.context,source.objectSelection,selection.selected,selection.active,pair,targets,mesh?.name,mesh?.count,mesh?.vertices,mesh?.edges,mesh?.faces,mesh?.hidden,
+    mesh?.tri,mesh?.triNormals,mesh?.sharpEdges,mesh?.seamEdges,mesh?.faceMaterialKeys,mesh?.materialColors,mesh?.evaluated,
+    mesh?.matrix,mesh?.position,mesh?.rotation,mesh?.scale,mesh?.modifiers,mesh?.modifierInfo,mesh?.transformLocks,mesh?.objectHidden,mesh?.meshUsers,mesh?.materialSlotInfo,nativeDelete?.material],
+    (_key,v)=>Object.is(v,-0)?['UI27:negative-zero']:v)}catch{return null}
+}
+function sameObjectGroupMenuScope(a,b){
+  return !!a&&!!b&&['kind','source','mesh','selection','selectedArray','rowsRef','canvas','doc','activeRow','name','epoch','workspace','camera','projection','revision','scene','frame','subframe'].every(k=>Object.is(a[k],b[k]))&&
+    a.objectRows.length===b.objectRows.length&&a.objectRows.every((r,i)=>r===b.objectRows[i])&&
+    (!a.nativeDelete&&!b.nativeDelete||!!a.nativeDelete&&!!b.nativeDelete&&sameObjectDeleteScope(a.nativeDelete,b.nativeDelete))
+}
+function objectGroupMenuReturnFocus(event){
+  // Merge with the original UI26 close listener; unrelated close is unchanged.
+  if(objectGroupMenuTicket?.portals.includes(event?.target))event.preventDefault()
+}
+function launchObjectGroupMenu(kind,event){
+  if(objectGroupMenuTicket||event?.type!=='menu.itemSelect'||event.defaultPrevented||typeof event.preventDefault!=='function')return false
+  const captured=objectGroupMenuScope(kind),canvas=captured?.canvas,doc=captured?.doc
+  if(!captured||typeof doc.querySelectorAll!=='function')return false
+  const all='[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'
+  const marker=value=>'[role="menu"][data-state="open"][data-reka-menubar-content][data-object-group-menu="'+value+'"]'
+  const main=[...doc.querySelectorAll(marker('main'))],roots=[...doc.querySelectorAll('[role="menuitem"][data-object-group-trigger="object"]')]
+  const root=main[0],rootTrigger=roots[0],open=[...doc.querySelectorAll(all)],sub=objectGroupVisibilityKinds.includes(kind)
+  const parent=[root],triggers=[rootTrigger]
+  const linked=(portal,trigger)=>portal?.isConnected&&trigger?.isConnected&&!!portal.id&&!!trigger.id&&trigger.getAttribute('aria-controls')===portal.id&&portal.getAttribute('aria-labelledby')===trigger.id
+  if(main.length!==1||roots.length!==1||!linked(root,rootTrigger))return false
+  let portal=root
+  if(sub){
+    const children=[...doc.querySelectorAll(marker('show-hide'))],childTriggers=[...root.querySelectorAll('[role="menuitem"][data-reka-menubar-subtrigger][data-object-group-trigger="show-hide"]')]
+    const child=children[0],trigger=childTriggers[0]
+    if(children.length!==1||childTriggers.length!==1||!linked(child,trigger)||!root.contains(trigger)||child===root)return false
+    portal=child;parent.push(child);triggers.push(trigger)
+  }
+  if(open.length!==parent.length||parent.some(p=>!open.includes(p)))return false
+  const items=portal.querySelectorAll('[role="menuitem"][data-object-group-action="'+kind+'"]'),item=items[0]
+  if(items.length!==1||!item?.isConnected||item.hasAttribute('data-disabled')||item.getAttribute('aria-disabled')==='true'||doc.activeElement!==item||!portal.contains(item))return false
+  const witness=objectGroupMenuWitness(captured);if(witness===null)return false
+  const ticket={portals:parent,stale:false};objectGroupMenuTicket=ticket
+  const invalidate=()=>{ticket.stale=true}
+  const allowedFocus=target=>target===canvas||target===doc.body||triggers.includes(target)||parent.some(p=>p.contains(target))
+  const outside=e=>{if(!allowedFocus(e.target))invalidate()}
+  const stop=watch(()=>[state.value,mesh.value,objectSelection.value,name.value,display.value,tool.value,state.value?.revision,state.value?.scene,state.value?.frame,state.value?.timeline?.subframe,
+    state.value?.objectDeleteEnabled,state.value?.materialPreserveEnabled,vertexGroupDocumentEpoch.value,workspace.value,camera.value,projection.value,
+    online.value,busy.value,previewing.value,pendingFrame.value,inCamera.value,localTarget.value,numericTransform.value,readOnlyObject.value,objectPicked.value,modelLocked.value,
+    nativeObjectSnapOwner.value,nativeObjectSnapOpen.value,objectDeleteOpen.value,!!objectDeleteCompeting(),host.value],(now,old)=>{if(old&&now.some((v,i)=>!Object.is(v,old[i])))invalidate()},{flush:'sync'})
+  const stopPortal=watch([menubarValue,opSearchOpen],([menu,search])=>{if(menu||search)invalidate()},{flush:'sync'})
+  doc.addEventListener('focusin',outside,true);doc.addEventListener('pointerdown',invalidate,true)
+  globalThis.window?.addEventListener('blur',invalidate);globalThis.window?.addEventListener('resize',invalidate)
+  event.preventDefault();menubarValue.value=''
+  void nextTick(()=>{
+    let fresh=null
+    try{
+      if(objectGroupMenuTicket===ticket&&!ticket.stale&&!menubarValue.value&&!opSearchOpen.value&&!doc.querySelectorAll(all).length&&
+         canvas.isConnected&&canvas.ownerDocument===doc&&canvas===host.value?.querySelector('canvas')&&allowedFocus(doc.activeElement)){
+        canvas.focus({preventScroll:true})
+        if(!ticket.stale&&doc.activeElement===canvas)fresh=objectGroupMenuScope(kind,false)
+      }
+    }finally{
+      stop();stopPortal();doc.removeEventListener('focusin',outside,true);doc.removeEventListener('pointerdown',invalidate,true)
+      globalThis.window?.removeEventListener('blur',invalidate);globalThis.window?.removeEventListener('resize',invalidate)
+      if(objectGroupMenuTicket===ticket)objectGroupMenuTicket=null
+    }
+    if(ticket.stale||!sameObjectGroupMenuScope(captured,fresh)||witness!==objectGroupMenuWitness(fresh))return
+    if(kind==='duplicate'||kind==='linked')void openDuplicate(kind==='linked',false)
+    else if(kind==='join')void openJoin()
+    else if(kind==='hide')void hideSelectedObjects()
+    else if(kind==='hide-unselected')void hideUnselectedObjects()
+    else if(kind==='reveal')void revealHiddenObjects()
+    else if(kind==='delete'||kind==='preserve')void openObjectDelete()
+  })
+  return true
+}
+onUnmounted(()=>{if(objectGroupMenuTicket)objectGroupMenuTicket.stale=true})
+
 </script>
 
 <template>
@@ -8197,14 +8344,7 @@ onUnmounted(()=>{if(objectShadeMenuTicket)objectShadeMenuTicket.stale=true})
           <MenubarItem :disabled="!online||busy||previewing||modelLocked||(display==='edit'&&(key==='empty'||!writable))" @select="shape(key)"><Icon :name="key==='plane'?'plane':'logo'"/>{{title}}</MenubarItem>
         </template>
       </MenubarContent></MenubarPortal></MenubarMenu>
-      <MenubarMenu v-if="display==='object'" value="object"><MenubarTrigger data-geometry-origin-trigger="object" data-origin-to-geometry-trigger="object" data-object-shade-trigger="object">物体</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2" data-geometry-origin-entry="menu" data-geometry-origin-portal="object-main" data-origin-to-geometry-entry="menu" data-origin-to-geometry-portal="object-main" data-object-shade-menu="main" @close-auto-focus="objectShadeMenuReturnFocus">
-        <MenubarItem v-if="state?.objectDeleteEnabled===true" :disabled="!objectDeleteScope" @select="launchObjectDeleteFromMenu">{{objectDeleteScope?.material?'删除对象并保留材质（Fake User）…':'删除对象…'}} <kbd>X / Delete</kbd></MenubarItem>
-        <MenubarItem :disabled="!canHideObjects" @select="hideSelectedObjects">隐藏所选对象 <kbd>H</kbd></MenubarItem>
-        <MenubarItem :disabled="!canHideUnselectedObjects" @select="hideUnselectedObjects">隐藏未选网格 <kbd>Shift+H</kbd></MenubarItem>
-        <MenubarItem :disabled="!canRevealObjects" @select="revealHiddenObjects">显示隐藏对象 <kbd>Alt+H</kbd></MenubarItem>
-        <MenubarItem :disabled="!canMakeSingleUser" @select="openSingleUserMesh">解除选中对象的网格共享</MenubarItem>
-        <MenubarItem :disabled="!quickBoolPair" @select="openQuickDifference()">快速布尔（两个所选网格）</MenubarItem>
-        <MenubarItem :disabled="busy||!!nativeObjectSnapOwner" @select="toggleNativeObjectSnapMode">Shift+S 吸附：{{nativeObjectSnapMode?'原生对象（切回旧版）':'旧版（切换原生对象）'}}</MenubarItem>
+      <MenubarMenu v-if="display==='object'" value="object"><MenubarTrigger data-geometry-origin-trigger="object" data-origin-to-geometry-trigger="object" data-object-shade-trigger="object" data-object-group-trigger="object">物体</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2" data-geometry-origin-entry="menu" data-geometry-origin-portal="object-main" data-origin-to-geometry-entry="menu" data-origin-to-geometry-portal="object-main" data-object-shade-menu="main" @close-auto-focus="objectShadeMenuReturnFocus" data-object-group-menu="main" v-on="{closeAutoFocus:objectGroupMenuReturnFocus}">
         <MenubarSub><MenubarSubTrigger>设置原点 <kbd>›</kbd></MenubarSubTrigger>
           <MenubarPortal><MenubarSubContent class="pop" :side-offset="3" data-geometry-origin-entry="menu" data-geometry-origin-portal="set-origin" data-origin-to-geometry-entry="menu" data-origin-to-geometry-portal="set-origin">
             <MenubarItem :disabled="state?.geometryOriginEnabled!==true||!geometryOriginMenuScope" @select="launchGeometryOriginEntry('menu')">几何体到原点…</MenubarItem>
@@ -8215,9 +8355,33 @@ onUnmounted(()=>{if(objectShadeMenuTicket)objectShadeMenuTicket.stale=true})
           </MenubarSubContent></MenubarPortal>
         </MenubarSub>
         <MenubarSeparator class="sep"/>
+        <MenubarItem data-object-group-action="duplicate" :disabled="!objectGroupMenuScope('duplicate')" @select="launchObjectGroupMenu('duplicate',$event)" title="Duplicate Objects · 独立网格副本">复制对象 <kbd>Shift+D</kbd></MenubarItem>
+        <MenubarItem data-object-group-action="linked" :disabled="!objectGroupMenuScope('linked')" @select="launchObjectGroupMenu('linked',$event)" title="Duplicate Linked · 共享网格副本">关联复制 <kbd>Alt+D</kbd></MenubarItem>
+        <MenubarItem data-object-group-action="join" :disabled="!objectGroupMenuScope('join')" @select="launchObjectGroupMenu('join',$event)" title="Join · 两个已核验网格合并为活动对象">合并 <kbd>Ctrl+J</kbd></MenubarItem>
+        <MenubarSeparator class="sep"/>
         <MenubarItem data-object-shade-action="smooth" :disabled="!objectShadeMenuScope('smooth')" @select="launchObjectShadeMenu('smooth',$event)" title="Shade Smooth · 保留已有锐边">平滑着色（保留锐边）</MenubarItem>
         <MenubarItem data-object-shade-action="auto" :disabled="!objectShadeMenuScope('auto')" @select="launchObjectShadeMenu('auto',$event)" title="Shade Auto Smooth · 原生首次添加，明确角度后确认">自动平滑着色…</MenubarItem>
         <MenubarItem data-object-shade-action="flat" :disabled="!objectShadeMenuScope('flat')" @select="launchObjectShadeMenu('flat',$event)" title="Shade Flat · 保留已有锐边">平直着色（保留锐边）</MenubarItem>
+        <MenubarSeparator class="sep"/>
+        <MenubarSub><MenubarSubTrigger data-object-group-trigger="show-hide">显示／隐藏 <kbd>›</kbd></MenubarSubTrigger>
+          <MenubarPortal><MenubarSubContent class="pop" :side-offset="3" data-object-group-menu="show-hide" @close-auto-focus="objectGroupMenuReturnFocus">
+            <MenubarItem data-object-group-action="reveal" :disabled="!objectGroupMenuScope('reveal')" @select="launchObjectGroupMenu('reveal',$event)" title="Show Hidden · 当前视图层本地网格">显示隐藏网格 <kbd>Alt+H</kbd></MenubarItem>
+            <MenubarSeparator class="sep"/>
+            <MenubarItem data-object-group-action="hide" :disabled="!objectGroupMenuScope('hide')" @select="launchObjectGroupMenu('hide',$event)" title="Hide Selected · 本地网格">隐藏所选网格 <kbd>H</kbd></MenubarItem>
+            <MenubarItem data-object-group-action="hide-unselected" :disabled="!objectGroupMenuScope('hide-unselected')" @select="launchObjectGroupMenu('hide-unselected',$event)" title="Hide Unselected · 本地网格">隐藏未选网格 <kbd>Shift+H</kbd></MenubarItem>
+          </MenubarSubContent></MenubarPortal>
+        </MenubarSub>
+        <MenubarSeparator class="sep"/>
+        <template v-for="entry in objectGroupDeleteRows(state?.version)" :key="entry">
+          <MenubarItem v-if="entry==='global'" disabled title="Delete Global · 未实现">全局删除 <small>未实现</small></MenubarItem>
+          <MenubarItem v-else data-object-group-action="delete" :disabled="!objectGroupMenuScope('delete')" @select="launchObjectGroupMenu('delete',$event)" title="Delete · 已核验的独立本地网格">删除对象… <kbd>X / Delete</kbd></MenubarItem>
+        </template>
+        <MenubarSeparator class="sep"/>
+        <MenubarLabel>Blender Link 扩展</MenubarLabel>
+        <MenubarItem v-if="state?.objectDeleteEnabled===true&&objectDeleteScope?.material" data-object-group-action="preserve" :disabled="!objectGroupMenuScope('preserve')" @select="launchObjectGroupMenu('preserve',$event)">删除对象并保留材质（Fake User）…</MenubarItem>
+        <MenubarItem :disabled="!canMakeSingleUser" @select="openSingleUserMesh">解除选中对象的网格共享</MenubarItem>
+        <MenubarItem :disabled="!quickBoolPair" @select="openQuickDifference()">快速布尔（两个所选网格）</MenubarItem>
+        <MenubarItem :disabled="busy||!!nativeObjectSnapOwner" @select="toggleNativeObjectSnapMode">Shift+S 吸附：{{nativeObjectSnapMode?'原生对象（切回旧版）':'旧版（切换原生对象）'}}</MenubarItem>
       </MenubarContent></MenubarPortal></MenubarMenu>
       <MenubarMenu value="view"><MenubarTrigger>视图</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
         <MenubarItem @select="resetPanels">{{panels.source?'恢复 Blender 原始分栏':'重置网页分栏'}}</MenubarItem>
