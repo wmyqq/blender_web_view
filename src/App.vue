@@ -4791,7 +4791,7 @@ const opCatalog=computed(()=>{
   add('delete-loose','删除松散元素…',['Delete Loose','Loose','清理松散'],'网格 › 清理',!!deleteLooseEligible.value.scope,openDeleteLoose,'','仅清理选区中孤立点、松散边；孤立面必须明确启用。')
   add('degenerate-dissolve','退化溶解…',['Degenerate Dissolve','Dissolve Degenerate','退化边溶解'],'网格 › 清理',!!degenerateDissolveEligible.value.scope,openDegenerateDissolve,'','原生处理所选网格退化几何，确认才写入。')
   add('spin-wire','旋绕…',['Spin','旋转成面'],'网格 › 边',!!spinWireEligible.value.scope,openSpinWire,'','原生 Blender 旋绕完整开放线链；无预览，新表面需另行UV展开。')
-  add('outset','外插邻面…',['Outset','Inset Outset','外插'],'网格 › 面',!!outsetEligible.value,openOutset,'','原生 Outset：只对完整3×3直角共面网格的中心面，从邻面分出四条带。')
+  add('outset','外插邻面…',['Outset','Inset Outset','外插'],'网格 › 面',!!outsetEligible.value,openOutset,'','原生 Outset：从未选邻面分出外侧条带；支持相邻的多个选面及非规则网格。')
   add('individual-extrude','挤出各个面…',['Extrude Individual Faces','Individual Faces','独立面挤出'],'网格 › 面',!!individualExtrudeEligible.value.scope,openIndividualExtrude,'','沿各自法线原生独立挤出2–16个分离开放四边面，无预览，确认才写入。')
   add('inset','面内插',['Inset Faces'],'网格 › 面',canInset.value,
     ()=>openInset(host.value.querySelector('canvas')),'I')

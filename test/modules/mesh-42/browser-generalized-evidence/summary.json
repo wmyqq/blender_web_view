@@ -1,0 +1,51 @@
+{
+  "status": "passed",
+  "candidate": "30f4dec816df84ea344bb244fb2c394c3e4e7d23",
+  "base": "4a770cc",
+  "browser": "HeadlessChrome/159.0.8154.112",
+  "Blender": "4.3.2",
+  "layout": [
+    1440,
+    900
+  ],
+  "post": {
+    "op": "outset_faces",
+    "revision": 0,
+    "object": "Outset witness",
+    "data": {
+      "mode": "f",
+      "ids": [
+        6,
+        7,
+        11
+      ],
+      "thickness": 0.15,
+      "even": true,
+      "selectOuter": false
+    }
+  },
+  "before": [
+    39,
+    63,
+    26
+  ],
+  "after": [
+    47,
+    79,
+    34
+  ],
+  "sourceUnchanged": true,
+  "sourceSha256": "339b479e5b1bfa1c4f7792c05d42a657302c7fc8bb237c5c96cd1287a9315da2",
+  "archiveSha256": "6641ca6b7cf724c103e937137d1e7782bfeec6118e98190d2cef5d52f73a6ab4",
+  "appSha256": "98d97afbd07e2be6316f4d33174abf8c7d020a039c69c21fb4a4c31baa88059c",
+  "revision": [
+    0,
+    1,
+    2
+  ],
+  "oracleMatch": true,
+  "comparison": "edge order-independent, faces cyclic orientation preserved, all semantic domain attributes and UV/pins exact",
+  "undoBytes": true,
+  "focusBeforeDownload": true,
+  "scope": "one exact candidate actual browser path, no native 5.3.1 GUI/pixel claim, no performance testing, no Windows/compact acceptance. Synthetic fixture only."
+}

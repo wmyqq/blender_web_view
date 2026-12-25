@@ -7,21 +7,23 @@ import {parseVueApp,runAppExtraction} from '../core-12/app-extraction.mjs'
 const native=JSON.parse(await readFile(new URL('native-fixture.json',import.meta.url),'utf8'))
 const mesh=native.source,ids=[4],live={enabled:true,object:mesh.name,mode:'f',ids,mesh,revision:6,epoch:3,workspace:'layout'}
 const scope=logic.outsetEligibility(live),draft={thickness:'.2',even:true,selectOuter:true}
-test('Only center quad in native certified complete patch, bounded positive thickness',()=>{
+test('Single, multi-face, and boundary selections share neighbor edge; native positive thickness',()=>{
  assert.ok(scope);assert.deepEqual(logic.outsetDefaults(scope),{thickness:'0.2',even:true,selectOuter:false})
- const scaled={...scope,maxThickness:2,eps:.025}
+ const scaled={...scope,maxThickness:2}
  assert.ok(logic.outsetParameters(scaled,logic.outsetDefaults(scaled)))
  assert.deepEqual(logic.outsetCommand(scope,live,draft),{op:'outset_faces',object:mesh.name,data:native.data})
- for(const p of [{enabled:false},{mode:'e'},{ids:[0]},{ids:[4,5]},{revision:7},{epoch:4},{workspace:'model'},{mesh:{...mesh,outsetBlock:undefined}}])
+ for(const ids of [[0],[4,5],[1,3,4]])assert.ok(logic.outsetEligibility({...live,ids}))
+ assert.ok(logic.outsetParameters(scope,{...draft,thickness:'1'}))
+ for(const p of [{enabled:false},{mode:'e'},{ids:[0,1,2,3,4,5,6,7,8]},{ids:[4,4]},{revision:7},{epoch:4},{workspace:'model'},{mesh:{...mesh,outsetBlock:undefined}}])
    assert.equal(logic.outsetCommand(scope,{...live,...p},draft),null)
- for(const p of [{thickness:''},{thickness:'Infinity'},{thickness:'1'},{thickness:'-1'},{thickness:'0'},{thickness:'0.00000001'},{even:'true'},{selectOuter:1}])
+ for(const p of [{thickness:''},{thickness:'Infinity'},{thickness:'1e13'},{thickness:'-1'},{thickness:'0'},{even:'true'},{selectOuter:1}])
    assert.equal(logic.outsetParameters(scope,{...draft,...p}),null)
 })
 test('Actual Blender receipt, original points retained, true neighbor ring and selected faces; tampered receipts fail',()=>{
  assert.ok(logic.validOutsetReceipt(native.reply,scope,native.data))
  for(const corrupt of [r=>r.revision++,r=>r.outset.thickness=0,r=>r.outset.even=false,r=>r.selected.reverse(),
-  r=>r.outset.edges[0]=0,r=>r.outset.vertices[0]=0,r=>r.mesh.vertices[r.outset.vertices[0]][0]=.6,r=>r.mesh.vertices[0][1]+=1,
-  r=>delete r.outset.faces,r=>r.mesh.edges[r.outset.edges[0]].push(99),r=>r.outset.ringFaces=[],r=>r.mesh.faces[r.outset.ringFaces[0]][1]=r.mesh.faces[r.outset.ringFaces[0]][0]]){
+  r=>r.outset.protectedEdges[0][1]=999,r=>r.outset.newVertices[0]=0,r=>r.outset.originalVertices[0]=1,r=>r.mesh.vertices[0][1]+=1,
+  r=>delete r.outset.faces,r=>r.mesh.edges[r.outset.protectedEdges[0][1]].push(99),r=>r.outset.coreFaces=[],r=>r.mesh.faces[r.outset.faces[0]][1]=r.mesh.faces[r.outset.faces[0]][0]]){
    const r=structuredClone(native.reply);corrupt(r);assert.equal(logic.validOutsetReceipt(r,scope,native.data),false)
  }
 })
@@ -72,7 +74,7 @@ test('Actual App guards modal/context, cancel/no write, sticky stale scope; vali
 })
 test('Actual App does not trust stale ABA or altered native receipt; modal is explicitly confirm-only',async t=>{
  for(const corrupt of [h=>{h.sel.value=[0];h.sel.value=ids},h=>{h.workspace.value='model';h.workspace.value='layout'},h=>{h.objectPicked.value=false;h.objectPicked.value=true},
-  ...['individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen'].map(k=>h=>{h[k].value=true;h[k].value=false}), (h,r)=>r.outset.edges[0]=0]){
+  ...['individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen'].map(k=>h=>{h[k].value=true;h[k].value=false}), (h,r)=>r.outset.protectedEdges[0][1]=999]){
   const h=harness(t);assert.ok(h.openOutset());h.outsetDraft.value=draft
   const pending=h.applyOutset({scope:h.outsetSession.value,draft}),reply=structuredClone(native.reply)
   corrupt(h,reply);h.calls[0].resolve(reply);await pending

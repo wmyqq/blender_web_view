@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {outsetEligibility,validOutsetReceipt} from '../../../src/modules/mesh-42/outset-ui.mjs'
 const root=fileURLToPath(new URL('../../../',import.meta.url)),fixture=fileURLToPath(new URL('outset-fixture.py',import.meta.url)),name='Outset Grid'
-test('Native Outset complete patch: four native Even/Select Outer cases, UV/marks/material and no-write refusals',{timeout:240000},async t=>{
+test('Native Outset selected regions: rectangular, irregular, concave, boundary, n-gon, thick, UV/marks/material and undo',{timeout:240000},async t=>{
  const tmp=await fs.mkdtemp(path.join(tmpdir(),'blender-web-mesh42-')),archive=path.join(tmp,'archive'),source=path.join(tmp,'source.blend')
  const bin=process.env.BLENDER_BIN||'blender',blender=/[\\/]/.test(bin)?path.resolve(bin):bin,env={...process.env,BLENDER_USER_CONFIG:path.join(tmp,'config')}
  const native=(mode,out,blend=[],extra=[])=>execFileSync(blender,['-b','--factory-startup','-Y','-t','1','--python-exit-code','17',...blend,'--python',fixture,'--',mode,out,...extra],
@@ -29,13 +29,13 @@ test('Native Outset complete patch: four native Even/Select Outer cases, UV/mark
  const headers={Origin:origin,'Content-Type':'application/json','X-Modeler-Token':initial.token}
  const edit=(data,object=name,op='outset_faces',rev=revision,patch={})=>request('/api/edit',{method:'POST',headers:{...headers,...patch},body:JSON.stringify({op,data,object,revision:rev})})
  const good={mode:'f',ids:[4],thickness:.2,even:true,selectOuter:false}
- for(const data of [{...good,ids:[0]},{...good,ids:[4,5]},{...good,ids:[0,1,2,3,4,5,6,7,8]},{...good,ids:[true]},{...good,mode:'e'},
-  {...good,thickness:0},{...good,thickness:-.1},{...good,thickness:.3},{...good,even:1},{...good,selectOuter:'true'},{...good,extra:true}]){
+ for(const data of [{...good,ids:[4,4]},{...good,ids:[99]},{...good,ids:[0,1,2,3,4,5,6,7,8]},{...good,ids:[true]},{...good,mode:'e'},
+  {...good,thickness:0},{...good,thickness:-.1},{...good,thickness:1e13},{...good,even:1},{...good,selectOuter:'true'},{...good,extra:true}]){
   const r=await edit(data);assert.equal(r.status,422,await r.clone().text());assert.deepEqual(await download(),original)
  }
- const bad=await state('Isolated');assert.match(bad.mesh.outsetBlock,/3×3/)
+ const bad=await state('Isolated');assert.match(bad.mesh.outsetBlock,/邻面/)
  const rejected=await edit({...good,ids:[0]},'Isolated');assert.equal(rejected.status,422);assert.deepEqual(await download(),original)
- for(const label of ['Non-affine UV','Nonrectangular patch','Hidden patch','Custom attribute']){
+ for(const label of ['Hidden patch']){
   const blocked=await state(label);assert.equal(typeof blocked.mesh.outsetBlock,'string')
   const r=await edit(good,label);assert.equal(r.status,422,await r.clone().text());assert.deepEqual(await download(),original)
  }
@@ -56,7 +56,11 @@ test('Native Outset complete patch: four native Even/Select Outer cases, UV/mark
    assert.equal(row.trueCount,authored?(domain==='FACE'?1:4):0)
   }
  }
- const cases=[[true,false,name],[false,true,name],[true,true,name],[false,false,name]]
+ const cases=[[true,false,name,[4],.2],[false,true,name,[4],.2],[true,true,name,[4],.2],[false,false,name,[4],.2],
+  [true,false,'Non-affine UV',[4],.3],[true,false,'Nonrectangular patch',[4],.2],[true,false,'Custom attribute',[4],.2],
+  [true,true,'Larger mesh',[6,7,11],.15],[false,true,'Larger mesh',[12,13],.15],[false,false,'Larger mesh',[0],.15],
+  [true,false,'Larger mesh',[12],.8],[true,true,'Pentagon band',[0],.15]]
+ const isolatedIsland=await edit({...good,ids:[25]},'Larger mesh');assert.equal(isolatedIsland.status,422);assert.deepEqual(await download(),original)
  if(compat53){
   const baseline=await inspect(name);expectedShared(baseline,{absent:true})
   assert.deepEqual(baseline.attrs.find(a=>a[0]==='uv_seam'),['uv_seam','EDGE','BOOLEAN',24])
@@ -67,25 +71,25 @@ test('Native Outset complete patch: four native Even/Select Outer cases, UV/mark
   const two=await inspect('Outset two UVs');assert.equal(two.uv.length,2);expectedShared(two,{absent:true})
   const wrong=await inspect('Outset wrong seam');assert.ok(wrong.attrs.some(a=>a[0]==='uv_seam'&&a[1]==='POINT'))
   const pinned=await inspect('Outset pinned UV');assert.ok(pinned.attrs.some(a=>a[0]==='.pn.UV'&&a[1]==='CORNER'&&a[2]==='BOOLEAN'))
-  for(const [label,reason]of [['Outset authored',/非空共享/],['Outset partial',/部分/],['Outset wrong seam',/原生属性异常/],['Outset pinned UV',/不支持的自定义属性/]]){
+  for(const [label,reason]of [['Outset authored',/非空共享/],['Outset partial',/部分/],['Outset wrong seam',/原生属性异常/]]){
    assert.match((await state(label)).mesh.outsetBlock,reason)
    const r=await edit(good,label);assert.equal(r.status,422,await r.clone().text())
    assert.equal((await state(label)).revision,revision);assert.deepEqual(await download(),original)
   }
-  cases.push([true,false,'Outset allfalse'],[false,true,'Outset two UVs'],[true,true,'Outset no UV'])
+  cases.push([true,false,'Outset allfalse',[4],.2],[false,true,'Outset two UVs',[4],.2],[true,true,'Outset no UV',[4],.2])
  }
- for(const [even,selectOuter,target]of cases){
-  const data={...good,even,selectOuter},before=await state(target),scope=outsetEligibility({enabled:true,object:target,mesh:before.mesh,mode:'f',ids:[4],revision,epoch:0,workspace:'layout'})
+ for(const [even,selectOuter,target,ids,thickness]of cases){
+  const data={...good,ids,thickness,even,selectOuter},before=await state(target),scope=outsetEligibility({enabled:true,object:target,mesh:before.mesh,mode:'f',ids,revision,epoch:0,workspace:'layout'})
   assert.ok(scope)
   const response=await edit(data,target),reply=await response.json();assert.equal(response.status,200,JSON.stringify(reply));assert.equal(reply.revision,++revision)
-  assert.deepEqual(reply.mesh.count,[20,32,13]);assert.ok(validOutsetReceipt(reply,scope,data),JSON.stringify(reply.outset))
+  assert.ok(validOutsetReceipt(reply,scope,data),JSON.stringify(reply.outset))
   const actual=path.join(tmp,'actual.blend'),oracle=path.join(tmp,'oracle.blend'),a=path.join(tmp,'a.json'),b=path.join(tmp,'b.json')
   const changed=await download();assert.notDeepEqual(changed,original);await fs.writeFile(actual,changed)
-  native('oracle',oracle,[source],[String(even),String(selectOuter),String(data.thickness),target])
+  native('oracle',oracle,[source],[String(even),String(selectOuter),String(data.thickness),target,JSON.stringify(ids)])
   native('inspect',a,[actual],[target]);native('inspect',b,[oracle],[target])
   const got=JSON.parse(await fs.readFile(a,'utf8')),truth=JSON.parse(await fs.readFile(b,'utf8'))
-  assert.deepEqual(got,truth);assert.equal(got.areas,27.5);assert.equal(got.selected,selectOuter?4:1)
-  if(compat53){expectedShared(got);assert.deepEqual(got.attrs.find(a=>a[0]==='uv_seam'),['uv_seam','EDGE','BOOLEAN',32])}
+  assert.deepEqual(got,truth,target+' '+JSON.stringify(data));assert.equal(got.selected,reply.selected.length);t.diagnostic(target+' '+JSON.stringify(ids)+' '+before.mesh.count.join('/')+'→'+reply.mesh.count.join('/')+' selected '+got.selected)
+  if(compat53&&target===name){expectedShared(got);assert.deepEqual(got.attrs.find(a=>a[0]==='uv_seam'),['uv_seam','EDGE','BOOLEAN',32])}
   const undo=await edit({},target,'undo');assert.equal(undo.status,200);assert.equal((await undo.json()).revision,++revision);assert.deepEqual(await download(),original)
  }
  assert.deepEqual(await fs.readFile(source),originalSource)
