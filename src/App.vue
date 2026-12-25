@@ -107,6 +107,9 @@ import {duplicateTypedOffset} from './duplicate-placement.mjs'
 import {computed,nextTick,onMounted,onUnmounted,ref,watch,shallowRef,toRaw} from 'vue'
 import {viewport} from './viewport.js'
 import ViewportMenuBranch from './ViewportMenuBranch.vue'
+import MeshTopbarMenu from './modules/ui-06/MeshTopbarMenu.vue'
+import MeshMenuBranch from './modules/ui-06/MeshMenuBranch.vue'
+import {captureMeshMenuIntent,canDispatchMeshMenuIntent} from './modules/ui-06/mesh-menu-intent.mjs'
 import {viewportSelectTree} from './viewport-select-menu.mjs'
 import {nativeDimensions,printLength,dimensionDraftValues,dimensionDraftToNative} from './native-length.mjs'
 import {itemSelectionCenter} from './item-selection-center.mjs'
@@ -4886,14 +4889,18 @@ const opCatalog=computed(()=>{
 // Show only mapped operations and keep the F3 catalog as the single action registry.
 const modelingMenu=ref('')
 const modelingGroups=[
-  ['mesh','网格',['shrink-fatten','to-sphere','bisect','duplicate-elements','split-faces','separate','normals-outside','normals-flip','hide-mesh','reveal-mesh','degenerate-dissolve','delete']],
   ['vertex','顶点',['connect-vertex-path','vertex-bevel','slide','weld']],
   ['edge','边',['extrude','spin-wire','bevel','bridge-rims','loop','dissolve','select-boundary']],
   ['face','面',['extrude','extrude-normals','individual-extrude','inset','outset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','planarize-faces','join-tri-pair','fill-rim','grid-fill']]
 ]
 const viewportSelectMenu=computed(()=>viewportSelectTree(opCatalog.value))
 let returnViewportFocus=false
+let pendingMeshMenu=null
+let closingMeshMenu=false
 function restoreViewportFocusOnClose(event){
+  // Reka may deliver close-auto-focus after the one-shot command was already
+  // consumed. Suppress that old trigger restore, not a future Escape/outside.
+  if(closingMeshMenu){closingMeshMenu=false;event.preventDefault();return}
   if(!returnViewportFocus)return
   returnViewportFocus=false
   event.preventDefault()
@@ -4910,6 +4917,71 @@ function runViewportSelection(id){
     find()?.run()
   })
 }
+// UI-06: map the same live catalogue in the wide and compact Mesh menus.
+// Do not treat the menu itself as a competing modal when showing availability.
+const meshMenuInputs=computed(()=>{
+  const allowed=mergeAllowed(weldScope.value)
+  const domain={v:'vertices',e:'edges',f:'faces'}[mode.value]
+  const items=mesh.value?.[domain],hidden=mesh.value?.hidden?.[mode.value]
+  const unavailable=new Set([...(Array.isArray(hidden)?hidden:[]),...sel.value])
+  const hideUnselected=canHideMesh.value&&Array.isArray(items)&&Array.isArray(hidden)&&
+    items.some((_,i)=>!unavailable.has(i))
+  return {catalog:[...opCatalog.value,
+    {id:'knife',enabled:knifeCanStart.value,run:startKnife},
+    {id:'collapse',enabled:collapseMenuAvailable.value&&mergePointerAllowed(weldScope.value).includes('COLLAPSE'),run:openCollapse}],
+    selectionMode:mode.value,mergeTargets:{FIRST:allowed.includes('FIRST'),LAST:allowed.includes('LAST'),
+      CENTER:allowed.includes('CENTER'),CURSOR:allowed.includes('CURSOR')},hideUnselected}
+})
+const liveMeshMenuScope=()=>({display:display.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
+  object:name.value,mode:mode.value,ids:sel.value,history:meshPickHistory.value})
+const meshMenuViewportContext=()=>[host.value?.querySelector('canvas'),mesh.value,objectSelection.value,
+  paneKey.value,maxViewport.value,localTarget.value,camera.value,projection.value,shading.value,xray.value,tool.value]
+function sameMeshMenuViewport(captured){
+  return meshMenuViewportContext().every((value,i)=>value===captured[i])
+}
+function meshMenuCanDispatch(){
+  return !menubarValue.value&&!modelingMenu.value&&!objectContextRequest.value&&!wirePreviewOwner.value&&
+    !pointerMenuConflict('mesh-menu')&&!modePieModalPresent(false,'mesh-menu')&&!vp?.hasGrab()
+}
+function runMeshMenu(action){
+  if(pendingMeshMenu||!['mesh','compact'].includes(modelingMenu.value)||pointerMenuConflict('mesh-menu'))return
+  const intent=captureMeshMenuIntent(liveMeshMenuScope(),meshMenuInputs.value,action)
+  const context=meshMenuViewportContext(),canvas=context[0]
+  if(!intent||!canvas?.isConnected)return
+  const pending={intent,context}
+  pendingMeshMenu=pending
+  closingMeshMenu=true
+  returnViewportFocus=false
+  modelingMenu.value=''
+  nextTick(()=>{
+    if(pendingMeshMenu!==pending)return
+    try{
+      if(!canvas.isConnected||!sameMeshMenuViewport(context)||!meshMenuCanDispatch())return
+      canvas.focus({preventScroll:true})
+      // Synchronous focus callbacks may change the edit domain, selection,
+      // object, document version, menu owner or even replace the canvas.
+      if(pendingMeshMenu!==pending||canvas.ownerDocument?.activeElement!==canvas||
+          !sameMeshMenuViewport(context)||!meshMenuCanDispatch()||
+          !canDispatchMeshMenuIntent(intent,liveMeshMenuScope(),meshMenuInputs.value))return
+      pendingMeshMenu=null
+      const {id,kind}=intent.action
+      if(id==='merge-target'){openWeld(true,kind);return}
+      if(id==='delete'){openDeletePreview(kind);return}
+      if(id==='hide-unselected-mesh'){meshVisibility('ISOLATE');return}
+      meshMenuInputs.value.catalog.find(item=>item.id===id&&item.enabled===true)?.run()
+    }finally{if(pendingMeshMenu===pending)pendingMeshMenu=null}
+  })
+}
+// Closing or replacing the containing editor invalidates in-flight menu
+// intents. Other top-bar groups keep their own existing dispatch paths.
+watch([display,mode,workspace,localTarget,paneKey,maxViewport,host,mesh,objectSelection,name,
+    vertexGroupDocumentEpoch,()=>state.value?.revision,camera,projection,shading,xray,tool,sel,meshPickHistory],()=>{
+  pendingMeshMenu=null
+  if(['mesh','compact'].includes(modelingMenu.value))modelingMenu.value=''
+},{flush:'sync'})
+watch(modelingMenu,value=>{if(value)closingMeshMenu=false},{flush:'sync'})
+onUnmounted(()=>{pendingMeshMenu=null;closingMeshMenu=false})
+
 const viewportMenus=computed(()=>{
   const catalog=new Map(opCatalog.value.map(x=>[x.id,x]))
   return modelingGroups.map(([id,label,ids])=>({id,label,items:ids.flatMap(k=>{
@@ -7811,6 +7883,7 @@ async function acceptObjectContext(kind,intent){
                     <ViewportMenuBranch :items="viewportSelectMenu" @run="runViewportSelection"/>
                   </MenubarContent></MenubarPortal>
                 </MenubarMenu>
+                <MeshTopbarMenu v-bind="meshMenuInputs" @run="runMeshMenu" @close-auto-focus="restoreViewportFocusOnClose"/>
                 <MenubarMenu v-for="group in viewportMenus" :key="group.id" :value="group.id">
                   <MenubarTrigger class="modeling-trigger">{{group.label}}</MenubarTrigger>
                   <MenubarPortal><MenubarContent class="pop" :side-offset="2">
@@ -7826,6 +7899,12 @@ async function acceptObjectContext(kind,intent){
                       <MenubarSubTrigger>选择 ›</MenubarSubTrigger>
                       <MenubarPortal><MenubarSubContent class="pop viewport-select-root" :side-offset="3">
                         <ViewportMenuBranch :items="viewportSelectMenu" @run="runViewportSelection"/>
+                      </MenubarSubContent></MenubarPortal>
+                    </MenubarSub>
+                    <MenubarSub>
+                      <MenubarSubTrigger>网格 ›</MenubarSubTrigger>
+                      <MenubarPortal><MenubarSubContent class="pop ui06-mesh-content" :side-offset="3" :collision-padding="6">
+                        <MeshMenuBranch v-bind="meshMenuInputs" @run="runMeshMenu"/>
                       </MenubarSubContent></MenubarPortal>
                     </MenubarSub>
                     <MenubarSub v-for="group in viewportMenus" :key="group.id">
