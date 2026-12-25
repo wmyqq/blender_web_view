@@ -1,81 +1,76 @@
+const finite=v=>typeof v==='number'&&Number.isFinite(v)
 const eq=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>v===b[i])
-const sorted=a=>[...a].sort((x,y)=>x-y)
-const valid=(a,n,max)=>Array.isArray(a)&&a.length===n&&a.every((v,i)=>Number.isSafeInteger(v)&&v>=0&&v<max&&(i===0||a[i-1]<v))
-const sub=(a,b)=>a.map((v,i)=>v-b[i])
-const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0)
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
-const norm=a=>Math.hypot(...a)
-const unit=a=>a.map(v=>v/norm(a))
-const vector=a=>Array.isArray(a)&&a.length===3&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<=10000)
+const sorted=ids=>[...ids].sort((a,b)=>a-b)
 const fail=reason=>({scope:null,reason})
-const cycle=f=>f.map((_,i)=>f.slice(i).concat(f.slice(0,i)).join(',')).sort()[0]
-const pair=(a,b)=>sorted([a,b]).join(',')
+const pair=e=>sorted(e).join(':')
+const cycle=f=>{let k=0;for(let i=1;i<f.length;i++)if(f[i]<f[k])k=i;return [...f.slice(k),...f.slice(0,k)].join(',')}
+const validIds=(ids,n)=>Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length&&ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<n)
+const count=m=>[m.vertices.length,m.edges.length,m.faces.length]
+function meshValid(m){
+ return !!m&&[m.vertices,m.edges,m.faces].every(Array.isArray)&&
+ m.vertices.every(v=>Array.isArray(v)&&v.length===3&&v.every(finite))&&
+ m.edges.every(e=>Array.isArray(e)&&e.length===2&&validIds(e,m.vertices.length))&&
+ m.faces.every(f=>Array.isArray(f)&&f.length>=3&&validIds(f,m.vertices.length))
+}
+function protection(m,ids){
+ const chosen=new Set(ids),sv=new Set(ids.flatMap(i=>m.faces[i])),refs=new Map()
+ for(const [i,f]of m.faces.entries())for(let j=0;j<f.length;j++){
+  const k=pair([f[j],f[(j+1)%f.length]])
+  refs.set(k,(refs.get(k)??0)|(chosen.has(i)?1:2))
+ }
+ const faces=m.faces.flatMap((_,i)=>chosen.has(i)?[]:[i])
+ const edges=m.edges.flatMap((e,i)=>refs.get(pair(e))===1?[]:[i])
+ const keep=new Set(m.vertices.flatMap((_,i)=>sv.has(i)?[]:[i]))
+ for(const i of edges)for(const v of m.edges[i])keep.add(v)
+ for(const i of faces)for(const v of m.faces[i])keep.add(v)
+ return {capVertices:sorted(sv),vertices:sorted(keep),edges,faces}
+}
 export function extrudeNormalsEligibility(s){
  if(!s?.enabled||s.mode!=='f'||!s.object||!s.workspace||!Number.isSafeInteger(s.epoch)||!Number.isSafeInteger(s.revision))
- return fail('请在单一网格的选面模式操作。')
- const m=s.mesh,ids=s.ids
+  return fail('请在单一网格的选面模式操作。')
+ const m=s.mesh,ids=s.ids,range=m?.extrudeNormalsDistance
  if(m?.extrudeNormalsBlock!==null)return fail(m?.extrudeNormalsBlock||'后端未确认沿法线挤出支持。')
- if(!eq(m.count,[8,12,6])||m.name!==s.object||!Array.isArray(ids)||ids.length!==2||ids[0]===ids[1]||
- !ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<6)||m.faces?.length!==6||m.edges?.length!==12||m.vertices?.length!==8||
- !m.vertices.every(vector)||!m.faces.every(f=>Array.isArray(f)&&f.length===4&&new Set(f).size===4&&f.every(i=>Number.isSafeInteger(i)&&i>=0&&i<8))||
- !m.edges.every(e=>Array.isArray(e)&&e.length===2&&e[0]!==e[1]&&e.every(i=>Number.isSafeInteger(i)&&i>=0&&i<8)))return fail('仅支持闭合凸长方体的两个相邻面。')
- const faces=sorted(ids).map(i=>m.faces[i]),v=m.vertices
- if(faces[0].filter(i=>faces[1].includes(i)).length!==2||
-    !m.edges.some(e=>faces.every(f=>e.every(i=>f.includes(i)))))return fail('仅支持共享一条边的相邻面。')
- const eps=Math.max(1e-7,Math.max(...v.map(p=>norm(sub(p,v[0]))))*2e-6,Math.max(...v.flatMap(p=>p.map(Math.abs)))*3e-7)
- const normals=faces.map(f=>unit(cross(sub(v[f[1]],v[f[0]]),sub(v[f[2]],v[f[0]]))))
- if(normals.some(n=>!n.every(Number.isFinite))||Math.abs(dot(...normals))>1e-5)return fail('所选面不属于相邻正交面。')
- const used=sorted(new Set(faces.flat()))
- const directions=used.map(i=>[i,unit(normals.reduce((a,n,j)=>faces[j].includes(i)?a.map((x,k)=>x+n[k]):a,[0,0,0]))])
- const maxDistance=Math.min(1000,...m.edges.map(([a,b])=>norm(sub(v[a],v[b]))/4))
- if(!(maxDistance>eps*16))return fail('局部距离范围太小。')
- return {reason:null,scope:Object.freeze({...s,ids:Object.freeze([...ids]),sourceFaces:Object.freeze(sorted(ids)),directions:Object.freeze(directions),
- eps,minDistance:eps*16,maxDistance,count:Object.freeze([...m.count])})}
+ if(m.name!==s.object||!meshValid(m)||!eq(m.count,count(m))||!validIds(ids,m.faces.length)||
+  !finite(range?.min)||!finite(range?.max)||range.min>=0||range.max<=0)return fail('需要有效原始网格、选面和 Blender 原生参数范围。')
+ return {reason:null,scope:Object.freeze({...s,ids:Object.freeze([...ids]),sourceFaces:Object.freeze(sorted(ids)),
+  minDistance:range.min,maxDistance:range.max,count:Object.freeze([...m.count]),keep:protection(m,ids)})}
 }
 export function sameExtrudeNormalsScope(a,b){return !!a&&!!b&&['object','revision','epoch','workspace','mesh'].every(k=>a[k]===b[k])&&eq(a.ids,b.ids)}
-export function extrudeNormalsDefaults(s){return {distance:String(Math.min(.2,(s.maxDistance+s.minDistance)/2))}}
+export function extrudeNormalsDefaults(s){return {distance:String(Math.min(.2,s.maxDistance)),even:false}}
 export function extrudeNormalsReason(s,d){
- if(!s||typeof d?.distance!=='string'||!/^(?:\+)?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(d.distance))return '输入有限正局部距离。'
+ if(!s||typeof d?.distance!=='string'||!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(d.distance)||
+  (d.even!==undefined&&typeof d.even!=='boolean'))return '输入有限非零原生距离及有效均匀厚度选项。'
  const n=Number(d.distance)
- if(!Number.isFinite(n)||n<=s.minDistance||n>s.maxDistance)return '超出安全正距离范围。'
+ if(!Number.isFinite(n)||n===0||n<s.minDistance||n>s.maxDistance)return '超出 Blender 原生非零距离范围。'
  return null
 }
-export const extrudeNormalsParameters=(s,d)=>extrudeNormalsReason(s,d)?null:{mode:'f',ids:[...s.sourceFaces],distance:Number(d.distance)}
+export const extrudeNormalsParameters=(s,d)=>extrudeNormalsReason(s,d)?null:{mode:'f',ids:[...s.sourceFaces],distance:Number(d.distance),even:d.even??false}
 export function extrudeNormalsCommand(s,live,d){if(!sameExtrudeNormalsScope(s,extrudeNormalsEligibility(live).scope))return null;const data=extrudeNormalsParameters(s,d);return data?{op:'extrude_along_normals',object:s.object,data}:null}
 export function validExtrudeNormalsReceipt(reply,s,data){
  const r=reply?.extrudeNormals,m=reply?.mesh
- if(!s||!data||reply?.revision!==s.revision+1||m?.name!==s.object||!eq(m?.count,[14,24,12])||
- !eq(r?.sourceFaces,s.sourceFaces)||r.distance!==data.distance||!eq(reply.selected,r.faces)||
- !valid(r.vertices,6,14)||!valid(r.edges,7,24)||!valid(r.faces,2,12)||!valid(r.sideFaces,6,12)||
- m.vertices?.length!==14||m.edges?.length!==24||m.faces?.length!==12||!m.vertices.every(vector))return false
- const original=s.mesh,v=m.vertices
- const old=new Map(original.vertices.map((p,i)=>[i,v.findIndex(q=>eq(p,q))]))
- const cap=new Map(s.directions.map(([i,n])=>[i,v.findIndex(q=>norm(sub(q,original.vertices[i].map((x,j)=>x+n[j]*data.distance)))<=s.eps)]))
- if(new Set([...old.values(),...cap.values()]).size!==14||[...old.values(),...cap.values()].includes(-1)||!eq(sorted(cap.values()),r.vertices))return false
- const fkey=new Map(m.faces.map((f,i)=>[cycle(f),i])),ekey=new Map(m.edges.map((e,i)=>[pair(...e),i]))
- const caps=[],sides=[],edges=new Set(),expectFaces=new Set(),expectEdges=new Set()
- for(let i=0;i<6;i++){
-  const f=original.faces[i],sel=s.sourceFaces.includes(i),map=sel?cap:old
-  const fid=fkey.get(cycle(f.map(x=>map.get(x))));if(fid===undefined)return false
-  expectFaces.add(fid)
-  if(!sel)continue
-  caps.push(fid)
-  for(let k=0;k<4;k++){
-   const a=f[k],b=f[(k+1)%4],e=ekey.get(pair(cap.get(a),cap.get(b)))
-   if(e===undefined)return false
-   edges.add(e)
-   const other=original.faces[s.sourceFaces.find(x=>x!==i)]
-   if(other.includes(a)&&other.includes(b))continue
-   const side=fkey.get(cycle([old.get(a),old.get(b),cap.get(b),cap.get(a)]))
-   if(side===undefined)return false
-   sides.push(side);expectFaces.add(side)
-   for(const [u,w] of [[old.get(a),cap.get(a)],[old.get(b),cap.get(b)]])expectEdges.add(ekey.get(pair(u,w)))
-  }
+ if(!s||!data||!r||reply?.revision!==s.revision+1||m?.name!==s.object||!meshValid(m)||
+  !eq(r.sourceFaces,s.sourceFaces)||r.distance!==data.distance||r.even!==(data.even??false)||
+  !eq(r.before,s.count)||!eq(r.after,count(m))||!eq(m.count,r.after)||!r.after.every((n,i)=>n>r.before[i])||
+  !validIds(r.faces,m.faces.length)||!validIds(r.edges,m.edges.length)||!validIds(r.vertices,m.vertices.length)||
+  !eq(reply.selected,r.faces)||!Array.isArray(r.sideFaces))return false
+ const old=s.mesh,selected=new Set(r.vertices),selEdges=new Set(r.edges),selFaces=new Set(r.faces)
+ const map=(rows,srcCount,dstCount,expected=null)=>{
+  if(!Array.isArray(rows)||rows.some(p=>!Array.isArray(p)||p.length!==2||!Number.isSafeInteger(p[0])||!Number.isSafeInteger(p[1])||
+    p[0]<0||p[0]>=srcCount||p[1]<0||p[1]>=dstCount)||new Set(rows.map(p=>p[0])).size!==rows.length||
+    new Set(rows.map(p=>p[1])).size!==rows.length||expected&&!eq(rows.map(p=>p[0]),expected))return null
+  return new Map(rows)
  }
- for(const [a,b] of original.edges){
-  const isShared=s.sourceFaces.every(i=>original.faces[i].includes(a)&&original.faces[i].includes(b))
-  const map=isShared?cap:old;expectEdges.add(ekey.get(pair(map.get(a),map.get(b))))
- }
- for(const e of edges)expectEdges.add(e)
- return expectFaces.size===12&&expectEdges.size===24&&!expectEdges.has(undefined)&&eq(sorted(caps),r.faces)&&eq(sorted(sides),r.sideFaces)&&eq(sorted(edges),r.edges)
+ const cap=map(r.capVertices,old.vertices.length,m.vertices.length,s.keep.capVertices)
+ const orig=map(r.originalVertices,old.vertices.length,m.vertices.length)
+ const ef=map(r.protectedEdges,old.edges.length,m.edges.length,s.keep.edges)
+ const ff=map(r.protectedFaces,old.faces.length,m.faces.length,s.keep.faces)
+ const cf=map(r.capFaces,old.faces.length,m.faces.length,s.sourceFaces)
+ if(!cap||!orig||!ef||!ff||!cf||!eq(sorted(cap.values()),r.vertices)||!eq(sorted(cf.values()),r.faces)||
+  !s.keep.vertices.every(i=>orig.has(i))||[...orig].some(([i,j])=>selected.has(j)||!eq(old.vertices[i],m.vertices[j])))return false
+ for(const [i,j] of ef)if(selEdges.has(j)||!old.edges[i].every(v=>orig.has(v))||pair(old.edges[i].map(v=>orig.get(v)))!==pair(m.edges[j]))return false
+ for(const [i,j] of ff)if(selFaces.has(j)||!old.faces[i].every(v=>orig.has(v))||cycle(old.faces[i].map(v=>orig.get(v)))!==cycle(m.faces[j]))return false
+ for(const [i,j] of cf)if(!old.faces[i].every(v=>cap.has(v))||cycle(old.faces[i].map(v=>cap.get(v)))!==cycle(m.faces[j]))return false
+ const sv=new Set(r.faces.flatMap(i=>m.faces[i])),edgeKeys=new Set(r.faces.flatMap(i=>m.faces[i].map((v,k)=>pair([v,m.faces[i][(k+1)%m.faces[i].length]]))))
+ if(!eq(sorted(sv),r.vertices)||!eq(m.edges.flatMap((e,i)=>edgeKeys.has(pair(e))?[i]:[]),r.edges))return false
+ return eq(m.faces.flatMap((f,i)=>f.some(v=>selected.has(v))&&!f.every(v=>selected.has(v))?[i]:[]),r.sideFaces)
 }

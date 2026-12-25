@@ -1,0 +1,180 @@
+{
+  "status": "passed",
+  "candidate": "9055e343c70cd14e85329e4b89fc3b964c50548b",
+  "base": "2d3b3d5",
+  "browser": "HeadlessChrome/159.0.8154.112",
+  "Blender": "4.3.2",
+  "layout": [
+    1440,
+    900
+  ],
+  "post": {
+    "op": "extrude_along_normals",
+    "revision": 0,
+    "object": "Extrude witness",
+    "data": {
+      "mode": "f",
+      "ids": [
+        5,
+        6,
+        9,
+        10
+      ],
+      "distance": 0.25,
+      "even": true
+    }
+  },
+  "before": [
+    29,
+    44,
+    17
+  ],
+  "after": [
+    37,
+    60,
+    25
+  ],
+  "selected": [
+    [
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36
+    ],
+    [
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55
+    ],
+    [
+      17,
+      18,
+      19,
+      20
+    ]
+  ],
+  "capDisplacements": [
+    {
+      "cap": 28,
+      "source": 6,
+      "delta": [
+        0,
+        0,
+        0.25
+      ],
+      "distance": 0.25
+    },
+    {
+      "cap": 29,
+      "source": 7,
+      "delta": [
+        -0.05901694297790527,
+        0,
+        0.25
+      ],
+      "distance": 0.2568715623778882
+    },
+    {
+      "cap": 30,
+      "source": 8,
+      "delta": [
+        -0.11180353164672852,
+        0,
+        0.22360682487487793
+      ],
+      "distance": 0.2500000836385967
+    },
+    {
+      "cap": 31,
+      "source": 11,
+      "delta": [
+        0,
+        -0.02837955951690674,
+        0.2499999850988388
+      ],
+      "distance": 0.2516056278142309
+    },
+    {
+      "cap": 32,
+      "source": 12,
+      "delta": [
+        -0.05811870098114014,
+        -0.027984023094177246,
+        0.25010326504707336
+      ],
+      "distance": 0.2582876925822778
+    },
+    {
+      "cap": 33,
+      "source": 13,
+      "delta": [
+        -0.11176633834838867,
+        -0.02623593807220459,
+        0.22353285551071167
+      ],
+      "distance": 0.25129062124780494
+    },
+    {
+      "cap": 34,
+      "source": 16,
+      "delta": [
+        0,
+        -0.056036949157714844,
+        0.2436387687921524
+      ],
+      "distance": 0.24999997865891954
+    },
+    {
+      "cap": 35,
+      "source": 17,
+      "delta": [
+        -0.05945110321044922,
+        -0.05594182014465332,
+        0.24322567880153656
+      ],
+      "distance": 0.25655925581140987
+    },
+    {
+      "cap": 36,
+      "source": 18,
+      "delta": [
+        -0.10951018333435059,
+        -0.050374746322631836,
+        0.21902036666870117
+      ],
+      "distance": 0.2500000326733677
+    }
+  ],
+  "capDistanceRange": [
+    0.24999997865891954,
+    0.2582876925822778
+  ],
+  "sourceUnchanged": true,
+  "sourceSha256": "5376751207b03e2eca183120b8d9c408c6cc99046b317f6a4ab42c7aff85a1b3",
+  "archiveSha256": "deed65edeb1fd02d4401b38a2ee05c8310812c92e2f0764aa9ff111241c744ce",
+  "appSha256": "7c80247495c8b5cd21db27abc5e2254d4dc606e92705d22b8b75c44fe9f8ec9d",
+  "revision": [
+    0,
+    1,
+    2
+  ],
+  "oracleMatch": true,
+  "comparison": "edge order-independent, faces cyclic orientation preserved, all semantic domain attributes and UV/pins exact",
+  "undoBytes": true,
+  "focusBeforeDownload": true,
+  "scope": "one exact candidate actual browser path, no native 5.3.1 GUI/pixel claim, no performance testing, no Windows/compact acceptance. Synthetic fixture only."
+}

@@ -89,7 +89,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-35"))
 try:
-    from extrude_normals import extrude_normals_block, apply_extrude_normals
+    from extrude_normals import extrude_normals_state, apply_extrude_normals
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-38"))
@@ -2796,6 +2796,7 @@ def snapshot(name=None, preview=False):
     material_bind_block = material_slot_bind_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview,full=True)
     material_create_bind_block = material_slot_create_bind_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview,full=True,verified_bind_block=material_bind_block)
     knife_reason=knife_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
+    extrude_normals_reason,extrude_normals_distance=extrude_normals_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     outset_reason,outset_thickness=outset_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     degenerate_reason,degenerate_candidates=degenerate_dissolve_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     shrink_reason,shrink_range=shrink_fatten_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
@@ -2821,7 +2822,7 @@ def snapshot(name=None, preview=False):
         "outsetBlock":outset_reason,"outsetThickness":outset_thickness,
         "individualExtrudeBlock":individual_extrude_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "individualInsetBlock":individual_inset_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "extrudeNormalsBlock":extrude_normals_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
+        "extrudeNormalsBlock":extrude_normals_reason,"extrudeNormalsDistance":extrude_normals_distance,
         "deleteLooseBlock":delete_loose_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "spinWireBlock":spin_wire_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "collapseWireBlock":collapse_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
