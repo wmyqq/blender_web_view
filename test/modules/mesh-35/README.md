@@ -13,3 +13,5 @@
 - `BLENDER_BIN=blender node --test test/modules/mesh-35/*.test.mjs`
 - Blender 4.3.2 真实 HTTP 与独立实际原生宏、归档重开对照；验证未选区域、旧/新帽点来源、实际 Even 与有符号距离，撤销字节恢复、原始文件不变。
 - 当前扩围未在 Blender 5.3.1 或 Windows 运行验证。旧矩形范围的 5.3.1 属性/UV 专项证据不等同新范围。共享 UV 选择属性只允许已知完整域与原生缺省层初始化，不重写用户未选属性。后台默认上下文运行宏；不创建 VIEW_3D area override（该运行环境实测会崩溃）。
+
+真实浏览器折面内部四面均匀沿法线挤出、帽点真实位移、原生重开和撤销见 [browser-generalized-evidence](browser-generalized-evidence/README.md)。
