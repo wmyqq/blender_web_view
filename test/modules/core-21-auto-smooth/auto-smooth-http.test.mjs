@@ -165,7 +165,8 @@ test('CORE21 gated official 5.3 native stock first-add archived oracle, actual r
   await assertOriginalStockPaths(actual,file,stock)
   assert.deepEqual(actual,oracle,tag+' actual stock native archive exact at original relative depth')
   if(variant==='rich'&&deg===30){
-   const relocatedTag=tag+'-relocated',relocated=await rt.read(after.bytes,relocatedTag)
+   // Relocate deeper, not shallower: a shallow /tmp path may clamp ../ at filesystem root and resolve to the same stock.
+   const relocatedTag='relocation/deeper/'+tag+'-relocated',relocated=await rt.read(after.bytes,relocatedTag)
    assertRelocatedStock(relocated,actual,path.join(rt.tmp,relocatedTag+'.blend'))
    thirtyArchive=after.bytes
    const ownBefore=await rt.read(before.bytes,tag+'-own-before',ownershipReader),ownAfter=await rt.read(after.bytes,tag+'-own-after',ownershipReader)
@@ -369,12 +370,12 @@ test('CORE21 actual downloaded stock archive portable reopen with only disposabl
  const source=path.join(rt.tmp,'portable-rich.blend');rt.native('create',['rich',source],[],fixture,binary,env)
  const s=await rt.launch(source,'on',root,env),before=await s.stamp(),r=request(s,rich,1,30),issued=await issue(s,r)
  const res=await confirm(s,r,issued.p),v=await res.json();assert.equal(res.status,200,JSON.stringify(v).slice(0,1200));assert.ok(validateAutoSmoothCommit(v,issued.plan,r.revision))
- const after=await s.stamp(),bytes=after.bytes,archive=path.join(rt.tmp,'portable-downloaded.blend')
- await fs.writeFile(archive,bytes)
+ const after=await s.stamp(),bytes=after.bytes,archive=path.join(rt.tmp,'relocation','deeper','portable-downloaded.blend')
+ await fs.mkdir(path.dirname(archive),{recursive:true});await fs.writeFile(archive,bytes)
  const file=await committedFile(s,after),present=await rt.inspectFile(file,'portable-original-depth',fixture,binary,env)
  await assertOriginalStockPaths(present,file,localStock)
  // Keep a byte-identical matched-depth download outside the server archive,
- // plus the actual shallower relocated download written above.  Reopen both
+ // plus the deliberately deeper relocated download written above.  Reopen both
  // while the stock exists and after removing the disposable source.
  const matchedTag='portable-matched/present',matched=await rt.read(bytes,matchedTag,fixture,binary,env)
  assert.deepEqual(matched,present)
