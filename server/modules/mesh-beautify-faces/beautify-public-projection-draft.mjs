@@ -56,6 +56,8 @@ function verifiedProjection(raw,publicRows,mesh){
 }
 const certKeys=['schema','object','mesh','sourceDigest','sourceArchiveSha256','runtime','request','counts','pairs','changedPairs','wouldWrite','nativeStatus','selectedDomains','nativeEditAfter','afterDigest','publicationAuthorized']
 const pairKeys=['sourceFaces','vertices','oldDiagonal','actualDiagonal','changed','oldFaceKeys','newFaceKeys']
+const indexedKeys=['edges','faces','loops','mesh','ownershipDigest','pairs','storedSelection','triangles','verticesRaw']
+const indexedPairKeys=['afterFaces','beforeFaces','newEdge','oldEdge']
 const domains={v:[0,1,2,3],e:[0,1,2,3,4],f:[0,1]}
 const selectedDomain=(m,live=false)=>Object.fromEntries([['v',live?m.verts:m.vertices],['e',m.edges],['f',m.faces]].map(([k,rows])=>[k,rows.flatMap((r,i)=>r.select===true?[i]:[])]))
 function actualIndexProjection(c,raw,edit,publicAfter){
@@ -77,21 +79,38 @@ function actualIndexProjection(c,raw,edit,publicAfter){
 // Entire input is host-private. Any future caller must close over independently
 // verified source/worker/focus and actual native/typed candidate result. A
 // permissive qualifier is a test mock, not admissible production authority.
+function storedMatches(stored,c,selection){
+ return keys(stored,['activeFace','domains','history'])&&same(stored.domains,c.selectedDomains)&&stored.activeFace===selection.activeAfter&&
+  same(stored.history,selection.historyAfter.map(i=>['f',i]))
+}
+function verifyIndexedWitness(w,c,raw,after,stored,ownerDigest){
+ if(!keys(w,indexedKeys)||w.mesh!==c.mesh||w.ownershipDigest!==ownerDigest||!same(w.verticesRaw,raw.vertices.map(v=>v.co))||
+  !same(w.edges,after.edges)||!same(w.faces,after.faces)||!same(w.loops,raw.loops)||!same(w.triangles,after.tri)||!same(w.storedSelection,stored)||
+  !dense(w.pairs,1))return null
+ const p=w.pairs[0],cert=c.pairs[0]
+ // Native independently reopened witness supplies actual indexed face IDs,
+ // not canonical face rows. The UI projection uses these exact serialized
+ // output rows, and independently tests their winding against native cert.
+ if(!keys(p,indexedPairKeys)||!same(p.beforeFaces,cert.sourceFaces)||!same(p.oldEdge,cert.oldDiagonal)||!same(p.newEdge,cert.actualDiagonal)||
+  !ids(p.afterFaces,2,2)||!same(p.afterFaces,[0,1])||
+  !same(faceKeys(p.afterFaces.map(i=>after.faces[i])),faceKeys(cert.newFaceKeys)))return null
+ return p
+}
 export function createBeautifyPublicProjectionDraft({qualified=()=>false}={}){
  const issued=new WeakSet(),used=new WeakSet()
  function prepare(input){try{
   if(typeof qualified!=='function')return null
   const x=copy(input)
-  if(!keys(x,['object','revision','sequence','nativeVersion','buildHash','request','sourceDigest','ownershipDigest','sourceArchiveSha256','candidateArchiveSha256','disposition','certificate','beforeRaw','afterRaw','editAfter','beforeTopology','afterTopology']))return null
-  const {object,revision,sequence,nativeVersion,buildHash,request,sourceDigest,ownershipDigest,sourceArchiveSha256,candidateArchiveSha256,disposition,certificate:c,beforeRaw,afterRaw,editAfter,beforeTopology,afterTopology}=x
+  if(!keys(x,['object','revision','sequence','nativeVersion','buildHash','request','sourceDigest','ownershipDigest','sourceArchiveSha256','candidateArchiveSha256','disposition','certificate','beforeRaw','afterRaw','editAfter','beforeTopology','afterTopology','actualIndexedWitness','storedSelection']))return null
+  const {object,revision,sequence,nativeVersion,buildHash,request,sourceDigest,ownershipDigest,sourceArchiveSha256,candidateArchiveSha256,disposition,certificate:c,beforeRaw,afterRaw,editAfter,beforeTopology,afterTopology,actualIndexedWitness,storedSelection}=x
   const runtime=nativeVersion==='4.3.2'&&buildHash===null?'4.3.2/Unknown':nativeVersion==='5.3.1'&&buildHash==='6dba84d904e6'?'5.3.1/6dba84d904e6':null
   if(!runtime||!text(object)||!nat(revision)||!nat(sequence)||sequence===0||!sha(sourceDigest)||!sha(ownershipDigest)||ownershipDigest===sourceDigest||!sha(sourceArchiveSha256)||
    !keys(request,['mode','ids','activeFace','angle'])||request.mode!=='f'||request.angle!=='DEFAULT_180'||!ids(request.ids,2,2)||request.activeFace!==request.ids.at(-1)||
-   !keys(c,certKeys)||c.schema!=='BEAUTIFY_STOCK_CERT_V1'||c.object!==object||!text(c.mesh)||c.sourceDigest!==sourceDigest||c.sourceArchiveSha256!==sourceArchiveSha256||
+   !keys(c,certKeys)||c.schema!==(c.wouldWrite===true?'BEAUTIFY_STOCK_CERT_V1':'BEAUTIFY_IN_MEMORY_ONLY_V1')||c.object!==object||!text(c.mesh)||c.sourceDigest!==sourceDigest||c.sourceArchiveSha256!==sourceArchiveSha256||
    c.runtime!==runtime||!same(c.request,request)||!same(c.counts,[4,5,2,6])||!dense(c.pairs,1)||!same(c.nativeStatus,['FINISHED'])||
    typeof c.wouldWrite!=='boolean'||c.changedPairs!==(c.wouldWrite?1:0)||!sha(c.afterDigest)||c.publicationAuthorized!==false||
    (c.wouldWrite?(!sha(candidateArchiveSha256)||sourceArchiveSha256===candidateArchiveSha256||c.afterDigest===sourceDigest||disposition!=='PRIVATE_CANDIDATE_VERIFIED'):
-       (candidateArchiveSha256!==null||disposition!=='DISCARDED_NO_WRITE')))return null
+       (candidateArchiveSha256!==null||actualIndexedWitness!==null||disposition!=='DISCARDED_NO_WRITE')))return null
   // beforeRaw/afterRaw here are the actual target raw Mesh projections, not
   // whole project. Their identity and whole-project digest are separately
   // verified by the trusted native adapter, not inferred from these rows.
@@ -108,12 +127,14 @@ export function createBeautifyPublicProjectionDraft({qualified=()=>false}={}){
   if(!a.includes(old)||!b.includes(next)||!same(a.filter(k=>k!==old).sort(),b.filter(k=>k!==next).sort())||
    (c.wouldWrite?(old===next||a.includes(next)||b.includes(old)||new Set([...p.oldDiagonal,...p.actualDiagonal]).size!==4):(old!==next||!same(before,after))))return null
   const selection=actualIndexProjection(c,afterRaw,editAfter,after)
-  if(!selection)return null
+  if(!selection||!storedMatches(storedSelection,c,selection))return null
+  const indexedPair=c.wouldWrite?verifyIndexedWitness(actualIndexedWitness,c,afterRaw,after,storedSelection,ownershipDigest):null
+  if(c.wouldWrite&&!indexedPair)return null
   // Mandatory host attestation includes measured native verification, source
   // lease, actual private candidate SHA/disposal and complete raw/public
   // before/after project scope (not a test-only bool in data).
   if(qualified(x)!==true)return null
-  const pairs=c.wouldWrite?[{beforeFaces:p.sourceFaces,oldEdge:p.oldDiagonal,newEdge:p.actualDiagonal,afterFaces:after.faces}]:[]
+  const pairs=c.wouldWrite?[{beforeFaces:indexedPair.beforeFaces,oldEdge:indexedPair.oldEdge,newEdge:indexedPair.newEdge,afterFaces:indexedPair.afterFaces.map(i=>after.faces[i])}]:[]
   const draft=copy({object,revision,sequence,nativeVersion,buildHash,nativeStatus:'FINISHED',changed:c.wouldWrite,sourceDigest,ownershipDigest,
    expectedDigest:c.afterDigest,selection:request,afterTopology:after,pairs,...selection})
   issued.add(draft);return draft // host may now issue exact actual scoped proof or no-op

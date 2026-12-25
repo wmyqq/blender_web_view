@@ -1,11 +1,31 @@
-# Disconnected Beautify normalized projection draft (server-side only)
+# Detached indexed public projection – source-only draft
 
-Based on exact combined detached 2401c052f0237be66094a145d2af442d6349f115/1360. No App, transport, native worker, proof store, actual runtime or entry changes. createBeautifyPublicProjectionDraft is not imported by product. By default refuses every input. It can only be attached to a future *trusted server* qualifier that validates full native/private record, exact current source/lease and project scope, actual candidate byte pin and independent reopening, full native/public before/after project correlation, and actual no-write/disposal. A client-supplied flag or trusted-looking JSON may NEVER provide qualification; tests use an explicit mock function, no real qualified adapter exists yet.
+This pure detached module validates supplied raw/public indexed rows and
+their certificate and stored native selection mapping. It is not a native,
+HTTP or product authority. By default it refuses every input. A qualification
+callback is a future trusted-host obligation, not a client flag or a
+substitute for real measured native/reference admission.
 
-Initial measured singleton patch-only 4V/5E/2F/6loops. Raw target Mesh before/after from real recorded/readback, actual indexed public topology before/after from native worker display_bits. First mapping only accepts raw decoded f32 (exact f64 promotion, finite, no signed-zero) equal to delivered display numbers. Raw coordinates that require existing worker round(x,7) projection are deliberately withheld until an exact independent native projection contract is available; no JS rounding or reconstructed geometry. Require indexed actual edges, faces, loops and triangles exact; oriented cyclic face keys verify correspondence but are NOT indexed output. Actual afterFaces use actual public rows in their serialized order. Compare actual before/after shared diagonal, oriented boundaries and unchanged coordinates; no diagonal-selection algorithm.
+The narrow initial structural case is one four-vertex, five-edge, two-face
+patch. Require exact raw f32/f64 promotion and public local positions,
+original and resulting indexed edges/faces/loops/triangles, unchanged
+oriented outer boundary, and exact candidate indexed witness for changed
+output. For no-op, no candidate/reopen witness may be invented; in-memory
+certificate and null public proof are separate from changed candidate
+verification. Actual live face indices map by oriented cyclic key into
+persisted face order; stored selection/history/active must agree. A
+projection draft is frozen and one-use, and does not manufacture a proof.
 
-Certificate must be exact stock V1 (not zero diagnostic), source archive/hash/runtime/ordered target FACE request fixed DEFAULT_180, status ['FINISHED'], changed count and output domains; independent production ownershipDigest required, not alias to source hash. Private changed disposition requires distinct actual candidateArchiveSha256 and source archive SHA, candidate independently verified by host; no-op requires no proof/no candidate SHA and explicit verified disposable no-write disposition, all underlying actual pairs unchanged and exact indexed topology. The certificate alone is not approval/disposal or archive file verification. Scope refs/epoch/frame etc remain in outer trusted native/host layer; current function normalizes after host captures those.
+The tests here author a small independent synthetic fixture specifying
+both mock input and output rows by hand. No edge choice or native topology
+operation is run. Synthetic qualification is a pure test mock only.
+Private measured layout/resource references and actual private raw-derived
+projection snapshots are intentionally not included in this distribution.
+The local evidence candidate is kept separate and unchanged. An existing
+published historical diagnostic file is not newly copied or referenced by
+these new synthetic tests.
 
-Actual live BMesh face map may differ from stored Mesh. Match each live face's oriented cyclic key bijectively to actual indexed serialized face. Check cert native live selected domains/active/history against edit readback, selectedDomains.f against stored flags, map live active and each history row to persisted public IDs; keep raw live metadata in private receipt. Never infer history from active or last selected. prepare validates projection before the real server proof store can issue a token, returns a private issued frozen object with no proof. finalize accepts only the exact prepared reference once and inserts the actual issued proof (or null for verified no-op); it does not generate or independently authorize the proof. Builds exact UI leaf's 17-field provisional preview object; no private raw/matrix/resource/path/candidate SHA included. Normalized changed pairs preserve old cert face IDs and actual old/new endpoints; afterFaces actual rows. Normalize no-op pairs=[] only after actual cert verifies unchanged pair and trusted disposal attestation. Proof issuer/cancel/commit and full post-save public/peer adapter remain absent; this function is only a detached preview/index projection layer proposal.
-
-Pure tests re-use *actual historical* dual v6 native raw/cert/independent archived Mesh rows embedded in source; verify original raw bytes SHA. Numeric public projections are SYNTHETIC re-expression of those observed integer coordinates and actual indexed row arrays, NOT actual API responses. Test candidate SHA constants for changed are historical actual archive file SHA; ownership proof and candidate disposition/qualifier are mocks. The old v6 native no-op diagnostic saved a diagnostic result archive, thus no actual product no-write/disposal claim. Synthetic live face reorder tests index projection only, not a new native case. No fresh native, HTTP, browser, full product or production qualification. Await exact adapter ABI.
+No actual native/public cached state, private broker, main workflow,
+physical browser, HTTP or product capability established here. Formal
+App/index/default-off remains unchanged; actual native trust gate is
+unavailable in this source-only variant.

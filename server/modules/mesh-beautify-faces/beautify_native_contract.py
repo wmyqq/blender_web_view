@@ -528,12 +528,13 @@ def _compare_result(a,b,p):
 
 RECORD_KEYS=frozenset(('after','angle','before','case','contextAfter','contextBefore','dispatched','editAfter','editBefore','expectedArchiveSha256','independentBaseMatched','inputSha256','nativeError','nativeResult','operator','poll','postvalidated','prevalidated'))
 
-def _verify(before,object_name,request,plan,native,reopened,source_sha,zero=False):
+def _verify(before,object_name,request,plan,native,reopened,source_sha,zero=False,in_memory=False):
     """Validate independent trusted actual stock capture, not client fields.
     Output is structural native evidence, never publication permission.
     Actual no-change FINISHED yields wouldWrite=False.
     """
-    _snapshot_bounds(native);_snapshot_bounds(reopened)
+    _snapshot_bounds(native)
+    if not in_memory:_snapshot_bounds(reopened)
     fresh=preflight(before,object_name,request)
     need(same(plan,fresh),'stale/forged source plan')
     need(_sha(source_sha) and keys(native,RECORD_KEYS) and native['inputSha256']==source_sha and native['expectedArchiveSha256']==source_sha and
@@ -543,7 +544,7 @@ def _verify(before,object_name,request,plan,native,reopened,source_sha,zero=Fals
     _angle(native['angle'],zero);_context(native['contextBefore'],before,plan);_context(native['contextAfter'],before,plan)
     a=before;b=native['after'];name=plan['mesh']
     _source(b,object_name)
-    need(same(b,reopened),'independent archive reopen differs')
+    if not in_memory:need(same(b,reopened),'independent archive reopen differs')
     e0=_edit_view(native['editBefore'],a['meshes'][name],plan['seedDomains'],True)
     need(e0['activeFace']==request['activeFace'] and same(e0['history'],[['f',request['activeFace']]]),'actual seeded active/history differs')
     changes,dom,count=_compare_result(a,b,plan)
@@ -552,7 +553,7 @@ def _verify(before,object_name,request,plan,native,reopened,source_sha,zero=Fals
         need(count==0,'zero diagnostic unexpectedly changed topology')
         return {'schema':'BEAUTIFY_ZERO_DIAGNOSTIC_ONLY','angleMode':'zero','changedPairs':0,'wouldWrite':False,
                 'nativeStatus':['FINISHED'],'nativeEditAfter':e1,'publicationAuthorized':False}
-    return {'schema':'BEAUTIFY_STOCK_CERT_V1','object':object_name,'mesh':name,'sourceDigest':plan['sourceDigest'],'sourceArchiveSha256':source_sha,
+    return {'schema':'BEAUTIFY_IN_MEMORY_ONLY_V1' if in_memory else 'BEAUTIFY_STOCK_CERT_V1','object':object_name,'mesh':name,'sourceDigest':plan['sourceDigest'],'sourceArchiveSha256':source_sha,
             'runtime':'.'.join(str(x) for x in before['version'])+'/'+before['build'],'request':json.loads(canon(request)),'counts':list(plan['counts']),'pairs':changes,
             'changedPairs':count,'wouldWrite':count>0,'nativeStatus':['FINISHED'],'selectedDomains':dom,
             'nativeEditAfter':e1,'afterDigest':digest(b),'publicationAuthorized':False}
@@ -584,3 +585,8 @@ def verify_zero_diagnostic(before,object_name,request,plan,native,reopened,sourc
     # Independent actual v6 zero-angle smoke replay only. It can never
     # return a product certificate or authorize a product angle parameter.
     return _verify(before,object_name,request,plan,native,reopened,source_sha,True)
+
+def verify_in_memory_stock(before,object_name,request,plan,native,source_sha):
+    # Pre-save actual raw validation; CANNOT constitute independent reopen
+    # evidence and is intentionally a different schema from the product cert.
+    return _verify(before,object_name,request,plan,native,None,source_sha,in_memory=True)
