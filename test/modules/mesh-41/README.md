@@ -1,32 +1,13 @@
-# MESH-41 Native Spin
+# MESH-41 Native Spin (selected profiles)
 
-Native Blender 4.3.2 `bpy.ops.mesh.spin` in isolated edit mode, with
-`dupli=False`, `use_auto_merge=False`, `use_normal_flip` as explicitly
-requested. One complete directional open wire (2–16 vertices) only;
-all vertices or all edges selected. Requires a single radial halfplane,
-nonzero radius and strictly monotonic axial position or radial distance.
-Local XYZ axis and local center are transformed to world using the object's
-positive uniform scale and rotation. Signed degrees in [-315,315], 1–16
-steps and 1–90 degrees per step; positive clockwise viewed from positive axis.
-No existing UV, modifiers, shape keys, custom normals, hidden elements,
-mirror editing or shared/library mesh. New surface needs separate UV unwrap.
+Native Blender mesh.spin in isolated vertex/edge edit mode, dupli=false, signed angles (-360..360 excluding zero), positive integer steps under global element/loop budget. Select ordinary source points or edges; supports partial, multiple, open/closed, bent, nonmonotonic profiles, mixed native edge directions, isolated points, axis endpoints, existing unrelated mesh/UV/material data and finite invertible object transformations (including nonuniform scale). Local axis and center are transformed into world, where Blender performs the rotation. Positive clockwise from the positive axis. Native point/edge profile selection, not face region extrusion or duplicate mode. Keep source object/attribute/editability constraints (no hidden elements, linked/shared meshes, modifiers/animation/parent/shape keys/custom normals/vertex groups or edit symmetry/auto merge). No extra geometry repair or preview. New surface needs UV unwrap.
 
-POST /api/edit op `spin_wire` object/revision data
-`{mode:'v'|'e',ids,axis:'X'|'Y'|'Z',center:[x,y,z],angle,steps,flipNormals}`.
-Receipt `spinWire` echos all parameters and actual `ringVertices`
-(original vertex ID ordering per ring), sorted `ringEdges` per ring,
-`faces` and `selected` (only final ring in current domain).
-Original coordinates, attributes, native directional ring topology and
-winding, metadata, role and single-object scope are checked before save.
+POST /api/edit op spin_wire object/revision data {mode:'v'|'e',ids,axis:'X'|'Y'|'Z',center:[x,y,z],angle,steps,flipNormals,autoMerge:bool}. autoMerge optional, default false for old calls. Native auto merge may weld the full-circle seam at eligible angle/step combinations; actual mergedSeam receipt determines final origin ring reuse. Explicitly no automatic pole welding: axis points can make coincident native vertices or zero-length edges/degenerate triangles. Preserve and report actual geometry; users may subsequently use Merge by Distance or Degenerate Dissolve. No native collision-free guarantee.
 
-Independent Native Blender CLI macro oracle compares reopened archive exact
-positions, attributes, topology, selection and roles. Only derived native
-vertex normal vectors are compared using Euclidean tolerance ≤2e-6, not
-a rounding bucket. Three successful cases incl transformed local X and
-16×16 maximum, malformed input and conservative geometry refusals, and
-byte-exact three-step undo. UI checks actual native receipts and tampering.
+Receipt spinWire echoes request, actual sourceVertices/sourceEdges (sorted source IDs), sourceIds, before/after, autoMerge/mergedSeam, ringVertices per source vertex and ringEdges sorted per ring, actual new faces and selected final ring. OriginalVertices/Edges/Faces are source→result maps; vertexSources/edgeSources/faceSources/cornerSources result→source (null native-created connector/default data). Original topology/coordinates, attributes, role and object/scene scope preserved; native copied data validated by source tags even at coincident poles. Ring count/topology and actual world-space positions checked rather than all-pairs coordinate uniqueness; native append order is checked by original tags and ring connectivity. Actual new side donor on an old face edge must be valid incident face; native bare-wire defaults allowed. Initial conservative upper budget predicts unmerged geometry; merge can only reduce it.
 
-```sh
-npm run build
-BLENDER_BIN=/usr/bin/blender node --test --test-concurrency=1 test/modules/mesh-41/*.test.mjs
-```
+Run npm run build, then BLENDER_BIN=/usr/bin/blender node --test --test-concurrency=1 test/modules/mesh-41/*.test.mjs.
+
+Native Blender 4.3.2 independent fixture oracles include original transformed cases, larger partial subset, axis full merge, signed nonuniform transform, closed profile, isolated point, multiple ordinary UV-bearing mesh profiles, mixed native edge direction. Actual server archive reopened and compared with independent native output, canonical geometry and attributes, original selection scope, typed UI command/corrupt receipt, no-write invalid inputs, byte-exact undo. No performance, Windows, Blender 5.3.1 pixel/native parity claim.
+
+真实浏览器双轮廓部分选择、负360旋绕、原生重开和撤销见 [browser-generalized-evidence](browser-generalized-evidence/README.md)。

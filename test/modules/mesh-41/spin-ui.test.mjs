@@ -7,7 +7,7 @@ const require=createRequire(new URL('../../../package.json',import.meta.url))
 const Vue=require('vue'),{parse,babelParse,compileScript,compileTemplate}=require('@vue/compiler-sfc')
 const app=await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8')
 const script=parse(app).descriptor.scriptSetup.content,ast=babelParse(script,{sourceType:'module'}).program.body
-test('actual App Spin modal: full-selection and competing tools, cancel/stale no write, exactly once revision POST',async t=>{
+test('actual App Spin modal: partial-selection and competing tools, cancel/stale no write, exactly once revision POST',async t=>{
  const names=['desc','edit','spinWireOpen','spinWireReceiptGeneration','spinWireLiveState','spinWireEligible','openSpinWire','closeSpinWire','applySpinWire']
  const body=ast.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id?.name))||
  n.expression?.callee?.name==='watch'&&(n.expression.arguments[0]?.name==='spinWireEligible'||script.slice(n.start,n.end).includes('spinWireReceiptGeneration++')))
@@ -35,7 +35,7 @@ test('actual App Spin modal: full-selection and competing tools, cancel/stale no
  await a.applySpinWire({scope:stale,draft:a.spinWireDraft.value});assert.equal(calls.length,0)
  const captured={scope:a.spinWireSession.value,draft:a.spinWireDraft.value}
  const pending=a.applySpinWire(captured);await a.applySpinWire(captured)
- assert.equal(calls.length,1);assert.deepEqual(calls[0].wire,{op:'spin_wire',revision:6,object:'Wire',data:{mode:'e',ids:[0,1],axis:'Z',center:[0,0,0],angle:90,steps:4,flipNormals:false}})
+ assert.equal(calls.length,1);assert.deepEqual(calls[0].wire,{op:'spin_wire',revision:6,object:'Wire',data:{mode:'e',ids:[0,1],axis:'Z',center:[0,0,0],angle:90,steps:4,flipNormals:false,autoMerge:false}})
  calls[0].resolve({revision:7,mesh});await pending
  assert.equal(accepts.length,0);assert.match(a.err.value,/不要重复提交/);assert.equal(verified.length,1)
  for(const flag of ['individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','outsetOpen','objectSelection']){
