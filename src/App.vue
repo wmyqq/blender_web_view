@@ -160,7 +160,7 @@ import ObjectStockAngleDialog from './modules/core-22-auto-smooth-angle/ObjectSt
 import {captureStockAngleScope,captureStockAngleIntent,stockAnglePreflightCommand,acceptStockAnglePreflight,stockAngleCancelCommand,stockAngleCancelApproved,createStockAngleAuthority} from './modules/core-22-auto-smooth-angle/auto-smooth-angle-ui.mjs'
 import ObjectAutoSmoothDialog from './modules/core-21-auto-smooth/ObjectAutoSmoothDialog.vue'
 import ObjectAutoSmoothReadback from './modules/core-21-auto-smooth/ObjectAutoSmoothReadback.vue'
-import {autoSmoothDefaultAngle,captureAutoSmoothScope,captureAutoSmoothIntent,autoSmoothPreflightCommand,acceptAutoSmoothPreflight,autoSmoothCancelCommand,autoSmoothCancelApproved,createAutoSmoothAuthority,captureAutoSmoothReadback,autoSmoothViewportMesh} from './modules/core-21-auto-smooth/auto-smooth-ui.mjs'
+import {autoSmoothDefaultAngle,captureAutoSmoothScope,sameAutoSmoothScope,captureAutoSmoothIntent,autoSmoothPreflightCommand,acceptAutoSmoothPreflight,autoSmoothCancelCommand,autoSmoothCancelApproved,createAutoSmoothAuthority,captureAutoSmoothReadback,autoSmoothViewportMesh} from './modules/core-21-auto-smooth/auto-smooth-ui.mjs'
 import GeometryOriginDialog from './modules/geometry-origin/GeometryOriginDialog.vue'
 import OriginToGeometryDialog from './modules/core-23-origin-to-geometry/OriginToGeometryDialog.vue'
 import {captureOriginToGeometryScope,sameOriginToGeometryScope,originToGeometryPreflightCommand,acceptOriginToGeometryPreflight,originToGeometryCancelCommand,createOriginToGeometryAuthority} from './modules/core-23-origin-to-geometry/origin-to-geometry-ui.mjs'
@@ -7442,14 +7442,17 @@ function autoSmoothPortalBlocked(owner){
 function autoSmoothOwnFocus(owner,canvas,target=canvas?.ownerDocument?.activeElement){
   return target===canvas||!!(owner&&autoSmoothPortal(owner)?.contains?.(target))
 }
-function autoSmoothLiveState(allowBusy=false,allowSearch=false,allowContext=false,owner=null){
+function autoSmoothLiveState(allowBusy=false,allowSearch=false,allowContext=false,owner=null,menuEntry=false){
   const canvas=host.value?.querySelector('canvas')
+  // UI26 prospective menubar eligibility only; actual old owner and calls
+  // still require the original closed-menu scope and exact proof.
+  const menu=menuEntry===true&&menubarValue.value==='object'&&!opSearchOpen.value&&!allowBusy&&!allowSearch&&!allowContext&&!owner
   return {enabled:state.value?.objectAutoSmoothEnabled===true&&online.value&&(allowBusy||!busy.value)&&
     (owner?autoSmoothOwner.value===owner:!autoSmoothOwner.value)&&
     !readOnlyObject.value&&!previewing.value&&pendingFrame.value===null&&!inCamera.value&&
-    !localTarget.value&&!numericTransform.value&&tool.value==='select'&&!objectDeleteOpen.value&&!menubarValue.value&&
-    !objectDeleteCompeting(allowSearch,allowContext,false,false,false,false,!!owner)&&
-    !!canvas&&(allowSearch||allowContext||!autoSmoothPortalBlocked(owner)&&autoSmoothOwnFocus(owner,canvas)),
+    !localTarget.value&&!numericTransform.value&&tool.value==='select'&&!objectDeleteOpen.value&&(!menubarValue.value||menu)&&
+    (!menuEntry||menu)&&!objectDeleteCompeting(allowSearch,allowContext,false,false,false,false,!!owner)&&
+    !!canvas&&(allowSearch||allowContext||menu||!autoSmoothPortalBlocked(owner)&&autoSmoothOwnFocus(owner,canvas)),
     state:state.value,mesh:mesh.value,object:name.value,selection:objectSelection.value,display:display.value,tool:tool.value,
     epoch:vertexGroupDocumentEpoch.value,generation:autoSmoothGeneration,workspace:workspace.value,camera:camera.value,
     projection:projection.value,canvas,angleDegrees:autoSmoothAngle.value,angleGeneration:autoSmoothAngleGeneration.value}
@@ -8006,6 +8009,101 @@ function chooseNativeObjectSnap(id,event){
 }
 onUnmounted(()=>{if(nativeObjectSnapOwner.value)clearNativeObjectSnapOwner(nativeObjectSnapOwner.value,false)})
 
+// UI26: only the three existing certified object shading operations. This
+// ticket never sends an RPC or changes a proof. It transfers one actual
+// top-level Reka Object menu item to the established closed-menu handler.
+let objectShadeMenuTicket=null
+function objectShadeMenuScope(kind,prospective=true){
+  if(!['smooth','auto','flat'].includes(kind)||display.value!=='object'||opSearchOpen.value||
+     (prospective?menubarValue.value!=='object':!!menubarValue.value)||nativeObjectSnapOwner.value||nativeObjectSnapOpen.value||
+     !objectPicked.value||modelLocked.value||!online.value||busy.value||vp?.hasGrab()||vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()||objectDeleteCompeting())return null
+  const canvas=host.value?.querySelector('canvas'),doc=canvas?.ownerDocument
+  if(!canvas?.isConnected||!doc||!prospective&&(doc.activeElement!==canvas||pointerAddModalPresent()))return null
+  const scope=kind==='auto'?captureAutoSmoothScope(autoSmoothLiveState(false,false,false,null,prospective)):
+    captureObjectShadeScope(objectShadeLiveState())
+  // CORE16 native operators can remove Smooth-by-Angle. The verified
+  // contract prohibits all modifiers, so refuse contradictory/missing
+  // published stack metadata here even if a stale shade counter says ready.
+  if(!scope||kind!=='auto'&&(!objectShadeAllowed(scope,kind==='smooth')||!['4.3.2','5.3.1'].includes(scope.state.version)||
+     !Array.isArray(scope.mesh.modifiers)||scope.mesh.modifiers.length!==0||!Array.isArray(scope.mesh.modifierInfo)||scope.mesh.modifierInfo.length!==0))return null
+  return Object.freeze({kind,scope,canvas,doc,subframe:state.value?.timeline?.subframe})
+}
+function objectShadeMenuWitness(captured){
+  // Copy the received publication at click (including signed zero) rather
+  // than rely solely on its shallow object identity or the displayed normals.
+  // This is an entry-staleness witness, never a geometry or native proof.
+  const {scope,kind}=captured,mesh=scope.mesh
+  try{return JSON.stringify([scope.state.scene,scope.state.frame,scope.state.timeline?.subframe,
+    scope.state.version,scope.state.buildHash,scope.selection.selected,scope.selection.active,
+    mesh.count,mesh.vertices,mesh.edges,mesh.faces,mesh.tri,mesh.hidden,mesh.matrix,mesh.position,mesh.rotation,mesh.scale,
+    mesh.modifiers,mesh.modifierInfo,mesh.sharpEdges,mesh.transformLocks,kind==='auto'?[mesh.objectAutoSmooth,scope.state.objectAutoSmoothCapability,scope.state.objectAutoSmoothContext]:mesh.objectShade],
+    (_key,v)=>Object.is(v,-0)?['UI26:negative-zero']:v)}catch{return null}
+}
+function sameObjectShadeMenuScope(before,after){
+  return !!before&&!!after&&before.kind===after.kind&&before.canvas===after.canvas&&before.doc===after.doc&&
+    Object.is(before.subframe,after.subframe)&&(before.kind==='auto'?sameAutoSmoothScope(before.scope,after.scope):sameObjectShadeScope(before.scope,after.scope))
+}
+function objectShadeMenuReturnFocus(event){
+  // Reka FocusScope emits from the very content being unmounted. Do not
+  // alter its ordinary close behavior for any other Object menu action.
+  if(objectShadeMenuTicket&&event?.target===objectShadeMenuTicket.portal)event.preventDefault()
+}
+function launchObjectShadeMenu(kind,event){
+  if(objectShadeMenuTicket||event?.type!=='menu.itemSelect'||event.defaultPrevented||typeof event.preventDefault!=='function')return false
+  const captured=objectShadeMenuScope(kind),canvas=captured?.canvas,doc=captured?.doc
+  if(!captured||typeof doc.querySelectorAll!=='function')return false
+  const all='[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'
+  const marker='[role="menu"][data-state="open"][data-reka-menubar-content][data-object-shade-menu="main"]'
+  const portals=[...doc.querySelectorAll(all)],own=[...doc.querySelectorAll(marker)]
+  const triggers=[...doc.querySelectorAll('[role="menuitem"][data-object-shade-trigger="object"]')]
+  const portal=own[0],trigger=triggers[0],itemMarker='[role="menuitem"][data-object-shade-action="'+kind+'"]'
+  const items=portal?.querySelectorAll(itemMarker),item=items?.[0]
+  // Select events are Reka CustomEvents, not click events (target may be
+  // null). The actual focused row and aria-linked root supply provenance.
+  if(own.length!==1||portals.length!==1||portals[0]!==portal||triggers.length!==1||!portal?.isConnected||!trigger?.isConnected||
+     !portal.id||!trigger.id||trigger.getAttribute('aria-controls')!==portal.id||portal.getAttribute('aria-labelledby')!==trigger.id||
+     items?.length!==1||!item?.isConnected||item.hasAttribute('data-disabled')||item.getAttribute('aria-disabled')==='true'||
+     doc.activeElement!==item||!portal.contains(item))return false
+  const witness=objectShadeMenuWitness(captured)
+  if(witness===null)return false
+  const ticket={portal,stale:false}
+  objectShadeMenuTicket=ticket
+  const invalidate=()=>{ticket.stale=true}
+  const allowedFocus=target=>target===canvas||target===doc.body||target===trigger||portal.contains(target)
+  const outside=e=>{if(!allowedFocus(e.target))invalidate()}
+  const stop=watch(()=>[state.value,mesh.value,objectSelection.value,name.value,display.value,tool.value,
+    state.value?.revision,state.value?.scene,state.value?.frame,state.value?.timeline?.subframe,state.value?.objectShadeEnabled,
+    state.value?.objectAutoSmoothEnabled,state.value?.objectAutoSmoothCapability,state.value?.objectAutoSmoothContext,
+    mesh.value?.objectShade,mesh.value?.objectAutoSmooth,vertexGroupDocumentEpoch.value,workspace.value,camera.value,projection.value,
+    online.value,busy.value,previewing.value,pendingFrame.value,inCamera.value,localTarget.value,numericTransform.value,readOnlyObject.value,
+    objectPicked.value,modelLocked.value,nativeObjectSnapOwner.value,nativeObjectSnapOpen.value,autoSmoothOwner.value,
+    !!objectDeleteCompeting(),host.value],(now,old)=>{if(old&&now.some((v,i)=>!Object.is(v,old[i])))invalidate()},{flush:'sync'})
+  const stopPortal=watch([menubarValue,opSearchOpen],([menu,search])=>{if(menu||search)invalidate()},{flush:'sync'})
+  doc.addEventListener('focusin',outside,true);doc.addEventListener('pointerdown',invalidate,true)
+  globalThis.window?.addEventListener('blur',invalidate);globalThis.window?.addEventListener('resize',invalidate)
+  // Prevent the delayed Reka close callback from closing a newer menu.
+  event.preventDefault();menubarValue.value=''
+  void nextTick(()=>{
+    let fresh=null
+    try{
+      if(objectShadeMenuTicket===ticket&&!ticket.stale&&!menubarValue.value&&!opSearchOpen.value&&canvas.isConnected&&
+         canvas.ownerDocument===doc&&canvas===host.value?.querySelector('canvas')&&!doc.querySelectorAll(all).length&&allowedFocus(doc.activeElement)){
+        canvas.focus({preventScroll:true})
+        if(!ticket.stale&&doc.activeElement===canvas)fresh=objectShadeMenuScope(kind,false)
+      }
+    }finally{
+      stop();stopPortal();doc.removeEventListener('focusin',outside,true);doc.removeEventListener('pointerdown',invalidate,true)
+      globalThis.window?.removeEventListener('blur',invalidate);globalThis.window?.removeEventListener('resize',invalidate)
+      if(objectShadeMenuTicket===ticket)objectShadeMenuTicket=null
+    }
+    if(ticket.stale||!sameObjectShadeMenuScope(captured,fresh)||witness!==objectShadeMenuWitness(fresh))return
+    if(kind==='auto')void openAutoSmooth(captured.scope.key)
+    else void runObjectShading(kind==='smooth')
+  })
+  return true
+}
+onUnmounted(()=>{if(objectShadeMenuTicket)objectShadeMenuTicket.stale=true})
+
 </script>
 
 <template>
@@ -8099,7 +8197,7 @@ onUnmounted(()=>{if(nativeObjectSnapOwner.value)clearNativeObjectSnapOwner(nativ
           <MenubarItem :disabled="!online||busy||previewing||modelLocked||(display==='edit'&&(key==='empty'||!writable))" @select="shape(key)"><Icon :name="key==='plane'?'plane':'logo'"/>{{title}}</MenubarItem>
         </template>
       </MenubarContent></MenubarPortal></MenubarMenu>
-      <MenubarMenu v-if="display==='object'" value="object"><MenubarTrigger data-geometry-origin-trigger="object" data-origin-to-geometry-trigger="object">物体</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2" data-geometry-origin-entry="menu" data-geometry-origin-portal="object-main" data-origin-to-geometry-entry="menu" data-origin-to-geometry-portal="object-main">
+      <MenubarMenu v-if="display==='object'" value="object"><MenubarTrigger data-geometry-origin-trigger="object" data-origin-to-geometry-trigger="object" data-object-shade-trigger="object">物体</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2" data-geometry-origin-entry="menu" data-geometry-origin-portal="object-main" data-origin-to-geometry-entry="menu" data-origin-to-geometry-portal="object-main" data-object-shade-menu="main" @close-auto-focus="objectShadeMenuReturnFocus">
         <MenubarItem v-if="state?.objectDeleteEnabled===true" :disabled="!objectDeleteScope" @select="launchObjectDeleteFromMenu">{{objectDeleteScope?.material?'删除对象并保留材质（Fake User）…':'删除对象…'}} <kbd>X / Delete</kbd></MenubarItem>
         <MenubarItem :disabled="!canHideObjects" @select="hideSelectedObjects">隐藏所选对象 <kbd>H</kbd></MenubarItem>
         <MenubarItem :disabled="!canHideUnselectedObjects" @select="hideUnselectedObjects">隐藏未选网格 <kbd>Shift+H</kbd></MenubarItem>
@@ -8116,6 +8214,10 @@ onUnmounted(()=>{if(nativeObjectSnapOwner.value)clearNativeObjectSnapOwner(nativ
             <MenubarItem disabled>原点到质心（体积） <small>未实现</small></MenubarItem>
           </MenubarSubContent></MenubarPortal>
         </MenubarSub>
+        <MenubarSeparator class="sep"/>
+        <MenubarItem data-object-shade-action="smooth" :disabled="!objectShadeMenuScope('smooth')" @select="launchObjectShadeMenu('smooth',$event)" title="Shade Smooth · 保留已有锐边">平滑着色（保留锐边）</MenubarItem>
+        <MenubarItem data-object-shade-action="auto" :disabled="!objectShadeMenuScope('auto')" @select="launchObjectShadeMenu('auto',$event)" title="Shade Auto Smooth · 原生首次添加，明确角度后确认">自动平滑着色…</MenubarItem>
+        <MenubarItem data-object-shade-action="flat" :disabled="!objectShadeMenuScope('flat')" @select="launchObjectShadeMenu('flat',$event)" title="Shade Flat · 保留已有锐边">平直着色（保留锐边）</MenubarItem>
       </MenubarContent></MenubarPortal></MenubarMenu>
       <MenubarMenu value="view"><MenubarTrigger>视图</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
         <MenubarItem @select="resetPanels">{{panels.source?'恢复 Blender 原始分栏':'重置网页分栏'}}</MenubarItem>
