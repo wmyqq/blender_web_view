@@ -9,3 +9,5 @@ Receipt spinWire echoes request, actual sourceVertices/sourceEdges (sorted sourc
 Run npm run build, then BLENDER_BIN=/usr/bin/blender node --test --test-concurrency=1 test/modules/mesh-41/*.test.mjs.
 
 Native Blender 4.3.2 independent fixture oracles include original transformed cases, larger partial subset, axis full merge, signed nonuniform transform, closed profile, isolated point, multiple ordinary UV-bearing mesh profiles, mixed native edge direction. Actual server archive reopened and compared with independent native output, canonical geometry and attributes, original selection scope, typed UI command/corrupt receipt, no-write invalid inputs, byte-exact undo. No performance, Windows, Blender 5.3.1 pixel/native parity claim.
+
+真实浏览器双轮廓部分选择、负360旋绕、原生重开和撤销见 [browser-generalized-evidence](browser-generalized-evidence/README.md)。

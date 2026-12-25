@@ -1,0 +1,86 @@
+{
+  "status": "passed",
+  "candidate": "f78d2407345f40f5f5ca556bbce363d682583f8a",
+  "base": "ac50474",
+  "browser": "HeadlessChrome/159.0.8154.112",
+  "Blender": "4.3.2",
+  "layout": [
+    1440,
+    900
+  ],
+  "post": {
+    "op": "spin_wire",
+    "revision": 0,
+    "object": "Spin witness",
+    "data": {
+      "mode": "e",
+      "ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "axis": "Z",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "angle": -360,
+      "steps": 8,
+      "flipNormals": false,
+      "autoMerge": false
+    }
+  },
+  "before": [
+    15,
+    12,
+    1
+  ],
+  "after": [
+    87,
+    140,
+    57
+  ],
+  "selected": [
+    [
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86
+    ],
+    [
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130
+    ],
+    []
+  ],
+  "mergedSeam": false,
+  "sourceUnchanged": true,
+  "sourceSha256": "20488dafe81a67a70fc0a3a542844b15d4b7dd56100a36a0a78575490371180a",
+  "archiveSha256": "d1642aba2a602978420f1d78849e03d415dc100a51fd85db878e162e1c2b26e5",
+  "appSha256": "d96b420ca9ebc54197876c82bd1ce028b07c9dd402d863b064fe153d621911f0",
+  "revision": [
+    0,
+    1,
+    2
+  ],
+  "oracleMatch": true,
+  "comparison": "edge order-independent, faces cyclic orientation preserved, all semantic domain attributes and UV/pins exact",
+  "undoBytes": true,
+  "focusBeforeDownload": true,
+  "scope": "one exact candidate actual browser path, no native 5.3.1 GUI/pixel claim, no performance testing, no Windows/compact acceptance. Synthetic fixture only."
+}
