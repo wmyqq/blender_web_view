@@ -1,6 +1,7 @@
 import http from 'node:http';
 import {createUI30MainBridge,UI30_ROUTES} from './modules/ui-30-object-select/main-server-bridge.mjs';
 import {readUI30Body} from './modules/ui-30-object-select/strict-body.mjs';
+import {createFormalUI30Bootstrap} from './modules/ui-30-product-host/formal-bootstrap.mjs';
 import { spawn } from 'node:child_process';
 import { createRpcFrameDecoder } from './modules/core-09/rpc-frame.mjs';
 import {createCollapsePreviewProof} from './modules/mesh-43/preview-proof.mjs';
@@ -182,7 +183,9 @@ const versionFile = id => {
 };
 // UI30 connected default-OFF entry: broker is unavailable until actual OS/native/
 // immutable source qualification. Environment opt-in alone cannot launch.
-const ui30Bridge=createUI30MainBridge({env:process.env,token,enqueue,archivePath:versionFile,broker:null,
+// Local operator prerequisites alone can only attach a disabled broker.
+const ui30HostBootstrap=createFormalUI30Bootstrap({argv:process.argv.slice(2),env:process.env,archiveRoot:dir,binary,hasImportSource:!!source});
+const ui30Bridge=createUI30MainBridge({env:process.env,token,enqueue,archivePath:versionFile,broker:null,...ui30HostBootstrap.bridgeOptions(),
   readCurrent:()=>({info,mainWorker:client,publication:cache,healthy:healthy(client)&&client?.ready===true,importing})});
 async function journal(next,beforePublish=null){
   const tmp = record+'.'+randomUUID();
@@ -200,6 +203,7 @@ async function journal(next,beforePublish=null){
 function retire(worker,error,kill=true){
   if(!worker||worker.retired)return;
   worker.retired=true;
+  if(client===worker)ui30HostBootstrap.retirePrimary(worker);
   if(client===worker)ui30Bridge.mainRetired();
   if(client===worker)autoSmoothAngleProof.invalidate();
   if(client===worker)originToGeometryProof.invalidate();
@@ -261,6 +265,7 @@ async function boot(){
   keepOffsetProof.invalidate();individualSnapProof.invalidate();activeSnapProof.invalidate();geometryOriginProof.invalidate();autoSmoothProof.invalidate();client=worker;
   await ready;
   if(!healthy(worker))throw fail(503,'Blender 无头进程不可用');
+  ui30HostBootstrap.observePrimary(worker);
   return worker;
 }
 function wait(worker,id,ms=25000){
@@ -1837,6 +1842,7 @@ const server=http.createServer((req,res)=>{
 server.requestTimeout=25000;
 server.headersTimeout=10000;
 async function close(){
+  ui30HostBootstrap.close();
   ui30Bridge.close();
   server.close();
   if(client){const w=client; w.child.stdin.end(); const timer=setTimeout(()=>retire(w,fail(503,'Blender 服务已关闭')),1500); timer.unref();}

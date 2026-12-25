@@ -23,9 +23,11 @@ function stripUI30(){let s=indexSource
  const remove=x=>{assert.equal(s.split(x).length-1,1,x);s=s.replace(x,'')}
  remove("import {createUI30MainBridge,UI30_ROUTES} from './modules/ui-30-object-select/main-server-bridge.mjs';\n")
  remove("import {readUI30Body} from './modules/ui-30-object-select/strict-body.mjs';\n")
+ remove("import {createFormalUI30Bootstrap} from './modules/ui-30-product-host/formal-bootstrap.mjs';\n")
  const a=s.indexOf('// UI30 connected default-OFF entry:'),b=s.indexOf('async function journal(',a);assert.ok(a>0&&b>a);remove(s.slice(a,b))
  remove('\n  ui30Bridge.published();');remove('\n    ui30Bridge.published();');remove(' ui30Bridge.published();');
  for(const x of ['  if(client===worker)ui30Bridge.mainRetired();\n','  if(client===worker)ui30Bridge.beforeMainRPC(cmd.op);\n','      ui30Bridge.observeFocus(name);\n','  ui30Bridge.close();\n'])remove(x)
+ for(const x of ['  if(client===worker)ui30HostBootstrap.retirePrimary(worker);\n','  ui30HostBootstrap.observePrimary(worker);\n','  ui30HostBootstrap.close();\n'])remove(x)
  const intents='  ui30Bridge.mainWriteIntent();\n';assert.equal(s.split(intents).length-1,3);s=s.replaceAll(intents,'')
  remove(routeBlock)
  let count=0;s=s.replace(/ui30Bridge\.peerCancelled\('[A-Za-z]+',([^\n]+?\))\),revision:info\.revision/g,(_m,expr)=>{count++;return expr+',revision:info.revision'});assert.equal(count,14)
