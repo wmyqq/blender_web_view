@@ -1,0 +1,302 @@
+{
+  "status": "PASS",
+  "nativeVersion": "4.3.2",
+  "baseSha": "b786160a1824e56007ca1e6e906c5e9495214309e8591fdad5c96062d966d04b",
+  "sourceSha": "7a86a0ada35976b2759dacf1a325e3694899494f5e4db265b7399f9c25ce6b3a",
+  "cases": [
+    {
+      "label": "adjacent",
+      "request": {
+        "mode": "f",
+        "ids": [
+          0,
+          1
+        ],
+        "angle": 5
+      },
+      "counts": [
+        [
+          13,
+          15,
+          4
+        ],
+        [
+          13,
+          17,
+          6
+        ]
+      ],
+      "receipt": {
+        "sourceFaces": [
+          0,
+          1
+        ],
+        "angle": 5,
+        "splitSourceFaces": [
+          0,
+          1
+        ],
+        "faces": [
+          0,
+          1,
+          4,
+          5
+        ],
+        "edges": [
+          15,
+          16
+        ],
+        "vertexSources": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "edgeSources": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          null,
+          null
+        ],
+        "sourceProducts": [
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "nativeIndexOrder": {
+        "vertices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "edges": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          null,
+          null
+        ],
+        "faces": [
+          0,
+          1,
+          2,
+          3,
+          1,
+          0
+        ]
+      },
+      "revision": [
+        0,
+        1,
+        2
+      ],
+      "downloadSha": "f826a6c5fa7f5cb070ac2cb3a5232e99495240478b63365df4959cea9f50cdfc",
+      "undoSha": "b786160a1824e56007ca1e6e906c5e9495214309e8591fdad5c96062d966d04b",
+      "sourceUnchanged": true
+    },
+    {
+      "label": "concave",
+      "request": {
+        "mode": "f",
+        "ids": [
+          3
+        ],
+        "angle": 5
+      },
+      "counts": [
+        [
+          13,
+          15,
+          4
+        ],
+        [
+          13,
+          17,
+          6
+        ]
+      ],
+      "receipt": {
+        "sourceFaces": [
+          3
+        ],
+        "angle": 5,
+        "splitSourceFaces": [
+          3
+        ],
+        "faces": [
+          3,
+          4,
+          5
+        ],
+        "edges": [
+          15,
+          16
+        ],
+        "vertexSources": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "edgeSources": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          null,
+          null
+        ],
+        "sourceProducts": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3,
+            4,
+            5
+          ]
+        ]
+      },
+      "nativeIndexOrder": {
+        "vertices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "edges": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          null,
+          null
+        ],
+        "faces": [
+          0,
+          1,
+          2,
+          3,
+          3,
+          3
+        ]
+      },
+      "revision": [
+        2,
+        3,
+        4
+      ],
+      "downloadSha": "1aa5c18df0f280bb7399ac0d7253860faeb4b8d1e936ca587810e7d42216b117",
+      "undoSha": "b786160a1824e56007ca1e6e906c5e9495214309e8591fdad5c96062d966d04b",
+      "sourceUnchanged": true
+    }
+  ],
+  "nativeThresholdNoOp": {
+    "status": 422,
+    "revision": 4,
+    "reason": "拆分非平面：没有面超过原生角度阈值，未写入"
+  },
+  "checks": "real HTTP/actual leaf receipt; independently reopened native oracle equivalents incl untouched neighbor, points/edges, per-face and per-corner source attributes and UV pins, material, marks, roles, other scene, undo bytes; canceled stale draft never submits (not browser cancellation)"
+}

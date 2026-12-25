@@ -52,3 +52,5 @@ loss, another missing attribute, or differing native material values fail
 closed; no existing layer or value is overwritten. The independent oracle
 checks actual zero native material semantics and then preserves the source
 schema for archive comparison.
+
+真实 Chrome 四面拆分、属性保持、下载重开和撤销见 [browser-generalized-evidence](browser-generalized-evidence/README.md)。
