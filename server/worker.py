@@ -40,6 +40,11 @@ try:
     from origin_to_surface_worker_adapter import invalidate as invalidate_origin_to_surface, enabled as origin_to_surface_enabled, metadata as origin_to_surface_metadata, preflight as origin_to_surface_preflight, commit as origin_to_surface_commit
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-25-origin-to-volume"))
+try:
+    from origin_to_volume_worker_adapter import invalidate as invalidate_origin_to_volume, enabled as origin_to_volume_enabled, metadata as origin_to_volume_metadata, preflight as origin_to_volume_preflight, commit as origin_to_volume_commit
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-21-auto-smooth"))
 try:
     from auto_smooth_worker_adapter import enabled as auto_smooth_enabled, metadata as auto_smooth_metadata, preflight as auto_smooth_preflight, commit as auto_smooth_commit
@@ -2830,6 +2835,10 @@ def snapshot(name=None, preview=False):
     if origin_to_surface_enabled(os.environ):
         origin_to_surface_context,origin_to_surface_meta=origin_to_surface_metadata(bpy.context,bpy.data,ob,bpy.app.version,preview=preview)
         result["originToSurfaceContext"]=origin_to_surface_context
+    origin_to_volume_meta=None
+    if origin_to_volume_enabled(os.environ):
+        origin_to_volume_context,origin_to_volume_meta=origin_to_volume_metadata(bpy.context,bpy.data,ob,bpy.app.version,preview=preview)
+        result["originToVolumeContext"]=origin_to_volume_context
     auto_smooth_meta=auto_smooth_stock=auto_smooth_eval=auto_smooth_angle_meta=None
     if auto_smooth_enabled(os.environ):
         cap,sctx,auto_smooth_meta,auto_smooth_stock,auto_smooth_eval=auto_smooth_metadata(bpy,ob,editable=editable,selectable=ob is not None and ob.name in selectable_objects,limit=LIMIT,preview=preview)
@@ -3080,6 +3089,8 @@ def snapshot(name=None, preview=False):
         base["originToGeometry"]=origin_to_geometry_meta
     if origin_to_surface_meta is not None:
         base["originToSurface"]=origin_to_surface_meta
+    if origin_to_volume_meta is not None:
+        base["originToVolume"]=origin_to_volume_meta
     result["mesh"] = base
     result["context"] = snapshot_context(ob,preview,dg,color_budget)
     return result
@@ -3246,6 +3257,9 @@ def cursor_snap_position(data):
 
 def execute(p):
     op = p['op']
+    if op not in ('read','read_uv','read_material_library','read_material_library_bind','read_material_slot_faces',
+                  'preflight_origin_to_volume','origin_to_volume'):
+        invalidate_origin_to_volume()
     if op == 'load':
         invalidate_origin_to_geometry()
         invalidate_origin_to_surface()
@@ -3426,6 +3440,9 @@ def execute(p):
     if op == 'preflight_origin_to_surface':
         require('output' not in p,"Origin to Surface preflight cannot save an archive")
         return origin_to_surface_preflight(bpy.context,bpy.data,p.get('object'),p.get('data'),bpy.app.version,os.environ)
+    if op == 'preflight_origin_to_volume':
+        require('output' not in p,"Origin to Volume preflight cannot save an archive")
+        return origin_to_volume_preflight(bpy.context,bpy.data,p.get('object'),p.get('data'),bpy.app.version,os.environ,snapshot)
     if op == 'preflight_object_auto_smooth':
         require('output' not in p,"Stock Auto Smooth preflight cannot save an archive")
         require(auto_smooth_enabled(os.environ),"Stock Auto Smooth draft disabled")
@@ -4514,6 +4531,9 @@ def execute(p):
     if op=='origin_to_surface':
         require(isinstance(p.get('output'),str) and bool(p.get('output')),"Origin to Surface requires an unpublished archive destination")
         return origin_to_surface_commit(bpy.context,bpy.data,p.get('object'),data,bpy.app.version,os.environ,snapshot,save,p['output'])
+    if op=='origin_to_volume':
+        require(isinstance(p.get('output'),str) and bool(p.get('output')),"Origin to Volume requires an unpublished archive destination")
+        return origin_to_volume_commit(bpy.context,bpy.data,p.get('object'),data,bpy.app.version,os.environ,snapshot,save,p['output'])
     if op=='geometry_to_origin':
         require(isinstance(p.get('output'),str) and bool(p.get('output')),"Geometry to Origin requires an unpublished archive destination")
         result=geometry_origin_commit(bpy.context,bpy.data,p.get('object'),data,bpy.app.version,os.environ,snapshot)

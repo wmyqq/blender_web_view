@@ -87,7 +87,7 @@ test('actual App edit transport requires independent commit owner and verified p
  const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
  function harness(){
   const {a,l,post}=setup(),requests=[],accepted=[],current=shallowRef(l.state),owner=shallowRef(null),busy=ref(false)
-  const args={name:ref('A'),objectDeleteOpen:ref(false),autoSmoothOwner:ref(null),stockAngleOwner:owner,geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),originToSurfaceOwner:ref(null),
+  const args={name:ref('A'),objectDeleteOpen:ref(false),autoSmoothOwner:ref(null),stockAngleOwner:owner,geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),originToSurfaceOwner:ref(null),originToVolumeOwner:ref(null),
    objectActiveSnapOwner:ref(null),objectIndividualSnapOwner:ref(null),objectKeepOffsetOwner:ref(null),localTarget:ref(null),numericTransform:ref(null),
    previewing:ref(false),inCamera:ref(false),online:ref(true),busy,state:current,readOnlyObject:ref(null),modelLocked:ref(false),
    objectPicked:ref(true),status:ref(''),err:ref(''),objectSelection:shallowRef(l.selection),mesh:computed(()=>current.value.mesh),

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
+import * as volumePortal from '../../../src/modules/core-25-origin-to-volume/volume-portal-guard.mjs'
 import * as logic from '../../../src/modules/ui-object-context/object-context.mjs'
 import {visibleViewport,fitPopup,fitMenuPair} from '../../../src/modules/ui-05/add-menu.mjs'
 const require=createRequire(import.meta.url),Vue=require('vue')
@@ -13,8 +14,8 @@ assert.deepEqual(compileTemplate({source:descriptor.template.content,filename:'O
 assert.deepEqual(compileStyle({source:descriptor.styles[0].content,filename:'ObjectContextMenu.vue',id:'object-context',scoped:true}).errors,[])
 const render=new Function('Vue',compile(descriptor.template.content,{mode:'function',prefixIdentifiers:true}).code)(Vue)
 const scriptCode=descriptor.scriptSetup.content.replace(/^import.*$/gm,'')
-function mount(t,{width=720,height=500}={}){
- const events=[],listeners=new Map(),resizeObservers=[],measurements=[],doc={
+function mount(t,{width=720,height=500,onChoose=null}={}){
+ const events=[],listeners=new Map(),resizeObservers=[],mutationObservers=[],measurements=[],doc={
   activeElement:null,
   addEventListener:(kind,fn)=>listeners.set('doc:'+kind,fn),
   removeEventListener:(kind,fn)=>{if(listeners.get('doc:'+kind)===fn)listeners.delete('doc:'+kind)}
@@ -23,20 +24,22 @@ function mount(t,{width=720,height=500}={}){
   removeEventListener:(kind,fn)=>{if(listeners.get('win:'+kind)===fn)listeners.delete('win:'+kind)}}
  function walk(n,p){return [...(p(n)?[n]:[]),...n.children.flatMap(c=>walk(c,p))]}
  function node(tag,text=''){
-  return {tag,text,children:[],parent:null,props:{},isConnected:true,
-   focus(){doc.activeElement=this},contains(n){return this===n||this.children.some(c=>c.contains(n))},
-   get offsetHeight(){const width=Number.parseFloat(this.props.style?.width)||360,height=width<280?620:350;measurements.push({style:{...this.props.style},label:this.props['aria-label'],height});return height},getBoundingClientRect(){return {top:180}},scrollIntoView(){this.scrolled=true},querySelector(sel){const match=/data-object-context-kind="([^"]+)"/.exec(sel);return walk(this,n=>n.props['data-object-context-kind']===match?.[1])[0]}}
+  return Vue.markRaw({tag,text,children:[],parent:null,props:{},isConnected:true,
+   get disabled(){return !!this.props.disabled},matches(q){return ['menu','dialog','alertdialog'].includes(this.props.role)&&q.includes('[role="'+this.props.role+'"]')},querySelectorAll(q){return walk(this,n=>n!==this&&n.matches(q))},focus(){doc.activeElement=this},contains(n){return this===n||this.children.some(c=>c.contains(n))},
+   get offsetHeight(){const width=Number.parseFloat(this.props.style?.width)||360,height=width<280?620:350;measurements.push({style:{...this.props.style},label:this.props['aria-label'],height});return height},getBoundingClientRect(){return {top:180}},scrollIntoView(){this.scrolled=true},querySelector(sel){const match=/data-object-context-kind="([^"]+)"/.exec(sel);return walk(this,n=>n.props['data-object-context-kind']===match?.[1])[0]}})
  }
  function detach(n){if(n.parent){n.parent.children.splice(n.parent.children.indexOf(n),1);n.parent=null}}
  const body=node('body'),root=node('root'),canvas=node('canvas'),other=node('button')
  canvas.ownerDocument=doc;doc.activeElement=canvas
+ class MutationObserver{constructor(fn){this.notify=fn;this.records=[];mutationObservers.push(this)}observe(){}takeRecords(){return this.records.splice(0)}disconnect(){this.disconnected=true}}
+ doc.documentElement=body;doc.defaultView={MutationObserver};doc.querySelectorAll=q=>walk(body,n=>n.matches(q)&&(!q.includes('data-state')||n.props['data-state']==='open'))
  canvas.getBoundingClientRect=()=>({left:90,top:70,right:90+width,bottom:70+height})
  class ResizeObserver{constructor(fn){this.notify=fn;resizeObservers.push(this)}observe(){}disconnect(){this.disconnected=true}}
  let api
  const C=Vue.defineComponent({emits:['choose','cancel'],render,setup(_,ctx){
-  const args={...logic,visibleViewport,fitPopup,fitMenuPair,computed:Vue.computed,nextTick:Vue.nextTick,onBeforeUnmount:Vue.onBeforeUnmount,ref:Vue.ref,shallowRef:Vue.shallowRef,
+  const args={...logic,...volumePortal,visibleViewport,fitPopup,fitMenuPair,computed:Vue.computed,nextTick:Vue.nextTick,onBeforeUnmount:Vue.onBeforeUnmount,ref:Vue.ref,shallowRef:Vue.shallowRef,
    defineEmits:()=>ctx.emit,defineExpose:()=>{},window:win,document:doc,ResizeObserver}
-  api=new Function(...Object.keys(args),scriptCode+'\nreturn {session,main,origin,layer,active,activeOrigin,position,originPosition,mainStyle,originStyle,subOpen,compact,maskStyle,openAt,close,choose,chooseOrigin,selectMain,keys,outside,enabled,rows,isOpen,objectContextOriginRows,originEnabled,closeOrigin,submenu,subRows,subTitle,subAllowed,childEnabled,childTitle,chooseChild,chooseSnap,snapEnabled,closeSubmenu}')(...Object.values(args))
+  api=new Function(...Object.keys(args),scriptCode+'\nreturn {session,main,origin,layer,active,activeOrigin,position,originPosition,mainStyle,originStyle,subOpen,compact,maskStyle,openAt,close,choose,chooseOrigin,selectMain,keys,outside,enabled,rows,isOpen,objectContextOriginRows,originEnabled,closeOrigin,submenu,subRows,subTitle,subAllowed,childEnabled,childTitle,chooseChild,chooseSnap,snapEnabled,closeSubmenu,consumeVolumeChoice,volumeBlocked}')(...Object.values(args))
   return api
  }})
  const renderer=Vue.createRenderer({createElement:node,createText:t=>node('#text',t),createComment:t=>node('#comment',t),
@@ -45,7 +48,7 @@ function mount(t,{width=720,height=500}={}){
   querySelector:s=>s==='body'?body:null,
   insert(n,p,a){detach(n);n.parent=p;const i=a?p.children.indexOf(a):-1;if(i<0)p.children.push(n);else p.children.splice(i,0,n)}
  })
- const app=renderer.createApp({setup:()=>()=>Vue.h(C,{onChoose:(...args)=>events.push(['choose',...args]),onCancel:(...args)=>events.push(['cancel',...args])})})
+ const app=renderer.createApp({setup:()=>()=>Vue.h(C,{onChoose:(...args)=>{events.push(['choose',...args]);onChoose?.(api,...args)},onCancel:(...args)=>events.push(['cancel',...args])})})
  app.mount(root);t.after(()=>app.unmount())
  async function flush(){for(let i=0;i<6;i++)await Vue.nextTick()}
  const press=(key,extra={})=>{const e={key,preventDefault(){this.prevented=true},stopPropagation(){this.stopped=true},...extra};api.keys(e);return e}
@@ -56,7 +59,7 @@ function mount(t,{width=720,height=500}={}){
    localTarget:null,selection:{selected:['A'],active:'A'},objects:[{name:'A',kind:'MESH',editable:true},{name:'B',kind:'MESH',editable:true}],allowed,...extra})
   return api.openAt({viewport:canvas,clientX:point.x,clientY:point.y,request,scope})
  }
- return {a:api,events,doc,canvas,other,body,rows,press,flush,listeners,mask,open,resizeObservers,measurements}
+ return {a:api,events,doc,win,canvas,other,body,rows,press,flush,listeners,mask,open,resizeObservers,mutationObservers,measurements,node}
 }
 const kind=r=>r.props['data-object-context-kind']
 const order=['SHADE_SMOOTH','SHADE_AUTO_SMOOTH','SHADE_FLAT','CONVERT','SET_ORIGIN','COPY_OBJECTS','PASTE_OBJECTS','DUPLICATE','DUPLICATE_LINKED','RENAME','MIRROR','SNAP','PARENT','MOVE_TO_COLLECTION','INSERT_KEYFRAME','INSERT_KEYFRAME_SET','DELETE']
@@ -300,4 +303,54 @@ test('compiled CORE24 fourth original Surface child routes only explicit Surface
  assert.equal(h.a.chooseOrigin('ORIGIN_CENTER_OF_VOLUME'),false);assert.equal(h.a.chooseOrigin('ORIGIN_GEOMETRY'),false)
  assert.equal(h.events.length,0);assert.equal(h.a.chooseOrigin('ORIGIN_CENTER_OF_MASS'),true);await h.flush()
  assert.deepEqual(h.events,[['choose','ORIGIN_CENTER_OF_MASS',req]])
+})
+
+test('compiled Volume RMB admits only actual focused owned fifth item and consumes exact choice once; transient foreign portal terminal',async t=>{
+ const req={key:'volume'},extra={originToVolumeKey:'certified-volume'},consumed=[]
+ const h=mount(t,{onChoose:(a,kind,request,choice)=>{
+  if(kind!=='ORIGIN_CENTER_OF_VOLUME')return
+  // The App takes over synchronously; both observers must be active until
+  // the component callback returns and its former choice can never revive.
+  const previous=h.mutationObservers.at(-1);assert.equal(previous.disconnected,undefined)
+  const bridge=volumePortal.createVolumeRmbBridge(h.doc,choice.portals,h.canvas,h.win);assert.ok(bridge)
+  consumed.push(a.consumeVolumeChoice({...choice},request),a.consumeVolumeChoice(choice,request),a.consumeVolumeChoice(choice,request))
+  assert.equal(previous.disconnected,undefined);bridge.disconnect()
+ }})
+ assert.ok(h.open(req,{ORIGIN_CENTER_OF_VOLUME:true},{x:140,y:100},extra));await h.flush()
+ h.press('Enter');await h.flush()
+ const button=h.rows().find(r=>kind(r)==='ORIGIN_CENTER_OF_VOLUME');assert.ok(button);assert.equal(button.props.disabled,false)
+ h.other.focus();assert.equal(h.a.chooseOrigin('ORIGIN_CENTER_OF_VOLUME'),false);button.focus()
+ assert.equal(h.a.chooseOrigin('ORIGIN_CENTER_OF_VOLUME'),true);const choice=h.events.at(-1)[3]
+ assert.equal(choice.kind,'ORIGIN_CENTER_OF_VOLUME');assert.equal(choice.request,req)
+ assert.deepEqual(consumed,[false,true,false]);assert.equal(h.a.consumeVolumeChoice(choice,req),false)
+ await h.flush();assert.ok(h.open(req,{ORIGIN_CENTER_OF_VOLUME:true},{x:140,y:100},extra));await h.flush();h.press('Enter');await h.flush()
+ const rogue=h.node('div');rogue.props.role='dialog';rogue.props['data-state']='open';h.mutationObservers.at(-1).records.push({type:'childList',addedNodes:[rogue],removedNodes:[rogue]})
+ assert.equal(h.a.chooseOrigin('ORIGIN_CENTER_OF_VOLUME'),false);assert.equal(h.a.volumeBlocked.value,true);assert.equal(h.a.chooseOrigin('ORIGIN_CENTER_OF_VOLUME'),false);assert.equal(h.events.length,1)
+})
+
+test('compiled Volume RMB close synchronous restored focus cannot hide foreign portal or focus ABA before emit',async t=>{
+ for(const fault of ['portal','focus']){
+  const h=mount(t),req={key:'bridge-'+fault},extra={originToVolumeKey:'certified-volume'}
+  assert.ok(h.open(req,{ORIGIN_CENTER_OF_VOLUME:true},{x:140,y:100},extra));await h.flush();h.press('Enter');await h.flush()
+  h.rows().find(r=>kind(r)==='ORIGIN_CENTER_OF_VOLUME').focus()
+  const original=h.canvas.focus
+  h.canvas.focus=function(){
+   original.call(this)
+   if(fault==='portal'){
+    const rogue=h.node('div');rogue.props.role='dialog';rogue.props['data-state']='open'
+    // Synchronous focus callback adds and removes before component emit.
+    for(const obs of h.mutationObservers)if(!obs.disconnected)obs.records.push({type:'childList',addedNodes:[rogue],removedNodes:[rogue]})
+   }else{
+    h.other.focus();h.listeners.get('doc:focusin')?.({type:'focusin',target:h.other})
+    original.call(this);h.listeners.get('doc:focusin')?.({type:'focusin',target:h.canvas})
+   }
+  }
+  assert.equal(h.a.chooseOrigin('ORIGIN_CENTER_OF_VOLUME'),false,fault)
+  assert.deepEqual(h.events,[['cancel',req]],fault);assert.equal(h.doc.activeElement,h.canvas);assert.equal(h.a.isOpen(),false)
+  assert.equal(h.a.consumeVolumeChoice(undefined,req),false);assert.equal(h.listeners.size,0)
+  await h.flush();h.canvas.focus=original
+  // No stale choice; reopen a fresh unaffected menu.
+  assert.ok(h.open({key:'fresh'},{ORIGIN_CURSOR:true}));await h.flush();h.press('Enter');await h.flush();h.press('Enter');await h.flush()
+  assert.deepEqual(h.events.at(-1),['choose','ORIGIN_CURSOR',{key:'fresh'}])
+ }
 })

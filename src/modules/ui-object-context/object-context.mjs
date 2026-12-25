@@ -38,7 +38,7 @@ export const objectContextOriginRows=Object.freeze([
  row('ORIGIN_GEOMETRY','原点到几何体','Origin to Geometry',true),
  row('ORIGIN_CURSOR','原点到 3D 游标','Origin to 3D Cursor',true),
  row('ORIGIN_CENTER_OF_MASS','原点到质心（表面）','Origin to Center of Mass (Surface)',true),
- row('ORIGIN_CENTER_OF_VOLUME','原点到质心（体积）','Origin to Center of Mass (Volume)')
+ row('ORIGIN_CENTER_OF_VOLUME','原点到质心（体积）','Origin to Center of Mass (Volume)',true)
 ])
 // VIEW3D_MT_snap in official Blender 5.3.1 space_view3d.py:1489–1507.
 export const objectContextSnapRows=Object.freeze([
@@ -51,7 +51,7 @@ export const objectContextSnapRows=Object.freeze([
  row('SNAP_CURSOR_GRID','游标到栅格','Cursor to Grid'),
  row('SNAP_CURSOR_ACTIVE','游标到活动项','Cursor to Active',true)
 ])
-const originSupported=Object.freeze(['GEOMETRY_ORIGIN','ORIGIN_GEOMETRY','ORIGIN_CURSOR','ORIGIN_CENTER_OF_MASS'])
+const originSupported=Object.freeze(['GEOMETRY_ORIGIN','ORIGIN_GEOMETRY','ORIGIN_CURSOR','ORIGIN_CENTER_OF_MASS','ORIGIN_CENTER_OF_VOLUME'])
 const snapSupported=Object.freeze(['SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'])
 const resetEulerModes=new Set(['XYZ','XZY','YXZ','YZX','ZXY','ZYX'])
 const resetIdentity=Object.freeze(Array.from({length:16},(_,i)=>+(i%5===0)))
@@ -95,7 +95,7 @@ const objectFingerprint=o=>Object.freeze([o.name,o.kind,booleanOrNull(o.editable
 // Focus is based on existing viewport selection, never a right-click pick.
 // Reject unknown/nonmesh active types in this bounded first card.
 export function captureObjectContext({enabled,display,tool,revision,epoch,workspace,camera,projection,
- localTarget=null,selection,objects,allowed={},nativePivotMode=null,cursorOriginReset=null,cursorWorld=null,objectShadeState=null,keepOffsetKey=null,individualSnapKey=null,activeSnapKey=null,geometryOriginKey=null,autoSmoothKey=null,originToGeometryKey=null,originToSurfaceKey=null}={}){
+ localTarget=null,selection,objects,allowed={},nativePivotMode=null,cursorOriginReset=null,cursorWorld=null,objectShadeState=null,keepOffsetKey=null,individualSnapKey=null,activeSnapKey=null,geometryOriginKey=null,autoSmoothKey=null,originToGeometryKey=null,originToSurfaceKey=null,originToVolumeKey=null}={}){
  if(enabled!==true||display!=='object'||tool!=='select'||!Number.isSafeInteger(revision)||revision<0||
   !Number.isSafeInteger(epoch)||epoch<0||![workspace,camera,projection].every(validName)||
   !(localTarget===null||validName(localTarget))||!Array.isArray(selection?.selected)||
@@ -135,11 +135,12 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
  const geometryOrigin=allowed?.GEOMETRY_ORIGIN===true&&safeSingle&&typeof geometryOriginKey==='string'&&geometryOriginKey.length>0?geometryOriginKey:null
  const originToGeometry=allowed?.ORIGIN_GEOMETRY===true&&safeSingle&&typeof originToGeometryKey==='string'&&originToGeometryKey.length>0?originToGeometryKey:null
  const originToSurface=allowed?.ORIGIN_CENTER_OF_MASS===true&&safeSingle&&typeof originToSurfaceKey==='string'&&originToSurfaceKey.length>0?originToSurfaceKey:null
+ const originToVolume=allowed?.ORIGIN_CENTER_OF_VOLUME===true&&safeSingle&&typeof originToVolumeKey==='string'&&originToVolumeKey.length>0?originToVolumeKey:null
  const autoSmooth=allowed?.SHADE_AUTO_SMOOTH===true&&safeSingle&&typeof autoSmoothKey==='string'&&autoSmoothKey.length>0?autoSmoothKey:null
- const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes,...shadeRoutes,...(autoSmooth?['SHADE_AUTO_SMOOTH']:[]),...(geometryOrigin?['GEOMETRY_ORIGIN']:[]),...(originToGeometry?['ORIGIN_GEOMETRY']:[]),...(originToSurface?['ORIGIN_CENTER_OF_MASS']:[])])
+ const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes,...shadeRoutes,...(autoSmooth?['SHADE_AUTO_SMOOTH']:[]),...(geometryOrigin?['GEOMETRY_ORIGIN']:[]),...(originToGeometry?['ORIGIN_GEOMETRY']:[]),...(originToSurface?['ORIGIN_CENTER_OF_MASS']:[]),...(originToVolume?['ORIGIN_CENTER_OF_VOLUME']:[])])
  const records=Object.freeze([...new Set([...selected,...(active===null?[]:[active]),...(localTarget===null?[]:[localTarget])])].map(n=>objectFingerprint(index.get(n))))
- const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot,reset,shade,keep,individual,activeSnap,geometryOrigin,autoSmooth,originToGeometry,...(originToSurface?[originToSurface]:[])])
- return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,nativePivot,reset,shade,keep,individual,activeSnap,geometryOrigin,autoSmooth,originToGeometry,...(originToSurface?{originToSurface}:{}),key})
+ const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot,reset,shade,keep,individual,activeSnap,geometryOrigin,autoSmooth,originToGeometry,...(originToSurface?[originToSurface]:[]),...(originToVolume?[originToVolume]:[])])
+ return Object.freeze({revision,epoch,workspace,camera,projection,localTarget,active,activeKind,selected,records,routes,nativePivot,reset,shade,keep,individual,activeSnap,geometryOrigin,autoSmooth,originToGeometry,...(originToSurface?{originToSurface}:{}),...(originToVolume?{originToVolume}:{}),key})
 }
 export const sameObjectContext=(a,b)=>!!a&&!!b&&typeof a.key==='string'&&a.key===b.key
 export function objectContextAllowed(scope){

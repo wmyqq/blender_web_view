@@ -1,6 +1,7 @@
 <script setup>
 import {computed,nextTick,onBeforeUnmount,ref,shallowRef} from 'vue'
 import {objectContextRows,objectContextOriginRows,objectContextSnapRows,objectContextAllowed,objectContextOriginAllowed,objectContextSnapAllowed,stepObjectContextRow} from './object-context.mjs'
+import {volumeOpenSelector,observeVolumePortals,createVolumeRmbBridge} from '../core-25-origin-to-volume/volume-portal-guard.mjs'
 import {visibleViewport,fitPopup,fitMenuPair} from '../ui-05/add-menu.mjs'
 const emit=defineEmits(['choose','cancel'])
 const session=shallowRef(null),main=ref(null),origin=ref(null),layer=ref(null)
@@ -9,7 +10,8 @@ const subOpen=computed(()=>submenu.value!==null)
 const subRows=computed(()=>submenu.value==='SNAP'?objectContextSnapRows:objectContextOriginRows)
 const subTitle=computed(()=>submenu.value==='SNAP'?'吸附 Snap':'设置原点 Set Origin')
 const bounds=shallowRef(null),position=shallowRef(null),originPosition=shallowRef(null)
-let observer=null,generation=0,layoutGeneration=0
+let observer=null,generation=0,layoutGeneration=0,volumeObserver=null,volumeChoice=null,volumeBridge=null
+const volumeBlocked=ref(false)
 const primaryWidth=360,secondaryWidth=300
 const rows=computed(()=>objectContextRows(session.value?.scope))
 const maskStyle=computed(()=>bounds.value?Object.fromEntries(['left','top','width','height'].map(k=>[k,bounds.value[k]+'px'])):{})
@@ -19,7 +21,7 @@ const popupStyle=(p,preferred)=>p?{left:p.x+'px',top:p.y+'px',width:p.width+'px'
  {visibility:'hidden',width:(bounds.value?Math.min(preferred,bounds.value.width-8):preferred)+'px'}
 const mainStyle=computed(()=>popupStyle(position.value,primaryWidth)),originStyle=computed(()=>popupStyle(originPosition.value,secondaryWidth))
 const enabled=kind=>!!session.value?.allowed.includes(kind)
-const subAllowed=computed(()=>submenu.value==='SNAP'?session.value?.snapAllowed??[]:submenu.value==='SET_ORIGIN'?session.value?.originAllowed??[]:[])
+const subAllowed=computed(()=>submenu.value==='SNAP'?session.value?.snapAllowed??[]:submenu.value==='SET_ORIGIN'?(session.value?.originAllowed??[]).filter(k=>k!=='ORIGIN_CENTER_OF_VOLUME'||!volumeBlocked.value):[])
 const originEnabled=kind=>submenu.value==='SET_ORIGIN'&&subAllowed.value.includes(kind)
 const snapEnabled=kind=>submenu.value==='SNAP'&&subAllowed.value.includes(kind)
 const childEnabled=kind=>subAllowed.value.includes(kind)
@@ -32,6 +34,7 @@ function childTitle(row){
  if(row.kind==='GEOMETRY_ORIGIN')return childEnabled(row.kind)?'原生预检后明确确认：将网格几何体移至现有原点，世界几何体会移动':'需要单个合格网格、原生几何体及完整变换/游标元数据，且原生中心非退化'
  if(row.kind==='ORIGIN_GEOMETRY')return childEnabled(row.kind)?'原生预检后明确确认：移动对象原点，世界几何位置严格不变':'需要已核验的独立单位变换网格及精确原生补偿'
  if(row.kind==='ORIGIN_CENTER_OF_MASS')return childEnabled(row.kind)?'按原始三角面表面积加权，原生预检后明确确认；所有世界顶点位置严格不变':'需要已核验的独立单位变换轴对齐非退化三角面和精确补偿；不是体积质心'
+ if(row.kind==='ORIGIN_CENTER_OF_VOLUME')return childEnabled(row.kind)?'原生封闭体积质心；明确确认后原点移动，世界几何保持不变':'仅支持已核验的独立闭合四面体或正方锥三角网格'
  if(row.kind==='SNAP_SELECTION_CURSOR')return childEnabled(row.kind)?'原生预检后逐对象移动到游标，允许原点重合（不保留偏移）':'需要 1–64 个合格可见独立网格与可验证的原生游标、枢轴和变换设置'
  if(row.kind==='SNAP_SELECTION_ACTIVE')return childEnabled(row.kind)?'原生预检后将各选中对象移向活动对象，活动对象与游标均保持不变':'需要 2–64 个合格可见独立网格，含真实已选活动对象与可验证的原生枢轴、游标和变换设置'
  if(row.kind==='SNAP_SELECTION_CURSOR_OFFSET')return childEnabled(row.kind)?'原生预检通过后保持选中对象间偏移并移动到游标':'需要 2–64 个合格可见独立网格、原生中值点枢轴与原生变换设置（禁用相关选项）'
@@ -44,6 +47,8 @@ function close({restoreFocus=true,commit=false}={}){
  const old=session.value;if(!old)return false
  session.value=null;generation++;layoutGeneration++;submenu.value=null;compact.value=false
  observer?.disconnect();observer=null
+ volumeObserver?.disconnect();volumeObserver=null
+ if(!commit)volumeChoice=null
  window.removeEventListener('blur',interrupt);window.removeEventListener('resize',interrupt);window.removeEventListener('scroll',externalScroll,true)
  document.removeEventListener('focusin',outside,true);document.removeEventListener('pointerdown',outside,true)
  if(restoreFocus&&old.viewport.isConnected)old.viewport.focus({preventScroll:true})
@@ -74,6 +79,15 @@ function openAt({viewport,clientX,clientY,request,scope}={}){
  const current=Object.freeze({viewport,request,scope,allowed:permitted,originAllowed,snapAllowed,point:Object.freeze({x:clientX,y:clientY})})
  bounds.value=rect;position.value=null;originPosition.value=null;submenu.value=null;compact.value=false
  session.value=current;active.value=permitted[0]??null;activeOrigin.value=null
+ volumeBlocked.value=false;volumeChoice=null
+ if(originAllowed.includes('ORIGIN_CENTER_OF_VOLUME')){
+  const seen=new Set();volumeObserver=observeVolumePortals(viewport.ownerDocument,()=>{
+   if(session.value!==current)return null
+   for(const node of [main.value,origin.value])if(node?.isConnected&&layer.value?.contains(node))seen.add(node)
+   return seen
+  },()=>{volumeBlocked.value=true})
+  if(!volumeObserver)volumeBlocked.value=true
+ }
  const ticket=++generation
  window.addEventListener('blur',interrupt);window.addEventListener('resize',interrupt);window.addEventListener('scroll',externalScroll,true)
  document.addEventListener('focusin',outside,true);document.addEventListener('pointerdown',outside,true)
@@ -126,8 +140,27 @@ function choose(kind){
 }
 function chooseChild(kind){
  if(!subOpen.value||!childEnabled(kind))return false
- const request=session.value.request;close({commit:true});emit('choose',kind,request);return true
+ const request=session.value.request
+ if(kind==='ORIGIN_CENTER_OF_VOLUME'){
+  const doc=session.value.viewport.ownerDocument,button=selectedRow(origin.value,kind),portals=[main.value,origin.value].filter(p=>p?.isConnected&&layer.value?.contains(p)),open=[...doc.querySelectorAll(volumeOpenSelector)]
+  if(submenu.value!=='SET_ORIGIN'||volumeBlocked.value||!volumeObserver?.flush()||volumeBlocked.value||!button?.isConnected||button.disabled||doc.activeElement!==button||!origin.value?.contains(button)||!open.includes(origin.value)||open.some(p=>!portals.includes(p)))return false
+  const canvas=session.value.viewport
+  // Start before closing: close() restores canvas focus synchronously and its
+  // handlers may create and remove a foreign portal before emit reaches App.
+  const bridge=createVolumeRmbBridge(doc,portals,canvas,window)
+  if(!bridge){volumeBlocked.value=true;return false}
+  volumeChoice=Object.freeze({request,kind,portals:Object.freeze(portals),document:doc});const choice=volumeChoice
+  volumeBridge=bridge
+  try{
+   close({commit:true})
+   if(!bridge.flush()||doc.activeElement!==canvas){volumeChoice=null;emit('cancel',request);return false}
+   // App installs its overlapping bridge synchronously before consumption.
+   emit('choose',kind,request,choice);return true
+  }finally{bridge.disconnect();if(volumeBridge===bridge){volumeBridge=null;volumeChoice=null}}
+ }
+ close({commit:true});emit('choose',kind,request);return true
 }
+function consumeVolumeChoice(choice,request){if(choice!==volumeChoice||choice?.request!==request||!volumeBridge?.flush())return false;volumeChoice=null;return true}
 function chooseOrigin(kind){return originEnabled(kind)&&chooseChild(kind)}
 function chooseSnap(kind){return snapEnabled(kind)&&chooseChild(kind)}
 function selectMain(kind){
@@ -156,7 +189,7 @@ function keys(e){
 }
 function isOpen(){return !!session.value}
 onBeforeUnmount(()=>close({restoreFocus:false}))
-defineExpose({openAt,close,isOpen})
+defineExpose({openAt,close,isOpen,consumeVolumeChoice})
 </script>
 <template>
  <Teleport to="body">
