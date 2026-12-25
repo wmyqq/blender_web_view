@@ -21,7 +21,7 @@ function confirm(){if(valid.value)emit('confirm',{scope:props.session,draft:prop
       <label><input type="checkbox" aria-label="删除孤立点" :checked="draft.vertices" @change="set('vertices',$event.target.checked)">孤立点 Vertices</label>
       <label><input type="checkbox" aria-label="删除松散边" :checked="draft.edges" @change="set('edges',$event.target.checked)">松散边 Edges（可能一并删除失去连接的端点）</label>
       <label><input type="checkbox" aria-label="删除孤立面" :checked="draft.faces" @change="set('faces',$event.target.checked)">孤立面 Faces（默认关闭）</label>
-      <p v-if="draft.faces" role="alert" class="hint">警告：此选项会删除完整的孤立面及其边和顶点。仅支持完全分离的面；共点、共边或连接其他几何的面不支持此操作。</p>
+      <p v-if="draft.faces" role="alert" class="hint">警告：会删除所有边均为边界的所选松散面及其不再使用的边、顶点。共享顶点和外连边仍被保留；共边的面不会被当作松散面。</p>
       <p class="inset-stage" role="status" v-if="valid">预计删除 V/E/F {{[plan.removed.vertices.length,plan.removed.edges.length,plan.removed.faces.length].join('／')}}（不是实际预览）</p>
       <p v-else class="inset-stage" role="status">{{plan.reason}}</p>
      </template>

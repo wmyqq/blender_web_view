@@ -33,24 +33,56 @@ test('actual native default and opt-in receipt survive indices reordering and re
   for(const corrupt of [
    x=>x.revision--,x=>x.selected=[0],x=>x.deleteLoose.sourceIds.pop(),x=>x.deleteLoose.removed.vertices[0]=0,
    x=>x.deleteLoose.before[0]++,x=>x.deleteLoose.after[2]++,x=>x.mesh.vertices[0][0]+=2,
-   x=>x.mesh.faces[0].reverse(),x=>x.mesh.hidden.v=[0],x=>x.mesh.count[2]++
+   x=>x.mesh.faces[0].reverse(),x=>x.mesh.hidden.v=[0],x=>x.mesh.count[2]++,
+   x=>delete x.deleteLoose.survivors,x=>x.deleteLoose.survivors.vertices[0]=x.deleteLoose.removed.vertices[0]
   ]){const bad=structuredClone(r);corrupt(bad);assert.equal(logic.validDeleteLooseReceipt(bad,scope,data),false)}
  }
+})
+
+const emptySource={...mesh,name:'All loose',vertices:[[0,0,0],[0,0,0],[1,0,0]],edges:[[1,2]],faces:[],count:[3,1,0]}
+const emptyState={...state,mesh:emptySource,object:emptySource.name,ids:[0,1,2]}
+const emptyReply={revision:7,mesh:{...emptySource,vertices:[],edges:[],faces:[],count:[0,0,0]},
+ selected:[],deleteLoose:{mode:'v',sourceIds:[0,1,2],before:[3,1,0],after:[0,0,0],
+ removed:{vertices:[0,1,2],edges:[0],faces:[]},survivors:{vertices:[],edges:[],faces:[]}}}
+test('Native boundary face using shared corners and external wires can be deleted, while coincident unselected IDs survive',()=>{
+ const m={...mesh,vertices:[[0,0,0],[1,0,0],[0,1,0],[-1,0,0],[0,-1,0],[1,1,0],[0,1,0]],
+  edges:[[0,1],[1,2],[2,0],[0,3],[3,4],[4,0],[1,5]],faces:[[0,1,2],[0,3,4]],count:[7,7,2]}
+ const live={...state,mesh:m,ids:[0],mode:'f'},s=logic.deleteLooseEligibility(live).scope
+ const flags={vertices:false,edges:false,faces:true}
+ assert.deepEqual(logic.deleteLoosePlan(s,flags).removed,{vertices:[2],edges:[0,1,2],faces:[0]})
+ const data=logic.deleteLooseCommand(s,live,flags).data
+ const after={...m,vertices:[m.vertices[0],m.vertices[1],...m.vertices.slice(3)],
+  edges:[[0,2],[2,3],[3,0],[1,4]],faces:[[0,2,3]],count:[6,4,1]}
+ const r={revision:7,mesh:after,selected:[],deleteLoose:{mode:'f',sourceIds:[0],
+  before:[7,7,2],after:[6,4,1],removed:logic.deleteLoosePlan(s,flags).removed,
+  survivors:{vertices:[0,1,3,4,5,6],edges:[3,4,5,6],faces:[1]}}}
+ assert.equal(logic.validDeleteLooseReceipt(r,s,data),true)
+ const forged=structuredClone(r);forged.deleteLoose.survivors.vertices[5]=2
+ assert.equal(logic.validDeleteLooseReceipt(forged,s,data),false,'same-coordinate deleted vertex is not a valid surviving ID')
+})
+test('Complete empty-mesh receipt is valid, not an object deletion',()=>{
+ const s=logic.deleteLooseEligibility(emptyState).scope
+ assert.deepEqual(logic.deleteLoosePlan(s,draft).removed,emptyReply.deleteLoose.removed)
+ const data=logic.deleteLooseCommand(s,emptyState,draft).data
+ assert.equal(logic.validDeleteLooseReceipt(emptyReply,s,data),true)
+ const wrong=structuredClone(emptyReply);wrong.mesh.name='Other'
+ assert.equal(logic.validDeleteLooseReceipt(wrong,s,data),false)
+ assert.equal(logic.deleteLooseEligibility({...emptyState,mesh:emptyReply.mesh,ids:[]}).scope,null)
 })
 const require=createRequire(new URL('../../../package.json',import.meta.url))
 const Vue=require('vue'),{parse,babelParse,compileScript,compileTemplate}=require('@vue/compiler-sfc')
 const root=new URL('../../../',import.meta.url)
 const source=await readFile(new URL('src/App.vue',root),'utf8'),script=parse(source).descriptor.scriptSetup.content,ast=babelParse(script,{sourceType:'module'}).program.body
-function app(t){
+function app(t,sourceMesh=mesh,sourceIds=all){
  const names=['desc','edit','deleteLooseOpen','deleteLooseReceiptGeneration','deleteLooseLiveState','deleteLooseEligible','openDeleteLoose','closeDeleteLoose','applyDeleteLoose']
  const chosen=ast.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id?.name))||
   n.expression?.callee?.name==='watch'&&(n.expression.arguments[0]?.name==='deleteLooseEligible'||script.slice(n.start,n.end).includes('deleteLooseReceiptGeneration++')))
- const ref=Vue.ref,calls=[],accepts=[],state=ref({revision:6,mesh}),mode=ref('v'),flags={circle:false,lasso:false,modal:false}
+ const ref=Vue.ref,calls=[],accepts=[],state=ref({revision:6,mesh:sourceMesh}),mode=ref('v'),flags={circle:false,lasso:false,modal:false}
  const args={objectDeleteOpen:ref(false),...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
-  mesh:Vue.computed(()=>state.value.mesh),mode,sel:ref(all.slice()),name:ref(mesh.name),vertexGroupDocumentEpoch:ref(2),
+  mesh:Vue.computed(()=>state.value.mesh),mode,sel:ref(sourceIds.slice()),name:ref(sourceMesh.name),vertexGroupDocumentEpoch:ref(2),
   workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
   meshContextOpen:ref(false),modelingMenu:ref(''),opSearchOpen:ref(false),knifeScope:ref(null),proportionalSession:ref(null),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),extrudeNormalsOpen:ref(false),splitNonplanarOpen:ref(false),degenerateDissolveOpen:ref(false),solidifyFacesOpen:ref(false),spinWireOpen:ref(false),outsetOpen:ref(false),pendingFrame:ref(null),knifeModalPresent:()=>flags.modal,
-  numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),objectSelection:ref({active:mesh.name,selected:[mesh.name]}),display:ref('edit'),err:ref(''),status:ref(''),meshPickHistory:ref([]),auth:'test',
+  numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),online:ref(true),busy:ref(false),readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),objectSelection:ref({active:sourceMesh.name,selected:[sourceMesh.name]}),display:ref('edit'),err:ref(''),status:ref(''),meshPickHistory:ref([]),auth:'test',
   api(url,init){return new Promise(resolve=>calls.push({url,wire:JSON.parse(init.body),resolve}))},
   accept(r,fit,ids){accepts.push({mode:mode.value,ids});state.value=r}}
  args.vp={isCircleSelecting:()=>flags.circle,isLassoSelecting:()=>flags.lasso}
@@ -95,4 +127,14 @@ test('actual Vue form has opt-in face warning, checkbox defaults and disabled in
  const d=parse(text).descriptor
  const compiled=compileScript(d,{id:'mesh38'}),template=compileTemplate({source:d.template.content,filename:'DeleteLooseDialog.vue',id:'mesh38',compilerOptions:{bindingMetadata:compiled.bindings}})
  assert.deepEqual(template.errors,[]);assert.match(d.template.content,/默认关闭/);assert.match(d.template.content,/role="alert"/);assert.match(d.template.content,/:disabled="!valid"/)
+})
+
+test('Actual App clears selection after an accepted empty mesh receipt',async t=>{
+ const a=app(t,emptySource,[0,1,2])
+ assert.ok(a.openDeleteLoose());a.closeDeleteLoose();assert.equal(a.calls.length,0)
+ assert.ok(a.openDeleteLoose())
+ const writing=a.applyDeleteLoose({scope:a.deleteLooseSession.value,draft:a.deleteLooseDraft.value})
+ assert.equal(a.calls.length,1)
+ a.calls[0].resolve(emptyReply);assert.equal(await writing,true)
+ assert.deepEqual(a.accepts,[{mode:'v',ids:[]}]);assert.deepEqual(a.state.value.mesh.count,[0,0,0])
 })

@@ -19,11 +19,11 @@ def add_shared(m,variant):
   if variant=='authored':
    for i in (m.polygons[0].loop_indices if domain=='CORNER' else [0]):a.data[i].value=True
 
-def make(name):
- m=bpy.data.meshes.new(name);m.from_pydata(co,[(9,10)],faces);m.update()
+def make(name,points=co,wires=((9,10),),polys=faces):
+ m=bpy.data.meshes.new(name);m.from_pydata(points,wires,polys);m.update()
  o=bpy.data.objects.new(name,m);bpy.context.collection.objects.link(o)
  for i in range(3):m.materials.append(bpy.data.materials.new('Mat '+str(i)))
- for p in m.polygons:p.material_index=p.index;p.use_smooth=p.index==1
+ for p in m.polygons:p.material_index=p.index%3;p.use_smooth=p.index==1
  m.uv_layers.new(name='UV')
  for l in m.loops:
   v=m.vertices[l.vertex_index].co
@@ -57,8 +57,13 @@ def snapshot(o):
 if mode=='create':
  bpy.ops.wm.read_factory_settings(use_empty=True)
  o=make('Loose target');control=make('Independent control');hidden=make('Hidden target');hidden.data.vertices[11].hide=True
+ shared=make('Shared corner',[(0,0,0),(1,0,0),(0,1,0),(-1,0,0),(0,-1,0),
+      (1,1,0),(3,0,0),(4,0,0),(5,0,0),(0,1,0),(7,0,0),(8,0,0),(7,1,0),(7,-1,0),(7,0,1)],
+      [(1,5),(6,7)],[(0,1,2),(0,3,4),(10,11,12),(11,10,13),(10,11,14)])
+ all_loose=make('All loose',[(0,0,0),(0,0,0),(1,0,0)],[(1,2)],[])
  if bpy.app.version==(5,3,1):
   clear_shared(o.data)
+  clear_shared(shared.data);clear_shared(all_loose.data)
   for name,variant in [('Loose allfalse','allfalse'),('Loose authored','authored'),
                        ('Loose partial','partial'),('Loose no UV','no_uv')]:
    v=make(name)
@@ -82,5 +87,19 @@ elif mode=='oracle':
  result=snapshot(o)
  assert result['counts']==([6,7,2] if faces_opt else [9,10,3]),result['counts']
  print('LOOSE_NATIVE '+json.dumps(result))
+elif mode=='general-oracle':
+ o=bpy.data.objects[args[0]];m=o.data;data=json.loads(args[1])
+ for ob in bpy.context.selected_objects:ob.select_set(False)
+ o.select_set(True);bpy.context.view_layer.objects.active=o
+ bpy.context.scene.tool_settings.mesh_select_mode=tuple(c==data['mode'] for c in 'vef')
+ bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='DESELECT')
+ bm=bmesh.from_edit_mesh(m)
+ seq={'v':bm.verts,'e':bm.edges,'f':bm.faces}[data['mode']];seq.ensure_lookup_table()
+ for i in data['ids']:seq[i].select_set(True)
+ bm.select_flush_mode();bmesh.update_edit_mesh(m,loop_triangles=False,destructive=False)
+ assert bpy.ops.mesh.delete_loose(use_verts=data['vertices'],use_edges=data['edges'],use_faces=data['faces'])=={'FINISHED'}
+ bpy.ops.mesh.select_all(action='DESELECT');bpy.ops.object.mode_set(mode='OBJECT')
+ m.attributes.active=m.attributes['Point label']
+ print('LOOSE_NATIVE '+json.dumps(snapshot(o)))
 elif mode=='inspect':
  print('LOOSE_NATIVE '+json.dumps(snapshot(bpy.data.objects[args[0]])))

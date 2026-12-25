@@ -1,0 +1,170 @@
+{
+  "candidate": "b162dfee0f7185d9f5823bd0e82d3d7f1b603845",
+  "appSha": "12de7f08c676875f1f37899a74d7bc160de371dab4e9e0d47c1edc33a7d192ce",
+  "status": "passed",
+  "browser": "HeadlessChrome/159.0.8154.112",
+  "sourceUnchanged": true,
+  "post": {
+    "op": "delete_loose",
+    "revision": 0,
+    "object": "Loose point",
+    "data": {
+      "mode": "v",
+      "ids": [
+        0
+      ],
+      "vertices": true,
+      "edges": true,
+      "faces": false
+    }
+  },
+  "receipt": {
+    "sourceIds": [
+      0
+    ],
+    "mode": "v",
+    "removed": {
+      "vertices": [
+        0
+      ],
+      "edges": [],
+      "faces": []
+    },
+    "before": [
+      1,
+      0,
+      0
+    ],
+    "after": [
+      0,
+      0,
+      0
+    ],
+    "survivors": {
+      "vertices": [],
+      "edges": [],
+      "faces": []
+    }
+  },
+  "native": {
+    "object": "Loose point",
+    "mesh": "Loose point",
+    "users": 1,
+    "objects": [
+      "Loose point"
+    ],
+    "matrix": [
+      [
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "selectedObject": true,
+    "active": "Loose point",
+    "version": "4.3.2",
+    "build": "Unknown",
+    "world": [],
+    "bounds": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "faces": [],
+    "edges": [],
+    "selected": [
+      [],
+      [],
+      []
+    ],
+    "counts": [
+      0,
+      0,
+      0
+    ]
+  },
+  "revision": [
+    0,
+    1,
+    2
+  ],
+  "focus": true,
+  "ui": {
+    "canvas": [
+      0,
+      60,
+      1189,
+      751
+    ],
+    "focus": true,
+    "active": {
+      "tag": "CANVAS",
+      "text": "",
+      "role": null,
+      "aria": "\u4ea4\u4e92\u5f0f 3D \u5efa\u6a21\u89c6\u53e3"
+    },
+    "view": "\u7528\u6237 \u00b7 \u900f\u89c6\nScene / Loose point",
+    "footer": "\u5220\u9664\u677e\u6563\u5143\u7d20\u5b8c\u6210 \u00b7 85 ms\n\u70b9 0 / 0 \u00b7 \u8fb9 0 / 0 \u00b7 \u9762 0 / 0\nR1 / \u81ea\u52a8\u4fdd\u5b58",
+    "panel": "\u7f51\u683c\u7f16\u8f91\n0 \u70b9\n\u6846\u9009 B\n\u5237\u9009 C\n\u8fde\u7eed\u591a\u9009\n\u5168\u9009\n\u5957\u7d22\nCtrl+\u53f3\u952e\u5957\u7d22\u52a0\u9009\uff1bCtrl+Shift+\u53f3\u952e\u51cf\u9009\u3002\u66ff\u6362\u9700\u5f00\u542f\u7a7f\u900f\u3002\n\u53cd\u9009 Ctrl+I\u9009\u62e9\u76f8\u8fde\u5143\u7d20\u9009\u62e9\u6700\u77ed\u8def\u5f84\u9009\u62e9\u677e\u6563\u51e0\u4f55\u5206\u79bb\u6240\u9009\u90e8\u4ef6 P\n\u9690\u85cf H\n\u9694\u79bb\n\u663e\u793a\u9690\u85cf\n\u79fb\u52a8\uff0f\u6324\u51fa\nX\nY\nZ\n\u79fb\u52a8\n\u6324\u51fa E\n\u62d3\u6251\n\u9762\u5185\u63d2 I\u9876\u70b9\u5012\u89d2 Ctrl+Shift+B\u8fb9\u5012\u89d2 Ctrl+B\u9876\u70b9\u6ed1\u79fb Shift+V\n\u6309\u8ddd\u79bb\u5408\u5e76\n\u5efa\u8fb9\uff0f\u9762 F\n\u73af\u5207\n\u5220\u9664 X\n\u91cd\u7b97\u5916\u4fa7\u6cd5\u7ebf \u21e7N\n\u52a0\u70b9\uff08\u672c\u5730\u5750\u6807\uff09\n\u6dfb\u52a0\u9876\u70b9",
+    "cue": "",
+    "mode": "edit"
+  },
+  "undoBytes": true,
+  "downloadSha": "afcefdea58f41474d3bb34168b790d2ee6bc1cc723437dcde367968b0bed8cff"
+}
