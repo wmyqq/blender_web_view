@@ -40,3 +40,15 @@ This module uses the shared MESH27 attribute proof. It requires that card's exac
 New independent native archive witnesses cover authored pin data, original UV coordinates, each original seam and sharp marker, material indices/smooth flags, exact point/corner attributes, active roles and native schema. Two additional wholly unaffected source face selections (the selected planar face and unselected disconnected bent face) retain their authored shared flags through the native split. Selecting UVs on the split source face is different: 5.3.1 does not duplicate all its selection values into both output triangles, and a source partial selector group can lose existing true bits. Both requests are rejected atomically by existing strict attribute correspondence; archive bytes/revision stay unchanged. Tests select the version-specific witnesses from actual native source and reopen downloaded files independently. The 4.3.2 path remains entirely under its previous guard. This is targeted Linux 5.3.1 verification, not whole-application or Windows/Chrome compatibility.
 
 The generalized source-marker/partition implementation was locally verified on Blender 4.3.2; the earlier exact 5.3.1-specific guard is retained, not newly runtime-tested by this expansion.
+
+### Explicit zero material-index layer
+
+The new single concave-pentagon fixture exposed Blender 4.3.2 Edit Mode
+conversion removing the optional FACE/INT material_index layer when the
+source explicitly stored only zeros. The native polygons still use material
+index zero. Only this observed all-default case is restored by name and exact
+type/size before the unchanged full mapped-attribute comparison. Nonzero
+loss, another missing attribute, or differing native material values fail
+closed; no existing layer or value is overwritten. The independent oracle
+checks actual zero native material semantics and then preserves the source
+schema for archive comparison.

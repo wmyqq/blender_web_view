@@ -179,6 +179,17 @@ def verify(m,original,oldmeta,oldattrs,starts,ids,degree,markers,limit):
     need(len(maps['CORNER'])==sum(map(len,faces)) and len(maps['CORNER'])+len(copies['CORNER'])==len(m.loops),
          '原始面角映射不完整')
     need(sorted(selected)==[p.index for p in m.polygons if p.select],'原生面选区不符')
+    # Blender's Edit Mode conversion can omit the optional, all-zero
+    # material_index layer. Keep the original authored schema (and only
+    # its observed default semantics); nondefault loss still fails closed.
+    prior=oldattrs.get('material_index')
+    if (prior is not None and m.attributes.get('material_index') is None and
+            prior[:2]==('FACE','INT') and all(i==0 for i in prior[2]) and
+            all(p.material_index==0 for p in m.polygons)):
+        a=m.attributes.new('material_index','INT','FACE')
+        need(a.name=='material_index' and a.domain=='FACE' and a.data_type=='INT' and
+             len(a.data)==len(m.polygons),'无法恢复原始全零材质索引属性')
+        a.data.foreach_set('value',[0]*len(a.data))
     try:_check_attrs(m,oldattrs,maps,copies)
     except ValueError as error:raise ValueError(str(error).replace('独立面挤出',LABEL))
     return dict(sourceFaces=ids,angle=degree,splitSourceFaces=split,faces=sorted(selected),edges=sorted(seen_edges),

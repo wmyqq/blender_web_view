@@ -78,6 +78,9 @@ if action=='create':
 elif action=='oracle':
     o=choose(rest[0] if rest else 'Mask');m=o.data
     role=m.attributes.active.name
+    original_material=m.attributes.get('material_index')
+    original_default_layer=(original_material is not None and original_material.domain=='FACE' and
+      original_material.data_type=='INT' and all(x.value==0 for x in original_material.data))
     bpy.context.tool_settings.mesh_select_mode=(False,False,True)
     bpy.ops.object.mode_set(mode='EDIT')
     bm=bmesh.from_edit_mesh(m)
@@ -90,6 +93,12 @@ elif action=='oracle':
     bpy.ops.object.mode_set(mode='OBJECT')
     # Native may shift generic active index while inserting a topology layer;
     # preserve that role by name, just as the archive contract requires.
+    if original_default_layer and m.attributes.get('material_index') is None:
+        # Native BMesh conversion elides a default layer. Verify its material
+        # semantics, then restore the explicitly present source schema.
+        assert all(p.material_index==0 for p in m.polygons)
+        a=m.attributes.new('material_index','INT','FACE')
+        assert a.name=='material_index' and all(x.value==0 for x in a.data)
     m.attributes.active=m.attributes[role]
     result=state(o)
     if o.name.startswith('Mask'):assert [1,3] in result['edges'] and len(result['faces'])==4
