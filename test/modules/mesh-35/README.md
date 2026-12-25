@@ -1,46 +1,15 @@
-# MESH-35 Along Normals (bounded first version)
+# MESH-35 沿法线挤出 / Extrude Faces Along Normals
 
-Supports exactly two adjacent quads on one visible local editable closed
-outward-winding rectangular cuboid (8V/12E/6F). Positive local distance must
-exceed source precision threshold and be at most min(1000,min edge/4).
-No modifier, sharing, custom normals or hidden elements. Native region
-extrusion creates cap, sides and connectivity. The headless Blender 4.3.2
-region/shrink-fatten macro was observed creating coincident wrong cap
-vertices; therefore this implementation deliberately uses the actual native
-region extrusion followed by native BMesh translations of only its new cap
-points, in original selected-face averaged unit-normal directions. This is
-not a claim of full headless macro parity. Native side walls inherit the
-remaining neighboring face material/loop attributes; original and cap
-attributes are independently checked. Reopens a genuine .blend after
-operation, verifies closed manifold and volume; negative/unconnected/too-large
-input rejects without archival change; undo returns original bytes.
+在面编辑模式选择一个或多个面，经 F3、面菜单、Alt+E 等原生入口进入数值确认。直接执行 Blender 原生 `bpy.ops.mesh.extrude_region_shrink_fatten`（区域挤出 + Shrink/Fatten 宏），不再手算帽点位移。输入有限非零有符号距离（正/负方向相反），可选择均匀厚度 Even Thickness；普通模式与均匀厚度在相邻折面处的实际原生偏移不同。无实时预览，确认才写档，取消不写。
 
-Route: POST /api/edit op extrude_along_normals with object/revision and
-data {mode:'f',ids:[two face IDs],distance:number}. Receipt extrudeNormals
-contains sourceFaces, distance, faces (2), vertices (6), edges (7),
-sideFaces (6), all native final indices. The UI uses F3, Face menus and
-pointer-position Alt+E, positive numeric confirmation without fake preview.
-Run:
-  npm run build
-  BLENDER_BIN=/usr/bin/blender node --test --test-concurrency=1 test/modules/mesh-35/*.test.mjs
+支持单面、开放网格、多面不规则选区、非正交多面、分离的区域、n-gon、全选闭合壳和连续面区域。不是固定长方体或最短原边 1/4 限制。全选闭合壳时原生可能复制整个壳而没有侧壁，连续区域内部旧点可能被原生删除；大距离可能导致几何重叠，遵循原生行为。不支持不可写/共享/隐藏网格，父级/约束/动画、形态键、修改器、顶点组/蒙皮、特殊属性类型、自定义角法线、编辑对称、自动合并、属性纠正等尚未验证的对象上下文。保留全局编辑预算、合法原始面和有限几何。参数错误或宏没有实际帽点位移不保存，避免仅生成重合几何。
 
-## Blender 5.3.1 shared UV selection compatibility
+临时原始索引与实际原生帽点选择、原始坐标及未选边面连接核验：原生新帽和原始底部可以共享同一个来源索引；未选邻面/边和无关原始点保持，复制删除语义由 Blender 决定。验证原始及帽面相应材质、通用属性、UV/pin，保护未选的 UV 选区不被清空；原生选中区域的 UV 选择允许原生演进。没有手工重写新侧壁属性或固定数量证书。
 
-Requires the MESH-27 shared-selection helper. The native region extrusion
-may synthesize the complete previously wholly absent shared UV selection
-trio (`.uv_select_vert`, `.uv_select_edge`: CORNER BOOLEAN;
-`.uv_select_face`: FACE BOOLEAN). Only exact 5.3.1, a real UV layer and all
-new flags false are accepted. Partial older groups, nonempty newly-created
-groups, wrong shapes and unrelated new attributes are rejected.
+请求：`{mode:'f',ids,distance,even?:boolean}`（未给 even 默认 false）；返回真实点/边/帽面及侧壁 ID、前后数量和可核查的原始与帽面映射。UI 不以手算法线预判新帽坐标，使用真实回执与当前 revision/选区上下文核验。
 
-An independent native cuboid oracle compares exact canonical geometry,
-topology, point/edge/corner/face attributes, material, UV pins, shared flags,
-attribute roles and selection after save/reopen. In 5.3.1 the native
-selected-source flags clear (8/8/2 to 0/0/0); such edits refuse atomically.
-A selected untreated neighbor keeps its original flags (4/4/1), but newly
-generated side loops do not preserve the previous strict attribute-copy
-contract. This candidate also conservatively refuses that operation rather
-than weaken the copy guard. Existing all-false groups and truly absent
-groups pass with complete native output; original 4.3.2 behavior remains.
-No blanket allowance or rewrite of authored selection values; no full
-5.3.1 or Windows regression claim.
+验收：
+- `npm run build`
+- `BLENDER_BIN=blender node --test test/modules/mesh-35/*.test.mjs`
+- Blender 4.3.2 真实 HTTP 与独立实际原生宏、归档重开对照；验证未选区域、旧/新帽点来源、实际 Even 与有符号距离，撤销字节恢复、原始文件不变。
+- 当前扩围未在 Blender 5.3.1 或 Windows 运行验证。旧矩形范围的 5.3.1 属性/UV 专项证据不等同新范围。共享 UV 选择属性只允许已知完整域与原生缺省层初始化，不重写用户未选属性。后台默认上下文运行宏；不创建 VIEW_3D area override（该运行环境实测会崩溃）。

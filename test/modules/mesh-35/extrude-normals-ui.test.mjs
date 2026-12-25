@@ -9,7 +9,7 @@ test('actual App integration preserves independent ordinary extrusion, pointer A
  assert.match(s,/if\(op==='extrude_along_normals'\)\{[\s\S]{0,1100}validExtrudeNormalsReceipt/)
  assert.match(s,/watch\(extrudeNormalsEligible.*sameExtrudeNormalsScope/)
  const dlg=await readFile(new URL('../../../src/modules/mesh-35/ExtrudeNormalsDialog.vue',import.meta.url),'utf8')
- assert.match(dlg,/仅接受正距离/);assert.match(dlg,/:disabled="!valid"/)
+ assert.match(dlg,/均匀厚度 Even Thickness/);assert.match(dlg,/:disabled="!valid"/)
  assert.match(dlg,/DialogClose as-child/)
 })
 
@@ -26,7 +26,8 @@ test('actual App normal extrusion modal: competing tool guards, cancel/stale no 
  n.expression?.callee?.name==='watch'&&(n.expression.arguments[0]?.name==='extrudeNormalsEligible'||script.slice(n.start,n.end).includes('extrudeNormalsReceiptGeneration++')))
  const faces=[[0,1,3,2],[2,3,7,6],[6,7,5,4],[4,5,1,0],[2,6,4,0],[7,3,1,5]]
  const edges=[...new Set(faces.flatMap(f=>f.map((a,i)=>[a,f[(i+1)%4]].sort().join(','))))].map(x=>x.split(',').map(Number))
- const mesh={name:'Cube',count:[8,12,6],extrudeNormalsBlock:null,vertices:[[-1,-1,-1],[-1,-1,1],[-1,1,-1],[-1,1,1],[1,-1,-1],[1,-1,1],[1,1,-1],[1,1,1]],edges,faces}
+ const mesh={name:'Cube',count:[8,12,6],extrudeNormalsBlock:null,extrudeNormalsDistance:{min:-3.4028234663852886e38,max:3.4028234663852886e38,default:0},vertices:[[-1,-1,-1],[-1,-1,1],[-1,1,-1],[-1,1,1],[1,-1,-1],[1,-1,1],[1,1,-1],[1,1,1]],edges,faces}
+ for(const ids of [[0],[0,2],[0,1,2,3,4,5]]){const live={enabled:true,mode:'f',object:'Cube',workspace:'layout',epoch:1,revision:1,mesh,ids};const scope=logic.extrudeNormalsEligibility(live).scope;assert.ok(scope);assert.deepEqual(logic.extrudeNormalsCommand(scope,live,{distance:'-.25',even:true}).data,{mode:'f',ids,distance:-.25,even:true})}
  const {ref,computed,watch,shallowRef}=Vue,state=ref({revision:6,mesh}),calls=[],accepts=[],verified=[]
  const args={objectDeleteOpen:ref(false),...logic,validExtrudeNormalsReceipt:(...args)=>{verified.push(args);return logic.validExtrudeNormalsReceipt(...args)},ref,computed,watch,shallowRef,state,mesh:computed(()=>state.value.mesh),mode:ref('f'),sel:ref([5,1]),name:ref(mesh.name),
  vertexGroupDocumentEpoch:ref(2),workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),
@@ -50,7 +51,7 @@ test('actual App normal extrusion modal: competing tool guards, cancel/stale no 
  await a.applyExtrudeNormals({scope:stale,draft:a.extrudeNormalsDraft.value});assert.equal(calls.length,0)
  const captured={scope:a.extrudeNormalsSession.value,draft:a.extrudeNormalsDraft.value}
  const pending=a.applyExtrudeNormals(captured);await a.applyExtrudeNormals(captured)
- assert.equal(calls.length,1);assert.deepEqual(calls[0].wire,{op:'extrude_along_normals',revision:6,object:'Cube',data:{mode:'f',ids:[1,5],distance:.2}})
+ assert.equal(calls.length,1);assert.deepEqual(calls[0].wire,{op:'extrude_along_normals',revision:6,object:'Cube',data:{mode:'f',ids:[1,5],distance:.2,even:false}})
  calls[0].resolve({revision:7,mesh});await pending
  assert.equal(accepts.length,0);assert.match(a.err.value,/不要重复提交/);assert.equal(verified.length,1)
  for(const flag of ['individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen']){
