@@ -54,25 +54,54 @@ if action=='create':
         m.attributes.active=m.attributes['Point label']
         assert all(m.attributes.get(k) is None for k in SHARED)
         choose('Mask')
+    # Expanded native fixtures: two adjacent warped quads and a single
+    # concave non-planar polygon. Distinct authored face/corner data witnesses.
+    for name,vertices,faces in [
+        ('Adjacent',[(0,0,0),(1,0,0),(2,0,.5),(0,1,0),(1,1,.7),(2,1,0)],[(0,1,4,3),(1,2,5,4)]),
+        ('Concave',[(0,0,0),(3,0,.2),(3,3,-.2),(1.5,1.2,.65),(0,3,0)],[(0,1,2,3,4)])]:
+        mesh=bpy.data.meshes.new(name);mesh.from_pydata(vertices,[],faces);mesh.update()
+        other=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(other)
+        for i,face in enumerate(mesh.polygons):
+            mesh.materials.append(bpy.data.materials.new(name+' Mat'+str(i)));face.material_index=i;face.use_smooth=bool(i%2)
+        mesh.uv_layers.new(name='UV')
+        for i,loop in enumerate(mesh.loops):mesh.attributes['UV'].data[i].vector=(i*.123,i*.125)
+        for label,kind,domain in (('.pn.UV','BOOLEAN','CORNER'),('Point label','FLOAT','POINT'),('Corner label','FLOAT','CORNER')):
+            a=mesh.attributes.new(label,kind,domain)
+            for i,x in enumerate(a.data):x.value=(i%3==0) if kind=='BOOLEAN' else i*.125
+        for i,e in enumerate(mesh.edges):e.use_seam=i%2==0;e.use_edge_sharp=i%3==0
+        if IS53:
+            for key in SHARED:
+                if mesh.attributes.get(key):mesh.attributes.remove(mesh.attributes[key])
+        mesh.attributes.active=mesh.attributes['Point label']
+    choose('Mask')
     bpy.ops.wm.save_as_mainfile(filepath=path,compress=True)
 elif action=='oracle':
     o=choose(rest[0] if rest else 'Mask');m=o.data
     role=m.attributes.active.name
+    original_material=m.attributes.get('material_index')
+    original_default_layer=(original_material is not None and original_material.domain=='FACE' and
+      original_material.data_type=='INT' and all(x.value==0 for x in original_material.data))
     bpy.context.tool_settings.mesh_select_mode=(False,False,True)
     bpy.ops.object.mode_set(mode='EDIT')
     bm=bmesh.from_edit_mesh(m)
     for seq in (bm.faces,bm.edges,bm.verts):
         for x in seq:x.select=False
     bm.faces.ensure_lookup_table()
-    for i in (0,1):bm.faces[i].select_set(True)
+    for i in (json.loads(rest[1]) if len(rest)>1 else (0,1)):bm.faces[i].select_set(True)
     bm.select_flush_mode();bmesh.update_edit_mesh(m)
     assert bpy.ops.mesh.vert_connect_nonplanar('EXEC_DEFAULT',angle_limit=math.radians(5))=={'FINISHED'}
     bpy.ops.object.mode_set(mode='OBJECT')
     # Native may shift generic active index while inserting a topology layer;
     # preserve that role by name, just as the archive contract requires.
+    if original_default_layer and m.attributes.get('material_index') is None:
+        # Native BMesh conversion elides a default layer. Verify its material
+        # semantics, then restore the explicitly present source schema.
+        assert all(p.material_index==0 for p in m.polygons)
+        a=m.attributes.new('material_index','INT','FACE')
+        assert a.name=='material_index' and all(x.value==0 for x in a.data)
     m.attributes.active=m.attributes[role]
     result=state(o)
-    assert [1,3] in result['edges'] and len(result['faces'])==4
+    if o.name.startswith('Mask'):assert [1,3] in result['edges'] and len(result['faces'])==4
     Path(path).write_text(json.dumps(result))
 elif action=='check':
     assert state(bpy.data.objects[rest[0] if rest else 'Mask'])==json.loads(Path(path).read_text())

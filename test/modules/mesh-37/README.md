@@ -1,37 +1,56 @@
 # MESH-37 · Split Non-Planar Faces
 
 F3 / Face / context menu: 拆分非平面 (Split Non-Planar Faces).
-Original small, exclusive open mesh (8–128 vertices, 8–256 edges,
-2–128 faces), select 1–16 mutually isolated strictly convex quads
-with twist <= 60 degrees, no unsupported attributes, modifiers, or
-overlapping component AABBs. Angle .1–60 degrees; both possible
-triangular dihedral angles must clearly lie on one side of the
-threshold (margin .002 degrees); ambiguous choices fail closed.
-No-op is disabled in the dialog and independently rejected server-side.
-No preview mesh and no authored JS geometry.
+Native `bpy.ops.mesh.vert_connect_nonplanar` determines the actual partition
+for selected adjacent or independent faces, including concave non-planar
+N-gons; no fixed four-vertex shape or isolated-component/AABB restriction.
+One face is enough. Angle 0–180 degrees (native RNA range), bounded by the
+ordinary edit and supported attribute budgets. No JS-generated cuts or
+preview. A valid selection plus angle is eligible; the native result may be
+a no-op, in which case the worker rejects without changing history or bytes.
+Unsupported shared/linked/hidden/custom-normal/animated or modified meshes,
+invalid or inconsistent/non-manifold topology, and unsupported attributes
+remain blocked. No arbitrary geometry or attribute-preservation claim.
 
-Native `bpy.ops.mesh.vert_connect_nonplanar` selects the actual diagonal
-per Blender's algorithm; the result is verified by original coordinate
-mapping, preserved old edges and incidence, oriented source/triangle
-cycles, exact selection, material/UV and original/copy attributes.
-Unselected and below-threshold faces must be unchanged. Real edit
-transaction/undo/redo.
+Transient native integer source markers witness a vertex bijection and
+source-face product groups independent of rounded or coincident positions.
+Each original edge's endpoint/mark/oriented source-face adjacency is preserved.
+Each source's children have its exact directed boundary and a connected pairwise
+internal-edge partition; unselected source faces must remain unchanged.
+Original face material/smooth flags and each source face/corner's UV/custom
+attributes follow the mapped children exactly. Source markers are stripped,
+native attributes/roles checked/restored, and unchanged topology cannot save.
+The browser validates native `vertexSources`, `edgeSources`, `sourceProducts`
+and selected/new-edge receipt against the old and new topology, without guessing
+the angle decision or a diagonal.
 
-Direct independent Blender fixture compares archived V/E/F, UV, material,
-selection and native BD diagonal on three quads (selected bent + planar,
-unselected bent). 20 degrees is no-op; 5 degrees yields 12/12/3 -> 12/13/4.
+`npm run build && BLENDER_BIN=/usr/bin/blender node --test test/modules/mesh-37/*.test.mjs`
 
-`npm run build && BLENDER_BIN=/usr/bin/blender node --test test/modules/mesh-37/split-nonplanar-http.test.mjs`
-
-Fast browser-contract tests can run without starting any Blender process:
-`node --test --test-concurrency=1 --test-name-pattern 'MESH37 fast UI' test/modules/mesh-37/split-nonplanar-http.test.mjs`.
-These use an explicitly synthetic topology receipt to exercise the actual App
-state machine, modal dependencies and stale/blur/tamper guards; the native
-HTTP/Blender oracle remains a separate, unchanged independent acceptance test
-and must pass in the full regression.
+Targeted tests exercise the original independent quads (warped+planar+unselected),
+a shared-edge neighbor that must remain unchanged, a single concave pentagon,
+and native no-op (179°); HTTP results are compared to independent native Blender
+oracle archives after reopening and checked for byte-identical undo.
+Fast tests validate adjacent multi-selected topology, native lineage/receipt
+tamper and the real extracted App state machine/modal and stale/blur guards.
 
 ## Targeted Blender 5.3.1 compatibility evidence
 
 This module uses the shared MESH27 attribute proof. It requires that card's exact-version native shared UV selector compatibility guard; there is no second production exception or broad allowlist here. On Blender 5.3.1 native splitting with an existing UV map and absent selectors can create the three typed all-false shared selection attributes. The shared guard accepts only those exact native fields when empty; the original mapped-value and copy checks remain unchanged. No pre-existing authored field is deleted, cleared or overwritten to get past the check.
 
 New independent native archive witnesses cover authored pin data, original UV coordinates, each original seam and sharp marker, material indices/smooth flags, exact point/corner attributes, active roles and native schema. Two additional wholly unaffected source face selections (the selected planar face and unselected disconnected bent face) retain their authored shared flags through the native split. Selecting UVs on the split source face is different: 5.3.1 does not duplicate all its selection values into both output triangles, and a source partial selector group can lose existing true bits. Both requests are rejected atomically by existing strict attribute correspondence; archive bytes/revision stay unchanged. Tests select the version-specific witnesses from actual native source and reopen downloaded files independently. The 4.3.2 path remains entirely under its previous guard. This is targeted Linux 5.3.1 verification, not whole-application or Windows/Chrome compatibility.
+
+The generalized source-marker/partition implementation was locally verified on Blender 4.3.2; the earlier exact 5.3.1-specific guard is retained, not newly runtime-tested by this expansion.
+
+### Explicit zero material-index layer
+
+The new single concave-pentagon fixture exposed Blender 4.3.2 Edit Mode
+conversion removing the optional FACE/INT material_index layer when the
+source explicitly stored only zeros. The native polygons still use material
+index zero. Only this observed all-default case is restored by name and exact
+type/size before the unchanged full mapped-attribute comparison. Nonzero
+loss, another missing attribute, or differing native material values fail
+closed; no existing layer or value is overwritten. The independent oracle
+checks actual zero native material semantics and then preserves the source
+schema for archive comparison.
+
+真实 Chrome 四面拆分、属性保持、下载重开和撤销见 [browser-generalized-evidence](browser-generalized-evidence/README.md)。

@@ -48,7 +48,8 @@ function fastFixture(){
  const edges=faces.flatMap(f=>f.map((v,i)=>[v,f[(i+1)%f.length]]))
  const mesh={name:'Mask',vertices,edges,faces,count:[12,12,3],hidden:{v:[],e:[],f:[]},splitNonplanarBlock:null,modifierInfo:[]}
  const product={...mesh,edges:[...edges,[1,3]],faces:[[1,2,3],faces[1],faces[2],[3,0,1]],count:[12,13,4]}
- const reply={revision:7,mesh:product,selected:[0,1,3],splitNonplanar:{sourceFaces:[0,1],splitSourceFaces:[0],angle:5,edges:[12],faces:[0,1,3]}}
+ const reply={revision:7,mesh:product,selected:[0,1,3],splitNonplanar:{sourceFaces:[0,1],splitSourceFaces:[0],angle:5,edges:[12],faces:[0,1,3],
+   vertexSources:[...vertices.keys()],edgeSources:[...edges.keys(),null],sourceProducts:[[0,3],[1],[2]]}}
  return {mesh,reply}
 }
 test('MESH37 fast UI: bounded scope, threshold and explicitly synthetic topology receipt',()=>{
@@ -57,8 +58,8 @@ test('MESH37 fast UI: bounded scope, threshold and explicitly synthetic topology
  assert.ok(scope)
  const cmd=splitNonplanarCommand(scope,live,{angle:'5'})
  assert.deepEqual(cmd,{op:'split_nonplanar_faces',object:'Mask',revision:6,data:{mode:'f',ids:[0,1],angle:5}})
- assert.equal(splitNonplanarCommand(scope,live,{angle:'20'}),null)
- assert.equal(splitNonplanarCommand(scope,live,{angle:'0'}),null)
+ assert.ok(splitNonplanarCommand(scope,live,{angle:'179'})); assert.equal(splitNonplanarCommand(scope,live,{angle:'181'}),null)
+ assert.ok(splitNonplanarCommand(scope,live,{angle:'0'}))
  assert.equal(validSplitNonplanarReceipt(reply,scope,cmd.data),true)
  for(const corrupt of [r=>r.mesh.vertices[1][0]+=1,r=>r.selected.reverse(),r=>r.splitNonplanar.edges=[0]]){
    const r=structuredClone(reply);corrupt(r);assert.equal(validSplitNonplanarReceipt(r,scope,cmd.data),false)
@@ -70,7 +71,7 @@ test('MESH37 fast UI: actual App strict modal dependencies, one write, stale ABA
   const old=a[flag].value;a[flag].value=true;assert.equal(a.openSplitNonplanar(),false);a[flag].value=old
   assert.ok(a.openSplitNonplanar());a[flag].value=true;assert.equal(a.splitNonplanarOpen.value,false);a[flag].value=old
  }
- assert.ok(a.openSplitNonplanar());a.splitNonplanarDraft.value={angle:'20'}
+ assert.ok(a.openSplitNonplanar());a.splitNonplanarDraft.value={angle:'181'}
  await a.applySplitNonplanar({scope:a.splitNonplanarSession.value,draft:a.splitNonplanarDraft.value})
  assert.equal(a.calls.length,0);a.closeSplitNonplanar()
  for(const kind of ['good','modal-aba','blur','malformed']){
@@ -143,8 +144,8 @@ test('native nonplanar split, geometry and UV/material oracle, threshold no-op a
   const live={enabled:true,mode:'f',ids:[1,0],mesh:before.mesh,object:primary,revision:R,epoch:1,workspace:'layout'}
   const scope=splitNonplanarEligibility(live).scope
   assert.ok(scope,JSON.stringify(before.mesh).slice(0,1000))
-  assert.equal(splitNonplanarCommand(scope,live,{angle:'20'}),null)
-  for(const data of [{...good,angle:20},{...good,ids:[1]},{...good,angle:0},{...good,ids:[0,0]},{...good,angle:'5'}]){
+  assert.ok(splitNonplanarCommand(scope,live,{angle:'179'})); assert.equal(splitNonplanarCommand(scope,live,{angle:'181'}),null)
+  for(const data of [{...good,angle:179},{...good,ids:[1]},{...good,angle:-1},{...good,ids:[0,0]},{...good,angle:'5'}]){
     const res=await edit('split_nonplanar_faces',data);assert.equal(res.status,422,await res.clone().text())
     assert.deepEqual(await download(),initial);assert.equal((await state(primary)).revision,R)
   }
@@ -191,7 +192,7 @@ test('native nonplanar split, geometry and UV/material oracle, threshold no-op a
   for(const stale of [false,true]){
     const a=app(t,before.mesh,R)
     assert.ok(a.openSplitNonplanar())
-    a.splitNonplanarDraft.value={angle:'20'}
+    a.splitNonplanarDraft.value={angle:'181'}
     await a.applySplitNonplanar({scope:a.splitNonplanarSession.value,draft:a.splitNonplanarDraft.value})
     assert.equal(a.calls.length,0)
     a.closeSplitNonplanar();assert.ok(a.openSplitNonplanar())
@@ -225,4 +226,28 @@ test('native nonplanar split, geometry and UV/material oracle, threshold no-op a
     assert.equal((await edit('undo',{},R+5)).status,200);assert.deepEqual(await download(),initial)
     assert.deepEqual(await fs.readFile(source),oldSource)
   }
+  // Genuine independent native result for a selected face with an unselected
+  // shared neighbor, and a single concave n-gon (no artificial second face).
+  for(const [name,expectedCount,expectedGroups] of [
+    ['Adjacent',[6,8,3],[2,1]],['Concave',[5,7,3],[3]],
+  ]){
+    const current=await state(name),baseRevision=current.revision,baseBytes=await download()
+    const expected=path.join(temp,name+'-oracle.json')
+    native('oracle',[expected,name,'[0]'],[source])
+    const live={enabled:true,mode:'f',ids:[0],mesh:current.mesh,object:name,revision:baseRevision,epoch:1,workspace:'layout'}
+    const scope=splitNonplanarEligibility(live).scope;assert.ok(scope)
+    const noOp=await edit('split_nonplanar_faces',{mode:'f',ids:[0],angle:179},baseRevision,name)
+    assert.equal(noOp.status,422);assert.deepEqual(await download(),baseBytes)
+    const command=splitNonplanarCommand(scope,live,{angle:'5'});assert.ok(command)
+    const response=await edit(command.op,command.data,baseRevision,name),result=await response.json()
+    assert.equal(response.status,200,JSON.stringify(result).slice(0,1200))
+    assert.deepEqual(result.mesh.count,expectedCount)
+    assert.deepEqual(result.splitNonplanar.sourceProducts.map(a=>a.length),expectedGroups)
+    assert.ok(validSplitNonplanarReceipt(result,scope,command.data))
+    await fs.writeFile(output,await download())
+    assert.match(native('check',[expected,name],[output]),/SPLIT_NONPLANAR_NATIVE_ARCHIVE_PASS/)
+    assert.equal((await edit('undo',{},baseRevision+1,name)).status,200)
+    assert.deepEqual(await download(),baseBytes)
+  }
+
 })
