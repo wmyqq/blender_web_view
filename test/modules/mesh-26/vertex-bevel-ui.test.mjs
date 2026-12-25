@@ -43,7 +43,7 @@ function app(t){
  const chosen=body.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id?.name))||
   n.expression?.callee?.name==='watch'&&(n.expression.arguments[0]?.name==='vertexBevelEligible'||appScript.slice(n.start,n.end).includes('vertexBevelReceiptGeneration++')))
  const ref=Vue.ref,calls=[],accepts=[],state=ref({revision:6,mesh}),mode=ref('v'),flags={circle:false,lasso:false,modal:false}
- const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
+ const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
    mesh:Vue.computed(()=>state.value.mesh),mode,sel:ref([0]),name:ref(mesh.name),vertexGroupDocumentEpoch:ref(2),
    workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
    slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),

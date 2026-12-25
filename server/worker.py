@@ -30,6 +30,11 @@ try:
     from geometry_origin_worker_adapter import enabled as geometry_origin_enabled, metadata as geometry_origin_metadata, preflight as geometry_origin_preflight, commit as geometry_origin_commit
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-23-origin-to-geometry"))
+try:
+    from origin_to_geometry_worker_adapter import invalidate as invalidate_origin_to_geometry, enabled as origin_to_geometry_enabled, metadata as origin_to_geometry_metadata, preflight as origin_to_geometry_preflight, commit as origin_to_geometry_commit
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-21-auto-smooth"))
 try:
     from auto_smooth_worker_adapter import enabled as auto_smooth_enabled, metadata as auto_smooth_metadata, preflight as auto_smooth_preflight, commit as auto_smooth_commit
@@ -2812,6 +2817,10 @@ def snapshot(name=None, preview=False):
     if geometry_origin_enabled(os.environ):
         geometry_origin_context,geometry_origin_meta=geometry_origin_metadata(bpy.context,bpy.data,ob,bpy.app.version,preview=preview)
         result["geometryOriginContext"]=geometry_origin_context
+    origin_to_geometry_meta=None
+    if origin_to_geometry_enabled(os.environ):
+        origin_to_geometry_context,origin_to_geometry_meta=origin_to_geometry_metadata(bpy.context,bpy.data,ob,bpy.app.version,preview=preview)
+        result["originToGeometryContext"]=origin_to_geometry_context
     auto_smooth_meta=auto_smooth_stock=auto_smooth_eval=auto_smooth_angle_meta=None
     if auto_smooth_enabled(os.environ):
         cap,sctx,auto_smooth_meta,auto_smooth_stock,auto_smooth_eval=auto_smooth_metadata(bpy,ob,editable=editable,selectable=ob is not None and ob.name in selectable_objects,limit=LIMIT,preview=preview)
@@ -3058,6 +3067,8 @@ def snapshot(name=None, preview=False):
         base["objectAutoSmoothStock"]=auto_smooth_stock
     if geometry_origin_meta is not None:
         base["geometryOrigin"]=geometry_origin_meta
+    if origin_to_geometry_meta is not None:
+        base["originToGeometry"]=origin_to_geometry_meta
     result["mesh"] = base
     result["context"] = snapshot_context(ob,preview,dg,color_budget)
     return result
@@ -3225,6 +3236,7 @@ def cursor_snap_position(data):
 def execute(p):
     op = p['op']
     if op == 'load':
+        invalidate_origin_to_geometry()
         opened = bpy.ops.wm.open_mainfile(filepath=p['path'], use_scripts=False)
         require('FINISHED' in opened, "Blender 无法打开此 .blend 文件")
         if bpy.context.mode != 'OBJECT':
@@ -3396,6 +3408,9 @@ def execute(p):
     if op == 'preflight_geometry_to_origin':
         require('output' not in p,"Geometry to Origin preflight cannot save an archive")
         return geometry_origin_preflight(bpy.context,bpy.data,p.get('object'),p.get('data'),bpy.app.version,os.environ)
+    if op == 'preflight_origin_to_geometry':
+        require('output' not in p,"Origin to Geometry preflight cannot save an archive")
+        return origin_to_geometry_preflight(bpy.context,bpy.data,p.get('object'),p.get('data'),bpy.app.version,os.environ)
     if op == 'preflight_object_auto_smooth':
         require('output' not in p,"Stock Auto Smooth preflight cannot save an archive")
         require(auto_smooth_enabled(os.environ),"Stock Auto Smooth draft disabled")
@@ -4478,6 +4493,9 @@ def execute(p):
         result=active_snap_commit(bpy.context,bpy.data,p.get('object'),data,bpy.app.version,os.environ,snapshot)
         save(p['output'])
         return result
+    if op=='origin_to_geometry':
+        require(isinstance(p.get('output'),str) and bool(p.get('output')),"Origin to Geometry requires an unpublished archive destination")
+        return origin_to_geometry_commit(bpy.context,bpy.data,p.get('object'),data,bpy.app.version,os.environ,snapshot,save,p['output'])
     if op=='geometry_to_origin':
         require(isinstance(p.get('output'),str) and bool(p.get('output')),"Geometry to Origin requires an unpublished archive destination")
         result=geometry_origin_commit(bpy.context,bpy.data,p.get('object'),data,bpy.app.version,os.environ,snapshot)

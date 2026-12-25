@@ -22,3 +22,30 @@ Consume returns `{command,expected,publicBefore}`. The future Python adapter mus
 ## Scope
 
 JS independently verifies local position and origin compensation on a literal identity basis using exact binary32 dyadic integers, same raw f32 world coordinates, native center order inherited only as a pure validator, exact inactive rotation bits and ownership/protected receipt alignment. Triangle-only nondegenerate target faces, bare wires/points, finite bounded normal f32 local coordinates, no raw source/location negative zero, no-op/rounding-collapse denied. No general transform math, tolerance expansion or native execution is performed. JSON numeric signed zero can be canonicalized on the wire; authoritative native signed payloads use raw little-endian bit strings. Local received numeric fields are retained as observed.
+
+## Backend wiring candidate (source-only until integrated actual gate)
+
+The independent default-off HTTP routes and Worker dispatcher are now wired in
+this candidate; the App is unchanged. The standalone receipt and contract
+above stay the same. The native adapter captures one bounded private pending
+preflight capsule (live pointers, exact source and expected witness) as well
+as stable typed digests. The worker consumes it on commit, clears it on
+load, and recomputes the full native plan before invoking the sole native
+operator. Metadata reads don't create or replace the capsule. Actual output
+is checked before and after the unpublished save; server separately binds
+the actual raw and public before snapshots and validates both before journal.
+The new proof has independent local account/workspace and actual
+scene/frame/focus generations; all existing peer write-intent retirements
+also retire it, while exact late cancellation never retires other families.
+
+The isolated HTTP suite is opt-in `MODELER_RUN_DRAFT_ORIGIN_TO_GEOMETRY=1`
+and must run independently under the established Linux4.3.2 Unknown build
+and official Linux5.3.1 matched build. It contains 10 independent direct
+positive fixtures, 23 exact previously witnessed refusal fixtures, 11 peer
+families (documented incompatible stock scope), live raw archived-selection
+stale, native mutation-before-save failure, correlated post-save receipt
+tamper and real worker death/ABA tests. It is not executed in source-only
+validation. `MODELER_CORE23_HTTP_KEEP=1` preserves actual temporary
+archives/independent JSON evidence when a later authorized test runner sets
+it. This is not an enabled release or an assertion of integrated native,
+browser or Windows acceptance.

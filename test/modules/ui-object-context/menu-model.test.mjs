@@ -195,3 +195,15 @@ test('CORE21 native Shade Auto Smooth independent middle row only when exact sco
  assert.equal(sameObjectContext(both,scope({objects:visible,allowed:flags,objectShadeState:['A',4,2],autoSmoothKey:'different'})),false)
  assert.deepEqual(objectContextAllowed(scope({objects:visible,allowed:flags,autoSmoothKey:'native-stock-scope',selection:{selected:['A','B'],active:'A'}})),[])
 })
+
+test('CORE23 independent second Set Origin key: no reverse or cursor fallback, exact safe singleton and route fingerprint',()=>{
+ const both={allowed:{GEOMETRY_ORIGIN:true,ORIGIN_GEOMETRY:true,ORIGIN_CURSOR:true},geometryOriginKey:'old',originToGeometryKey:'new'}
+ assert.deepEqual(objectContextOriginAllowed(scope(both)),['GEOMETRY_ORIGIN','ORIGIN_GEOMETRY','ORIGIN_CURSOR'])
+ const one=scope({...both,geometryOriginKey:null})
+ assert.deepEqual(objectContextOriginAllowed(one),['ORIGIN_GEOMETRY','ORIGIN_CURSOR'])
+ assert.equal(one.originToGeometry,'new')
+ assert.equal(sameObjectContext(one,scope({...both,geometryOriginKey:null,originToGeometryKey:'changed'})),false)
+ assert.deepEqual(objectContextOriginAllowed(scope({...both,originToGeometryKey:null})),['GEOMETRY_ORIGIN','ORIGIN_CURSOR'])
+ assert.deepEqual(objectContextOriginAllowed(scope({...both,localTarget:'A'})),[])
+ assert.deepEqual(objectContextOriginAllowed(scope({...both,selection:{active:'A',selected:['A','B']}})),[])
+})

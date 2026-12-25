@@ -278,3 +278,14 @@ test('compiled CORE21 native Shade Auto Smooth middle row remains independent an
  assert.equal(h.a.choose('SHADE_AUTO_SMOOTH'),true);await h.flush()
  assert.deepEqual(h.events,[['choose','SHADE_AUTO_SMOOTH',req]])
 })
+
+test('compiled CORE23 second Set Origin child routes only own certified origin move',async t=>{
+ const h=mount(t),req={key:'core23'},flags={GEOMETRY_ORIGIN:true,ORIGIN_GEOMETRY:true,ORIGIN_CURSOR:true}
+ assert.ok(h.open(req,flags,undefined,{originToGeometryKey:'raw-native-origin-move'}));await h.flush()
+ assert.equal(h.a.choose('SET_ORIGIN'),true);await h.flush()
+ assert.deepEqual(h.rows().filter(r=>originOrder.includes(kind(r))).map(kind),originOrder)
+ assert.deepEqual(h.rows().filter(r=>originOrder.includes(kind(r))&&!r.props.disabled).map(kind),['ORIGIN_GEOMETRY','ORIGIN_CURSOR'])
+ assert.equal(h.events.length,0);assert.equal(h.a.chooseOrigin('GEOMETRY_ORIGIN'),false)
+ assert.equal(h.a.chooseOrigin('ORIGIN_GEOMETRY'),true);await h.flush()
+ assert.deepEqual(h.events,[['choose','ORIGIN_GEOMETRY',req]])
+})

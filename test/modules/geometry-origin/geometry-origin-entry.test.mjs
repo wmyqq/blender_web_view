@@ -44,7 +44,7 @@ function harness(entry='search'){
  const args={ref,shallowRef,computed,watch,nextTick,...ui,state,mesh,objectSelection:selection,name:ref(p.object),
   display:ref('object'),tool:ref('select'),vertexGroupDocumentEpoch:ref(1),workspace:ref('layout'),camera:ref('iso'),projection:ref('persp'),
   online:ref(true),busy,previewing:ref(false),pendingFrame:ref(null),inCamera:ref(false),localTarget:ref(null),numericTransform:ref(null),
-  readOnlyObject:ref(null),objectDeleteOpen:ref(false),geometryOriginOwner:owner,menubarValue,opSearchOpen,host,
+  readOnlyObject:ref(null),objectDeleteOpen:ref(false),geometryOriginOwner:owner,originToGeometryOwner:ref(null),menubarValue,opSearchOpen,host,
   objectDeleteCompeting:(allowSearch=false,_context,_keep,_individual,_active,allowGeometry=false)=>peer.value||(!allowSearch&&opSearchOpen.value)||(!allowGeometry&&!!owner.value),
   pointerAddModalPresent:()=>peer.value||!!menubarValue.value||opSearchOpen.value,
   status:ref(''),err:ref(''),auth:'synthetic-authority',
@@ -71,11 +71,12 @@ test('UI24 actual source menu relative order and one gated F3 row route only to 
  const rows=[...menu.matchAll(/<MenubarItem([^>]*)>(.*?)<\/MenubarItem>/gs)]
  assert.equal(rows.length,5)
  assert.deepEqual(rows.map(m=>m[2].replace(/<small>未实现<\/small>/,'').trim()),names)
- for(const i of [1,3,4]){
+ for(const i of [3,4]){
   assert.equal(rows[i][1].trim(),'disabled')
   assert.match(rows[i][2],/<small>未实现<\/small>/);assert.doesNotMatch(rows[i][2],/<kbd>|@select|@click/)
  }
- assert.equal(rows.filter(m=>m[1].includes('@select=')).length,2)
+ assert.match(rows[1][1],/:disabled="state\?\.originToGeometryEnabled!==true\|\|!originToGeometryMenuScope" @select="launchOriginToGeometryEntry\('menu'\)"/)
+ assert.equal(rows.filter(m=>m[1].includes('@select=')).length,3)
  assert.match(menu,/data-geometry-origin-entry="menu" data-geometry-origin-portal="set-origin"/)
  assert.match(sfc,/data-geometry-origin-entry="menu" data-geometry-origin-portal="object-main"/)
  assert.match(sfc,/class="help opsearch" data-geometry-origin-entry="search"/)

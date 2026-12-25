@@ -47,7 +47,7 @@ test('CORE16 pure contract strict capability, native counters, visibility, singl
 
 test('real App edit() transports exact CORE16 command, refuses unauthorized/stale/forged response before accept; prior selection retained',async()=>{
  const requests=[],accepted=[],current=shallowRef(state),currentSelection=shallowRef(selection),generation=ref(0)
- const args={name:ref(object),objectDeleteOpen:ref(false),objectKeepOffsetOwner:shallowRef(null),objectIndividualSnapOwner:shallowRef(null),objectActiveSnapOwner:shallowRef(null),geometryOriginOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),localTarget:ref(null),numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),
+ const args={name:ref(object),objectDeleteOpen:ref(false),objectKeepOffsetOwner:shallowRef(null),objectIndividualSnapOwner:shallowRef(null),objectActiveSnapOwner:shallowRef(null),geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),localTarget:ref(null),numericTransform:ref(null),previewing:ref(false),inCamera:ref(false),
   online:ref(true),busy:ref(false),state:current,readOnlyObject:ref(null),modelLocked:ref(false),objectPicked:ref(true),status:ref(''),err:ref(''),
   objectSelection:currentSelection,mesh:computed(()=>current.value.mesh),mode:ref('v'),display:ref('object'),sel:ref([]),auth:'test',
   api(url,opts){return new Promise(resolve=>requests.push({url,body:JSON.parse(opts.body),resolve}))},
