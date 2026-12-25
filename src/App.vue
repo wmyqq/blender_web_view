@@ -133,6 +133,7 @@ import {bevelWheelSteps} from './bevel-wheel.mjs'
 import {localViewTarget,inLocalView} from './local-view.mjs'
 import {placeShadePie,shadeSlots,shadeArrow,shadeSize} from './shade-pie.mjs'
 import {pieSize,snapPieLayout,snapSlots} from './snap-pie.mjs'
+import {nativeObjectSnapSlots,captureNativeObjectSnap,sameNativeObjectSnap,nativeObjectSnapAction} from './modules/ui-native-object-snap/native-object-snap.mjs'
 import {axisScaleProjection,pointerTransform} from './pointer-transform.js'
 import {gizmoEndpoints} from './view-camera.js'
 import Icon from './Icon.vue'
@@ -5425,6 +5426,7 @@ function keyboard(e){
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
+  if(globalThis.document?.querySelector('.native-object-snap-pie[data-state="open"]'))return
   if(outsetOpen.value||globalThis.document?.querySelector('.outset-dialog[data-state="open"]'))return
   if(degenerateDissolveOpen.value||globalThis.document?.querySelector('.degenerate-dissolve-dialog[data-state="open"]'))return
   // These edit shortcuts belong to the focused main 3D canvas, not to every
@@ -5629,6 +5631,10 @@ function keyboard(e){
     e.preventDefault()
     if(!openShrinkFatten())status.value=shrinkFattenEligible.value.reason??'请先结束当前操作'
     return
+  }
+  if(e.shiftKey&&k==='s'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')){
+    const nativeSnap=routeNativeObjectSnapShortcut(e)
+    if(nativeSnap!==null){if(nativeSnap)e.preventDefault();return}
   }
   if(e.shiftKey&&k==='s'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSnap()){e.preventDefault();return}
   if((k==='r'||k==='s')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&startNumericTransform(k==='r'?'rotate':'scale')){e.preventDefault();return}
@@ -7644,10 +7650,155 @@ async function acceptObjectContext(kind,intent){
   return false
 }
 
+
+// UI25 independent, explicit browser-session mode; old Shift+S remains the
+// default and Edit mode always uses the unchanged legacy branch.
+const nativeObjectSnapMode=ref(false),nativeObjectSnapOpen=ref(false),nativeObjectSnapOwner=shallowRef(null)
+let nativeObjectSnapSequence=0
+const nativeObjectSnapStyle=computed(()=>nativeObjectSnapOwner.value?.placement?{
+  left:nativeObjectSnapOwner.value.placement.x+'px',top:nativeObjectSnapOwner.value.placement.y+'px',width:pieSize.width+'px',height:pieSize.height+'px'}:null)
+function toggleNativeObjectSnapMode(){
+  if(display.value!=='object'||busy.value||nativeObjectSnapOwner.value)return false
+  nativeObjectSnapMode.value=!nativeObjectSnapMode.value
+  return true
+}
+function captureNativeObjectSnapIntent(){
+  const canvas=host.value?.querySelector('canvas')
+  if(!nativeObjectSnapMode.value||display.value!=='object'||!canvas||canvas.ownerDocument?.activeElement!==canvas||
+     busy.value||pointerAddModalPresent()||objectDeleteCompeting())return null
+  const context=captureObjectContextScope()
+  const keep=state.value?.objectKeepOffsetEnabled===true?captureKeepOffsetScope(objectKeepOffsetLiveState()):null
+  const individual=state.value?.objectIndividualSnapEnabled===true?captureIndividualSnapScope(objectIndividualSnapLiveState()):null
+  const active=state.value?.objectActiveSnapEnabled===true?captureActiveSnapScope(objectActiveSnapLiveState()):null
+  return captureNativeObjectSnap({state:state.value,mesh:mesh.value,selection:objectSelection.value,canvas,context,keep,individual,active})
+}
+function nativeObjectSnapPortal(owner){
+  return owner?.scope.canvas.ownerDocument?.querySelector('[role="dialog"][data-state="open"][data-native-object-snap-owner="'+owner.id+'"]')
+}
+function clearNativeObjectSnapOwner(owner,restoreFocus=false){
+  if(nativeObjectSnapOwner.value!==owner)return false
+  const canvas=owner.scope.canvas,doc=canvas.ownerDocument
+  nativeObjectSnapOwner.value=null;nativeObjectSnapOpen.value=false
+  owner.stop?.()
+  doc.removeEventListener('focusin',owner.outside,true);doc.removeEventListener('pointerdown',owner.outside,true)
+  globalThis.window?.removeEventListener('blur',owner.interrupt);globalThis.window?.removeEventListener('resize',owner.interrupt)
+  busy.value=false
+  if(restoreFocus)void nextTick(()=>{
+    if(!nativeObjectSnapOwner.value&&!busy.value&&!pointerAddModalPresent()&&canvas.isConnected&&canvas===host.value?.querySelector('canvas')&&
+      (doc.activeElement===doc.body||doc.activeElement===canvas||owner.portal?.contains(doc.activeElement)))canvas.focus({preventScroll:true})
+  })
+  return true
+}
+function cancelNativeObjectSnap(owner=nativeObjectSnapOwner.value){
+  if(!owner||nativeObjectSnapOwner.value!==owner)return false
+  owner.stage='cancelled'
+  return clearNativeObjectSnapOwner(owner,true)
+}
+function nativeObjectSnapOpenChanged(open){
+  if(!open)cancelNativeObjectSnap()
+}
+function nativeObjectSnapReturnFocus(event){event.preventDefault()}
+function openNativeObjectSnap(){
+  if(nativeObjectSnapOwner.value||nativeObjectSnapOpen.value||busy.value)return false
+  const scope=captureNativeObjectSnapIntent()
+  if(!scope)return false
+  const canvas=scope.canvas,doc=canvas.ownerDocument
+  const owner={id:++nativeObjectSnapSequence,scope,stage:'open',portal:null,
+    placement:host.value?snapPieLayout(host.value.getBoundingClientRect(),snapPointer):null}
+  owner.interrupt=()=>cancelNativeObjectSnap(owner)
+  owner.outside=e=>{
+    if(nativeObjectSnapOwner.value!==owner)return
+    const portal=nativeObjectSnapPortal(owner)??owner.portal
+    if(owner.stage==='open'&&portal)owner.portal=portal
+    const inside=!!portal?.contains(e.target)
+    if(owner.stage==='handoff'){
+      if(e.type==='pointerdown'||!(inside||e.target===canvas||e.target===doc.body))cancelNativeObjectSnap(owner)
+    }else if(!inside&&!(e.target===canvas&&!portal&&e.type==='focusin')){
+      if(e.type==='pointerdown'){e.preventDefault?.();e.stopImmediatePropagation?.()}
+      cancelNativeObjectSnap(owner)
+    }
+  }
+  // The existing busy gate prevents every App edit while the pie owns the
+  // scope, including the mount/close gaps. No old snapDialog state is reused.
+  busy.value=true;nativeObjectSnapOwner.value=owner;nativeObjectSnapOpen.value=true
+  owner.stop=watch(()=>[state.value,mesh.value,objectSelection.value,name.value,display.value,tool.value,vertexGroupDocumentEpoch.value,
+    state.value?.scene,state.value?.frame,state.value?.timeline?.subframe,state.value?.objectKeepOffsetEnabled,
+    state.value?.objectIndividualSnapEnabled,state.value?.objectActiveSnapEnabled,workspace.value,camera.value,projection.value,online.value,
+    busy.value,previewing.value,pendingFrame.value,inCamera.value,localTarget.value,numericTransform.value,readOnlyObject.value,
+    nativeObjectSnapMode.value,menubarValue.value,!!objectDeleteCompeting(),host.value],(now,old)=>{
+      if(old&&now.some((v,i)=>!Object.is(v,old[i])))cancelNativeObjectSnap(owner)
+    },{flush:'sync'})
+  globalThis.window?.addEventListener('blur',owner.interrupt);globalThis.window?.addEventListener('resize',owner.interrupt)
+  doc.addEventListener('focusin',owner.outside,true);doc.addEventListener('pointerdown',owner.outside,true)
+  return true
+}
+function routeNativeObjectSnapShortcut(event){
+  // null means use existing shortcut. false means native mode intercepted
+  // the stroke outside its focused main canvas; leave the event alone and
+  // never fall through to a legacy action. true consumes valid native input.
+  if(display.value!=='object'||!nativeObjectSnapMode.value)return null
+  if(event?.code!=='KeyS'||event.shiftKey!==true||event.ctrlKey||event.altKey||event.metaKey||event.defaultPrevented||event.isComposing||event.keyCode===229)return false
+  const canvas=host.value?.querySelector('canvas')
+  if(!canvas||event.target!==canvas||canvas.ownerDocument?.activeElement!==canvas)return false
+  if(!event.repeat)openNativeObjectSnap()
+  return true
+}
+function chooseNativeObjectSnap(id,event){
+  const owner=nativeObjectSnapOwner.value
+  if(!owner||owner.stage!=='open'||!nativeObjectSnapOpen.value||!busy.value||!nativeObjectSnapAction(owner.scope,id))return false
+  const canvas=owner.scope.canvas,doc=canvas.ownerDocument,portal=nativeObjectSnapPortal(owner)
+  const button=event?.currentTarget
+  const openPortals=[...doc.querySelectorAll('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')]
+  if(!portal||!portal.isConnected||openPortals.length!==1||openPortals[0]!==portal||
+    !button||button.disabled||button!==portal.querySelector('[data-native-snap-slot="'+id+'"]')||
+    !portal.contains(doc.activeElement)||!portal.contains(button))return false
+  owner.portal=portal;owner.stage='handoff';nativeObjectSnapOpen.value=false
+  void nextTick(()=>{
+    if(nativeObjectSnapOwner.value!==owner||owner.stage!=='handoff')return
+    const focused=doc.activeElement
+    if(pointerAddModalPresent()||!canvas.isConnected||canvas!==host.value?.querySelector('canvas')||
+       !(focused===doc.body||focused===canvas||portal.contains(focused))){cancelNativeObjectSnap(owner);return}
+    canvas.focus({preventScroll:true})
+    if(nativeObjectSnapOwner.value!==owner||doc.activeElement!==canvas){cancelNativeObjectSnap(owner);return}
+    // Release only the busy owned by this popup. No await before exact fresh
+    // normal-scope verification and invocation of its established handler.
+    if(!clearNativeObjectSnapOwner(owner,false))return
+    const fresh=captureNativeObjectSnapIntent()
+    if(!sameNativeObjectSnap(owner.scope,fresh))return
+    const action=nativeObjectSnapAction(fresh,id)
+    if(!action)return
+    if(action.kind==='keep')void runKeepOffset(action.key)
+    else if(action.kind==='individual')void runIndividualSnap(action.key)
+    else if(action.kind==='active')void runActiveSnap(action.key)
+    else void edit(action.op,action.data)
+  })
+  return true
+}
+onUnmounted(()=>{if(nativeObjectSnapOwner.value)clearNativeObjectSnapOwner(nativeObjectSnapOwner.value,false)})
+
 </script>
 
 <template>
   <ObjectContextMenu ref="objectContextMenu" @choose="acceptObjectContext" @cancel="cancelObjectContext"/>
+  <DialogRoot :open="nativeObjectSnapOpen" @update:open="nativeObjectSnapOpenChanged">
+    <DialogPortal><DialogOverlay :class="['veil',{'snap-veil':nativeObjectSnapOwner?.placement}]"/>
+      <DialogContent :class="['native-object-snap-pie',nativeObjectSnapOwner?.placement?'snap-pie':'help cursor-snap']"
+        :data-native-object-snap-owner="nativeObjectSnapOwner?.id" :style="nativeObjectSnapStyle" @close-auto-focus="nativeObjectSnapReturnFocus">
+        <div class="snap-head">
+          <DialogTitle>原生对象吸附 · Shift+S</DialogTitle>
+          <DialogDescription :class="{'snap-a11y':nativeObjectSnapOwner?.placement}">仅已核验的对象操作；灰色项不可用。旧版可从物体菜单切回。</DialogDescription>
+          <DialogClose class="snap-cancel">取消</DialogClose>
+        </div>
+        <div :class="nativeObjectSnapOwner?.placement?'snap-spokes':'snap-actions'">
+          <button v-for="slot in nativeObjectSnapSlots" :key="slot.id" type="button" :class="'snap-'+slot.direction"
+            :data-direction="slot.direction" :data-native-snap-slot="slot.id" :aria-label="slot.label+' '+slot.english"
+            :title="slot.english" :disabled="!nativeObjectSnapOwner?.scope.allowed.includes(slot.id)" @click="chooseNativeObjectSnap(slot.id,$event)">
+            {{slot.label}}<small v-if="slot.id==='cursor-grid'||slot.id==='selection-grid'">未实现</small>
+          </button>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
   <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" @add="acceptPointerAdd" @cancel="cancelPointerAdd"/>
   <ViewNavigationPie ref="viewPieMenu" @choose="acceptViewPie" @cancel="cancelViewPie"/>
   <TransformPivotPie ref="pivotPieMenu" @choose="acceptPivotPie" @cancel="cancelPivotPie"/>
@@ -7722,6 +7873,7 @@ async function acceptObjectContext(kind,intent){
         <MenubarItem :disabled="!canRevealObjects" @select="revealHiddenObjects">显示隐藏对象 <kbd>Alt+H</kbd></MenubarItem>
         <MenubarItem :disabled="!canMakeSingleUser" @select="openSingleUserMesh">解除选中对象的网格共享</MenubarItem>
         <MenubarItem :disabled="!quickBoolPair" @select="openQuickDifference()">快速布尔（两个所选网格）</MenubarItem>
+        <MenubarItem :disabled="busy||!!nativeObjectSnapOwner" @select="toggleNativeObjectSnapMode">Shift+S 吸附：{{nativeObjectSnapMode?'原生对象（切回旧版）':'旧版（切换原生对象）'}}</MenubarItem>
         <MenubarSub><MenubarSubTrigger>设置原点 <kbd>›</kbd></MenubarSubTrigger>
           <MenubarPortal><MenubarSubContent class="pop" :side-offset="3" data-geometry-origin-entry="menu" data-geometry-origin-portal="set-origin">
             <MenubarItem :disabled="state?.geometryOriginEnabled!==true||!geometryOriginMenuScope" @select="launchGeometryOriginEntry('menu')">几何体到原点…</MenubarItem>
