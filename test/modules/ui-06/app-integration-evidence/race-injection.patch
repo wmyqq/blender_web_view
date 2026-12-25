@@ -1,0 +1,30 @@
+--- a/src/App.vue
++++ b/src/App.vue
+@@ -6704,6 +6704,27 @@
+   return false
+ }
+ 
++// QA-only injection: one-shot synchronous context replacement on actual canvas focus.
++// Preload a genuine read-only native snapshot; never change .blend or server revision.
++window.__ui06RaceArm = async () => {
++  if(window.__ui06RaceRecord) return false
++  const b=await api('/api/state?object=B')
++  const canvas=host.value?.querySelector('canvas')
++  if(!canvas||!b?.mesh||b.mesh.name!=='B'||b.revision!==state.value?.revision) return false
++  const stamp=()=>({object:name.value,revision:state.value?.revision,mode:mode.value,ids:[...sel.value],eligible:!!planarizeFacesEligible.value.scope})
++  let count=0
++  canvas.addEventListener('focus',()=>{
++    ++count
++    const before=stamp()
++    objectSelection.value=pickObject(emptySelection(),'B')
++    accept(b,false,[0])
++    meshPickHistory.value=[0]
++    const after=stamp()
++    window.__ui06RaceRecord={count,focused:canvas===document.activeElement,before,after}
++  },{once:true})
++  return true
++}
++
+ </script>
+ 
+ <template>
