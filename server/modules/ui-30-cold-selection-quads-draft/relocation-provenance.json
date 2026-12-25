@@ -1,0 +1,224 @@
+{
+  "baseDisabledUnionCount": 1384,
+  "baseDisabledUnionTree": "18131c74bfd9ffa27d45dcd8ed8c752919f40778",
+  "files": [
+    {
+      "originalPath": "server/modules/ui-30-cold-selection/cold_selection_native.py",
+      "originalSha256": "24f8fc421172182e72a23f59f44842d661d7272cf1d4c83bfc71578bf9e363cb",
+      "relocatedPath": "server/modules/ui-30-cold-selection-quads-draft/cold_selection_quads_native.py",
+      "relocatedSha256": "61c284fa9e9b2aed3bf054210829efca827ffa4d603ef94240e06dec41866b69",
+      "replacementOnly": [
+        {
+          "count": 2,
+          "new": "cold_selection_quads_contract",
+          "old": "cold_selection_contract",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "cold_selection_quads_geometry",
+          "old": "quad_triangle_contract",
+          "wholeIdentifierBoundary": true
+        }
+      ]
+    },
+    {
+      "originalPath": "server/modules/ui-30-cold-selection/cold_selection_contract.py",
+      "originalSha256": "3f078ad5e93bb57c23e44db7f6d60317a9864b395c23e7194e83d9604ec475d8",
+      "relocatedPath": "server/modules/ui-30-cold-selection-quads-draft/cold_selection_quads_contract.py",
+      "relocatedSha256": "f5980977936ad66b94b388ba11328425cdd567b4eb4cacb70d5740bdbc06a091",
+      "replacementOnly": [
+        {
+          "count": 1,
+          "new": "cold_selection_quads_geometry",
+          "old": "quad_triangle_contract",
+          "wholeIdentifierBoundary": true
+        }
+      ]
+    },
+    {
+      "originalPath": "server/modules/ui-30-cold-selection/quad_triangle_contract.py",
+      "originalSha256": "a63846585c8b85a645878c83ae97edc93aa46f0be3d4e62f3ff0e379eb349e9c",
+      "relocatedPath": "server/modules/ui-30-cold-selection-quads-draft/cold_selection_quads_geometry.py",
+      "relocatedSha256": "a63846585c8b85a645878c83ae97edc93aa46f0be3d4e62f3ff0e379eb349e9c",
+      "replacementOnly": []
+    },
+    {
+      "originalPath": "test/modules/ui-30-cold-selection-native/quad_fixture_author.py",
+      "originalSha256": "fdbe9fe1c91984f23905f37309d639da81bf24d32cfbed0f1c65eb4aea19f7d3",
+      "relocatedPath": "test/modules/ui-30-cold-selection-quads-draft/quad_draft_fixture_author.py",
+      "relocatedSha256": "3799a2a105dda19fab04a6863a60c8d217f7f9f18fe5945890813ed85c3842b6",
+      "replacementOnly": [
+        {
+          "count": 1,
+          "new": "server/modules/ui-30-cold-selection-quads-draft",
+          "old": "server/modules/ui-30-cold-selection",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "cold_selection_quads_native",
+          "old": "cold_selection_native",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "quad_draft_fixture_common",
+          "old": "quad_fixture_common",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "quad_draft_fixture_spec",
+          "old": "quad_fixture_spec",
+          "wholeIdentifierBoundary": true
+        }
+      ]
+    },
+    {
+      "originalPath": "test/modules/ui-30-cold-selection-native/quad_fixture_inspect.py",
+      "originalSha256": "af4c08128989f0ab701e1b321619e9ea1297a959c9ef0bf265823a6a09aa788e",
+      "relocatedPath": "test/modules/ui-30-cold-selection-quads-draft/quad_draft_fixture_inspect.py",
+      "relocatedSha256": "7b5c9b3d22431005610306641dd11fc93a1f191b6c474568965e274041e8db17",
+      "replacementOnly": [
+        {
+          "count": 1,
+          "new": "server/modules/ui-30-cold-selection-quads-draft",
+          "old": "server/modules/ui-30-cold-selection",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "cold_selection_quads_native",
+          "old": "cold_selection_native",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "quad_draft_fixture_common",
+          "old": "quad_fixture_common",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "quad_draft_fixture_spec",
+          "old": "quad_fixture_spec",
+          "wholeIdentifierBoundary": true
+        }
+      ]
+    },
+    {
+      "originalPath": "test/modules/ui-30-cold-selection-native/quad_fixture_common.py",
+      "originalSha256": "5c1ec44af1afda0f4cba5b39712c7dd6a6e7e0a6e8dcc1985e9011b800381395",
+      "relocatedPath": "test/modules/ui-30-cold-selection-quads-draft/quad_draft_fixture_common.py",
+      "relocatedSha256": "333b7d140af9e32900f9086805b65eda08e8cc5b8bcc12c010b41c135c680f39",
+      "replacementOnly": [
+        {
+          "count": 1,
+          "new": "quad_draft_fixture_spec",
+          "old": "quad_fixture_spec",
+          "wholeIdentifierBoundary": true
+        }
+      ]
+    },
+    {
+      "originalPath": "test/modules/ui-30-cold-selection-native/quad_fixture_spec.py",
+      "originalSha256": "d1778fdb2b9f257c1b614c58c6ca84510ff1ac3916baaf8d0df024591f940529",
+      "relocatedPath": "test/modules/ui-30-cold-selection-quads-draft/quad_draft_fixture_spec.py",
+      "relocatedSha256": "d1778fdb2b9f257c1b614c58c6ca84510ff1ac3916baaf8d0df024591f940529",
+      "replacementOnly": []
+    },
+    {
+      "originalPath": "test/modules/ui-30-cold-selection-native/test_cold_selection_contract.py",
+      "originalSha256": "a8e20e70eb6314e564b53e17ad29f41c7053f59a1fe87207c9a8649b3dafe5e3",
+      "relocatedPath": "test/modules/ui-30-cold-selection-quads-draft/test_cold_selection_quads_contract.py",
+      "relocatedSha256": "d25c5ce9bc94ef005c25528d0e3cffd38c5face860c6ff44ba9aab44a9f80418",
+      "replacementOnly": [
+        {
+          "count": 1,
+          "new": "server/modules/ui-30-cold-selection-quads-draft",
+          "old": "server/modules/ui-30-cold-selection",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "test_cold_selection_quads_geometry",
+          "old": "test_quad_triangle_contract",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "cold_selection_quads_native",
+          "old": "cold_selection_native",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "cold_selection_quads_contract",
+          "old": "cold_selection_contract",
+          "wholeIdentifierBoundary": true
+        }
+      ]
+    },
+    {
+      "originalPath": "test/modules/ui-30-cold-selection-native/test_quad_triangle_contract.py",
+      "originalSha256": "63817f774e2e556e4e3b9b2ecbc963ffb15adb9fd163c57fb5b14a82e968e838",
+      "relocatedPath": "test/modules/ui-30-cold-selection-quads-draft/test_cold_selection_quads_geometry.py",
+      "relocatedSha256": "70dd119b23057be388fcb069f1858dec188e15f7f18f61e35449e84ce6e49bca",
+      "replacementOnly": [
+        {
+          "count": 1,
+          "new": "server/modules/ui-30-cold-selection-quads-draft",
+          "old": "server/modules/ui-30-cold-selection",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "test_cold_selection_quads_contract",
+          "old": "test_cold_selection_contract",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "cold_selection_quads_contract",
+          "old": "cold_selection_contract",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "cold_selection_quads_geometry",
+          "old": "quad_triangle_contract",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "quad_draft_fixture_author",
+          "old": "quad_fixture_author",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "quad_draft_fixture_inspect",
+          "old": "quad_fixture_inspect",
+          "wholeIdentifierBoundary": true
+        },
+        {
+          "count": 1,
+          "new": "quad_draft_fixture_spec",
+          "old": "quad_fixture_spec",
+          "wholeIdentifierBoundary": true
+        }
+      ]
+    }
+  ],
+  "fixtureRunnerSha256": "130e0a39d3ff88f9f778dca97add0575fdc84e35efed084c6c138195f8d82c25",
+  "legacyProtocol": "UI30_COLD_SELECTION_V1",
+  "nativeProtocol": "UI30_COLD_SELECTION_V2_QUADS",
+  "originalCubeStockRunnerSha256": "7ce34ac3aabd5a9d5e466f4910c15a79b4347ecbe1edc5175c857324d5096712",
+  "renamedNativeActuallyRun": false,
+  "sourceNativeActuallyQualifiedOriginalPathsOnly": true,
+  "sourceNativeV3Count": 1360,
+  "sourceNativeV3ManifestSha256": "612c17b04a4b504187d08e38cd10c142416469bc7d2e763aeb7c9bdc325dea8c",
+  "sourceNativeV3Tree": "6ad4c109604d0c2015722999c5123726c1049229",
+  "workerSha256": "a7afd2074231ce839bd772110147d0b70e21cbc96e88820677884c3984d88bb4"
+}
