@@ -15,13 +15,13 @@ function confirm(){if(valid.value)emit('confirm',{scope:props.session,draft:prop
  <DialogPortal><DialogOverlay class="veil inset-veil"/>
  <DialogContent class="help inset-help individual-extrude-dialog" @close-auto-focus="emit('return-focus',$event)">
   <DialogTitle>拆分非平面 Split Non-Planar Faces</DialogTitle>
-  <DialogDescription>Blender 原生按角度阈值连接非平面四边面的对角线，保留未超阈值及未选面。限独立凸四边面；不移动顶点。没有预览。</DialogDescription>
+  <DialogDescription>Blender 按角度阈值原生拆分所选非平面多边面，保留未拆分和未选面。不移动顶点；支持相邻面及非平面 N 边面。没有预览。</DialogDescription>
   <form @submit.prevent="confirm">
    <template v-if="session&&draft">
     <p>对象：{{session.object}} · 原始面 {{session.sourceFaces.map(i=>'#'+i).join('、')}} · V/E/F {{session.count.join('／')}}</p>
     <label>角度 Angle (°) <input aria-label="非平面拆分角度" type="text" inputmode="decimal" :value="draft.angle" @input="setAngle($event.target.value)"></label>
-    <p class="hint">角度范围 0.1–60°；两种对角结果跨越当前阈值时暂不支持。确认才写入。</p>
-    <p v-if="valid" class="inset-stage" role="status">已有面超过阈值，由 Blender 原生选择对角并验证。</p>
+    <p class="hint">角度范围 0–180°；切线及面划分由 Blender 原生计算。不产生拆分时不写入。</p>
+    <p v-if="valid" class="inset-stage" role="status">确认后由 Blender 计算实际划分并逐项核验。</p>
     <p v-else class="inset-stage" role="status">{{reason}}</p>
    </template>
    <div class="dialog-actions">

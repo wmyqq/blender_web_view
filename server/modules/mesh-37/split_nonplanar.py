@@ -1,74 +1,189 @@
-"""Native Split Non-Planar Faces, bounded disconnected convex quads."""
+"""Native Split Non-Planar Faces; validate source lineage, not predicted cuts."""
+from collections import Counter
 import math
-import bpy,bmesh
-from individual_extrude import (individual_scope, read_topology, read_metadata, capture_attrs,
-    _scale, _cycle, _bounds, _separate, _check_attrs, roles,restore_roles,material_state,has_hidden)
+
+import bpy
+import bmesh
+from individual_extrude import (local_id, sizes, attribute_schema, read_topology,
+    read_metadata, capture_attrs, _check_attrs, roles, restore_roles, material_state, has_hidden)
 
 LABEL='拆分非平面'
 def need(ok,msg):
     if not ok:raise ValueError(LABEL+'：'+msg)
 
+
 def block(obj,*,editable,selectable,limit,preview=False):
-    why=individual_scope(obj,editable=editable,selectable=selectable,limit=limit,preview=preview)
-    return why.replace('独立面挤出',LABEL) if why else None
-
-def angle(a,b,c,d):
-    n=(b-a).cross(c-a).normalized();m=(c-a).cross(d-a).normalized()
-    return math.degrees(math.acos(max(-1,min(1,n.dot(m)))))
-
-def candidates(topo,points,eps,ids):
-    co,e,f,le,refs=topo
-    incident=[set()for _ in co]
-    for j,p in enumerate(e):
-        for v in p:incident[v].add(j)
-    need(len(set(co))==len(co),'原始网格含重合点')
-    usedv=set();usede=set();chosen=set(ids);angles={}
-    for i in ids:
-        p=f[i]
-        need(len(p)==4 and all(len(refs[j])==1 for j in le[i]) and
-             all(incident[v]=={le[i][k-1],le[i][k]} for k,v in enumerate(p)) and not (usedv&set(p)),
-             '仅支持完全独立开放四边面')
-        usedv.update(p);usede.update(le[i])
-        q=[points[v] for v in p];a,b,c,d=q
-        raw=(b-a).cross(c-a)+(c-a).cross(d-a)
-        need(raw.length>eps*eps,'退化面')
-        n=raw.normalized()
-        for k,v in enumerate(q):
-            edge=q[(k+1)%4]-v
-            need(edge.length>eps and all((w-v).dot(n.cross(edge.normalized()))>eps
-                 for j,w in enumerate(q) if j not in (k,(k+1)%4)),'需要严格凸四边面')
-        angles[i]=(angle(a,b,c,d),angle(b,c,d,a))
-        need(max(angles[i])<=60,'四边面扭曲超过首版范围60°')
-    bounds=[_bounds([points[v]])for v in range(len(co))if v not in usedv]
-    bounds += [_bounds([points[v]for v in p])for j,p in enumerate(e)if j not in usede]
-    bounds += [_bounds([points[v]for v in p])for j,p in enumerate(f)if j not in chosen]
-    for i in ids:
-        b=_bounds([points[v]for v in f[i]])
-        need(all(_separate(b,x,eps)for x in bounds),'原始范围不能严格分离')
-        bounds.append(b)
-    return angles
-
-def invoke(obj,ids,deg):
-    context=bpy.context;layer=context.view_layer;tools=context.scene.tool_settings
-    old_active=layer.objects.active;old_sel=tuple(context.selected_objects)
+    if preview:return LABEL+'不能在预览帧操作'
+    if (obj is None or obj.type!='MESH' or obj.mode!='OBJECT' or bpy.context.mode!='OBJECT'
+            or obj.data is None or obj.data.is_editmode):
+        return LABEL+'需要原始网格'
+    m=obj.data
+    if (not local_id(obj) or not local_id(m) or not editable(obj) or not selectable
+            or obj.hide_select or not obj.visible_get()):
+        return LABEL+'需要可见可选、独占本地网格'
+    if (obj.animation_data or m.animation_data or m.shape_keys or obj.modifiers or obj.parent or obj.constraints
+            or obj.vertex_groups or m.skin_vertices or m.has_custom_normals):
+        return LABEL+'暂不支持修改器、父级、约束、动画、形态键、顶点组或自定义角法线'
+    if any(getattr(m,'use_mirror_'+axis,False) for axis in ('x','y','z','topology')):
+        return '关闭网格编辑对称后再'+LABEL
+    tools=bpy.context.scene.tool_settings
+    if tools.use_mesh_automerge or tools.use_mesh_automerge_and_split:
+        return '关闭自动合并及自动拆分后再'+LABEL
+    v,e,f,l=sizes(m)
+    if f<1 or max(v,e,f)>limit or l>limit*4:return LABEL+'没有面或超出编辑上限'
     try:
+        attribute_schema(m);material_state(obj)
+        need(not has_hidden(m),'显示全部隐藏元素后再操作')
+        need(m.users==1,'需要独占网格')
+    except (ValueError,TypeError,RuntimeError,ReferenceError,OverflowError,IndexError) as error:
+        return str(error).replace('独立面挤出',LABEL) if isinstance(error,ValueError) else LABEL+'无法核查原生属性'
+    return None
+
+
+def topology(mesh):
+    try:return read_topology(mesh)
+    except ValueError as error:raise ValueError(str(error).replace('独立面挤出',LABEL))
+
+
+def cycle(items):
+    row=tuple(items)
+    i=row.index(min(row))
+    return row[i:]+row[:i]
+
+
+def directed(ring):
+    return zip(ring,ring[1:]+ring[:1])
+
+
+def invoke(obj,ids,deg,original):
+    """Native worker edit, with transient source identity markers on both domains."""
+    context=bpy.context;layer=context.view_layer;tools=context.scene.tool_settings
+    old_active=layer.objects.active;old_sel=tuple(context.selected_objects);old_mode=tuple(tools.mesh_select_mode)
+    m=obj.data;names=[];completed=False
+    try:
+        for domain,count in (('POINT',len(original[0])),('FACE',len(original[2]))):
+            a=m.attributes.new('Web Split Nonplanar '+domain,'INT',domain);names.append(a.name)
+            # Zero is invalid lineage, rather than silently treating it as source 0.
+            a.data.foreach_set('value',range(1,count+1))
         for o in old_sel:o.select_set(False)
         obj.select_set(True);layer.objects.active=obj;tools.mesh_select_mode=(False,False,True)
         need(bpy.ops.object.mode_set(mode='EDIT')=={'FINISHED'},'无法进入原生编辑模式')
-        bm=bmesh.from_edit_mesh(obj.data)
+        need(tuple(context.objects_in_mode)==(obj,),'无法隔离单一原始网格对象')
+        bm=bmesh.from_edit_mesh(m)
+        vtag=bm.verts.layers.int.get(names[0]);ftag=bm.faces.layers.int.get(names[1])
+        need(vtag is not None and ftag is not None,'原生编辑缺少源标识')
+        vm={v[vtag]-1:v for v in bm.verts};fm={f[ftag]-1:f for f in bm.faces}
+        need(len(vm)==len(bm.verts)==len(original[0]) and set(vm)==set(range(len(original[0]))) and
+             len(fm)==len(bm.faces)==len(original[2]) and set(fm)==set(range(len(original[2]))),'原生编辑源标识不符')
+        need(all(tuple(v.co)==original[0][i] for i,v in vm.items()) and
+             all(cycle(v[vtag]-1 for v in f.verts)==cycle(original[2][i]) for i,f in fm.items()),
+             '原生编辑初始拓扑不符')
         for seq in (bm.faces,bm.edges,bm.verts):
-            seq.ensure_lookup_table()
-            for e in seq:e.select=False
+            for el in seq:el.select=False
         bm.select_history.clear()
-        for i in ids:bm.faces[i].select_set(True)
-        bm.faces.active=bm.faces[ids[-1]];bm.select_history.add(bm.faces[ids[-1]])
-        bm.select_flush_mode();bmesh.update_edit_mesh(obj.data,loop_triangles=False,destructive=False)
-        need(bpy.ops.mesh.vert_connect_nonplanar('EXEC_DEFAULT',angle_limit=math.radians(deg))=={'FINISHED'},'原生拆分失败')
+        for i in ids:fm[i].select_set(True)
+        bm.faces.active=fm[ids[-1]];bm.select_history.add(fm[ids[-1]])
+        bm.select_flush_mode();bmesh.update_edit_mesh(m,loop_triangles=False,destructive=False)
+        need(bpy.ops.mesh.vert_connect_nonplanar.poll(),'Blender 无法执行原生拆分')
+        need(bpy.ops.mesh.vert_connect_nonplanar('EXEC_DEFAULT',angle_limit=math.radians(deg))=={'FINISHED'},'原生拆分未完成')
+        need(bpy.ops.object.mode_set(mode='OBJECT')=={'FINISHED'},'无法退出原生编辑模式')
+        result=[]
+        for name,domain,count in zip(names,('POINT','FACE'),(len(m.vertices),len(m.polygons))):
+            a=m.attributes.get(name)
+            need(a is not None and a.domain==domain and a.data_type=='INT' and len(a.data)==count,'原生结果缺少源标识')
+            result.append([row.value-1 for row in a.data])
+        completed=True
+        return result
     finally:
         if obj.mode=='EDIT':need(bpy.ops.object.mode_set(mode='OBJECT')=={'FINISHED'},'无法退出原生编辑模式')
+        for name in names:
+            a=m.attributes.get(name)
+            if a is not None:m.attributes.remove(a)
+        if not completed:tools.mesh_select_mode=old_mode
         for o in context.selected_objects:o.select_set(False)
         for o in old_sel:o.select_set(True)
         layer.objects.active=old_active
+
+
+def verify(m,original,oldmeta,oldattrs,starts,ids,degree,markers,limit):
+    co,edges,faces,_,refs=original
+    nc,ne,nf,_,nr=topology(m);meta=read_metadata(m)
+    vertex_sources,face_sources=markers
+    need(max(sizes(m)[:3])<=limit and len(m.loops)<=limit*4,'原生结果超出编辑上限')
+    need(len(nc)==len(co)==len(vertex_sources) and set(vertex_sources)==set(range(len(co))),
+         '原生改变点数量或点源标识不唯一')
+    vm={src:i for i,src in enumerate(vertex_sources)}
+    need(all(nc[i]==co[src] and meta[0][i]==oldmeta[0][src] for i,src in enumerate(vertex_sources)),
+         '原生改变原始点坐标或标记')
+    need(len(face_sources)==len(nf) and set(face_sources)==set(range(len(faces))),
+         '存在未归属或丢失的源面')
+    products=[[] for _ in faces]
+    for j,i in enumerate(face_sources):products[i].append(j)
+    maps={'POINT':vm,'EDGE':{},'FACE':{},'CORNER':{}};copies={k:[]for k in maps}
+    old_index={frozenset(e):i for i,e in enumerate(edges)}
+    emap={frozenset(vertex_sources[v] for v in e):i for i,e in enumerate(ne)}
+    need(len(emap)==len(ne),'原生边重复')
+    edge_sources=[None]*len(ne)
+    for key,i in old_index.items():
+        j=emap.get(key)
+        need(j is not None and meta[1][j]==oldmeta[1][i],'原始边或标记改变')
+        # Each old edge has exactly the same oriented incident source faces.
+        need(Counter((face_sources[f],vertex_sources[a],vertex_sources[b]) for f,a,b in nr[j])==
+             Counter(refs[i]),'原始边的源面邻接改变')
+        maps['EDGE'][i]=j;edge_sources[j]=i
+    seen_edges=set();split=[];selected=[];chosen=set(ids)
+    for i,face in enumerate(faces):
+        children=products[i];outer=tuple(face)
+        if len(children)>1:
+            need(i in chosen,'未选面被拆分')
+            split.append(i)
+        else:
+            need(cycle(vertex_sources[v] for v in nf[children[0]])==cycle(outer),'未拆分面改变')
+        outer_vertices=set(outer);boundary=Counter(directed(outer));segments=Counter();owners={}
+        for j in children:
+            ring=tuple(vertex_sources[v] for v in nf[j])
+            need(set(ring)<=outer_vertices and meta[2][j]==oldmeta[2][i],'子面脱离源面或材质/着色改变')
+            for a,b in directed(ring):
+                segments[(a,b)]+=1
+                owners.setdefault(frozenset((a,b)),[]).append(j)
+            if i in chosen:selected.append(j)
+            if i in maps['FACE']:copies['FACE'].append((i,j))
+            else:maps['FACE'][i]=j
+            source_corner={v:starts[i]+k for k,v in enumerate(outer)}
+            for k,v in enumerate(ring):
+                a=source_corner[v];b=m.polygons[j].loop_start+k
+                if a in maps['CORNER']:copies['CORNER'].append((a,b))
+                else:maps['CORNER'][a]=b
+        boundary_keys={frozenset(e) for e in boundary}
+        connections={j:set() for j in children};internal=0
+        for pair,js in owners.items():
+            a,b=tuple(pair)
+            if pair in boundary_keys:
+                need(len(js)==1 and segments[(a,b)]==boundary[(a,b)] and segments[(b,a)]==boundary[(b,a)],
+                     '子面原始边界绕序改变')
+            else:
+                j=emap.get(pair)
+                need(len(js)==2 and js[0]!=js[1] and segments[(a,b)]==segments[(b,a)]==1 and
+                     pair not in old_index and j is not None and j not in seen_edges and
+                     len(nr[j])==2 and all(face_sources[f]==i for f,_,_ in nr[j]),'内部对角边未在同源子面中成对')
+                seen_edges.add(j);internal+=1
+                connections[js[0]].add(js[1]);connections[js[1]].add(js[0])
+        need(boundary_keys<=set(owners) and internal==len(children)-1,'原始面边界或子面拓扑不完整')
+        reached={children[0]};todo=[children[0]]
+        while todo:
+            for k in connections[todo.pop()]-reached:reached.add(k);todo.append(k)
+        need(len(reached)==len(children),'同源子面不连续')
+    need(split,'没有面超过原生角度阈值，未写入')
+    need(len(ne)-len(edges)==len(nf)-len(faces)==len(seen_edges) and
+         seen_edges=={i for i,s in enumerate(edge_sources) if s is None},'原生新增边面数量或归属不符')
+    need(len(maps['CORNER'])==sum(map(len,faces)) and len(maps['CORNER'])+len(copies['CORNER'])==len(m.loops),
+         '原始面角映射不完整')
+    need(sorted(selected)==[p.index for p in m.polygons if p.select],'原生面选区不符')
+    try:_check_attrs(m,oldattrs,maps,copies)
+    except ValueError as error:raise ValueError(str(error).replace('独立面挤出',LABEL))
+    return dict(sourceFaces=ids,angle=degree,splitSourceFaces=split,faces=sorted(selected),edges=sorted(seen_edges),
+                vertexSources=vertex_sources,edgeSources=edge_sources,sourceProducts=products)
+
 
 def apply(obj,data,*,editable,selectable,limit):
     why=block(obj,editable=editable,selectable=selectable,limit=limit)
@@ -76,61 +191,23 @@ def apply(obj,data,*,editable,selectable,limit):
     m=obj.data
     need(type(data)is dict and set(data)=={'mode','ids','angle'} and data['mode']=='f','参数无效')
     ids,deg=data['ids'],data['angle']
-    need(type(ids)is list and 1<=len(ids)<=16 and all(type(i)is int and 0<=i<len(m.polygons)for i in ids) and len(set(ids))==len(ids) and
-         type(deg)in (int,float) and math.isfinite(deg) and .1<=deg<=60,'选择1–16面和0.1–60°有限角度')
-    ids=sorted(ids);topo=read_topology(m);co,edges,faces,le,refs=topo;points,eps=_scale(co)
-    angles=candidates(topo,points,eps,ids)
-    split=[]
-    for i in ids:
-        aa=angles[i]
-        if min(aa)>deg+.002:split.append(i)
-        else:need(max(aa)<deg-.002,'阈值靠近原生对角选择或存在歧义')
-    need(split,'没有面超过角度阈值，未写入')
-    need(max(len(edges),len(faces))+len(split)<=limit,'超出结果上限')
+    need(type(ids)is list and 1<=len(ids)<=len(m.polygons) and all(type(i)is int and 0<=i<len(m.polygons)for i in ids)
+         and len(set(ids))==len(ids) and type(deg)in (int,float) and math.isfinite(deg) and 0<=deg<=180,
+         '选择有效不重复的原始面及0–180°有限角度')
+    ids=sorted(ids);original=topology(m);co,edges,faces,_,_=original
+    extra=sum(len(faces[i])-3 for i in ids)
+    need(extra>0,'选区没有可拆分的多边面，未写入')
+    need(max(len(edges)+extra,len(faces)+extra)<=limit and len(m.loops)+2*extra<=limit*4,'可能超出原生编辑上限')
     need(bpy.data.user_map(subset={m}).get(m)=={obj},'网格非独占')
     oldmeta=read_metadata(m);oldattr=capture_attrs(m);oldroles=roles(m);oldmat=material_state(obj)
     starts=[p.loop_start for p in m.polygons]
     native_selected=tuple(bpy.context.selected_objects);native_active=bpy.context.view_layer.objects.active
-    invoke(obj,ids,deg)
-    need(obj.data==m and tuple(bpy.context.selected_objects)==native_selected and bpy.context.view_layer.objects.active==native_active,'原生对象范围变化')
-    nc,ne,nf,_,nr=read_topology(m);meta=read_metadata(m)
-    need(len(nc)==len(co) and set(nc)==set(co) and len(ne)==len(edges)+len(split) and len(nf)==len(faces)+len(split),'原生结果数量或原始顶点变化')
-    lookup={v:i for i,v in enumerate(nc)};vm={i:lookup[v]for i,v in enumerate(co)}
-    emap={frozenset(p):i for i,p in enumerate(ne)};fmap={_cycle(p):i for i,p in enumerate(nf)}
-    maps={'POINT':vm,'EDGE':{},'FACE':{},'CORNER':{}};copies={k:[]for k in maps}
-    for i,(a,b) in enumerate(edges):
-        j=emap.get(frozenset((vm[a],vm[b])))
-        need(j is not None and meta[1][j]==oldmeta[1][i] and len(nr[j])==len(refs[i]),'原始边或标记改变')
-        maps['EDGE'][i]=j
-    need(all(meta[0][j]==oldmeta[0][i]for i,j in vm.items()),'顶点标记变化')
-    selected=[];diagonals=[];seen=set()
-    for i,face in enumerate(faces):
-        outer=[vm[v]for v in face];products=[]
-        if i in split:
-            for a,b,c,d in (outer,outer[1:]+outer[:1]):
-                t=[fmap.get(_cycle([a,b,c])),fmap.get(_cycle([c,d,a]))]
-                edge=emap.get(frozenset((a,c)))
-                if None not in t and edge is not None and edge not in maps['EDGE'].values():
-                    need(not products,'多余拆分结果')
-                    need(len(nr[edge])==2,'对角边邻接异常')
-                    diagonals.append(edge);products=t
-            need(len(products)==2,'原生拆分不是两张同向三角面')
-        else:
-            j=fmap.get(_cycle(outer));need(j is not None,'未拆分面变化');products=[j]
-        for j in products:
-            need(j not in seen and meta[2][j]==oldmeta[2][i],'面重复或材质/着色变化')
-            seen.add(j)
-            if i in ids:selected.append(j)
-            if i in maps['FACE']:copies['FACE'].append((i,j))
-            else:maps['FACE'][i]=j
-            for k,v in enumerate(face):
-                if vm[v] not in nf[j]:continue
-                a=starts[i]+k;b=m.polygons[j].loop_start+nf[j].index(vm[v])
-                if a in maps['CORNER']:copies['CORNER'].append((a,b))
-                else:maps['CORNER'][a]=b
-    need(len(seen)==len(nf) and len(set(diagonals))==len(split),'原生覆盖不符')
-    need(sorted(selected)==[p.index for p in m.polygons if p.select],'原生面选区不符')
-    need(not has_hidden(m) and material_state(obj)==oldmat,'原始材质或隐藏改变')
-    try:_check_attrs(m,oldattr,maps,copies);restore_roles(m,oldroles)
-    except ValueError as e:raise ValueError(str(e).replace('独立面挤出',LABEL))
-    return dict(sourceFaces=ids,angle=deg,splitSourceFaces=split,faces=sorted(selected),edges=sorted(diagonals))
+    try:
+        markers=invoke(obj,ids,deg,original)
+        need(obj.data==m and tuple(bpy.context.selected_objects)==native_selected and
+             bpy.context.view_layer.objects.active==native_active,'原生对象范围变化')
+        receipt=verify(m,original,oldmeta,oldattr,starts,ids,deg,markers,limit)
+        need(not has_hidden(m) and not m.has_custom_normals and material_state(obj)==oldmat,'原始材质或隐藏改变')
+        return receipt
+    finally:
+        restore_roles(m,oldroles)
