@@ -10,6 +10,9 @@ import * as keepOffset from '../../../src/modules/snap-keep-offset/keep-offset-u
 import * as individualSnap from '../../../src/modules/snap-individual/individual-snap-ui.mjs'
 import {fixture as geometryFixture,fixtureState as geometryFixtureState} from '../geometry-origin/synthetic-ui-fixture.mjs'
 import {fixture as autoFixture,fixtureState as autoFixtureState} from '../core-21-auto-smooth/synthetic-ui-fixture.mjs'
+import * as stockAngle from '../../../src/modules/core-22-auto-smooth-angle/auto-smooth-angle-ui.mjs'
+import {autoSmoothAngleWitness,autoSmoothVersion,autoSmoothBuildHash} from '../../../src/modules/core-21-auto-smooth/auto-smooth-contract.mjs'
+import {float32Bits} from '../../../src/modules/snap-keep-offset/keep-offset-contract.mjs'
 import * as autoSmooth from '../../../src/modules/core-21-auto-smooth/auto-smooth-ui.mjs'
 import * as geometryOrigin from '../../../src/modules/geometry-origin/geometry-origin-ui.mjs'
 import * as activeSnap from '../../../src/modules/snap-to-active/active-snap-ui.mjs'
@@ -22,7 +25,7 @@ import {visibleViewport,fitPopup,fitMenuPair} from '../../../src/modules/ui-05/a
 const require=createRequire(import.meta.url),Vue=require('vue')
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const names=['keyboard','launchOperator','executingSearch','objectDeleteOpen','objectContextRequest','objectKeepOffsetOwner','objectIndividualSnapOwner','objectActiveSnapOwner','geometryOriginOwner','autoSmoothOwner','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
+const names=['keyboard','launchOperator','executingSearch','objectDeleteOpen','objectContextRequest','objectKeepOffsetOwner','objectIndividualSnapOwner','objectActiveSnapOwner','geometryOriginOwner','autoSmoothOwner','stockAngleOwner','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
  'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','pivotOverride','nativePivot','pivotMode']
 const selected=appDeclarations(app,names).nodes
 const core=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
@@ -38,10 +41,12 @@ const originalMesh={name:object,editable:true,objectHidden:false,count:[4,4,1],m
  matrix:[1,0,0,1,0,1,0,0,0,0,1,0,0,0,0,1],rotation:[0,0,0],scale:[1,1,1],
  vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges:[[0,1],[1,2],[2,3],[0,3]],faces:[[0,1,2,3]]}
 function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsupported=false,shadeCount=null,shadeCapability=shadeCount!==null,shadeBlock=null,shadeFaces=2}={}){
- const requests=[],commits=[],commitOwners=[],scopeCalls=[],flags={grab:false,lasso:false,circle:false,popup:false,ownPortal:false,geometryPortal:false,autoSmoothPortal:false}
+ const requests=[],commits=[],commitOwners=[],scopeCalls=[],flags={grab:false,lasso:false,circle:false,popup:false,ownPortal:false,geometryPortal:false,autoSmoothPortal:false,stockAnglePortal:false}
  const listeners=new Map(),windowListeners=new Map()
  const doc={activeElement:null,addEventListener:(k,fn)=>listeners.set(k,fn),removeEventListener:(k,fn)=>{if(listeners.get(k)===fn)listeners.delete(k)},
-  querySelector:selector=>flags.autoSmoothPortal&&selector.startsWith('[role="dialog"][data-state="open"].auto-smooth-dialog')?autoSmoothPortal:
+  querySelector:selector=>flags.stockAnglePortal&&selector.startsWith('[role="dialog"][data-state="open"].stock-angle-dialog')?stockAnglePortal:
+   flags.stockAnglePortal&&selector.includes('[role="dialog"]')&&!selector.includes(':not(.stock-angle-dialog[')?stockAnglePortal:
+   flags.autoSmoothPortal&&selector.startsWith('[role="dialog"][data-state="open"].auto-smooth-dialog')?autoSmoothPortal:
    flags.autoSmoothPortal&&selector.includes('[role="dialog"]')&&!selector.includes(':not(.auto-smooth-dialog[')?autoSmoothPortal:
    flags.geometryPortal&&selector.startsWith('[role="dialog"][data-state="open"].geometry-origin-dialog')?geometryPortal:
    flags.geometryPortal&&selector.includes('[role="dialog"]')&&!selector.includes(':not(.geometry-origin-dialog[')?geometryPortal:
@@ -57,6 +62,8 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  geometryPortal.contains=target=>target===geometryPortal||target===geometryButton
  const autoSmoothPortal=element('div',{},doc.body),autoSmoothButton=element('button',{},autoSmoothPortal)
  autoSmoothPortal.contains=target=>target===autoSmoothPortal||target===autoSmoothButton
+ const stockAnglePortal=element('div',{},doc.body),stockAngleApply=element('button',{},stockAnglePortal),stockAngleEntry=element('button',{},sidebar)
+ stockAnglePortal.contains=target=>target===stockAnglePortal||target===stockAngleApply
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
  const materialMesh=structuredClone(originalMesh)
  if(materialBearing)materialMesh.materialSlotInfo={activeIndex:0,slots:[{index:0,link:'DATA',dataMaterialName:'Exact Material',material:{name:'Exact Material',origin:unsupported?'LINKED':'LOCAL'}}]}
@@ -69,7 +76,7 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const selectedRow={...row,count:materialMesh.count}
  const state=shallowRef({objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,objectShadeEnabled:shadeCapability,revision:7,scene:'Scene',frame:1,mesh:materialMesh,
   objects:[selectedRow,cameraRow,survivor],objectSelection:{active:object,selected:[object]},transformPivot:{mode:'MEDIAN_POINT',cursorWorld:[0,0,0]}})
- Object.assign(args,{...context,...deletion,...objectShade,...keepOffset,...individualSnap,...activeSnap,...geometryOrigin,...autoSmooth,canSelectObject,activeSelected,getKeyboardContext,
+ Object.assign(args,{...context,...deletion,...objectShade,...keepOffset,...individualSnap,...activeSnap,...geometryOrigin,...autoSmooth,...stockAngle,canSelectObject,activeSelected,getKeyboardContext,
   captureObjectContext(input){scopeCalls.push(input);return context.captureObjectContext(input)},
   ref,shallowRef,computed,watch,nextTick,onUnmounted(){},state,mesh:computed(()=>state.value.mesh),
   name:ref(object),display:ref('object'),mode:ref('v'),sel:ref([]),tool:ref('select'),workspace:ref('layout'),
@@ -83,9 +90,9 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
   api(url,opts){return new Promise((resolve,reject)=>requests.push({url,body:JSON.parse(opts.body),resolve,reject}))},
   edit(...args){
    commits.push(args);commitOwners.push(api.objectContextRequest.value)
-   if(!['objects_to_cursor_keep_offset','objects_to_cursor_individual','objects_to_active','geometry_to_origin','object_auto_smooth'].includes(args[0]))return true
+   if(!['objects_to_cursor_keep_offset','objects_to_cursor_individual','objects_to_active','geometry_to_origin','object_auto_smooth','object_auto_smooth_angle'].includes(args[0]))return true
    const [op,data,object,authority]=args
-   const owner=op==='objects_to_cursor_keep_offset'?api.objectKeepOffsetOwner:op==='objects_to_cursor_individual'?api.objectIndividualSnapOwner:op==='objects_to_active'?api.objectActiveSnapOwner:op==='geometry_to_origin'?api.geometryOriginOwner:api.autoSmoothOwner
+   const owner=op==='objects_to_cursor_keep_offset'?api.objectKeepOffsetOwner:op==='objects_to_cursor_individual'?api.objectIndividualSnapOwner:op==='objects_to_active'?api.objectActiveSnapOwner:op==='geometry_to_origin'?api.geometryOriginOwner:op==='object_auto_smooth_angle'?api.stockAngleOwner:api.autoSmoothOwner
    if(owner.value?.authority!==authority||!authority.checkRequest(op,data,object))return false
    runtimeArgs.busy.value=true
    return new Promise(resolve=>requests.push({url:'/api/edit',body:{op,data,object,revision:state.value.revision},resolve})).then(reply=>{
@@ -101,14 +108,16 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const owner=effectScope();t.after(()=>owner.stop())
  const exposed=['keyboard','launchOperator','autoSmoothLiveState','objectContextMenu','objectContextScope','objectContextRequest','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteOpen','objectDeleteScope','objectDeleteSession','objectDeleteProof','objectDeleteStage','objectDeleteSequence','openObjectDelete','closeObjectDelete','confirmObjectDelete',
-  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode','objectShadeLiveState','runObjectShading','objectKeepOffsetOwner','runKeepOffset','interruptKeepOffset','objectIndividualSnapOwner','runIndividualSnap','interruptIndividualSnap','objectActiveSnapOwner','runActiveSnap','interruptActiveSnap','geometryOriginOwner','geometryOriginPlan','geometryOriginStage','runGeometryOrigin','interruptGeometryOrigin','confirmGeometryOrigin','autoSmoothOwner','autoSmoothAngle','autoSmoothAngleGeneration','autoSmoothPlan','autoSmoothPhase','autoSmoothStage','openAutoSmooth','changeAutoSmoothAngle','preflightAutoSmooth','confirmAutoSmooth','interruptAutoSmooth','autoSmoothReadback']
+  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode','objectShadeLiveState','runObjectShading','objectKeepOffsetOwner','runKeepOffset','interruptKeepOffset','objectIndividualSnapOwner','runIndividualSnap','interruptIndividualSnap','objectActiveSnapOwner','runActiveSnap','interruptActiveSnap','geometryOriginOwner','geometryOriginPlan','geometryOriginStage','runGeometryOrigin','interruptGeometryOrigin','confirmGeometryOrigin','autoSmoothOwner','autoSmoothAngle','autoSmoothAngleGeneration','autoSmoothPlan','autoSmoothPhase','autoSmoothStage','openAutoSmooth','changeAutoSmoothAngle','preflightAutoSmooth','confirmAutoSmooth','interruptAutoSmooth','autoSmoothReadback','stockAngleOwner','stockAngleButton','stockAngleDraft','stockAnglePlan','stockAnglePhase','stockAngleStage','stockAngleEligible','openStockAngle','changeStockAngle','preflightStockAngle','confirmStockAngle','interruptStockAngle']
  const api=owner.run(()=>runAppExtraction(extraction,args,exposed,{auditNames:[
   'launchOperator','autoSmoothPortal','autoSmoothPortalBlocked','autoSmoothOwnFocus','autoSmoothLiveState','cancelAutoSmoothProof','retireAutoSmoothAttempt','setAutoSmoothStage','closeAutoSmoothOwner','interruptAutoSmooth','openAutoSmooth','changeAutoSmoothAngle','preflightAutoSmooth','confirmAutoSmooth','autoSmoothReadback',
   'geometryOriginPortal','geometryOriginPortalBlocked','geometryOriginOwnFocus','geometryOriginLiveState','cancelGeometryOriginProof','closeGeometryOriginOwner','interruptGeometryOrigin','runGeometryOrigin','confirmGeometryOrigin',
   'objectActiveSnapLiveState','runActiveSnap','interruptActiveSnap','closeActiveSnapOwner','objectIndividualSnapLiveState','runIndividualSnap','interruptIndividualSnap','closeIndividualSnapOwner','objectKeepOffsetLiveState','runKeepOffset','interruptKeepOffset','closeKeepOffsetOwner','objectShadeLiveState','runObjectShading','objectContextBlocked','objectContextRoutePredicates','captureObjectContextScope','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteCompeting','objectDeleteLiveState','objectDeleteScope','canObjectDeleteFromSearch','closeObjectDelete','cancelObjectDeletePreserveProof','returnObjectDeleteFocus','checkObjectDelete','openObjectDelete','launchObjectDeleteFromMenu','confirmObjectDelete','objectDeleteInterrupt',
+  'stockAnglePortal','stockAnglePortalBlocked','stockAngleOwnFocus','stockAngleLiveState','stockAngleEligible','cancelStockAngleProof','retireStockAngleAttempt','setStockAngleStage','closeStockAngleOwner','interruptStockAngle','openStockAngle','changeStockAngle','preflightStockAngle','confirmStockAngle',
   'pointerMenuConflict','modePieModalPresent','pointerAddModalPresent','joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor'
  ]}))
+ api.stockAngleButton.value=stockAngleEntry
  let popup=null,closed=0
  api.objectContextMenu.value={openAt(p){popup=p;flags.ownPortal=true;return true},close(){if(popup)api.cancelObjectContext(popup.request);flags.ownPortal=false;closed++},isOpen:()=>flags.ownPortal}
  function open(extra={}){
@@ -128,7 +137,7 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const proof=q=>({revision:q.body.revision,sequence:q.body.sequence,object,data:'RawTargetMesh',collection:'Collection',count:[4,4,1],remainingObjectCount:2,
   nativeSelection:{active:null,selected:[]},expectedMesh:'Survivor',
   ...(q.url==='/api/preflight-material-preserve-delete'?{proof:String(q.body.sequence).padStart(64,'0'),material:{name:'Exact Material',users:1,realUsers:1,fakeUser:false,disposition:deletion.objectDeletePreservePolicy}}:{})})
- return {...args,...api,flags,requests,commits,commitOwners,scopeCalls,doc,canvas,foreign,input,geometryPortal,geometryButton,autoSmoothPortal,autoSmoothButton,listeners,windowListeners,open,choose,resetDialog,noMutation,proof,options:()=>popup,closed:()=>closed}
+ return {...args,...api,flags,requests,commits,commitOwners,scopeCalls,doc,canvas,foreign,input,geometryPortal,geometryButton,autoSmoothPortal,autoSmoothButton,stockAnglePortal,stockAngleApply,stockAngleEntry,listeners,windowListeners,open,choose,resetDialog,noMutation,proof,options:()=>popup,closed:()=>closed}
 }
 test('actual App plain main-canvas RMB is read-only, exact allowed routes and genuine existing handlers after close',async t=>{
  const h=runtime(t),scope=h.objectSelection.value
@@ -1373,4 +1382,82 @@ test('CORE21 actual F3 catalog branch separately gated; native launchOperator fr
  fill(h.display,h.state,()=>null,()=>null,()=>false,()=>false,autoSmooth.captureAutoSmoothScope,h.autoSmoothLiveState,h.openAutoSmooth,
   (id,label,aliases,path,enabled,run)=>rows.push({id,enabled,run}))
  assert.deepEqual(rows,[])
+})
+
+const stockSchema={angle:{type:'FLOAT',subtype:'ANGLE',unit:'ROTATION',isArray:false,readonly:false,mode:'VALUE',attributeName:'',
+ hardMinBits:float32Bits(0),hardMaxBits:float32Bits(Math.fround(Math.PI)),softMinBits:float32Bits(0),softMaxBits:float32Bits(Math.fround(Math.PI))},
+ ignore:{type:'BOOLEAN',isArray:false,readonly:false,mode:'VALUE',attributeName:''}}
+const stockDigest='a'.repeat(64)
+function stockState(angle=10,revision=5){
+ const s=autoFixtureState(autoFixture(angle,4),true)
+ delete s.objectAutoSmooth
+ s.objectAutoSmoothAngleEnabled=true;s.revision=revision;s.mesh.objectAutoSmoothAngleStock={block:null,inputSchema:structuredClone(stockSchema),protectedDigest:stockDigest}
+ return s
+}
+function startStock(h,{enabled=true}={}){
+ const s=stockState();s.objectAutoSmoothAngleEnabled=enabled;h.state.value=s
+ h.name.value='A';h.objectSelection.value={active:'A',selected:['A']};h.propTab.value='mods';h.doc.activeElement=h.stockAngleEntry
+ return s
+}
+function openStock(h){
+ assert.equal(h.stockAngleEligible.value,true)
+ assert.equal(h.openStockAngle({currentTarget:h.stockAngleEntry}),true)
+ h.flags.stockAnglePortal=true;h.doc.activeElement=h.stockAngleApply
+ return h.stockAngleOwner.value
+}
+function stockReply(h,q){
+ const plan={kind:'OBJECT_AUTO_SMOOTH_ANGLE',object:q.body.object,...q.body.selection,...autoSmoothAngleWitness(q.body.selection.angleDegrees),
+  nativeVersion:[...autoSmoothVersion],buildHash:autoSmoothBuildHash,stockBefore:structuredClone(h.state.value.mesh.objectAutoSmoothStock),
+  context:structuredClone(h.state.value.objectAutoSmoothContext),protectedDigest:stockDigest,inputSchema:structuredClone(stockSchema)}
+ return {...plan,revision:q.body.revision,sequence:q.body.sequence,proof:String(q.body.sequence).padStart(64,'b')}
+}
+async function stockReady(h,o,angle=30){
+ assert.equal(h.changeStockAngle({ownerId:o.id,value:angle}),true)
+ const pending=h.preflightStockAngle({ownerId:o.id,angle});await nextTick()
+ const q=h.requests.at(-1);assert.equal(q.url,'/api/preflight-object-auto-smooth-angle')
+ q.resolve(stockReply(h,q));assert.equal(await pending,true);assert.equal(h.stockAnglePhase.value,'ready')
+ return {ownerId:o.id,sequence:o.attempt.sequence,plan:h.stockAnglePlan.value,confirm:true}
+}
+function stockPost(event){
+ const s=stockState(event.plan.angleDegrees,6)
+ s.objectAutoSmoothAngle={...structuredClone(event.plan),stockAfter:structuredClone(s.mesh.objectAutoSmoothStock),
+  actualProtectedDigest:stockDigest,inputSchemaAfter:structuredClone(stockSchema)}
+ return s
+}
+test('CORE22 actual App modifier panel: default-off and raw f32 no-op; exact READY and Apply, readback only, peer menus blocked',async t=>{
+ const h=runtime(t);startStock(h,{enabled:false});assert.equal(h.stockAngleEligible.value,false);assert.equal(h.openStockAngle({currentTarget:h.stockAngleEntry}),false)
+ startStock(h);const o=openStock(h)
+ assert.equal(h.requests.length,0);assert.equal(h.stockAngleDraft.value,null);assert.equal(h.busy.value,true)
+ assert.equal(h.pointerMenuConflict('object-context'),true);assert.equal(h.openObjectDelete(),false)
+ assert.equal(await h.confirmStockAngle({ownerId:o.id,confirm:true}),false)
+ h.changeStockAngle({ownerId:o.id,value:10.0000000001});assert.equal(await h.preflightStockAngle({ownerId:o.id,angle:10.0000000001}),false)
+ const ev=await stockReady(h,o,30);assert.equal(h.requests.length,1)
+ const send=h.confirmStockAngle(ev);await nextTick()
+ const q=h.requests.at(-1);assert.equal(q.url,'/api/edit');assert.equal(q.body.op,'object_auto_smooth_angle');assert.equal(q.body.data.angleDegrees,30)
+ assert.equal(await h.confirmStockAngle(ev),false);q.resolve(stockPost(ev));assert.equal(await send,true);h.flags.stockAnglePortal=false
+ assert.equal(h.state.value.revision,6);assert.equal(h.stockAngleOwner.value,null);assert.equal(h.busy.value,false)
+ assert.equal(h.autoSmoothReadback.value.angleBits,ev.plan.angleBits);assert.equal(h.commits.length,1)
+})
+test('CORE22 actual modal and peer ABA, pending late exact cancel does not touch newer attempt; submitted result is not retried',async t=>{
+ const h=runtime(t);startStock(h);let o=openStock(h)
+ h.changeStockAngle({ownerId:o.id,value:30});const pending=h.preflightStockAngle({ownerId:o.id,angle:30});await nextTick();const q=h.requests.at(-1)
+ const lateReply=stockReply(h,q)
+ h.changeStockAngle({ownerId:o.id,value:60})
+ const newer=h.preflightStockAngle({ownerId:o.id,angle:60});await nextTick();const q2=h.requests.at(-1)
+ q.resolve(lateReply);assert.equal(await pending,false);const lateCancel=h.requests.at(-1)
+ assert.equal(lateCancel.url,'/api/cancel-object-auto-smooth-angle');assert.equal(lateCancel.body.proof,lateReply.proof);lateCancel.resolve({})
+ q2.resolve(stockReply(h,q2));assert.equal(await newer,true);assert.equal(h.stockAnglePlan.value.angleDegrees,60)
+ // Outside pointer is blocked, not passed through underlying control.
+ let stopped=false,prevented=false
+ h.listeners.get('pointerdown')({type:'pointerdown',target:h.input,stopImmediatePropagation(){stopped=true},preventDefault(){prevented=true}})
+ assert.ok(stopped&&prevented&&h.stockAngleOwner.value===o)
+ h.geometryOriginOwner.value={stage:'preflight'}
+ assert.equal(h.stockAngleOwner.value,null);h.geometryOriginOwner.value=null;h.flags.stockAnglePortal=false
+ const retired=h.requests.at(-1);assert.equal(retired.url,'/api/cancel-object-auto-smooth-angle');retired.resolve({})
+ assert.equal(h.commits.length,0)
+ h.joinDialog.value=false
+ o=openStock(h);const event=await stockReady(h,o,180)
+ const send=h.confirmStockAngle(event);await nextTick();const editReq=h.requests.at(-1)
+ h.workspace.value='other';h.workspace.value='layout';h.flags.stockAnglePortal=false
+ editReq.resolve(stockPost(event));assert.equal(await send,false);assert.equal(h.state.value.revision,5);assert.equal(h.commits.length,1)
 })

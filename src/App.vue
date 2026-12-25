@@ -155,6 +155,8 @@ import {captureObjectShadeScope,sameObjectShadeScope,objectShadeAllowed,objectSh
 import {captureKeepOffsetScope,sameKeepOffsetScope,keepOffsetPreflightCommand,acceptKeepOffsetPreflight,keepOffsetCancelCommand,createKeepOffsetAuthority} from './modules/snap-keep-offset/keep-offset-ui.mjs'
 import {captureIndividualSnapScope,sameIndividualSnapScope,individualSnapPreflightCommand,acceptIndividualSnapPreflight,individualSnapCancelCommand,createIndividualSnapAuthority} from './modules/snap-individual/individual-snap-ui.mjs'
 import {captureActiveSnapScope,sameActiveSnapScope,activeSnapPreflightCommand,acceptActiveSnapPreflight,activeSnapCancelCommand,createActiveSnapAuthority} from './modules/snap-to-active/active-snap-ui.mjs'
+import ObjectStockAngleDialog from './modules/core-22-auto-smooth-angle/ObjectStockAngleDialog.vue'
+import {captureStockAngleScope,captureStockAngleIntent,stockAnglePreflightCommand,acceptStockAnglePreflight,stockAngleCancelCommand,stockAngleCancelApproved,createStockAngleAuthority} from './modules/core-22-auto-smooth-angle/auto-smooth-angle-ui.mjs'
 import ObjectAutoSmoothDialog from './modules/core-21-auto-smooth/ObjectAutoSmoothDialog.vue'
 import ObjectAutoSmoothReadback from './modules/core-21-auto-smooth/ObjectAutoSmoothReadback.vue'
 import {autoSmoothDefaultAngle,captureAutoSmoothScope,captureAutoSmoothIntent,autoSmoothPreflightCommand,acceptAutoSmoothPreflight,autoSmoothCancelCommand,autoSmoothCancelApproved,createAutoSmoothAuthority,captureAutoSmoothReadback,autoSmoothViewportMesh} from './modules/core-21-auto-smooth/auto-smooth-ui.mjs'
@@ -196,6 +198,7 @@ const objectIndividualSnapOwner=shallowRef(null)
 const objectActiveSnapOwner=shallowRef(null)
 const geometryOriginOwner=shallowRef(null)
 const autoSmoothOwner=shallowRef(null)
+const stockAngleOwner=shallowRef(null)
 const subdivideWireState=shallowRef(Object.freeze({phase:'idle',stage:''})),extrudeVertexState=shallowRef(Object.freeze({phase:'idle',stage:''}))
 const extrudeVertexDraft=shallowRef(null)
 const wirePreviewOwner=computed(()=>subdivideWireState.value.phase!=='idle'?'subdivide-wire':
@@ -1378,11 +1381,12 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={object_auto_smooth:'自动平滑着色',geometry_to_origin:'几何体到原点',objects_to_active:'选中对象到活动项',objects_to_cursor_individual:'选中对象到游标（逐对象）',objects_to_cursor_keep_offset:'选中对象到游标（保留偏移）',object_shading:'设置对象着色',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={object_auto_smooth_angle:'修改 Smooth by Angle 角度',object_auto_smooth:'自动平滑着色',geometry_to_origin:'几何体到原点',objects_to_active:'选中对象到活动项',objects_to_cursor_individual:'选中对象到游标（逐对象）',objects_to_cursor_keep_offset:'选中对象到游标（保留偏移）',object_shading:'设置对象着色',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
   if(objectKeepOffsetOwner.value&&op!=='objects_to_cursor_keep_offset'){status.value='请等待或取消保留偏移预检；未写入存档';return false}
   if(objectIndividualSnapOwner.value&&op!=='objects_to_cursor_individual'){status.value='请等待或取消逐对象吸附预检；未写入存档';return false}
+  if(stockAngleOwner.value&&op!=='object_auto_smooth_angle'){status.value='请先应用或取消修改器角度；未写入存档';return false}
   if(autoSmoothOwner.value&&op!=='object_auto_smooth'){status.value='请先确认或取消自动平滑着色；未写入存档';return false}
   if(geometryOriginOwner.value&&op!=='geometry_to_origin'){status.value='请先确认或取消几何体到原点；未写入存档';return false}
   if(objectActiveSnapOwner.value&&op!=='objects_to_active'){status.value='请等待或取消吸附到活动项预检；未写入存档';return false}
@@ -1416,6 +1420,11 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(op==='objects_to_active'&&!(objectActiveSnapOwner.value?.authority===knifeSource&&
       knifeSource?.kind==='OBJECT_ACTIVE_SNAP'&&knifeSource.checkRequest?.(op,data,objectName))){
     status.value='吸附到活动项的原生预检已失效；未写入存档';return false
+  }
+  if(op==='object_auto_smooth_angle'&&!(stockAngleOwner.value?.stage==='commit'&&
+      stockAngleOwner.value.authority===knifeSource&&knifeSource?.kind==='OBJECT_AUTO_SMOOTH_ANGLE'&&
+      knifeSource.checkRequest?.(op,data,objectName))){
+    status.value='已有 Smooth by Angle 的确认或原生核验已失效；未写入存档';return false
   }
   if(op==='object_auto_smooth'&&!(autoSmoothOwner.value?.stage==='commit'&&
       autoSmoothOwner.value.authority===knifeSource&&knifeSource?.kind==='OBJECT_AUTO_SMOOTH'&&
@@ -1452,6 +1461,12 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
       if(!knifeSource?.checkReceipt?.(r)||!knifeSource.finish?.()){
         err.value='Blender 返回的吸附到活动项回执或当前范围无法确认，请同步核对存档，不要重复提交。'
         status.value='吸附到活动项结果需核验';return false
+      }
+    }
+    if(op==='object_auto_smooth_angle'){
+      if(!knifeSource?.checkReceipt?.(r)||!knifeSource.finish?.()){
+        err.value='Blender 返回的 Angle 回执或原始网格/实际法线无法核验，请同步核对存档，不要重复提交。'
+        status.value='修改 Angle 结果需核验';return false
       }
     }
     if(op==='object_auto_smooth'){
@@ -5125,7 +5140,7 @@ function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeF
 // Shared pointer menus never dispatch across another live intent. Evaluate at
 // call time, after the later setup refs are initialized (avoid watcher TDZ).
 function pointerMenuConflict(owner){
-  return objectDeleteOpen.value||!!objectKeepOffsetOwner.value||!!objectIndividualSnapOwner.value||!!objectActiveSnapOwner.value||!!geometryOriginOwner.value||!!autoSmoothOwner.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+  return objectDeleteOpen.value||!!objectKeepOffsetOwner.value||!!objectIndividualSnapOwner.value||!!objectActiveSnapOwner.value||!!geometryOriginOwner.value||!!autoSmoothOwner.value||!!stockAngleOwner.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
     owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
 }
@@ -5373,6 +5388,10 @@ async function writeKnife(payload){
 }
 
 function keyboard(e){
+  if(stockAngleOwner.value){
+    if(e.code==='Escape'&&!e.defaultPrevented&&!e.isComposing&&e.keyCode!==229){e.preventDefault();interruptStockAngle()}
+    return
+  }
   if(autoSmoothOwner.value){
     if(e.code==='Escape'&&!e.defaultPrevented&&!e.isComposing&&e.keyCode!==229){e.preventDefault();interruptAutoSmooth()}
     return
@@ -6420,8 +6439,8 @@ async function acceptFaceMenu(kind,intent){
 const objectDeleteSession=shallowRef(null),objectDeleteProof=shallowRef(null),objectDeleteStage=ref('')
 const objectDeleteGeneration=ref(0),objectDeleteSequence=ref(0)
 let objectDeleteReceiptGeneration=0
-function objectDeleteCompeting(allowSearch=false,allowObjectContext=false,allowKeepOffset=false,allowIndividualSnap=false,allowActiveSnap=false,allowGeometryOrigin=false,allowAutoSmooth=false){
-  return (!allowAutoSmooth&&autoSmoothOwner.value)||(!allowGeometryOrigin&&geometryOriginOwner.value)||(!allowKeepOffset&&objectKeepOffsetOwner.value)||(!allowIndividualSnap&&objectIndividualSnapOwner.value)||(!allowActiveSnap&&objectActiveSnapOwner.value)||collapseOpen.value||deleteLoopBusy.value||!!wirePreviewOwner.value||(!allowObjectContext&&objectContextRequest.value)||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
+function objectDeleteCompeting(allowSearch=false,allowObjectContext=false,allowKeepOffset=false,allowIndividualSnap=false,allowActiveSnap=false,allowGeometryOrigin=false,allowAutoSmooth=false,allowStockAngle=false){
+  return (!allowStockAngle&&stockAngleOwner.value)||(!allowAutoSmooth&&autoSmoothOwner.value)||(!allowGeometryOrigin&&geometryOriginOwner.value)||(!allowKeepOffset&&objectKeepOffsetOwner.value)||(!allowIndividualSnap&&objectIndividualSnapOwner.value)||(!allowActiveSnap&&objectActiveSnapOwner.value)||collapseOpen.value||deleteLoopBusy.value||!!wirePreviewOwner.value||(!allowObjectContext&&objectContextRequest.value)||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
     deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
@@ -7277,6 +7296,165 @@ const autoSmoothReadback=computed(()=>state.value?.objectAutoSmoothEnabled===tru
 const autoSmoothReadbackUnavailable=computed(()=>objectPicked.value&&!autoSmoothReadback.value&&
   (mesh.value?.objectAutoSmoothStock!=null||mesh.value?.evaluated?.nativeNormalDigest!==undefined))
 
+// CORE22 independent existing stock Angle panel transaction. No edits to first-add.
+let stockAngleGeneration=0,stockAngleOwnerId=0,stockAngleSequence=0
+const stockAngleButton=shallowRef(null),stockAngleDraft=ref(null),stockAngleDraftGeneration=ref(0)
+const stockAnglePlan=shallowRef(null),stockAnglePhase=ref(''),stockAngleStage=ref('')
+function stockAnglePortal(owner){
+  return owner?globalThis.document?.querySelector('[role="dialog"][data-state="open"].stock-angle-dialog[data-stock-angle-owner="'+owner.id+'"]'):null
+}
+function stockAnglePortalBlocked(owner){
+  const omit=owner?':not(.stock-angle-dialog[data-stock-angle-owner="'+owner.id+'"])':''
+  return !!globalThis.document?.querySelector('[role="dialog"][data-state="open"]'+omit+',[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
+}
+function stockAngleOwnFocus(owner,target){
+  const portal=stockAnglePortal(owner)
+  return portal?!!portal.contains?.(target):target===stockAngleButton.value
+}
+function stockAngleLiveState(allowBusy=false,owner=null,requireFocus=true){
+  const canvas=host.value?.querySelector('canvas'),button=stockAngleButton.value
+  return {enabled:state.value?.objectAutoSmoothEnabled===true&&state.value?.objectAutoSmoothAngleEnabled===true&&
+    online.value&&(allowBusy||!busy.value)&&(owner?stockAngleOwner.value===owner:!stockAngleOwner.value)&&
+    propTab.value==='mods'&&objectPicked.value&&!modelLocked.value&&!readOnlyObject.value&&!previewing.value&&pendingFrame.value===null&&
+    !inCamera.value&&!localTarget.value&&!numericTransform.value&&tool.value==='select'&&!objectDeleteOpen.value&&!menubarValue.value&&
+    !objectDeleteCompeting(false,false,false,false,false,false,false,!!owner)&&!!canvas&&!!button&&
+    (!requireFocus||!stockAnglePortalBlocked(owner)&&stockAngleOwnFocus(owner,button.ownerDocument?.activeElement)),
+    state:state.value,mesh:mesh.value,object:name.value,selection:objectSelection.value,display:display.value,tool:tool.value,
+    epoch:vertexGroupDocumentEpoch.value,generation:stockAngleGeneration,workspace:workspace.value,camera:camera.value,
+    projection:projection.value,canvas,button,angleDegrees:stockAngleDraft.value,angleGeneration:stockAngleDraftGeneration.value}
+}
+const stockAngleEligible=computed(()=>!!captureStockAngleScope(stockAngleLiveState(false,null,false)))
+function cancelStockAngleProof(request){
+  if(!request)return
+  void api('/api/cancel-object-auto-smooth-angle',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    body:JSON.stringify(request)}).catch(()=>{})
+}
+function retireStockAngleAttempt(owner){
+  const attempt=owner.attempt
+  owner.attempt=null;stockAnglePlan.value=null
+  if(attempt?.authority)cancelStockAngleProof(attempt.authority.cancel())
+  else if(attempt?.ready)cancelStockAngleProof(stockAngleCancelApproved(attempt.ready,attempt.intent,attempt.sequence))
+}
+function setStockAngleStage(owner,phase,text){
+  owner.stage=phase;stockAnglePhase.value=phase;stockAngleStage.value=text
+}
+function closeStockAngleOwner(owner,restoreFocus=true,cancelProof=true){
+  if(stockAngleOwner.value!==owner)return false
+  stockAngleOwner.value=null
+  if(cancelProof)retireStockAngleAttempt(owner)
+  else {owner.attempt=null;stockAnglePlan.value=null}
+  stockAnglePhase.value='';stockAngleStage.value=''
+  globalThis.window?.removeEventListener('blur',owner.interrupt)
+  globalThis.window?.removeEventListener('resize',owner.interrupt)
+  globalThis.document?.removeEventListener?.('focusin',owner.outside,true)
+  globalThis.document?.removeEventListener?.('pointerdown',owner.outside,true)
+  if(owner.stage!=='commit')busy.value=false
+  if(restoreFocus)void nextTick(()=>{
+    if(!stockAngleOwner.value&&!objectDeleteCompeting()&&!stockAnglePortalBlocked(null)&&
+       owner.scope.button.isConnected&&stockAngleButton.value===owner.scope.button&&propTab.value==='mods'&&name.value===owner.scope.object)
+      owner.scope.button.focus?.({preventScroll:true})
+  })
+  return true
+}
+function interruptStockAngle(owner=stockAngleOwner.value,restoreFocus=true){
+  if(!owner||!closeStockAngleOwner(owner,restoreFocus))return false
+  stockAngleGeneration++
+  status.value=owner.stage==='commit'?'Angle 已尝试提交；结果需核验，请勿重复提交':'Angle 修改已取消；未写入存档'
+  return true
+}
+watch(()=>stockAngleOwner.value?[state.value,mesh.value,objectSelection.value,name.value,display.value,tool.value,
+  vertexGroupDocumentEpoch.value,workspace.value,propTab.value,camera.value,projection.value,online.value,previewing.value,
+  pendingFrame.value,inCamera.value,localTarget.value,numericTransform.value,readOnlyObject.value,objectDeleteOpen.value,
+  !!objectDeleteCompeting(false,false,false,false,false,false,false,true),menubarValue.value,host.value,stockAngleButton.value]:null,(now,old)=>{
+  if(old&&now&&stockAngleOwner.value&&old.some((v,i)=>v!==now[i]))interruptStockAngle(stockAngleOwner.value,false)
+},{flush:'sync'})
+onUnmounted(()=>interruptStockAngle(stockAngleOwner.value,false))
+function openStockAngle(event){
+  if(stockAngleOwner.value||pointerAddModalPresent()||event?.currentTarget!==stockAngleButton.value)return false
+  stockAngleButton.value?.focus?.({preventScroll:true})
+  const current=captureStockAngleScope(stockAngleLiveState())
+  if(!current)return false
+  stockAngleGeneration++
+  const scope=captureStockAngleScope(stockAngleLiveState())
+  if(!scope)return false
+  const owner={id:++stockAngleOwnerId,scope,stage:'params',attempt:null}
+  owner.interrupt=()=>interruptStockAngle(owner,false)
+  owner.outside=e=>{
+    if(!stockAngleOwnFocus(owner,e.target)){
+      if(e.type==='pointerdown'){e.preventDefault?.();e.stopImmediatePropagation?.();return}
+      interruptStockAngle(owner,false)
+    }
+  }
+  stockAngleDraft.value=null;stockAngleDraftGeneration.value++
+  stockAngleOwner.value=owner;busy.value=true
+  globalThis.window?.addEventListener('blur',owner.interrupt)
+  globalThis.window?.addEventListener('resize',owner.interrupt)
+  globalThis.document?.addEventListener?.('focusin',owner.outside,true)
+  globalThis.document?.addEventListener?.('pointerdown',owner.outside,true)
+  setStockAngleStage(owner,'params','输入新角度并开始原生核验；尚未写入')
+  status.value='修改已有 Smooth by Angle：等待核验';err.value=''
+  return true
+}
+function changeStockAngle(event){
+  const owner=stockAngleOwner.value
+  if(!owner||event?.ownerId!==owner.id||owner.stage==='commit')return false
+  retireStockAngleAttempt(owner)
+  stockAngleDraft.value=event.value;stockAngleDraftGeneration.value++
+  setStockAngleStage(owner,'params','角度已变化；请重新原生核验（尚未写入）')
+  return true
+}
+async function preflightStockAngle(event){
+  const owner=stockAngleOwner.value
+  if(!owner||event?.ownerId!==owner.id||owner.stage!=='params'||!Object.is(event?.angle,stockAngleDraft.value))return false
+  const intent=captureStockAngleIntent(owner.scope,stockAngleLiveState(true,owner)),sequence=++stockAngleSequence
+  const request=intent&&stockAnglePreflightCommand(intent,stockAngleLiveState(true,owner),sequence)
+  if(!request)return false
+  const attempt={intent,sequence,ready:null,authority:null}
+  owner.attempt=attempt
+  setStockAngleStage(owner,'pending','核验已有原生修改器及当前 Angle…')
+  status.value='正在核验已有 Smooth by Angle';err.value=''
+  try{
+    const reply=await api('/api/preflight-object-auto-smooth-angle',{method:'POST',
+      headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(request)})
+    if(stockAngleOwner.value!==owner||owner.attempt!==attempt){
+      cancelStockAngleProof(stockAngleCancelCommand(reply,intent,sequence));return false
+    }
+    const ready=acceptStockAnglePreflight(reply,intent,stockAngleLiveState(true,owner),sequence)
+    if(!ready){
+      cancelStockAngleProof(stockAngleCancelCommand(reply,intent,sequence));retireStockAngleAttempt(owner)
+      setStockAngleStage(owner,'params','原生核验已过期或不支持；尚未写入')
+      status.value='Angle 核验未通过';return false
+    }
+    attempt.ready=ready;stockAnglePlan.value=ready.approval.plan
+    setStockAngleStage(owner,'ready','原生核验通过；等待明确应用（尚未写入）')
+    status.value='Angle 等待应用';return true
+  }catch(error){
+    if(stockAngleOwner.value===owner&&owner.attempt===attempt){
+      retireStockAngleAttempt(owner);setStockAngleStage(owner,'params','核验失败；尚未写入')
+      err.value=error?.message||'原生核验未通过';status.value='Angle 未提交'
+    }
+    return false
+  }
+}
+async function confirmStockAngle(event){
+  const owner=stockAngleOwner.value,attempt=owner?.attempt
+  if(!owner||owner.stage!=='ready'||!attempt?.ready||event?.ownerId!==owner.id||
+     event.sequence!==attempt.sequence||event.plan!==stockAnglePlan.value||event.confirm!==true)return false
+  busy.value=false
+  const liveNow=allowBusy=>stockAngleLiveState(allowBusy,owner)
+  const authority=createStockAngleAuthority({ready:attempt.ready,intent:attempt.intent,sequence:attempt.sequence,
+    confirmation:{plan:event.plan,sequence:event.sequence,confirm:true},liveNow})
+  if(!authority){interruptStockAngle(owner);return false}
+  owner.authority=attempt.authority=Object.freeze({...authority,finish:()=>closeStockAngleOwner(owner,true,false)})
+  setStockAngleStage(owner,'commit','正在写入原生 Blender 存档…')
+  const command=owner.authority.command
+  try{
+    const result=await edit(command.op,command.data,command.object,owner.authority)
+    if(result!==true&&stockAngleOwner.value===owner)status.value='Angle 已尝试提交；结果需核验，请勿重复提交'
+    return result
+  }finally{closeStockAngleOwner(owner)}
+}
+
 const objectContextMenu=ref(null)
 function objectContextBlocked(reactiveOnly=false){
   return !!(menubarValue.value||modePieModalPresent(false,'object-context',reactiveOnly)||vp?.hasGrab())
@@ -7425,6 +7603,10 @@ async function acceptObjectContext(kind,intent){
     :angle="autoSmoothAngle" :plan="autoSmoothPlan" :sequence="autoSmoothOwner?.attempt?.sequence"
     :phase="autoSmoothPhase" :stage="autoSmoothStage"
     @change-angle="changeAutoSmoothAngle" @preflight="preflightAutoSmooth" @cancel="interruptAutoSmooth()" @confirm="confirmAutoSmooth"/>
+  <ObjectStockAngleDialog :open="!!stockAngleOwner" :owner-id="stockAngleOwner?.id" :object-name="stockAngleOwner?.scope.object"
+    :current="stockAngleOwner?.scope.read.stock" :angle="stockAngleDraft" :plan="stockAnglePlan" :sequence="stockAngleOwner?.attempt?.sequence"
+    :phase="stockAnglePhase" :stage="stockAngleStage" @change-angle="changeStockAngle" @preflight="preflightStockAngle"
+    @cancel="interruptStockAngle()" @confirm="confirmStockAngle"/>
 <div :class="['workbench',{'viewport-max':maxViewport}]">
   <input ref="filePicker" type="file" hidden accept=".blend" @change="importFile">
   <header class="topbar">
@@ -8930,6 +9112,10 @@ async function acceptObjectContext(kind,intent){
                   @move="moveModifierStack"/>
                 <ObjectAutoSmoothReadback v-if="autoSmoothReadback" :info="autoSmoothReadback"/>
                 <p v-else-if="autoSmoothReadbackUnavailable" class="hint" role="status">无法核验原生自动平滑结果；当前仅显示原网格。请同步核对存档。</p>
+                <template v-if="autoSmoothReadback&&state?.objectAutoSmoothAngleEnabled===true">
+                  <button ref="stockAngleButton" type="button" class="wide stock-angle-edit" :disabled="!stockAngleEligible&&!stockAngleOwner" @click="openStockAngle">Angle · 修改已有修改器角度…</button>
+                  <p v-if="!stockAngleEligible&&!stockAngleOwner" class="hint">当前原生 Angle 不可编辑或缺少有效核验。其他设置保持只读。</p>
+                </template>
                 <button v-if="canSwapStackPair" class="wide" @click="openStackPair">预览调换镜像与布尔顺序…</button>
                 <ModifierControlLayout :stack="mesh?.modifierInfo??[]" v-model:expanded="modifierMoreOpen">
                   <template #DECIMATE>

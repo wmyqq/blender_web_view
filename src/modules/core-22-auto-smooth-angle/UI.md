@@ -1,0 +1,12 @@
+# CORE22 browser Angle-only entry (source-only candidate)
+
+This additively wires the exact v4 leaf into the existing native-readback modifier properties tab. The CORE21 first-add row and dialog, F3 search/menu, renderer fallback and existing modifiers remain intact. Browser edit entry appears only when both dedicated public capability flags are true; actual CORE22 metadata must certify the existing native stock, and the live singleton visible editable object, workspace/camera/projection, modifiers tab, canvas, button, and all owner/selection guards must still match. No generic NODES update.
+
+The independent button/dialog operation is:
+1. Open while its property button is current, with a blank target (no rounded readback copied into editable draft).
+2. Enter a finite 0–180 degree value, reject negative zero and the current native raw float32 bits, including quantized duplicates. Original mesh/current evaluated normals remain visible.
+3. Explicit preflight calls the dedicated read-only route. The exact native plan is checked against actual before readback and a locally captured immutable public-display certificate (not serialized or returned by server). Pending/READY angle edit retires the exact old proof, and any late response is cancelled by its own sequence/token. Source/ref/domain/selection generation changes, peer modal, blur/resize or foreign focus retire the transaction.
+4. READY allows explicit Apply only. Enter cannot implicitly commit. Scope/intent/proof and once-only authority are checked by the shared edit transport before request. The dedicated public receipt (includes actual native evaluated normals) plus unchanged prior source/cage/pose/material/rows certificate must pass before the app accepts the new snapshot. A stale or unexpected response does not trigger automatic retry, does not claim rollback and tells the user to reconcile.
+5. Common server journal undo/redo remain separate; blocked during active local owner. Native release and physical browser acceptance require separate integration and actual tests.
+
+Pure test additions cover helper/authority contract, compiled dialog focus and no-op, actual extracted App transport, and mounted existing App owner/peer/late-response paths. Prior test extraction harnesses receive only the explicit closed new owner binding (no assertions or skips removed). This is source-only UI integration; no server, native Blender, or physical browser run is claimed.

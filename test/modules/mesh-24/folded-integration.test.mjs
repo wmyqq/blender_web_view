@@ -69,7 +69,7 @@ function app(){
     'stopKnife','knifeOutside','knifeBlur','writeKnife']
   const state=ref({revision:7,mesh,objects:[{name:mesh.name,kind:'MESH'}],context:[]})
   const posts=[],accepted=[],mode=ref('f')
-  const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:shallowRef(null),objectIndividualSnapOwner:shallowRef(null),objectActiveSnapOwner:shallowRef(null),geometryOriginOwner:ref(null),autoSmoothOwner:ref(null),
+  const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:shallowRef(null),objectIndividualSnapOwner:shallowRef(null),objectActiveSnapOwner:shallowRef(null),geometryOriginOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),
     ...single,...multi,...fold,ref,shallowRef,computed,state,mesh:computed(()=>state.value.mesh),name:ref(mesh.name),
     vertexGroupDocumentEpoch:ref(4),operandWire:ref(''),writable:ref(true),display:ref('edit'),tool:ref('select'),
     modelLocked:ref(false),shading:ref('SOLID'),xray:ref(false),previewing:ref(false),inCamera:ref(false),

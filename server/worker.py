@@ -35,6 +35,12 @@ try:
     from auto_smooth_worker_adapter import enabled as auto_smooth_enabled, metadata as auto_smooth_metadata, preflight as auto_smooth_preflight, commit as auto_smooth_commit
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-22-stock-angle"))
+try:
+    from stock_angle_worker_adapter import enabled as auto_smooth_angle_enabled, readback as auto_smooth_angle_readback, preflight as auto_smooth_angle_preflight
+    from stock_angle_workflow import commit as auto_smooth_angle_commit
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-16"))
 try:
     from object_shading import apply_object_shading, object_shading_state
@@ -2806,11 +2812,17 @@ def snapshot(name=None, preview=False):
     if geometry_origin_enabled(os.environ):
         geometry_origin_context,geometry_origin_meta=geometry_origin_metadata(bpy.context,bpy.data,ob,bpy.app.version,preview=preview)
         result["geometryOriginContext"]=geometry_origin_context
-    auto_smooth_meta=auto_smooth_stock=auto_smooth_eval=None
+    auto_smooth_meta=auto_smooth_stock=auto_smooth_eval=auto_smooth_angle_meta=None
     if auto_smooth_enabled(os.environ):
         cap,sctx,auto_smooth_meta,auto_smooth_stock,auto_smooth_eval=auto_smooth_metadata(bpy,ob,editable=editable,selectable=ob is not None and ob.name in selectable_objects,limit=LIMIT,preview=preview)
         result["objectAutoSmoothCapability"]=cap
         result["objectAutoSmoothContext"]=sctx
+    if auto_smooth_angle_enabled(os.environ):
+        if auto_smooth_stock is not None:
+            auto_smooth_angle_meta=auto_smooth_angle_readback(bpy,ob,os.environ,editable=editable,
+                selectable=ob is not None and ob.name in selectable_objects,limit=LIMIT,preview=preview)
+        else:
+            auto_smooth_angle_meta={"block":"Existing exact native stock modifier required"}
     if os.environ.get("MODELER_DISABLE_CURSOR_ORIGIN_RESET") != "1":
         result["cursorOriginReset"] = None if preview else cursor_origin_reset_state(bpy.context, bpy.data.scenes)
     from mathutils import Matrix
@@ -3024,6 +3036,8 @@ def snapshot(name=None, preview=False):
     # Certified official stock-only branch. Do not extend the generic stack
     # evaluator to NODES. Metadata already verified exact stock graph/archive,
     # evaluated material-original relation and native raw loop-normal digest.
+    if auto_smooth_angle_meta is not None:
+        base["objectAutoSmoothAngleStock"]=auto_smooth_angle_meta
     if auto_smooth_meta is not None:
         base["objectAutoSmooth"]=auto_smooth_meta
     if auto_smooth_stock is not None and auto_smooth_eval is not None and not preview and not mesh_too_large:
@@ -3388,6 +3402,13 @@ def execute(p):
         ob=obj_named(p.get('object'))
         require(ob.name==p.get('object'),"找不到指定原始网格")
         return auto_smooth_preflight(bpy,ob,p.get('object'),p.get('data'),os.environ,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+    if op == 'preflight_object_auto_smooth_angle':
+        require('output' not in p,"Stock Angle preflight cannot save an archive")
+        require(auto_smooth_angle_enabled(os.environ),"Stock Angle draft disabled")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定原始网格")
+        return auto_smooth_angle_preflight(bpy,ob,p.get('object'),p.get('data'),os.environ,editable=editable,
+            selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
     if op == 'preflight_preserve_material_delete':
         require(os.environ.get('MODELER_DISABLE_MATERIAL_PRESERVE')!='1' and os.environ.get('MODELER_DISABLE_OBJECT_DELETE')!='1',
                 '独占材质保留删除已禁用，未启用')
@@ -3633,6 +3654,13 @@ def execute(p):
         result=auto_smooth_commit(bpy,ob,p.get('object'),data,os.environ,snapshot,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         save(p['output'])
         return result
+    if op=='object_auto_smooth_angle':
+        require(auto_smooth_angle_enabled(os.environ),"Stock Angle draft disabled")
+        require(isinstance(p.get('output'),str) and bool(p.get('output')),"Stock Angle requires unpublished archive")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定原始网格")
+        return auto_smooth_angle_commit(bpy,ob,p.get('object'),data,os.environ,snapshot,save,p['output'],
+            editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
     if op=='object_shading':
         require(os.environ.get('MODELER_ENABLE_DRAFT_OBJECT_SHADING')=='1' and os.environ.get('MODELER_DISABLE_OBJECT_SHADING')!='1',
                 "原生物体着色尚未启用")
