@@ -3,6 +3,7 @@ import {computed,nextTick,onBeforeUnmount,ref,shallowRef} from 'vue'
 import {faceRows,stepFaceRow} from './face-menu.mjs'
 import {visibleViewport,fitPopup} from '../ui-05/add-menu.mjs'
 const emit=defineEmits(['choose','cancel'])
+const props=defineProps({beforeBeautify:{type:Function,default:null}})
 const session=shallowRef(null),panel=ref(null),layer=ref(null),active=ref(null),bounds=shallowRef(null),position=shallowRef(null)
 let observer=null,generation=0
 const rows=computed(()=>session.value?faceRows:[])
@@ -29,14 +30,14 @@ function focusActive(){
  row.focus({preventScroll:true})
  row?.scrollIntoView?.({block:'nearest',inline:'nearest'})
 }
-function openAt({viewport,clientX,clientY,request,allowed,mode}={}){
+function openAt({viewport,clientX,clientY,request,allowed,mode,beautify=false}={}){
  if(session.value||!viewport?.isConnected||typeof viewport.focus!=='function'||!request||!Array.isArray(allowed))return false
  const rect=visibleViewport(viewport.getBoundingClientRect(),window.innerWidth,window.innerHeight)
  const contextualRows=mode==='f'?faceRows:[]
- const permitted=contextualRows.filter(r=>r.route&&allowed.includes(r.kind)).map(r=>r.kind)
+ const permitted=contextualRows.filter(r=>(r.route||r.kind==='BEAUTIFY_FILL'&&beautify===true&&typeof props.beforeBeautify==='function')&&allowed.includes(r.kind)).map(r=>r.kind)
  if(!rect||!contextualRows.length)return false
  bounds.value=rect;position.value=null
- const current={viewport,request,mode,allowed:permitted}
+ const current={viewport,request,mode,allowed:permitted,beautify:beautify===true}
  session.value=current;active.value=permitted[0]??null;const ticket=++generation
  window.addEventListener('blur',interrupt);window.addEventListener('resize',interrupt);window.addEventListener('scroll',externalScroll,true)
  document.addEventListener('focusin',outside,true);document.addEventListener('pointerdown',outside,true)
@@ -48,9 +49,15 @@ function openAt({viewport,clientX,clientY,request,allowed,mode}={}){
  })
  return true
 }
-function choose(kind){
+function route(row){return row.route||row.kind==='BEAUTIFY_FILL'&&session.value?.beautify===true&&enabled(row.kind)}
+function choose(kind,event=null){
  if(!enabled(kind))return false
  const request=session.value.request
+ if(kind==='BEAUTIFY_FILL'){
+  const row=panel.value?.querySelector('[role="menuitem"][data-face-pointer-kind="BEAUTIFY_FILL"]')
+  // Start exact bridge inside this component, before close restores canvas focus.
+  if(!session.value.beautify||props.beforeBeautify?.({kind:'face',portal:panel.value,row,event},request)!==true)return false
+ }
  close({commit:true});emit('choose',kind,request);return true
 }
 function keys(event){
@@ -63,7 +70,10 @@ function keys(event){
   active.value=stepFaceRow(['Home','End'].includes(event.key)?null:active.value,session.value.allowed,['ArrowUp','End'].includes(event.key)?-1:1)
   focusActive();return
  }
- if(event.key==='Enter'||event.key===' '){event.preventDefault();if(!event.repeat)choose(active.value);return}
+ if(event.key==='Enter'||event.key===' '){
+  if(active.value==='BEAUTIFY_FILL'){if(!event.repeat)choose(active.value,event);event.preventDefault();return}
+  event.preventDefault();if(!event.repeat)choose(active.value);return
+ }
 }
 onBeforeUnmount(()=>close({restoreFocus:false}))
 defineExpose({openAt,close})
@@ -78,9 +88,9 @@ defineExpose({openAt,close})
     <template v-for="row in rows" :key="row.kind">
      <div v-if="row.separator" role="separator" class="divider"/>
      <button type="button" role="menuitem" tabindex="-1" class="face-pointer-row" :class="{active:active===row.kind}"
-       :data-face-pointer-kind="row.kind" :disabled="!enabled(row.kind)" @pointerenter="enabled(row.kind)&&(active=row.kind)" @click="choose(row.kind)"
-       :title="!row.route?'尚未接入此原生操作':!enabled(row.kind)?'需要有效选区及相关网格数据':row.english">
-       <span>{{row.label}} <small v-if="!row.route">未实现</small><small v-else-if="!enabled(row.kind)">不可用</small></span><small>{{row.english}}</small>
+       :data-face-pointer-kind="row.kind" :disabled="!enabled(row.kind)" @pointerenter="enabled(row.kind)&&(active=row.kind)" @click="choose(row.kind,$event)"
+       :title="!route(row)?'尚未接入此原生操作':!enabled(row.kind)?'需要有效选区及相关网格数据':row.english">
+       <span>{{row.label}} <small v-if="!route(row)">未实现</small><small v-else-if="!enabled(row.kind)">不可用</small></span><small>{{row.english}}</small>
      </button>
     </template>
     <div class="face-pointer-note">复用已接入的面操作；预览与参数仍需确认，中心细分和着色按原有方式直接执行。</div>

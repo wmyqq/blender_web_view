@@ -13,7 +13,7 @@ assert.deepEqual(compileTemplate({source:descriptor.template.content,filename:'F
 assert.deepEqual(compileStyle({source:descriptor.styles[0].content,filename:'FacePointerMenu.vue',id:'face-menu',scoped:true}).errors,[])
 const render=new Function('Vue',compile(descriptor.template.content,{mode:'function',prefixIdentifiers:true}).code)(Vue)
 const scriptCode=descriptor.scriptSetup.content.replace(/^import.*$/gm,'')
-function mount(t,{width=600,height=500}={}){
+function mount(t,{width=600,height=500,beforeBeautify=null}={}){
  const events=[],listeners=new Map(),resizeObservers=[],doc={
   activeElement:null,
   addEventListener:(kind,fn)=>listeners.set('doc:'+kind,fn),
@@ -35,8 +35,8 @@ function mount(t,{width=600,height=500}={}){
  let api
  const C=Vue.defineComponent({emits:['choose','cancel'],render,setup(_,ctx){
   const args={...logic,visibleViewport,fitPopup,computed:Vue.computed,nextTick:Vue.nextTick,onBeforeUnmount:Vue.onBeforeUnmount,ref:Vue.ref,shallowRef:Vue.shallowRef,
-   defineEmits:()=>ctx.emit,defineExpose:()=>{},window:win,document:doc,ResizeObserver}
-  api=new Function(...Object.keys(args),scriptCode+'\nreturn {session,panel,layer,active,position,popupStyle,maskStyle,openAt,close,choose,keys,outside,enabled,rows}')(...Object.values(args))
+   defineEmits:()=>ctx.emit,defineProps:()=>({beforeBeautify}),defineExpose:()=>{},window:win,document:doc,ResizeObserver}
+  api=new Function(...Object.keys(args),scriptCode+'\nreturn {session,panel,layer,active,position,popupStyle,maskStyle,openAt,close,choose,keys,outside,enabled,route,rows}')(...Object.values(args))
   return api
  }})
  const renderer=Vue.createRenderer({createElement:node,createText:t=>node('#text',t),createComment:t=>node('#comment',t),
@@ -51,8 +51,8 @@ function mount(t,{width=600,height=500}={}){
  const press=(key,extra={})=>{const e={key,preventDefault(){this.prevented=true},stopPropagation(){this.stopped=true},...extra};api.keys(e);return e}
  const rows=()=>walk(body,n=>n.tag==='button'&&n.props['data-face-pointer-kind'])
  const mask=()=>walk(body,n=>n.props.class==='face-pointer-mask')[0]
- function open(request={key:'doc2'},allowed=logic.faceRows.map(r=>r.kind),point={x:685,y:565},mode='f'){
-  return api.openAt({viewport:canvas,clientX:point.x,clientY:point.y,request,allowed,mode})
+ function open(request={key:'doc2'},allowed=logic.faceRows.map(r=>r.kind),point={x:685,y:565},mode='f',beautify=false){
+  return api.openAt({viewport:canvas,clientX:point.x,clientY:point.y,request,allowed,mode,beautify})
  }
  return {a:api,events,doc,canvas,other,body,rows,press,flush,listeners,mask,open,resizeObservers}
 }
@@ -90,4 +90,15 @@ test('compiled Vue face popup rejects non-face scope, clips narrow viewport, Esc
  assert.deepEqual(h.events,[['cancel',req],['cancel',req]])
  assert.ok(h.open(req,['INSET']));await h.flush();h.listeners.get('doc:pointerdown')({target:h.other});await h.flush()
  assert.deepEqual(h.events,[['cancel',req],['cancel',req],['cancel',req]])
+})
+
+test('actual Face component dedicated Beautify entry hook sees connected own portal/focused row before close, default injected row still disabled',async t=>{
+ const events=[];let h
+ const beforeBeautify=(entry,req)=>{assert.equal(entry.kind,'face');assert.equal(entry.portal,h.a.panel.value);assert.equal(entry.row,h.doc.activeElement);assert.ok(h.a.session.value);assert.ok(entry.portal.contains(entry.row));events.push({event:entry.event,req});return req.allow===true}
+ h=mount(t,{beforeBeautify});const a={allow:true}
+ assert.ok(h.open(a,['BEAUTIFY_FILL']));await h.flush();assert.equal(h.rows().find(r=>kind(r)==='BEAUTIFY_FILL').props.disabled,true);assert.equal(h.a.choose('BEAUTIFY_FILL'),false);h.a.close()
+ assert.ok(h.open(a,['BEAUTIFY_FILL'],undefined,'f',true));await h.flush();const row=h.rows().find(r=>kind(r)==='BEAUTIFY_FILL')
+ assert.equal(row.props.disabled,false);const event={type:'click',target:row};row.props.onClick(event);await h.flush()
+ assert.equal(events.length,1);assert.equal(events[0].event,event);assert.deepEqual(h.events.at(-1),['choose','BEAUTIFY_FILL',a]);assert.equal(h.doc.activeElement,h.canvas)
+ const denied={allow:false};assert.ok(h.open(denied,['BEAUTIFY_FILL'],undefined,'f',true));await h.flush();h.press('Enter',{type:'keydown',target:h.doc.activeElement});assert.equal(h.events.at(-1)[1],'BEAUTIFY_FILL');assert.ok(h.a.session.value);h.a.close()
 })

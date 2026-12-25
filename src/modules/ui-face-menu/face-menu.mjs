@@ -22,10 +22,10 @@ export const faceRows=Object.freeze([
  ['FACE_DATA','面数据 ▸','Face Data',false,true]
 ].map(([kind,label,english,route,separator=false])=>Object.freeze({kind,label,english,route,separator})))
 export function faceMenuAllowed(scope,{extrude=false,extrudeNormals=false,individualExtrude=false,inset=false,poke=false,
- triangulate=false,triPair=false,solidify=false,shade=false}={}){
+ triangulate=false,triPair=false,solidify=false,shade=false,beautify=false}={}){
  const enabled={EXTRUDE:extrude,EXTRUDE_NORMALS:extrudeNormals,EXTRUDE_INDIVIDUAL:individualExtrude,INSET:inset,
-   POKE:poke,TRIANGULATE:triangulate,TRIS_TO_QUADS:triPair,SOLIDIFY:solidify,SHADE_SMOOTH:shade,SHADE_FLAT:shade}
- return scope?.mode==='f'?faceRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind):[]
+   POKE:poke,TRIANGULATE:triangulate,TRIS_TO_QUADS:triPair,SOLIDIFY:solidify,BEAUTIFY_FILL:beautify===true,SHADE_SMOOTH:shade,SHADE_FLAT:shade}
+ return scope?.mode==='f'?faceRows.filter(row=>(row.route||row.kind==='BEAUTIFY_FILL'&&beautify===true)&&enabled[row.kind]).map(row=>row.kind):[]
 }
 export function canOpenFaceMenu(event,canvas){
  return !!event&&!!canvas&&event.target===canvas&&canvas.ownerDocument?.activeElement===canvas&&

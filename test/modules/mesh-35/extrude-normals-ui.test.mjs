@@ -28,7 +28,7 @@ test('actual App normal extrusion modal: competing tool guards, cancel/stale no 
  const edges=[...new Set(faces.flatMap(f=>f.map((a,i)=>[a,f[(i+1)%4]].sort().join(','))))].map(x=>x.split(',').map(Number))
  const mesh={name:'Cube',count:[8,12,6],extrudeNormalsBlock:null,vertices:[[-1,-1,-1],[-1,-1,1],[-1,1,-1],[-1,1,1],[1,-1,-1],[1,-1,1],[1,1,-1],[1,1,1]],edges,faces}
  const {ref,computed,watch,shallowRef}=Vue,state=ref({revision:6,mesh}),calls=[],accepts=[],verified=[]
- const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),originToSurfaceOwner:ref(null),originToVolumeOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),...logic,validExtrudeNormalsReceipt:(...args)=>{verified.push(args);return logic.validExtrudeNormalsReceipt(...args)},ref,computed,watch,shallowRef,state,mesh:computed(()=>state.value.mesh),mode:ref('f'),sel:ref([5,1]),name:ref(mesh.name),
+ const args={beautifyOwner:ref(null),beautifyEntry:null,objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),originToSurfaceOwner:ref(null),originToVolumeOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),...logic,validExtrudeNormalsReceipt:(...args)=>{verified.push(args);return logic.validExtrudeNormalsReceipt(...args)},ref,computed,watch,shallowRef,state,mesh:computed(()=>state.value.mesh),mode:ref('f'),sel:ref([5,1]),name:ref(mesh.name),
  vertexGroupDocumentEpoch:ref(2),workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),
  extrudeActive:ref(false),slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),knifeScope:ref(null),
  proportionalSession:ref(null),gridFillOpen:ref(false),vertexBevelOpen:ref(false),individualExtrudeOpen:ref(false),individualInsetOpen:ref(false),checkerOpen:ref(false),shrinkFattenOpen:ref(false),bisectOpen:ref(false),sphereOpen:ref(false),splitNonplanarOpen:ref(false),deleteLooseOpen:ref(false),degenerateDissolveOpen:ref(false),solidifyFacesOpen:ref(false),spinWireOpen:ref(false),outsetOpen:ref(false),pendingFrame:ref(null),
@@ -69,6 +69,7 @@ test('actual keyboard dispatch: Alt+E uses pointer and distinct extrude menu, E 
  const code=script.slice(start,end)+'\n}\nreturn keyboard',events=[]
  const canvas={matches:x=>x==='canvas',closest:()=>null,getBoundingClientRect:()=>({left:20,top:40,width:600,height:400})}
  const args=Object.fromEntries([...new Set([...code.matchAll(/\b([A-Za-z_]\w*)\.value\b/g)].map(x=>x[1]))].map(n=>[n,Vue.ref(false)]))
+ args.beautifyEntry=null // no active Beautify handoff in legacy keyboard fixture
  Object.assign(args,{tool:Vue.ref('select'),display:Vue.ref('edit'),mode:Vue.ref('f'),host:Vue.ref({querySelector:()=>canvas}),pointerAddMenu:Vue.ref(null),
  getKeyboardContext:()=>({region:'viewport',focus:'viewport'}),blendOpenKey:()=>false,blendSaveKey:()=>null,numericTransformKey:()=>false,
  snapPointer:{x:110,y:150},openMeshContext:(point,filter)=>{events.push(['popup',point,filter]);return true},openExtrude:p=>{events.push(['ordinary',p]);return true},

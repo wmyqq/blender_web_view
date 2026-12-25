@@ -200,3 +200,13 @@ test('bound ref deletion or detach-reattach same element cannot resurrect by mar
   if(typeof x.a.bindDialog==='function')assert.equal(x.a.bindDialog(target.p,h.live),false)
  }
 })
+
+
+test('ordered selected final ID must be actual history active; do not reorder/invent active to match stock request',()=>{
+ const h=fixture();h.live.selected=[0,1] // history still [1,0], actual active remains 0
+ const before=[...h.live.selected]
+ assert.equal(h.draft.capture(h.live),null);assert.deepEqual(h.live.selected,before);assert.deepEqual(h.live.history,[1,0]);assert.equal(h.live.activeFace,0)
+ const j=fixture();j.live.selected=[0,1];j.live.history=[0,1];j.live.activeFace=1
+ const scope=j.draft.capture(j.live);assert.ok(scope);assert.deepEqual(scope.snapshot.selection,{mode:'f',ids:[0,1],activeFace:1,angle:'DEFAULT_180'})
+ // The positive is the exact shape used by previously measured native v6; no native here.
+})

@@ -77,7 +77,7 @@ function harness(kind='all',pivot='MEDIAN_POINT',single=false,mutate=s=>s){
  portal={isConnected:true,contains:t=>Object.values(buttons).includes(t),querySelector:q=>buttons[q.match(/"([^"]+)"/)?.[1]]}
  for(const id of order)buttons[id]={disabled:false,id}
  const host=shallowRef({querySelector:q=>q==='canvas'?canvas:null,getBoundingClientRect:()=>({left:0,top:0,right:1000,bottom:700})})
- const args={ref,shallowRef,computed,watch,nextTick,...native,...context,...keep,...individual,...active,canSelectObject,pieSize,snapPieLayout,snapPointer:{x:500,y:350},
+ const args={beautifyOwner:ref(null),beautifyEntry:null,ref,shallowRef,computed,watch,nextTick,...native,...context,...keep,...individual,...active,canSelectObject,pieSize,snapPieLayout,snapPointer:{x:500,y:350},
   state,mesh,objectSelection:selection,name:ref(sample.p.active),display:ref('object'),tool:ref('select'),
   vertexGroupDocumentEpoch:ref(1),workspace:ref('layout'),camera:ref('iso'),projection:ref('persp'),host,
   busy,online:ref(true),previewing:ref(false),pendingFrame:ref(null),inCamera:ref(false),localTarget:ref(null),numericTransform:ref(null),readOnlyObject:ref(null),

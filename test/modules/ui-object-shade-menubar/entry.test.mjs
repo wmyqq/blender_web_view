@@ -34,7 +34,7 @@ function harness(t,kind='smooth'){
   },querySelector(q){if(q.includes('.auto-smooth-dialog[data-auto-smooth-owner=')&&!q.includes(':not('))return ownerPortalFlag.value?dialog:null
    return (menubarValue.value||keepMenu.value||foreign.length||ownerPortalFlag.value&&!q.includes(':not(.auto-smooth-dialog'))?{}:null}}
  const canvas={ownerDocument:doc,isConnected:true,focus(){doc.activeElement=canvas;listeners.get('focusin')?.({target:canvas})}},host=shallowRef({querySelector:q=>q==='canvas'?canvas:null})
- const args={...shade,...auto,ref,shallowRef,computed,watch,nextTick,state,mesh,menubarValue,opSearchOpen,autoSmoothOwner,busy,host,
+ const args={beautifyOwner:ref(null),beautifyEntry:null,...shade,...auto,ref,shallowRef,computed,watch,nextTick,state,mesh,menubarValue,opSearchOpen,autoSmoothOwner,busy,host,
   objectSelection:shallowRef({active:'A',selected:['A']}),name:ref('A'),display:ref('object'),tool:ref('select'),vertexGroupDocumentEpoch:ref(1),workspace:ref('layout'),camera:ref('iso'),projection:ref('persp'),
   online:ref(true),objectPicked:ref(true),modelLocked:ref(false),readOnlyObject:ref(false),previewing:ref(false),pendingFrame:ref(null),inCamera:ref(false),localTarget:ref(null),numericTransform:ref(null),objectDeleteOpen:ref(false),nativeObjectSnapOwner:ref(null),nativeObjectSnapOpen:ref(false),
   vp:{hasGrab:()=>false,isLassoSelecting:()=>false,isCircleSelecting:()=>false},

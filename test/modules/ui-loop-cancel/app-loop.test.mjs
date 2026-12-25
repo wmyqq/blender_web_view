@@ -15,7 +15,7 @@ const original={name:'Cube',editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1
 function runtime(t){
  const calls=[],accepted=[],flags={grab:false,popup:false}
  const state=shallowRef({revision:7,mesh:original}),canvas={focus(){calls.push(['focus'])}}
- const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:shallowRef(null),objectIndividualSnapOwner:shallowRef(null),objectActiveSnapOwner:shallowRef(null),geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),originToSurfaceOwner:ref(null),originToVolumeOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),ref,shallowRef,computed,watch,state,mesh:computed(()=>state.value?.mesh),name:ref('Cube'),mode:ref('v'),display:ref('edit'),
+ const args={beautifyOwner:ref(null),beautifyEntry:null,objectDeleteOpen:ref(false),objectKeepOffsetOwner:shallowRef(null),objectIndividualSnapOwner:shallowRef(null),objectActiveSnapOwner:shallowRef(null),geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),originToSurfaceOwner:ref(null),originToVolumeOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),ref,shallowRef,computed,watch,state,mesh:computed(()=>state.value?.mesh),name:ref('Cube'),mode:ref('v'),display:ref('edit'),
   sel:ref([1,0]),tool:ref('select'),workspace:ref('model'),vertexGroupDocumentEpoch:ref(3),pendingFrame:ref(null),localTarget:ref(null),
   modelLocked:ref(false),numericTransform:ref(null),busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),
   objectPicked:ref(true),readOnlyObject:ref(false),host:ref({querySelector:()=>canvas}),err:ref(''),status:ref(''),

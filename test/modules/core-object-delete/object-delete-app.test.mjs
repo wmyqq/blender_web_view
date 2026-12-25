@@ -29,6 +29,7 @@ function runtime(t,{enabled=true,last=false,preserve=false,materialBearing=prese
  const region=element('div',{'data-ui-region':'viewport'},doc.body),canvas=element('canvas',{},region)
  const sidebar=element('div',{'data-ui-region':'sidebar'},doc.body),foreign=element('canvas',{},sidebar),input=element('input',{},sidebar)
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
+ args.beautifyOwner=ref(null);args.beautifyEntry=null // new independent draft default off
  const materialMesh=materialBearing?{...originalMesh,materialSlotInfo:{activeIndex:0,
   slots:[{index:0,link:'DATA',dataMaterialName:'Exact Material',material:{name:'Exact Material',origin:unsupported?'LINKED':'LOCAL'}}]}}:originalMesh
  const state=shallowRef({objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,revision:7,scene:'Scene',frame:1,mesh:materialMesh,

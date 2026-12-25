@@ -103,6 +103,7 @@ function runtime(t,{mounted=false}={}){
  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
+ args.beautifyOwner=ref(null);args.beautifyEntry=null // new independent draft default off
  Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
   collapseState:ref({phase:'idle'}),...wireLogic,createWireProofController,deleteLoopEligibility,sameDeleteLoopScope,createDeleteLoopController,err:ref(''),
   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),

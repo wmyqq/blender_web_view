@@ -64,7 +64,7 @@ function app(t,mesh){
  const chosen=ast.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id?.name))||
   n.expression?.callee?.name==='watch'&&(n.expression.arguments[0]?.name==='individualExtrudeEligible'||script.slice(n.start,n.end).includes('individualExtrudeReceiptGeneration++')))
  const ref=Vue.ref,calls=[],accepts=[],state=ref({revision:6,mesh}),mode=ref('f'),flags={circle:false,lasso:false,modal:false}
- const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),originToSurfaceOwner:ref(null),originToVolumeOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
+ const args={beautifyOwner:ref(null),beautifyEntry:null,objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),originToSurfaceOwner:ref(null),originToVolumeOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),...logic,ref,shallowRef:Vue.shallowRef,computed:Vue.computed,watch:Vue.watch,state,
   mesh:Vue.computed(()=>state.value.mesh),mode,sel:ref([1,0]),name:ref(mesh.name),vertexGroupDocumentEpoch:ref(2),
   workspace:ref('layout'),canTopologyPreview:ref(true),tool:ref('select'),localTarget:ref(null),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
@@ -128,6 +128,7 @@ test('Actual keyboard prefix: E still calls ordinary extrusion; with individual 
  const code=script.slice(start,ending)+'\n}\nreturn keyboard',flags={focus:'viewport',lasso:false,circle:false},events=[],ref=Vue.ref
  const canvas={matches:x=>x==='canvas',closest:()=>null}
  const args=Object.fromEntries([...new Set([...code.matchAll(/\b([A-Za-z_]\w*)\.value\b/g)].map(x=>x[1]))].map(n=>[n,ref(false)]))
+ args.beautifyEntry=null // no active Beautify handoff in legacy keyboard fixture
  Object.assign(args,{tool:ref('select'),display:ref('edit'),mode:ref('f'),host:ref({querySelector:()=>canvas}),pointerAddMenu:ref(null),
   getKeyboardContext:()=>({region:'viewport',focus:flags.focus}),blendOpenKey:()=>false,blendSaveKey:()=>null,numericTransformKey:()=>false,
   openExtrude:p=>{events.push(['ordinary',p]);return true},

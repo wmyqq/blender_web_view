@@ -45,7 +45,7 @@ function harness(t,kind='duplicate'){
   assert.equal(q,all);return [...mains,...subs,...foreign]}}
  const canvas={isConnected:true,ownerDocument:doc,focus(){doc.activeElement=canvas;listeners.get('focusin')?.({target:canvas})}},host=shallowRef({querySelector:q=>q==='canvas'?canvas:null})
  const closed=`insetActive weldDialog separateDialog boolPreviewDialog cursorDialog snapDialog viewSaveOpen renameDialog`.split(' ')
- const args={...deletion,...Object.fromEntries(closed.map(k=>[k,ref(false)])),activeSelected,canSelectObject,latestQueue,objectShadeAllowed,ref,shallowRef,computed,watch,nextTick,
+ const args={beautifyOwner:ref(null),beautifyEntry:null,...deletion,...Object.fromEntries(closed.map(k=>[k,ref(false)])),activeSelected,canSelectObject,latestQueue,objectShadeAllowed,ref,shallowRef,computed,watch,nextTick,
   state,mesh,objectSelection:selection,activeName:computed(()=>selection.value.active),name:ref('A'),display:ref('object'),tool:ref('select'),menubarValue,opSearchOpen,busy,host,
   online:ref(true),previewing:ref(false),pendingFrame:ref(null),localTarget:ref(null),inCamera:ref(false),numericTransform:ref(null),readOnlyObject:ref(null),
   vertexGroupDocumentEpoch:ref(1),workspace:ref('layout'),camera:ref('iso'),projection:ref('persp'),objectShadeMenuTicket:null,nativeObjectSnapOwner:ref(null),nativeObjectSnapOpen:ref(false),objectDeleteOpen:ref(false),

@@ -36,7 +36,7 @@ function app(t,real=false){
   n.expression?.callee?.name==='watch'&&/sphereEligible|sphereReceiptEpoch\+\+/.test(script.slice(n.start,n.end)))
  const {ref,shallowRef,computed,watch}=Vue,flag={grab:false,modal:false},calls=[],accepts=[]
  const state=ref({revision:4,mesh})
- const args={objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),originToSurfaceOwner:ref(null),originToVolumeOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),...logic,ref,shallowRef,computed,watch,mesh:computed(()=>state.value.mesh),state,name:ref(mesh.name),mode:ref('v'),
+ const args={beautifyOwner:ref(null),beautifyEntry:null,objectDeleteOpen:ref(false),objectKeepOffsetOwner:ref(null),objectIndividualSnapOwner:ref(null),objectActiveSnapOwner:ref(null),geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),originToSurfaceOwner:ref(null),originToVolumeOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),...logic,ref,shallowRef,computed,watch,mesh:computed(()=>state.value.mesh),state,name:ref(mesh.name),mode:ref('v'),
   sel:ref([...live.ids]),workspace:ref('layout'),vertexGroupDocumentEpoch:ref(3),pivotMode:ref('MEDIAN_POINT'),cursorWorld:ref(null),
   canTopologyPreview:ref(true),localTarget:ref(null),proportionalOn:ref(false),insetActive:ref(false),extrudeActive:ref(false),
   slideVertexActive:ref(false),duplicateElementsActive:ref(false),duplicatePlacement:ref(null),regionPending:ref(false),
@@ -112,6 +112,7 @@ test('Actual keyboard dispatch: Shift+Alt+S owns native sphere; Alt+S retains sh
  const flags={focus:'viewport'},calls=[],ref=Vue.ref
  const canvas={matches:x=>x==='canvas',closest:()=>null}
  const args=Object.fromEntries([...new Set([...code.matchAll(/\b([A-Za-z_]\w*)\.value\b/g)].map(x=>x[1]))].map(n=>[n,ref(false)]))
+ args.beautifyEntry=null // no active Beautify handoff in legacy keyboard fixture
  Object.assign(args,{tool:ref('select'),display:ref('edit'),mode:ref('v'),mesh:ref({...mesh,shrinkFattenBlock:null}),host:ref({querySelector:()=>canvas}),
   pointerAddMenu:ref(null),getKeyboardContext:()=>({region:'viewport',focus:flags.focus}),blendOpenKey:()=>false,blendSaveKey:()=>null,
   globalThis:{document:{querySelector:()=>null}},openSphere:()=>{calls.push('sphere');return true},

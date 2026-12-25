@@ -503,6 +503,35 @@ export function viewport(host, handlers){
     applyPose(v.projection==='ORTHO'?orthographic:perspective,back,up,fullSpan(lens,v.distance))
     return true
   }
+  // Detached Beautify guides: exact source vertex IDs from actual verified
+  // native receipt, independently owned/disposed; never affect mesh or pick.
+  const beautifyOverlay=new T.Group();g.add(beautifyOverlay)
+  let beautifyOverlayOwner=null
+  function disposeBeautifyPreview(){
+    for(const o of [...beautifyOverlay.children]){beautifyOverlay.remove(o);o.geometry.dispose();o.material.dispose()}
+    beautifyOverlayOwner=null
+  }
+  function clearBeautifyPreview(owner){
+    if(!owner||owner!==beautifyOverlayOwner)return false
+    disposeBeautifyPreview();frame();return true
+  }
+  function showBeautifyPreview(owner,source,rawSource,pairs){
+    if(!owner||beautifyOverlayOwner||!meshBase||mesh!==meshBase||(meshBase!==source&&meshBase!==rawSource)||
+       meshBase.objectHidden||!Array.isArray(pairs)||pairs.length!==1||!Array.isArray(meshBase.vertices)||meshBase.vertices.length!==4)return false
+    const pair=pairs[0]
+    const endpoints=ids=>Array.isArray(ids)&&ids.length===2&&ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<4)&&new Set(ids).size===2
+    if(!pair||!endpoints(pair.removed)||!endpoints(pair.added)||new Set([...pair.removed,...pair.added]).size!==4)return false
+    const rows=[...pair.removed,...pair.added].map(i=>meshBase.vertices[i])
+    if(!rows.every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)))return false
+    beautifyOverlayOwner=owner
+    try{
+      for(const [ids,color] of [[pair.removed,0xff5050],[pair.added,0x43e8e1]]){
+        const guide=new T.LineSegments(geo(ids.flatMap(i=>convert(meshBase.vertices[i]).toArray())),new T.LineBasicMaterial({color,depthTest:false,depthWrite:false,toneMapped:false}))
+        guide.renderOrder=12;guide.raycast=()=>{};beautifyOverlay.add(guide)
+      }
+      frame();return true
+    }catch{disposeBeautifyPreview();return false}
+  }
   const insetOverlay=new T.Group()
   g.add(insetOverlay)
   function clearInsetPreview(){
@@ -611,7 +640,7 @@ export function viewport(host, handlers){
     circle?.finish('scope-changed');lasso?.cancel()
     knife.cancel('原始网格已刷新，Knife 切割已取消。')
     indexedRing=null;loopProjection=null
-    clearInsetPreview();weldPreview(null);if(handlers.proportionalActive?.())handlers.proportionalCancel?.();grab=null;meshBase=mesh=next;hidden={v:new Set(next?.hidden?.v||[]),e:new Set(next?.hidden?.e||[]),f:new Set(next?.hidden?.f||[])};setContext(entries)
+    disposeBeautifyPreview();clearInsetPreview();weldPreview(null);if(handlers.proportionalActive?.())handlers.proportionalCancel?.();grab=null;meshBase=mesh=next;hidden={v:new Set(next?.hidden?.v||[]),e:new Set(next?.hidden?.e||[]),f:new Set(next?.hidden?.f||[])};setContext(entries)
     g.matrix.identity()
     if(mesh?.matrix)g.matrix.copy(convertMatrix).multiply(new T.Matrix4().set(...mesh.matrix)).multiply(undoMatrix)
     g.updateMatrixWorld(true);draw()
@@ -1678,5 +1707,5 @@ export function viewport(host, handlers){
     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
       lens,clipStart,clipEnd,camera.isOrthographicCamera)
   }
-  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();tx.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
+  return {setMesh,setState,showBeautifyPreview,clearBeautifyPreview,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();tx.dispose();clear();disposeBeautifyPreview();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
 }

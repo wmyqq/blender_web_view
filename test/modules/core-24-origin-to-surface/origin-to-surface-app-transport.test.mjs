@@ -12,7 +12,7 @@ const p=fixture(),makeState=(after=false)=>fixtureState(p,after)
 function harness(){
  const requests=[],accepted=[],current=shallowRef(makeState()),selection=shallowRef({active:p.object,selected:[p.object]})
  const generation=ref(0),owner=shallowRef(null),canvas={isConnected:true,ownerDocument:{}},busy=ref(false)
- const args={name:ref(p.object),objectDeleteOpen:ref(false),geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),originToSurfaceOwner:owner,originToVolumeOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),objectActiveSnapOwner:shallowRef(null),objectIndividualSnapOwner:shallowRef(null),objectKeepOffsetOwner:shallowRef(null),localTarget:ref(null),numericTransform:ref(null),
+ const args={beautifyOwner:ref(null),beautifyEntry:null,name:ref(p.object),objectDeleteOpen:ref(false),geometryOriginOwner:ref(null),originToGeometryOwner:ref(null),originToSurfaceOwner:owner,originToVolumeOwner:ref(null),autoSmoothOwner:ref(null),stockAngleOwner:ref(null),objectActiveSnapOwner:shallowRef(null),objectIndividualSnapOwner:shallowRef(null),objectKeepOffsetOwner:shallowRef(null),localTarget:ref(null),numericTransform:ref(null),
   previewing:ref(false),inCamera:ref(false),online:ref(true),busy,state:current,readOnlyObject:ref(null),modelLocked:ref(false),
   objectPicked:ref(true),status:ref(''),err:ref(''),objectSelection:selection,mesh:computed(()=>current.value.mesh),
   mode:ref('v'),display:ref('object'),sel:ref([]),auth:'test',

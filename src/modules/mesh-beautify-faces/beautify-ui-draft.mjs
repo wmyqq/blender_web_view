@@ -105,7 +105,7 @@ function entryPortal(scope,entry){
  const doc=scope.document,p=entry?.portal,row=entry?.row,e=entry?.event
  if(!p?.isConnected||p.ownerDocument!==doc||!enabledElement(row,doc)||!p.contains(row)||one(doc,open)!==p||!e||e.defaultPrevented||e.repeat||e.isComposing||e.keyCode===229)return false
  if(e.type==='click'){if(e.target!==row&&!row.contains(e.target))return false}
- else if(e.type==='keydown'){if(e.key!=='Enter'||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.target!==doc.activeElement)return false}
+ else if(e.type==='keydown'){if(!(e.key==='Enter'||entry.kind==='face'&&e.key===' ')||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.target!==doc.activeElement)return false}
  else return false
  if(entry.kind==='face'){return matches(p,'[role="menu"][data-state="open"].face-pointer-popup')&&one(p,'[role="menuitem"][data-face-pointer-kind="BEAUTIFY_FILL"]')===row&&doc.activeElement===row}
  if(entry.kind==='search'){const input=entry.input,list=one(p,'[role="listbox"]')
@@ -144,7 +144,7 @@ export function createBeautifyUiDraft({enabled=false,certifiedRuntimes=[],adapte
    !keys(selection,['active','selected'])||selection.active!==object||!same(selection.selected,[object])||!Array.isArray(selected)||selected.length%2!==0||selected.length<2||selected.length>32||
    !cert.some(x=>x.version===state.version&&x.buildHash===state.buildHash&&x.pairCounts.includes(selected.length/2)))return null
   const m=meshTopology(mesh,selected.length/2)
-  if(!m||!ids(selected,m.count[2],m.count[2],m.count[2])||!ids(history,m.count[2],1,m.count[2])||history.some(i=>!selected.includes(i))||history.at(-1)!==activeFace)return null
+  if(!m||!ids(selected,m.count[2],m.count[2],m.count[2])||!ids(history,m.count[2],1,m.count[2])||history.some(i=>!selected.includes(i))||history.at(-1)!==activeFace||selected.at(-1)!==activeFace)return null
   const commandSelection=copy({mode:'f',ids:selected,activeFace,angle:I.angle})
   const snap=copy({source:Object.fromEntries(Object.entries(state).filter(([k])=>!overlays.has(k))),selection:commandSelection,history,topology:m})
   const before=api.captureBefore(state,commandSelection)

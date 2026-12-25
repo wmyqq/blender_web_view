@@ -184,6 +184,9 @@ import {similarAllowed,canOpenSimilarMenu} from './modules/ui-similar-menu/simil
 import VertexPointerMenu from './modules/ui-vertex-menu/VertexPointerMenu.vue'
 import {vertexMenuAllowed,canOpenVertexMenu} from './modules/ui-vertex-menu/vertex-menu.mjs'
 import FacePointerMenu from './modules/ui-face-menu/FacePointerMenu.vue'
+import BeautifyFacesDialog from './modules/mesh-beautify-faces/BeautifyFacesDialog.vue'
+import {createBeautifyUiDraft,beautifyDraftIdentity} from './modules/mesh-beautify-faces/beautify-ui-draft.mjs'
+import {beautifyCapability,createBeautifyPublicUiAdapter} from './modules/mesh-beautify-faces/beautify-public-ui-adapter.mjs'
 import {faceMenuAllowed,canOpenFaceMenu} from './modules/ui-face-menu/face-menu.mjs'
 import DeletePointerMenu from './modules/ui-delete-menu/DeletePointerMenu.vue'
 import {captureDeleteScope,sameDeleteScope,deleteAllowed,canOpenDeleteMenu} from './modules/ui-delete-menu/delete-menu.mjs'
@@ -200,6 +203,10 @@ const filePicker=ref(null),host=ref(null), state=shallowRef(null), busy=ref(fals
 const objectDeleteOpen=ref(false)
 const edgeMenuRequest=shallowRef(null)
 const faceMenuRequest=shallowRef(null)
+const beautifyOwner=shallowRef(null),beautifyStage=ref(''),beautifyMessage=ref(''),beautifyNativeReadback=shallowRef(null)
+const beautifySearchContent=shallowRef(null)
+let beautifyEntry=null,beautifyGeneration=0
+const beautifyDraft=createBeautifyUiDraft({enabled:true,certifiedRuntimes:[{version:'4.3.2',buildHash:null,pairCounts:[1]},{version:'5.3.1',buildHash:'6dba84d904e6',pairCounts:[1]}],adapter:createBeautifyPublicUiAdapter()})
 const vertexMenuRequest=shallowRef(null)
 const objectContextRequest=shallowRef(null)
 const objectKeepOffsetOwner=shallowRef(null)
@@ -1396,6 +1403,7 @@ async function addEmptyMaterialSlot(captured){
 
 const desc={origin_to_volume:'原点到质心（体积）',origin_to_surface:'原点到质心（表面）',origin_to_geometry:'原点到几何体',object_auto_smooth_angle:'修改 Smooth by Angle 角度',object_auto_smooth:'自动平滑着色',geometry_to_origin:'几何体到原点',objects_to_active:'选中对象到活动项',objects_to_cursor_individual:'选中对象到游标（逐对象）',objects_to_cursor_keep_offset:'选中对象到游标（保留偏移）',object_shading:'设置对象着色',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
+  if(op==='beautify_faces'||beautifyOwner.value||beautifyEntry){status.value='优化填充仅允许专用原生确认流程；未写入存档';return false}
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
   if(objectKeepOffsetOwner.value&&op!=='objects_to_cursor_keep_offset'){status.value='请等待或取消保留偏移预检；未写入存档';return false}
   if(objectIndividualSnapOwner.value&&op!=='objects_to_cursor_individual'){status.value='请等待或取消逐对象吸附预检；未写入存档';return false}
@@ -4942,6 +4950,7 @@ const opCatalog=computed(()=>{
   add('rename','重命名对象',['Rename Object','Rename'],'编辑 › 对象',canRename.value,openRename,'F2')
   add('join-tri-pair','三角对转四边面',['Tris to Quads','Join Triangles','Alt+J'],'编辑 › 面',canJoinTriPair.value,openJoinTriPair,'Alt+J')
   add('triangulate-faces','三角化选面',['Triangulate Faces','Triangulate','Ctrl+T'],'编辑 › 面',canTriangulateFaces.value,openTriangulateFaces,'Ctrl+T')
+  if(state.value?.beautifyFacesEnabled===true&&beautifyCapability(state.value))add('beautify-faces','优化填充…',['Beautify Faces','Beautify Fill'],'网格 › 面',beautifyAvailable('search'),()=>false,'','固定原生 180°，显式预览与应用；仅实际认证的独立三角对。')
   add('grid-fill','网格填充…',['Grid Fill','网格四边面填充'],'网格 › 面',!!gridFillEligible.value.scope,openGridFill,'','原生闭合偶数凸环填充；无预览，明确确认才写入。')
   add('fill-rim','填充开口为面',['Fill Boundary','Cap Hole','Fill Hole'],'编辑 › 网格',canFillRim.value,openFillRim)
   add('bridge-rims','桥接边界环',['Bridge Edge Loops','Bridge Rims'],'编辑 › 网格',canBridgeRims.value,openBridgeRims)
@@ -5145,7 +5154,7 @@ watch(activeOp,row=>{
 },{flush:'post'})
 
 function openOperatorSearch(){
-  if(objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
+  if(beautifyOwner.value||beautifyEntry||objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
       edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
       addDialog.value||vp?.hasGrab()||tool.value!=='select')return false
   opSearchQuery.value='';opSearchIndex.value=0;opSearchOpen.value=true
@@ -5158,6 +5167,7 @@ function launchOperator(id,event=null){
   if(id==='origin-to-geometry')return launchOriginToGeometryEntry('search')
   if(id==='origin-to-surface')return launchOriginToSurfaceEntry('search')
   if(id==='origin-to-volume')return launchOriginToVolumeEntry('search',event)
+  if(id==='beautify-faces')return launchBeautifySearch(event)
   executingSearch=true
   opSearchOpen.value=false
   nextTick(()=>{
@@ -5174,10 +5184,175 @@ function searchMenuKeys(e){
     e.preventDefault()
     opSearchIndex.value=stepMenuSelection(opSearchIndex.value,opSearchResults.value.length,e.key==='ArrowDown'?1:-1)
   }else if(e.key==='Enter'){
+    if(activeOp.value?.id==='beautify-faces'){if(!e.repeat)launchOperator(activeOp.value.id,e);e.preventDefault();return}
     e.preventDefault()
     if(activeOp.value)launchOperator(activeOp.value.id,e)
   }
 }
+// Beautify Faces: separate default-off public ABI, actual source portal
+// handoff, dedicated native preview, one-use explicit Apply. No legacy edit.
+function beautifyLive(entry=null,owner=null){
+  const canvas=host.value?.querySelector('canvas')
+  const allowSearch=entry==='search'||entry==='handoff',allowFace=entry==='face'||entry==='handoff'
+  const eligible=beautifyCapability(state.value)&&online.value&&(owner?beautifyOwner.value===owner:!beautifyOwner.value&&!busy.value)&&
+    objectPicked.value&&!modelLocked.value&&!readOnlyObject.value&&!previewing.value&&pendingFrame.value===null&&!inCamera.value&&!localTarget.value&&
+    !numericTransform.value&&!objectDeleteOpen.value&&!nativeObjectSnapOwner.value&&!nativeObjectSnapOpen.value&&!menubarValue.value&&
+    display.value==='edit'&&mode.value==='f'&&tool.value==='select'&&
+    !objectDeleteCompeting(allowSearch,false,false,false,false,false,false,false,false,false,false,true,allowFace)&&!!canvas
+  return {eligible,state:state.value,mesh:mesh.value,selection:objectSelection.value,selected:sel.value,history:meshPickHistory.value,activeFace:activeMeshElement.value,
+    object:name.value,display:display.value,mode:mode.value,tool:tool.value,epoch:vertexGroupDocumentEpoch.value,generation:beautifyGeneration,
+    workspace:workspace.value,camera:camera.value,projection:projection.value,canvas}
+}
+function beautifyAvailable(entry){return beautifyCapability(state.value)&&!!beautifyDraft.capture(beautifyLive(entry))}
+function beautifyRefs(entry,owner=null){
+  const live=beautifyLive(entry,owner)
+  return [live.eligible,live.state,live.mesh,live.selection,live.selected,JSON.stringify(live.selected),live.history,JSON.stringify(live.history),live.activeFace,
+    live.object,live.display,live.mode,live.tool,live.epoch,live.generation,live.workspace,live.camera,live.projection,live.canvas,state.value?.revision,
+    state.value?.scene,state.value?.frame,state.value?.timeline?.subframe,auth]
+}
+function dropBeautifyEntry(e){if(beautifyEntry!==e)return false;e.stop?.();e.ticket.cancel();beautifyEntry=null;return true}
+function prepareBeautifyEntry(entry,detail,intent=null){
+  if(beautifyEntry||beautifyOwner.value)return false
+  const live=beautifyLive(entry),scope=beautifyDraft.capture(live)
+  if(!scope)return false
+  const ticket=beautifyDraft.entryTicket(scope,detail,live)
+  if(!ticket)return false
+  const e={entry,intent,ticket,scope,stop:null};beautifyEntry=e
+  e.stop=watch(()=>beautifyRefs('handoff'),()=>{if(beautifyEntry===e&&!ticket.observe(beautifyLive('handoff')))dropBeautifyEntry(e)},{flush:'sync'})
+  return true
+}
+function beginBeautifyFace(detail,intent){
+  return !!intent&&faceMenuRequest.value===intent&&intent.allowed.includes('BEAUTIFY_FILL')&&
+    intent.canvas===host.value?.querySelector('canvas')&&intent.view===camera.value&&intent.projection===projection.value&&
+    sameDeleteScope(intent.scope,faceMenuScope.value)&&prepareBeautifyEntry('face',detail,intent)
+}
+async function completeBeautifyFace(intent){
+  const e=beautifyEntry
+  if(!e||e.entry!=='face'||e.intent!==intent||faceMenuRequest.value!==intent){if(faceMenuRequest.value===intent)faceMenuRequest.value=null;if(e)dropBeautifyEntry(e);return false}
+  await nextTick()
+  if(faceMenuRequest.value===intent)faceMenuRequest.value=null
+  return finishBeautifyEntry(e)
+}
+function launchBeautifySearch(event){
+  if(!opSearchOpen.value||activeOp.value?.id!=='beautify-faces')return false
+  const instance=beautifySearchContent.value,portal=instance?.$el??instance,input=opSearchInput.value
+  if(!portal?.isConnected||!input?.isConnected)return false
+  const rows=portal.querySelectorAll('[role="option"]#os-beautify-faces')
+  if(rows.length!==1||!prepareBeautifyEntry('search',{kind:'search',portal,row:rows[0],input,event}))return false
+  const e=beautifyEntry;executingSearch=true;opSearchOpen.value=false
+  void nextTick(()=>{try{finishBeautifyEntry(e)}finally{executingSearch=false}})
+  return true
+}
+function finishBeautifyEntry(e){
+  if(beautifyEntry!==e)return false
+  const canvas=e.scope.canvas,doc=e.scope.document
+  if(!canvas?.isConnected||canvas!==host.value?.querySelector('canvas')||doc.activeElement!==canvas){
+    if(e.entry==='search'&&canvas?.isConnected&&canvas===host.value?.querySelector('canvas')&&!doc.querySelector('[role="dialog"][data-state="open"],[role="menu"][data-state="open"],[role="alertdialog"][data-state="open"]'))canvas.focus({preventScroll:true})
+    else{dropBeautifyEntry(e);return false}
+  }
+  const attempt=e.ticket.afterClose(beautifyLive('handoff'))
+  e.stop?.();beautifyEntry=null
+  if(!attempt)return false
+  return openBeautifyOwner(attempt)
+}
+function sendBeautifyCancel(owner,request){
+  if(request)void api(beautifyDraftIdentity.cancel,{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':owner.token},body:JSON.stringify(request)}).catch(()=>{})
+}
+function inspectBeautifyOwner(owner,interrupt=false){
+  if(beautifyOwner.value!==owner)return false
+  const cancellation=owner.attempt.observe(beautifyLive(null,owner),{interrupt})
+  sendBeautifyCancel(owner,cancellation)
+  if(owner.attempt.stage()==='retired'){
+    if(owner.dispatched){beautifyMessage.value='操作已经提交，等待真实回执；请勿重复提交。';return false}
+    closeBeautifyOwner(owner,false);status.value='优化填充已取消；未提交写入';return false
+  }
+  return true
+}
+function closeBeautifyOwner(owner,restore=true){
+  if(beautifyOwner.value!==owner)return false
+  owner.stop?.();owner.monitor?.disconnect()
+  const doc=owner.attempt.scope.document
+  doc.removeEventListener('focusin',owner.inspect,true);doc.removeEventListener('pointerdown',owner.inspect,true)
+  doc.defaultView?.removeEventListener('blur',owner.inspect);doc.defaultView?.removeEventListener('resize',owner.inspect);doc.defaultView?.removeEventListener('scroll',owner.inspect,true)
+  sendBeautifyCancel(owner,owner.attempt.retire()??owner.attempt.takeCancellation())
+  vp?.clearBeautifyPreview?.(owner.overlayOwner)
+  beautifyOwner.value=null;beautifyStage.value='';beautifyMessage.value='';beautifyGeneration++;busy.value=false
+  if(restore)void nextTick(()=>{const c=owner.attempt.scope.canvas;if(!beautifyOwner.value&&!beautifyEntry&&c.isConnected&&c===host.value?.querySelector('canvas')&&
+    !doc.querySelector('[role="dialog"][data-state="open"],[role="menu"][data-state="open"],[role="alertdialog"][data-state="open"]')&&[c,doc.body].includes(doc.activeElement))c.focus({preventScroll:true})})
+  return true
+}
+function openBeautifyOwner(attempt){
+  if(beautifyOwner.value||!beautifyCapability(state.value)){attempt.retire();return false}
+  const owner={attempt,sequence:attempt.sequence,overlayOwner:Object.freeze({}),token:auth,ready:null,dispatched:false,stop:null,monitor:null}
+  owner.bind=ref=>{
+    if(beautifyOwner.value!==owner)return false
+    const ok=attempt.bindDialog(ref,beautifyLive(null,owner))
+    if(!ok)queueMicrotask(()=>inspectBeautifyOwner(owner))
+    return ok
+  }
+  owner.inspect=()=>queueMicrotask(()=>{if(beautifyOwner.value===owner)inspectBeautifyOwner(owner)})
+  beautifyOwner.value=owner;busy.value=true;beautifyStage.value='draft';beautifyMessage.value='等待明确预览；不会修改原始网格。';err.value=''
+  owner.stop=watch(()=>beautifyRefs(null,owner),()=>inspectBeautifyOwner(owner),{flush:'sync'})
+  const doc=attempt.scope.document,win=doc.defaultView
+  try{
+    owner.monitor=new win.MutationObserver(owner.inspect)
+    owner.monitor.observe(doc.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['role','data-state']})
+    doc.addEventListener('focusin',owner.inspect,true);doc.addEventListener('pointerdown',owner.inspect,true)
+    win.addEventListener('blur',owner.inspect);win.addEventListener('resize',owner.inspect);win.addEventListener('scroll',owner.inspect,true)
+  }catch{closeBeautifyOwner(owner,false);return false}
+  return true
+}
+function cancelBeautify(restore=true){
+  const owner=beautifyOwner.value
+  if(!owner)return false
+  sendBeautifyCancel(owner,owner.attempt.retire()??owner.attempt.takeCancellation())
+  if(owner.dispatched){beautifyMessage.value='操作已提交；等待回执核验，不会再次提交。';return true}
+  const closed=closeBeautifyOwner(owner,restore);if(closed)status.value='优化填充已取消；未提交写入';return closed
+}
+async function previewBeautify(){
+  const owner=beautifyOwner.value
+  if(!owner||beautifyStage.value!=='draft')return false
+  const request=owner.attempt.preview(beautifyLive(null,owner))
+  if(!request){inspectBeautifyOwner(owner);return false}
+  beautifyStage.value='pending';beautifyMessage.value='正在核验 Blender 原生优化填充…'
+  try{
+    const raw=await api(beautifyDraftIdentity.preflight,{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':owner.token},body:JSON.stringify(request)})
+    const result=owner.attempt.acceptPreview(raw,beautifyLive(null,owner));sendBeautifyCancel(owner,result.cancel)
+    if(beautifyOwner.value!==owner)return false
+    if(result.noOp){closeBeautifyOwner(owner);status.value='优化填充：原生 FINISHED，无拓扑变化；未写入存档';return true}
+    if(!result.ready||!vp?.showBeautifyPreview?.(owner.overlayOwner,owner.attempt.scope.mesh,toRaw(owner.attempt.scope.mesh),result.ready.overlay)){
+      closeBeautifyOwner(owner);status.value='原生预检或投影视口不匹配；未写入存档';return false
+    }
+    owner.ready=result.ready;beautifyStage.value='ready';beautifyMessage.value='原生预检已通过，等待明确应用；尚未写入存档。';return true
+  }catch(e){sendBeautifyCancel(owner,owner.attempt.transportFailed());if(beautifyOwner.value===owner){closeBeautifyOwner(owner);err.value=e.message||'优化填充预检失败'}return false}
+}
+async function confirmBeautify(){
+  const owner=beautifyOwner.value
+  if(!owner||beautifyStage.value!=='ready'||!owner.ready)return false
+  const response=owner.attempt.confirm({ready:owner.ready,confirm:true},beautifyLive(null,owner));sendBeautifyCancel(owner,response.cancel)
+  if(!response.command||!owner.attempt.checkRequest(response.command,beautifyLive(null,owner))){closeBeautifyOwner(owner);return false}
+  owner.dispatched=true;beautifyStage.value='commit';beautifyMessage.value='正在写入原生 Blender 存档并核验结果…'
+  try{
+    const r=await api('/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':owner.token},body:JSON.stringify(response.command)})
+    if(beautifyOwner.value!==owner||!owner.attempt.checkReceipt(r,beautifyLive(null,owner))){
+      countBeautifyUncertain(owner);return false
+    }
+    const witness=owner.ready.plan
+    closeBeautifyOwner(owner)
+    accept(r,false,[...witness.selectedAfter])
+    // Native active is independent of direct-click history; accept clears old
+    // meshPickHistory. Do NOT synthesize a browser pick from this readback.
+    beautifyNativeReadback.value=Object.freeze({mesh:mesh.value,revision:r.revision,activeFace:witness.activeAfter,history:Object.freeze([...witness.historyAfter])})
+    status.value='优化填充完成 · 原生活动面 '+(beautifyNativeReadback.value.activeFace??'无')+' · 原生历史 '+(beautifyNativeReadback.value.history.join(',')||'空');return true
+  }catch(e){sendBeautifyCancel(owner,owner.attempt.transportFailed());countBeautifyUncertain(owner);return false}
+}
+function countBeautifyUncertain(owner){
+  if(beautifyOwner.value===owner)closeBeautifyOwner(owner)
+  err.value='原生优化填充回执或当前范围无法确认，请重新同步存档；请勿重复提交。';status.value='优化填充结果需核验'
+}
+watch([state,sel,mode,display,meshPickHistory,objectSelection,name,workspace,vertexGroupDocumentEpoch],()=>{beautifyNativeReadback.value=null},{flush:'sync'})
+onUnmounted(()=>{if(beautifyEntry)dropBeautifyEntry(beautifyEntry);if(beautifyOwner.value)closeBeautifyOwner(beautifyOwner.value,false)})
+
 const loopOwnedKeys=[{owner:'modal',modal:'loop',key:'r',ctrlKey:true,repeat:true,action:'hold-loop'}]
 const pointerAddMenu=ref(null),pointerAddRequest=shallowRef(null)
 const allowPointerAdd=computed(()=>['object','edit'].includes(display.value)&&online.value&&!busy.value&&
@@ -5205,7 +5380,7 @@ function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeF
 // Shared pointer menus never dispatch across another live intent. Evaluate at
 // call time, after the later setup refs are initialized (avoid watcher TDZ).
 function pointerMenuConflict(owner){
-  return objectDeleteOpen.value||!!objectKeepOffsetOwner.value||!!objectIndividualSnapOwner.value||!!objectActiveSnapOwner.value||!!geometryOriginOwner.value||!!originToGeometryOwner.value||!!originToSurfaceOwner.value||!!originToVolumeOwner.value||!!autoSmoothOwner.value||!!stockAngleOwner.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+  return !!beautifyOwner.value||objectDeleteOpen.value||!!objectKeepOffsetOwner.value||!!objectIndividualSnapOwner.value||!!objectActiveSnapOwner.value||!!geometryOriginOwner.value||!!originToGeometryOwner.value||!!originToSurfaceOwner.value||!!originToVolumeOwner.value||!!autoSmoothOwner.value||!!stockAngleOwner.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
     owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
 }
@@ -5493,7 +5668,7 @@ function keyboard(e){
       objectActiveSnapOwner.value.stage==='preflight'){e.preventDefault();interruptActiveSnap()}
     return
   }
-  if(e.defaultPrevented||e.isComposing||e.keyCode===229||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||objectContextRequest.value)return
+  if(beautifyOwner.value||beautifyEntry||e.defaultPrevented||e.isComposing||e.keyCode===229||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||objectContextRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
   if(['text','control','popup'].includes(keyContext.focus))return
@@ -6465,7 +6640,7 @@ const faceMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.
 const faceMenuActions=computed(()=>faceMenuAllowed(faceMenuScope.value,{extrude:canExtrude.value,
   extrudeNormals:!!extrudeNormalsEligible.value.scope,individualExtrude:!!individualExtrudeEligible.value.scope,
   inset:canInset.value,poke:canPokeFaces.value,triangulate:canTriangulateFaces.value,triPair:canJoinTriPair.value,
-  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value}))
+  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value,beautify:state.value?.beautifyFacesEnabled===true&&beautifyAvailable('face')}))
 function faceMenuModalPresent(){return modePieModalPresent(false,'face')||vp?.hasGrab()}
 function cancelFaceMenu(intent){if(faceMenuRequest.value===intent)faceMenuRequest.value=null}
 watch([faceMenuScope,faceMenuActions,faceMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
@@ -6478,7 +6653,7 @@ function launchFaceMenu(canvas,point){
   const scope=faceMenuScope.value
   if(!canvas||!scope||faceMenuRequest.value||faceMenuModalPresent()||!faceMenu.value)return false
   const intent=Object.freeze({scope,canvas,view:camera.value,projection:projection.value,allowed:Object.freeze([...faceMenuActions.value])})
-  if(!faceMenu.value.openAt({viewport:canvas,clientX:point?.x,clientY:point?.y,request:intent,mode:'f',allowed:intent.allowed}))return false
+  if(!faceMenu.value.openAt({viewport:canvas,clientX:point?.x,clientY:point?.y,request:intent,mode:'f',allowed:intent.allowed,...(intent.allowed.includes('BEAUTIFY_FILL')?{beautify:true}:{})}))return false
   faceMenuRequest.value=intent
   return true
 }
@@ -6496,6 +6671,7 @@ function openFaceMenuFromButton(e){
   return launchFaceMenu(canvas,{x:Math.max(rect.left,Math.min(rect.right,x)),y:Math.max(rect.top,Math.min(rect.bottom,y))})
 }
 async function acceptFaceMenu(kind,intent){
+  if(kind==='BEAUTIFY_FILL'&&(beautifyEntry||state.value?.beautifyFacesEnabled===true))return completeBeautifyFace(intent)
   if(!intent||faceMenuRequest.value!==intent)return false
   await nextTick()
   if(faceMenuRequest.value!==intent)return false
@@ -6521,9 +6697,9 @@ async function acceptFaceMenu(kind,intent){
 const objectDeleteSession=shallowRef(null),objectDeleteProof=shallowRef(null),objectDeleteStage=ref('')
 const objectDeleteGeneration=ref(0),objectDeleteSequence=ref(0)
 let objectDeleteReceiptGeneration=0
-function objectDeleteCompeting(allowSearch=false,allowObjectContext=false,allowKeepOffset=false,allowIndividualSnap=false,allowActiveSnap=false,allowGeometryOrigin=false,allowAutoSmooth=false,allowStockAngle=false,allowOriginToGeometry=false,allowOriginToSurface=false,allowOriginToVolume=false){
-  return (!allowOriginToVolume&&originToVolumeOwner.value)||(!allowOriginToSurface&&originToSurfaceOwner.value)||(!allowOriginToGeometry&&originToGeometryOwner.value)||(!allowStockAngle&&stockAngleOwner.value)||(!allowAutoSmooth&&autoSmoothOwner.value)||(!allowGeometryOrigin&&geometryOriginOwner.value)||(!allowKeepOffset&&objectKeepOffsetOwner.value)||(!allowIndividualSnap&&objectIndividualSnapOwner.value)||(!allowActiveSnap&&objectActiveSnapOwner.value)||collapseOpen.value||deleteLoopBusy.value||!!wirePreviewOwner.value||(!allowObjectContext&&objectContextRequest.value)||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
-    deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
+function objectDeleteCompeting(allowSearch=false,allowObjectContext=false,allowKeepOffset=false,allowIndividualSnap=false,allowActiveSnap=false,allowGeometryOrigin=false,allowAutoSmooth=false,allowStockAngle=false,allowOriginToGeometry=false,allowOriginToSurface=false,allowOriginToVolume=false,allowBeautify=false,allowFace=false){
+  return (!allowBeautify&&!!beautifyOwner.value)||(!allowOriginToVolume&&originToVolumeOwner.value)||(!allowOriginToSurface&&originToSurfaceOwner.value)||(!allowOriginToGeometry&&originToGeometryOwner.value)||(!allowStockAngle&&stockAngleOwner.value)||(!allowAutoSmooth&&autoSmoothOwner.value)||(!allowGeometryOrigin&&geometryOriginOwner.value)||(!allowKeepOffset&&objectKeepOffsetOwner.value)||(!allowIndividualSnap&&objectIndividualSnapOwner.value)||(!allowActiveSnap&&objectActiveSnapOwner.value)||collapseOpen.value||deleteLoopBusy.value||!!wirePreviewOwner.value||(!allowObjectContext&&objectContextRequest.value)||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
+    deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||(!allowFace&&faceMenuRequest.value)||vertexMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
     uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
     materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value||
@@ -8823,7 +8999,9 @@ onUnmounted(()=>{if(objectMenuSnapTicket)objectMenuSnapTicket.stale=true})
   <VertexPointerMenu ref="vertexMenu" @choose="acceptVertexMenu" @cancel="cancelVertexMenu"/>
   <EdgePointerMenu ref="edgeMenu" @choose="acceptEdgeMenu" @cancel="cancelEdgeMenu"/>
   <SimilarPointerMenu ref="similarMenu" @choose="acceptSimilarMenu" @cancel="cancelSimilarMenu"/>
-  <FacePointerMenu ref="faceMenu" @choose="acceptFaceMenu" @cancel="cancelFaceMenu"/>
+  <FacePointerMenu ref="faceMenu" :before-beautify="beginBeautifyFace" @choose="acceptFaceMenu" @cancel="cancelFaceMenu"/>
+  <BeautifyFacesDialog v-if="beautifyOwner" :key="beautifyOwner.sequence" :sequence="beautifyOwner.sequence" :stage="beautifyStage"
+    :message="beautifyMessage" :bind="beautifyOwner.bind" @preview="previewBeautify" @apply="confirmBeautify" @cancel="cancelBeautify"/>
   <DeletePointerMenu ref="deleteMenu" @choose="acceptDeleteMenu" @cancel="cancelDeleteMenu"/>
   <ObjectDeleteDialog :open="objectDeleteOpen" :session="objectDeleteSession" :preflight="objectDeleteProof"
     :sequence="objectDeleteSequence" :stage="objectDeleteStage" @update:open="v=>{if(!v)closeObjectDelete()}"
@@ -9711,7 +9889,7 @@ onUnmounted(()=>{if(objectMenuSnapTicket)objectMenuSnapTicket.stale=true})
 
   <DialogRoot v-model:open="opSearchOpen">
     <DialogPortal><DialogOverlay class="veil opsearch-veil"/>
-      <DialogContent class="help opsearch" data-geometry-origin-entry="search" data-origin-to-geometry-entry="search" data-origin-to-surface-entry="search" data-origin-to-volume-entry="search"
+      <DialogContent ref="beautifySearchContent" class="help opsearch" data-geometry-origin-entry="search" data-origin-to-geometry-entry="search" data-origin-to-surface-entry="search" data-origin-to-volume-entry="search"
           @open-auto-focus="e=>{e.preventDefault();opSearchInput?.focus()}"
           @close-auto-focus="e=>{e.preventDefault();if(!executingSearch)host?.querySelector('canvas')?.focus({preventScroll:true})}">
         <DialogTitle>菜单搜索 <kbd>F3</kbd></DialogTitle>
