@@ -151,7 +151,7 @@ import {derivePanels,findWorkspace} from './native-layout.js'
 import AreaDock from './modules/ui-01/AreaDock.vue'
 import ObjectAddMenu from './modules/ui-05/ObjectAddMenu.vue'
 import ObjectContextMenu from './modules/ui-object-context/ObjectContextMenu.vue'
-import {captureObjectContext,sameObjectContext,objectContextAllowed,objectContextOriginAllowed,objectContextSnapAllowed,canOpenObjectContext} from './modules/ui-object-context/object-context.mjs'
+import {captureObjectContext,sameObjectContext,objectContextAllowed,objectContextOriginAllowed,objectContextSnapAllowed,canOpenObjectContext,objectContextSnapRows} from './modules/ui-object-context/object-context.mjs'
 import {captureObjectShadeScope,sameObjectShadeScope,objectShadeAllowed,objectShadeCommand,validObjectShadeReceipt} from './modules/core-16/object-shading-ui.mjs'
 import {captureKeepOffsetScope,sameKeepOffsetScope,keepOffsetPreflightCommand,acceptKeepOffsetPreflight,keepOffsetCancelCommand,createKeepOffsetAuthority} from './modules/snap-keep-offset/keep-offset-ui.mjs'
 import {captureIndividualSnapScope,sameIndividualSnapScope,individualSnapPreflightCommand,acceptIndividualSnapPreflight,individualSnapCancelCommand,createIndividualSnapAuthority} from './modules/snap-individual/individual-snap-ui.mjs'
@@ -8251,6 +8251,130 @@ function launchObjectGroupMenu(kind,event){
 }
 onUnmounted(()=>{if(objectGroupMenuTicket)objectGroupMenuTicket.stale=true})
 
+// UI28 native Object > Snap is a separate menubar entry, NOT the legacy
+// Shift+S or the optional UI25 pie. Reuse the already issued UI25 scope and
+// existing CORE15/17/18/19/UI22 actions; this entry owns no native proof.
+const objectMenuSnapIds=Object.freeze({SNAP_SELECTION_GRID:'selection-grid',SNAP_SELECTION_CURSOR:'selection-cursor',
+  SNAP_SELECTION_CURSOR_OFFSET:'selection-cursor-offset',SNAP_SELECTION_ACTIVE:'selection-active',SNAP_CURSOR_SELECTED:'cursor-selection',
+  SNAP_CURSOR_ORIGIN:'cursor-origin',SNAP_CURSOR_GRID:'cursor-grid',SNAP_CURSOR_ACTIVE:'cursor-active'})
+const objectMenuSnapRows=Object.freeze(objectContextSnapRows.map(row=>Object.freeze({...row,id:objectMenuSnapIds[row.kind]})))
+let objectMenuSnapTicket=null
+function captureObjectMenuSnapIntent(prospective=true){
+  if(display.value!=='object'||tool.value!=='select'||opSearchOpen.value||
+     (prospective?menubarValue.value!=='object':!!menubarValue.value)||objectShadeMenuTicket||objectGroupMenuTicket||
+     nativeObjectSnapOwner.value||nativeObjectSnapOpen.value||!online.value||busy.value||previewing.value||pendingFrame.value!==null||
+     inCamera.value||localTarget.value||numericTransform.value||readOnlyObject.value||objectDeleteOpen.value||objectDeleteCompeting()||
+     vp?.hasGrab()||vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.())return null
+  const source=state.value,m=mesh.value,selection=objectSelection.value,canvas=host.value?.querySelector('canvas'),doc=canvas?.ownerDocument
+  const chosen=selection?.selected,rows=source?.objects,contextRows=source?.context
+  if(!source||!['4.3.2','5.3.1'].includes(source.version)||!Number.isSafeInteger(source.revision)||source.revision<0||
+     typeof source.scene!=='string'||!source.scene||!Number.isSafeInteger(source.frame)||source.timeline?.frame!==source.frame||
+     !Number.isFinite(source.timeline?.subframe)||Math.fround(source.timeline.subframe)!==source.timeline.subframe||source.timeline.subframe<0||source.timeline.subframe>1||
+     !['MEDIAN_POINT','BOUNDING_BOX_CENTER','ACTIVE_ELEMENT','INDIVIDUAL_ORIGINS','CURSOR'].includes(source.transformPivot?.mode)||
+     !canvas?.isConnected||!doc||!prospective&&(doc.activeElement!==canvas||pointerAddModalPresent())||
+     !Array.isArray(chosen)||chosen.length<1||chosen.length>64||!Array.from({length:chosen.length},(_,i)=>Object.hasOwn(chosen,i)&&typeof chosen[i]==='string'&&chosen[i].length>0).every(Boolean)||new Set(chosen).size!==chosen.length||
+     !Array.isArray(rows)||!Array.from({length:rows.length},(_,i)=>Object.hasOwn(rows,i)&&!!rows[i]&&typeof rows[i].name==='string').every(Boolean)||new Set(rows.map(r=>r.name)).size!==rows.length||
+     selection.active!==name.value||m!==source.mesh||m?.name!==selection.active||!chosen.includes(selection.active))return null
+  // The old three live-state functions deliberately refuse any open menu.
+  // For this PROSPECTIVE entry only, the explicit outer checks above cover
+  // every non-menu gate (including all proof owners), and the existing
+  // live state supplies exact refs/generation/metadata. No proof/commit
+  // path consumes the prospective enabled value. After closing, evaluate
+  // the unchanged normal live functions with their ordinary focus guards.
+  const proof=(gate,owner,live,capture)=>{
+    if(source[gate]!==true||owner)return null
+    const l=live(false,prospective)
+    return capture(prospective?{...l,enabled:true}:l)
+  }
+  const keep=proof('objectKeepOffsetEnabled',objectKeepOffsetOwner.value,objectKeepOffsetLiveState,captureKeepOffsetScope)
+  const individual=proof('objectIndividualSnapEnabled',objectIndividualSnapOwner.value,objectIndividualSnapLiveState,captureIndividualSnapScope)
+  const active=proof('objectActiveSnapEnabled',objectActiveSnapOwner.value,objectActiveSnapLiveState,captureActiveSnapScope)
+  const routes=objectContextRoutePredicates(null,keep,individual,active,null,null,null)
+  // Isolate Snap from unrelated Object menu capability keys.
+  const allowed=Object.fromEntries(Object.entries(routes).filter(([k])=>k.startsWith('SNAP_')))
+  const context=captureObjectContext({enabled:true,display:display.value,tool:tool.value,revision:source.revision,epoch:vertexGroupDocumentEpoch.value,
+    workspace:workspace.value,camera:camera.value,projection:projection.value,localTarget:localTarget.value,selection,objects:rows,allowed,
+    nativePivotMode:source.transformPivot.mode,cursorOriginReset:source.cursorOriginReset,cursorWorld:source.transformPivot.cursorWorld,
+    keepOffsetKey:keep?.key??null,individualSnapKey:individual?.key??null,activeSnapKey:active?.key??null})
+  const intent=captureNativeObjectSnap({state:source,mesh:m,selection,canvas,context,keep,individual,active})
+  if(!intent)return null
+  return Object.freeze({intent,doc,nativeSelection:source.objectSelection,selectionArray:chosen,rows,refs:Object.freeze([...rows]),
+    contextRows,contextRefs:Array.isArray(contextRows)?Object.freeze([...contextRows]):null})
+}
+const objectMenuSnapScope=computed(()=>captureObjectMenuSnapIntent())
+function objectMenuSnapWitness(captured){
+  if(!captured)return null
+  const {state:s,mesh:m,selection}=captured.intent
+  // Received publication only. No mean, grid step, pose or geometry is
+  // synthesized on the client; native-origin witnesses come from UI25.
+  try{return JSON.stringify([s.version,s.buildHash,s.scene,s.frame,s.timeline?.subframe,s.objectSelection,s.transformPivot,s.cursorOriginReset,
+    s.objectKeepOffsetEnabled,s.objectIndividualSnapEnabled,s.objectActiveSnapEnabled,s.objectKeepOffsetContext,s.objectIndividualSnapContext,s.objectActiveSnapContext,
+    s.objects,s.context,selection.selected,selection.active,m.name,m.count,m.matrix,m.position,m.rotation,m.scale,m.transformLocks,m.modifiers,m.modifierInfo],
+    (_k,v)=>Object.is(v,-0)?['UI28:negative-zero']:v)}catch{return null}
+}
+function sameObjectMenuSnapIntent(a,b){
+  const list=(x,y)=>x===null&&y===null||!!x&&!!y&&x.length===y.length&&x.every((r,i)=>r===y[i])
+  return !!a&&!!b&&a.doc===b.doc&&a.nativeSelection===b.nativeSelection&&a.selectionArray===b.selectionArray&&a.rows===b.rows&&a.contextRows===b.contextRows&&
+    list(a.refs,b.refs)&&list(a.contextRefs,b.contextRefs)&&sameNativeObjectSnap(a.intent,b.intent)
+}
+function objectMenuSnapReturnFocus(event){
+  if(objectMenuSnapTicket?.portals.includes(event?.target))event.preventDefault()
+}
+function launchObjectMenuSnap(id,event){
+  if(objectMenuSnapTicket||event?.type!=='menu.itemSelect'||event.defaultPrevented||typeof event.preventDefault!=='function')return false
+  const captured=captureObjectMenuSnapIntent(),canvas=captured?.intent.canvas,doc=captured?.doc
+  if(!captured||!nativeObjectSnapAction(captured.intent,id)||typeof doc.querySelectorAll!=='function')return false
+  const all='[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'
+  const marker=value=>'[role="menu"][data-state="open"][data-reka-menubar-content][data-object-snap-menu="'+value+'"]'
+  const mains=[...doc.querySelectorAll(marker('main'))],subs=[...doc.querySelectorAll(marker('snap'))],triggers=[...doc.querySelectorAll('[role="menuitem"][data-object-snap-trigger="object"]')]
+  const root=mains[0],portal=subs[0],rootTrigger=triggers[0]
+  const children=root?.querySelectorAll('[role="menuitem"][data-reka-menubar-subtrigger][data-object-snap-trigger="snap"]'),childTrigger=children?.[0]
+  const linked=(p,t)=>p?.isConnected&&t?.isConnected&&!!p.id&&!!t.id&&t.getAttribute('aria-controls')===p.id&&p.getAttribute('aria-labelledby')===t.id
+  const open=[...doc.querySelectorAll(all)]
+  if(mains.length!==1||subs.length!==1||triggers.length!==1||children?.length!==1||!linked(root,rootTrigger)||!linked(portal,childTrigger)||
+     root===portal||!root.contains(childTrigger)||open.length!==2||!open.includes(root)||!open.includes(portal))return false
+  const items=portal.querySelectorAll('[role="menuitem"][data-object-snap-action="'+id+'"]'),item=items[0]
+  if(items.length!==1||!item?.isConnected||item.hasAttribute('data-disabled')||item.getAttribute('aria-disabled')==='true'||doc.activeElement!==item||!portal.contains(item))return false
+  const witness=objectMenuSnapWitness(captured);if(witness===null)return false
+  const ticket={portals:[root,portal],stale:false};objectMenuSnapTicket=ticket
+  const invalidate=()=>{ticket.stale=true}
+  const allowedFocus=target=>target===canvas||target===doc.body||target===rootTrigger||target===childTrigger||root.contains(target)||portal.contains(target)
+  const outside=e=>{if(!allowedFocus(e.target))invalidate()}
+  const stop=watch(()=>[state.value,mesh.value,objectSelection.value,name.value,display.value,tool.value,vertexGroupDocumentEpoch.value,workspace.value,camera.value,projection.value,
+    state.value?.revision,state.value?.scene,state.value?.frame,state.value?.timeline?.subframe,state.value?.objectKeepOffsetEnabled,state.value?.objectIndividualSnapEnabled,state.value?.objectActiveSnapEnabled,
+    state.value?.transformPivot,state.value?.cursorOriginReset,state.value?.objectKeepOffsetContext,state.value?.objectIndividualSnapContext,state.value?.objectActiveSnapContext,
+    online.value,busy.value,previewing.value,pendingFrame.value,inCamera.value,localTarget.value,numericTransform.value,readOnlyObject.value,objectDeleteOpen.value,
+    nativeObjectSnapOwner.value,nativeObjectSnapOpen.value,objectKeepOffsetOwner.value,objectIndividualSnapOwner.value,objectActiveSnapOwner.value,!!objectDeleteCompeting(),host.value],(now,old)=>{
+      if(old&&now.some((v,i)=>!Object.is(v,old[i])))invalidate()
+    },{flush:'sync'})
+  const stopPortal=watch([menubarValue,opSearchOpen],([menu,search])=>{if(menu||search)invalidate()},{flush:'sync'})
+  doc.addEventListener('focusin',outside,true);doc.addEventListener('pointerdown',invalidate,true)
+  globalThis.window?.addEventListener('blur',invalidate);globalThis.window?.addEventListener('resize',invalidate)
+  event.preventDefault();menubarValue.value=''
+  void nextTick(()=>{
+    let fresh=null
+    try{
+      if(objectMenuSnapTicket===ticket&&!ticket.stale&&!menubarValue.value&&!opSearchOpen.value&&!doc.querySelectorAll(all).length&&
+         canvas.isConnected&&canvas.ownerDocument===doc&&canvas===host.value?.querySelector('canvas')&&allowedFocus(doc.activeElement)){
+        canvas.focus({preventScroll:true})
+        if(!ticket.stale&&doc.activeElement===canvas)fresh=captureObjectMenuSnapIntent(false)
+      }
+    }finally{
+      stop();stopPortal();doc.removeEventListener('focusin',outside,true);doc.removeEventListener('pointerdown',invalidate,true)
+      globalThis.window?.removeEventListener('blur',invalidate);globalThis.window?.removeEventListener('resize',invalidate)
+      if(objectMenuSnapTicket===ticket)objectMenuSnapTicket=null
+    }
+    if(ticket.stale||!sameObjectMenuSnapIntent(captured,fresh)||witness!==objectMenuSnapWitness(fresh))return
+    const action=nativeObjectSnapAction(fresh.intent,id);if(!action)return
+    if(action.kind==='keep')void runKeepOffset(action.key)
+    else if(action.kind==='individual')void runIndividualSnap(action.key)
+    else if(action.kind==='active')void runActiveSnap(action.key)
+    else void edit(action.op,action.data)
+  })
+  return true
+}
+onUnmounted(()=>{if(objectMenuSnapTicket)objectMenuSnapTicket.stale=true})
+
 </script>
 
 <template>
@@ -8344,7 +8468,7 @@ onUnmounted(()=>{if(objectGroupMenuTicket)objectGroupMenuTicket.stale=true})
           <MenubarItem :disabled="!online||busy||previewing||modelLocked||(display==='edit'&&(key==='empty'||!writable))" @select="shape(key)"><Icon :name="key==='plane'?'plane':'logo'"/>{{title}}</MenubarItem>
         </template>
       </MenubarContent></MenubarPortal></MenubarMenu>
-      <MenubarMenu v-if="display==='object'" value="object"><MenubarTrigger data-geometry-origin-trigger="object" data-origin-to-geometry-trigger="object" data-object-shade-trigger="object" data-object-group-trigger="object">物体</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2" data-geometry-origin-entry="menu" data-geometry-origin-portal="object-main" data-origin-to-geometry-entry="menu" data-origin-to-geometry-portal="object-main" data-object-shade-menu="main" @close-auto-focus="objectShadeMenuReturnFocus" data-object-group-menu="main" v-on="{closeAutoFocus:objectGroupMenuReturnFocus}">
+      <MenubarMenu v-if="display==='object'" value="object"><MenubarTrigger data-geometry-origin-trigger="object" data-origin-to-geometry-trigger="object" data-object-shade-trigger="object" data-object-group-trigger="object" data-object-snap-trigger="object">物体</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2" data-geometry-origin-entry="menu" data-geometry-origin-portal="object-main" data-origin-to-geometry-entry="menu" data-origin-to-geometry-portal="object-main" data-object-shade-menu="main" @close-auto-focus="objectShadeMenuReturnFocus" data-object-group-menu="main" data-object-snap-menu="main" v-on="{closeAutoFocus:[objectGroupMenuReturnFocus,objectMenuSnapReturnFocus]}">
         <MenubarSub><MenubarSubTrigger>设置原点 <kbd>›</kbd></MenubarSubTrigger>
           <MenubarPortal><MenubarSubContent class="pop" :side-offset="3" data-geometry-origin-entry="menu" data-geometry-origin-portal="set-origin" data-origin-to-geometry-entry="menu" data-origin-to-geometry-portal="set-origin">
             <MenubarItem :disabled="state?.geometryOriginEnabled!==true||!geometryOriginMenuScope" @select="launchGeometryOriginEntry('menu')">几何体到原点…</MenubarItem>
@@ -8352,6 +8476,14 @@ onUnmounted(()=>{if(objectGroupMenuTicket)objectGroupMenuTicket.stale=true})
             <MenubarItem :disabled="!canApplyTransform" @select="openOriginToCursor">原点到 3D 游标</MenubarItem>
             <MenubarItem disabled>原点到质心（表面） <small>未实现</small></MenubarItem>
             <MenubarItem disabled>原点到质心（体积） <small>未实现</small></MenubarItem>
+          </MenubarSubContent></MenubarPortal>
+        </MenubarSub>
+        <MenubarSub><MenubarSubTrigger data-object-snap-trigger="snap">吸附 <kbd>›</kbd></MenubarSubTrigger>
+          <MenubarPortal><MenubarSubContent class="pop" :side-offset="3" data-object-snap-menu="snap" @close-auto-focus="objectMenuSnapReturnFocus">
+            <template v-for="row in objectMenuSnapRows" :key="row.id">
+              <MenubarSeparator v-if="row.separator" class="sep"/>
+              <MenubarItem :data-object-snap-action="row.id" :title="row.english" :disabled="!row.route||!objectMenuSnapScope?.intent.allowed.includes(row.id)" @select="launchObjectMenuSnap(row.id,$event)">{{row.label}} <small v-if="!row.route">未实现</small></MenubarItem>
+            </template>
           </MenubarSubContent></MenubarPortal>
         </MenubarSub>
         <MenubarSeparator class="sep"/>
