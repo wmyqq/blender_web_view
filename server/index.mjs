@@ -1,4 +1,6 @@
 import http from 'node:http';
+import {createUI30MainBridge,UI30_ROUTES} from './modules/ui-30-object-select/main-server-bridge.mjs';
+import {readUI30Body} from './modules/ui-30-object-select/strict-body.mjs';
 import { spawn } from 'node:child_process';
 import { createRpcFrameDecoder } from './modules/core-09/rpc-frame.mjs';
 import {createCollapsePreviewProof} from './modules/mesh-43/preview-proof.mjs';
@@ -178,6 +180,10 @@ const versionFile = id => {
   if(!idRE.test(id)) throw Error('Invalid checkpoint ID');
   return path.join(dir,id+'.blend');
 };
+// UI30 connected default-OFF entry: broker is unavailable until actual OS/native/
+// immutable source qualification. Environment opt-in alone cannot launch.
+const ui30Bridge=createUI30MainBridge({env:process.env,token,enqueue,archivePath:versionFile,broker:null,
+  readCurrent:()=>({info,mainWorker:client,publication:cache,healthy:healthy(client)&&client?.ready===true,importing})});
 async function journal(next,beforePublish=null){
   const tmp = record+'.'+randomUUID();
   try{
@@ -194,6 +200,7 @@ async function journal(next,beforePublish=null){
 function retire(worker,error,kill=true){
   if(!worker||worker.retired)return;
   worker.retired=true;
+  if(client===worker)ui30Bridge.mainRetired();
   if(client===worker)autoSmoothAngleProof.invalidate();
   if(client===worker)originToGeometryProof.invalidate();
   if(client===worker)originToSurfaceProof.invalidate();
@@ -211,6 +218,7 @@ function healthy(worker){
 }
 async function boot(){
   if(healthy(client))return client;
+  ui30Bridge.mainWriteIntent();
   if(client)retire(client,fail(503,'Blender 无头进程不可用'));
   const nonce=randomBytes(16).toString('hex');
   const child=spawn(binary,['--factory-startup','-b','-Y','--python-exit-code','17','-t','2','--python',path.join(root,'server/worker.py')],{
@@ -267,6 +275,7 @@ function rpc(worker,cmd){
     retire(worker,error);
     return Promise.reject(error);
   }
+  if(client===worker)ui30Bridge.beforeMainRPC(cmd.op);
   const id=++serial,received=wait(worker,id);
   try{
     worker.child.stdin.write(JSON.stringify({...cmd,id})+'\n',error=>{
@@ -329,11 +338,13 @@ async function commit(id,result,event,rename=null,beforePublish=null){
   if(rename&&entries.length>1)renames[id]={...rename,previous:entries.at(-2)};
   await journal({entries,labels:labels().slice(0,end).concat(revise?'添加几何体':events[event]).slice(-32),
     cursor:entries.length-1,revision:info.revision+1,lastAdd,renames},beforePublish);
+  ui30Bridge.published();
   cache=result;
   for(const value of removed) await fs.rm(versionFile(value),{force:true}).catch(()=>{});
   return {...shape(result),...(rename?{selectionRename:rename}:{})};
 }
 async function importBlend(req){
+  ui30Bridge.mainWriteIntent();
   collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();keepOffsetProof.invalidate();individualSnapProof.invalidate();activeSnapProof.invalidate();geometryOriginProof.invalidate();autoSmoothProof.invalidate();autoSmoothAngleProof.invalidate();originToGeometryProof.invalidate();originToSurfaceProof.invalidate();invalidateVolumeScope();
   const revision=Number(req.headers['x-modeler-revision']);
   if(!Number.isSafeInteger(revision)||revision!==info.revision) throw fail(409,'场景已变化，请重新同步后打开文件');
@@ -377,6 +388,7 @@ async function importBlend(req){
   }finally{await fs.rm(staging,{force:true});}
 }
 async function op(raw){
+  ui30Bridge.mainWriteIntent();
   // Even same-revision intervening write intent retires a pending preview.
   if(raw?.op!=='collapse_wire')collapseProof.invalidate();
   if(raw?.op!=='delete_edge_loop')deleteLoopProof.invalidate();
@@ -635,7 +647,7 @@ async function op(raw){
       const rename=historyRename(info.cursor,cursor);
       const object=rename&&raw.object===rename.from?rename.to:raw.object;
       const r=await rpc(w,{op:'load',path:versionFile(info.entries[cursor]),object});
-      await journal({...info,cursor,revision:info.revision+1}); cache=r;
+      await journal({...info,cursor,revision:info.revision+1}); ui30Bridge.published(); cache=r;
       return {...shape(r),...(rename?{selectionRename:rename}:{})};
     }catch(e){await restoreWorker(w,old);throw e;}
   }
@@ -720,10 +732,18 @@ async function handle(req,res){
   if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host||'')) throw fail(403,'仅允许本机访问');
   const url=new URL(req.url,'http://'+host);
   const p=url.pathname;
+  if(UI30_ROUTES.includes(p)){
+    if(req.method!=='POST'||url.search||req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'原生物体选择未获本机授权');
+    const data=await readUI30Body(req),input={path:p,method:req.method,host,origin:req.headers.origin,token:req.headers['x-modeler-token'],session:req.headers['x-modeler-ui30-session']};
+    res.once('close',()=>{if(!res.writableEnded)ui30Bridge.disconnected(input,data);});
+    const result=await ui30Bridge.route(input,data);return send(res,result.status,result.body);
+  }
   if(p==='/api/version'&&req.method==='GET') return send(res,200,{revision:info.revision});
   if(p==='/api/state'&&req.method==='GET') {
     const name=url.searchParams.get('object');
     const v=await enqueue(async()=>{
+      ui30Bridge.observeFocus(name);
       collapseProof.observeObject(name);deleteLoopProof.observeObject(name);subdivideWireProof.observeObject(name);extrudeVertexProof.observeObject(name);materialPreserveProof.observeObject(name);keepOffsetProof.observeObject(name);individualSnapProof.observeObject(name);activeSnapProof.observeObject(name);geometryOriginProof.observeObject(name);autoSmoothProof.observeObject(name);observeAngleFocus(name);observeOriginFocus(name);
       const snapshot=name && cache?.mesh?.name!==name ? await rpc(await live(),{op:'read',object:name}) : cache;
       observeOriginState(name,snapshot);
@@ -1159,7 +1179,7 @@ async function handle(req,res){
       throw fail(400,'删除边循环取消参数无效');
     const result=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:deleteLoopProof.cancel(collapseContext(),data.object,data.sequence,data.proof),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('deleteLoop',deleteLoopProof.cancel(collapseContext(),data.object,data.sequence,data.proof)),revision:info.revision};
     });
     return send(res,200,result);
   }
@@ -1215,7 +1235,7 @@ async function handle(req,res){
       throw fail(400,'细分独立裸边取消参数无效');
     const result=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:subdivideWireProof.cancel(collapseContext(),data.object,data.sequence,data.proof),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('subdivideWire',subdivideWireProof.cancel(collapseContext(),data.object,data.sequence,data.proof)),revision:info.revision};
     });
     return send(res,200,result);
   }
@@ -1229,7 +1249,7 @@ async function handle(req,res){
       throw fail(400,'挤出独立顶点取消参数无效');
     const result=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:extrudeVertexProof.cancel(collapseContext(),data.object,data.sequence,data.proof),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('extrudeVertex',extrudeVertexProof.cancel(collapseContext(),data.object,data.sequence,data.proof)),revision:info.revision};
     });
     return send(res,200,result);
   }
@@ -1269,7 +1289,7 @@ async function handle(req,res){
       throw fail(400,'塌陷取消参数无效');
     const result=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:collapseProof.cancel(collapseContext(),data.object,data.sequence,data.proof),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('collapse',collapseProof.cancel(collapseContext(),data.object,data.sequence,data.proof)),revision:info.revision};
     });
     return send(res,200,result);
   }
@@ -1306,7 +1326,7 @@ async function handle(req,res){
       throw fail(400,'独占材质取消参数无效');
     const value=await enqueue(async()=>{
       if(d.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:materialPreserveProof.cancel(materialPreserveContext(),d.object,d.sequence,d.proof),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('materialPreserve',materialPreserveProof.cancel(materialPreserveContext(),d.object,d.sequence,d.proof)),revision:info.revision};
     });
     return send(res,200,value);
   }
@@ -1339,7 +1359,7 @@ async function handle(req,res){
     if(!data)throw fail(400,'保留偏移吸附取消参数无效');
     const value=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:keepOffsetProof.cancel(keepOffsetContext(),data),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('keepOffset',keepOffsetProof.cancel(keepOffsetContext(),data)),revision:info.revision};
     });
     return send(res,200,value);
   }
@@ -1372,7 +1392,7 @@ async function handle(req,res){
     if(!data)throw fail(400,'逐对象吸附取消参数无效');
     const value=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:individualSnapProof.cancel(individualSnapContext(),data),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('individualSnap',individualSnapProof.cancel(individualSnapContext(),data)),revision:info.revision};
     });
     return send(res,200,value);
   }
@@ -1405,7 +1425,7 @@ async function handle(req,res){
     if(!data)throw fail(400,'吸附到活动物体取消参数无效');
     const value=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:activeSnapProof.cancel(activeSnapContext(),data),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('activeSnap',activeSnapProof.cancel(activeSnapContext(),data)),revision:info.revision};
     });
     return send(res,200,value);
   }
@@ -1438,7 +1458,7 @@ async function handle(req,res){
     if(!data)throw fail(400,'几何体到原点取消参数无效');
     const value=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:geometryOriginProof.cancel(geometryOriginContext(),data),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('geometryOrigin',geometryOriginProof.cancel(geometryOriginContext(),data)),revision:info.revision};
     });
     return send(res,200,value);
   }
@@ -1471,7 +1491,7 @@ async function handle(req,res){
     if(!data)throw fail(400,'按角度自动平滑取消参数无效');
     const value=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:autoSmoothProof.cancel(autoSmoothContext(),data),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('autoSmooth',autoSmoothProof.cancel(autoSmoothContext(),data)),revision:info.revision};
     });
     return send(res,200,value);
   }
@@ -1506,7 +1526,7 @@ async function handle(req,res){
     if(!data)throw fail(400,'修改自动平滑角度取消参数无效');
     const value=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:autoSmoothAngleProof.cancel(autoSmoothAngleContext(),data),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('autoSmoothAngle',autoSmoothAngleProof.cancel(autoSmoothAngleContext(),data)),revision:info.revision};
     });
     return send(res,200,value);
   }
@@ -1542,7 +1562,7 @@ async function handle(req,res){
     if(!data)throw fail(400,'原点到几何体取消参数无效');
     const value=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:originToGeometryProof.cancel(originToGeometryContext(),data),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('originToGeometry',originToGeometryProof.cancel(originToGeometryContext(),data)),revision:info.revision};
     });
     return send(res,200,value);
   }
@@ -1578,7 +1598,7 @@ async function handle(req,res){
     if(!data)throw fail(400,'原点到表面质心取消参数无效');
     const value=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:originToSurfaceProof.cancel(originToSurfaceContext(),data),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('originToSurface',originToSurfaceProof.cancel(originToSurfaceContext(),data)),revision:info.revision};
     });
     return send(res,200,value);
   }
@@ -1615,7 +1635,7 @@ async function handle(req,res){
     if(!data)throw fail(400,'原点到体积质心取消参数无效');
     const value=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
-      return {cancelled:originToVolumeProof.cancel(originToVolumeContext(),data),revision:info.revision};
+      return {cancelled:ui30Bridge.peerCancelled('originToVolume',originToVolumeProof.cancel(originToVolumeContext(),data)),revision:info.revision};
     });
     return send(res,200,value);
   }
@@ -1817,6 +1837,7 @@ const server=http.createServer((req,res)=>{
 server.requestTimeout=25000;
 server.headersTimeout=10000;
 async function close(){
+  ui30Bridge.close();
   server.close();
   if(client){const w=client; w.child.stdin.end(); const timer=setTimeout(()=>retire(w,fail(503,'Blender 服务已关闭')),1500); timer.unref();}
   await queue.catch(()=>{});
@@ -1839,6 +1860,7 @@ try{
     const id=randomUUID();
     await rpc(w,{op:'save',output:versionFile(id)});
     await journal({entries:[id],labels:[source?'原始工程副本':'初始场景'],cursor:0,revision:0});
+    ui30Bridge.published();
   }
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});
   console.log('MODELER_READY http://127.0.0.1:'+server.address().port);
