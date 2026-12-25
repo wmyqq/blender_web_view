@@ -1,0 +1,123 @@
+{
+  "candidate": "f19bf6089f63842a34994b86f0d75e3f456ec5ec",
+  "appSha": "40ba0f5ee2dbf11e7a557535c725cae8905815821273e7c00aa5c0c0848caf30",
+  "status": "passed",
+  "browser": "HeadlessChrome/159.0.8154.112",
+  "sourceUnchanged": true,
+  "post": {
+    "op": "dissolve_degenerate",
+    "revision": 0,
+    "object": "Degenerate witness",
+    "data": {
+      "mode": "v",
+      "ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "threshold": 0.05
+    }
+  },
+  "receipt": {
+    "mode": "v",
+    "sourceIds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ],
+    "threshold": 0.05,
+    "before": [
+      17,
+      19,
+      5
+    ],
+    "after": [
+      14,
+      15,
+      4
+    ],
+    "selected": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "protected": {
+      "vertices": [],
+      "edges": [],
+      "faces": []
+    }
+  },
+  "counts": [
+    14,
+    15,
+    4
+  ],
+  "revision": [
+    0,
+    1,
+    2
+  ],
+  "focus": true,
+  "ui": {
+    "canvas": [
+      0,
+      60,
+      1189,
+      751
+    ],
+    "focus": true,
+    "active": {
+      "tag": "CANVAS",
+      "text": "",
+      "role": null,
+      "aria": "\u4ea4\u4e92\u5f0f 3D \u5efa\u6a21\u89c6\u53e3"
+    },
+    "view": "\u7528\u6237 \u00b7 \u900f\u89c6\nScene / Degenerate witness",
+    "footer": "\u9000\u5316\u6eb6\u89e3\u5b8c\u6210 \u00b7 150 ms\n\u70b9 14 / 14 \u00b7 \u8fb9 15 / 15 \u00b7 \u9762 4 / 4\nR1 / \u81ea\u52a8\u4fdd\u5b58",
+    "panel": "\u7f51\u683c\u7f16\u8f91\n14 \u70b9\n\u6846\u9009 B\n\u5237\u9009 C\n\u8fde\u7eed\u591a\u9009\n\u5168\u9009\n\u5957\u7d22\nCtrl+\u53f3\u952e\u5957\u7d22\u52a0\u9009\uff1bCtrl+Shift+\u53f3\u952e\u51cf\u9009\u3002\u66ff\u6362\u9700\u5f00\u542f\u7a7f\u900f\u3002\n\u53cd\u9009 Ctrl+I\u9009\u62e9\u76f8\u8fde\u5143\u7d20\u9009\u62e9\u6700\u77ed\u8def\u5f84\u9009\u62e9\u677e\u6563\u51e0\u4f55\u5206\u79bb\u6240\u9009\u90e8\u4ef6 P\n\u9690\u85cf H\n\u9694\u79bb\n\u663e\u793a\u9690\u85cf\n\u79fb\u52a8\uff0f\u6324\u51fa\nX\nY\nZ\n\u79fb\u52a8\n\u6324\u51fa E\n\u62d3\u6251\n\u9762\u5185\u63d2 I\u9876\u70b9\u5012\u89d2 Ctrl+Shift+B\u8fb9\u5012\u89d2 Ctrl+B\u9876\u70b9\u6ed1\u79fb Shift+V\n\u6309\u8ddd\u79bb\u5408\u5e76\n\u5efa\u8fb9\uff0f\u9762 F\n\u73af\u5207\n\u5220\u9664 X\n\u91cd\u7b97\u5916\u4fa7\u6cd5\u7ebf \u21e7N\n\u52a0\u70b9\uff08\u672c\u5730\u5750\u6807\uff09\n\u6dfb\u52a0\u9876\u70b9",
+    "cue": "",
+    "mode": "edit"
+  },
+  "oracleMatch": true,
+  "undoBytes": true,
+  "downloadSha": "9385919a6e2ffceaf0a7647dbcd37338a915df8d9235a556d2954f1c17fc16e3"
+}

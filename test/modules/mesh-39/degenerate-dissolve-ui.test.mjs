@@ -10,36 +10,56 @@ const root=new URL('../../../',import.meta.url)
 const source=await readFile(new URL('src/App.vue',root),'utf8'),parsed=parseVueApp(source,'App.vue'),script=parsed.source,ast=parsed.body
 const m={name:'Edge',count:[8,8,2],vertices:[[-3,-1,0],[-2.92,-1,0],[-1,1,0],[-3,1,0],[1,-1,0],[3,-1,0],[3,1,0],[1,1,0]],
  edges:[[0,3],[0,1],[1,2],[2,3],[4,7],[4,5],[5,6],[6,7]],faces:[[0,1,2,3],[4,5,6,7]],modifierInfo:[],hidden:{v:[],e:[],f:[]},
- degenerateDissolveBlock:null,degenerateDissolveCandidates:[{edge:1,face:0,minExclusive:.08002,maxInclusive:.5}]}
+ degenerateDissolveBlock:null,degenerateDissolveThreshold:{min:1e-6,max:50,default:.0001}}
 const vnew=[[-2.96,-1,0],[-1,1,0],[-3,1,0],[1,-1,0],[3,-1,0],[3,1,0],[1,1,0]]
 const ids=mode=>mode==='e'?[1]:[1,0]
 const live=mode=>({enabled:true,mesh:m,mode,ids:ids(mode),object:m.name,workspace:'layout',revision:6,epoch:2})
 const draft={threshold:'.09'}
 const reply=mode=>({revision:7,mesh:{...m,count:[7,7,2],vertices:vnew,edges:[[0,2],[1,2],[3,6],[3,4],[4,5],[5,6],[0,1]],faces:[[0,1,2],[3,4,5,6]]},
- selected:mode==='v'?[0]:[],degenerateDissolve:{mode,sourceIds:[...ids(mode)].sort((a,b)=>a-b),sourceEdge:1,threshold:.09,vertex:0,face:0,selected:mode==='v'?[0]:[]}})
-test('exact single short edge or endpoint request, full precision safe default and bounded threshold',()=>{
+ selected:mode==='v'?[0]:[],degenerateDissolve:{mode,sourceIds:[...ids(mode)].sort((a,b)=>a-b),threshold:.09,
+ before:[8,8,2],after:[7,7,2],selected:mode==='v'?[0]:[],protected:{
+ vertices:[[2,1],[3,2],[4,3],[5,4],[6,5],[7,6]],edges:[[3,1],[4,2],[5,3],[6,4],[7,5]],faces:[[1,1]]}}})
+test('Selection is any valid raw edge selection or induced edge set, using native RNA threshold',()=>{
  for(const mode of ['v','e']){
   const l=live(mode),s=logic.degenerateDissolveEligibility(l).scope
-  assert.ok(s);assert.deepEqual(logic.degenerateDissolveDefaults(s),{threshold:'0.09'})
+  assert.ok(s);assert.deepEqual(logic.degenerateDissolveDefaults(s),{threshold:'0.0001'})
   assert.deepEqual(logic.degenerateDissolveCommand(s,l,draft).data,{mode,ids:ids(mode),threshold:.09})
-  for(const v of ['','0','.01','.08002','.50000001','Infinity','NaN','0x99','1.2.3'])assert.equal(logic.degenerateDissolveCommand(s,l,{threshold:v}),null)
+  for(const v of ['','0','51','Infinity','NaN','0x99','1.2.3'])assert.equal(logic.degenerateDissolveCommand(s,l,{threshold:v}),null)
+  assert.ok(logic.degenerateDissolveCommand(s,l,{threshold:'1e-6'}))
+  assert.ok(logic.degenerateDissolveCommand(s,l,{threshold:'50'}))
   for(const mod of [{ids:[]},{mode:'f'},{workspace:'other'},{revision:7},{enabled:false},{mesh:{...m,degenerateDissolveBlock:'隐藏'}},
    {mesh:{...m,edges:[null,...m.edges.slice(1)]}}])assert.equal(logic.degenerateDissolveCommand(s,{...l,...mod},draft),null)
  }
- const tiny=logic.degenerateDissolveEligibility({...live('e'),mesh:{...m,degenerateDissolveCandidates:[{edge:1,face:0,minExclusive:.08,maxInclusive:.081}]}}).scope
- const d=logic.degenerateDissolveDefaults(tiny);assert.ok(Number(d.threshold)>.08&&Number(d.threshold)<=.081)
+ assert.ok(logic.degenerateDissolveEligibility({...live('e'),ids:[1,2,4]}).scope)
+ assert.equal(logic.degenerateDissolveEligibility({...live('v'),ids:[0]}).scope,null)
 })
-test('native actual representative mid-point, triangle and surviving indexed geometry; every malformed receipt rejected',()=>{
+test('Receipts verify protected original-source maps and true native selection without imposing a midpoint',()=>{
  for(const mode of ['v','e']){
   const l=live(mode),s=logic.degenerateDissolveEligibility(l).scope,data=logic.degenerateDissolveCommand(s,l,draft).data
   const valid=r=>logic.validDegenerateDissolveReceipt(r,s,data)
   assert.equal(valid(reply(mode)),true)
-  for(const alter of [r=>r.revision++,r=>r.mesh.vertices[0][0]+=.01,r=>r.mesh.vertices[1][0]+=1,r=>r.mesh.faces[1].reverse(),
-   r=>r.mesh.edges[1]=[3,4],r=>r.degenerateDissolve.threshold=.1,r=>r.degenerateDissolve.face=1,r=>r.degenerateDissolve.sourceEdge=0,
-   r=>r.selected=mode==='v'?[]:[0],r=>delete r.degenerateDissolve,r=>r.mesh.vertices.pop(),r=>r.mesh.edges[0]=null]){
+  const legalAffected=structuredClone(reply(mode));legalAffected.mesh.vertices[0][0]+=.01
+  assert.equal(valid(legalAffected),true)
+  for(const alter of [r=>r.revision++,r=>r.mesh.vertices[1][0]+=1,r=>r.mesh.faces[1].reverse(),
+   r=>r.mesh.edges[1]=[3,4],r=>r.degenerateDissolve.threshold=.1,r=>r.degenerateDissolve.protected.faces=[],
+   r=>r.degenerateDissolve.protected.vertices[0][0]=0,r=>r.selected=mode==='v'?[]:[0],
+   r=>delete r.degenerateDissolve,r=>r.mesh.vertices.pop(),r=>r.mesh.edges[0]=null]){
    const fake=structuredClone(reply(mode));alter(fake);assert.equal(valid(fake),false)
   }
  }
+})
+test('Native long-edge collinear face dissolves into adjacent pentagon, not a predicted short-edge midpoint',()=>{
+ const source={...m,count:[5,6,2],vertices:[[0,0,0],[1,.00001,0],[2,0,0],[0,-1,0],[2,-1,0]],
+   edges:[[0,2],[0,1],[1,2],[2,4],[0,3],[3,4]],faces:[[0,1,2],[2,0,3,4]]}
+ const l={...live('v'),mesh:source,ids:[0,1,2]},s=logic.degenerateDissolveEligibility(l).scope
+ const data=logic.degenerateDissolveCommand(s,l,{threshold:'.05'}).data
+ const result={revision:7,mesh:{...source,count:[5,5,1],vertices:[[0,0,0],[1,.000005,0],[2,0,0],[0,-1,0],[2,-1,0]],
+   edges:[[0,1],[1,2],[2,4],[0,3],[3,4]],faces:[[2,1,0,3,4]]},selected:[0,1,2],
+   degenerateDissolve:{mode:'v',sourceIds:[0,1,2],threshold:.05,before:[5,6,2],after:[5,5,1],selected:[0,1,2],
+     protected:{vertices:[[3,3],[4,4]],edges:[[5,4]],faces:[]}}}
+ assert.equal(logic.validDegenerateDissolveReceipt(result,s,data),true)
+ const bad=structuredClone(result);bad.mesh.vertices[4][1]=0
+ assert.equal(logic.validDegenerateDissolveReceipt(bad,s,data),false)
 })
 function app(t,mode){
  const names=['desc','edit','degenerateDissolveOpen','degenerateDissolveReceiptGeneration','degenerateDissolveLiveState','degenerateDissolveEligible',
@@ -104,7 +124,7 @@ test('actual App stale in-flight ABA and malformed response never replace select
 test('dialog actual SFC, exact threshold numeric bounds and confirmed native request',async()=>{
  const s=await readFile(new URL('src/modules/mesh-39/DegenerateDissolveDialog.vue',root),'utf8')
  const {descriptor,errors}=parse(s);assert.deepEqual(errors,[])
- assert.match(descriptor.template.content,/session.minExclusive.*session.maxInclusive/)
+ assert.match(descriptor.template.content,/session.min.*session.max/)
  assert.match(descriptor.template.content,/退化溶解阈值/)
  assert.match(descriptor.template.content,/:disabled="!open\|\|!!reason"/)
  const compiled=compileScript(descriptor,{id:'degenerate-dissolve'})

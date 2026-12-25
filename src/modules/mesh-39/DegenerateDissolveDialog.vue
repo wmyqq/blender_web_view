@@ -12,13 +12,13 @@ function confirm(){if(props.open&&!reason.value)emit('confirm',{scope:props.sess
   <DialogPortal><DialogOverlay class="veil inset-veil"/>
    <DialogContent class="help inset-help degenerate-dissolve-dialog" @close-auto-focus="emit('return-focus',$event)">
     <DialogTitle>退化溶解 Degenerate Dissolve</DialogTitle>
-    <DialogDescription>仅支持独立凸平面四边面上的一个短边或两个端点。Blender 原生短边合并，生成三角面且净减一个点和一条边；UV 中点插值，可能的其他属性损失会拒绝。无预览。</DialogDescription>
+    <DialogDescription>Blender 原生处理所选边或端点范围内的短边、退化面。相邻面可能随原生拓扑变化，受影响的属性与 UV 使用原生合并规则；确认才写入。</DialogDescription>
     <form @submit.prevent="confirm">
      <template v-if="session&&draft">
-      <p>原始边 #{{session.edge}} · 原始面 #{{session.face}}</p>
+      <p>所选 {{session.ids.length}} 项 · 涉及原始边 {{session.edges.length}} 条</p>
       <label>局部阈值 <input aria-label="退化溶解阈值" type="text" inputmode="decimal" :value="draft.threshold"
        @input="emit('update:draft',{threshold:$event.target.value})"></label>
-      <p class="hint">阈值大于 {{session.minExclusive}}，不超过 {{session.maxInclusive}}。下限包含数值精度保护；不等于普通溶解边或距离合并。</p>
+      <p class="hint">Blender 原生阈值范围 {{session.min}} – {{session.max}}。不等于普通溶解边或距离合并。</p>
       <p v-if="reason" class="inset-stage" role="status">{{reason}}</p>
      </template>
      <div class="dialog-actions">

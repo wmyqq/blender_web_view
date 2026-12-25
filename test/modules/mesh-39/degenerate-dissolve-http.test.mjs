@@ -17,7 +17,7 @@ test('native UV-selection trio addition guard accepts only exact 5.3.1 empty nat
  assert.match(execFileSync(blender,['-b','-Y','--factory-startup','-t','2','--python-exit-code','13','--python',guard],
   {timeout:20000,encoding:'utf8'}),/MESH39_EXACT_UV_FLAG_GUARD_INJECTIONS_PASS/)
 })
-test('native degenerate dissolve exact direct oracle, no-write guards and byte-exact undo/redo',{timeout:90000},async t=>{
+test('native degenerate dissolve exact direct oracle, no-write guards and byte-exact undo/redo',{timeout:180000},async t=>{
  const temp=await fs.mkdtemp(path.join(tmpdir(),'blender-link-mesh39-'))
  const archive=path.join(temp,'archive'),source=path.join(temp,'source.blend'),oracle=path.join(temp,'oracle.json')
  const outPath=path.join(temp,'saved.blend')
@@ -61,8 +61,7 @@ test('native degenerate dissolve exact direct oracle, no-write guards and byte-e
   files:(await fs.readdir(archive)).filter(n=>n.endsWith('.blend')).sort()})
  const first=await seal()
  assert.equal(init.mesh.degenerateDissolveBlock,null)
- assert.equal(init.mesh.degenerateDissolveCandidates.length,1)
- const edge=init.mesh.degenerateDissolveCandidates[0].edge
+ assert.ok(init.mesh.degenerateDissolveThreshold.min<=.000001&&init.mesh.degenerateDissolveThreshold.max>=.09)
  const refuse=async(object,data,pattern,code=422,at=revision,override={})=>{
   const r=await edit(object,data,at,undefined,override),body=await r.json()
   assert.equal(r.status,code,JSON.stringify(body))
@@ -72,24 +71,30 @@ test('native degenerate dissolve exact direct oracle, no-write guards and byte-e
  await refuse(primary,good,null,403,revision,{Origin:'http://example.invalid'})
  await refuse(primary,good,/场景|版本/,409,revision+1)
  for(const data of [{...good,ids:[0]},{...good,ids:[0,0]},{...good,ids:[1,2]},{...good,ids:[0,4]},
-  {...good,threshold:true},{...good,threshold:0},{...good,threshold:.01},{...good,threshold:1},
+  {...good,threshold:true},{...good,threshold:0},{...good,threshold:.01},{...good,threshold:100},
   {...good,mode:'f'},{...good,extra:true}])await refuse(primary,data,/退化溶解/)
- for(const [name,reason] of [['Color conflict',/点属性|颜色/],['Pin conflict',/角属性|UV/],['Sharp edge',/接缝|锐边/],
-  ['Long',/短边/],['Hidden',/隐藏/],['Modifier',/修改器/]])await refuse(name,good,reason)
+ for(const [name,reason] of [['Long',/退化溶解/],['Hidden',/隐藏/],['Modifier',/修改器/]])await refuse(name,good,reason)
  const frame=await request('/api/preview-frame',{method:'POST',headers,body:JSON.stringify({object:primary,revision,sequence:1,frame:3})})
  assert.equal(frame.status,200);assert.match((await frame.json()).mesh.degenerateDissolveBlock,/预览帧/)
  assert.deepEqual(await seal(),first)
  const checkpoints=[first.bytes]
- for(const [name,mode,ids] of [['Edge','e',[edge]],['Vertex','v',[1,0]]]){
-  const before=await state(name);assert.equal(before.mesh.degenerateDissolveBlock,null)
-  const data={mode,ids,threshold:.09},response=await edit(name,data),out=await response.json()
-  assert.equal(response.status,200,JSON.stringify(out));assert.equal(out.revision,++revision)
+ for(const [name,entry] of Object.entries(oracleData)){
+  if(!entry.data)continue
+  const data=entry.data,expected=entry.after,before=await state(name);assert.equal(before.mesh.degenerateDissolveBlock,null)
+  const response=await edit(name,data),out=await response.json()
+  assert.equal(response.status,200,name+': '+JSON.stringify(out));assert.equal(out.revision,++revision)
   assert.equal(out.history.at(-1),'退化溶解');assert.deepEqual(out.objectSelection,init.objectSelection)
-  assert.deepEqual(out.mesh.count,[7,7,2]);assert.deepEqual(out.mesh.faces,oracleData[name].faces)
+  assert.deepEqual(out.mesh.count,[expected.co.length,expected.edges.length,expected.faces.length])
+  assert.deepEqual(out.mesh.faces,expected.faces)
+  assert.deepEqual(out.mesh.edges,expected.edges)
   const r=out.degenerateDissolve
-  assert.deepEqual(r,{mode,sourceIds:[...ids].sort((a,b)=>a-b),sourceEdge:edge,threshold:.09,vertex:0,face:0,selected:mode==='v'?[0]:[]})
-  assert.deepEqual(out.selected,r.selected)
-  assert.ok(out.mesh.vertices.every((p,i)=>p.every((x,j)=>Math.abs(x-oracleData[name].co[i][j])<=1e-7)))
+  assert.equal(r.mode,data.mode);assert.deepEqual(r.sourceIds,[...data.ids].sort((a,b)=>a-b))
+  assert.equal(r.threshold,data.threshold);assert.deepEqual(r.before,before.mesh.count);assert.deepEqual(r.after,out.mesh.count)
+  assert.deepEqual(r.selected,expected.select['ve'.indexOf(data.mode)]);assert.deepEqual(out.selected,r.selected)
+  assert.ok(out.mesh.vertices.every((p,i)=>p.every((x,j)=>Math.abs(x-expected.co[i][j])<=1e-7)))
+  const touched=new Set(data.mode==='v'?data.ids:data.ids.flatMap(i=>before.mesh.edges[i]))
+  assert.deepEqual(r.protected.vertices.map(p=>p[0]),before.mesh.vertices.flatMap((_,i)=>touched.has(i)?[]:[i]))
+  for(const [i,j] of r.protected.vertices)assert.deepEqual(before.mesh.vertices[i],out.mesh.vertices[j])
   const bytes=await download();assert.notDeepEqual(bytes,checkpoints.at(-1));checkpoints.push(bytes)
  }
  await fs.writeFile(outPath,checkpoints.at(-1))

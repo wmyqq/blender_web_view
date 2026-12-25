@@ -1,0 +1,298 @@
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {spawn,spawnSync} from 'node:child_process'
+import {once} from 'node:events'
+import {copyFile,mkdir,mkdtemp,readFile,readdir,rm,writeFile} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join,resolve} from 'node:path'
+import {parseArgs} from 'node:util'
+
+const scratch=import.meta.dirname
+const {values: cli}=parseArgs({options:{
+  leaf:{type:'string',default:'pending'},app:{type:'string',default:join(scratch,'w')}, chrome:{type:'string',default:join(scratch,'chrome-headless-shell-linux64','chrome-headless-shell')},
+  blender:{type:'string',default:'blender'}, layout:{type:'string',default:'both'},
+  source:{type:'string'},
+}})
+assert.ok(['wide','compact','both'].includes(cli.layout))
+const command='m39-general';const root=resolve(cli.app),source=resolve(cli.source??join(scratch,'source.blend'))
+const work=await mkdtemp(join(tmpdir(),'ui06-m39-general-browser-'))
+const out=join(work,'evidence')
+await mkdir(out)
+const sha=x=>createHash('sha256').update(x).digest('hex')
+const sourceHash=sha(await readFile(source))
+const children=[]
+const result={status:'unknown',scope:'Temporary App hookup only, Chromium SwiftShader and real Blender, no native GUI pixel claim',
+  provenance:{main:cli.leaf,leaf:cli.leaf,command,
+    sourceHash, appSnapshotSha256:sha(await readFile(join(root,'src/App.vue')))},checks:[]}
+const pollTimeout=15000
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+let stage='boot',client
+const filtered=x=>String(x).replaceAll(work,'[temporary]').replaceAll(root,'[checkout]')
+function start(file,args,env=process.env){
+  const child=spawn(file,args,{cwd:root,env,stdio:['ignore','pipe','pipe']})
+  children.push(child)
+  let log=''
+  child.stdout.on('data',b=>log=(log+b).slice(-4000))
+  child.stderr.on('data',b=>log=(log+b).slice(-4000))
+  child.once('error',e=>log+=e.message)
+  return {child,logs:()=>filtered(log)}
+}
+async function wait(label,fn,ms=pollTimeout){
+  const end=Date.now()+ms
+  do{
+    const value=await fn()
+    if(value)return value
+    await sleep(45)
+  }while(Date.now()<end)
+  throw Error('Timed out: '+label)
+}
+async function backend(name){
+  const dir=join(work,name)
+  await mkdir(dir)
+  const staged=join(dir,'source.blend')
+  await copyFile(source,staged)
+  const proc=start(process.execPath,['server/index.mjs'],{...process.env,PORT:'0',BLENDER_BIN:cli.blender,BLEND_SOURCE:staged,MODELER_DATA:dir,
+    XDG_CONFIG_HOME:join(work,'worker-config'),XDG_CACHE_HOME:join(work,'worker-cache')})
+  const url=await wait('Blender server',async()=>{
+    if(proc.child.exitCode!==null)throw Error(proc.logs())
+    return proc.logs().match(/MODELER_READY (http:\/\/127\.0\.0\.1:\d+)/)?.[1]
+  },28000)
+  return {dir,staged,url}
+}
+async function chrome(){
+  const profile=join(work,'chrome')
+  const proc=start(cli.chrome,['--headless=new','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
+    '--no-first-run','--disable-background-networking','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',
+    `--user-data-dir=${profile}`,'about:blank'],{...process.env,XDG_CACHE_HOME:join(work,'browser-cache')})
+  const port=await wait('Chrome CDP',async()=>{
+    try{return Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0])}
+    catch{if(proc.child.exitCode!==null)throw Error(proc.logs())}
+  })
+  const base='http://127.0.0.1:'+port
+  const [{Browser, 'Protocol-Version':protocol},targets]=await Promise.all([
+    fetch(base+'/json/version').then(r=>r.json()),fetch(base+'/json/list').then(r=>r.json())
+  ])
+  const ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl)
+  await Promise.race([once(ws,'open'),sleep(7500).then(()=>{throw Error('CDP WS timeout')})])
+  let next=0
+  const pending=new Map(),listeners=new Map()
+  ws.onmessage=event=>{
+    const frame=JSON.parse(event.data)
+    if(frame.id){
+      const answer=pending.get(frame.id)
+      if(!answer)return
+      pending.delete(frame.id);clearTimeout(answer.timer)
+      if(frame.error)answer.reject(Error(frame.error.message));else answer.resolve(frame.result)
+    }else{
+      for(const fn of listeners.get(frame.method)??[])fn(frame.params)
+    }
+  }
+  function call(method,params={}){
+    return new Promise((resolve,reject)=>{
+      const id=++next
+      const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP: '+method))},10000)
+      pending.set(id,{resolve,reject,timer})
+      ws.send(JSON.stringify({id,method,params}))
+    })
+  }
+  function on(method,fn){
+    const set=listeners.get(method)??new Set()
+    set.add(fn);listeners.set(method,set)
+    return ()=>set.delete(fn)
+  }
+  await call('Network.enable')
+  await call('Page.enable')
+  result.provenance.Browser=Browser
+  result.provenance.CDP=protocol
+  return {call,on,close(){for(const x of pending.values())clearTimeout(x.timer);ws.close()}}
+}
+const js=async expression=>{
+  const r=await client.call('Runtime.evaluate',{expression,returnByValue:true})
+  if(r.exceptionDetails)throw Error('Read-only DOM error '+r.exceptionDetails.text)
+  return r.result.value
+}
+const ui=()=>js(`(()=>{const c=document.querySelector('.view canvas'),r=c?.getBoundingClientRect();return {canvas:r&&[r.x,r.y,r.width,r.height],
+ focus:c===document.activeElement,active:{tag:document.activeElement?.tagName,text:document.activeElement?.textContent?.trim().slice(0,100),role:document.activeElement?.getAttribute('role'),aria:document.activeElement?.getAttribute('aria-label')},view:document.querySelector('.viewlabel')?.innerText??'',
+ footer:document.querySelector('.workbench footer')?.innerText??'',panel:document.querySelector('.inspector [data-state=active].content')?.innerText??'',
+ cue:document.querySelector('.viewcue')?.innerText??'',mode:document.querySelector('select[aria-label=编辑器模式]')?.value}})()`)
+const find=(selector,text)=>js(`(()=>{const all=[...document.querySelectorAll(${JSON.stringify(selector)})].filter(n=>n.getClientRects().length&&n.getBoundingClientRect().width>0&&(${text===undefined?'true':`n.textContent.trim().replace(/\\s*[›»]$/,'')===${JSON.stringify(text)}`}));
+ const n=all[0],r=n?.getBoundingClientRect();return n&&{x:r.x+r.width/2,y:r.y+r.height/2,n:all.length,
+ disabled:n.disabled===true||n.hasAttribute('data-disabled')||n.getAttribute('aria-disabled')==='true',
+ active:document.activeElement===n||n.hasAttribute('data-highlighted'),
+ unsupported:n.textContent.includes('未移植')};})()`)
+const menuItem=id=>find(`[data-mesh-menu-id="${id}"]`)
+const shell=layout=>find('.modeling-menubar button',layout==='compact'?'建模菜单':'网格')
+const meshInCompact=()=>find('[role=menuitem]','网格')
+const rects=()=>js(`[...document.querySelectorAll('[data-mesh-menu-id]')].filter(n=>n.getClientRects().length).map(n=>n.dataset.meshMenuId)`)
+function native(file){
+  const proc=spawnSync(cli.blender,['--background','--factory-startup','--disable-autoexec','--python-exit-code','17','-t','2',
+    file,'--python',join(scratch,'fixture.py'),'--','inspect'],{encoding:'utf8',timeout:24000,
+    env:{...process.env,XDG_CACHE_HOME:join(work,'native-cache'),XDG_CONFIG_HOME:join(work,'native-config')}})
+  assert.equal(proc.status,0,filtered(proc.stdout+'\n'+proc.stderr))
+  const line=proc.stdout.split('\n').find(x=>x.startsWith('UI06_EDGE_NATIVE '))
+  assert.ok(line)
+  return JSON.parse(line.slice('UI06_EDGE_NATIVE '.length))
+}
+const preserved=x=>Object.fromEntries(Object.entries(x).filter(([k])=>!['normal','smooth','sharp'].includes(k)))
+async function journal(app){
+  const bytes=await readFile(join(app.dir,'history.json'))
+  const data=JSON.parse(bytes),id=data.entries[data.cursor]
+  assert.match(id,/^[0-9a-f-]{36}$/)
+  const state=await readFile(join(app.dir,id+'.blend'))
+  return {revision:data.revision,journalSha:sha(bytes),confirmedSha:sha(state),entries:data.entries.length}
+}
+const keyDefs={Home:['Home','Home',36],Shift:['Shift','ShiftLeft',16],Control:['Control','ControlLeft',17],
+  Tab:['Tab','Tab',9],Escape:['Escape','Escape',27],Enter:['Enter','Enter',13],ArrowDown:['ArrowDown','ArrowDown',40],
+  ArrowRight:['ArrowRight','ArrowRight',39],Numpad7:['7','Numpad7',103],Numpad1:['1','Numpad1',97],s:['s','KeyS',83],a:['a','KeyA',65],z:['z','KeyZ',90]}
+async function key(k,{mods=0,repeat=false}={}){
+  const [key,code,windowsVirtualKeyCode]=keyDefs[k]
+  if(mods===2)await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:2})
+  const evt={key,code,windowsVirtualKeyCode,modifiers:mods,...(k.startsWith('Numpad')?{location:3,isKeypad:true}:{})}
+  await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',...evt})
+  if(repeat)await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',...evt,autoRepeat:true})
+  await client.call('Input.dispatchKeyEvent',{type:'keyUp',...evt})
+  if(mods===2)await client.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:0})
+}
+const move=(x,y)=>client.call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,button:'none',buttons:0})
+async function click(x,y,modifiers=0){
+  await move(x,y)
+  await client.call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1,modifiers})
+  await client.call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',buttons:0,clickCount:1,modifiers})
+}
+async function clickNode(probe){const n=await probe();assert.ok(n);await click(n.x,n.y)}
+async function focusRow(probe,label){
+  for(let i=0;i<36;i++){
+    if((await probe())?.active)return
+    await key('ArrowDown');await sleep(20)
+  }
+  throw Error('Keyboard cannot focus '+label)
+}
+async function openKnife(layout){
+  const n=await shell(layout)
+  assert.equal(n?.n,1)
+  assert.equal(await shell(layout==='wide'?'compact':'wide'),undefined)
+  await click(n.x,n.y)
+  if(layout==='compact'){
+    await wait('compact Mesh trigger',meshInCompact)
+    await focusRow(meshInCompact,'网格')
+    await key('ArrowRight')
+  }
+  await wait('workbench Mesh root',()=>menuItem(GROUP)); await focusRow(()=>menuItem(GROUP),GROUP);await key('ArrowRight'); await wait('command row',()=>menuItem(ROW))
+}
+async function escapeMenu(){
+  for(let i=0;i<5&&(await rects()).length;i++){await key('Escape');await sleep(65)}
+  assert.deepEqual(await rects(),[])
+}
+async function snapshot(name){
+  const result=await client.call('Page.captureScreenshot',{format:'png',fromSurface:true})
+  const dest=join(out,name+'.png'),bytes=Buffer.from(result.data,'base64')
+  await writeFile(dest,bytes)
+  return sha(bytes)
+}
+function projector(native,[x,y,w,h]){
+  const lo=[0,1].map(i=>Math.min(...native.bounds.map(p=>p[i])))
+  const hi=[0,1].map(i=>Math.max(...native.bounds.map(p=>p[i])))
+  const c=lo.map((v,i)=>(v+hi[i])/2)
+  const s=.83*Math.min(w/(hi[0]-lo[0]),h/(hi[1]-lo[1]))
+  return p=>[x+w/2+(p[0]-c[0])*s,y+h/2-(p[1]-c[1])*s].map(Math.round)
+}
+const average=pts=>[0,1,2].map(i=>pts.reduce((s,p)=>s+p[i],0)/pts.length)
+const faceCenter=(prep,i)=>average(prep.faces[i].map(id=>prep.world[id]))
+const UIROWS=['shade-smooth-faces','shade-flat-faces','shade-smooth-edges','shade-sharp-edges','shade-smooth-vertices','shade-sharp-vertices']
+async function guard(domain){
+  for(const [i,id] of UIROWS.entries()){
+    const entry=await menuItem(id)
+    assert.ok(entry,id)
+    assert.equal(entry.disabled,domain==='faces'?i>=2:domain==='edges'?i<2||i>=4:true,id)
+    if(i>=4)assert.equal(entry.unsupported,true,id)
+  }
+  const order=(await rects()).filter(i=>UIROWS.includes(i))
+  assert.deepEqual(order,UIROWS)
+}
+async function mode(label){
+  await clickNode(()=>find(`.pickers button[aria-label="${label}选择"]`))
+  await wait(label+' domain',()=>find(`.pickers button[aria-label="${label}选择"][aria-pressed=true]`))
+}
+async function count(label,n){await wait('selected '+n+' '+label,async()=>new RegExp('网格编辑\\s+'+n+' '+label).test((await ui()).panel))}
+async function downloadable(app,layout,label){
+  const dir=join(work,layout+'-'+label+'-download')
+  await mkdir(dir)
+  await client.call('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:dir,eventsEnabled:true})
+  assert.equal((await ui()).focus,true,'successful menu action should restore canvas before Ctrl+S')
+  await key('s',{mods:2})
+  const buffer=await wait('actual Chrome .blend download',async()=>{
+    const names=await readdir(dir)
+    if(names.some(x=>x.endsWith('.crdownload')))return null
+    if(names.length===1&&names[0].endsWith('.blend'))return readFile(join(dir,names[0]))
+  })
+  const saved=await journal(app)
+  assert.equal(sha(buffer),saved.confirmedSha)
+  const path=join(out,layout+'-'+label+'.blend');await writeFile(path,buffer)
+  return {path,digest:sha(buffer),snapshot:native(path)}
+}
+const GROUP='clean-up',ROW='dissolve-degenerate'
+try{
+ const base=native(source),oracle=JSON.parse(await readFile(join(scratch,'oracle.json'),'utf8'));assert.deepEqual(base.counts,[17,19,5]);assert.deepEqual(oracle.count,[14,15,4])
+ client=await chrome()
+ for(const layout of (cli.layout==='both'?['wide','compact']:[cli.layout])){
+  const app=await backend(layout),screen=layout==='wide'?[1440,900]:[880,800]
+  const writes=[],requestIds=[]; const off=client.on('Network.requestWillBeSent',({request,requestId})=>{if(request.method==='POST'&&request.url===app.url+'/api/edit'&&request.postData){writes.push(JSON.parse(request.postData));requestIds.push(requestId)}})
+  await client.call('Emulation.setDeviceMetricsOverride',{width:screen[0],height:screen[1],deviceScaleFactor:1,mobile:false})
+  stage=layout+' actual UI all seventeen vertices'
+  await client.call('Page.navigate',{url:app.url})
+  await wait('canvas ready',async()=>{const s=await ui();return s.canvas&&s.footer.includes('R0')&&s})
+  const before=await journal(app)
+  await clickNode(()=>find('select[aria-label="编辑器模式"]'));await key('ArrowDown');await key('Enter')
+  await wait('edit mode',async()=>(await ui()).mode==='edit')
+  await mode('点');await clickNode(()=>find('.inspector button','全选'));await count('点',17)
+  assert.ok((await ui()).view.includes('Degenerate witness'));await snapshot(layout+'-before')
+  await openKnife(layout);const entry=await menuItem(ROW);assert.ok(entry&&!entry.disabled);await snapshot(layout+'-menu');await click(entry.x,entry.y)
+  await wait('degenerate dissolve dialog',()=>find('[role=dialog][data-state=open]'))
+  assert.match(await js("document.querySelector('[role=dialog] h2')?.innerText"),/退化溶解/)
+  await clickNode(()=>find('input[aria-label=退化溶解阈值]'));await key('a',{mods:2});await client.call('Input.insertText',{text:'0.05'});const field=await js("document.querySelector('input[aria-label=退化溶解阈值]')?.value");assert.equal(Number(field),0.05)
+  assert.equal((await find('[role=dialog] button','溶解并写入')).disabled,false)
+  assert.deepEqual(await journal(app),before);assert.equal(writes.length,0);await snapshot(layout+'-dialog')
+  stage=layout+' confirm native generalized dissolve'
+  await clickNode(()=>find('[role=dialog] button','溶解并写入'))
+  await wait('native archive R1',async()=>(await journal(app)).revision===1)
+  await wait('editor R1',async()=>(await ui()).footer.includes('R1'))
+  assert.equal(writes.length,1);assert.deepEqual(writes[0],{op:'dissolve_degenerate',revision:0,object:'Degenerate witness',data:{mode:'v',ids:Array.from({length:17},(_,i)=>i),threshold:0.05}})
+  const response=await client.call('Network.getResponseBody',{requestId:requestIds[0]});const receipt=JSON.parse(response.body)
+  assert.deepEqual(receipt.mesh.count,[14,15,4]);assert.deepEqual(receipt.degenerateDissolve.before,[17,19,5]);assert.deepEqual(receipt.degenerateDissolve.after,[14,15,4])
+  const currentUI=await ui();assert.ok(currentUI.canvas&&currentUI.view.includes('Degenerate witness')&&currentUI.footer.includes('R1'));assert.match(currentUI.footer,/退化溶解完成/)
+  await snapshot(layout+'-after')
+  const focusBeforeDownload=(await ui()).focus
+  if(!focusBeforeDownload){let c=currentUI.canvas;await click(c[0]+40,c[1]+50)}
+  const saved=await downloadable(app,layout,command);assert.deepEqual(saved.snapshot.counts,oracle.count)
+  const actualPath=join(out,layout+'-readback.json')
+  const checked=spawnSync(cli.blender,['--background','--factory-startup','--disable-autoexec','--python-exit-code','17','-t','2',saved.path,'--python',join(scratch,'native.py'),'--','read',actualPath],{encoding:'utf8',timeout:24000})
+  assert.equal(checked.status,0,checked.stdout+checked.stderr)
+  const actual=JSON.parse(await readFile(actualPath,'utf8'))
+  for(const k of Object.keys(oracle))assert.deepEqual(actual[k],oracle[k],k)
+  stage=layout+' undo native archive';await key('z',{mods:2});await wait('native undo R2',async()=>(await journal(app)).revision===2)
+  const undone=await journal(app);assert.equal(undone.confirmedSha,before.confirmedSha)
+  await wait('editor R2',async()=>(await ui()).footer.includes('R2'));await snapshot(layout+'-undo')
+  assert.equal(sha(await readFile(app.staged)),sourceHash)
+  const report={layout,screen,results:[{post:writes[0],receipt:receipt.degenerateDissolve,ui:currentUI,focusBeforeDownload,nativeArchive:saved.snapshot,digest:saved.digest,oracleMatch:true,undoBytes:true,revision:[0,1,2]}]}
+  result.checks.push(report);off()
+ }
+ result.status='passed'
+}catch(e){
+  result.status='blocked-or-failed';result.stage=stage
+  result.error=filtered(e.stack??e.message)
+  console.error(result.error)
+  if(client)try{result.lastUI=await ui();await snapshot('blocked')}catch{}
+  process.exitCode=1
+}finally{
+  result.sourceUnchanged=sha(await readFile(source))===sourceHash
+  await writeFile(join(out,'browser.json'),JSON.stringify(result,null,2)+'\n')
+  console.log(out)
+  client?.close()
+  for(const child of children.reverse()){
+    if(child.pid&&child.exitCode===null&&child.signalCode===null){
+      const exited=once(child,'exit');child.kill('SIGTERM')
+      const over=setTimeout(()=>child.kill('SIGKILL'),2500);await exited;clearTimeout(over)
+    }
+  }
+  await rm(join(work,'chrome'),{recursive:true,force:true})
+}

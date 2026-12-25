@@ -2815,7 +2815,7 @@ def snapshot(name=None, preview=False):
         "planarizeFacesBlock":planarize_faces_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "splitNonplanarBlock":split_nonplanar_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "degenerateDissolveBlock":degenerate_reason,
-        "degenerateDissolveCandidates":degenerate_candidates,
+        "degenerateDissolveThreshold":degenerate_candidates,
         "solidifyFacesBlock":solidify_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "outsetBlock":outset_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "individualExtrudeBlock":individual_extrude_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
