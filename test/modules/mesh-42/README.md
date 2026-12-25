@@ -11,3 +11,5 @@
 ## 版本范围
 
 上述扩围在 Linux Blender 4.3.2 实际验证。原固定矩形范围曾在官方 Blender 5.3.1 专项验证（含 Chrome）；新范围不继承该版本的运行时验收声明。保留 5.3.1 已知共享 UV 选择结构约束：来源无共享选择字段或完整全 false 组；可允许原生初始化完整全 false 组，不清空用户数据；来源非空/部分组继续拒绝。Windows 运行未验证。
+
+真实浏览器凹L三面外插、属性保存重开和撤销见 [browser-generalized-evidence](browser-generalized-evidence/README.md)。
