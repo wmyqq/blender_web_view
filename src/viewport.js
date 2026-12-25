@@ -494,7 +494,7 @@ export function viewport(host, handlers){
   }
   function nativeView(v,view='iso'){
     if(!v?.rotation||!v?.target||v.distance<=0||!['ORTHO','PERSP'].includes(v.projection))return false
-    viewKey=['front','back','left','side','top','bottom'].includes(view)?view:'iso';gridView(viewKey)
+    viewKey=['front','back','left','side','top','bottom'].includes(view)?view:'iso';gridView(v.projection==='ORTHO'?viewKey:'iso')
     lens=Math.max(1,v.lens||50)
     clipStart=Math.max(.000001,v.clipStart||.01)
     clipEnd=Math.max(clipStart+.001,v.clipEnd||1000)
@@ -646,7 +646,7 @@ export function viewport(host, handlers){
     if(sceneView||grab||moving||boxDrag||tool==='loop')return false
     const up=numpadRolledUp(camera.quaternion,code)
     if(!up)return false
-    viewKey='iso'
+    viewKey='iso';gridView(viewKey)
     camera.up.copy(up)
     orbit.update();camera.updateMatrixWorld();gizmo();frame()
     handlers.orbitStarted?.(camera.isOrthographicCamera?'ortho':'persp')
@@ -785,7 +785,7 @@ export function viewport(host, handlers){
     camera=pose.camera;orbit.object=camera;tx.camera=camera
     lens=pose.lens;clipStart=pose.clipStart;clipEnd=pose.clipEnd;longSpan=pose.longSpan;viewKey=pose.viewKey
     camera.position.copy(pose.position);camera.up.copy(pose.up);camera.zoom=pose.zoom;orbit.target.copy(pose.target)
-    gridView(viewKey);frustum();orbit.update();camera.quaternion.copy(pose.quaternion);camera.updateMatrixWorld()
+    gridView(camera.isOrthographicCamera?viewKey:'iso');frustum();orbit.update();camera.quaternion.copy(pose.quaternion);camera.updateMatrixWorld()
     gizmo();choose()
     return true
   }
