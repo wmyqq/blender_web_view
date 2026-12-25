@@ -1,3 +1,4 @@
+import {captureNativeSelectionRender,sameNativeSelectionRender} from './modules/ui-30-object-select/viewport-read.mjs'
 import {createSolidMaterialSurface} from './modules/mat-05/solid-material-surface.mjs'
 import {wantsSolidMaterialPreview} from './modules/mat-05/solid-material-layout.mjs'
 import {acceptsDisplayedColor,contextDepthSurfaces,mountContextSurface,wantsContextColors} from './modules/mat-12/context-surface.mjs'
@@ -171,7 +172,40 @@ export function viewport(host, handlers){
       grids.visible=oldGrid;surroundings.visible=oldContext;aids.forEach(o=>o.visible=true)
     }
   }
-  const frame=()=>{if(!scheduled) scheduled=requestAnimationFrame(()=>{scheduled=0;renderScene()})}
+  // UI30 only observes actual completed renders when explicitly subscribed.
+  // Default-off observes nothing, schedules no extra frames, and performs
+  // no camera/scene/selection changes.
+  let nativeSelectRenderObserver=null,nativeSelectRendered=null
+  function nativeSelectRenderNow(){
+    return captureNativeSelectionRender({scene,root:g,meshGroup,solid,surroundings,camera,renderer,host,mesh,meshBase,
+      objectSelection,forbidden:forbiddenObjectPicks,meshRaycast:T.Mesh.prototype.raycast,orbitTarget:orbit.target,hidden,display,tool,shading,materialType,
+      previewing,busy,moving,sceneView,localPose,grab,boxDrag,navGesture,operandWire,solved,evaluated})
+  }
+  function nativeSelectRenderCheck(completed){
+    if(!nativeSelectRenderObserver)return
+    const current=nativeSelectRenderNow()
+    if(sameNativeSelectionRender(nativeSelectRendered,current))return
+    const next=completed?current:null
+    if(nativeSelectRendered===next)return
+    nativeSelectRendered=next;nativeSelectRenderObserver(next)
+  }
+  function readNativeObjectSelectionRender(){
+    return nativeSelectRenderObserver&&sameNativeSelectionRender(nativeSelectRendered,nativeSelectRenderNow())?nativeSelectRendered:null
+  }
+  function observeNativeObjectSelectionRender(callback){
+    if(typeof callback!=='function'||nativeSelectRenderObserver)return null
+    nativeSelectRenderObserver=callback;nativeSelectRendered=null
+    frame()
+    return ()=>{if(nativeSelectRenderObserver===callback){nativeSelectRenderObserver=null;nativeSelectRendered=null}}
+  }
+  const frame=()=>{
+    if(nativeSelectRenderObserver)nativeSelectRenderCheck(false)
+    if(!scheduled) scheduled=requestAnimationFrame(()=>{
+      scheduled=0
+      try{renderScene()}catch(error){if(nativeSelectRenderObserver&&nativeSelectRendered){nativeSelectRendered=null;nativeSelectRenderObserver(null)}throw error}
+      if(nativeSelectRenderObserver)nativeSelectRenderCheck(true)
+    })
+  }
   function showSceneCamera(data){
     if(!data){
       endFilmDrag();sceneView=null;cameraBorder.hidden=true;host.classList.remove('show-film');orbit.enabled=!moving;choose();gizmo();frame();return true
@@ -1678,5 +1712,5 @@ export function viewport(host, handlers){
     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
       lens,clipStart,clipEnd,camera.isOrthographicCamera)
   }
-  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();tx.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
+  return {setMesh,setState,readNativeObjectSelectionRender,observeNativeObjectSelectionRender,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){nativeSelectRenderObserver=null;nativeSelectRendered=null;linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();tx.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
 }

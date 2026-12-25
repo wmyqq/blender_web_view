@@ -219,12 +219,18 @@ function foreignMutation(records,owner){
 // in-place watched data/epoch changes. No listener/observer => fail closed.
 // Only these three actual Vue refs may be written. The transport receives
 // the frozen dedicated read-only request and returns the public DTO.
-export function createNativeObjectSelectionController({read,subscribe,transport,selectionRef,anchorRef,editSelectionRef,closeOwnedMenu,notify=()=>{},initialSequence=0}={}){
+export function createNativeObjectSelectionController({read,subscribe,transport,selectionRef,anchorRef,editSelectionRef,closeOwnedMenu,cancelRequest,notify=()=>{},initialSequence=0}={}){
  if(typeof read!=='function'||typeof subscribe!=='function'||typeof transport!=='function'||!selectionRef||!anchorRef||!editSelectionRef||new Set([selectionRef,anchorRef,editSelectionRef]).size!==3||!epoch(initialSequence))throw Error('missing exact UI30 adapter')
  let owner=null,sequence=initialSequence,destroyed=false
  const tell=(s)=>{try{notify(s)}catch{}}
  const clear=(o)=>{if(owner!==o)return;owner=null;o.retired=true;try{o.cleanup?.()}catch{}}
- const fail=(o,reason)=>{if(owner!==o)return false;clear(o);tell({kind:'refused',reason});return false}
+ const fail=(o,reason)=>{
+  if(owner!==o)return false
+  const req=o.request;clear(o)
+  // Cancel only the exact retired attempted request, never another owner.
+  if(req&&typeof cancelRequest==='function'){try{void Promise.resolve(cancelRequest(req,reason)).catch(()=>{})}catch{}}
+  tell({kind:'refused',reason});return false
+ }
  function activeScope(o,portal=null){
   if(!o||owner!==o||o.retired||destroyed)return false
   try{
@@ -337,5 +343,5 @@ export function createNativeObjectSelectionController({read,subscribe,transport,
   return nativeSelectRows.map(row=>({...row,enabled}))
  }
  return Object.freeze({handleKey,openMenu,selectMenu,rows,cancel:()=>owner&&owner.phase!=='publishing'?fail(owner,'cancelled'):false,
-  dispose:()=>{destroyed=true;if(owner&&owner.phase!=='publishing')clear(owner)},get pending(){return owner!==null}})
+  dispose:()=>{destroyed=true;if(owner&&owner.phase!=='publishing')fail(owner,'disposed')},get pending(){return owner!==null}})
 }

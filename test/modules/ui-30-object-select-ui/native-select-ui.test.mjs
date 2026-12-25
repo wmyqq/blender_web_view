@@ -89,7 +89,7 @@ function harness(selection,opts={}){
  }
  const controller=createNativeObjectSelectionController({read:()=>r,subscribe:f=>{watchers.add(f);return()=>watchers.delete(f)},
   transport:req=>{calls.push(req);return new Promise((resolve,reject)=>pending.push({resolve,reject,req}))},
-  selectionRef,anchorRef,editSelectionRef,closeOwnedMenu,notify:x=>notes.push(x),initialSequence:opts.initialSequence??0})
+  selectionRef,anchorRef,editSelectionRef,closeOwnedMenu,cancelRequest:opts.cancelRequest,notify:x=>notes.push(x),initialSequence:opts.initialSequence??0})
  const h={...f,controller,calls,notes,pending,changed,watchers,anchorRef,editSelectionRef,selectionRef,openPortal,
   launch:(code='KeyA',mods={})=>{const e=key(canvas,code,mods);return{...controller.handleKey(e),event:e}},
   settle:(n=0,over={})=>pending[n].resolve(reply(pending[n].req,over))}
@@ -253,4 +253,15 @@ test('actual Reka undispatched select event shape; forged duplicate IDs or wrong
  const h2=harness(),m2=h2.openPortal(),t2=h2.controller.openMenu(m2.trigger,m2.menu);assert.ok(t2)
  assert.equal(await h2.controller.selectMenu(t2,m2.rows[0],menuEvent({type:'click'})),false);assert.equal(h2.calls.length,0)
  const h3=harness(),m3=h3.openPortal();h3.doc.documentElement.append(new Elem(h3.doc,'DIV',{id:'select-menu'}));assert.equal(h3.controller.openMenu(m3.trigger,m3.menu),null)
+})
+
+test('App adapter cancel hook retires only the exact attempted owner once; success no cancel',async()=>{
+ const retired=[],h=harness(undefined,{cancelRequest:(req,reason)=>retired.push({req,reason})})
+ const first=h.launch();assert.equal(first.route,'native');assert.equal(h.calls.length,1)
+ h.controller.cancel();h.controller.cancel();assert.equal(retired.length,1);assert.equal(retired[0].req,h.calls[0])
+ const second=h.launch('KeyI',{ctrlKey:true});assert.equal(h.calls.length,2);h.settle(0);await first.done
+ assert.equal(retired.length,1);assert.equal(h.controller.pending,true);h.settle(1);assert.equal(await second.done,true)
+ assert.equal(retired.length,1)
+ const third=h.launch('KeyA');h.controller.dispose();assert.equal(retired.length,2);assert.equal(retired[1].req,h.calls[2]);h.settle(2);await third.done
+ assert.equal(retired.length,2)
 })

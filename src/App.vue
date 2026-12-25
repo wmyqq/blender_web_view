@@ -1,4 +1,6 @@
 <script setup>
+import {captureNativeSelectScope,createNativeObjectSelectionController,nativeSelectRows} from './modules/ui-30-object-select/native-select-ui.mjs'
+import {createNativeObjectSelectHttp} from './modules/ui-30-object-select/native-select-http.mjs'
 import {createProportionalSession,proportionalScope,nextProportionalRadius,proportionalWheelSteps} from './modules/mesh-23/proportional-session.mjs' 
 import ImportImageNotice from './modules/core-07/ImportImageNotice.vue'
 import {importImageWarning} from './modules/core-07/import-diagnostics.mjs'
@@ -5559,6 +5561,8 @@ function keyboard(e){
   const keypadRoll=e.target.matches('canvas')&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&
     ['Numpad4','Numpad6'].includes(e.code)
   if(e.repeat&&e.target.matches('canvas')&&['KeyS','KeyO'].includes(e.code)&&e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();return}
+  // Activated native selection consumes recognized repeats without another stock request.
+  if(e.repeat&&nativeSelectKeyboardRoute(e))return
   if(e.target.closest('input,select,textarea,[role="menu"],[role="dialog"]')||e.repeat&&!(keypadPan||keypadRoll))return
   if(e.code==='KeyK'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&
     e.target===host.value?.querySelector('canvas')&&display.value==='edit'&&mesh.value?.knifeBlock!==undefined){
@@ -5772,6 +5776,10 @@ function keyboard(e){
     return
   }
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();edit(e.shiftKey?'redo':'undo');return}
+  // Explicit UI30 native Object mode owns only A / Alt+A / Ctrl+I.
+  // If qualified scope is unavailable, consume the focused native stroke
+  // without invoking the distinct legacy local selection helper.
+  if(nativeSelectKeyboardRoute(e))return
   if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey&&e.code==='KeyI'&&e.target.matches('canvas')&&(display.value==='edit'?invertCurrentMeshSelection():invertCurrentObjectSelection())){e.preventDefault();return}
   if(e.code==='KeyA'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&(e.altKey?deselectAll():selectAll())){e.preventDefault();return}
   if(e.code==='KeyS'&&e.shiftKey&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&e.target.matches('canvas')&&display.value==='edit'){
@@ -8793,6 +8801,173 @@ function launchObjectMenuSnap(id,event){
 }
 onUnmounted(()=>{if(objectMenuSnapTicket)objectMenuSnapTicket.stale=true})
 
+// UI30 native Object Select: isolated read-only cold operation. The new
+// separate scope route must return a server-qualified capability. User mode
+// is opt-in and independent of capability, so a refusal never falls back.
+const nativeSelectMode=ref(false),nativeSelectCapability=shallowRef(null),nativeSelectSession=ref(null)
+const nativeSelectLoading=ref(false),nativeSelectMenuValue=ref(''),nativeSelectTicket=shallowRef(null),nativeSelectMenuRetired=ref(false)
+const nativeSelectHeader=ref(null),nativeSelectTrigger=ref(null),nativeSelectContent=ref(null)
+const nativeSelectRendered=shallowRef(null),nativeSelectRenderEpoch=ref(0),nativeSelectSelectionEpoch=ref(0),nativeSelectFocusEpoch=ref(0)
+const nativeSelectRowsDom=new Map()
+let nativeSelectScopeIntent=0,nativeSelectCapabilityAuth=null,nativeSelectSessionAuth=null,nativeSelectScopeAbort=null,nativeSelectViewportStop=null,nativeSelectDisposed=false,nativeSelectOwnClose=false
+const nativeSelectElement=x=>{const e=x?.$el??x;return e?.nodeType===1?e:null}
+function nativeSelectRowRef(action,x){const e=nativeSelectElement(x);if(e)nativeSelectRowsDom.set(action,e);else nativeSelectRowsDom.delete(action)}
+function nativeSelectActualCanvas(){return host.value?.querySelector('canvas')??null}
+function nativeSelectBlocked(){
+  return !!objectDeleteCompeting()||!!objectDeleteOpen.value||!!nativeObjectSnapOwner.value||nativeObjectSnapOpen.value||!!menubarValue.value
+}
+function nativeSelectRead(){
+  const canvas=nativeSelectActualCanvas(),stamp=nativeSelectMode.value?vp?.readNativeObjectSelectionRender?.():null
+  const actual=!!stamp&&stamp===nativeSelectRendered.value&&stamp.canvas===canvas&&stamp.mesh===mesh.value&&stamp.selection===objectSelection.value
+  const cap=nativeSelectCapabilityAuth===auth?nativeSelectCapability.value:null
+  return {activated:nativeSelectMode.value,display:display.value,tool:tool.value,online:online.value,state:state.value,mesh:mesh.value,
+    selection:objectSelection.value,capability:cap,workspace:workspace.value,layout:activeLayout.value,camera:camera.value,projection:projection.value,
+    host:host.value,canvas,header:nativeSelectElement(nativeSelectHeader.value),renderedIds:actual?stamp.ids:null,selectableIds:inversionObjects.value,
+    documentEpoch:vertexGroupDocumentEpoch.value,selectionEpoch:nativeSelectSelectionEpoch.value,renderEpoch:nativeSelectRenderEpoch.value,focusEpoch:nativeSelectFocusEpoch.value,
+    busy:busy.value,preview:previewing.value,framePending:pendingFrame.value!==null,sceneCamera:inCamera.value,local:!!localTarget.value,
+    readOnly:!!readOnlyObject.value,numericTransform:!!numericTransform.value,gesture:!!(vp?.hasGrab()||vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()||
+      duplicatePlacement.value||extrudeGesture.value||insetGesture.value||slideVertexGesture.value||proportionalSession.value||knifeScope.value),
+    peerPending:nativeSelectBlocked(),modal:nativeSelectBlocked(),search:opSearchOpen.value,importing:busy.value,closing:nativeSelectDisposed}
+}
+function nativeSelectSubscribe(change){
+  // Existing App publications and selection updates replace refs. Capture
+  // relevant reactive flags/epochs synchronously; the leaf independently
+  // deep-copies raw content and rejects same-ref persistent drift.
+  return watch(()=>nativeSelectRead(),()=>change(),{flush:'sync',deep:true})
+}
+const nativeSelectHttp=createNativeObjectSelectHttp({api,authNow:()=>auth,capabilityNow:()=>nativeSelectCapabilityAuth===auth?nativeSelectCapability.value:null})
+const nativeSelectController=createNativeObjectSelectionController({
+  read:nativeSelectRead,subscribe:nativeSelectSubscribe,transport:req=>nativeSelectHttp.select(req),cancelRequest:req=>nativeSelectHttp.cancel(req),
+  selectionRef:objectSelection,anchorRef:outlinerAnchor,editSelectionRef:sel,closeOwnedMenu:closeNativeSelectOwnedMenu,
+  notify:result=>{
+    nativeSelectTicket.value=null
+    if(result.kind==='refused'&&nativeSelectMenuValue.value==='ui30-select')nativeSelectMenuRetired.value=true
+    if(nativeSelectDisposed)return
+    if(result.kind==='selected')status.value='原生对象选择：'+result.selected.length+' 个对象 · 活动 '+(result.active??'无')+' · 未写入存档'
+    else if(result.kind==='unchanged')status.value='原生选择无变化 · 未写入存档'
+    else status.value='原生对象选择未执行或结果已失效 · 原选区保留 · 未写入存档'
+  }})
+function nativeSelectKeyboardRoute(event){
+  if(!nativeSelectMode.value||display.value!=='object')return false
+  const result=nativeSelectController.handleKey(event)
+  return result.route!=='legacy'
+}
+function nativeSelectViewportUpdate(stamp){
+  if(!nativeSelectMode.value||nativeSelectDisposed||nativeSelectRendered.value===stamp)return
+  nativeSelectRendered.value=stamp
+  nativeSelectRenderEpoch.value++
+}
+function nativeSelectFocusChanged(event){
+  if(!nativeSelectMode.value)return
+  const t=event.target,canvas=nativeSelectActualCanvas(),head=nativeSelectElement(nativeSelectHeader.value),content=nativeSelectElement(nativeSelectContent.value)
+  if(t===canvas||head?.contains(t)||content?.contains(t))return
+  nativeSelectFocusEpoch.value++
+}
+function nativeSelectWindowBlur(){if(nativeSelectMode.value)nativeSelectFocusEpoch.value++}
+function nativeSelectStartObservation(){
+  if(!nativeSelectViewportStop)nativeSelectViewportStop=vp?.observeNativeObjectSelectionRender?.(nativeSelectViewportUpdate)??null
+  document.addEventListener('focusin',nativeSelectFocusChanged,true)
+  window.addEventListener('blur',nativeSelectWindowBlur,true)
+}
+function nativeSelectStopObservation(){
+  nativeSelectViewportStop?.();nativeSelectViewportStop=null
+  nativeSelectRendered.value=null
+  document.removeEventListener('focusin',nativeSelectFocusChanged,true)
+  window.removeEventListener('blur',nativeSelectWindowBlur,true)
+}
+function invalidateNativeSelectCapability(){
+  nativeSelectScopeIntent++
+  nativeSelectScopeAbort?.abort();nativeSelectScopeAbort=null
+  nativeSelectController.cancel();nativeSelectTicket.value=null
+  nativeSelectCapability.value=null;nativeSelectLoading.value=false
+  if(nativeSelectSessionAuth!==auth){nativeSelectSession.value=null;nativeSelectSessionAuth=null}
+  nativeSelectCapabilityAuth=null
+}
+async function revalidateNativeSelectCapability(){
+  if(!nativeSelectMode.value||display.value!=='object'||workspace.value!=='layout'||!online.value||busy.value||
+    previewing.value||inCamera.value||localTarget.value||nativeSelectLoading.value||nativeSelectDisposed||!state.value)return
+  nativeSelectController.cancel();nativeSelectTicket.value=null;nativeSelectCapability.value=null
+  if(nativeSelectSessionAuth!==auth){nativeSelectSession.value=null;nativeSelectSessionAuth=null}
+  const source=state.value,serviceAuth=auth,epoch=vertexGroupDocumentEpoch.value,own=++nativeSelectScopeIntent,session=nativeSelectSession.value
+  const abort=new AbortController();nativeSelectScopeAbort=abort;nativeSelectLoading.value=true
+  try{
+    const cap=await nativeSelectHttp.scope(session,AbortSignal.any([abort.signal,AbortSignal.timeout(32000)]))
+    if(own!==nativeSelectScopeIntent||abort.signal.aborted||nativeSelectDisposed||!nativeSelectMode.value||state.value!==source||
+      auth!==serviceAuth||epoch!==vertexGroupDocumentEpoch.value||display.value!=='object'||workspace.value!=='layout'||busy.value||!online.value||
+      previewing.value||inCamera.value||localTarget.value)return
+    if(!cap||cap.revision!==source.revision||cap.scene!==source.scene||source.version!=='5.3.1'||source.buildHash!==cap.buildHash){
+      status.value='原生对象选择未获服务器资格；原选区保留，可切回旧版。';return
+    }
+    nativeSelectSession.value=cap.session;nativeSelectSessionAuth=serviceAuth;nativeSelectCapabilityAuth=serviceAuth;nativeSelectCapability.value=cap
+    status.value='已核验原生对象选择会话；仅限定原始网格可选，未写入存档。'
+  }catch{
+    if(own===nativeSelectScopeIntent&&!abort.signal.aborted&&!nativeSelectDisposed)status.value='原生对象选择当前不可用；未执行旧版替代，可切回旧版。'
+  }finally{if(own===nativeSelectScopeIntent){nativeSelectLoading.value=false;nativeSelectScopeAbort=null}}
+}
+function toggleNativeSelectMode(){
+  if(nativeSelectMode.value){
+    invalidateNativeSelectCapability();nativeSelectMode.value=false;nativeSelectMenuValue.value='';nativeSelectStopObservation()
+    status.value='已切回旧版对象选择。';return
+  }
+  if(display.value!=='object'||busy.value||nativeSelectDisposed)return
+  nativeSelectMode.value=true;nativeSelectStartObservation()
+  if(workspace.value!=='layout'||!online.value||previewing.value||inCamera.value||localTarget.value)status.value='原生对象选择需要已核验的普通布局视口；未执行旧版替代。'
+  else void revalidateNativeSelectCapability()
+}
+// Render prospective enabled state before capturing the menu owner; never
+// enable disabled rows *after* the ticket, which would itself mutate DOM
+// ownership during observation. A retired open menu must be reopened.
+const nativeSelectRowEnabled=computed(()=>{
+  if(!nativeSelectMode.value||nativeSelectMenuRetired.value||nativeSelectLoading.value||!nativeSelectCapability.value)return false
+  const menu=nativeSelectElement(nativeSelectContent.value)
+  return !!captureNativeSelectScope(nativeSelectRead(),{allowedPortal:menu?.getAttribute('data-state')==='open'?menu:null})
+})
+async function openNativeSelectTicket(){
+  if(!nativeSelectMode.value||nativeSelectMenuValue.value!=='ui30-select'||nativeSelectTicket.value)return
+  // Reka content/trigger/row refs refer to mounted actual DOM, never a
+  // synthetic query by text. This opening is read-only.
+  await nextTick();await nextTick()
+  if(!nativeSelectMode.value||nativeSelectMenuValue.value!=='ui30-select'||nativeSelectTicket.value||nativeSelectOwnClose||!nativeSelectRowEnabled.value)return
+  const trigger=nativeSelectElement(nativeSelectTrigger.value),content=nativeSelectElement(nativeSelectContent.value)
+  nativeSelectTicket.value=nativeSelectController.openMenu(trigger,content)
+  if(!nativeSelectTicket.value)nativeSelectMenuRetired.value=true
+}
+function selectNativeObjectMenuRow(action,event){
+  const row=nativeSelectRowsDom.get(action),ticket=nativeSelectTicket.value
+  if(!ticket||!row){event?.preventDefault?.();status.value='本次原生选择菜单已失效，请重新打开。';return}
+  void nativeSelectController.selectMenu(ticket,row,event)
+}
+function nativeSelectCloseAutoFocus(event){if(nativeSelectOwnClose)event.preventDefault()}
+async function closeNativeSelectOwnedMenu({trigger,menu,row,canvas}){
+  if(!nativeSelectMode.value||nativeSelectMenuValue.value!=='ui30-select'||trigger!==nativeSelectElement(nativeSelectTrigger.value)||
+    menu!==nativeSelectElement(nativeSelectContent.value)||row!==nativeSelectRowsDom.get(row.getAttribute('data-ui30-object-select-action'))||
+    canvas!==nativeSelectActualCanvas())throw Error('UI30 menu owner changed')
+  nativeSelectOwnClose=true
+  try{
+    nativeSelectTicket.value=null;nativeSelectMenuValue.value=''
+    await nextTick()
+    const doc=canvas.ownerDocument
+    if(!canvas.isConnected||canvas!==nativeSelectActualCanvas()||doc.hasFocus()!==true||
+      [...doc.querySelectorAll('[role="menu"],[role="dialog"],[role="alertdialog"]')].some(v=>v!==menu&&v.getAttribute('data-state')!=='closed')||
+      ![doc.body,row,canvas].includes(doc.activeElement))throw Error('UI30 focus handoff refused')
+    canvas.focus({preventScroll:true})
+    if(doc.activeElement!==canvas)throw Error('UI30 main canvas focus failed')
+  }finally{nativeSelectOwnClose=false}
+}
+watch(nativeSelectMenuValue,(value)=>{
+  if(value==='ui30-select'){nativeSelectMenuRetired.value=false;void openNativeSelectTicket()}
+  else if(!nativeSelectOwnClose){if(nativeSelectTicket.value)nativeSelectController.cancel();nativeSelectTicket.value=null}
+},{flush:'post'})
+watch(objectSelection,()=>{if(nativeSelectMode.value)nativeSelectSelectionEpoch.value++},{flush:'sync'})
+watch([state,vertexGroupDocumentEpoch,workspace,display,previewing,inCamera,localTarget,online],()=>{
+  if(nativeSelectMode.value)invalidateNativeSelectCapability()
+},{flush:'sync'})
+onUnmounted(()=>{
+  nativeSelectDisposed=true;nativeSelectScopeAbort?.abort();nativeSelectController.dispose()
+  if(nativeSelectMode.value)nativeSelectStopObservation()
+})
+
+
 </script>
 
 <template>
@@ -10027,6 +10202,40 @@ onUnmounted(()=>{if(objectMenuSnapTicket)objectMenuSnapTicket.stale=true})
               <button type="button" aria-label="打开模式切换菜单" aria-haspopup="dialog"
                 :aria-expanded="viewPieRequest?.kind==='mode'" :disabled="!modePieContext||!!viewPieRequest||!!pivotPieRequest||!!mergeMenuRequest||!!pointerAddRequest"
                 title="模式切换（Ctrl+Tab 可能被浏览器拦截，点击打开）" @click="openModePieFromButton($event)">模式 ▾</button>
+              <MenubarRoot v-if="display==='object'" ref="nativeSelectHeader" v-model="nativeSelectMenuValue" class="bar-menu modeling-menubar"
+                aria-label="3D 视口物体选择菜单" data-ui30-object-select-header>
+                <MenubarMenu value="ui30-select">
+                  <MenubarTrigger as-child><button ref="nativeSelectTrigger" type="button" data-ui30-object-select-trigger class="modeling-trigger">选择</button></MenubarTrigger>
+                  <MenubarPortal><MenubarContent as-child :side-offset="2" @close-auto-focus="nativeSelectCloseAutoFocus">
+                    <div ref="nativeSelectContent" data-ui30-object-select-menu class="pop viewport-select-root">
+                    <MenubarItem v-for="item in nativeSelectRows" :key="item.action" as-child :disabled="!nativeSelectRowEnabled"
+                      @select="selectNativeObjectMenuRow(item.action,$event)">
+                      <div :ref="el=>nativeSelectRowRef(item.action,el)" :data-ui30-object-select-action="item.action" :title="item.english">{{item.label}} <kbd>{{item.shortcut}}</kbd></div>
+                    </MenubarItem>
+                    <MenubarSeparator class="sep"/>
+                    <MenubarItem disabled>框选 <kbd>B</kbd></MenubarItem>
+                    <MenubarItem disabled>刷选 <kbd>C</kbd></MenubarItem>
+                    <MenubarItem disabled>套索选择</MenubarItem>
+                    <MenubarSeparator class="sep"/>
+                    <MenubarItem disabled>选中活动相机</MenubarItem>
+                    <MenubarItem disabled>选择镜像</MenubarItem>
+                    <MenubarItem disabled>随机选择</MenubarItem>
+                    <MenubarSeparator class="sep"/>
+                    <MenubarItem disabled>更多/更少 ›</MenubarItem>
+                    <MenubarSeparator class="sep"/>
+                    <MenubarItem disabled>按类型选择全部 ›</MenubarItem>
+                    <MenubarItem disabled>分组选择 ›</MenubarItem>
+                    <MenubarItem disabled>关联选择 ›</MenubarItem>
+                    <MenubarItem disabled>按模式选择…</MenubarItem>
+                    </div>
+                  </MenubarContent></MenubarPortal>
+                </MenubarMenu>
+              </MenubarRoot>
+              <button v-if="display==='object'" type="button" class="modeling-trigger"
+                :disabled="!nativeSelectMode&&busy" :aria-pressed="nativeSelectMode" @click="toggleNativeSelectMode"
+                title="Web 扩展：原生对象选择独立授权，未核验时不替换为旧版算法">原生选择 {{nativeSelectMode?'开':'关'}}</button>
+              <button v-if="display==='object'&&nativeSelectMode&&!nativeSelectCapability" type="button" class="modeling-trigger"
+                :disabled="nativeSelectLoading||busy||!online" @click="revalidateNativeSelectCapability">{{nativeSelectLoading?'核验中…':'重新核验'}}</button>
               <div v-if="display==='edit'" class="pickers" aria-label="网格选择模式">
                 <button v-for="[key,label,short] in modes" :key="key" :aria-label="label+'选择'" :title="label+'选择 '+short" :aria-pressed="mode===key" @click="setMode(key)"><Icon :name="{v:'vertex',e:'edge',f:'face'}[key]"/></button>
               </div>
