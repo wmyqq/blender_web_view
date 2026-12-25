@@ -1,7 +1,9 @@
-// TEST-only detached App/controller/transport wiring. No URLs, fetch,
-// production App import, server adapter, broker, or actual public activation.
+// Isolated lane core; legacy draft API remains TEST-only. Formal App
+// entry requires a separately branded scope+transport binding. No URLs,
+// fetch, server adapter, broker or capability synthesized here.
 import * as V1 from './native-select-ui.mjs'
 import * as V2 from './native-select-ui-quads-v2-draft.mjs'
+import {claimNativeQuadAppAuthority} from './native-select-quad-app-binding.mjs'
 export const UI30_QUADS_PRODUCT_DEFAULT=false
 export const UI30_LANE_LEGACY='legacy'
 export const UI30_LANE_TETRA='tetra-v1'
@@ -53,11 +55,11 @@ const authorityKeys=['session','revision','entry','mainGeneration']
 // Capabilities are held directly under authenticated lane identity. The
 // transport is a dependency injection seam, never a route adapter. Two
 // explicit distinct lane transport slots are required for test activation.
-export function createNativeSelectLaneDraft({testOnlyAuthorized=false,readHost,subscribe,authNow,mockByLane,
+function createNativeSelectLaneCore({authorized=false,allowedLanes=laneNames,readHost,subscribe,authNow,transportByLane,
  selectionRef,anchorRef,editSelectionRef,closeOwnedMenu,notify=()=>{}}={}){
  if(![readHost,subscribe,authNow,closeOwnedMenu,notify].every(x=>typeof x==='function')||!selectionRef||!anchorRef||!editSelectionRef)
   throw Error('detached UI30 lane draft dependencies')
- const testGate=testOnlyAuthorized===true&&mockByLane?.[UI30_LANE_TETRA]!==mockByLane?.[UI30_LANE_QUADS]&&laneNames.every(l=>['scope','select','cancel'].every(k=>typeof mockByLane?.[l]?.[k]==='function'))
+ const testGate=authorized===true&&transportByLane?.[UI30_LANE_TETRA]!==transportByLane?.[UI30_LANE_QUADS]&&laneNames.every(l=>['scope','select','cancel'].every(k=>typeof transportByLane?.[l]?.[k]==='function'))
  const slots=new Map(laneNames.map(l=>[l,{session:null,sessionAuth:null,capability:null,capabilityAuth:null}]))
  let mode=UI30_LANE_LEGACY,generation=0,flight=null,readyWatch=null,disposed=false,menuOwner=null,invalidating=false,deferredRetirement=null
  const controllers=new Map(),launched=new WeakMap(),retired=new WeakSet()
@@ -144,7 +146,7 @@ export function createNativeSelectLaneDraft({testOnlyAuthorized=false,readHost,s
   }finally{invalidating=false}
  }
  function setLane(next){
-  if(disposed||deferredRetirement||invalidating||!testGate||next!==UI30_LANE_LEGACY&&!validLane(next))return false
+  if(disposed||deferredRetirement||invalidating||!testGate||next!==UI30_LANE_LEGACY&&(!validLane(next)||!allowedLanes.includes(next)))return false
   if(next===mode)return true
   const r=host()
   if(next!==UI30_LANE_LEGACY&&(!r||r.display!=='object'||r.busy!==false||r.closing!==false))return false
@@ -182,7 +184,7 @@ export function createNativeSelectLaneDraft({testOnlyAuthorized=false,readHost,s
    if(typeof un!=='function')throw Error('scope observation missing');f.stop=un
    if(flight!==f){f.stop();f.stop=null;return null}
    if(f.retired||!unchanged(start))return null
-   const raw=await mockByLane[l].scope(Object.freeze({schema:def.scopeRequest,session:start.session}),Object.freeze({lane:l,auth:start.auth,signal:f.abort.signal}))
+   const raw=await transportByLane[l].scope(Object.freeze({schema:def.scopeRequest,session:start.session}),Object.freeze({lane:l,auth:start.auth,signal:f.abort.signal}))
    if(flight!==f||f.retired||f.abort.signal.aborted||!unchanged(start))return null
    const cap=def.leaf.parseNativeSelectCapability(raw)
    if(!cap||cap.revision!==start.rev||cap.scene!==start.scene||start.session!==null&&cap.session!==start.session)return null
@@ -204,7 +206,7 @@ export function createNativeSelectLaneDraft({testOnlyAuthorized=false,readHost,s
   launched.set(req,owner)
   // Actual controller owns stale reply rejection and one-use publication.
   // This adapter never switches endpoints or selection algorithm.
-  return mockByLane[l].select(req,owner)
+  return transportByLane[l].select(req,owner)
  }
  async function cancel(l,req){
   const owner=launched.get(req)
@@ -212,7 +214,7 @@ export function createNativeSelectLaneDraft({testOnlyAuthorized=false,readHost,s
   retired.add(req);launched.delete(req)
   const def=definitions[l]
   try{
-   const reply=await mockByLane[l].cancel(Object.freeze({schema:def.cancel,session:owner.session,sequence:owner.sequence}),owner)
+   const reply=await transportByLane[l].cancel(Object.freeze({schema:def.cancel,session:owner.session,sequence:owner.sequence}),owner)
    return keys(reply,['schema','session','sequence','cancelled'])&&reply.schema===def.cancelled&&
     reply.session===owner.session&&reply.sequence===owner.sequence&&reply.cancelled===true
   }catch{return false}
@@ -264,4 +266,36 @@ export function createNativeSelectLaneDraft({testOnlyAuthorized=false,readHost,s
   get lane(){return mode},get capability(){return validLane(mode)?currentCap(mode):null},
   get pending(){return !!flight||validLane(mode)&&controllers.get(mode).pending===true},
   get testOnlyAuthorized(){return testGate}})
+}
+
+// Preserve the detached test-only API unchanged. A formal App lane uses
+// the separately branded scope+transport authority, never a test flag.
+export function createNativeSelectLaneDraft({testOnlyAuthorized=false,mockByLane,...deps}={}){
+ return createNativeSelectLaneCore({...deps,authorized:testOnlyAuthorized===true,transportByLane:mockByLane,allowedLanes:laneNames})
+}
+export function createVerifiedNativeQuadAppLane({binding,bindingNow,...deps}={}){
+ if(typeof bindingNow!=='function'||bindingNow()!==binding)return null
+ const proof=claimNativeQuadAppAuthority(binding)
+ if(!proof)return null
+ const denied=()=>{throw Error('tetra belongs to separate existing App lane')}
+ // First request is the already supplied authenticated scope. Subsequent
+ // scope refresh is possible only through the injected distinct transport.
+ let initial=true
+ function current(owner){return bindingNow()===binding&&deps.authNow()===proof.auth&&owner?.lane===UI30_LANE_QUADS&&owner.auth===proof.auth}
+ const transport=Object.freeze({
+  scope:(req,owner)=>{
+   if(!current(owner)||req?.schema!=='UI30_SELECT_SCOPE_REQUEST_V2_QUADS')throw Error('quad binding retired')
+   if(initial){initial=false;if(req.session!==null)throw Error('quad first scope must start fresh');return proof.scope}
+   return proof.transport.scope(req,owner)
+  },
+  select:(req,owner)=>{if(!current(owner))throw Error('quad binding retired');return proof.transport.select(req,owner)},
+  // Retired exact owner must remain cancellable through captured old
+  // transport even if current binding/auth changed; no new authority.
+  cancel:(req,owner)=>{
+   if(owner?.lane!==UI30_LANE_QUADS||owner.auth!==proof.auth)return false
+   return proof.transport.cancel(req,owner)
+  }
+ })
+ return createNativeSelectLaneCore({...deps,authorized:true,allowedLanes:[UI30_LANE_QUADS],
+   transportByLane:{[UI30_LANE_TETRA]:Object.freeze({scope:denied,select:denied,cancel:denied}),[UI30_LANE_QUADS]:transport}})
 }

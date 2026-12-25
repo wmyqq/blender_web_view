@@ -1,6 +1,8 @@
 <script setup>
 import {captureNativeSelectScope,createNativeObjectSelectionController,nativeSelectRows} from './modules/ui-30-object-select/native-select-ui.mjs'
 import {createNativeObjectSelectHttp} from './modules/ui-30-object-select/native-select-http.mjs'
+import {currentNativeQuadAppBinding,subscribeCurrentNativeQuadAppBinding} from './modules/ui-30-object-select/native-select-quad-app-binding.mjs'
+import {createNativeQuadAppGate,createNativeSelectAppControllerRouter} from './modules/ui-30-object-select/native-select-quad-app-gate.mjs'
 import {createProportionalSession,proportionalScope,nextProportionalRadius,proportionalWheelSteps} from './modules/mesh-23/proportional-session.mjs' 
 import ImportImageNotice from './modules/core-07/ImportImageNotice.vue'
 import {importImageWarning} from './modules/core-07/import-diagnostics.mjs'
@@ -951,7 +953,11 @@ function accept(value,fit,selected=[]){
 }
 async function refresh(object=name.value,fit=!state.value){
   const result=await api('/api/state?object='+encodeURIComponent(object))
+  const previousAuth=auth
   auth=result.token
+  // Auth is a plain service token, not a reactive ref. Notify only the
+  // optional quad lifecycle explicitly before publishing replacement state.
+  if(previousAuth!==auth)nativeSelectQuadAuthEpoch.value++
   const first=!state.value
   accept(result,fit)
   if(first)restoreNative()
@@ -8805,6 +8811,9 @@ onUnmounted(()=>{if(objectMenuSnapTicket)objectMenuSnapTicket.stale=true})
 // separate scope route must return a server-qualified capability. User mode
 // is opt-in and independent of capability, so a refusal never falls back.
 const nativeSelectMode=ref(false),nativeSelectCapability=shallowRef(null),nativeSelectSession=ref(null)
+// Distinct verified quad lane is intentionally absent in the current
+// server boot gate. The existing V1 opt-in still owns its original path.
+const nativeSelectQuadActive=ref(false),nativeSelectQuadEpoch=ref(0),nativeSelectQuadAuthEpoch=ref(0)
 const nativeSelectLoading=ref(false),nativeSelectMenuValue=ref(''),nativeSelectTicket=shallowRef(null),nativeSelectMenuRetired=ref(false)
 const nativeSelectHeader=ref(null),nativeSelectTrigger=ref(null),nativeSelectContent=ref(null)
 const nativeSelectRendered=shallowRef(null),nativeSelectRenderEpoch=ref(0),nativeSelectSelectionEpoch=ref(0),nativeSelectFocusEpoch=ref(0)
@@ -8836,17 +8845,50 @@ function nativeSelectSubscribe(change){
   return watch(()=>nativeSelectRead(),()=>change(),{flush:'sync',deep:true})
 }
 const nativeSelectHttp=createNativeObjectSelectHttp({api,authNow:()=>auth,capabilityNow:()=>nativeSelectCapabilityAuth===auth?nativeSelectCapability.value:null})
-const nativeSelectController=createNativeObjectSelectionController({
-  read:nativeSelectRead,subscribe:nativeSelectSubscribe,transport:req=>nativeSelectHttp.select(req),cancelRequest:req=>nativeSelectHttp.cancel(req),
-  selectionRef:objectSelection,anchorRef:outlinerAnchor,editSelectionRef:sel,closeOwnedMenu:closeNativeSelectOwnedMenu,
-  notify:result=>{
+function nativeSelectNotify(result){
     nativeSelectTicket.value=null
     if(result.kind==='refused'&&nativeSelectMenuValue.value==='ui30-select')nativeSelectMenuRetired.value=true
     if(nativeSelectDisposed)return
     if(result.kind==='selected')status.value='原生对象选择：'+result.selected.length+' 个对象 · 活动 '+(result.active??'无')+' · 未写入存档'
     else if(result.kind==='unchanged')status.value='原生选择无变化 · 未写入存档'
     else status.value='原生对象选择未执行或结果已失效 · 原选区保留 · 未写入存档'
-  }})
+}
+const nativeSelectTetraController=createNativeObjectSelectionController({
+  read:nativeSelectRead,subscribe:nativeSelectSubscribe,transport:req=>nativeSelectHttp.select(req),cancelRequest:req=>nativeSelectHttp.cancel(req),
+  selectionRef:objectSelection,anchorRef:outlinerAnchor,editSelectionRef:sel,closeOwnedMenu:closeNativeSelectOwnedMenu,
+  notify:nativeSelectNotify})
+function nativeSelectQuadRead(){
+  const original=nativeSelectRead(),stamp=nativeSelectRendered.value
+  // Reuse completed viewport proof only. Do not add the Three object graph
+  // to the old deep reactive V1 subscription.
+  return {...original,renderStamp:stamp&&original.renderedIds===stamp.ids?stamp:null}
+}
+function nativeSelectQuadSubscribe(change){
+  return watch(()=>[nativeSelectQuadAuthEpoch.value,nativeSelectRead()],()=>change(),{flush:'sync',deep:true})
+}
+// Explicit provider availability signal for the future real adapter. The
+// current built-in immutable null provider returns an inert disposer.
+const nativeSelectQuadProviderStop=subscribeCurrentNativeQuadAppBinding(()=>{nativeSelectQuadEpoch.value++})
+const nativeSelectQuadGate=createNativeQuadAppGate({bindingNow:currentNativeQuadAppBinding,subscribeBinding:subscribeCurrentNativeQuadAppBinding,readHost:nativeSelectQuadRead,
+  subscribe:nativeSelectQuadSubscribe,authNow:()=>auth,tetraAuthorityNow:()=>nativeSelectSessionAuth===auth?{auth,session:nativeSelectSession.value}:null,
+  selectionRef:objectSelection,anchorRef:outlinerAnchor,editSelectionRef:sel,
+  closeOwnedMenu:closeNativeSelectOwnedMenu,notify:nativeSelectNotify,onChange:()=>{nativeSelectQuadEpoch.value++}})
+const nativeSelectController=createNativeSelectAppControllerRouter({tetra:nativeSelectTetraController,quad:nativeSelectQuadGate,
+  quadSelected:()=>nativeSelectQuadActive.value})
+const nativeSelectQuadAvailable=computed(()=>{
+  // Reactive source/epoch; provider is hard-null until real server scope
+  // AND dedicated transport are explicitly injected in a future gate.
+  nativeSelectQuadEpoch.value;state.value
+  return nativeSelectQuadGate.available()
+})
+const nativeSelectAppCapability=computed(()=>{
+  if(!nativeSelectQuadActive.value)return nativeSelectCapability.value
+  nativeSelectQuadEpoch.value;return nativeSelectQuadGate.availableCapability
+})
+const nativeSelectAppLoading=computed(()=>{
+  if(!nativeSelectQuadActive.value)return nativeSelectLoading.value
+  nativeSelectQuadEpoch.value;return nativeSelectQuadGate.loading
+})
 function nativeSelectKeyboardRoute(event){
   if(!nativeSelectMode.value||display.value!=='object')return false
   const result=nativeSelectController.handleKey(event)
@@ -8914,10 +8956,40 @@ function toggleNativeSelectMode(){
   if(workspace.value!=='layout'||!online.value||previewing.value||inCamera.value||localTarget.value)status.value='原生对象选择需要已核验的普通布局视口；未执行旧版替代。'
   else void revalidateNativeSelectCapability()
 }
+// App extension switches are explicit. Quad mode is shown only when a
+// qualified scope AND the distinct transport provider exist; no fallback
+// to the old tetra mode after any qualified quad lane refusal.
+function toggleNativeSelectAppMode(){
+  if(!nativeSelectQuadActive.value){toggleNativeSelectMode();return}
+  if(!nativeSelectQuadGate.deactivate())return
+  nativeSelectQuadActive.value=false;nativeSelectMode.value=false;nativeSelectTicket.value=null;nativeSelectMenuValue.value=''
+  nativeSelectStopObservation();status.value='已切回旧版对象选择。'
+}
+async function revalidateNativeSelectAppCapability(){
+  if(!nativeSelectQuadActive.value)return revalidateNativeSelectCapability()
+  if(!nativeSelectMode.value||nativeSelectDisposed||nativeSelectAppLoading.value)return
+  nativeSelectTicket.value=null
+  const cap=await nativeSelectQuadGate.revalidate()
+  if(!nativeSelectQuadActive.value||nativeSelectDisposed)return
+  status.value=cap?'已核验原生四边面/三角面选择会话 · 未写入存档':'原生混合网格选择当前不可用；未执行旧版替代，可退出原生模式。'
+}
+function toggleNativeSelectQuadMode(){
+  if(nativeSelectMode.value||nativeSelectQuadActive.value||busy.value||display.value!=='object'||nativeSelectDisposed||!nativeSelectQuadGate.activate())return
+  nativeSelectQuadActive.value=true;nativeSelectMode.value=true;nativeSelectStartObservation()
+  void revalidateNativeSelectAppCapability()
+}
 // Render prospective enabled state before capturing the menu owner; never
 // enable disabled rows *after* the ticket, which would itself mutate DOM
 // ownership during observation. A retired open menu must be reopened.
 const nativeSelectRowEnabled=computed(()=>{
+  if(nativeSelectQuadActive.value){
+    nativeSelectQuadEpoch.value
+    if(!nativeSelectMode.value||nativeSelectMenuRetired.value||nativeSelectAppLoading.value||!nativeSelectAppCapability.value)return false
+    const menu=nativeSelectElement(nativeSelectContent.value),trigger=nativeSelectElement(nativeSelectTrigger.value)
+    const opened=menu?.getAttribute('data-state')==='open'
+    const rows=nativeSelectQuadGate.rows(opened?trigger:null,opened?menu:null)
+    return rows.length===nativeSelectRows.length&&rows.every(x=>x.enabled)
+  }
   if(!nativeSelectMode.value||nativeSelectMenuRetired.value||nativeSelectLoading.value||!nativeSelectCapability.value)return false
   const menu=nativeSelectElement(nativeSelectContent.value)
   return !!captureNativeSelectScope(nativeSelectRead(),{allowedPortal:menu?.getAttribute('data-state')==='open'?menu:null})
@@ -8963,7 +9035,7 @@ watch([state,vertexGroupDocumentEpoch,workspace,display,previewing,inCamera,loca
   if(nativeSelectMode.value)invalidateNativeSelectCapability()
 },{flush:'sync'})
 onUnmounted(()=>{
-  nativeSelectDisposed=true;nativeSelectScopeAbort?.abort();nativeSelectController.dispose()
+  nativeSelectDisposed=true;nativeSelectScopeAbort?.abort();nativeSelectController.dispose();nativeSelectQuadProviderStop()
   if(nativeSelectMode.value)nativeSelectStopObservation()
 })
 
@@ -10232,10 +10304,13 @@ onUnmounted(()=>{
                 </MenubarMenu>
               </MenubarRoot>
               <button v-if="display==='object'" type="button" class="modeling-trigger"
-                :disabled="!nativeSelectMode&&busy" :aria-pressed="nativeSelectMode" @click="toggleNativeSelectMode"
-                title="Web 扩展：原生对象选择独立授权，未核验时不替换为旧版算法">原生选择 {{nativeSelectMode?'开':'关'}}</button>
-              <button v-if="display==='object'&&nativeSelectMode&&!nativeSelectCapability" type="button" class="modeling-trigger"
-                :disabled="nativeSelectLoading||busy||!online" @click="revalidateNativeSelectCapability">{{nativeSelectLoading?'核验中…':'重新核验'}}</button>
+                :disabled="!nativeSelectMode&&busy" :aria-pressed="nativeSelectMode" @click="toggleNativeSelectAppMode"
+                title="Web 扩展：原生对象选择独立授权，未核验时不替换为旧版算法">{{nativeSelectQuadActive?'原生混合网格选择':'原生选择'}} {{nativeSelectMode?'开':'关'}}</button>
+              <button v-if="display==='object'&&!nativeSelectMode&&nativeSelectQuadAvailable" type="button" class="modeling-trigger"
+                :disabled="busy||!online" @click="toggleNativeSelectQuadMode"
+                title="Web 扩展：经独立资格的三角面/四边面选择；无旧版替代">原生混合网格选择</button>
+              <button v-if="display==='object'&&nativeSelectMode&&!nativeSelectAppCapability" type="button" class="modeling-trigger"
+                :disabled="nativeSelectAppLoading||busy||!online" @click="revalidateNativeSelectAppCapability">{{nativeSelectAppLoading?'核验中…':'重新核验'}}</button>
               <div v-if="display==='edit'" class="pickers" aria-label="网格选择模式">
                 <button v-for="[key,label,short] in modes" :key="key" :aria-label="label+'选择'" :title="label+'选择 '+short" :aria-pressed="mode===key" @click="setMode(key)"><Icon :name="{v:'vertex',e:'edge',f:'face'}[key]"/></button>
               </div>
