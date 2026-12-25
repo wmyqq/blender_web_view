@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 const root=fileURLToPath(new URL('../../../',import.meta.url)), fixture=fileURLToPath(new URL('./delete-loose-fixture.py',import.meta.url))
-test('native Delete Loose: exact selected scope, default and isolated face opt-in, attrs and byte undo',{timeout:180000},async t=>{
+test('native Delete Loose: exact selected scope, default and isolated face opt-in, attrs and byte undo',{timeout:240000},async t=>{
  const dir=await fs.mkdtemp(path.join(tmpdir(),'delete-loose-')),source=path.join(dir,'source.blend'),file=path.join(dir,'download.blend')
  const env={...process.env,BLENDER_BIN:process.env.BLENDER_BIN||'blender',BLEND_SOURCE:source,MODELER_DATA:path.join(dir,'work'),PORT:'0',XDG_CONFIG_HOME:path.join(dir,'xdg')}
  const native=(load,mode,...args)=>execFileSync(env.BLENDER_BIN,['-b','--factory-startup','-Y','-t','2','--python-exit-code','13',...load,'--python',fixture,'--',mode,source,...args],{env,encoding:'utf8',timeout:20000})
@@ -55,6 +55,30 @@ test('native Delete Loose: exact selected scope, default and isolated face opt-i
   const res=await edit(data);assert.equal(res.status,200,await res.clone().text());const r=await res.json();revision++
   assert.deepEqual(r.deleteLoose.removed.vertices,want);assert.deepEqual(r.selected,[])
   const undo=await edit({},'undo');assert.equal(undo.status,200);revision++;assert.deepEqual(await dl(),base)
+ }
+ // Native general geometry: selected boundary face corner-sharing an unselected
+ // face and a bare edge; a coincident but different unselected point survives.
+ // Non-manifold untouched geometry must not veto the edit.
+ for(const [name,data,want,counts] of [
+  ['Shared corner',{mode:'f',ids:[0],vertices:false,edges:false,faces:true},[2],[14,12,4]],
+  ['All loose',{mode:'v',ids:[0,1,2],vertices:true,edges:true,faces:false},[0,1,2],[0,0,0]]
+ ]){
+  const b=await state(name),truth=read(source,'general-oracle',name,JSON.stringify(data))
+  assert.equal(b.mesh.deleteLooseBlock,null)
+  const r=await edit(data,'delete_loose',name);assert.equal(r.status,200,await r.clone().text())
+  const result=await r.json();assert.equal(result.revision,++revision)
+  assert.deepEqual(result.mesh.count,truth.counts)
+  assert.deepEqual(result.mesh.count,counts)
+  assert.deepEqual(result.deleteLoose.removed.vertices,want)
+  assert.deepEqual(result.selected,[])
+  const kept=result.deleteLoose.survivors.vertices
+  assert.deepEqual([...kept].sort((a,b)=>a-b),b.mesh.vertices.flatMap((_,i)=>want.includes(i)?[]:[i]))
+  assert.deepEqual(result.mesh.vertices,kept.map(i=>b.mesh.vertices[i]))
+  assert.equal(result.mesh.name,name)
+  await fs.writeFile(file,await dl());assert.deepEqual(read(file,'inspect',name),truth)
+  assert.deepEqual(read(file,'inspect','Independent control'),control)
+  const undo=await edit({},'undo',name);assert.equal(undo.status,200);assert.equal((await undo.json()).revision,++revision)
+  assert.deepEqual(await dl(),base)
  }
  if(compat53){
   const shapes={'.uv_select_vert':'CORNER','.uv_select_edge':'CORNER','.uv_select_face':'FACE'}
