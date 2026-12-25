@@ -1,9 +1,10 @@
 # MESH-39 · 退化溶解 Degenerate Dissolve
 
-F3「退化溶解」或网格菜单，点模式选短边两个端点、边模式选一条短边。首版仅支持 1–32 个彼此完全独立、凸、平面的四边面；选中一条特别短的原始边，局部阈值严格大于边长和数值精度保护，且不超过所在四边面其余最短边的四分之一与 1000 小者。默认 .09 若安全，否则取安全区间内数；界面显示精确阈值边界，不把科学计数或窄范围误四舍五入。不开预览，不支持相邻面、多边或普通长边、隐藏/共享/修改器/属性纠正。操作是 Blender 原生 `bpy.ops.mesh.dissolve_degenerate(threshold=...)`，不是普通溶解、距离合并或 JS 合成坐标。
+使用 F3「退化溶解」或网格菜单，对单一原始可写网格中一个或多个选边、或者两端均选中的原始边调用 Blender 原生 bpy.ops.mesh.dissolve_degenerate。支持相邻面、n-gon、多条短边、裸线、坐标重合的独立点/零长度边和近共线退化面；不再要求整个对象为分离四边面、固定1个短边、净减1V/1E或合并至数学中点。部分选中的长边可保留，近共线三角也可消失并使邻面变成多边形。受影响区域按 Blender 原生 UV、材质和属性合并规则运行。无原生几何变化不写入历史，其他对象不变，仍可撤销。
 
-`op:"dissolve_degenerate"`, `data:{mode:"v"|"e",ids:[两点或一边],threshold:number}`。快照 `mesh.degenerateDissolveBlock`、`mesh.degenerateDissolveCandidates` 提供短边 ID、面 ID、安全范围。回执 `degenerateDissolve={mode,sourceIds,sourceEdge,threshold,vertex,face,selected}`。原生几何必须净减一顶点、一边，不减面，保持其余点的坐标、边、面连续绕向；中点和三角面的真实索引按坐标和原生拓扑核验。点域选择新中点，边域没有剩余的选边，保留对应域，不做虚假选择。撤销恢复原生存档。
+- 请求 op:"dissolve_degenerate"，data:{mode:"v"|"e",ids,threshold} 不变。快照 mesh.degenerateDissolveBlock 与 mesh.degenerateDissolveThreshold:{min,max,default} 取运行时原生操作阈值（4.3.2 约 1e-6–50、默认 .0001）。
+- 回执 degenerateDissolve={mode,sourceIds,threshold,before,after,selected,protected:{vertices,edges,faces}}。protected 每项是 [原始ID,新ID]。保护点是显式选择点/边的端点以外的原始点；保护边面不触及该点域。原生临时 INT POINT/EDGE/FACE 正负标记证明受保护的身份完整，不能按坐标猜身份；受影响元素的标签可能参与原生融合，因此不声称全体一一映射。保护点坐标、保护边/面的索引绕序、角与各域属性和材质逐项验证后才保存。选择按实际原生结果返回，边域可有剩余选边。
+- 不修改用户 authored 数据层的领域或类型。原生编辑态可能省略全默认内建标记/材质索引（例如所有非默认值所属的元素已被合法删除）；非空域仅原生等价值的已知默认层恢复原始 schema，仍须通过保护值逐项核验。已空域允许内建可选空标记消失；空结构数组、旧5.3.1完整全false原生UV选区三元组的例外仍限定精确类型和值。
+- 继续保留已有本地独占、可见可选、隐藏元素、原始数据与全局网格/属性预算保护，以及未支持的父级、约束、动画、修改器、形态键、顶点组/skin、自定义角法线、网格编辑对称、自动合并和面属性纠正限制。不是“所有 Blender 编辑上下文”已完成。
 
-原生 UV 合并角按 Blender 真值中点插值，所有其他 UV 和顶点、面、边属性逐值核验。合并端点颜色或其他点属性必须相同，合并角的非 UV 属性及 UV 标记必须相同。带 seam/sharp 或非零边属性的候选短边拒绝；原生属性角色/材质或无关几何变化拒绝、不保存。Blender 5.3.1 原生编辑态会新增三个全 false UV 选区 Boolean 属性，仅在原档完全没有这三项、原来有 UV 且确切为 5.3.1 时允许完整三个已核验的原生默认标志；不得丢失原始属性或许可其它新增。独立直接原生 oracle 同时比较这些标志。复用 MESH27 的原生 attribute/ID/topology 读取验证函数，模块导入顺序必须保持 MESH27 先加载。
-
-实际 HTTP/native oracle 独立创建 2 个带 UV、两个材质、seam/sharp、点色的四边面组，.08 边与 .09 阈值，8V/8E/2F→7V/7E/2F，合并中点 x=-2.960000038，点模式和边模式各一份，重复打开下载的原生 .blend 复核所有属性及原生选区，撤销重做字节一致。异常属性/选择/阈值/版本、预览帧和禁用几何验证不写存档。实际 App 测试检验回执、F3与参数窗口、取消与 ABA。Linux 验收不代表 Windows；全量回归及真实 Chrome 另行完成。
+Linux 4.3.2 真实 HTTP 独立 Blender 操作对照：原分离quad、多种原生属性融合、共享短边与独立同位点、多选边含长边、近共线三角与未选邻面、裸线和三角退化至无面；核对下载重开、原生选择、UV/pin、各域属性、材质和标记、独立对象、撤销重做字节。实际 App 参数对话框确认/取消/过期回执、保护 ID 篡改及 native 非固定拓扑回执均为功能验收。额外 5.3.1 兼容 schema guard 逻辑回归并不等于本次 5.3.1 原生验收，未运行性能或跨系统全量。
