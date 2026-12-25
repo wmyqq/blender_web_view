@@ -64,7 +64,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-42"))
 try:
-    from native_outset import outset_block, apply_outset
+    from native_outset import outset_state, apply_outset
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-40"))
@@ -2796,6 +2796,7 @@ def snapshot(name=None, preview=False):
     material_bind_block = material_slot_bind_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview,full=True)
     material_create_bind_block = material_slot_create_bind_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview,full=True,verified_bind_block=material_bind_block)
     knife_reason=knife_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
+    outset_reason,outset_thickness=outset_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     degenerate_reason,degenerate_candidates=degenerate_dissolve_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     shrink_reason,shrink_range=shrink_fatten_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     delete_loop_reason,delete_loop_candidates=loop_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
@@ -2817,7 +2818,7 @@ def snapshot(name=None, preview=False):
         "degenerateDissolveBlock":degenerate_reason,
         "degenerateDissolveThreshold":degenerate_candidates,
         "solidifyFacesBlock":solidify_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "outsetBlock":outset_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
+        "outsetBlock":outset_reason,"outsetThickness":outset_thickness,
         "individualExtrudeBlock":individual_extrude_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "individualInsetBlock":individual_inset_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "extrudeNormalsBlock":extrude_normals_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
