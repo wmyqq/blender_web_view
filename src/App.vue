@@ -4786,7 +4786,7 @@ const opCatalog=computed(()=>{
   add('extrude-normals','沿法线挤出…',['Extrude Faces Along Normals','Extrude Along Normals'],'网格 › 挤出',!!extrudeNormalsEligible.value.scope,openExtrudeNormals,'','原生区域挤出并沿相邻选面法线位移，首版闭合长方体两个相邻面。')
   add('split-nonplanar','拆分非平面…',['Split Non-Planar Faces','Split Nonplanar Faces','连接非平面面顶点'],'网格 › 面',!!splitNonplanarEligible.value.scope,openSplitNonplanar,'','Blender 原生按角度拆分所选非平面多边面，包括相邻面；不移动顶点，无实际拆分不写入。')
   add('solidify-faces','面实体化',['Solidify Faces','Edit Mesh Solidify'],'网格 › 面',!!solidifyFacesEligible.value.scope,openSolidifyFaces,'',
-    solidifyFacesEligible.value.reason||'沿反法线加厚完整凸平面面组，新增闭壳；不是修改器。')
+    solidifyFacesEligible.value.reason||'对所选面执行原生有符号厚度实体化，保留原始面；不是修改器。')
   add('planarize-faces','面平面化',['Make Planar Faces','Flatten Faces','Planarize Faces'],'网格 › 面',!!planarizeFacesEligible.value.scope,makeFacesPlanar,'','对所选原始面执行 Blender 原生平面化，不改变拓扑。')
   add('delete-loose','删除松散元素…',['Delete Loose','Loose','清理松散'],'网格 › 清理',!!deleteLooseEligible.value.scope,openDeleteLoose,'','仅清理选区中孤立点、松散边；孤立面必须明确启用。')
   add('degenerate-dissolve','退化溶解…',['Degenerate Dissolve','Dissolve Degenerate','退化边溶解'],'网格 › 清理',!!degenerateDissolveEligible.value.scope,openDegenerateDissolve,'','原生处理所选网格退化几何，确认才写入。')
