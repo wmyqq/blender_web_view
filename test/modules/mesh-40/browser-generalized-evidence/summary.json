@@ -1,0 +1,48 @@
+{
+  "status": "passed",
+  "candidate": "e577199bca4eef7164ac6ce722255071478c3f2d",
+  "base": "3a200912c536bdf9dc6ff3ca4a836d76d82f77d8",
+  "browser": "HeadlessChrome/159.0.8154.112",
+  "Blender": "4.3.2",
+  "layout": [
+    1440,
+    900
+  ],
+  "post": {
+    "op": "solidify_faces",
+    "revision": 0,
+    "object": "Solidify witness",
+    "data": {
+      "mode": "f",
+      "ids": [
+        4,
+        5
+      ],
+      "thickness": 0.1
+    }
+  },
+  "before": [
+    25,
+    36,
+    13
+  ],
+  "after": [
+    31,
+    49,
+    21
+  ],
+  "sourceUnchanged": true,
+  "sourceSha256": "20d0532d3f122de401263fbf6e3a9c4736cc84fcdceb23d3bc449d9351fb38da",
+  "archiveSha256": "1da0eb376c66b40d9cb2ae834d143b39c509a108240ab00dd26a3530223964ca",
+  "appSha256": "ce0bb2eb8cce7cf3bc2f6aecedc8d47cfb1d140e15efbc62fbda3cf9d9a82b50",
+  "revision": [
+    0,
+    1,
+    2
+  ],
+  "oracleMatch": true,
+  "comparison": "edge order-independent, faces cyclic orientation preserved, all semantic domain attributes and UV/pins exact",
+  "undoBytes": true,
+  "focusBeforeDownload": true,
+  "scope": "one exact candidate actual browser path, no native 5.3.1 GUI/pixel claim, no performance testing, no Windows/compact acceptance. Synthetic fixture only."
+}

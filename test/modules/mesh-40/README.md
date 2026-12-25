@@ -30,3 +30,5 @@ does not synthesize a selection trio. The postcondition verifies exactly
 new-cap vertices, edges and faces selected. Original 4.3.2 behavior and
 oracle cases remain, now with additional exact attr/selection checks.
 Targeted compatibility only; no full 5.3.1 or Windows regression claim.
+
+真实浏览器部分相邻选区实体化、保存重开及撤销见 [browser-generalized-evidence](browser-generalized-evidence/README.md)。
