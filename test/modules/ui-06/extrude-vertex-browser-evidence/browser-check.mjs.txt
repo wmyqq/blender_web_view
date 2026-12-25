@@ -1,0 +1,355 @@
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {spawn,spawnSync} from 'node:child_process'
+import {once} from 'node:events'
+import {copyFile,mkdir,mkdtemp,readFile,readdir,rm,writeFile} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join,resolve} from 'node:path'
+import {parseArgs} from 'node:util'
+
+const scratch=import.meta.dirname
+const {values: cli}=parseArgs({options:{
+  disabled:{type:'boolean',default:false},kind:{type:'string',default:'isolated'},leaf:{type:'string',default:'pending'},app:{type:'string',default:join(scratch,'w')}, chrome:{type:'string',default:join(scratch,'chrome-headless-shell-linux64','chrome-headless-shell')},
+  blender:{type:'string',default:'blender'}, layout:{type:'string',default:'both'},
+  source:{type:'string'},
+}})
+assert.ok(['wide','compact','both'].includes(cli.layout))
+const command='extrude-vertex';const kind=cli.kind;assert.ok(['isolated','wire'].includes(kind));const root=resolve(cli.app),source=resolve(cli.source??join(scratch,kind+'.blend'))
+const work=await mkdtemp(join(tmpdir(),'ui06-extrude-vertex-browser-'))
+const out=join(work,'evidence')
+await mkdir(out)
+const sha=x=>createHash('sha256').update(x).digest('hex')
+const sourceHash=sha(await readFile(source))
+const children=[]
+const result={status:'unknown',scope:'Temporary App hookup only, Chromium SwiftShader and real Blender, no native GUI pixel claim',
+  provenance:{main:'8a2b46c',leaf:cli.leaf,command,
+    sourceHash, appSnapshotSha256:sha(await readFile(join(root,'src/App.vue')))},checks:[]}
+const pollTimeout=15000
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+let stage='boot',client
+const filtered=x=>String(x).replaceAll(work,'[temporary]').replaceAll(root,'[checkout]')
+function start(file,args,env=process.env){
+  const child=spawn(file,args,{cwd:root,env,stdio:['ignore','pipe','pipe']})
+  children.push(child)
+  let log=''
+  child.stdout.on('data',b=>log=(log+b).slice(-4000))
+  child.stderr.on('data',b=>log=(log+b).slice(-4000))
+  child.once('error',e=>log+=e.message)
+  return {child,logs:()=>filtered(log)}
+}
+async function wait(label,fn,ms=pollTimeout){
+  const end=Date.now()+ms
+  do{
+    const value=await fn()
+    if(value)return value
+    await sleep(45)
+  }while(Date.now()<end)
+  throw Error('Timed out: '+label)
+}
+async function backend(name){
+  const dir=join(work,name)
+  await mkdir(dir)
+  const staged=join(dir,'source.blend')
+  await copyFile(source,staged)
+  const proc=start(process.execPath,['server/index.mjs'],{...process.env,PORT:'0',BLENDER_BIN:cli.blender,MODELER_DISABLE_EXTRUDE_VERTEX:cli.disabled?'1':'0',BLEND_SOURCE:staged,MODELER_DATA:dir,
+    XDG_CONFIG_HOME:join(work,'worker-config'),XDG_CACHE_HOME:join(work,'worker-cache')})
+  const url=await wait('Blender server',async()=>{
+    if(proc.child.exitCode!==null)throw Error(proc.logs())
+    return proc.logs().match(/MODELER_READY (http:\/\/127\.0\.0\.1:\d+)/)?.[1]
+  },28000)
+  return {dir,staged,url}
+}
+async function chrome(){
+  const profile=join(work,'chrome')
+  const proc=start(cli.chrome,['--headless=new','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
+    '--no-first-run','--disable-background-networking','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',
+    `--user-data-dir=${profile}`,'about:blank'],{...process.env,XDG_CACHE_HOME:join(work,'browser-cache')})
+  const port=await wait('Chrome CDP',async()=>{
+    try{return Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0])}
+    catch{if(proc.child.exitCode!==null)throw Error(proc.logs())}
+  })
+  const base='http://127.0.0.1:'+port
+  const [{Browser, 'Protocol-Version':protocol},targets]=await Promise.all([
+    fetch(base+'/json/version').then(r=>r.json()),fetch(base+'/json/list').then(r=>r.json())
+  ])
+  const ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl)
+  await Promise.race([once(ws,'open'),sleep(7500).then(()=>{throw Error('CDP WS timeout')})])
+  let next=0
+  const pending=new Map(),listeners=new Map()
+  ws.onmessage=event=>{
+    const frame=JSON.parse(event.data)
+    if(frame.id){
+      const answer=pending.get(frame.id)
+      if(!answer)return
+      pending.delete(frame.id);clearTimeout(answer.timer)
+      if(frame.error)answer.reject(Error(frame.error.message));else answer.resolve(frame.result)
+    }else{
+      for(const fn of listeners.get(frame.method)??[])fn(frame.params)
+    }
+  }
+  function call(method,params={}){
+    return new Promise((resolve,reject)=>{
+      const id=++next
+      const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP: '+method))},10000)
+      pending.set(id,{resolve,reject,timer})
+      ws.send(JSON.stringify({id,method,params}))
+    })
+  }
+  function on(method,fn){
+    const set=listeners.get(method)??new Set()
+    set.add(fn);listeners.set(method,set)
+    return ()=>set.delete(fn)
+  }
+  await call('Network.enable')
+  await call('Page.enable')
+  result.provenance.Browser=Browser
+  result.provenance.CDP=protocol
+  return {call,on,close(){for(const x of pending.values())clearTimeout(x.timer);ws.close()}}
+}
+const js=async expression=>{
+  const r=await client.call('Runtime.evaluate',{expression,returnByValue:true})
+  if(r.exceptionDetails)throw Error('Read-only DOM error '+r.exceptionDetails.text)
+  return r.result.value
+}
+const ui=()=>js(`(()=>{const c=document.querySelector('.view canvas'),r=c?.getBoundingClientRect();return {canvas:r&&[r.x,r.y,r.width,r.height],
+ focus:c===document.activeElement,view:document.querySelector('.viewlabel')?.innerText??'',
+ footer:document.querySelector('.workbench footer')?.innerText??'',panel:document.querySelector('.inspector [data-state=active].content')?.innerText??'',
+ cue:document.querySelector('.viewcue')?.innerText??'',mode:document.querySelector('select[aria-label=编辑器模式]')?.value}})()`)
+const find=(selector,text)=>js(`(()=>{const all=[...document.querySelectorAll(${JSON.stringify(selector)})].filter(n=>n.getClientRects().length&&n.getBoundingClientRect().width>0&&(${text===undefined?'true':`n.textContent.trim().replace(/\\s*[›»]$/,'')===${JSON.stringify(text)}`}));
+ const n=all[0],r=n?.getBoundingClientRect();return n&&{x:r.x+r.width/2,y:r.y+r.height/2,n:all.length,
+ disabled:n.disabled===true||n.hasAttribute('data-disabled')||n.getAttribute('aria-disabled')==='true',
+ active:document.activeElement===n||n.hasAttribute('data-highlighted'),
+ unsupported:n.textContent.includes('未移植')};})()`)
+const menuItem=id=>find(`[data-mesh-menu-id="${id}"]`)
+const shell=layout=>find('.modeling-menubar button',layout==='compact'?'建模菜单':'网格')
+const meshInCompact=()=>find('[role=menuitem]','网格')
+const rects=()=>js(`[...document.querySelectorAll('[data-mesh-menu-id]')].filter(n=>n.getClientRects().length).map(n=>n.dataset.meshMenuId)`)
+function native(file){
+  const proc=spawnSync(cli.blender,['--background','--factory-startup','--disable-autoexec','--python-exit-code','17','-t','2',
+    file,'--python',join(scratch,'fixture.py'),'--','inspect'],{encoding:'utf8',timeout:24000,
+    env:{...process.env,XDG_CACHE_HOME:join(work,'native-cache'),XDG_CONFIG_HOME:join(work,'native-config')}})
+  assert.equal(proc.status,0,filtered(proc.stdout+'\n'+proc.stderr))
+  const line=proc.stdout.split('\n').find(x=>x.startsWith('UI06_EDGE_NATIVE '))
+  assert.ok(line)
+  return JSON.parse(line.slice('UI06_EDGE_NATIVE '.length))
+}
+const preserved=x=>Object.fromEntries(Object.entries(x).filter(([k])=>!['normal','smooth','sharp'].includes(k)))
+async function journal(app){
+  const bytes=await readFile(join(app.dir,'history.json'))
+  const data=JSON.parse(bytes),id=data.entries[data.cursor]
+  assert.match(id,/^[0-9a-f-]{36}$/)
+  const state=await readFile(join(app.dir,id+'.blend'))
+  return {revision:data.revision,journalSha:sha(bytes),confirmedSha:sha(state),entries:data.entries.length}
+}
+const keyDefs={Home:['Home','Home',36],Shift:['Shift','ShiftLeft',16],Control:['Control','ControlLeft',17],
+  Tab:['Tab','Tab',9],Escape:['Escape','Escape',27],Enter:['Enter','Enter',13],ArrowDown:['ArrowDown','ArrowDown',40],
+  ArrowRight:['ArrowRight','ArrowRight',39],Numpad7:['7','Numpad7',103],Numpad1:['1','Numpad1',97],s:['s','KeyS',83],a:['a','KeyA',65],z:['z','KeyZ',90]}
+async function key(k,{mods=0,repeat=false}={}){
+  const [key,code,windowsVirtualKeyCode]=keyDefs[k]
+  if(mods===2)await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:2})
+  const evt={key,code,windowsVirtualKeyCode,modifiers:mods,...(k.startsWith('Numpad')?{location:3,isKeypad:true}:{})}
+  await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',...evt})
+  if(repeat)await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',...evt,autoRepeat:true})
+  await client.call('Input.dispatchKeyEvent',{type:'keyUp',...evt})
+  if(mods===2)await client.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:0})
+}
+const move=(x,y)=>client.call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,button:'none',buttons:0})
+async function click(x,y,modifiers=0){
+  await move(x,y)
+  await client.call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1,modifiers})
+  await client.call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',buttons:0,clickCount:1,modifiers})
+}
+async function clickNode(probe){const n=await probe();assert.ok(n);await click(n.x,n.y)}
+async function focusRow(probe,label){
+  for(let i=0;i<36;i++){
+    if((await probe())?.active)return
+    await key('ArrowDown');await sleep(20)
+  }
+  throw Error('Keyboard cannot focus '+label)
+}
+async function openKnife(layout){
+  const n=await shell(layout)
+  assert.equal(n?.n,1)
+  assert.equal(await shell(layout==='wide'?'compact':'wide'),undefined)
+  await click(n.x,n.y)
+  if(layout==='compact'){
+    await wait('compact Mesh trigger',meshInCompact)
+    await focusRow(meshInCompact,'网格')
+    await key('ArrowRight')
+  }
+  await wait('workbench Mesh root',()=>menuItem('extrude')); await focusRow(()=>menuItem('extrude'),'extrude');await key('ArrowRight');await wait('command row',()=>menuItem(ROW))
+}
+async function escapeMenu(){
+  for(let i=0;i<5&&(await rects()).length;i++){await key('Escape');await sleep(65)}
+  assert.deepEqual(await rects(),[])
+}
+async function snapshot(name){
+  const result=await client.call('Page.captureScreenshot',{format:'png',fromSurface:true})
+  const dest=join(out,name+'.png'),bytes=Buffer.from(result.data,'base64')
+  await writeFile(dest,bytes)
+  return sha(bytes)
+}
+function projector(native,[x,y,w,h]){
+  const lo=[0,1].map(i=>Math.min(...native.bounds.map(p=>p[i])))
+  const hi=[0,1].map(i=>Math.max(...native.bounds.map(p=>p[i])))
+  const c=lo.map((v,i)=>(v+hi[i])/2)
+  const s=.83*Math.min(w/(hi[0]-lo[0]),h/(hi[1]-lo[1]))
+  return p=>[x+w/2+(p[0]-c[0])*s,y+h/2-(p[1]-c[1])*s].map(Math.round)
+}
+const average=pts=>[0,1,2].map(i=>pts.reduce((s,p)=>s+p[i],0)/pts.length)
+const faceCenter=(prep,i)=>average(prep.faces[i].map(id=>prep.world[id]))
+const UIROWS=['shade-smooth-faces','shade-flat-faces','shade-smooth-edges','shade-sharp-edges','shade-smooth-vertices','shade-sharp-vertices']
+async function guard(domain){
+  for(const [i,id] of UIROWS.entries()){
+    const entry=await menuItem(id)
+    assert.ok(entry,id)
+    assert.equal(entry.disabled,domain==='faces'?i>=2:domain==='edges'?i<2||i>=4:true,id)
+    if(i>=4)assert.equal(entry.unsupported,true,id)
+  }
+  const order=(await rects()).filter(i=>UIROWS.includes(i))
+  assert.deepEqual(order,UIROWS)
+}
+async function mode(label){
+  await clickNode(()=>find(`.pickers button[aria-label="${label}选择"]`))
+  await wait(label+' domain',()=>find(`.pickers button[aria-label="${label}选择"][aria-pressed=true]`))
+}
+async function count(label,n){await wait('selected '+n+' '+label,async()=>new RegExp('网格编辑\\s+'+n+' '+label).test((await ui()).panel))}
+async function downloadable(app,layout,label){
+  const dir=join(work,layout+'-'+label+'-download')
+  await mkdir(dir)
+  await client.call('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:dir,eventsEnabled:true})
+  assert.equal((await ui()).focus,true,'successful menu action should restore canvas before Ctrl+S')
+  await key('s',{mods:2})
+  const buffer=await wait('actual Chrome .blend download',async()=>{
+    const names=await readdir(dir)
+    if(names.some(x=>x.endsWith('.crdownload')))return null
+    if(names.length===1&&names[0].endsWith('.blend'))return readFile(join(dir,names[0]))
+  })
+  const saved=await journal(app)
+  assert.equal(sha(buffer),saved.confirmedSha)
+  const path=join(out,layout+'-'+label+'.blend');await writeFile(path,buffer)
+  return {path,digest:sha(buffer),snapshot:native(path)}
+}
+const ROW='extrude-vertices';const axis=kind==='wire'?'Z':'X',distance=kind==='wire'?-.5:1,ids=[0]
+const coordKey=p=>p.map(x=>Math.round(x*1e6)).join(',')
+const geo=s=>({points:s.world.map(coordKey).sort(),edges:s.edges.map(e=>e.map(i=>coordKey(s.world[i])).sort().join('|')).sort(),faces:s.faces.length,
+ selected:s.selected[0].map(i=>coordKey(s.world[i])).sort()})
+try{
+ const base=native(source),oracle=native(join(scratch,kind+'-oracle.blend'));assert.deepEqual(base.counts,kind==='wire'?[6,3,0]:[1,0,0]);assert.deepEqual(oracle.counts,[base.counts[0]+1,base.counts[1]+1,0])
+ client=await chrome()
+ for(const layout of (cli.layout==='both'?['wide','compact']:[cli.layout])){
+  const app=await backend(layout),screen=layout==='wide'?[1440,900]:[880,800]
+  const traffic=[];const off=client.on('Network.requestWillBeSent',({requestId,request})=>{
+   if(request.method==='POST'&&request.url.startsWith(app.url)&&request.postData&&['/api/edit','/api/preview-extrude-vertex','/api/cancel-extrude-vertex'].some(p=>request.url===app.url+p))
+    traffic.push({requestId,route:request.url.slice(app.url.length),data:JSON.parse(request.postData)})
+  })
+  const records=route=>traffic.filter(r=>r.route===route)
+  const response=async r=>wait('actual HTTP reply',async()=>{try{let v=await client.call('Network.getResponseBody',{requestId:r.requestId});return JSON.parse(v.body)}catch{return null}})
+  await client.call('Emulation.setDeviceMetricsOverride',{width:screen[0],height:screen[1],deviceScaleFactor:1,mobile:false})
+  stage=layout+' init'
+  await client.call('Page.navigate',{url:app.url})
+  await wait('canvas ready',async()=>{const s=await ui();return s.canvas&&s.footer.includes('R0')&&s})
+  const before=await journal(app)
+  await clickNode(()=>find('select[aria-label="编辑器模式"]'));await key('ArrowDown');await key('Enter')
+  await wait('edit mode',async()=>(await ui()).mode==='edit');await mode('点')
+  let c=(await ui()).canvas;await click(c[0]+10,c[1]+c[3]-30)
+  await key('Numpad7');await wait('top view',async()=>/顶视 · 正交/.test((await ui()).view))
+  if(kind==='wire'){await key('Home');await wait('frame visible mesh',async()=>/已框入可见网格/.test((await ui()).footer))}
+  c=(await ui()).canvas;let point=projector(base,c)
+  let report={layout,screen,canvas:c,results:[]}
+  const row=()=>menuItem(ROW),dialog=()=>find('[role="dialog"][data-state="open"]')
+  const disabled=async()=>{await openKnife(layout);assert.equal((await row()).disabled,true);await escapeMenu();assert.equal(records('/api/preview-extrude-vertex').length,0);assert.deepEqual(await journal(app),before)}
+  stage=layout+' empty guard';await count('点',0);await disabled()
+  if(kind==='wire'){
+    stage=layout+' interior and multi guard'
+    await click(...point(base.world[1]));await count('点',1);await disabled()
+    await click(...point(base.world[0]),8);await count('点',2);await disabled()
+    await click(...point(base.world[0]));await count('点',1)
+  }else{
+    // A truly zero-edge point has no clickable surface; choose actual inspector All.
+    await clickNode(()=>find('.inspector button','全选'));await count('点',1)
+  }
+  stage=layout+' wrong edge domain';await mode('边');await disabled()
+  await mode('点');if(kind==='wire')await click(...point(base.world[0]));else await clickNode(()=>find('.inspector button','全选'))
+  await count('点',1)
+  if(cli.disabled){await disabled();report.results.push({featureDisabled:true,zeroRequests:traffic.length===0,unchanged:true});result.checks.push(report);off();continue}
+  async function draft(){
+    await openKnife(layout);const entry=await row();assert.ok(entry&&!entry.disabled)
+    if(layout==='wide')await click(entry.x,entry.y)
+    else{await focusRow(row,ROW);await key('Enter',{repeat:true})}
+    await wait('vertex extrusion numeric draft',dialog)
+    assert.equal(await js("document.querySelector('[role=dialog] h2')?.innerText"),'挤出独立顶点 · Extrude Vertices')
+    assert.equal(await js("document.querySelector('[role=dialog] select')?.value"),'X')
+    assert.equal(await js("document.querySelector('[role=dialog] input[type=number]')?.value"),'1')
+  }
+  const setDistance=async value=>{
+    await clickNode(()=>find('[role=dialog] input[type=number]'))
+    await key('a',{mods:2});await client.call('Input.insertText',{text:String(value)})
+  }
+  stage=layout+' draft cancellation without preview'
+  await draft();await setDistance(0);assert.equal((await find('[role=dialog] button','计算预览')).disabled,true)
+  assert.equal((await find('[role=dialog] button','应用挤出')).disabled,true)
+  assert.equal(traffic.length,0);await snapshot(layout+'-invalid-zero')
+  await clickNode(()=>find('[role=dialog] button','取消'));await wait('draft close',async()=>!(await dialog()))
+  assert.equal(traffic.length,0);assert.deepEqual(await journal(app),before)
+  async function start(index){
+    await draft()
+    if(kind==='wire'){
+      await clickNode(()=>find('[role=dialog] select'));await key('ArrowDown');await key('ArrowDown');await key('Enter')
+      await setDistance(distance)
+    }
+    assert.equal(await js("document.querySelector('[role=dialog] select')?.value"),axis)
+    assert.equal(Number(await js("document.querySelector('[role=dialog] input[type=number]')?.value")),distance)
+    assert.equal(records('/api/preview-extrude-vertex').length,index)
+    await clickNode(()=>find('[role=dialog] button','计算预览'))
+    await wait('confirmed native preview',async()=>{const b=await find('[role=dialog] button','应用挤出');return b&&!b.disabled})
+    const req=records('/api/preview-extrude-vertex')[index];assert.ok(req)
+    assert.deepEqual(req.data,{object:kind,revision:0,sequence:index+1,extrudeVertex:{mode:'v',ids,axis,distance}})
+    const r=await response(req);assert.match(r.proof,/^[0-9a-f]{64}$/)
+    assert.deepEqual(r.before,base.counts);assert.deepEqual(r.after,oracle.counts)
+    assert.deepEqual(await journal(app),before);assert.equal(records('/api/edit').length,0)
+    return r
+  }
+  stage=layout+' cancel first native proof'
+  const first=await start(0);await snapshot(layout+'-preview')
+  await clickNode(()=>find('[role=dialog] button','取消'));await wait('modal close',async()=>!(await dialog()))
+  await wait('cancel HTTP',()=>records('/api/cancel-extrude-vertex')[0])
+  const cancel=records('/api/cancel-extrude-vertex')[0];assert.deepEqual(cancel.data,{object:kind,revision:0,sequence:1,proof:first.proof})
+  assert.equal((await response(cancel)).cancelled,true)
+  assert.deepEqual(await journal(app),before)
+  stage=layout+' native preview and one commit'
+  const second=await start(1);assert.notEqual(first.proof,second.proof)
+  await clickNode(()=>find('[role=dialog] button','应用挤出'))
+  await wait('native archive R1',async()=>(await journal(app)).revision===1)
+  await wait('editor R1',async()=>(await ui()).footer.includes('R1'))
+  const writes=records('/api/edit');assert.equal(writes.length,1)
+  assert.deepEqual(writes[0].data,{op:'extrude_vertex_wire',object:kind,revision:0,data:{mode:'v',ids,axis,distance,confirm:true,sequence:2,proof:second.proof}})
+  const saved=await downloadable(app,layout,command)
+  assert.deepEqual(saved.snapshot.counts,oracle.counts);assert.deepEqual(geo(saved.snapshot),geo(oracle))
+  assert.deepEqual(saved.snapshot.mode,[true,false,false]);assert.deepEqual(saved.snapshot.selected,oracle.selected);assert.equal(sha(await readFile(app.staged)),sourceHash)
+  stage=layout+' byte-exact undo';await key('z',{mods:2})
+  await wait('native archive R2',async()=>(await journal(app)).revision===2)
+  const undone=await journal(app);assert.equal(undone.confirmedSha,before.confirmedSha)
+  report.results.push({traffic:traffic.map(x=>({route:x.route,data:x.data})),preview:[first,second],nativeArchive:saved.snapshot,oracle,oracleMatch:true,digest:saved.digest,cancelUnchanged:true,undoBytes:true,protectedGeometry:true,emptyAndInvalidDisabled:true,edgeDomainDisabled:true,draftZeroNoWrite:true,wireInteriorAndMultiDisabled:kind==='wire'})
+  result.checks.push(report);off()
+ }
+ result.status='passed'
+}catch(e){
+  result.status='blocked-or-failed';result.stage=stage
+  result.error=filtered(e.stack??e.message)
+  console.error(result.error)
+  if(client)try{result.lastUI=await ui();await snapshot('blocked')}catch{}
+  process.exitCode=1
+}finally{
+  result.sourceUnchanged=sha(await readFile(source))===sourceHash
+  await writeFile(join(out,'browser.json'),JSON.stringify(result,null,2)+'\n')
+  console.log(out)
+  client?.close()
+  for(const child of children.reverse()){
+    if(child.pid&&child.exitCode===null&&child.signalCode===null){
+      const exited=once(child,'exit');child.kill('SIGTERM')
+      const over=setTimeout(()=>child.kill('SIGKILL'),2500);await exited;clearTimeout(over)
+    }
+  }
+  await rm(join(work,'chrome'),{recursive:true,force:true})
+}

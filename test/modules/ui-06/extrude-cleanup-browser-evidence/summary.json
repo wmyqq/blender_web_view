@@ -1,0 +1,634 @@
+{
+  "main": "d30d55e3c2e4bf3db4e013b7de7709aded137887",
+  "leaf": "77cc2621b1bd1d0259003724625c36c3be8955be",
+  "cases": [
+    {
+      "command": "normals",
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "post": {
+        "op": "extrude_along_normals",
+        "revision": 0,
+        "object": "normals",
+        "data": {
+          "mode": "f",
+          "ids": [
+            3,
+            5
+          ],
+          "distance": 0.2
+        }
+      },
+      "counts": [
+        14,
+        24,
+        12
+      ],
+      "mode": [
+        false,
+        false,
+        true
+      ],
+      "selected": [
+        [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "cb626ff78a01afac77c9735c9b4b3eacc26323fa4518352480f89cb4eb7f2e52"
+    },
+    {
+      "command": "normals",
+      "layout": "compact",
+      "screen": [
+        880,
+        800
+      ],
+      "post": {
+        "op": "extrude_along_normals",
+        "revision": 0,
+        "object": "normals",
+        "data": {
+          "mode": "f",
+          "ids": [
+            3,
+            5
+          ],
+          "distance": 0.2
+        }
+      },
+      "counts": [
+        14,
+        24,
+        12
+      ],
+      "mode": [
+        false,
+        false,
+        true
+      ],
+      "selected": [
+        [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "e25318d391aa948e7f9092fe29c03a1c5598fd67a5c45890c3129823e5a23f90"
+    },
+    {
+      "command": "spin",
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "post": {
+        "op": "spin_wire",
+        "revision": 0,
+        "object": "spin",
+        "data": {
+          "mode": "e",
+          "ids": [
+            0,
+            1
+          ],
+          "axis": "Z",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "angle": 90,
+          "steps": 4,
+          "flipNormals": false
+        }
+      },
+      "counts": [
+        15,
+        22,
+        8
+      ],
+      "mode": [
+        false,
+        true,
+        false
+      ],
+      "selected": [
+        [
+          12,
+          13,
+          14
+        ],
+        [
+          17,
+          18
+        ],
+        []
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "07d738ad0704f412a0f06a8f4627f6405a264bc58a6dda00518d6e2e79847087"
+    },
+    {
+      "command": "spin",
+      "layout": "compact",
+      "screen": [
+        880,
+        800
+      ],
+      "post": {
+        "op": "spin_wire",
+        "revision": 0,
+        "object": "spin",
+        "data": {
+          "mode": "e",
+          "ids": [
+            0,
+            1
+          ],
+          "axis": "Z",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "angle": 90,
+          "steps": 4,
+          "flipNormals": false
+        }
+      },
+      "counts": [
+        15,
+        22,
+        8
+      ],
+      "mode": [
+        false,
+        true,
+        false
+      ],
+      "selected": [
+        [
+          12,
+          13,
+          14
+        ],
+        [
+          17,
+          18
+        ],
+        []
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "5a8e6461ffc4da8365586fd876bdbd741595dac6fb76a9badcba543e64779d0d"
+    },
+    {
+      "command": "loose",
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "post": {
+        "op": "delete_loose",
+        "revision": 0,
+        "object": "loose",
+        "data": {
+          "mode": "v",
+          "ids": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "vertices": true,
+          "edges": true,
+          "faces": false
+        }
+      },
+      "counts": [
+        4,
+        4,
+        1
+      ],
+      "mode": [
+        true,
+        false,
+        false
+      ],
+      "selected": [
+        [],
+        [],
+        []
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "7ffa8f569d73d3805f8a58bb4297d318ed50711b9df998598c7fe214295e00fb"
+    },
+    {
+      "command": "loose",
+      "layout": "compact",
+      "screen": [
+        880,
+        800
+      ],
+      "post": {
+        "op": "delete_loose",
+        "revision": 0,
+        "object": "loose",
+        "data": {
+          "mode": "v",
+          "ids": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "vertices": true,
+          "edges": true,
+          "faces": false
+        }
+      },
+      "counts": [
+        4,
+        4,
+        1
+      ],
+      "mode": [
+        true,
+        false,
+        false
+      ],
+      "selected": [
+        [],
+        [],
+        []
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "e02587a3211a992b9c5856d89c5a77ccf9c6e3073a5f548416fea08adbdfbc25"
+    },
+    {
+      "command": "degenerate",
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "post": {
+        "op": "dissolve_degenerate",
+        "revision": 0,
+        "object": "degenerate",
+        "data": {
+          "mode": "e",
+          "ids": [
+            1
+          ],
+          "threshold": 0.09
+        }
+      },
+      "counts": [
+        3,
+        3,
+        1
+      ],
+      "mode": [
+        false,
+        true,
+        false
+      ],
+      "selected": [
+        [
+          0
+        ],
+        [],
+        []
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "79a2ff226103b031276b2713461c9746dce4d481c97b268fbb962617ddda1215"
+    },
+    {
+      "command": "degenerate",
+      "layout": "compact",
+      "screen": [
+        880,
+        800
+      ],
+      "post": {
+        "op": "dissolve_degenerate",
+        "revision": 0,
+        "object": "degenerate",
+        "data": {
+          "mode": "e",
+          "ids": [
+            1
+          ],
+          "threshold": 0.09
+        }
+      },
+      "counts": [
+        3,
+        3,
+        1
+      ],
+      "mode": [
+        false,
+        true,
+        false
+      ],
+      "selected": [
+        [
+          0
+        ],
+        [],
+        []
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "d3ef0a054cbc3944d5e2517ae0b47a0d0bdf57137325fae1cdc69f4946def6f2"
+    },
+    {
+      "command": "planar",
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "post": {
+        "op": "planarize_faces",
+        "revision": 0,
+        "object": "planar",
+        "data": {
+          "mode": "f",
+          "ids": [
+            0
+          ]
+        }
+      },
+      "counts": [
+        4,
+        4,
+        1
+      ],
+      "mode": [
+        true,
+        false,
+        false
+      ],
+      "selected": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0
+        ]
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "1b6da3a3a1443603996fdf36f03f7b54c17825ae37e68ae6f6d3557727ad3dc7"
+    },
+    {
+      "command": "planar",
+      "layout": "compact",
+      "screen": [
+        880,
+        800
+      ],
+      "post": {
+        "op": "planarize_faces",
+        "revision": 0,
+        "object": "planar",
+        "data": {
+          "mode": "f",
+          "ids": [
+            0
+          ]
+        }
+      },
+      "counts": [
+        4,
+        4,
+        1
+      ],
+      "mode": [
+        true,
+        false,
+        false
+      ],
+      "selected": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0
+        ]
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "04d5d4d50384de5bf1cfa4fafe0723182bd07458e23d6937e52ddee4ca43f4ae"
+    },
+    {
+      "command": "nonplanar",
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "post": {
+        "op": "split_nonplanar_faces",
+        "revision": 0,
+        "object": "nonplanar",
+        "data": {
+          "mode": "f",
+          "ids": [
+            0,
+            1
+          ],
+          "angle": 5
+        }
+      },
+      "counts": [
+        8,
+        9,
+        3
+      ],
+      "mode": [
+        false,
+        false,
+        true
+      ],
+      "selected": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        [
+          0,
+          1,
+          2
+        ]
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "64769f6bd713c4ac0553e81e488cbcce2e15b8d2332fd902dd9c0d562d31cdc6"
+    },
+    {
+      "command": "nonplanar",
+      "layout": "compact",
+      "screen": [
+        880,
+        800
+      ],
+      "post": {
+        "op": "split_nonplanar_faces",
+        "revision": 0,
+        "object": "nonplanar",
+        "data": {
+          "mode": "f",
+          "ids": [
+            0,
+            1
+          ],
+          "angle": 5
+        }
+      },
+      "counts": [
+        8,
+        9,
+        3
+      ],
+      "mode": [
+        false,
+        false,
+        true
+      ],
+      "selected": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        [
+          0,
+          1,
+          2
+        ]
+      ],
+      "oracleMatch": true,
+      "cancelUnchanged": true,
+      "emptySelectionDisabled": true,
+      "digest": "15f196c09383f5c410cad05fc4a45e23aaa670012d27a59415cb7c58301eddbf"
+    }
+  ]
+}

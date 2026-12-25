@@ -1,0 +1,486 @@
+{
+  "status": "passed",
+  "scope": "Temporary App hookup only, Chromium SwiftShader and real Blender, no native GUI pixel claim",
+  "provenance": {
+    "main": "d30d55e",
+    "leaf": "77cc2621b1bd1d0259003724625c36c3be8955be",
+    "command": "degenerate",
+    "sourceHash": "58f0e6f2852d3865df5e8b2b0fc52735add4e318d8d14c3e87d01d1808262912",
+    "appSnapshotSha256": "0e0aaf9f3324a5abf6de4192776f70f5380959697e6711b812913b2bce76eecb",
+    "Browser": "HeadlessChrome/159.0.8154.112",
+    "CDP": "1.3"
+  },
+  "checks": [
+    {
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "canvas": [
+        0,
+        60,
+        1189,
+        751
+      ],
+      "results": [
+        {
+          "post": {
+            "op": "dissolve_degenerate",
+            "revision": 0,
+            "object": "degenerate",
+            "data": {
+              "mode": "e",
+              "ids": [
+                1
+              ],
+              "threshold": 0.09
+            }
+          },
+          "nativeArchive": {
+            "version": "4.3.2",
+            "build": "Unknown",
+            "world": [
+              [
+                -0.9600000381469727,
+                -1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ],
+              [
+                -1,
+                1,
+                0
+              ]
+            ],
+            "bounds": [
+              [
+                -1,
+                -1,
+                0
+              ],
+              [
+                -1,
+                -1,
+                0
+              ],
+              [
+                -1,
+                1,
+                0
+              ],
+              [
+                -1,
+                1,
+                0
+              ],
+              [
+                1,
+                -1,
+                0
+              ],
+              [
+                1,
+                -1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ],
+            "faces": [
+              [
+                0,
+                1,
+                2
+              ]
+            ],
+            "edges": [
+              [
+                0,
+                2
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "selected": [
+              [
+                0
+              ],
+              [],
+              []
+            ],
+            "counts": [
+              3,
+              3,
+              1
+            ],
+            "mode": [
+              false,
+              true,
+              false
+            ]
+          },
+          "oracle": {
+            "version": "4.3.2",
+            "build": "Unknown",
+            "world": [
+              [
+                -0.9600000381469727,
+                -1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ],
+              [
+                -1,
+                1,
+                0
+              ]
+            ],
+            "bounds": [
+              [
+                -1,
+                -1,
+                0
+              ],
+              [
+                -1,
+                -1,
+                0
+              ],
+              [
+                -1,
+                1,
+                0
+              ],
+              [
+                -1,
+                1,
+                0
+              ],
+              [
+                1,
+                -1,
+                0
+              ],
+              [
+                1,
+                -1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ],
+            "faces": [
+              [
+                0,
+                1,
+                2
+              ]
+            ],
+            "edges": [
+              [
+                0,
+                2
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "selected": [
+              [
+                0
+              ],
+              [],
+              []
+            ],
+            "counts": [
+              3,
+              3,
+              1
+            ],
+            "mode": [
+              false,
+              true,
+              false
+            ]
+          },
+          "oracleMatch": true,
+          "digest": "79a2ff226103b031276b2713461c9746dce4d481c97b268fbb962617ddda1215",
+          "cancelUnchanged": true,
+          "emptySelectionDisabled": true
+        }
+      ]
+    },
+    {
+      "layout": "compact",
+      "screen": [
+        880,
+        800
+      ],
+      "canvas": [
+        0,
+        60,
+        699,
+        659
+      ],
+      "results": [
+        {
+          "post": {
+            "op": "dissolve_degenerate",
+            "revision": 0,
+            "object": "degenerate",
+            "data": {
+              "mode": "e",
+              "ids": [
+                1
+              ],
+              "threshold": 0.09
+            }
+          },
+          "nativeArchive": {
+            "version": "4.3.2",
+            "build": "Unknown",
+            "world": [
+              [
+                -0.9600000381469727,
+                -1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ],
+              [
+                -1,
+                1,
+                0
+              ]
+            ],
+            "bounds": [
+              [
+                -1,
+                -1,
+                0
+              ],
+              [
+                -1,
+                -1,
+                0
+              ],
+              [
+                -1,
+                1,
+                0
+              ],
+              [
+                -1,
+                1,
+                0
+              ],
+              [
+                1,
+                -1,
+                0
+              ],
+              [
+                1,
+                -1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ],
+            "faces": [
+              [
+                0,
+                1,
+                2
+              ]
+            ],
+            "edges": [
+              [
+                0,
+                2
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "selected": [
+              [
+                0
+              ],
+              [],
+              []
+            ],
+            "counts": [
+              3,
+              3,
+              1
+            ],
+            "mode": [
+              false,
+              true,
+              false
+            ]
+          },
+          "oracle": {
+            "version": "4.3.2",
+            "build": "Unknown",
+            "world": [
+              [
+                -0.9600000381469727,
+                -1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ],
+              [
+                -1,
+                1,
+                0
+              ]
+            ],
+            "bounds": [
+              [
+                -1,
+                -1,
+                0
+              ],
+              [
+                -1,
+                -1,
+                0
+              ],
+              [
+                -1,
+                1,
+                0
+              ],
+              [
+                -1,
+                1,
+                0
+              ],
+              [
+                1,
+                -1,
+                0
+              ],
+              [
+                1,
+                -1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ],
+            "faces": [
+              [
+                0,
+                1,
+                2
+              ]
+            ],
+            "edges": [
+              [
+                0,
+                2
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "selected": [
+              [
+                0
+              ],
+              [],
+              []
+            ],
+            "counts": [
+              3,
+              3,
+              1
+            ],
+            "mode": [
+              false,
+              true,
+              false
+            ]
+          },
+          "oracleMatch": true,
+          "digest": "d3ef0a054cbc3944d5e2517ae0b47a0d0bdf57137325fae1cdc69f4946def6f2",
+          "cancelUnchanged": true,
+          "emptySelectionDisabled": true
+        }
+      ]
+    }
+  ],
+  "sourceUnchanged": true
+}

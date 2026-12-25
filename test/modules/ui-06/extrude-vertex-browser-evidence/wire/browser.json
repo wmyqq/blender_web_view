@@ -1,0 +1,1182 @@
+{
+  "status": "passed",
+  "scope": "Temporary App hookup only, Chromium SwiftShader and real Blender, no native GUI pixel claim",
+  "provenance": {
+    "main": "8a2b46c",
+    "leaf": "cfe1f94c18e4a68daa1ed315f165a7f82ccff8f8",
+    "command": "extrude-vertex",
+    "sourceHash": "29aa894cf60e0e6b6076edd7236443e392a851087a0bc459da999a34769b7f6e",
+    "appSnapshotSha256": "e35009141eb4f2d37a12ca94422605a3b5ae558803bd81624465ea6ea3c86627",
+    "Browser": "HeadlessChrome/159.0.8154.112",
+    "CDP": "1.3"
+  },
+  "checks": [
+    {
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "canvas": [
+        0,
+        60,
+        1189,
+        751
+      ],
+      "results": [
+        {
+          "traffic": [
+            {
+              "route": "/api/preview-extrude-vertex",
+              "data": {
+                "object": "wire",
+                "revision": 0,
+                "sequence": 1,
+                "extrudeVertex": {
+                  "mode": "v",
+                  "ids": [
+                    0
+                  ],
+                  "axis": "Z",
+                  "distance": -0.5
+                }
+              }
+            },
+            {
+              "route": "/api/cancel-extrude-vertex",
+              "data": {
+                "object": "wire",
+                "revision": 0,
+                "sequence": 1,
+                "proof": "ab2b10bf43fab22ab8c1b300e3f3b06f614710d95946805a0ea4a4ff14dbaac9"
+              }
+            },
+            {
+              "route": "/api/preview-extrude-vertex",
+              "data": {
+                "object": "wire",
+                "revision": 0,
+                "sequence": 2,
+                "extrudeVertex": {
+                  "mode": "v",
+                  "ids": [
+                    0
+                  ],
+                  "axis": "Z",
+                  "distance": -0.5
+                }
+              }
+            },
+            {
+              "route": "/api/edit",
+              "data": {
+                "op": "extrude_vertex_wire",
+                "revision": 0,
+                "object": "wire",
+                "data": {
+                  "mode": "v",
+                  "ids": [
+                    0
+                  ],
+                  "axis": "Z",
+                  "distance": -0.5,
+                  "confirm": true,
+                  "sequence": 2,
+                  "proof": "2fe050f60b116805d4d4bec594863192e58fa6764b3d90ed62d35e41e54ba4d2"
+                }
+              }
+            },
+            {
+              "route": "/api/edit",
+              "data": {
+                "op": "undo",
+                "revision": 1,
+                "object": "wire",
+                "data": {}
+              }
+            }
+          ],
+          "preview": [
+            {
+              "object": "wire",
+              "kind": "EXTRUDE_VERTEX",
+              "sourceIds": [
+                0
+              ],
+              "axis": "Z",
+              "distance": -0.5,
+              "before": [
+                6,
+                3,
+                0
+              ],
+              "after": [
+                7,
+                4,
+                0
+              ],
+              "vertices": [
+                [
+                  0,
+                  -0.5,
+                  0
+                ],
+                [
+                  0,
+                  0.5,
+                  0
+                ],
+                [
+                  0,
+                  1.5,
+                  0
+                ],
+                [
+                  3,
+                  0,
+                  0
+                ],
+                [
+                  4,
+                  0,
+                  0
+                ],
+                [
+                  5,
+                  2,
+                  0
+                ],
+                [
+                  0,
+                  -0.5,
+                  -0.5
+                ]
+              ],
+              "edges": [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  0,
+                  6
+                ]
+              ],
+              "outerMap": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  2
+                ],
+                [
+                  3,
+                  3
+                ],
+                [
+                  4,
+                  4
+                ],
+                [
+                  5,
+                  5
+                ]
+              ],
+              "newVertex": 6,
+              "newCo": [
+                0,
+                -0.5,
+                -0.5
+              ],
+              "newEdge": [
+                0,
+                6
+              ],
+              "selected": [
+                6
+              ],
+              "selectedDomains": {
+                "v": [
+                  6
+                ],
+                "e": [],
+                "f": []
+              },
+              "revision": 0,
+              "sequence": 1,
+              "proof": "ab2b10bf43fab22ab8c1b300e3f3b06f614710d95946805a0ea4a4ff14dbaac9"
+            },
+            {
+              "object": "wire",
+              "kind": "EXTRUDE_VERTEX",
+              "sourceIds": [
+                0
+              ],
+              "axis": "Z",
+              "distance": -0.5,
+              "before": [
+                6,
+                3,
+                0
+              ],
+              "after": [
+                7,
+                4,
+                0
+              ],
+              "vertices": [
+                [
+                  0,
+                  -0.5,
+                  0
+                ],
+                [
+                  0,
+                  0.5,
+                  0
+                ],
+                [
+                  0,
+                  1.5,
+                  0
+                ],
+                [
+                  3,
+                  0,
+                  0
+                ],
+                [
+                  4,
+                  0,
+                  0
+                ],
+                [
+                  5,
+                  2,
+                  0
+                ],
+                [
+                  0,
+                  -0.5,
+                  -0.5
+                ]
+              ],
+              "edges": [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  0,
+                  6
+                ]
+              ],
+              "outerMap": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  2
+                ],
+                [
+                  3,
+                  3
+                ],
+                [
+                  4,
+                  4
+                ],
+                [
+                  5,
+                  5
+                ]
+              ],
+              "newVertex": 6,
+              "newCo": [
+                0,
+                -0.5,
+                -0.5
+              ],
+              "newEdge": [
+                0,
+                6
+              ],
+              "selected": [
+                6
+              ],
+              "selectedDomains": {
+                "v": [
+                  6
+                ],
+                "e": [],
+                "f": []
+              },
+              "revision": 0,
+              "sequence": 2,
+              "proof": "2fe050f60b116805d4d4bec594863192e58fa6764b3d90ed62d35e41e54ba4d2"
+            }
+          ],
+          "nativeArchive": {
+            "version": "4.3.2",
+            "build": "Unknown",
+            "world": [
+              [
+                0,
+                -0.5,
+                0
+              ],
+              [
+                0,
+                0.5,
+                0
+              ],
+              [
+                0,
+                1.5,
+                0
+              ],
+              [
+                3,
+                0,
+                0
+              ],
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                5,
+                2,
+                0
+              ],
+              [
+                0,
+                -0.5,
+                -0.5
+              ]
+            ],
+            "bounds": [
+              [
+                0,
+                -0.5,
+                -0.5
+              ],
+              [
+                0,
+                -0.5,
+                0
+              ],
+              [
+                0,
+                2,
+                0
+              ],
+              [
+                0,
+                2,
+                -0.5
+              ],
+              [
+                5,
+                -0.5,
+                -0.5
+              ],
+              [
+                5,
+                -0.5,
+                0
+              ],
+              [
+                5,
+                2,
+                0
+              ],
+              [
+                5,
+                2,
+                -0.5
+              ]
+            ],
+            "faces": [],
+            "edges": [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                3,
+                4
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "selected": [
+              [
+                6
+              ],
+              [],
+              []
+            ],
+            "counts": [
+              7,
+              4,
+              0
+            ],
+            "mode": [
+              true,
+              false,
+              false
+            ]
+          },
+          "oracle": {
+            "version": "4.3.2",
+            "build": "Unknown",
+            "world": [
+              [
+                0,
+                -0.5,
+                0
+              ],
+              [
+                0,
+                0.5,
+                0
+              ],
+              [
+                0,
+                1.5,
+                0
+              ],
+              [
+                3,
+                0,
+                0
+              ],
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                5,
+                2,
+                0
+              ],
+              [
+                0,
+                -0.5,
+                -0.5
+              ]
+            ],
+            "bounds": [
+              [
+                0,
+                -0.5,
+                -0.5
+              ],
+              [
+                0,
+                -0.5,
+                0
+              ],
+              [
+                0,
+                2,
+                0
+              ],
+              [
+                0,
+                2,
+                -0.5
+              ],
+              [
+                5,
+                -0.5,
+                -0.5
+              ],
+              [
+                5,
+                -0.5,
+                0
+              ],
+              [
+                5,
+                2,
+                0
+              ],
+              [
+                5,
+                2,
+                -0.5
+              ]
+            ],
+            "faces": [],
+            "edges": [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                3,
+                4
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "selected": [
+              [
+                6
+              ],
+              [],
+              []
+            ],
+            "counts": [
+              7,
+              4,
+              0
+            ],
+            "mode": [
+              true,
+              false,
+              false
+            ]
+          },
+          "oracleMatch": true,
+          "digest": "342f6b0589d332a35e12dc215ede8ceb17a003fbcd16b49cf94a08a769cc2c5d",
+          "cancelUnchanged": true,
+          "undoBytes": true,
+          "protectedGeometry": true,
+          "emptyAndInvalidDisabled": true,
+          "edgeDomainDisabled": true,
+          "draftZeroNoWrite": true,
+          "wireInteriorAndMultiDisabled": true
+        }
+      ]
+    },
+    {
+      "layout": "compact",
+      "screen": [
+        880,
+        800
+      ],
+      "canvas": [
+        0,
+        60,
+        699,
+        659
+      ],
+      "results": [
+        {
+          "traffic": [
+            {
+              "route": "/api/preview-extrude-vertex",
+              "data": {
+                "object": "wire",
+                "revision": 0,
+                "sequence": 1,
+                "extrudeVertex": {
+                  "mode": "v",
+                  "ids": [
+                    0
+                  ],
+                  "axis": "Z",
+                  "distance": -0.5
+                }
+              }
+            },
+            {
+              "route": "/api/cancel-extrude-vertex",
+              "data": {
+                "object": "wire",
+                "revision": 0,
+                "sequence": 1,
+                "proof": "967f9ed268b2a854ea1eb0cd8068e2b482422b72d23d54ca6cf76816ee14535d"
+              }
+            },
+            {
+              "route": "/api/preview-extrude-vertex",
+              "data": {
+                "object": "wire",
+                "revision": 0,
+                "sequence": 2,
+                "extrudeVertex": {
+                  "mode": "v",
+                  "ids": [
+                    0
+                  ],
+                  "axis": "Z",
+                  "distance": -0.5
+                }
+              }
+            },
+            {
+              "route": "/api/edit",
+              "data": {
+                "op": "extrude_vertex_wire",
+                "revision": 0,
+                "object": "wire",
+                "data": {
+                  "mode": "v",
+                  "ids": [
+                    0
+                  ],
+                  "axis": "Z",
+                  "distance": -0.5,
+                  "confirm": true,
+                  "sequence": 2,
+                  "proof": "7d0a10a9e7ee8f35cb599af4db91b692c87b241f6dfab70fff90a1e30e39665b"
+                }
+              }
+            },
+            {
+              "route": "/api/edit",
+              "data": {
+                "op": "undo",
+                "revision": 1,
+                "object": "wire",
+                "data": {}
+              }
+            }
+          ],
+          "preview": [
+            {
+              "object": "wire",
+              "kind": "EXTRUDE_VERTEX",
+              "sourceIds": [
+                0
+              ],
+              "axis": "Z",
+              "distance": -0.5,
+              "before": [
+                6,
+                3,
+                0
+              ],
+              "after": [
+                7,
+                4,
+                0
+              ],
+              "vertices": [
+                [
+                  0,
+                  -0.5,
+                  0
+                ],
+                [
+                  0,
+                  0.5,
+                  0
+                ],
+                [
+                  0,
+                  1.5,
+                  0
+                ],
+                [
+                  3,
+                  0,
+                  0
+                ],
+                [
+                  4,
+                  0,
+                  0
+                ],
+                [
+                  5,
+                  2,
+                  0
+                ],
+                [
+                  0,
+                  -0.5,
+                  -0.5
+                ]
+              ],
+              "edges": [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  0,
+                  6
+                ]
+              ],
+              "outerMap": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  2
+                ],
+                [
+                  3,
+                  3
+                ],
+                [
+                  4,
+                  4
+                ],
+                [
+                  5,
+                  5
+                ]
+              ],
+              "newVertex": 6,
+              "newCo": [
+                0,
+                -0.5,
+                -0.5
+              ],
+              "newEdge": [
+                0,
+                6
+              ],
+              "selected": [
+                6
+              ],
+              "selectedDomains": {
+                "v": [
+                  6
+                ],
+                "e": [],
+                "f": []
+              },
+              "revision": 0,
+              "sequence": 1,
+              "proof": "967f9ed268b2a854ea1eb0cd8068e2b482422b72d23d54ca6cf76816ee14535d"
+            },
+            {
+              "object": "wire",
+              "kind": "EXTRUDE_VERTEX",
+              "sourceIds": [
+                0
+              ],
+              "axis": "Z",
+              "distance": -0.5,
+              "before": [
+                6,
+                3,
+                0
+              ],
+              "after": [
+                7,
+                4,
+                0
+              ],
+              "vertices": [
+                [
+                  0,
+                  -0.5,
+                  0
+                ],
+                [
+                  0,
+                  0.5,
+                  0
+                ],
+                [
+                  0,
+                  1.5,
+                  0
+                ],
+                [
+                  3,
+                  0,
+                  0
+                ],
+                [
+                  4,
+                  0,
+                  0
+                ],
+                [
+                  5,
+                  2,
+                  0
+                ],
+                [
+                  0,
+                  -0.5,
+                  -0.5
+                ]
+              ],
+              "edges": [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  0,
+                  6
+                ]
+              ],
+              "outerMap": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  2
+                ],
+                [
+                  3,
+                  3
+                ],
+                [
+                  4,
+                  4
+                ],
+                [
+                  5,
+                  5
+                ]
+              ],
+              "newVertex": 6,
+              "newCo": [
+                0,
+                -0.5,
+                -0.5
+              ],
+              "newEdge": [
+                0,
+                6
+              ],
+              "selected": [
+                6
+              ],
+              "selectedDomains": {
+                "v": [
+                  6
+                ],
+                "e": [],
+                "f": []
+              },
+              "revision": 0,
+              "sequence": 2,
+              "proof": "7d0a10a9e7ee8f35cb599af4db91b692c87b241f6dfab70fff90a1e30e39665b"
+            }
+          ],
+          "nativeArchive": {
+            "version": "4.3.2",
+            "build": "Unknown",
+            "world": [
+              [
+                0,
+                -0.5,
+                0
+              ],
+              [
+                0,
+                0.5,
+                0
+              ],
+              [
+                0,
+                1.5,
+                0
+              ],
+              [
+                3,
+                0,
+                0
+              ],
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                5,
+                2,
+                0
+              ],
+              [
+                0,
+                -0.5,
+                -0.5
+              ]
+            ],
+            "bounds": [
+              [
+                0,
+                -0.5,
+                -0.5
+              ],
+              [
+                0,
+                -0.5,
+                0
+              ],
+              [
+                0,
+                2,
+                0
+              ],
+              [
+                0,
+                2,
+                -0.5
+              ],
+              [
+                5,
+                -0.5,
+                -0.5
+              ],
+              [
+                5,
+                -0.5,
+                0
+              ],
+              [
+                5,
+                2,
+                0
+              ],
+              [
+                5,
+                2,
+                -0.5
+              ]
+            ],
+            "faces": [],
+            "edges": [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                3,
+                4
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "selected": [
+              [
+                6
+              ],
+              [],
+              []
+            ],
+            "counts": [
+              7,
+              4,
+              0
+            ],
+            "mode": [
+              true,
+              false,
+              false
+            ]
+          },
+          "oracle": {
+            "version": "4.3.2",
+            "build": "Unknown",
+            "world": [
+              [
+                0,
+                -0.5,
+                0
+              ],
+              [
+                0,
+                0.5,
+                0
+              ],
+              [
+                0,
+                1.5,
+                0
+              ],
+              [
+                3,
+                0,
+                0
+              ],
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                5,
+                2,
+                0
+              ],
+              [
+                0,
+                -0.5,
+                -0.5
+              ]
+            ],
+            "bounds": [
+              [
+                0,
+                -0.5,
+                -0.5
+              ],
+              [
+                0,
+                -0.5,
+                0
+              ],
+              [
+                0,
+                2,
+                0
+              ],
+              [
+                0,
+                2,
+                -0.5
+              ],
+              [
+                5,
+                -0.5,
+                -0.5
+              ],
+              [
+                5,
+                -0.5,
+                0
+              ],
+              [
+                5,
+                2,
+                0
+              ],
+              [
+                5,
+                2,
+                -0.5
+              ]
+            ],
+            "faces": [],
+            "edges": [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                3,
+                4
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "selected": [
+              [
+                6
+              ],
+              [],
+              []
+            ],
+            "counts": [
+              7,
+              4,
+              0
+            ],
+            "mode": [
+              true,
+              false,
+              false
+            ]
+          },
+          "oracleMatch": true,
+          "digest": "4f5cd526c675fec02652813fa0d53332ce9731c45c086abc433050afa234f1a7",
+          "cancelUnchanged": true,
+          "undoBytes": true,
+          "protectedGeometry": true,
+          "emptyAndInvalidDisabled": true,
+          "edgeDomainDisabled": true,
+          "draftZeroNoWrite": true,
+          "wireInteriorAndMultiDisabled": true
+        }
+      ]
+    }
+  ],
+  "sourceUnchanged": true
+}

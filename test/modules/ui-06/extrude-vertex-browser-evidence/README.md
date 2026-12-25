@@ -1,0 +1,13 @@
+# UI-06 Extrude Vertices browser acceptance (temporary integration only)
+Exact main 8a2b46c74c8582432a72b3f44e6bb47416a94bec + leaf cfe1f94c18e4a68daa1ed315f165a7f82ccff8f8. Chrome for Testing headless shell 159.0.8154.112 SwiftShader and Blender 4.3.2. App-test-only.patch is disposable temporary integration, not production, uses unchanged original main extrude-vertex-wire catalogue item; restores viewport focus before final context guard. No Blender 5.3.1 pixel claim.
+Replay fresh main + exact leaf overlay, apply App-test-only.patch, npm ci then npm run build. Run browser-check.mjs --app /path/to/disposable/repo --chrome /path/to/chrome-headless-shell --leaf cfe1f94c18e4a68daa1ed315f165a7f82ccff8f8 --kind isolated|wire; use --kind wire --disabled --layout wide for independent disabled server. Native fixtures may be recreated by blender -b -t 2 --python create.py -- /path/to/evidence. Direct independent native oracle uses bpy.ops.mesh.extrude_region_move EXEC_DEFAULT and explicit native world translate, distinct from production extrude_vertices_move entry. Browser uses actual CDP mouse/keyboard, UI menu, inspector All for the zero-edge isolated point and actual clickable interior/multi/endpoint selection in wire fixture, no synthetic app state mutation.
+Four enabled cases verify empty and edge domain disabled, wire interior/multi disabled, numeric zero disables Preview and Apply, draft Cancel sends zero preview/edit requests, two real native previews, matching cancel nonce and explicit server cancelled reply, unchanged archive/journal after preview/cancel, distinct one-shot second server proof submitted exactly once, downloaded native geometry/selection matches direct oracle, retained original geometry, actual Ctrl+Z restores exact previous archive bytes. Isolated X+1 writes 1/0/0→2/1/0, new point (1,0,0); wire Z−.5 writes 6/3/0→7/4/0, new point (0,-.5,-.5), selects only new point. Disabled server has valid endpoint selection yet row disabled, zero preview/cancel/edit, unchanged source/archive/journal. Browser proof tokens are ephemeral, retired or consumed in isolated test servers; no user secrets. Full attributes/Windows/production App parity not claimed.
+
+Repository evidence retention: browser-check.mjs.txt is the original replay
+script, renamed to avoid Node test discovery. Copy to a temporary directory,
+restore .mjs before running. The full-run SHA256SUMS preserves original paths
+and hashes; screenshots, downloaded result blends and logs are not committed.
+Synthetic source and direct-native oracle archives are retained. Root exact-main
+MESH46 draft/native HTTP rerun on Linux Blender 4.3.2 passed 6/6 including
+kill-switch and oracle; combined leaf/draft 28/28. Temporary App hookup is not
+production integration.

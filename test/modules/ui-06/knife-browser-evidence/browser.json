@@ -1,0 +1,460 @@
+{
+  "status": "passed",
+  "scope": "Temporary App hookup only, Chromium SwiftShader and real Blender, no native GUI pixel claim",
+  "provenance": {
+    "main": "e71860d",
+    "leaf": "06b2e519d922e7c931d7a5c6eaca7ea2c73b68b5",
+    "sourceHash": "42a346c79c4ca938b7656d36ee6b7e0ac35b9834eb08dba7616f2fc9a655ef32",
+    "appSnapshotSha256": "646fa7743553b3bdcfb839a0732313d9faf8bf046ae13d4baca4bab97b40e698",
+    "blender": {
+      "version": "4.3.2",
+      "build": "Unknown"
+    },
+    "Browser": "HeadlessChrome/159.0.8154.112",
+    "CDP": "1.3"
+  },
+  "checks": [
+    {
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "canvas": [
+        0,
+        60,
+        1189,
+        751
+      ],
+      "results": [
+        "actual menu launch, canvas focus, Escape no POST and exact journal/archive unchanged",
+        {
+          "input": "mouse",
+          "post": {
+            "op": "knife_segment",
+            "revision": 0,
+            "object": "Path · 两面",
+            "data": {
+              "face": 0,
+              "points": [
+                {
+                  "e": 0,
+                  "from": 1,
+                  "t": 0.8009514931046883
+                },
+                {
+                  "e": 1,
+                  "from": 0,
+                  "t": 0.5997446472179718
+                }
+              ]
+            }
+          },
+          "counts": [
+            8,
+            10,
+            3
+          ],
+          "nativeArchive": {
+            "version": "4.3.2",
+            "build": "Unknown",
+            "world": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                2,
+                0
+              ],
+              [
+                2,
+                0,
+                0
+              ],
+              [
+                2,
+                2,
+                0
+              ],
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                4,
+                2,
+                0
+              ],
+              [
+                0,
+                0.39809703826904297,
+                0
+              ],
+              [
+                1.1994892358779907,
+                0,
+                0
+              ]
+            ],
+            "bounds": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                2,
+                0
+              ],
+              [
+                0,
+                2,
+                0
+              ],
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                4,
+                2,
+                0
+              ],
+              [
+                4,
+                2,
+                0
+              ]
+            ],
+            "faces": [
+              [
+                0,
+                7,
+                6
+              ],
+              [
+                2,
+                4,
+                5,
+                3
+              ],
+              [
+                6,
+                7,
+                2,
+                3,
+                1
+              ]
+            ],
+            "edges": [
+              [
+                0,
+                6
+              ],
+              [
+                7,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                1,
+                3
+              ],
+              [
+                2,
+                4
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                3,
+                5
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                7
+              ],
+              [
+                6,
+                7
+              ]
+            ],
+            "selected": [
+              9
+            ],
+            "counts": [
+              8,
+              10,
+              3
+            ],
+            "mode": [
+              false,
+              true,
+              false
+            ]
+          },
+          "digest": "5c77108e4155ae8a50d039ae86f2daf65b9c8dd56348d06649f149870a418620",
+          "sourceUnchanged": true
+        }
+      ]
+    },
+    {
+      "layout": "compact",
+      "screen": [
+        880,
+        800
+      ],
+      "canvas": [
+        0,
+        60,
+        699,
+        659
+      ],
+      "results": [
+        "actual menu launch, canvas focus, Escape no POST and exact journal/archive unchanged",
+        {
+          "input": "keyboard incl Enter autorepeat",
+          "post": {
+            "op": "knife_path",
+            "revision": 0,
+            "object": "Path · 两面",
+            "data": {
+              "faces": [
+                0,
+                1
+              ],
+              "points": [
+                {
+                  "e": 0,
+                  "from": 0,
+                  "t": 0.1983642725405801
+                },
+                {
+                  "e": 5,
+                  "from": 4,
+                  "t": 0.6016943309719314
+                }
+              ]
+            }
+          },
+          "counts": [
+            9,
+            12,
+            4
+          ],
+          "nativeArchive": {
+            "version": "4.3.2",
+            "build": "Unknown",
+            "world": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                2,
+                0
+              ],
+              [
+                2,
+                0,
+                0
+              ],
+              [
+                2,
+                2,
+                0
+              ],
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                4,
+                2,
+                0
+              ],
+              [
+                0,
+                0.3967285454273224,
+                0
+              ],
+              [
+                2,
+                0.8000586032867432,
+                0
+              ],
+              [
+                4,
+                1.2033886909484863,
+                0
+              ]
+            ],
+            "bounds": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                2,
+                0
+              ],
+              [
+                0,
+                2,
+                0
+              ],
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                4,
+                2,
+                0
+              ],
+              [
+                4,
+                2,
+                0
+              ]
+            ],
+            "faces": [
+              [
+                0,
+                2,
+                7,
+                6
+              ],
+              [
+                2,
+                4,
+                8,
+                7
+              ],
+              [
+                6,
+                7,
+                3,
+                1
+              ],
+              [
+                7,
+                8,
+                5,
+                3
+              ]
+            ],
+            "edges": [
+              [
+                6,
+                1
+              ],
+              [
+                0,
+                2
+              ],
+              [
+                7,
+                3
+              ],
+              [
+                1,
+                3
+              ],
+              [
+                2,
+                4
+              ],
+              [
+                8,
+                5
+              ],
+              [
+                3,
+                5
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                2,
+                7
+              ],
+              [
+                4,
+                8
+              ],
+              [
+                6,
+                7
+              ],
+              [
+                7,
+                8
+              ]
+            ],
+            "selected": [
+              10,
+              11
+            ],
+            "counts": [
+              9,
+              12,
+              4
+            ],
+            "mode": [
+              false,
+              true,
+              false
+            ]
+          },
+          "digest": "c1c3fbb9839c7c58df9e37ba6e73d0d26771cb16fdfc89bf54a9c3ab98cfbfe1",
+          "sourceUnchanged": true
+        }
+      ]
+    }
+  ],
+  "sourceUnchanged": true
+}

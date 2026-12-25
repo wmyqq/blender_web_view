@@ -1,0 +1,68 @@
+--- a/src/App.vue
++++ b/src/App.vue
+@@ -73,6 +73,9 @@
+ import {version as appRelease} from '../package.json'
+ import {blenderReference,blenderSourceLink,runtimeSummary,runtimeBuildSummary} from './release-meta.mjs'
+ import {duplicateTypedOffset} from './duplicate-placement.mjs'
++import MeshTopbarMenu from './modules/ui-06/MeshTopbarMenu.vue'
++import MeshMenuBranch from './modules/ui-06/MeshMenuBranch.vue'
++import {captureMeshMenuIntent,canDispatchMeshMenuIntent} from './modules/ui-06/mesh-menu-intent.mjs'
+ import {computed,nextTick,onMounted,onUnmounted,ref,watch,shallowRef} from 'vue'
+ import {viewport} from './viewport.js'
+ import ViewportMenuBranch from './ViewportMenuBranch.vue'
+@@ -3949,6 +3952,30 @@
+     find()?.run()
+   })
+ }
++// Disposable QA hookup
++const meshMenuInputs=computed(()=>{
++  const manual=vertexPickOrder.value
++  const order=!!(canWeld.value&&manual?.length===sel.value.length&&manual.every((id,i)=>id===sel.value[i]))
++  const modeName={v:'vertices',e:'edges',f:'faces'}[mode.value]
++  const unavailable=new Set([...(mesh.value?.hidden?.[mode.value]||[]),...sel.value])
++  const canIsolate=canHideMesh.value&&!!mesh.value?.[modeName]?.some((_,i)=>!unavailable.has(i))
++  return {catalog:[...opCatalog.value,{id:'knife',enabled:knifeCanStart.value,run:startKnife}],selectionMode:mode.value,mergeTargets:{FIRST:order,LAST:order,CENTER:canWeld.value,CURSOR:canWeld.value},hideUnselected:canIsolate}
++})
++const liveMeshMenuScope=()=>({display:display.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,mode:mode.value,ids:sel.value,history:meshPickHistory.value})
++function runMeshMenu(action){
++  const intent=captureMeshMenuIntent(liveMeshMenuScope(),meshMenuInputs.value,action)
++  if(!intent)return
++  returnViewportFocus=true
++  modelingMenu.value=''
++  nextTick(()=>{
++    if(!canDispatchMeshMenuIntent(intent,liveMeshMenuScope(),meshMenuInputs.value))return
++    host.value?.querySelector('canvas')?.focus({preventScroll:true})
++    if(action.id==='merge-target'){if(openWeld())chooseWeldKind(action.kind);return}
++    if(action.id==='delete'){if(openDelete())deleteKind.value=action.kind;return}
++    if(action.id==='hide-unselected-mesh'){meshVisibility('ISOLATE');return}
++    meshMenuInputs.value.catalog.find(x=>x.id===action.id&&x.enabled)?.run()
++  })
++}
+ const viewportMenus=computed(()=>{
+   const catalog=new Map(opCatalog.value.map(x=>[x.id,x]))
+   return modelingGroups.map(([id,label,ids])=>({id,label,items:ids.flatMap(k=>{
+@@ -5793,7 +5820,8 @@
+                     <ViewportMenuBranch :items="viewportSelectMenu" @run="runViewportSelection"/>
+                   </MenubarContent></MenubarPortal>
+                 </MenubarMenu>
+-                <MenubarMenu v-for="group in viewportMenus" :key="group.id" :value="group.id">
++                <MeshTopbarMenu v-bind="meshMenuInputs" @run="runMeshMenu" @close-auto-focus="restoreViewportFocusOnClose"/>
++                <MenubarMenu v-for="group in viewportMenus.filter(g=>g.id!=='mesh')" :key="group.id" :value="group.id">
+                   <MenubarTrigger class="modeling-trigger">{{group.label}}</MenubarTrigger>
+                   <MenubarPortal><MenubarContent class="pop" :side-offset="2">
+                     <MenubarItem v-for="item in group.items" :key="item.id" :disabled="!item.enabled"
+@@ -5810,7 +5838,13 @@
+                         <ViewportMenuBranch :items="viewportSelectMenu" @run="runViewportSelection"/>
+                       </MenubarSubContent></MenubarPortal>
+                     </MenubarSub>
+-                    <MenubarSub v-for="group in viewportMenus" :key="group.id">
++                    <MenubarSub>
++                      <MenubarSubTrigger>网格 ›</MenubarSubTrigger>
++                      <MenubarPortal><MenubarSubContent class="pop ui06-mesh-content" :side-offset="3" :collision-padding="6">
++                        <MeshMenuBranch v-bind="meshMenuInputs" @run="runMeshMenu"/>
++                      </MenubarSubContent></MenubarPortal>
++                    </MenubarSub>
++                    <MenubarSub v-for="group in viewportMenus.filter(g=>g.id!=='mesh')" :key="group.id">
+                       <MenubarSubTrigger>{{group.label}} ›</MenubarSubTrigger>
+                       <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
+                         <MenubarItem v-for="item in group.items" :key="item.id" :disabled="!item.enabled"

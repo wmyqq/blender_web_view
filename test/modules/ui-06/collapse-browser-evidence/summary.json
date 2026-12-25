@@ -1,0 +1,266 @@
+{
+  "main": "2a82513dc26ab77873cfb8ac93fa3f57d3aa8feb",
+  "leaf": "cbd12bc317a032e2cf78c983b3ad0b616f0b29ec",
+  "enabled": [
+    {
+      "screen": [
+        1440,
+        900
+      ],
+      "layout": "wide",
+      "result": {
+        "version": "4.3.2",
+        "build": "Unknown",
+        "world": [
+          [
+            1.9672836065292358,
+            0,
+            0
+          ],
+          [
+            14.299999237060547,
+            2.299999952316284,
+            0
+          ],
+          [
+            30,
+            0,
+            0
+          ],
+          [
+            32,
+            1,
+            0
+          ],
+          [
+            40,
+            0,
+            0
+          ]
+        ],
+        "bounds": [
+          [
+            1.9672836065292358,
+            0,
+            0
+          ],
+          [
+            1.9672836065292358,
+            0,
+            0
+          ],
+          [
+            1.9672836065292358,
+            2.299999952316284,
+            0
+          ],
+          [
+            1.9672836065292358,
+            2.299999952316284,
+            0
+          ],
+          [
+            40,
+            0,
+            0
+          ],
+          [
+            40,
+            0,
+            0
+          ],
+          [
+            40,
+            2.299999952316284,
+            0
+          ],
+          [
+            40,
+            2.299999952316284,
+            0
+          ]
+        ],
+        "faces": [],
+        "edges": [
+          [
+            2,
+            3
+          ]
+        ],
+        "selected": [
+          [
+            0,
+            1
+          ],
+          [],
+          []
+        ],
+        "counts": [
+          5,
+          1,
+          0
+        ],
+        "mode": [
+          true,
+          false,
+          false
+        ]
+      },
+      "proofs": [
+        "25f63099ca9bb7132ec31771c4e5afaa758b40640ce687db612cca668c4f1f30",
+        "7583e5ca0722a35640fff6fc2cc0e059dd57d791c9718072c0c978bf1cb06b43"
+      ],
+      "traffic": [
+        "/api/preview-collapse",
+        "/api/cancel-collapse",
+        "/api/preview-collapse",
+        "/api/edit",
+        "/api/edit"
+      ],
+      "cancelUnchanged": true,
+      "undoBytes": true,
+      "digest": "10126c2efe5874db0b4aa4d7de601bd43014948cadf3f07996b44ed0c7a1aa7b"
+    },
+    {
+      "screen": [
+        880,
+        800
+      ],
+      "layout": "compact",
+      "result": {
+        "version": "4.3.2",
+        "build": "Unknown",
+        "world": [
+          [
+            1.9672836065292358,
+            0,
+            0
+          ],
+          [
+            14.299999237060547,
+            2.299999952316284,
+            0
+          ],
+          [
+            30,
+            0,
+            0
+          ],
+          [
+            32,
+            1,
+            0
+          ],
+          [
+            40,
+            0,
+            0
+          ]
+        ],
+        "bounds": [
+          [
+            1.9672836065292358,
+            0,
+            0
+          ],
+          [
+            1.9672836065292358,
+            0,
+            0
+          ],
+          [
+            1.9672836065292358,
+            2.299999952316284,
+            0
+          ],
+          [
+            1.9672836065292358,
+            2.299999952316284,
+            0
+          ],
+          [
+            40,
+            0,
+            0
+          ],
+          [
+            40,
+            0,
+            0
+          ],
+          [
+            40,
+            2.299999952316284,
+            0
+          ],
+          [
+            40,
+            2.299999952316284,
+            0
+          ]
+        ],
+        "faces": [],
+        "edges": [
+          [
+            2,
+            3
+          ]
+        ],
+        "selected": [
+          [
+            0,
+            1
+          ],
+          [],
+          []
+        ],
+        "counts": [
+          5,
+          1,
+          0
+        ],
+        "mode": [
+          true,
+          false,
+          false
+        ]
+      },
+      "proofs": [
+        "28ca06a08fff64f6e49d8bdb7b525e7452fe0a21a9267421d6036fe24ab851e5",
+        "36c5eafb24e38b30f4345c9d510bc29c7ae490a1a6218e4ad277774369797be4"
+      ],
+      "traffic": [
+        "/api/preview-collapse",
+        "/api/cancel-collapse",
+        "/api/preview-collapse",
+        "/api/edit",
+        "/api/edit"
+      ],
+      "cancelUnchanged": true,
+      "undoBytes": true,
+      "digest": "ea710b14581dae2bfede5a318faf567b931a52f634304d39306c562a1f756dbb"
+    }
+  ],
+  "disabled": [
+    {
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "canvas": [
+        0,
+        60,
+        1189,
+        751
+      ],
+      "results": [
+        {
+          "featureDisabled": true,
+          "zeroRequests": true,
+          "unchanged": true
+        }
+      ]
+    }
+  ]
+}

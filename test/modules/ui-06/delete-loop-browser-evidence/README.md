@@ -1,0 +1,12 @@
+# UI-06 Delete Edge Loops browser acceptance (temporary integration only)
+Exact main 5a31fa7c8e00557b4f8db5f52074af2a6e331828 + leaf 0f483852a40b83733c16af96322d01798d20b915. Chrome for Testing headless shell 159.0.8154.112 SwiftShader and Blender 4.3.2. App-test-only.patch is disposable temporary integration, not production, uses unchanged original main delete-edge-loop catalogue item; restores viewport focus before final live context guard. No Blender 5.3.1 pixel claim.
+Replay fresh main + exact leaf overlay, apply App-test-only.patch, npm ci/build. Run browser-check.mjs --app /path/to/disposable/repo --chrome /path/to/chrome-headless-shell --leaf 0f483852a40b83733c16af96322d01798d20b915; use --disabled --layout wide for independent real disabled server. Native fixtures may be recreated by blender -b -t 2 --python create.py -- /path/to/evidence. Direct native independent oracle uses bpy.ops.mesh.delete_edgeloop(use_face_split=True) on same source. Browser uses actual CDP mouse/keyboard, UI menu and X-Ray front box four middle vertices, then actual edge-domain conversion, no synthetic app state mutation. Primary two cases verify empty and partial edge / wrong vertex modes disabled, true independent native previews, matching cancel nonce and explicit server cancelled reply, unchanged preview/cancel archive/journal, distinct one-shot second server native proof submitted exactly once, actual downloaded archive native geometry/selection matches oracle, protected eight coordinates, actual Ctrl+Z exact confirmed archive bytes restores previous version. Disabled server has valid full ring selection yet row disabled, zero preview/cancel/edit, original journal/archive unchanged. Browser proof tokens are ephemeral and retired/consumed in isolated local test servers; no user secrets. Full attributes and production App parity are not claimed.
+
+Repository evidence retention: `browser-check.mjs.txt` is the original replay
+script, renamed to avoid Node's test discovery. Copy the evidence to a temporary
+directory and restore the `.mjs` name before running. The full-run SHA256SUMS
+retains original paths/hashes; screenshots, downloaded result blends and logs
+are not committed. The synthetic source and direct-native oracle are retained.
+The exact main MESH44 draft/native HTTP rerun on Linux Blender 4.3.2 passed 7/7
+(including kill-switch and archive rollback); the combined leaf/draft suite
+passed 27/27. The test-only App patch is not the production integration.
