@@ -1,0 +1,190 @@
+{
+  "status": "passed",
+  "scope": "Temporary App hookup only, Chromium SwiftShader and real Blender, no native GUI pixel claim",
+  "provenance": {
+    "main": "b162dfee0f7185d9f5823bd0e82d3d7f1b603845",
+    "leaf": "b162dfee0f7185d9f5823bd0e82d3d7f1b603845",
+    "command": "m38-empty",
+    "sourceHash": "3bfae07fb4a6383e56cb0e78687d2d3056b9addfcdc7e30586e1efa71d81fd22",
+    "appSnapshotSha256": "12de7f08c676875f1f37899a74d7bc160de371dab4e9e0d47c1edc33a7d192ce",
+    "Browser": "HeadlessChrome/159.0.8154.112",
+    "CDP": "1.3"
+  },
+  "checks": [
+    {
+      "layout": "wide",
+      "screen": [
+        1440,
+        900
+      ],
+      "results": [
+        {
+          "post": {
+            "op": "delete_loose",
+            "revision": 0,
+            "object": "Loose point",
+            "data": {
+              "mode": "v",
+              "ids": [
+                0
+              ],
+              "vertices": true,
+              "edges": true,
+              "faces": false
+            }
+          },
+          "receipt": {
+            "sourceIds": [
+              0
+            ],
+            "mode": "v",
+            "removed": {
+              "vertices": [
+                0
+              ],
+              "edges": [],
+              "faces": []
+            },
+            "before": [
+              1,
+              0,
+              0
+            ],
+            "after": [
+              0,
+              0,
+              0
+            ],
+            "survivors": {
+              "vertices": [],
+              "edges": [],
+              "faces": []
+            }
+          },
+          "ui": {
+            "canvas": [
+              0,
+              60,
+              1189,
+              751
+            ],
+            "focus": true,
+            "active": {
+              "tag": "CANVAS",
+              "text": "",
+              "role": null,
+              "aria": "交互式 3D 建模视口"
+            },
+            "view": "用户 · 透视\nScene / Loose point",
+            "footer": "删除松散元素完成 · 85 ms\n点 0 / 0 · 边 0 / 0 · 面 0 / 0\nR1 / 自动保存",
+            "panel": "网格编辑\n0 点\n框选 B\n刷选 C\n连续多选\n全选\n套索\nCtrl+右键套索加选；Ctrl+Shift+右键减选。替换需开启穿透。\n反选 Ctrl+I选择相连元素选择最短路径选择松散几何分离所选部件 P\n隐藏 H\n隔离\n显示隐藏\n移动／挤出\nX\nY\nZ\n移动\n挤出 E\n拓扑\n面内插 I顶点倒角 Ctrl+Shift+B边倒角 Ctrl+B顶点滑移 Shift+V\n按距离合并\n建边／面 F\n环切\n删除 X\n重算外侧法线 ⇧N\n加点（本地坐标）\n添加顶点",
+            "cue": "",
+            "mode": "edit"
+          },
+          "focusBeforeDownload": true,
+          "nativeArchive": {
+            "object": "Loose point",
+            "mesh": "Loose point",
+            "users": 1,
+            "objects": [
+              "Loose point"
+            ],
+            "matrix": [
+              [
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                1
+              ]
+            ],
+            "selectedObject": true,
+            "active": "Loose point",
+            "version": "4.3.2",
+            "build": "Unknown",
+            "world": [],
+            "bounds": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "faces": [],
+            "edges": [],
+            "selected": [
+              [],
+              [],
+              []
+            ],
+            "counts": [
+              0,
+              0,
+              0
+            ]
+          },
+          "digest": "afcefdea58f41474d3bb34168b790d2ee6bc1cc723437dcde367968b0bed8cff",
+          "undoBytes": true,
+          "revision": [
+            0,
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  ],
+  "sourceUnchanged": true
+}

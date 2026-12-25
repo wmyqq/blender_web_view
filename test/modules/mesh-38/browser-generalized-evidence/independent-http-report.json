@@ -1,0 +1,253 @@
+{
+  "status": "PASS",
+  "nativeVersion": "4.3.2",
+  "baseSha": "7f5ce3959a652f21438dd3620df727effbd9cc529a76b114bb6b80831a59e4a5",
+  "sourceSha": "8db29ea6818d417a66c517b4e30b6978c4a102cfccff2afb1038ddda39a34f59",
+  "cases": [
+    {
+      "label": "shared-face",
+      "request": {
+        "mode": "f",
+        "ids": [
+          0
+        ],
+        "vertices": false,
+        "edges": false,
+        "faces": true
+      },
+      "counts": [
+        [
+          16,
+          15,
+          4
+        ],
+        [
+          15,
+          12,
+          3
+        ]
+      ],
+      "survivors": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "receipt": {
+        "sourceIds": [
+          0
+        ],
+        "mode": "f",
+        "removed": {
+          "vertices": [
+            2
+          ],
+          "edges": [
+            2,
+            3,
+            4
+          ],
+          "faces": [
+            0
+          ]
+        },
+        "before": [
+          16,
+          15,
+          4
+        ],
+        "after": [
+          15,
+          12,
+          3
+        ],
+        "survivors": {
+          "vertices": [
+            0,
+            1,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "edges": [
+            0,
+            1,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "faces": [
+            1,
+            2,
+            3
+          ]
+        }
+      },
+      "revision": [
+        0,
+        1,
+        2
+      ],
+      "downloadSha": "f9c42815d40c8f421c4d990dedab4d4faf5b187b119eb4f556b4fc4ead490f53",
+      "undoSha": "7f5ce3959a652f21438dd3620df727effbd9cc529a76b114bb6b80831a59e4a5",
+      "sourceUnchanged": true
+    },
+    {
+      "label": "combined",
+      "request": {
+        "mode": "v",
+        "ids": [
+          0,
+          1,
+          2,
+          6,
+          7,
+          8
+        ],
+        "vertices": true,
+        "edges": true,
+        "faces": true
+      },
+      "counts": [
+        [
+          16,
+          15,
+          4
+        ],
+        [
+          12,
+          11,
+          3
+        ]
+      ],
+      "survivors": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "receipt": {
+        "sourceIds": [
+          0,
+          1,
+          2,
+          6,
+          7,
+          8
+        ],
+        "mode": "v",
+        "removed": {
+          "vertices": [
+            2,
+            6,
+            7,
+            8
+          ],
+          "edges": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "faces": [
+            0
+          ]
+        },
+        "before": [
+          16,
+          15,
+          4
+        ],
+        "after": [
+          12,
+          11,
+          3
+        ],
+        "survivors": {
+          "vertices": [
+            0,
+            1,
+            3,
+            4,
+            5,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "edges": [
+            0,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "faces": [
+            1,
+            2,
+            3
+          ]
+        }
+      },
+      "revision": [
+        2,
+        3,
+        4
+      ],
+      "downloadSha": "ded616850f2642737c9c96cacb269b45fa38fe926960c9c6ab1d0b2f0e5c6f0a",
+      "undoSha": "7f5ce3959a652f21438dd3620df727effbd9cc529a76b114bb6b80831a59e4a5",
+      "sourceUnchanged": true
+    }
+  ],
+  "connectedFaceNoOp": {
+    "status": 422,
+    "revision": 4,
+    "reason": "所选范围没有符合条件的松散元素，未写入"
+  },
+  "checks": "real HTTP/actual leaf receipt; independently reopened direct native equivalents, all survivor point/face/edge/corner ids, UV pins, material, sharp/seam, roles, other scene, undo bytes; canceled stale draft never submits (not browser cancellation)"
+}
