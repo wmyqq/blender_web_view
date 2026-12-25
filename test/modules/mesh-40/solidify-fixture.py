@@ -108,8 +108,17 @@ if action=="make":
     add("Disconnected",p+[(5,-1,0),(6,-1,0),(6,1,0),(5,1,0)],faces+[(6,7,8,9)])
     add("Folded",p[:5]+[(2,1,.25)],faces)
     add("Loose",p+[(3,3,0)],faces)
-    add("Closed",[(0,0,0),(1,0,0),(0,1,0),(0,0,1)],[(0,2,1),(0,1,3),(1,2,3),(2,0,3)])
+    for name in ("Closed","Closed full"):add(name,[(0,0,0),(1,0,0),(0,1,0),(0,0,1)],[(0,2,1),(0,1,3),(1,2,3),(2,0,3)])
     add("Nonconvex",[(0,0,0),(2,0,0),(1,.5,0),(2,2,0),(0,2,0)],[(0,1,2,3,4)])
+    large=add("Large subset",[(x,y,0) for y in range(4) for x in range(5)],
+              [(i,i+1,i+6,i+5) for i in range(14) if i%5!=4])
+    # Different donor values at each face corner, including unselected neighbors.
+    for domain in ("POINT","EDGE","FACE","CORNER"):
+        attr=large.data.attributes.new("Authored "+domain,"INT",domain)
+        for i,v in enumerate(attr.data):v.value=i+20
+    u=large.data.uv_layers[0]
+    if not IS53:
+        for i,d in enumerate(u.uv):d.vector=(i/64,i/32);u.pin[i].value=i%3==0
     hide=add("Hidden",p,faces);hide.data.vertices[1].hide=True
     mod=add("Modifier",p,faces);mod.modifiers.new("Original Solidify","SOLIDIFY")
     for ob in bpy.context.scene.objects:ob.select_set(False)
@@ -118,20 +127,26 @@ if action=="make":
     bpy.ops.wm.save_as_mainfile(filepath=output)
 elif action=="oracle":
     rows=[]
-    cases=[("Disc",.25),("Triangle",.1),("Grid",.1),("Reverse",.25)]
-    if IS53:cases.extend([("False shared",.25),("Selected UV source",.25)])
-    for name,t in cases:
+    cases=[("Disc",.25,None),("Triangle",.1,None),("Grid",.1,None),("Reverse",.25,None),
+           ("Large subset",.1,[4,5]),("Folded",-.15,[0,1]),("Nonconvex",-.2,[0]),
+           ("Disconnected",.1,[0,2]),("Closed",.1,[0]),("Closed full",.1,None),("Loose",.1,[0])]
+    if IS53:cases.extend([("False shared",.25,None),("Selected UV source",.25,None)])
+    for name,t,ids in cases:
         ob=bpy.data.objects[name]
         for o in bpy.context.scene.objects:o.select_set(o==ob)
         bpy.context.view_layer.objects.active=ob
         before_attr=ob.data.attributes.active.name if ob.data.attributes.active else None
         before_shared={k:sum(r.value for r in ob.data.attributes[k].data) if k in ob.data.attributes else None for k in SHARED} if IS53 else None
         bpy.context.scene.tool_settings.mesh_select_mode=(False,False,True)
-        bpy.ops.object.mode_set(mode="EDIT");bpy.ops.mesh.select_all(action="SELECT")
+        ids=list(range(len(ob.data.polygons))) if ids is None else ids
+        bpy.ops.object.mode_set(mode="EDIT");bpy.ops.mesh.select_all(action="DESELECT")
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for poly in ob.data.polygons:poly.select=poly.index in ids
+        bpy.ops.object.mode_set(mode="EDIT")
         assert bpy.ops.mesh.solidify(thickness=t)=={"FINISHED"}
         bpy.ops.object.mode_set(mode="OBJECT")
         ob.data.attributes.active=ob.data.attributes.get(before_attr) if before_attr else None
-        row=dict(name=name,thickness=t,expected=canon(ob))
+        row=dict(name=name,thickness=t,ids=ids,expected=canon(ob))
         if IS53:
             row["version"]=list(bpy.app.version)
             row["sharedBefore"]=before_shared
