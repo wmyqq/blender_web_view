@@ -1,0 +1,794 @@
+{
+  "actualNativeCases": [
+    {
+      "actReceiptSha256": "27afab7712f9f1a6d165f077b5cdc3b0f52e23965d7a76734e354a5cc22631a1",
+      "action": "SELECT",
+      "actualNativeDispatch": 1,
+      "actualNativeStatus": "FINISHED",
+      "actualResult": {
+        "active": "A",
+        "domain": [
+          "A",
+          "B",
+          "C"
+        ],
+        "selected": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      "block": null,
+      "case": "01-select",
+      "observeReceiptSha256": "d0e0d1f1208bac306a98835735db39a467907ceda07fb562b311372104736b8c",
+      "seed": {
+        "active": "A",
+        "selected": [
+          "A"
+        ]
+      }
+    },
+    {
+      "actReceiptSha256": "c970c3696004bd605aeddc5af20d3ab6ffd0a5960aee6a1e276718d1b91e01c1",
+      "action": "INVERT",
+      "actualNativeDispatch": 1,
+      "actualNativeStatus": "FINISHED",
+      "actualResult": {
+        "active": "A",
+        "domain": [
+          "A",
+          "B",
+          "C"
+        ],
+        "selected": []
+      },
+      "block": null,
+      "case": "02-invert",
+      "observeReceiptSha256": "beff9b72cbbf5b1396a0d34ee84b84b1fb465a389a68821d6d3b46c10b79dd95",
+      "seed": {
+        "active": "A",
+        "selected": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    },
+    {
+      "actReceiptSha256": "0678d9f5f608e5ef6915fc2a40251c3dbb44a6ef51a6e6bd8efdf0dc199a802a",
+      "action": "DESELECT",
+      "actualNativeDispatch": 1,
+      "actualNativeStatus": "CANCELLED",
+      "actualResult": {
+        "active": "A",
+        "domain": [
+          "A",
+          "B",
+          "C"
+        ],
+        "selected": []
+      },
+      "block": null,
+      "case": "03-deselect-empty",
+      "observeReceiptSha256": "4c54a7843b203b9361d789fc390da1bccb332d5ee3590b7ff45aee5472b00490",
+      "seed": {
+        "active": "A",
+        "selected": []
+      }
+    },
+    {
+      "actReceiptSha256": "faba09b8100312a63c57367b162d1f562857e5645ef8c285b4b643b0d116ea2f",
+      "action": "INVERT",
+      "actualNativeDispatch": 1,
+      "actualNativeStatus": "FINISHED",
+      "actualResult": {
+        "active": "A",
+        "domain": [
+          "A",
+          "B",
+          "C"
+        ],
+        "selected": [
+          "A",
+          "C"
+        ]
+      },
+      "block": null,
+      "case": "04-invert-unselected-active",
+      "observeReceiptSha256": "64db097c67ad8e30557ad1fa3f0bf10c901240490b31647326f04c8ff5c271af",
+      "seed": {
+        "active": "A",
+        "selected": [
+          "B"
+        ]
+      }
+    },
+    {
+      "actReceiptSha256": "3bfbf2d9932146e9d666a86bfc3d74fd65272e3b5a3ffa90d18046ed89fe9c4f",
+      "action": "DESELECT",
+      "actualNativeDispatch": 1,
+      "actualNativeStatus": "FINISHED",
+      "actualResult": {
+        "active": "A",
+        "domain": [
+          "A",
+          "B",
+          "C"
+        ],
+        "selected": []
+      },
+      "block": null,
+      "case": "05-deselect",
+      "observeReceiptSha256": "723f588747cdcfcbc75edbe2e39dc97331e256b4e38a6d4d704df3925fe97d64",
+      "seed": {
+        "active": "A",
+        "selected": [
+          "A",
+          "C"
+        ]
+      }
+    },
+    {
+      "actReceiptSha256": "924f9a27c7f2501c1e58e10395c165f99fb98c7d1cc16137efe6874ceca80703",
+      "action": "SELECT",
+      "actualNativeDispatch": 1,
+      "actualNativeStatus": "FINISHED",
+      "actualResult": {
+        "active": null,
+        "domain": [
+          "A",
+          "B",
+          "C"
+        ],
+        "selected": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      "block": null,
+      "case": "06-null-active",
+      "observeReceiptSha256": "dd52588f60afd633dbeacf4d764bbffea5a5b5945679552c20afdd8dab09da8e",
+      "seed": {
+        "active": null,
+        "selected": []
+      }
+    },
+    {
+      "actReceiptSha256": "ca4ca79c511b9d88ce82b6d81262095ae9f8b37ed15b33532e1b76c93abeb08d",
+      "action": "SELECT",
+      "actualNativeDispatch": 1,
+      "actualNativeStatus": "CANCELLED",
+      "actualResult": {
+        "active": null,
+        "domain": [
+          "A",
+          "B",
+          "C"
+        ],
+        "selected": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      "block": null,
+      "case": "07-already-all-null",
+      "observeReceiptSha256": "da124de0493d005ce2e3b5ea419833d5dbe2109bf4ba10addb81b82caef6573c",
+      "seed": {
+        "active": null,
+        "selected": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    },
+    {
+      "actReceiptSha256": "20db1923ad27d64f5eb33392f002dcd62a5109ec0c2aa123097549bf61993117",
+      "action": "DESELECT",
+      "actualNativeDispatch": 1,
+      "actualNativeStatus": "FINISHED",
+      "actualResult": {
+        "active": null,
+        "domain": [
+          "A",
+          "B",
+          "C"
+        ],
+        "selected": []
+      },
+      "block": null,
+      "case": "08-deselect-null",
+      "observeReceiptSha256": "7543df0b174094cdfb6d74f46b529ce31bc0b27357dc244b351cd5eb0504b4dc",
+      "seed": {
+        "active": null,
+        "selected": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    },
+    {
+      "actReceiptSha256": "569a128ef310c657f74240798026dfb023636aa0c094f53c7c8e9854361c6df3",
+      "action": "DESELECT",
+      "actualNativeDispatch": 0,
+      "actualNativeStatus": null,
+      "block": "invalid-seed",
+      "case": "bad-active",
+      "observeReceiptSha256": "f0b8512d502895fe86fb364aa07bf4c161b94a4effd3b5b85497740ce99ea2f4",
+      "seed": {
+        "active": "S",
+        "selected": [
+          "A"
+        ]
+      }
+    },
+    {
+      "actReceiptSha256": "963d1d5e791b3793f5cf02506fb112718eef40eb90f5b2975ac9a96fe1751715",
+      "action": "SELECT",
+      "actualNativeDispatch": 0,
+      "actualNativeStatus": null,
+      "block": "invalid-seed",
+      "case": "bad-foreign",
+      "observeReceiptSha256": "46c6b9402a7a97fd902b96e8d6b0a12053389744eff1688abaae685dc5695a45",
+      "seed": {
+        "active": "A",
+        "selected": [
+          "not-in-layer"
+        ]
+      }
+    }
+  ],
+  "description": "Actual isolated native cold leaf core10 results and historical three native mismatch controls. Browser/cache/capability/transport/public reply synthesized ONLY for pure front-end replay, no product or browser qualification.",
+  "historicalMismatchDomains": {
+    "N4-mixed-curve": {
+      "S": [
+        "A",
+        "B",
+        "C",
+        "U"
+      ],
+      "V": [
+        "A",
+        "B",
+        "C",
+        "U"
+      ],
+      "W": [
+        "A",
+        "B",
+        "C"
+      ],
+      "actualNativeSelected": [
+        "A",
+        "B",
+        "C",
+        "U"
+      ],
+      "legacyMatchesNative": false,
+      "legacySelected": [
+        "A",
+        "B",
+        "C"
+      ],
+      "physicalBrowserVerified": false,
+      "productAuthorized": false,
+      "uniformDiagnosticDomain": false
+    },
+    "N5-select-mask": {
+      "S": [
+        "E"
+      ],
+      "V": [
+        "E"
+      ],
+      "W": [
+        "A",
+        "B",
+        "C",
+        "E"
+      ],
+      "actualNativeSelected": [
+        "A"
+      ],
+      "legacyMatchesNative": false,
+      "legacySelected": [
+        "B",
+        "C"
+      ],
+      "physicalBrowserVerified": false,
+      "productAuthorized": false,
+      "uniformDiagnosticDomain": false
+    },
+    "N6-visibility-mask": {
+      "S": [
+        "A",
+        "B",
+        "C"
+      ],
+      "V": [
+        "A",
+        "B",
+        "C"
+      ],
+      "W": [
+        "A",
+        "B",
+        "C",
+        "E"
+      ],
+      "actualNativeSelected": [
+        "E"
+      ],
+      "legacyMatchesNative": false,
+      "legacySelected": [],
+      "physicalBrowserVerified": false,
+      "productAuthorized": false,
+      "uniformDiagnosticDomain": false
+    }
+  },
+  "historicalMismatchResultsSHA256": "30b636dc053f168d87a6766b9124de5c42fba6ddf700bac5465e6ec27a692ac9",
+  "nativeCoreResultsSHA256": "72d6cb4359a76a26c765e7a8a6c7f8ec4aaa9bb31cb4403dfd048a8e815da2e8",
+  "nativeSmokeReceiptSHA256": "90e299810767009700812176ec8e109b419395b6b660310a118062fb38c9be15",
+  "projectedMockBrowserPublication": {
+    "buildHash": "6dba84d904e6",
+    "context": [
+      {
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "faces": [
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            2,
+            0,
+            3
+          ]
+        ],
+        "hidden": {
+          "e": [],
+          "f": [],
+          "v": []
+        },
+        "kind": "MESH",
+        "matrix": [
+          1.0,
+          0.0,
+          0.0,
+          2.0,
+          0.0,
+          1.0,
+          0.0,
+          2.0,
+          0.0,
+          0.0,
+          1.0,
+          3.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "name": "B",
+        "surfaceSource": "ORIGINAL",
+        "tri": [
+          [
+            0,
+            2,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            3,
+            1
+          ],
+          [
+            1,
+            2,
+            3,
+            2
+          ],
+          [
+            2,
+            0,
+            3,
+            3
+          ]
+        ],
+        "vertices": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            2.0
+          ]
+        ]
+      },
+      {
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "faces": [
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            2,
+            0,
+            3
+          ]
+        ],
+        "hidden": {
+          "e": [],
+          "f": [],
+          "v": []
+        },
+        "kind": "MESH",
+        "matrix": [
+          1.0,
+          0.0,
+          0.0,
+          3.0,
+          0.0,
+          1.0,
+          0.0,
+          2.0,
+          0.0,
+          0.0,
+          1.0,
+          3.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "name": "C",
+        "surfaceSource": "ORIGINAL",
+        "tri": [
+          [
+            0,
+            2,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            3,
+            1
+          ],
+          [
+            1,
+            2,
+            3,
+            2
+          ],
+          [
+            2,
+            0,
+            3,
+            3
+          ]
+        ],
+        "vertices": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            2.0
+          ]
+        ]
+      }
+    ],
+    "frame": 7,
+    "layout": [
+      {
+        "areas": [
+          {
+            "kind": "VIEW_3D"
+          }
+        ],
+        "name": "Layout",
+        "screen": "Layout",
+        "view": {
+          "localCamera": null,
+          "projection": "PERSP",
+          "shading": "SOLID"
+        }
+      }
+    ],
+    "mesh": {
+      "edges": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "editable": true,
+      "evaluated": null,
+      "faces": [
+        [
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          1,
+          3
+        ],
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          2,
+          0,
+          3
+        ]
+      ],
+      "hidden": {
+        "e": [],
+        "f": [],
+        "v": []
+      },
+      "kind": "MESH",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        2.0,
+        0.0,
+        0.0,
+        1.0,
+        3.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "modifierInfo": [],
+      "modifiers": [],
+      "name": "A",
+      "objectHidden": false,
+      "surfaceSource": "ORIGINAL",
+      "tri": [
+        [
+          0,
+          2,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          3,
+          2
+        ],
+        [
+          2,
+          0,
+          3,
+          3
+        ]
+      ],
+      "vertices": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          2.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          2.0
+        ]
+      ]
+    },
+    "objectSelection": {
+      "active": "A",
+      "selected": [
+        "A"
+      ]
+    },
+    "objects": [
+      {
+        "count": [
+          4,
+          6,
+          4
+        ],
+        "editable": true,
+        "hidden": false,
+        "kind": "MESH",
+        "name": "A",
+        "parent": null,
+        "selectableInView": true,
+        "viewportGloballyHidden": false,
+        "viewportHidden": false
+      },
+      {
+        "count": [
+          4,
+          6,
+          4
+        ],
+        "editable": true,
+        "hidden": false,
+        "kind": "MESH",
+        "name": "B",
+        "parent": null,
+        "selectableInView": true,
+        "viewportGloballyHidden": false,
+        "viewportHidden": false
+      },
+      {
+        "count": [
+          4,
+          6,
+          4
+        ],
+        "editable": true,
+        "hidden": false,
+        "kind": "MESH",
+        "name": "C",
+        "parent": null,
+        "selectableInView": true,
+        "viewportGloballyHidden": false,
+        "viewportHidden": false
+      }
+    ],
+    "scene": "Scene",
+    "sceneCamera": null,
+    "timeline": {
+      "frame": 7,
+      "subframe": 0.25
+    },
+    "version": "5.3.1"
+  }
+}
