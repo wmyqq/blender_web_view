@@ -1,7 +1,13 @@
 # MESH-36 · 面平面化 Make Planar Faces
 
-编辑模式选择一个独立翘曲四边面（首版只支持整个原始网格 4 V / 4 E / 1 F），F3「面平面化」或面菜单一步执行。Blender `bpy.ops.mesh.face_make_planar(factor=1,repeat=1)`；不会用前端替代原生算法，不进行投影预览或猜测。已平面或低于精度阈值的面被禁用，原始隐藏、曲折过大、凹/退化投影、共享/外链、形态键、修改器、自定义角法线和不明确编辑范围保守拒绝。暂不支持多个面和相邻面。
+编辑模式选一个或多个原始面，F3「面平面化」或现有菜单一步执行。解除了旧版必须是整个对象为独立四边面（4 V / 4 E / 1 F）的限制：原生支持的相邻、分离、多边形及凹面选择可交给 Blender，不要求所有选面在一次迭代后各自完全共面。
 
-`POST /api/edit {op:"planarize_faces",object,revision,data:{mode:"f",ids:[0]}}`，快照 `mesh.planarizeFacesBlock` 是 null 或禁用原因；原生回执 `planarizeFaces={ids:[0],movedCount:4,deviationBefore,deviationAfter}`。独立 Blender 原生临时编辑网格复制同一源索引与变换，验证原生面环、点映射、凸平面、法线与偏移，再只将实际位置写入原始点属性；原始 UV、材质、面/边属性和其他档案信息不通过 BMesh 转换。前端仅核对实际回执及源选区/编辑域/工作区/档案版本，防重复和 ABA。
+`POST /api/edit {op:"planarize_faces",object,revision,data:{mode:"f",ids:[...]}}`。快照 `mesh.planarizeFacesBlock` 只报告对象级可用性，后端检验实际选面。回执 `planarizeFaces={ids,movedCount}`（移动点数按视口坐标精度核对，原生坐标不舍入）；不改变顶点、边、面数量或索引，选面 ID 原序返回。实际执行为 `bpy.ops.mesh.face_make_planar(factor=1,repeat=1)`。
 
-`planarize-faces-http.test.mjs` 独立生成原生翘曲四边面，另起 Blender 原生操作获得对照，再用真实 HTTP、下载及 Blender 重新打开核验：拓扑 4/4/1 不变，最大平面偏差约 .09901476 → 1.325e−8（版本及浮点差异视实际运行），材质、UV/pin、seam/sharp、着色、原始选择、顶点组、点/角 attributes、对象矩阵、游标和场景保持；撤销重做逐字节。错误原点/过时版本、异常请求、隐藏/共用/修改器/非凸、已平面等完全不写存档。仅声明 Linux 原生版本测试，不能替代实际 Chrome、Windows 或完整全量回归。
+隔离场景复制完整原始网格，保留原生邻接，并以临时点/面标识核验拓扑、选择和坐标边界。只把原生求得的位置写回原始网格，不把临时 BMesh 的 UV、材质、锐边、接缝、形态或其他属性写回。与选面共享顶点的未选面可随该顶点移动（Blender 原生语义），其他未选顶点不写。回执核验操作范围、原始选区、工作区和文档版本。
+
+无有效位移不新增历史；选中隐藏元素或错误/重复 ID 明确拒绝。未选隐藏部分不会阻止编辑。原有本地独占、编辑网格预算、预览帧、变换、编辑对称、自动合并、面属性纠正、父级/约束/动画、形态键、修改器和自定义角法线限制仍保留；不把这次几何扩展等同多物体编辑或全部原生选项移植。
+
+独立功能回归：
+- `node --test test/modules/mesh-36/planarize-faces-ui.test.mjs`：选区、原生回执、共享点、未受影响坐标、实际 App 调用和过期回执。
+- `node --test test/modules/mesh-36/planarize-faces-http.test.mjs`：真实 HTTP、原生直接操作对照、下载重开和撤销。夹具包括单四边面，以及同一网格的两个相邻翘曲四边面、一个分离凹五边面、共享点但未选的面和无关隐藏面。核验 UV/pin、材质、角/点属性、锐边/接缝、原始选择、坐标、场景和版本；非操作、异常输入及隐藏选择不得改档。

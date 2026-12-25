@@ -1454,7 +1454,8 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
       if(!knifeSource||planarizeFacesReceiptGeneration!==knifeSource.receiptGeneration||mesh.value!==knifeSource.mesh||
           vertexGroupDocumentEpoch.value!==knifeSource.epoch||name.value!==knifeSource.object||
           state.value?.revision!==knifeSource.revision||workspace.value!==knifeSource.workspace||
-          display.value!=='edit'||mode.value!=='f'||sel.value.length!==1||sel.value[0]!==0||
+          display.value!=='edit'||mode.value!=='f'||sel.value.length!==knifeSource.ids.length||
+          !sel.value.every((id,i)=>id===knifeSource.ids[i])||
           !validPlanarizeFacesReceipt(r,knifeSource,data)){
         err.value='Blender 返回的面平面化回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
         status.value='面平面化结果需核验'
@@ -4786,7 +4787,7 @@ const opCatalog=computed(()=>{
   add('split-nonplanar','拆分非平面…',['Split Non-Planar Faces','Split Nonplanar Faces','连接非平面面顶点'],'网格 › 面',!!splitNonplanarEligible.value.scope,openSplitNonplanar,'','Native Blender 原生按角度拆分独立凸四边面；不移动顶点。')
   add('solidify-faces','面实体化',['Solidify Faces','Edit Mesh Solidify'],'网格 › 面',!!solidifyFacesEligible.value.scope,openSolidifyFaces,'',
     solidifyFacesEligible.value.reason||'沿反法线加厚完整凸平面面组，新增闭壳；不是修改器。')
-  add('planarize-faces','面平面化',['Make Planar Faces','Flatten Faces','Planarize Faces'],'网格 › 面',!!planarizeFacesEligible.value.scope,makeFacesPlanar,'','单个独立翘曲四边面，真实 Blender 平面化，一步写入，不改变拓扑。')
+  add('planarize-faces','面平面化',['Make Planar Faces','Flatten Faces','Planarize Faces'],'网格 › 面',!!planarizeFacesEligible.value.scope,makeFacesPlanar,'','对所选原始面执行 Blender 原生平面化，不改变拓扑。')
   add('delete-loose','删除松散元素…',['Delete Loose','Loose','清理松散'],'网格 › 清理',!!deleteLooseEligible.value.scope,openDeleteLoose,'','仅清理选区中孤立点、松散边；孤立面必须明确启用。')
   add('degenerate-dissolve','退化溶解…',['Degenerate Dissolve','Dissolve Degenerate','退化边溶解'],'网格 › 清理',!!degenerateDissolveEligible.value.scope,openDegenerateDissolve,'','单独凸平面四边面的短边退化，净减一个点一条边，确认才写入。')
   add('spin-wire','旋绕…',['Spin','旋转成面'],'网格 › 边',!!spinWireEligible.value.scope,openSpinWire,'','原生 Blender 旋绕完整开放线链；无预览，新表面需另行UV展开。')
