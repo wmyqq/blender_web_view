@@ -26,7 +26,6 @@ const childEnabled=kind=>subAllowed.value.includes(kind)
 const snapUnavailable={
  SNAP_SELECTION_GRID:'尚未接入原生视口栅格步长',
  SNAP_SELECTION_CURSOR_OFFSET:'尚未验证枢轴与原生变换设置',
- SNAP_CURSOR_ORIGIN:'尚未验证完整游标矩阵重置',
  SNAP_CURSOR_GRID:'尚未接入原生视口栅格步长'
 }
 function childTitle(row){
@@ -34,6 +33,7 @@ function childTitle(row){
  if(!childEnabled(row.kind)&&row.kind==='SNAP_SELECTION_CURSOR')return '需要可原生吸附的独立网格及已选活动项'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_SELECTION_ACTIVE')return '需要至少两个可原生吸附的独立网格及已选活动项'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_CURSOR_SELECTED')return '需要已选可见网格及原生中值点枢轴'
+ if(!childEnabled(row.kind)&&row.kind==='SNAP_CURSOR_ORIGIN')return '游标已在世界原点且旋转为零，或原生视口不可用'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_CURSOR_ACTIVE')return '需要有效的已选活动网格'
  return row.english
 }

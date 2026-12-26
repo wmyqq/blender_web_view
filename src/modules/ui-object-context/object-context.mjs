@@ -47,11 +47,11 @@ export const objectContextSnapRows=Object.freeze([
  row('SNAP_SELECTION_CURSOR_OFFSET','选中项到游标（保留偏移）','Selection to Cursor (Keep Offset)'),
  row('SNAP_SELECTION_ACTIVE','选中项到活动项','Selection to Active',true),
  row('SNAP_CURSOR_SELECTED','游标到选中项','Cursor to Selected',true,true),
- row('SNAP_CURSOR_ORIGIN','游标到世界原点','Cursor to World Origin'),
+ row('SNAP_CURSOR_ORIGIN','游标到世界原点','Cursor to World Origin',true),
  row('SNAP_CURSOR_GRID','游标到栅格','Cursor to Grid'),
  row('SNAP_CURSOR_ACTIVE','游标到活动项','Cursor to Active',true)
 ])
-const snapSupported=Object.freeze(['SNAP_SELECTION_CURSOR','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
+const snapSupported=Object.freeze(['SNAP_SELECTION_CURSOR','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'])
 const withDivider=r=>r.separator?r:Object.freeze({...r,separator:true})
 export function objectContextRows(scope){
  if(!scope||!Array.isArray(scope.selected)||!['MESH',null].includes(scope.activeKind))return []
@@ -103,7 +103,7 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
   selectedObjects.every(o=>o.kind==='MESH'&&o.editable===true&&o.hidden===false&&o.viewportHidden===false&&
    o.viewportGloballyHidden===false&&o.selectableInView===true)
  const nativePivot=typeof nativePivotMode==='string'?nativePivotMode:null
- const snapRoutes=snapSupported.filter(kind=>snapSafe&&allowed?.[kind]===true&&
+ const snapRoutes=snapSupported.filter(kind=>allowed?.[kind]===true&&(kind==='SNAP_CURSOR_ORIGIN'?!localTarget:snapSafe)&&
   (kind!=='SNAP_CURSOR_SELECTED'||nativePivot==='MEDIAN_POINT')&&
   (kind!=='SNAP_SELECTION_ACTIVE'||objectSnapToActiveAvailable(selection,objects))&&
   (kind!=='SNAP_SELECTION_CURSOR'||objectSnapToCursorIndividualAvailable(selection,objects)))

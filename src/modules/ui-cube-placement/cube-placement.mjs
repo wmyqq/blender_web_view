@@ -17,17 +17,31 @@ export function spherePlacementSpec(start,end,baseZ){
   const spec=fixedPlacement(start,end,baseZ,.0002,2000)
   return spec?{radius:spec.size/2,at:spec.at}:null
 }
+// Same circle placement contract, with a deliberately fixed native height
+// equal to diameter. Blender's native cylinder depth is limited to 1000.
+export function cylinderPlacementSpec(start,end,baseZ){
+  const spec=fixedPlacement(start,end,baseZ,.0002,1000)
+  return spec?{radius:spec.size/2,depth:spec.size,at:spec.at}:null
+}
+// Cone's bottom diameter and fixed height are identical to Cylinder's
+// placement envelope; its native top radius is a separate fixed zero.
+export function conePlacementSpec(start,end,baseZ){
+  return cylinderPlacementSpec(start,end,baseZ)
+}
 const ns='http://www.w3.org/2000/svg'
 export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,project,preview,commit,cancel}){
   const doc=canvas.ownerDocument,win=doc.defaultView
-  const overlay=doc.createElementNS(ns,'svg'),polygon=doc.createElementNS(ns,'polygon')
+  const overlay=doc.createElementNS(ns,'svg'),polygon=doc.createElementNS(ns,'polygon'),coneWire=doc.createElementNS(ns,'path')
   overlay.classList.add('cube-placement-guide');overlay.setAttribute('aria-hidden','true')
   Object.assign(overlay.style,{position:'absolute',inset:'0',width:'100%',height:'100%',display:'none',pointerEvents:'none',zIndex:5})
   polygon.setAttribute('fill','rgba(243,180,82,.15)');polygon.setAttribute('stroke','#f3b452')
   polygon.setAttribute('stroke-width','1.5');polygon.setAttribute('stroke-dasharray','5 3')
-  overlay.append(polygon);host.append(overlay)
+  coneWire.setAttribute('class','cone-placement-wire');coneWire.setAttribute('fill','none')
+  coneWire.setAttribute('stroke','#f3b452');coneWire.setAttribute('stroke-dasharray','3 3')
+  coneWire.setAttribute('stroke-width','1')
+  overlay.append(polygon,coneWire);host.append(overlay)
   let drag=null,retired=null
-  function hide(){overlay.style.display='none';polygon.removeAttribute('points')}
+  function hide(){overlay.style.display='none';polygon.removeAttribute('points');coneWire.removeAttribute('d')}
   function clear(retire=true){
     const d=drag;drag=null;hide()
     if(d){if(retire)retired=d.id;if(canvas.hasPointerCapture(d.id))canvas.releasePointerCapture(d.id)}
@@ -43,18 +57,20 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const p=worldAt(e,drag.scope.baseZ)
     if(!p)return null
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return {small:true}
-    const sphere=drag.scope.kind==='uv_sphere'
-    const spec=sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
+    const sphere=drag.scope.kind==='uv_sphere',cylinder=drag.scope.kind==='cylinder',cone=drag.scope.kind==='cone',round=sphere||cylinder||cone
+    const spec=sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
     if(!spec)return {small:true}
-    const [x,y,z]=spec.at,h=sphere?spec.radius:spec.size/2
+    const [x,y,z]=spec.at,h=round?spec.radius:spec.size/2
     // This polygon is a placement guide, not generated/blender mesh data.
     // A 32-point world circle matches the default equatorial ring.
-    const points=sphere?Array.from({length:32},(_,i)=>{
+    const points=round?Array.from({length:32},(_,i)=>{
       const a=i*Math.PI/16;return [x+h*Math.cos(a),y+h*Math.sin(a),z-h]
     }):[[x-h,y-h,z-h],[x+h,y-h,z-h],[x+h,y+h,z-h],[x-h,y+h,z-h]]
     const corners=points.map(project)
     if(corners.some(p=>!p))return {small:true}
-    return {spec,corners}
+    const apex=cone?project([x,y,z+h]):null
+    if(cone&&!apex)return {small:true}
+    return {spec,corners,apex}
   }
   function down(e){
     if(retired===e.pointerId)retired=null
@@ -77,6 +93,10 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     if(result.small){hide();preview(null);return}
     overlay.dataset.kind=drag.scope.kind??'cube'
     polygon.setAttribute('points',result.corners.map(p=>p.x+','+p.y).join(' '));overlay.style.display='block'
+    if(result.apex){
+      const a=result.apex
+      coneWire.setAttribute('d',[0,8,16,24].map(i=>`M${a.x} ${a.y}L${result.corners[i].x} ${result.corners[i].y}`).join(' '))
+    }else coneWire.removeAttribute('d')
     preview(result.spec)
   }
   function up(e){

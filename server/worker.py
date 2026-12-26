@@ -2929,6 +2929,40 @@ def active_snap_view():
         return None
     return area,region
 
+def native_cursor_origin_available(scene,preview=False,view=None):
+    if preview or scene is None or scene.library or scene.override_library or bpy.context.mode!='OBJECT':
+        return False
+    if view is None:view=active_snap_view()
+    matrix=scene.cursor.matrix
+    return bool(view and all(math.isfinite(v) for row in matrix for v in row) and matrix!=Matrix.Identity(4))
+
+def native_cursor_to_world_origin(data):
+    # Blender 4.3.2 snap_curs_to_center_exec calls cursor.set_matrix(identity).
+    # Ordinary cursor_place requests remain translation-only.
+    require(type(data) is dict and not data,"无效的原生世界原点吸附请求")
+    context=bpy.context;scene=context.scene;layer=context.view_layer;view=active_snap_view()
+    require(native_cursor_origin_available(scene,view=view),
+            "游标已在世界原点且旋转为零，或当前没有可用原生 3D 视口")
+    cursor=scene.cursor;rotation_mode=cursor.rotation_mode
+    def scene_protection():
+        # The native operation only updates the cursor; retain scene selection,
+        # identities, transform channels, topology counts and pivot context.
+        return (layer.objects.active,tuple((o.as_pointer(),o.data.as_pointer() if o.data else None,
+                 bool(o.select_get()),tuple(tuple(row) for row in o.matrix_world),
+                 tuple(o.location),o.rotation_mode,tuple(o.rotation_euler),tuple(o.rotation_quaternion),
+                 tuple(o.rotation_axis_angle),tuple(o.scale)) for o in layer.objects),
+                 tuple((m.as_pointer(),m.users,len(m.vertices),len(m.edges),len(m.polygons),len(m.loops))
+                       for m in bpy.data.meshes),
+                 scene.tool_settings.transform_pivot_point,tuple(scene.tool_settings.mesh_select_mode))
+    before=scene_protection();area,region=view
+    with context.temp_override(area=area,region=region):
+        require(context.scene==scene and context.view_layer==layer and
+                bpy.ops.view3d.snap_cursor_to_center.poll(),"原生 Cursor to World Origin 在此视口不可用")
+        require('FINISHED' in bpy.ops.view3d.snap_cursor_to_center(),"原生世界原点吸附未完成")
+    require(context.scene==scene and context.view_layer==layer and scene_protection()==before and
+            cursor.matrix==Matrix.Identity(4) and cursor.rotation_mode==rotation_mode,
+            "原生游标位置、旋转或受保护场景异常，未保存")
+
 def active_snap_settings():
     tool=bpy.context.scene.tool_settings
     return not (tool.use_transform_skip_children or tool.use_transform_data_origin or tool.use_keyframe_insert_auto)
@@ -3007,6 +3041,7 @@ def snapshot(name=None, preview=False):
         build_hash = None
     result = {"version": bpy.app.version_string, "buildHash": build_hash, "scene": scene.name,
               "timeline":timeline_metadata(scene), "objectSelection":native_selection,
+              "cursorOriginSnapAvailable":native_cursor_origin_available(scene,preview=preview),
               "transformPivot": {"mode": scene.tool_settings.transform_pivot_point,
                                  "cursorWorld": list(scene.cursor.location)},
               "objects": [{"name": x.name, "kind": x.type, "collections": [c.name for c in x.users_collection],
@@ -4818,6 +4853,11 @@ def execute(p):
         require(editable_render_visibility(target),"只允许修改普通本地网格的渲染可见性")
         require(target.hide_render!=data['hidden'],"渲染可见性没有改变")
         target.hide_render=data['hidden']
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
+    if op=='cursor_to_world_origin':
+        native_cursor_to_world_origin(data)
         result=snapshot(p.get('object'))
         save(p['output'])
         return result

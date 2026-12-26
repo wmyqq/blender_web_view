@@ -7,8 +7,8 @@ const emit=defineEmits(['run'])
 // tools are enabled here; existing Add menus retain all primitive commands.
 const tools=[
   {id:'cube',name:'拖放立方体（顶视正交）',menu:'添加立方体',supported:true,hint:'固定比例',path:'M3 8l8-5 9 5v10l-9 5-8-5zM3 8l8 5 9-5M11 13v10M19 1v5m-2.5-2.5h5'},
-  {id:'cone',name:'添加圆锥体',menu:'添加圆锥体',supported:false,hint:'鼠标放置未接入',path:'M12 3 3 17a9 4 0 0 0 18 0L12 3zM3 17a9 4 0 0 1 18 0'},
-  {id:'cylinder',name:'添加圆柱体',menu:'添加圆柱体',supported:false,hint:'鼠标放置未接入',path:'M3 6a9 4 0 1 0 18 0 9 4 0 1 0-18 0zm0 0v12a9 4 0 0 0 18 0V6'},
+  {id:'cone',name:'拖放圆锥体（顶视正交）',menu:'添加圆锥体',supported:true,hint:'高=底直径 · 32边',path:'M12 3 3 17a9 4 0 0 0 18 0L12 3zM3 17a9 4 0 0 1 18 0'},
+  {id:'cylinder',name:'拖放圆柱体（顶视正交）',menu:'添加圆柱体',supported:true,hint:'高=直径 · 32边',path:'M3 6a9 4 0 1 0 18 0 9 4 0 1 0-18 0zm0 0v12a9 4 0 0 0 18 0V6'},
   {id:'uv_sphere',name:'拖放 UV 球体（顶视正交）',menu:'添加 UV 球体',supported:true,hint:'固定比例 · 32×16',path:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zm0 0c-7 6-7 14 0 20m0-20c7 6 7 14 0 20M2 12h20M4 6c5 4 11 4 16 0M4 18c5-4 11-4 16 0'},
   {id:'ico_sphere',name:'添加棱角球',menu:'添加棱角球',supported:false,hint:'鼠标放置未接入',path:'M12 2 3 7 3 17 12 22 21 17 21 7 12 2zM3 7l9 3 9-3M3 17l9-3 9 3M12 2v8l-9 7m9-7 9 7M12 14v8'},
 ]
@@ -27,7 +27,7 @@ onBeforeUnmount(clearHold)
 <template>
   <div class="primitive-placement-group" role="group" aria-label="添加基本几何体工具组">
     <button type="button" class="primitive-placement-main" :disabled="!enabled" :aria-pressed="active===current.id"
-      :aria-label="current.name" :title="current.name+'：Num7，游标 Z 平面，固定比例拖动，松开原生创建；Esc取消；长按或点击右下角切换工具。暂不支持任意表面'"
+      :aria-label="current.name" :title="current.name+'：Num7，游标 Z 平面，'+(current.id==='cylinder'?'高=直径，':current.id==='cone'?'高=底直径，顶半径0，':'固定比例，')+'拖动，松开原生创建；Esc取消；长按或点击右下角切换工具。暂不支持任意表面'"
       @pointerdown="beginHold" @pointerup="clearHold" @pointercancel="clearHold" @pointerleave="clearHold" @click="currentClick"
       @keydown.down.prevent.stop="open=enabled" @contextmenu.prevent.stop="open=enabled">
       <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path :d="current.path"/></svg>

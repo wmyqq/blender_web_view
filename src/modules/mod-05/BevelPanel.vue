@@ -91,7 +91,7 @@ const saveAction=computed(()=>{
 </script>
 
 <template>
-  <fieldset :disabled="disabled">
+  <fieldset :disabled="disabled" class="bevel-parameters">
     <h4>倒角 Bevel</h4>
     <button type="button" class="wide" :disabled="options.length>=2" @click="$emit('add')">添加倒角修改器</button>
     <template v-if="selected&&draft">
@@ -171,7 +171,7 @@ const saveAction=computed(()=>{
       </template>
       <NumberField v-else ref="widthField" :label="offsetInfo.field" :min="0" :max="measure.widthMax"
         :step="measure.percentage?1:.01" :precision-step="measure.percentage ? .1 : .001"
-        :suffix="measure.percentage?'%':''" :title="offsetInfo.description"
+        :suffix="measure.percentage?'%':''" :title="offsetInfo.description + ' · 当前值：' + draft.width"
         :context-key="widthContext" :disabled="disabled" v-model="draft.width"/>
       <NumberField ref="segmentsField" label="倒角段数" :min="1" :max="12" :step="1" integer
         :context-key="context" :disabled="disabled" v-model="draft.segments"/>
@@ -202,6 +202,30 @@ const saveAction=computed(()=>{
 </template>
 
 <style scoped>
+.bevel-parameters { container-type: inline-size; container-name: bevelParameters; }
+/* Only the existing Bevel fields adapt: keep NumberField's pointer, keyboard
+   and numeric state unchanged while giving each caption and value room. */
+@container bevelParameters (max-width: 160px) {
+  .bevel-parameters :deep(.number-shell) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    padding-block: 2px;
+  }
+  .bevel-parameters :deep(.number-shell:has(> .number-suffix)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .bevel-parameters :deep(.number-shell > .number-label) {
+    grid-column: 1 / -1;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .bevel-parameters :deep(.number-shell > .number-input) {
+    width: 100%;
+    min-width: 0;
+  }
+}
 .bevel-detail-switches { display: flex; flex-wrap: wrap; gap: 2px 10px; }
 .weight-info { overflow-wrap: anywhere; }
 .bevel-group-label { display: block; min-width: 0; }

@@ -13,7 +13,7 @@ const require=createRequire(import.meta.url),Vue=require('vue')
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
 const names=['keyboard','objectDeleteOpen','objectContextRequest','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
- 'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','pivotOverride','nativePivot','pivotMode']
+ 'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','originAvailable','pivotOverride','nativePivot','pivotMode']
 const selected=appDeclarations(app,names).nodes
 const core=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
 const block=appRange(app,app.source.indexOf('// UI21: source-aligned Object context menu'),app.source.length)
@@ -514,4 +514,19 @@ test('Selection to Cursor uses a separate no-offset native op, same single-objec
  assert.equal(h.chooseTopSnap('SNAP_SELECTION_CURSOR'),true)
  assert.deepEqual(h.commits.at(-1),['objects_to_cursor_individual',{objects:[object],active:object}])
  assert.equal(h.commits.length,2)
+})
+
+test('native world-origin reset is distinct from cursor_place and works without selected objects only when metadata is true',async t=>{
+ const h=runtime(t)
+ h.state.value={...h.state.value,cursorOriginSnapAvailable:true}
+ h.objectSelection.value={active:null,selected:[]}
+ assert.ok(h.open())
+ assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),['SNAP_CURSOR_ORIGIN'])
+ assert.equal(await h.choose('SNAP_CURSOR_ORIGIN'),true)
+ assert.deepEqual(h.commits,[['cursor_to_world_origin',{}]])
+ assert.equal(h.commitOwners[0],null)
+ h.state.value={...h.state.value,cursorOriginSnapAvailable:false}
+ assert.ok(h.open())
+ assert.equal(await h.choose('SNAP_CURSOR_ORIGIN'),false)
+ assert.equal(h.commits.length,1)
 })

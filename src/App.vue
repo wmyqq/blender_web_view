@@ -1609,7 +1609,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',cursor_to_world_origin:'3D 游标重置到世界原点',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
@@ -1621,9 +1621,9 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(previewing.value){status.value='先返回存档帧，再编辑';return}
   if(inCamera.value){status.value='先按 Num0 退出只读相机取景，再编辑';return}
   if(!online.value||busy.value||!state.value)return
-  if(readOnlyObject.value&&!['cursor_place','viewport_pose','objects_to_cursor','objects_to_active','objects_to_cursor_individual','undo','redo','history'].includes(op)){status.value='当前对象只读，未修改项目';return}
-  if(modelLocked.value&&!['cursor_place','viewport_pose','objects_to_cursor','objects_to_active','objects_to_cursor_individual','join_meshes','boolean_pair_difference','boolean_pair_operation','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','undo','redo','history'].includes(op)){status.value='建模写入仅支持单个已选中的活跃网格';return}
-  if(!objectPicked.value&&!['cursor_place','viewport_pose','objects_to_cursor','objects_to_active','objects_to_cursor_individual','join_meshes','boolean_pair_difference','boolean_pair_operation','cube','empty','primitive','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','undo','redo','history'].includes(op)){status.value='请先选中一个网格';return}
+  if(readOnlyObject.value&&!['cursor_place','cursor_to_world_origin','viewport_pose','objects_to_cursor','objects_to_active','objects_to_cursor_individual','undo','redo','history'].includes(op)){status.value='当前对象只读，未修改项目';return}
+  if(modelLocked.value&&!['cursor_place','cursor_to_world_origin','viewport_pose','objects_to_cursor','objects_to_active','objects_to_cursor_individual','join_meshes','boolean_pair_difference','boolean_pair_operation','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','undo','redo','history'].includes(op)){status.value='建模写入仅支持单个已选中的活跃网格';return}
+  if(!objectPicked.value&&!['cursor_place','cursor_to_world_origin','viewport_pose','objects_to_cursor','objects_to_active','objects_to_cursor_individual','join_meshes','boolean_pair_difference','boolean_pair_operation','cube','empty','primitive','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','undo','redo','history'].includes(op)){status.value='请先选中一个网格';return}
   if(op==='delete_mesh_object'||op==='delete_mesh_object_preserve_material'){
     const confirmed=knifeSource&&confirmedObjectDeleteCommand(knifeSource.scope,objectDeleteLiveState(),
       knifeSource.proof,knifeSource.sequence,op==='delete_mesh_object_preserve_material'?knifeSource.choice:true)
@@ -1865,11 +1865,11 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
         return false
       }
     }
-    const preserveMeshSelection=['cursor_place','viewport_pose','render_visibility','vertex_group','proportional_move','planarize_faces','to_sphere','shrink_fatten','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
+    const preserveMeshSelection=['cursor_place','cursor_to_world_origin','viewport_pose','render_visibility','vertex_group','proportional_move','planarize_faces','to_sphere','shrink_fatten','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op)||
       op==='visibility'&&data.target!==name.value
     const uvSelectionContext=()=>({epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
       object:name.value,mode:mode.value,display:display.value,ids:[...sel.value],history:[...meshPickHistory.value]})
-    const uvPickBefore=(['cursor_to_edit_active','selection_to_active','proportional_move','planarize_faces','to_sphere','shrink_fatten','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
+    const uvPickBefore=(['cursor_to_world_origin','cursor_to_edit_active','selection_to_active','proportional_move','planarize_faces','to_sphere','shrink_fatten','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
       uvSelectionContext():null
     if(op==='loopcut'){mode.value='e';tool.value='select'}
     accept(r,['cube','empty','primitive'].includes(op)&&data.geometryMode!=='edit',preserveMeshSelection?[...sel.value]:r.selected??[])
@@ -2814,12 +2814,13 @@ const cursorWorld=computed(()=>{
 // Initial interactive primitives are fixed-aspect placements in actual
 // top orthographic view, on the world XY plane at cursor Z.
 const cubePlacementIntent=shallowRef(null)
-const primitivePlacementTools={cube:'cube-add',uv_sphere:'sphere-add'}
+const primitivePlacementTools={cube:'cube-add',uv_sphere:'sphere-add',cylinder:'cylinder-add',cone:'cone-add'}
+const primitivePlacementLabels={cube:'立方体',uv_sphere:'UV 球体',cylinder:'圆柱体',cone:'圆锥体'}
 const activePrimitivePlacement=computed(()=>Object.keys(primitivePlacementTools).find(k=>primitivePlacementTools[k]===tool.value)??null)
 const cubePlacementAvailable=computed(()=>display.value==='object'&&online.value&&!!state.value&&!busy.value&&
   !previewing.value&&!inCamera.value&&!localTarget.value&&!readOnlyObject.value&&!modelLocked.value&&
   !numericTransform.value&&!objectDeleteOpen.value&&shading.value==='SOLID'&&camera.value==='top'&&
-  projection.value==='ortho'&&!!cursorWorld.value&&['select','cube-add','sphere-add'].includes(tool.value)&&!vp?.hasGrab())
+  projection.value==='ortho'&&!!cursorWorld.value&&['select','cube-add','sphere-add','cylinder-add','cone-add'].includes(tool.value)&&!vp?.hasGrab())
 function cubePlacementScope(){
   const s=cubePlacementIntent.value
   return s&&cubePlacementAvailable.value&&tool.value===primitivePlacementTools[s.kind]&&s.state===state.value&&
@@ -2843,25 +2844,28 @@ function activateCubePlacement(kind='cube',toggle=true){
   cubePlacementIntent.value=Object.freeze({state:state.value,workspace:workspace.value,selection:objectSelection.value,
     host:host.value,cursor:cursorWorld.value,baseZ:cursorWorld.value[2],kind})
   tool.value=primitivePlacementTools[kind]
-  status.value='顶视正交固定比例'+(kind==='cube'?'立方体':'UV 球体')+'：在游标 Z 平面拖动对角，松开原生创建，Esc取消 · 未写入存档'
+  status.value='顶视正交固定比例'+primitivePlacementLabels[kind]+(kind==='cylinder'?'（高=直径）':kind==='cone'?'（高=底直径，顶半径0）':'')+'：在游标 Z 平面拖动对角，松开原生创建，Esc取消 · 未写入存档'
   host.value?.querySelector('canvas')?.focus({preventScroll:true})
 }
 function cubePlacementPreview(spec){
   const scope=cubePlacementScope()
   if(!scope)return
-  const sphere=scope.kind==='uv_sphere'
-  status.value=spec?(sphere?'UV 球体半径 '+spec.radius.toFixed(4):'立方体边长 '+spec.size.toFixed(4))+
+  const sphere=scope.kind==='uv_sphere',cylinder=scope.kind==='cylinder',cone=scope.kind==='cone'
+  status.value=spec?(sphere?'UV 球体半径 '+spec.radius.toFixed(4):cylinder?'圆柱体半径 '+spec.radius.toFixed(4)+' · 高 '+spec.depth.toFixed(4)+'（直径）':cone?'圆锥体底半径 '+spec.radius.toFixed(4)+' · 高 '+spec.depth.toFixed(4)+'（底直径） · 顶半径 0':'立方体边长 '+spec.size.toFixed(4))+
     ' · 中心 '+spec.at.map(v=>v.toFixed(3)).join(' / ')+' · 松开原生创建 · 未写入存档':
-    '拖出有效'+(sphere?'圆形':'方形')+'范围 · 未写入存档'
+    '拖出有效'+(sphere||cylinder||cone?'圆形':'方形')+'范围 · 未写入存档'
 }
 function commitCubePlacement(scope,spec){
-  const sphere=scope?.kind==='uv_sphere',amount=sphere?spec?.radius:spec?.size
+  const sphere=scope?.kind==='uv_sphere',cylinder=scope?.kind==='cylinder',cone=scope?.kind==='cone',round=sphere||cylinder||cone,amount=round?spec?.radius:spec?.size
   if(scope!==cubePlacementScope()||!Object.hasOwn(primitivePlacementTools,scope?.kind)||!Number.isFinite(amount)||amount<.0001||amount>1000||
+      (cylinder||cone)&&(spec.depth!==amount*2||spec.depth>1000)||
       !Array.isArray(spec.at)||spec.at.length!==3||!spec.at.every(n=>Number.isFinite(n)&&Math.abs(n)<=10000)||
-      spec.at[2]!==Math.fround(scope.baseZ+(sphere?amount:amount/2))||modePieModalPresent()){
+      spec.at[2]!==Math.fround(scope.baseZ+(round?amount:amount/2))||modePieModalPresent()){
     cancelCubePlacement('几何体放置范围已失效');return
   }
-  const params=sphere?{radius:amount,segments:32,ring_count:16,uv:true}:{size:amount,uv:true}
+  const params=sphere?{radius:amount,segments:32,ring_count:16,uv:true}:
+    cylinder?{radius:amount,depth:spec.depth,vertices:32,end_fill_type:'NGON',uv:true}:
+    cone?{radius1:amount,radius2:0,depth:spec.depth,vertices:32,end_fill_type:'NGON',uv:true}:{size:amount,uv:true}
   cubePlacementIntent.value=null;tool.value='select'
   void edit('primitive',{kind:scope.kind,geometryMode:'object',selectMode:mode.value,params,at:spec.at,rotation:[0,0,0]})
 }
@@ -5031,7 +5035,7 @@ const clearSnapPointer=()=>{snapPointer=null}
 const dismissSnapOnResize=()=>{if(snapDialog.value)snapDialog.value=false;if(shadeMenu.value)shadeMenu.value=false}
 const snapStyle=computed(()=>snapPlacement.value?{left:snapPlacement.value.x+'px',top:snapPlacement.value.y+'px',
   width:pieSize.width+'px',height:pieSize.height+'px'}:null)
-const originAvailable=computed(()=>cursorWorld.value?.some(x=>x!==0)??false)
+const originAvailable=computed(()=>canPlaceCursor.value&&state.value?.cursorOriginSnapAvailable===true)
 function openSnap(){
   if(!canPlaceCursor.value||cursorDialog.value||tool.value!=='select')return false
   const selection=display.value==='edit'
@@ -5050,11 +5054,10 @@ async function snapCursor(toSelection){
   if(draft.revision!==state.value.revision){
     snapDialog.value=false;status.value='场景已变化，请重新打开吸附菜单';return
   }
-  const command=toSelection?draft.selection:originAvailable.value?{target:'ORIGIN'}:null
-  if(!command)return
-  const pending=edit('cursor_place',command)
+  if(toSelection&&!draft.selection||!toSelection&&!originAvailable.value)return
+  const pending=toSelection?edit('cursor_place',draft.selection):edit('cursor_to_world_origin',{})
   snapDialog.value=false
-  if(await pending)status.value=toSelection?'3D 游标已吸附到选中':'3D 游标已吸附到世界原点'
+  if(await pending)status.value=toSelection?'3D 游标已吸附到选中':'3D 游标已原生重置位置和旋转到世界原点'
 }
 const canSnapGroup=computed(()=>snapDraft.value?.selection?.target==='OBJECT_SELECTION'&&
   snapDraft.value.selection.objects.every(n=>state.value?.objects?.some(o=>o.name===n&&o.kind==='MESH'&&canSelectObject(o))))
@@ -7624,6 +7627,7 @@ function objectContextRoutePredicates(){
   return {JOIN:!!join,DUPLICATE:!!duplicate,DUPLICATE_LINKED:!!duplicate,
     RENAME:!!(single&&canRename.value&&!readOnlyObject.value&&!modelLocked.value),ORIGIN_CURSOR:!!origin,
     DELETE:!!captureObjectDeleteScope(objectDeleteLiveState(false,false,true)),
+    SNAP_CURSOR_ORIGIN:!!(!localTarget.value&&originAvailable.value),
     SNAP_CURSOR_SELECTED:!!snap&&state.value?.transformPivot?.mode==='MEDIAN_POINT',SNAP_CURSOR_ACTIVE:!!snap,
     SNAP_SELECTION_ACTIVE:!!(target&&!localTarget.value&&canPlaceCursor.value&&objectSnapToActiveAvailable(selection,rows)),
     SNAP_SELECTION_CURSOR:!!(snap&&objectSnapToCursorIndividualAvailable(selection,rows))}
@@ -7673,7 +7677,7 @@ async function acceptObjectContext(kind,intent){
   // in place; a cached computed scope is not sufficient write authority.
   const scope=captureObjectContextScope()
   const childRoutes=kind==='ORIGIN_CURSOR'?objectContextOriginAllowed:
-    ['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE','SNAP_SELECTION_ACTIVE','SNAP_SELECTION_CURSOR'].includes(kind)?objectContextSnapAllowed:objectContextAllowed
+    ['SNAP_CURSOR_ORIGIN','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE','SNAP_SELECTION_ACTIVE','SNAP_SELECTION_CURSOR'].includes(kind)?objectContextSnapAllowed:objectContextAllowed
   const permitted=childRoutes(scope),original=childRoutes(intent.scope)
   const valid=!!(sameObjectContextIntent(intent,scope)&&!objectContextBlocked()&&
     intent.canvas.ownerDocument?.activeElement===intent.canvas&&permitted.includes(kind)&&original.includes(kind))
@@ -7692,6 +7696,7 @@ async function acceptObjectContext(kind,intent){
   return writeObjectSnap(kind,intent.scope)
 }
 function writeObjectSnap(kind,scope){
+  if(kind==='SNAP_CURSOR_ORIGIN')return edit('cursor_to_world_origin',{})
   if(kind==='SNAP_CURSOR_SELECTED')return edit('cursor_place',{target:'OBJECT_SELECTION',objects:[...scope.selected]})
   if(kind==='SNAP_CURSOR_ACTIVE')return edit('cursor_place',{target:'OBJECT_ACTIVE',active:scope.active,objects:[...scope.selected]})
   if(kind==='SNAP_SELECTION_ACTIVE')return edit('objects_to_active',{objects:[...scope.selected],active:scope.active})
