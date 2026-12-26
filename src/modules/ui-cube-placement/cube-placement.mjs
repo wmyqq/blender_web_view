@@ -34,32 +34,54 @@ export const cubePlacementSpec=(start,end,baseZ)=>fixedPlacement(start,end,baseZ
 export const bottomCubePlacementSpec=(start,end,baseZ)=>fixedPlacement(start,end,baseZ,.0001,1000,-1)
 // Standard front view: native automatic plane axes are (Z,X,Y); the
 // toward-view depth is -Y. Keep the existing fixed-aspect corner gesture.
-function cardinalYCubePlacementSpec(start,end,baseY,sign){
+function cardinalYPlacementSpec(start,end,baseY,sign,minDiameter=.0001,maxDiameter=1000){
   if(!coordinate(start)||!coordinate(end)||!Number.isFinite(baseY)||start[1]!==baseY||end[1]!==baseY)return null
   const x=end[0]-start[0],z=end[2]-start[2],size=Math.fround(Math.max(Math.abs(x),Math.abs(z)))
-  if(size<.0001||size>1000)return null
+  if(size<minDiameter||size>maxDiameter)return null
   const at=[Math.fround(start[0]+(x<0?-1:1)*size/2),Math.fround(baseY+sign*size/2),Math.fround(start[2]+(z<0?-1:1)*size/2)]
   if(!coordinate(at)||at.some(v=>Math.abs(v)+size/2>10000||Math.fround(v-size/2)===Math.fround(v+size/2)))return null
   return {size,at}
 }
 
-export const frontCubePlacementSpec=(start,end,baseY)=>cardinalYCubePlacementSpec(start,end,baseY,-1)
+export const frontCubePlacementSpec=(start,end,baseY)=>cardinalYPlacementSpec(start,end,baseY,-1)
 // Back view uses the same reordered basis before any sign correction;
 // its positive towards-view depth is +Y and screen right is world -X.
-export const backCubePlacementSpec=(start,end,baseY)=>cardinalYCubePlacementSpec(start,end,baseY,1)
+export const backCubePlacementSpec=(start,end,baseY)=>cardinalYPlacementSpec(start,end,baseY,1)
 // Standard right view: native automatic plane axes are (Y,Z,X), with
 // towards-view depth +X.
-function cardinalXCubePlacementSpec(start,end,baseX,sign){
+function cardinalXPlacementSpec(start,end,baseX,sign,minDiameter=.0001,maxDiameter=1000){
   if(!coordinate(start)||!coordinate(end)||!Number.isFinite(baseX)||start[0]!==baseX||end[0]!==baseX)return null
   const y=end[1]-start[1],z=end[2]-start[2],size=Math.fround(Math.max(Math.abs(y),Math.abs(z)))
-  if(size<.0001||size>1000)return null
+  if(size<minDiameter||size>maxDiameter)return null
   const at=[Math.fround(baseX+sign*size/2),Math.fround(start[1]+(y<0?-1:1)*size/2),Math.fround(start[2]+(z<0?-1:1)*size/2)]
   if(!coordinate(at)||at.some(v=>Math.abs(v)+size/2>10000||Math.fround(v-size/2)===Math.fround(v+size/2)))return null
   return {size,at}
 }
-export const rightCubePlacementSpec=(start,end,baseX)=>cardinalXCubePlacementSpec(start,end,baseX,1)
+export const rightCubePlacementSpec=(start,end,baseX)=>cardinalXPlacementSpec(start,end,baseX,1)
 // Left view: same world YZ plane, screen right = -Y and towards-view -X.
-export const leftCubePlacementSpec=(start,end,baseX)=>cardinalXCubePlacementSpec(start,end,baseX,-1)
+export const leftCubePlacementSpec=(start,end,baseX)=>cardinalXPlacementSpec(start,end,baseX,-1)
+// UV Sphere uses the signed square's nominal diameter, the same base
+// plane and towards-view direction, with native sphere radius limits.
+export function frontSpherePlacementSpec(start,end,baseY){
+  const spec=cardinalYPlacementSpec(start,end,baseY,-1,.0002,2000)
+  return spec?{radius:spec.size/2,at:spec.at}:null
+}
+export function rightSpherePlacementSpec(start,end,baseX){
+  const spec=cardinalXPlacementSpec(start,end,baseX,1,.0002,2000)
+  return spec?{radius:spec.size/2,at:spec.at}:null
+}
+export function backSpherePlacementSpec(start,end,baseY){
+  const spec=cardinalYPlacementSpec(start,end,baseY,1,.0002,2000)
+  return spec?{radius:spec.size/2,at:spec.at}:null
+}
+export function leftSpherePlacementSpec(start,end,baseX){
+  const spec=cardinalXPlacementSpec(start,end,baseX,-1,.0002,2000)
+  return spec?{radius:spec.size/2,at:spec.at}:null
+}
+export function bottomSpherePlacementSpec(start,end,baseZ){
+  const spec=fixedPlacement(start,end,baseZ,.0002,2000,-1)
+  return spec?{radius:spec.size/2,at:spec.at}:null
+}
 // Independent world XY base lengths. The second stage explicitly supplies
 // numeric height; nothing is sent to Blender until that stage is confirmed.
 export function boxFootprintSpec(start,end,baseZ){
@@ -175,13 +197,15 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const rectangle=drag.scope.kind==='cube'&&drag.scope.rectangle===true
     const circularDepth=(drag.scope.kind==='cylinder'&&drag.scope.independentCylinder===true)||(drag.scope.kind==='cone'&&drag.scope.mouseDepth===true)
     const sphere=drag.scope.kind==='uv_sphere',ico=drag.scope.kind==='ico_sphere',cylinder=drag.scope.kind==='cylinder',cone=drag.scope.kind==='cone',round=sphere||ico||cylinder||cone
-    const spec=drag.scope.bottomFixed?bottomCubePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.rightFixed?rightCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.leftFixed?leftCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.frontFixed?frontCubePlacementSpec(drag.start,p,drag.scope.baseY):drag.scope.backFixed?backCubePlacementSpec(drag.start,p,drag.scope.baseY):rectangle?boxFootprintSpec(drag.start,p,drag.scope.baseZ):circularDepth?cylinderFootprintSpec(drag.start,p,drag.scope.baseZ):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
+    const spec=sphere&&drag.scope.frontFixed?frontSpherePlacementSpec(drag.start,p,drag.scope.baseY):sphere&&drag.scope.rightFixed?rightSpherePlacementSpec(drag.start,p,drag.scope.baseX):sphere&&drag.scope.backFixed?backSpherePlacementSpec(drag.start,p,drag.scope.baseY):sphere&&drag.scope.leftFixed?leftSpherePlacementSpec(drag.start,p,drag.scope.baseX):sphere&&drag.scope.bottomFixed?bottomSpherePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.bottomFixed?bottomCubePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.rightFixed?rightCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.leftFixed?leftCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.frontFixed?frontCubePlacementSpec(drag.start,p,drag.scope.baseY):drag.scope.backFixed?backCubePlacementSpec(drag.start,p,drag.scope.baseY):rectangle?boxFootprintSpec(drag.start,p,drag.scope.baseZ):circularDepth?cylinderFootprintSpec(drag.start,p,drag.scope.baseZ):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
     if(!spec)return {small:true}
     const [x,y,z]=spec.at,h=round?spec.radius:spec.size/2
     const dx=rectangle?spec.width/2:h,dy=rectangle?spec.depth/2:h,bottom=drag.scope.bottomFixed?drag.scope.baseZ:rectangle||circularDepth?z:z-h
     // This polygon is a placement guide, not generated/blender mesh data.
     // A 32-point world circle represents the nominal radius, not a faceted silhouette.
-    const points=drag.scope.rightFixed||drag.scope.leftFixed?[[drag.scope.baseX,y-h,z-h],[drag.scope.baseX,y+h,z-h],[drag.scope.baseX,y+h,z+h],[drag.scope.baseX,y-h,z+h]]:drag.scope.frontFixed||drag.scope.backFixed?[[x-h,drag.scope.baseY,z-h],[x+h,drag.scope.baseY,z-h],[x+h,drag.scope.baseY,z+h],[x-h,drag.scope.baseY,z+h]]:round?Array.from({length:32},(_,i)=>{
+    const points=sphere&&(drag.scope.frontFixed||drag.scope.rightFixed||drag.scope.backFixed||drag.scope.leftFixed)?Array.from({length:32},(_,i)=>{
+      const a=i*Math.PI/16;return drag.scope.frontFixed||drag.scope.backFixed?[x+h*Math.cos(a),drag.scope.baseY,z+h*Math.sin(a)]:[drag.scope.baseX,y+h*Math.cos(a),z+h*Math.sin(a)]
+    }):drag.scope.rightFixed||drag.scope.leftFixed?[[drag.scope.baseX,y-h,z-h],[drag.scope.baseX,y+h,z-h],[drag.scope.baseX,y+h,z+h],[drag.scope.baseX,y-h,z+h]]:drag.scope.frontFixed||drag.scope.backFixed?[[x-h,drag.scope.baseY,z-h],[x+h,drag.scope.baseY,z-h],[x+h,drag.scope.baseY,z+h],[x-h,drag.scope.baseY,z+h]]:round?Array.from({length:32},(_,i)=>{
       const a=i*Math.PI/16;return [x+h*Math.cos(a),y+h*Math.sin(a),bottom]
     }):[[x-dx,y-dy,bottom],[x+dx,y-dy,bottom],[x+dx,y+dy,bottom],[x-dx,y+dy,bottom]]
     const corners=points.map(project)

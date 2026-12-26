@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cubePlacementSpec,bottomCubePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -125,4 +125,22 @@ test('bottom fixed cube uses world -Y as screen up and extends negative Z from t
   assert.deepEqual(bottomCubePlacementSpec([1,2,1.5],[3,1,1.5],1.5),{size:2,at:[2,1,.5]})
   assert.deepEqual(bottomCubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-3.5]})
   for(const args of [[[0,0,1],[3,1,2],1],[[0,0,0],[0,0,0],0],[[0,0,-9999],[4,1,-9999],-9999],[[0,0,0],[1001,1,0],0]])assert.equal(bottomCubePlacementSpec(...args),null)
+})
+
+test('front and right UV sphere use cardinal plane radius, toward-view center and native sphere limits',()=>{
+  assert.deepEqual(frontSpherePlacementSpec([1,-.75,2],[3,-.75,3],-.75),{radius:1,at:[2,-1.75,3]})
+  assert.deepEqual(rightSpherePlacementSpec([.5,1,2],[.5,3,3],.5),{radius:1,at:[1.5,2,3]})
+  assert.deepEqual(frontSpherePlacementSpec([0,0,0],[2000,0,10],0),{radius:1000,at:[1000,-1000,1000]})
+  assert.equal(frontSpherePlacementSpec([0,0,0],[2001,0,0],0),null)
+  assert.equal(rightSpherePlacementSpec([0,0,0],[1,2,3],0),null)
+  assert.equal(rightSpherePlacementSpec([0,0,0],[0,.00001,.00001],0),null)
+})
+
+test('back, left and bottom UV spheres preserve signed cardinal-plane radius and native limits',()=>{
+  assert.deepEqual(backSpherePlacementSpec([1,-.75,2],[-2,-.75,3],-.75),{radius:1.5,at:[-.5,.75,3.5]})
+  assert.deepEqual(leftSpherePlacementSpec([.5,1,2],[.5,-2,3],.5),{radius:1.5,at:[-1,-.5,3.5]})
+  assert.deepEqual(bottomSpherePlacementSpec([1,2,1.5],[3,1,1.5],1.5),{radius:1,at:[2,1,.5]})
+  assert.equal(backSpherePlacementSpec([0,0,0],[2001,0,0],0),null)
+  assert.equal(leftSpherePlacementSpec([0,0,0],[1,2,3],0),null)
+  assert.equal(bottomSpherePlacementSpec([0,0,0],[.00001,0,0],0),null)
 })

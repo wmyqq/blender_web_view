@@ -17,5 +17,7 @@ export function vertexNormalSegments(T,mesh,matrixWorld,length,convert){
 }
 
 export function createVertexNormalOverlay(T,mesh,matrixWorld,length,convert){
-  return createNativeNormalLine(T,vertexNormalSegments(T,mesh,matrixWorld,length,convert),VERTEX_NORMAL_COLOR)
+  const line=createNativeNormalLine(T,vertexNormalSegments(T,mesh,matrixWorld,length,convert),VERTEX_NORMAL_COLOR)
+  if(line)line.renderOrder=3.23
+  return line
 }

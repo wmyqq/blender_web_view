@@ -177,3 +177,7 @@ MESH-45/46：受证书约束的独立裸边等分（边选择域，边菜单 Sub
 
 - Fixed Object Cube supports standard unrolled bottom orthographic view: XY base on cursor Z, depth toward viewer (−Z), actual native orientation. All six standard orthographic Object Cube views are now covered within the fixed-gesture scope.
 - Read-only native vertex normal vectors can be enabled independently alongside face normals, share the world size setting, and use inverse transpose for non-uniform scale without confusing native custom per-corner normals with averaged vertex vectors.
+
+- Standard front and right orthographic Object UV Sphere fixed drag uses the desktop-native radius=1 plus scale=physical radius path, native orientation/UV, unique direction validation and proper cursor-plane poles; other non-top sphere directions remain unavailable pending verification.
+- Read-only native split/corner normal vectors use actual per-loop position and corner normal without deduplicating shared vertices with distinct custom normals. Three independent switches share world size, hidden corners are excluded, draft geometry suppresses stale normals, and the archive remains unchanged.
+- Fixed Object UV Sphere now also covers standard unrolled back, left and bottom orthographic views, with independently certified native orientation, world poles, UV and undo in each; all six standard orthographic sphere views are covered.

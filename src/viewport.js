@@ -10,6 +10,7 @@ import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS,EDGE_WEIGHT_MARKER_COLORS,nativeE
 import {createNativeEdgeMarkerOverlay,faceEdgeMarkerFlags} from './native-edge-marker-overlay.js'
 import {createFaceNormalOverlay,FACE_NORMAL_LENGTH_DEFAULT} from './native-face-normal-overlay.js'
 import {createVertexNormalOverlay} from './native-vertex-normal-overlay.js'
+import {createSplitNormalOverlay} from './native-split-normal-overlay.js'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface,nearestLoopHit} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
@@ -248,6 +249,7 @@ export function viewport(host, handlers){
   let nativeEdgeOverlay=true,nativeMarkerLayer=null
   let faceNormalsOn=false,faceNormalLength=FACE_NORMAL_LENGTH_DEFAULT,faceNormalLayer=null,faceNormalLayerLength=null
   let vertexNormalsOn=false,vertexNormalLayer=null,vertexNormalLayerLength=null
+  let splitNormalsOn=false,splitNormalLayer=null,splitNormalLayerLength=null
   let forbiddenObjectPicks=new Set()
   let operandWire='',activeOutline=null,solvedOutline=null,objectSelection={selected:[],active:null}
   const floatAttr = arr=>new T.Float32BufferAttribute(arr,3)
@@ -293,6 +295,7 @@ export function viewport(host, handlers){
     const nativeNormalsVisible=display==='edit'&&!sceneView&&!previewing&&mesh===meshBase&&!grab&&!moving&&!dragStart&&!busy
     if(faceNormalLayer)faceNormalLayer.visible=faceNormalsOn&&nativeNormalsVisible
     if(vertexNormalLayer)vertexNormalLayer.visible=vertexNormalsOn&&nativeNormalsVisible
+    if(splitNormalLayer)splitNormalLayer.visible=splitNormalsOn&&nativeNormalsVisible
     if(!sceneView){renderer.render(scene,camera);paintObjectOrigins();paintCursor();paintProportionalCircle();paintExtrudeHandle();paintInsetHandle();return}
     extrudeHandle.style.display='none';insetHandle.style.display='none'
     cursorMarker.hidden=true;objectOrigins.update([])
@@ -404,7 +407,7 @@ export function viewport(host, handlers){
       meshGroup.remove(o);o.geometry.dispose()
       for(const material of [].concat(o.material))material.dispose()
     }
-    solidMaterial=null;nativeMarkerLayer=null;faceNormalLayer=null;faceNormalLayerLength=null;vertexNormalLayer=null;vertexNormalLayerLength=null
+    solidMaterial=null;nativeMarkerLayer=null;faceNormalLayer=null;faceNormalLayerLength=null;vertexNormalLayer=null;vertexNormalLayerLength=null;splitNormalLayer=null;splitNormalLayerLength=null
     geometry=solid=lines=points=facePoints=selected=evaluated=solved=activeOutline=solvedOutline=loopLine=null;loopIndex=null;loopRoute=null;loopSlide=null
   }
   function bindFaceOrientation(material){
@@ -586,8 +589,18 @@ export function viewport(host, handlers){
       if(vertexNormalLayer)meshGroup.add(vertexNormalLayer)
     }
     if(vertexNormalLayer)vertexNormalLayer.material.depthTest=!through&&!wireframe
-    const nativeVertexNormals=!!vertexNormalLayer&&edit&&vertexNormalsOn&&mode==='v'
-    const pointsAfterNormals=nativeVertexMarkers||nativeVertexNormals
+    if(splitNormalLayer&&splitNormalLayerLength!==faceNormalLength){
+      meshGroup.remove(splitNormalLayer);splitNormalLayer.geometry.dispose();splitNormalLayer.material.dispose()
+      splitNormalLayer=null
+    }
+    if(edit&&splitNormalsOn&&mesh===meshBase&&!splitNormalLayer){
+      splitNormalLayer=createSplitNormalOverlay(T,mesh,g.matrixWorld,faceNormalLength,convert)
+      splitNormalLayerLength=faceNormalLength
+      if(splitNormalLayer)meshGroup.add(splitNormalLayer)
+    }
+    if(splitNormalLayer)splitNormalLayer.material.depthTest=!through&&!wireframe
+    const pointStartNormals=edit&&mode==='v'&&(!!vertexNormalLayer&&vertexNormalsOn||!!splitNormalLayer&&splitNormalsOn)
+    const pointsAfterNormals=nativeVertexMarkers||pointStartNormals
     nativeMarkerLayer?.update({domain:mode,selected:sel,active:activeElement,baseColor:new T.Color(wireColorHex),
       selectedColor:editColors.edge,activeColor:editColors.active,vertexSelectedColor:editColors.vertexEdge,
       faceFlags:nativeMarkerLayer&&mode==='f'?faceEdgeMarkerFlags(mesh.faces,sel,activeElement,hidden.f):null,
@@ -621,7 +634,7 @@ export function viewport(host, handlers){
     if(points.material.transparent!==pointsAfterNormals){
       points.material.transparent=pointsAfterNormals;points.material.needsUpdate=true
     }
-    points.renderOrder=nativeVertexNormals?3.75:nativeVertexMarkers?3:0
+    points.renderOrder=pointStartNormals?3.75:nativeVertexMarkers?3:0
     const wantsMaterial=wantsSolidMaterialPreview({materialType,wireframe,orientationOn,through,
       sceneView,previewing,useSolved,hiddenObject:mesh.objectHidden})
     if(wantsMaterial&&!solidMaterial){
@@ -901,7 +914,7 @@ export function viewport(host, handlers){
       next.objectSelection.selected[0]!==mesh?.name)))cancelTransformDrag()
     if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
     grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
-    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;nativeEdgeOverlay=nextNativeEdgeOverlay;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;faceNormalsOn=!!next.faceNormalsOn;vertexNormalsOn=!!next.vertexNormalsOn;faceNormalLength=next.faceNormalLength??FACE_NORMAL_LENGTH_DEFAULT;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged||markerStyleChanged)draw();else choose()}}
+    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;nativeEdgeOverlay=nextNativeEdgeOverlay;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;faceNormalsOn=!!next.faceNormalsOn;vertexNormalsOn=!!next.vertexNormalsOn;splitNormalsOn=!!next.splitNormalsOn;faceNormalLength=next.faceNormalLength??FACE_NORMAL_LENGTH_DEFAULT;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged||markerStyleChanged)draw();else choose()}}
   function project(type){
     const next=type==='ortho'?orthographic:perspective
     if(next===camera)return

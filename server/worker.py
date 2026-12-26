@@ -2175,6 +2175,36 @@ def native_vertex_normal_vectors(me):
         return None
 
 
+def native_split_normal_vectors(me):
+    """Original per-loop native corner normals; never infer from triangulation."""
+    try:
+        loops, normals = me.loops, me.corner_normals
+        if len(loops) != len(normals):
+            return None
+        result = [None] * len(loops)
+        seen = set()
+        for face in me.polygons:
+            if len(face.loop_indices) != len(face.vertices):
+                return None
+            for loop_id, vertex_id in zip(face.loop_indices, face.vertices):
+                if not 0 <= loop_id < len(loops) or loop_id in seen:
+                    return None
+                seen.add(loop_id)
+                if loops[loop_id].vertex_index != vertex_id or not 0 <= vertex_id < len(me.vertices):
+                    return None
+                vertex = me.vertices[vertex_id]
+                if face.hide or vertex.hide:
+                    continue
+                position = [float(x) for x in vertex.co]
+                normal = [float(x) for x in normals[loop_id].vector]
+                length_squared = sum(x*x for x in normal)
+                if all(math.isfinite(x) for x in position + normal) and abs(length_squared - 1) < 1e-5:
+                    result[loop_id] = [face.index, vertex_id, position, normal]
+        return result if len(seen) == len(loops) else None
+    except (AttributeError, ReferenceError, RuntimeError, TypeError, ValueError, OverflowError, IndexError):
+        return None
+
+
 def protect_direct_mesh_transform(ob):
     require(editable(ob) and ob.visible_get() and not ob.hide_select and ob.mode=='OBJECT',
             "只支持可选、可见、本地独立网格的物体模式")
@@ -3691,6 +3721,7 @@ def snapshot(name=None, preview=False):
             if not preview:
                 base["faceNormalVectors"] = native_face_normal_vectors(target.data)
                 base["vertexNormalVectors"] = native_vertex_normal_vectors(target.data)
+                base["splitNormalVectors"] = native_split_normal_vectors(target.data)
             # Map identical resolved materials to the same transient ordinal.
             # Native FACE_MATERIAL reads the mesh material array, not object overrides.
             # No pointer is serialized.
@@ -3782,6 +3813,11 @@ def build_primitive(data):
     # Native cube scale is applied to mesh geometry by primitive_cube_add,
     # with unit Object scale. Preserve explicit dimensions for F9.
     native_options={'size':2,'scale':tuple(options[k]/2 for k in ('width','depth','height'))} if box else options
+    # Native VIEW3D_OT_interactive_add supplies radius=1 and uniform
+    # placement scale for UV Spheres. Preserve that exact native path for
+    # the new certified cardinal markers, without changing legacy Add.
+    if kind=='uv_sphere' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_UV_SPHERE_PLACEMENT:
+        native_options={**options,'radius':1,'scale':(options['radius'],)*3}
     status=fn(location=pos,rotation=tuple(math.radians(v) for v in rot),
               **native_options,**{('generate_uvs' if kind=='torus' else 'calc_uvs'):make_uv})
     require('FINISHED' in status,"Blender 未创建几何体")
@@ -3833,6 +3869,53 @@ def verify_cardinal_ortho_object_cube(ob,data):
     nearest=[min((math.dist(p,q),i) for i,q in enumerate(corners)) for p in points]
     require(len({i for _,i in nearest})==8 and all(error<=tolerance for error,_ in nearest),
             f"原生{label}立方体世界角点不符合放置")
+
+# Only these five non-top UV Sphere pointer placements are enabled. Use
+# exactly the corresponding certified native cardinal orientations.
+CARDINAL_OBJECT_UV_SPHERE_PLACEMENT={
+    'FRONT_ORTHO_OBJECT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
+    'RIGHT_ORTHO_OBJECT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
+    'BACK_ORTHO_OBJECT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
+    'LEFT_ORTHO_OBJECT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
+    'BOTTOM_ORTHO_OBJECT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],
+}
+
+def validate_cardinal_ortho_object_uv_sphere(data):
+    label,axis,sign,rotation,_=CARDINAL_OBJECT_UV_SPHERE_PLACEMENT[data['placement']]
+    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
+            data.get('kind')=='uv_sphere' and data.get('geometryMode')=='object' and data.get('selectMode') in {'v','e','f'} and
+            data.get('rotation')==rotation,f"{label}正交固定 UV 球体参数无效")
+    params=data.get('params')
+    require(isinstance(params,dict) and set(params)=={'radius','segments','ring_count','uv'} and
+            type(params['segments']) is int and params['segments']==32 and type(params['ring_count']) is int and params['ring_count']==16 and
+            params.get('uv') is True,f"{label}正交 UV 球体仅支持固定 32×16 分段及原生 UV")
+    radius=numeric(params['radius'],.0001,1000)
+    position=coords(data.get('at'))
+    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*radius,0,0)).x
+    axis_name='XYZ'[axis]
+    direction=('+' if sign>0 else '−')+axis_name
+    require(position[axis]==expected,f"{label}正交 UV 球体必须从原生游标 {axis_name} 朝 {direction} 放置")
+    require(all(abs(v)+radius<=10000 and Vector((v-radius,0,0)).x!=Vector((v+radius,0,0)).x for v in position),
+            f"{label}正交 UV 球体超出有效世界范围")
+
+def verify_cardinal_ortho_object_uv_sphere(ob,data):
+    label,axis,_,_,basis_rows=CARDINAL_OBJECT_UV_SPHERE_PLACEMENT[data['placement']]
+    require(tuple(sizes(ob.data))==(482,992,512) and ob.data.uv_layers.active is not None and
+            tuple(ob.scale)==(1,1,1),f"原生{label} UV 球体几何或 UV 无效")
+    bpy.context.view_layer.update()
+    basis=Matrix(basis_rows)
+    require(all(abs(ob.matrix_world[r][c]-basis[r][c])<=2e-6 for r in range(3) for c in range(3)),
+            f"原生{label} UV 球体朝向不符合放置")
+    center=coords(data['at'])
+    radius=float(data['params']['radius'])
+    tolerance=min(radius*.01,max(4e-6,radius*4e-6,max(abs(v) for v in center)*4e-6))
+    points=[tuple(ob.matrix_world@v.co) for v in ob.data.vertices]
+    poles=[tuple(float(center[k])+(sign*radius if k==axis else 0) for k in range(3)) for sign in (-1,1)]
+    require(len(set(points))==482 and all(abs(math.dist(p,center)-radius)<=tolerance for p in points) and
+            all(sum(math.dist(p,q)<=tolerance for p in points)==1 for q in poles) and
+            all(abs(min(p[k] for p in points)-(float(center[k])-radius))<=tolerance and
+                abs(max(p[k] for p in points)-(float(center[k])+radius))<=tolerance for k in range(3)),
+            f"原生{label} UV 球体世界半径、极点或范围不符合放置")
 
 EDIT_POINTER_PRIMITIVES={
     'TOP_ORTHO_EDIT_CUBE':('cube',(8,12,6)),
@@ -5766,8 +5849,11 @@ def execute(p):
     selected = []
     primitive=None
     cardinal_cube=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CUBE_PLACEMENT
+    cardinal_uv_sphere=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_UV_SPHERE_PLACEMENT
     if op in {'cube','primitive','adjust_primitive'} and 'placement' in data:
-        if cardinal_cube:
+        if cardinal_uv_sphere:
+            validate_cardinal_ortho_object_uv_sphere(data)
+        elif cardinal_cube:
             validate_cardinal_ortho_object_cube(data)
         else:
             require(op=='primitive' and isinstance(data.get('placement'),str) and data.get('placement') in EDIT_POINTER_PRIMITIVES and data.get('geometryMode')=='edit',
@@ -5783,6 +5869,7 @@ def execute(p):
             require(editable(current) and not current.modifiers and not current.parent,"已更改对象不能继续调整创建参数")
         ob,primitive=build_primitive({**data,**({'kind':'cube'} if op=='cube' else {})})
         if cardinal_cube:verify_cardinal_ortho_object_cube(ob,data)
+        if cardinal_uv_sphere:verify_cardinal_ortho_object_uv_sphere(ob,data)
         if current:
             old=current.data
             current.data=ob.data
