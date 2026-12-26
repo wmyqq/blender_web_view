@@ -1,4 +1,5 @@
 <script setup>
+import {faceNormalsAvailable,validFaceNormalLength,FACE_NORMAL_LENGTH_DEFAULT,FACE_NORMAL_LENGTH_MIN,FACE_NORMAL_LENGTH_MAX} from './native-face-normal-overlay.js'
 import {createProportionalSession,proportionalScope,nextProportionalRadius,proportionalWheelSteps} from './modules/mesh-23/proportional-session.mjs' 
 import ImportImageNotice from './modules/core-07/ImportImageNotice.vue'
 import {importImageWarning} from './modules/core-07/import-diagnostics.mjs'
@@ -495,10 +496,19 @@ const edgeSelectionSeed=computed(()=>edgeSelectReady.value&&sel.value.length===1
 const labels={v:'点',e:'边',f:'面'}
 let vp, auth, ticker
 const faceOrientation=ref(false),solidColorType=ref('SINGLE'),solidColorOpen=ref(false)
+const faceNormalsOn=ref(false),faceNormalLength=ref(FACE_NORMAL_LENGTH_DEFAULT)
+const canShowFaceNormals=computed(()=>display.value==='edit'&&objectPicked.value&&mesh.value?.editable&&
+  !mesh.value?.objectHidden&&!inCamera.value&&!previewing.value&&faceNormalsAvailable(mesh.value))
+function changeFaceNormalLength(event){
+  const value=event.target.valueAsNumber
+  if(!vp?.hasGrab()&&!numericTransform.value&&validFaceNormalLength(value))faceNormalLength.value=value
+  else event.target.value=faceNormalLength.value
+}
+
 const canShowFaceOrientation=computed(()=>objectPicked.value&&!mesh.value?.objectHidden&&!!mesh.value?.tri?.length&&
   orientationAvailable(mesh.value?.matrix,{shading:shading.value,camera:inCamera.value,timeline:previewing.value,xray:display.value==='edit'&&xray.value}))
 function toggleFaceOrientation(){if(canShowFaceOrientation.value)faceOrientation.value=!faceOrientation.value}
-function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,activeElement:activeMeshElement.value,tool:tool.value,selectBoxTool:selectBoxTool.value,selectCircleTool:selectCircleTool.value,selectLassoTool:selectLassoTool.value,wire:wire.value,nativeEdgeOverlay:nativeEdgeOverlay.value,shading:shading.value,materialType:solidColorType.value,previewing:previewing.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||objectDeleteOpen.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
+function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,activeElement:activeMeshElement.value,tool:tool.value,selectBoxTool:selectBoxTool.value,selectCircleTool:selectCircleTool.value,selectLassoTool:selectLassoTool.value,wire:wire.value,nativeEdgeOverlay:nativeEdgeOverlay.value,shading:shading.value,materialType:solidColorType.value,previewing:previewing.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,faceNormalsOn:faceNormalsOn.value&&canShowFaceNormals.value,faceNormalLength:faceNormalLength.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||objectDeleteOpen.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
 function setMode(m){
   if(numericTransform.value||mode.value===m)return
   const ids=display.value==='edit'?switchMeshSelection(mesh.value,mode.value,m,sel.value):[]
@@ -509,7 +519,7 @@ function setMode(m){
 // Bulk selection and domain changes do not invent a click history.
 const meshPickHistory=shallowRef([])
 const activeMeshElement=computed(()=>meshPickHistory.value.at(-1)??null)
-watch([mode,sel,activeMeshElement,tool,selectBoxTool,selectCircleTool,selectLassoTool,wire,nativeEdgeOverlay,shading,solidColorType,objectPicked,faceOrientation,canShowFaceOrientation,mirror,busy,objectDeleteOpen,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
+watch([mode,sel,activeMeshElement,tool,selectBoxTool,selectCircleTool,selectLassoTool,wire,nativeEdgeOverlay,shading,solidColorType,objectPicked,faceOrientation,canShowFaceOrientation,faceNormalsOn,canShowFaceNormals,faceNormalLength,mirror,busy,objectDeleteOpen,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
 const vertexPickOrder=computed(()=>mode.value==='v'&&meshPickHistory.value.length===sel.value.length?meshPickHistory.value:null)
 watch([sel,mode,display],()=>{meshPickHistory.value=[]},{flush:'sync'})
 function choose(id,extend){
@@ -566,20 +576,27 @@ function selectHoveredLinked(e){
   status.value=(e.shiftKey?'取消相连选择：':'增加相连选择：')+result.component.length+' '+labels[mode.value]+(mode.value==='f'?' · 默认缝合线分隔':'')+' · 未写入存档'
   return true
 }
-const canSelectNonManifold=computed(()=>canInvertMeshSelection.value&&['v','e'].includes(mode.value)&&!regionPending.value&&
+const canSelectNativeTrait=computed(()=>canInvertMeshSelection.value&&['v','e','f'].includes(mode.value)&&!regionPending.value&&
   !localTarget.value&&!mesh.value?.evaluated&&Array.isArray(mesh.value?.count)&&
   ['vertices','edges','faces'].every((key,i)=>Array.isArray(mesh.value[key])&&mesh.value[key].length===mesh.value.count[i]))
-function selectNonManifoldEdges(){
-  if(!canSelectNonManifold.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||
+const canSelectNonManifold=computed(()=>canSelectNativeTrait.value&&['v','e'].includes(mode.value))
+const canSelectLoose=computed(()=>canSelectNativeTrait.value)
+function selectNonManifoldEdges(){return selectNativeMeshTrait('NON_MANIFOLD',true)}
+function selectLooseGeometry(){return selectNativeMeshTrait('LOOSE',false)}
+function extendLooseGeometry(){return selectNativeMeshTrait('LOOSE',true)}
+function selectNativeMeshTrait(kind,extend){
+  const loose=kind==='LOOSE',label=loose?'松散几何':'非流形选择'
+  if(!(loose?canSelectLoose.value:canSelectNonManifold.value)||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||
      extrudeActive.value||vp?.hasGrab()||vp?.isCircleSelecting()||vp?.isLassoSelecting())return false
   const source=mesh.value,sourceState=state.value,selected=sel.value,historyRef=meshPickHistory.value,
     epoch=regionEpoch,revision=sourceState.revision,object=name.value,activeMode=mode.value
-  const count=source.count[activeMode==='v'?0:1],hidden=new Set(source.hidden?.[activeMode]||[])
+  const count=source.count['vef'.indexOf(activeMode)],hidden=new Set(source.hidden?.[activeMode]||[])
   const validIds=ids=>Array.isArray(ids)&&new Set(ids).size===ids.length&&
     ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<count&&!hidden.has(i))
   const ids=[...selected],history=[...historyRef]
   if(!validIds(ids)||!validIds(history)||history.some(i=>!ids.includes(i)))return false
-  const selection={kind:'NON_MANIFOLD',mode:activeMode,ids,history}
+  const selection={kind,mode:activeMode,ids,history,...(loose?{extend}:{})}
+  const wantedHistory=extend?history:[]
   const current=()=>regionEpoch===epoch&&state.value===sourceState&&mesh.value===source&&sel.value===selected&&
     meshPickHistory.value===historyRef&&display.value==='edit'&&tool.value==='select'&&name.value===object&&
     mode.value===activeMode&&!localTarget.value&&!vp?.hasGrab()&&!vp?.isCircleSelecting()&&!vp?.isLassoSelecting()
@@ -587,27 +604,19 @@ function selectNonManifoldEdges(){
   void api('/api/select-region',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
     body:JSON.stringify({object,revision,selection})}).then(reply=>{
       if(!current())return
-      if(reply?.revision!==revision||reply.object!==object||reply.kind!=='NON_MANIFOLD'||reply.mode!==activeMode||reply.extend!==true||
-        !validIds(reply.ids)||ids.some(i=>!reply.ids.includes(i))||!validIds(reply.history)||
-        reply.history.length!==history.length||reply.history.some((i,k)=>i!==history[k]||!reply.ids.includes(i))){
-        err.value='非流形选择：无法验证原生 Blender 选区回执';return
+      if(reply?.revision!==revision||reply.object!==object||reply.kind!==kind||reply.mode!==activeMode||reply.extend!==extend||
+        !validIds(reply.ids)||(extend&&ids.some(i=>!reply.ids.includes(i)))||!validIds(reply.history)||
+        reply.history.length!==wantedHistory.length||reply.history.some((i,k)=>i!==wantedHistory[k]||!reply.ids.includes(i))){
+        err.value=label+'：无法验证原生 Blender 选区回执';return
       }
       sel.value=reply.ids;meshPickHistory.value=reply.history
       err.value=''
-      status.value='原生非流形选择：新增 '+(reply.ids.length-ids.length)+' '+labels[activeMode]+' · 共选 '+reply.ids.length+' '+labels[activeMode]+' · 未写入存档'
-    }).catch(e=>{if(current())err.value='非流形选择失败：'+e.message})
+      status.value='原生'+label+'：'+(extend?'新增 '+(reply.ids.length-ids.length)+' '+labels[activeMode]+' · 共选 '+reply.ids.length+' '+labels[activeMode]:reply.ids.length+' '+labels[activeMode]+' · 已替换选区')+' · 未写入存档'
+    }).catch(e=>{if(current())err.value=label+'失败：'+e.message})
       .finally(()=>{regionPending.value=false})
   return true
 }
-const canSelectLoose=computed(()=>writable.value&&display.value==='edit'&&tool.value==='select'&&
-  !mesh.value?.objectHidden&&!numericTransform.value&&Array.isArray(mesh.value?.looseGeometry?.[mode.value]))
-function selectLooseGeometry(){
-  if(!canSelectLoose.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
-  const ids=mesh.value.looseGeometry[mode.value]
-  sel.value=[...ids]
-  status.value='松散几何：'+ids.length+' '+labels[mode.value]+' · 已替换选区 · 未写入存档'
-  return true
-}
+
 const bySidesDialog=ref(false), sideCount=ref(4), sideCompare=ref('EQUAL'), sideExtend=ref(true)
 const canSelectBySides=computed(()=>writable.value&&display.value==='edit'&&mode.value==='f'&&tool.value==='select'&&
   !mesh.value?.objectHidden&&!numericTransform.value)
@@ -2853,7 +2862,7 @@ const primitiveHeightResult=computed(()=>primitiveHeightDraft.value?.scope.indep
   boxPlacementSpec(primitiveHeightDraft.value?.footprint,primitiveHeight.value))
 function changePrimitivePlacementAspect(e,kind){
   const aspect=e.target.value,allowed=kind==='cube'?['FIXED','BOX','MOUSE']:kind==='cylinder'?['FIXED','INDEPENDENT','MOUSE']:kind==='cone'?['FIXED','MOUSE']:[]
-  if(['front','side'].includes(camera.value)||!allowed.includes(aspect)||!cubePlacementScope()||activePrimitivePlacement.value!==kind||primitiveHeightDraft.value)return
+  if(['front','side','back','left'].includes(camera.value)||!allowed.includes(aspect)||!cubePlacementScope()||activePrimitivePlacement.value!==kind||primitiveHeightDraft.value)return
   cancelCubePlacement()
   if(kind==='cube')cubePlacementAspect.value=aspect
   else if(kind==='cylinder')cylinderPlacementAspect.value=aspect
@@ -2864,7 +2873,7 @@ function changePrimitivePlacementAspect(e,kind){
 const primitivePlacementTools={cube:'cube-add',uv_sphere:'sphere-add',cylinder:'cylinder-add',cone:'cone-add',ico_sphere:'ico-add'}
 const primitivePlacementLabels={cube:'立方体',uv_sphere:'UV 球体',cylinder:'圆柱体',cone:'圆锥体',ico_sphere:'棱角球'}
 const activePrimitivePlacement=computed(()=>Object.keys(primitivePlacementTools).find(k=>primitivePlacementTools[k]===tool.value)??null)
-const objectPrimitivePlacementKinds=computed(()=>['front','side'].includes(camera.value)?['cube']:camera.value==='top'?Object.keys(primitivePlacementTools):[])
+const objectPrimitivePlacementKinds=computed(()=>['front','side','back','left'].includes(camera.value)?['cube']:camera.value==='top'?Object.keys(primitivePlacementTools):[])
 const editPrimitivePlacementKinds=computed(()=>{
   if(!writable.value||!mesh.value||mesh.value.objectGrabBlock!==null)return []
   if(editCubeTranslationMatrix(mesh.value.matrix))return ['cube','uv_sphere','ico_sphere','cylinder','cone']
@@ -2879,7 +2888,7 @@ const editPrimitivePlacementBlock=computed(()=>{
 const cubePlacementAvailable=computed(()=>online.value&&!!state.value&&!busy.value&&
   (display.value==='object'&&objectPrimitivePlacementKinds.value.length>0||display.value==='edit'&&editPrimitivePlacementBlock.value===null&&['select','cube-add','sphere-add','ico-add','cylinder-add','cone-add'].includes(tool.value))&&
   !previewing.value&&!inCamera.value&&!localTarget.value&&!readOnlyObject.value&&!modelLocked.value&&
-  !numericTransform.value&&!objectDeleteOpen.value&&shading.value==='SOLID'&&(camera.value==='top'||display.value==='object'&&['front','side'].includes(camera.value))&&
+  !numericTransform.value&&!objectDeleteOpen.value&&shading.value==='SOLID'&&(camera.value==='top'||display.value==='object'&&['front','side','back','left'].includes(camera.value))&&
   projection.value==='ortho'&&!!cursorWorld.value&&['select','cube-add','sphere-add','cylinder-add','cone-add','ico-add'].includes(tool.value)&&!vp?.hasGrab())
 function cubePlacementScope(){
   const s=cubePlacementIntent.value
@@ -2903,13 +2912,15 @@ function activateCubePlacement(kind='cube',toggle=true){
   if(activePrimitivePlacement.value)cancelCubePlacement()
   const frontFixed=display.value==='object'&&camera.value==='front'&&kind==='cube'
   const rightFixed=display.value==='object'&&camera.value==='side'&&kind==='cube'
+  const backFixed=display.value==='object'&&camera.value==='back'&&kind==='cube'
+  const leftFixed=display.value==='object'&&camera.value==='left'&&kind==='cube'
   cubePlacementIntent.value=Object.freeze({state:state.value,workspace:workspace.value,selection:objectSelection.value,
-    host:host.value,cursor:cursorWorld.value,baseX:cursorWorld.value[0],baseZ:cursorWorld.value[2],baseY:cursorWorld.value[1],view:camera.value,frontFixed,rightFixed,kind,display:display.value,editMode:mode.value,oldSelection:Object.freeze([...sel.value]),object:name.value,
-    rectangle:!frontFixed&&!rightFixed&&display.value==='object'&&kind==='cube'&&cubePlacementAspect.value!=='FIXED',
+    host:host.value,cursor:cursorWorld.value,baseX:cursorWorld.value[0],baseZ:cursorWorld.value[2],baseY:cursorWorld.value[1],view:camera.value,frontFixed,rightFixed,backFixed,leftFixed,kind,display:display.value,editMode:mode.value,oldSelection:Object.freeze([...sel.value]),object:name.value,
+    rectangle:!frontFixed&&!rightFixed&&!backFixed&&!leftFixed&&display.value==='object'&&kind==='cube'&&cubePlacementAspect.value!=='FIXED',
     independentCylinder:display.value==='object'&&kind==='cylinder'&&cylinderPlacementAspect.value!=='FIXED',
-    mouseDepth:!frontFixed&&!rightFixed&&display.value==='object'&&((kind==='cube'&&cubePlacementAspect.value==='MOUSE')||(kind==='cylinder'&&cylinderPlacementAspect.value==='MOUSE')||(kind==='cone'&&conePlacementAspect.value==='MOUSE'))})
+    mouseDepth:!frontFixed&&!rightFixed&&!backFixed&&!leftFixed&&display.value==='object'&&((kind==='cube'&&cubePlacementAspect.value==='MOUSE')||(kind==='cylinder'&&cylinderPlacementAspect.value==='MOUSE')||(kind==='cone'&&conePlacementAspect.value==='MOUSE'))})
   tool.value=primitivePlacementTools[kind]
-  status.value=rightFixed?'标准右视正交固定立方体：游标 X 平面拖 YZ 方形，朝视图（+X）延伸同长度；松开原生创建，Esc取消 · 未写入存档':frontFixed?'标准前视正交固定立方体：游标 Y 平面拖 XZ 方形，朝视图（−Y）延伸同长度；松开原生创建，Esc取消 · 未写入存档':display.value==='edit'?'编辑网格固定'+primitivePlacementLabels[kind]+'：顶视正交游标 Z 平面拖动，松开原生追加到当前网格并选择新元素，Esc取消 · 未写入存档':cubePlacementIntent.value.mouseDepth?'顶视正交'+(kind==='cube'?'长方体':primitivePlacementLabels[kind])+'：拖底面，释放锁定，向屏幕右上移动鼠标定正 Z 高，再次按左键确认；Esc取消 · 未写入存档':cubePlacementIntent.value.rectangle?'顶视正交长方体：拖出独立宽度 X 与深度 Y，松开后输入高度 Z 并确认 · 未写入存档':cubePlacementIntent.value.independentCylinder?'顶视正交圆柱体：拖出圆形底面半径，松开后输入独立高度 Z 并确认 · 未写入存档':'顶视正交固定比例'+primitivePlacementLabels[kind]+(kind==='cylinder'?'（高=直径）':kind==='cone'?'（高=底直径，顶半径0）':kind==='ico_sphere'?'（细分2，名义直径引导）':'')+'：在游标 Z 平面拖动对角，松开原生创建，Esc取消 · 未写入存档'
+  status.value=leftFixed?'标准左视正交固定立方体：游标 X 平面拖 YZ 方形，朝视图（−X）延伸同长度；松开原生创建，Esc取消 · 未写入存档':backFixed?'标准后视正交固定立方体：游标 Y 平面拖 XZ 方形，朝视图（+Y）延伸同长度；松开原生创建，Esc取消 · 未写入存档':rightFixed?'标准右视正交固定立方体：游标 X 平面拖 YZ 方形，朝视图（+X）延伸同长度；松开原生创建，Esc取消 · 未写入存档':frontFixed?'标准前视正交固定立方体：游标 Y 平面拖 XZ 方形，朝视图（−Y）延伸同长度；松开原生创建，Esc取消 · 未写入存档':display.value==='edit'?'编辑网格固定'+primitivePlacementLabels[kind]+'：顶视正交游标 Z 平面拖动，松开原生追加到当前网格并选择新元素，Esc取消 · 未写入存档':cubePlacementIntent.value.mouseDepth?'顶视正交'+(kind==='cube'?'长方体':primitivePlacementLabels[kind])+'：拖底面，释放锁定，向屏幕右上移动鼠标定正 Z 高，再次按左键确认；Esc取消 · 未写入存档':cubePlacementIntent.value.rectangle?'顶视正交长方体：拖出独立宽度 X 与深度 Y，松开后输入高度 Z 并确认 · 未写入存档':cubePlacementIntent.value.independentCylinder?'顶视正交圆柱体：拖出圆形底面半径，松开后输入独立高度 Z 并确认 · 未写入存档':'顶视正交固定比例'+primitivePlacementLabels[kind]+(kind==='cylinder'?'（高=直径）':kind==='cone'?'（高=底直径，顶半径0）':kind==='ico_sphere'?'（细分2，名义直径引导）':'')+'：在游标 Z 平面拖动对角，松开原生创建，Esc取消 · 未写入存档'
   host.value?.querySelector('canvas')?.focus({preventScroll:true})
 }
 function cubePlacementPreview(spec){
@@ -2951,6 +2962,28 @@ function confirmPrimitiveHeight(){
     params,at:result.at,rotation:[0,0,0]})
 }
 function commitCubePlacement(scope,spec){
+  if(scope?.leftFixed){
+    const size=spec?.size
+    const valid=scope===cubePlacementScope()&&scope.kind==='cube'&&scope.display==='object'&&camera.value==='left'&&
+      Number.isFinite(size)&&size>=.0001&&size<=1000&&Array.isArray(spec.at)&&spec.at.length===3&&
+      spec.at.every(n=>Number.isFinite(n)&&Math.abs(n)+size/2<=10000)&&spec.at[0]===Math.fround(scope.baseX-size/2)&&!modePieModalPresent()
+    if(!valid){cancelCubePlacement('左视正交立方体放置已失效');return}
+    cubePlacementIntent.value=null;tool.value='select'
+    void edit('primitive',{kind:'cube',geometryMode:'object',selectMode:mode.value,placement:'LEFT_ORTHO_OBJECT_CUBE',
+      params:{size,uv:true},at:spec.at,rotation:[-90,0,90]})
+    return
+  }
+  if(scope?.backFixed){
+    const size=spec?.size
+    const valid=scope===cubePlacementScope()&&scope.kind==='cube'&&scope.display==='object'&&camera.value==='back'&&
+      Number.isFinite(size)&&size>=.0001&&size<=1000&&Array.isArray(spec.at)&&spec.at.length===3&&
+      spec.at.every(n=>Number.isFinite(n)&&Math.abs(n)+size/2<=10000)&&spec.at[1]===Math.fround(scope.baseY+size/2)&&!modePieModalPresent()
+    if(!valid){cancelCubePlacement('后视正交立方体放置已失效');return}
+    cubePlacementIntent.value=null;tool.value='select'
+    void edit('primitive',{kind:'cube',geometryMode:'object',selectMode:mode.value,placement:'BACK_ORTHO_OBJECT_CUBE',
+      params:{size,uv:true},at:spec.at,rotation:[-90,-90,0]})
+    return
+  }
   if(scope?.rightFixed){
     const size=spec?.size
     const valid=scope===cubePlacementScope()&&scope.kind==='cube'&&scope.display==='object'&&camera.value==='side'&&
@@ -5886,6 +5919,7 @@ const opCatalog=computed(()=>{
   add('select-similar-normal','按相似法线方向选面',['Select Similar Normal','Face Normals'],'选择 › 选择相似',canSelectArea.value,()=>openSimilarFaceMetric('NORMAL'))
   add('select-similar-perimeter','按相似周长选面',['Select Similar Perimeter','Face Perimeter'],'选择 › 选择相似',canSelectArea.value,()=>openSimilarFaceMetric('PERIMETER'))
   add('select-faces-by-sides','按边数选面',['Select Faces by Sides','Select by Face Sides'],'选择 › 按特征全选',canSelectBySides.value,openBySides)
+  add('select-loose-extend','扩展 · 松散几何（网页附加）',['Select Loose Geometry Extend','Select Loose Extend'],'选择 › 按特征全选',canSelectLoose.value,extendLooseGeometry)
   add('select-loose','选择松散几何',['Select Loose Geometry','Select Loose'],'选择 › 按特征全选',canSelectLoose.value,selectLooseGeometry)
   add('select-non-manifold','选择非流形',['Select Non-Manifold','Non Manifold'],'选择 › 按特征全选',canSelectNonManifold.value,selectNonManifoldEdges)
   add('select-boundary','扩展到闭合边界环',['Select Boundary Loops','Expand Boundary'],'选择 › 边界',canSelectBoundary.value,selectBoundaryLoops)
@@ -9484,7 +9518,7 @@ function runEditViewportAux(id){
               </label>
               <button :disabled="!canPlaceCursor" aria-label="编辑 3D 游标坐标" title="编辑世界坐标；Shift+右键表面放置，Shift+S 吸附（选择工具）" @click="editCursorDialog">3D 游标</button>
               <label v-if="display==='object'&&activePrimitivePlacement==='cube'" class="pivot-menu" title="固定正方体、独立矩形底面＋数值高，或标准顶视正交下沿屏幕右上对角鼠标定正 Z 高（不支持负高、滚转或吸附）">
-                <select aria-label="立方体放置比例" :value="['front','side'].includes(camera)?'FIXED':cubePlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cube')" :disabled="['front','side'].includes(camera)||!!primitiveHeightDraft">
+                <select aria-label="立方体放置比例" :value="['front','side','back','left'].includes(camera)?'FIXED':cubePlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cube')" :disabled="['front','side','back','left'].includes(camera)||!!primitiveHeightDraft">
                   <option value="FIXED">固定比例</option><option value="BOX">独立宽深高（数值）</option><option value="MOUSE">独立宽深高（鼠标）</option>
                 </select>
               </label>
@@ -9508,6 +9542,10 @@ function runEditViewportAux(id){
               <div class="viewport-overlay-controls" role="group" aria-label="视口覆盖">
                 <button :aria-pressed="faceOrientation&&canShowFaceOrientation" :disabled="!canShowFaceOrientation"
                   @click="toggleFaceOrientation" title="仅检查当前网格：蓝色正面、红色背面" aria-label="面朝向检查"><Icon name="faceOrientation"/></button>
+                <button v-if="display==='edit'" :aria-pressed="faceNormalsOn&&canShowFaceNormals"
+                  :disabled="!canShowFaceNormals||busy||!!numericTransform"
+                  @click="!vp?.hasGrab()&&(faceNormalsOn=!faceNormalsOn)"
+                  aria-label="显示面法线" title="显示原始网格的原生面法线向量（世界长度，几何草稿期间暂停，不写入存档）"><Icon name="faceNormal"/></button>
                 <button :aria-pressed="grid" @click="grid=!grid" title="网格" aria-label="网格覆盖"><Icon name="grid"/></button>
                 <button :aria-pressed="wire" @click="wire=!wire" :title="display==='edit'&&nativeEdgeOverlay?'几何布线覆盖；边标记采用原生外圈，接缝＞倒角权重＞折痕＞锐边':'几何布线覆盖；旧诊断色：青色锐边、红色UV接缝、紫色锐边＋接缝；未标锐边/接缝的边品红折痕、蓝色倒角权重。'" aria-label="线框"><Icon name="stack"/></button>
                 <button v-if="display==='edit'" type="button" class="viewport-native-edge-toggle" :aria-pressed="nativeEdgeOverlay"
@@ -9515,6 +9553,11 @@ function runEditViewportAux(id){
                   title="原生边标记外圈（边选择、顶点端点渐变、活动/选中面的周边内线）；关闭可恢复旧复合紫诊断。只改变当前网页显示，不写入存档。"
                   @click="!vp?.hasGrab()&&(nativeEdgeOverlay=!nativeEdgeOverlay)">边标记</button>
               </div>
+              <label v-if="display==='edit'&&faceNormalsOn&&canShowFaceNormals" class="pivot-menu"
+                title="面法线世界长度（Blender单位）；仅网页显示，不保存；草稿期间暂停">法线长度
+                <input aria-label="面法线世界长度" type="number" :min="FACE_NORMAL_LENGTH_MIN" :max="FACE_NORMAL_LENGTH_MAX" step="any"
+                  :value="faceNormalLength" :disabled="busy||!!numericTransform" @change="changeFaceNormalLength" style="width:4.8em">
+              </label>
               <button v-if="display==='edit'" class="viewport-xray-toggle" :aria-pressed="xray" aria-label="穿透选择" title="穿透选择 Alt+Z" @click="xray=!xray"><Icon name="xray"/></button>
               <button class="shade-menu-trigger" @click="openShadeMenu($event.currentTarget)" :disabled="inCamera||previewing" aria-label="视口着色" title="视口着色饼菜单 Z">Z</button>
               <div class="viewport-shading-strip" role="group" aria-label="视口着色模式">
@@ -9580,7 +9623,7 @@ function runEditViewportAux(id){
                     aria-label="旋转对象（世界轴圆环）" :title="mesh?.objectRotateBlock||'旋转工具：拖动世界 X/Y/Z 或外侧视向圆环，绕物体原点，松开确认，Esc 取消；N 侧栏或属性中输入角度'"><Icon name="rotate"/></button>
                   <button type="button" :disabled="!objectGrabEligible('scale')" :aria-pressed="tool==='scale'" @click="activateObjectScaleTool"
                     aria-label="缩放对象（世界轴手柄）" :title="objectScaleToolTip"><Icon name="scale"/></button>
-                  <PrimitivePlacementToolGroup :enabled="cubePlacementAvailable" :active="activePrimitivePlacement" :front-view="camera==='front'" :right-view="camera==='side'" :object-kinds="objectPrimitivePlacementKinds" @run="activateCubePlacement"/>
+                  <PrimitivePlacementToolGroup :enabled="cubePlacementAvailable" :active="activePrimitivePlacement" :front-view="camera==='front'" :right-view="camera==='side'" :back-view="camera==='back'" :left-view="camera==='left'" :object-kinds="objectPrimitivePlacementKinds" @run="activateCubePlacement"/>
                 </template>
                 <template v-else>
                 <button class="toolbar-group-start" :aria-pressed="tool==='move'" :disabled="!writable" @click="setTool('move')" aria-label="移动手柄" title="移动 G"><Icon name="move"/></button>

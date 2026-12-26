@@ -129,7 +129,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-select-nonmanifold"))
 try:
-    from native_nonmanifold import native_select_nonmanifold
+    from native_nonmanifold import native_select_nonmanifold, native_select_loose
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
@@ -2137,6 +2137,25 @@ def display_bits(me):
         result["triNormals"] = [[normals[i] for i in t.loops] for t in me.loop_triangles]
     return result
 
+def native_face_normal_vectors(me):
+    """Read original native face centers/normals only; omit hidden/degenerate data."""
+    try:
+        result = []
+        for face in me.polygons:
+            if face.hide or not math.isfinite(face.area) or face.area <= 0:
+                result.append(None)
+                continue
+            center = [float(x) for x in face.center]
+            normal = [float(x) for x in face.normal]
+            length_squared = sum(x*x for x in normal)
+            result.append([center, normal] if
+                          all(math.isfinite(x) for x in center + normal) and
+                          abs(length_squared - 1) < 1e-5 else None)
+        return result
+    except (AttributeError, ReferenceError, RuntimeError, TypeError, ValueError, OverflowError):
+        return None
+
+
 def protect_direct_mesh_transform(ob):
     require(editable(ob) and ob.visible_get() and not ob.hide_select and ob.mode=='OBJECT',
             "只支持可选、可见、本地独立网格的物体模式")
@@ -3650,6 +3669,8 @@ def snapshot(name=None, preview=False):
             base["seamEdges"] = [e.index for e in target.data.edges if e.use_seam]
             base["edgeCreases"] = native_edge_marker_values(target.data, 'crease_edge')
             base["edgeBevelWeights"] = native_edge_marker_values(target.data, 'bevel_weight_edge')
+            if not preview:
+                base["faceNormalVectors"] = native_face_normal_vectors(target.data)
             # Map identical resolved materials to the same transient ordinal.
             # Native FACE_MATERIAL reads the mesh material array, not object overrides.
             # No pointer is serialized.
@@ -3749,10 +3770,12 @@ def build_primitive(data):
     return ob, {"kind":kind,"params":{**options,"uv":make_uv},"at":list(pos),"rotation":list(rot)}
 
 # Native automatic global plane-axis choices and towards-view orientation.
-# Front local axes +Z,-X,-Y; right local axes +Y,+Z,+X. No arbitrary planes.
+# Front +Z,-X,-Y; right +Y,+Z,+X; back +Z,+X,+Y; left +Y,-Z,-X.
 CARDINAL_OBJECT_CUBE_PLACEMENT={
     'FRONT_ORTHO_OBJECT_CUBE':('前视',1,-1,[90,-90,0],((0,-1,0),(0,0,-1),(1,0,0))),
     'RIGHT_ORTHO_OBJECT_CUBE':('右视',0,1,[90,0,90],((0,0,1),(1,0,0),(0,1,0))),
+    'BACK_ORTHO_OBJECT_CUBE':('后视',1,1,[-90,-90,0],((0,1,0),(0,0,1),(1,0,0))),
+    'LEFT_ORTHO_OBJECT_CUBE':('左视',0,-1,[-90,0,90],((0,0,-1),(1,0,0),(0,-1,0))),
 }
 
 def validate_cardinal_ortho_object_cube(data):
@@ -4600,6 +4623,8 @@ def execute(p):
     if op == 'select_region':
         ob=obj_named(p.get('object'))
         data=p.get('data')
+        if isinstance(data,dict) and data.get('kind')=='LOOSE':
+            return native_select_loose(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='NON_MANIFOLD':
             return native_select_nonmanifold(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SHORTEST_PATH':

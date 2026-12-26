@@ -8,6 +8,7 @@ import {acceptsDisplayedColor,contextDepthSurfaces,mountContextSurface,wantsCont
 import {moveCornerVertex,nativeCornerSurface} from './native-corner-normals.mjs'
 import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS,EDGE_WEIGHT_MARKER_COLORS,nativeEdgeMarkerGroups} from './edge-wire-groups.mjs'
 import {createNativeEdgeMarkerOverlay,faceEdgeMarkerFlags} from './native-edge-marker-overlay.js'
+import {createFaceNormalOverlay,FACE_NORMAL_LENGTH_DEFAULT} from './native-face-normal-overlay.js'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface,nearestLoopHit} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
@@ -244,6 +245,7 @@ export function viewport(host, handlers){
   let span=5, geometry, solid, lines, points, selected, evaluated, solved, display='edit', loopLine=null, loopIndex=null, loopRoute=null, loopSlide=null, navGesture=null, rightModalUntil=0, dragStart, scheduled=0, pointer=null
   let faceOrientation=false,materialType='SINGLE',previewing=false,solidMaterial=null,solvedMaterial
   let nativeEdgeOverlay=true,nativeMarkerLayer=null
+  let faceNormalsOn=false,faceNormalLength=FACE_NORMAL_LENGTH_DEFAULT,faceNormalLayer=null,faceNormalLayerLength=null
   let forbiddenObjectPicks=new Set()
   let operandWire='',activeOutline=null,solvedOutline=null,objectSelection={selected:[],active:null}
   const floatAttr = arr=>new T.Float32BufferAttribute(arr,3)
@@ -284,6 +286,10 @@ export function viewport(host, handlers){
   function renderScene(){
     circle?.check();lasso?.check()
     if(proportionalViewContext)checkProportionalViewGuard()
+    // A geometry draft cannot reuse the original native polygon normals.
+    // Keep the toggle, temporarily suppress the overlay, and redraw on restore.
+    if(faceNormalLayer)faceNormalLayer.visible=faceNormalsOn&&display==='edit'&&!sceneView&&
+      !previewing&&mesh===meshBase&&!grab&&!moving&&!dragStart&&!busy
     if(!sceneView){renderer.render(scene,camera);paintObjectOrigins();paintCursor();paintProportionalCircle();paintExtrudeHandle();paintInsetHandle();return}
     extrudeHandle.style.display='none';insetHandle.style.display='none'
     cursorMarker.hidden=true;objectOrigins.update([])
@@ -395,7 +401,7 @@ export function viewport(host, handlers){
       meshGroup.remove(o);o.geometry.dispose()
       for(const material of [].concat(o.material))material.dispose()
     }
-    solidMaterial=null;nativeMarkerLayer=null
+    solidMaterial=null;nativeMarkerLayer=null;faceNormalLayer=null;faceNormalLayerLength=null
     geometry=solid=lines=points=facePoints=selected=evaluated=solved=activeOutline=solvedOutline=loopLine=null;loopIndex=null;loopRoute=null;loopSlide=null
   }
   function bindFaceOrientation(material){
@@ -557,6 +563,16 @@ export function viewport(host, handlers){
     const wireColorHex=wireframe?(edit?0xa9adb0:wireColor(mesh.name)):(edit?0x000000:0x202020)
     const nativeMarkerVisible=edit&&nativeEdgeOverlay&&lines.visible
     const nativeVertexMarkers=!!nativeMarkerLayer&&nativeMarkerVisible&&mode==='v'
+    if(faceNormalLayer&&faceNormalLayerLength!==faceNormalLength){
+      meshGroup.remove(faceNormalLayer);faceNormalLayer.geometry.dispose();faceNormalLayer.material.dispose()
+      faceNormalLayer=null
+    }
+    if(edit&&faceNormalsOn&&mesh===meshBase&&!faceNormalLayer){
+      faceNormalLayer=createFaceNormalOverlay(T,mesh,g.matrixWorld,faceNormalLength,convert)
+      faceNormalLayerLength=faceNormalLength
+      if(faceNormalLayer)meshGroup.add(faceNormalLayer)
+    }
+    if(faceNormalLayer)faceNormalLayer.material.depthTest=!through&&!wireframe
     nativeMarkerLayer?.update({domain:mode,selected:sel,active:activeElement,baseColor:new T.Color(wireColorHex),
       selectedColor:editColors.edge,activeColor:editColors.active,vertexSelectedColor:editColors.vertexEdge,
       faceFlags:nativeMarkerLayer&&mode==='f'?faceEdgeMarkerFlags(mesh.faces,sel,activeElement,hidden.f):null,
@@ -870,7 +886,7 @@ export function viewport(host, handlers){
       next.objectSelection.selected[0]!==mesh?.name)))cancelTransformDrag()
     if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
     grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
-    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;nativeEdgeOverlay=nextNativeEdgeOverlay;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged||markerStyleChanged)draw();else choose()}}
+    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;nativeEdgeOverlay=nextNativeEdgeOverlay;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;faceNormalsOn=!!next.faceNormalsOn;faceNormalLength=next.faceNormalLength??FACE_NORMAL_LENGTH_DEFAULT;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged||markerStyleChanged)draw();else choose()}}
   function project(type){
     const next=type==='ortho'?orthographic:perspective
     if(next===camera)return
@@ -2094,6 +2110,20 @@ export function viewport(host, handlers){
         if(viewKey!=='front'||camera.getWorldDirection(new T.Vector3()).distanceTo(new T.Vector3(0,0,-1))>1e-5||
           new T.Vector3(m[0],m[1],m[2]).distanceTo(new T.Vector3(1,0,0))>1e-5||
           new T.Vector3(m[4],m[5],m[6]).distanceTo(new T.Vector3(0,1,0))>1e-5)return null
+      }else if(placement?.backFixed){
+        // Native back eye +Y, screen -X right and +Z up.
+        camera.updateMatrixWorld(true)
+        const m=camera.matrixWorld.elements
+        if(viewKey!=='back'||camera.getWorldDirection(new T.Vector3()).distanceTo(new T.Vector3(0,0,1))>1e-5||
+          new T.Vector3(m[0],m[1],m[2]).distanceTo(new T.Vector3(-1,0,0))>1e-5||
+          new T.Vector3(m[4],m[5],m[6]).distanceTo(new T.Vector3(0,1,0))>1e-5)return null
+      }else if(placement?.leftFixed){
+        // Native left eye -X, screen -Y right and +Z up.
+        camera.updateMatrixWorld(true)
+        const m=camera.matrixWorld.elements
+        if(viewKey!=='left'||camera.getWorldDirection(new T.Vector3()).distanceTo(new T.Vector3(1,0,0))>1e-5||
+          new T.Vector3(m[0],m[1],m[2]).distanceTo(new T.Vector3(0,0,1))>1e-5||
+          new T.Vector3(m[4],m[5],m[6]).distanceTo(new T.Vector3(0,1,0))>1e-5)return null
       }else if(placement?.rightFixed){
         // Native right view eye +X, screen +Y right and +Z up.
         camera.updateMatrixWorld(true)
@@ -2107,10 +2137,10 @@ export function viewport(host, handlers){
     worldAt:(e,plane,placementView='top')=>{
       const r=canvas.getBoundingClientRect()
       if(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom)return null
-      const surface=placementView==='side'?new T.Plane(new T.Vector3(1,0,0),-plane):placementView==='front'?new T.Plane(new T.Vector3(0,0,1),plane):new T.Plane(new T.Vector3(0,1,0),-plane)
+      const surface=['side','left'].includes(placementView)?new T.Plane(new T.Vector3(1,0,0),-plane):['front','back'].includes(placementView)?new T.Plane(new T.Vector3(0,0,1),plane):new T.Plane(new T.Vector3(0,1,0),-plane)
       const hit=rayAt({x:e.clientX,y:e.clientY},r).intersectPlane(surface,new T.Vector3())
       if(!hit)return null
-      const p=blender(hit);return placementView==='side'?[plane,p[1],p[2]]:placementView==='front'?[p[0],plane,p[2]]:[p[0],p[1],plane]
+      const p=blender(hit);return ['side','left'].includes(placementView)?[plane,p[1],p[2]]:['front','back'].includes(placementView)?[p[0],plane,p[2]]:[p[0],p[1],plane]
     },
     project:p=>{
       const q=screen(convert(p),canvas.getBoundingClientRect())

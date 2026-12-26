@@ -7,7 +7,7 @@ import {viewportSelectTree} from '../../../src/viewport-select-menu.mjs'
 const require=createRequire(import.meta.url)
 const {ref,shallowRef,computed,watch}=require('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const extraction=appDeclarations(app,['canSelectNonManifold','selectNonManifoldEdges'])
+const extraction=appDeclarations(app,['canSelectNativeTrait','canSelectNonManifold','canSelectLoose','selectNonManifoldEdges','selectLooseGeometry','extendLooseGeometry','selectNativeMeshTrait'])
 const source={name:'Mesh',count:[5,3,1],vertices:Array(5).fill([0,0,0]),edges:[[0,1],[1,2],[3,4]],faces:[[0,1,2]],hidden:{v:[4],e:[2],f:[]}}
 function harness(t){
  const calls=[],flags={grab:false,circle:false,lasso:false}
@@ -18,7 +18,7 @@ function harness(t){
    display:ref('edit'),tool:ref('select'),name:ref('Mesh'),auth:'test-token',labels:{v:'点',e:'边'},err:ref(''),status:ref(''),
    api(route,options){return new Promise((resolve,reject)=>calls.push({route,options,resolve,reject}))}}
  t.after(watch(provided.sel,()=>{provided.meshPickHistory.value=[]},{flush:'sync'}))
- const api=runAppExtraction(extraction,provided,['canSelectNonManifold','selectNonManifoldEdges'])
+ const api=runAppExtraction(extraction,provided,['canSelectNonManifold','canSelectLoose','selectNonManifoldEdges','selectLooseGeometry','extendLooseGeometry'])
  return {...provided,...api,flags,calls}
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve))
@@ -57,4 +57,32 @@ test('stale or unverified native reply preserves current selection and cannot fa
  h.calls[0].resolve(receipt);await settle();assert.deepEqual(h.sel.value,[3]);assert.deepEqual(h.meshPickHistory.value,[3])
  const stale=harness(t);assert.ok(stale.selectNonManifoldEdges());stale.state.value={revision:8}
  stale.calls[0].resolve(receipt);await settle();assert.deepEqual(stale.sel.value,[0])
+})
+
+test('Loose defaults to native replacement and clears direct history; explicit Extend retains existing selection and history',async t=>{
+ const h=harness(t);assert.ok(h.selectLooseGeometry())
+ const request=h.calls[0];assert.equal(request.route,'/api/select-region')
+ assert.deepEqual(JSON.parse(request.options.body).selection,{kind:'LOOSE',mode:'v',ids:[0],history:[0],extend:false})
+ request.resolve({...receipt,kind:'LOOSE',ids:[2],history:[],extend:false});await settle()
+ assert.deepEqual(h.sel.value,[2]);assert.deepEqual(h.meshPickHistory.value,[])
+ assert.match(h.status.value,/原生松散几何：1 点 · 已替换选区.*未写入存档/)
+ h.mode.value='e';h.sel.value=[0];h.meshPickHistory.value=[0]
+ assert.ok(h.extendLooseGeometry())
+ assert.deepEqual(JSON.parse(h.calls[1].options.body).selection,{kind:'LOOSE',mode:'e',ids:[0],history:[0],extend:true})
+ h.calls[1].resolve({...receipt,kind:'LOOSE',mode:'e',ids:[0,1],history:[0],extend:true});await settle()
+ assert.deepEqual(h.sel.value,[0,1]);assert.deepEqual(h.meshPickHistory.value,[0])
+ h.mode.value='f';h.sel.value=[0];h.meshPickHistory.value=[0]
+ assert.ok(h.canSelectLoose.value);assert.ok(!h.canSelectNonManifold.value);assert.ok(h.selectLooseGeometry())
+ h.calls[2].resolve({...receipt,kind:'LOOSE',mode:'f',ids:[],history:[],extend:false});await settle()
+ assert.deepEqual(h.sel.value,[]);assert.deepEqual(h.meshPickHistory.value,[])
+})
+test('Loose never invents activity on replacement or returns a stale/forged native result',async t=>{
+ for(const patch of [{history:[0]},{extend:true},{ids:[4]}]){
+  const h=harness(t);assert.ok(h.selectLooseGeometry())
+  h.calls[0].resolve({...receipt,kind:'LOOSE',ids:[0,2],history:[],extend:false,...patch});await settle()
+  assert.deepEqual(h.sel.value,[0]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.err.value,/无法验证/)
+ }
+ const stale=harness(t);assert.ok(stale.selectLooseGeometry());stale.meshPickHistory.value=[]
+ stale.calls[0].resolve({...receipt,kind:'LOOSE',ids:[2],history:[],extend:false});await settle()
+ assert.deepEqual(stale.sel.value,[0])
 })
