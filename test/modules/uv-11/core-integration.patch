@@ -21,7 +21,7 @@ index 4e77f62..b2605aa 100644
    return info.entries.map((_,i)=>typeof info.labels?.[i]==='string'?info.labels[i]:(i===0?'初始场景':'历史存档 '+i));
  }
 diff --git a/server/worker.py b/server/worker.py
-index ea51426..58fd778 100644
+index ea51426..1e67e39 100644
 --- a/server/worker.py
 +++ b/server/worker.py
 @@ -279,6 +279,12 @@ finally:
@@ -33,18 +33,27 @@ index ea51426..58fd778 100644
 +    sys.path.pop(0)
 +sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-11"))
 +try:
-+    from smart_project import smart_project
++    from smart_project import smart_project, smart_project_block
  finally:
      sys.path.pop(0)
  sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-01"))
-@@ -5918,6 +5924,18 @@ def execute(p):
+@@ -3665,6 +3671,8 @@ def snapshot(name=None, preview=False):
+         "uvActivateBlock": ("预览帧不可切换活动 UV" if preview else uv_activate_block(ob,LIMIT,uv_metadata=uv_metadata)),
+         "uvRoleInfo": ({"render":None,"clone":None} if preview else uv_layer_roles(ob,LIMIT,uv_metadata=uv_metadata)),
+         "uvCreateBlock": ("预览帧不可新建 UV 图层" if preview else uv_create_block(ob,LIMIT,uv_metadata=uv_metadata)),
++        "uvSmartProjectBlock": ("预览帧不可智能投影" if preview else smart_project_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
++        "uvSmartProjectLimit": LIMIT,
+         "uvUnwrapBlock": ("预览帧不可展开 UV" if preview else uv_unwrap_block(ob,LIMIT,uv_metadata=uv_metadata)),
+         "modifierStackOrderBlock": ("预览状态下不能调整修改器" if preview else modifier_reorder_block(
+             ob, LIMIT, max_count=ARRAY_MAX_COUNT, max_levels=SUBDIVISION_MAX_LEVELS,
+@@ -5918,6 +5926,18 @@ def execute(p):
          result["uvCreate"]=summary
          save(p['output'])
          return result
 +    if op=='uv_smart_project':
 +        ob=obj_named(p.get('object'))
 +        require(ob.name==p.get('object'),"找不到指定的网格对象")
-+        block=uv_unwrap_block(ob,LIMIT,uv_metadata=uv_metadata)
++        block=smart_project_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
 +        require(block is None,block or "当前 UV 不可写")
 +        summary=smart_project(ob,data,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
 +        bpy.context.view_layer.update()
@@ -57,7 +66,7 @@ index ea51426..58fd778 100644
          ob=obj_named(p.get('object'))
          require(ob.name==p.get('object'),"找不到指定的网格对象")
 diff --git a/src/App.vue b/src/App.vue
-index cfaee04..a118d0a 100644
+index cfaee04..4e051c0 100644
 --- a/src/App.vue
 +++ b/src/App.vue
 @@ -113,6 +113,8 @@ import UvCreateDialog from './modules/uv-03/UvCreateDialog.vue'
@@ -65,7 +74,7 @@ index cfaee04..a118d0a 100644
  import {captureGMoveHistory,verifiedGMoveHistory,canApplyGMoveHistory} from './native-g-move-history.js'
  import UvUnwrapDialog from './modules/uv-02/UvUnwrapDialog.vue'
 +import UvSmartProjectDialog from './modules/uv-11/UvSmartProjectDialog.vue'
-+import {DEFAULT_SMART_PROJECT,smartProjectCommand} from './modules/uv-11/smart-project.mjs'
++import {DEFAULT_SMART_PROJECT,smartProjectEligibility,smartProjectCommand} from './modules/uv-11/smart-project.mjs'
  import {UV_UNWRAP_METHODS,uvUnwrapEligibility,sameUnwrapScope,unwrapCommand} from './modules/uv-02/uv-unwrap.mjs'
  import {readUvGeometry,visibleFaceHighlight,acceptUvReply} from './modules/uv-01/uv-view.mjs'
  import ModifierStackPanel from './modules/mod-16/ModifierStackPanel.vue'
@@ -101,17 +110,23 @@ index cfaee04..a118d0a 100644
      materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value||
      duplicatePlacement.value||extrudeGesture.value||insetGesture.value||slideVertexGesture.value||proportionalSession.value||knifeScope.value||
      insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
-@@ -3693,6 +3695,25 @@ function confirmUvUnwrap(){
+@@ -3693,6 +3695,31 @@ function confirmUvUnwrap(){
    uvUnwrapOpen.value=false
    return edit(command.op,command.data,command.object)
  }
 +const uvSmartOpen=ref(false),uvSmartSession=shallowRef(null),uvSmartSettings=ref({...DEFAULT_SMART_PROJECT}),uvSmartStale=ref(false)
-+watch(uvUnwrapEligible,eligible=>{
++const uvSmartState=computed(()=>({...uvUnwrapState.value,
++  smartProjectBlock:mesh.value?.uvSmartProjectBlock,
++  smartProjectLimit:mesh.value?.uvSmartProjectLimit
++}))
++const uvSmartEligible=computed(()=>smartProjectEligibility(uvSmartState.value))
++const canUvSmartProject=computed(()=>!!uvSmartEligible.value.scope)
++watch(uvSmartEligible,eligible=>{
 +  if(uvSmartOpen.value&&!sameUnwrapScope(uvSmartSession.value,eligible.scope))uvSmartStale.value=true
 +},{flush:'sync'})
 +function openUvSmartProject(){
 +  if(vp?.hasGrab())return false
-+  const eligible=uvUnwrapEligible.value
++  const eligible=uvSmartEligible.value
 +  if(!eligible.scope){status.value=eligible.reason??'当前无法智能 UV 投影';return false}
 +  uvSmartSession.value=eligible.scope
 +  uvSmartSettings.value={...DEFAULT_SMART_PROJECT};uvSmartStale.value=false;uvSmartOpen.value=true
@@ -119,7 +134,7 @@ index cfaee04..a118d0a 100644
 +}
 +function confirmUvSmartProject(){
 +  if(!uvSmartOpen.value||uvSmartStale.value||vp?.hasGrab())return
-+  const command=smartProjectCommand({scope:uvSmartSession.value,settings:uvSmartSettings.value,invalidated:uvSmartStale.value},uvUnwrapState.value)
++  const command=smartProjectCommand({scope:uvSmartSession.value,settings:uvSmartSettings.value,invalidated:uvSmartStale.value},uvSmartState.value)
 +  if(!command){uvSmartStale.value=true;return}
 +  uvSmartOpen.value=false
 +  return edit(command.op,command.data,command.object)
@@ -127,15 +142,15 @@ index cfaee04..a118d0a 100644
  let insetToolRelease=null
  // Active Inset can be selected before its face; the native scope below
  // still requires exactly one eligible original face.
-@@ -6219,6 +6240,7 @@ const opCatalog=computed(()=>{
+@@ -6219,6 +6246,7 @@ const opCatalog=computed(()=>{
    add('uv-pack','打包整个活动 UV 图层…',['Pack Islands','UV Pack','打包UV'],'UV',canUvPack.value,openUvPack,'','整张现有活动 UV 包围盒打包到 0–1，不创建或重新展开。')
    add('uv-activate','设置活动编辑 UV 图层…',['Activate UV Map','Set Active UV Map'],'UV',canUvActivateChoose.value,()=>openUvActivate('CHOOSE'),'','显式切换原生活动编辑地图，不改变渲染／克隆及UV坐标。')
    add('uv-create','新建 UV 图层…',['New UV Map','Add UV Map','Create UV Layer'],'UV',canUvCreate.value,openUvCreate,'','显式新建空白图层或复制原生活动图层坐标，并将新图层设为活动。')
-+  add('uv-smart-project','智能 UV 投影…',['Smart UV Project','智能 UV 投影'],'UV',canUvUnwrap.value,openUvSmartProject,'','原生活动 UV 图层的面角度投影。')
++  add('uv-smart-project','智能 UV 投影…',['Smart UV Project','智能 UV 投影'],'UV',canUvSmartProject.value,openUvSmartProject,'','原生活动 UV 图层的面角度投影。')
    add('uv-unwrap','展开所选面…',['Unwrap','UV Unwrap','UV 展开'],'UV',canUvUnwrap.value,openUvUnwrap,'','原生展开已有活动 UV 图层的明确所选面；保留固定点和其他区域。')
    add('to-sphere','球形化',['To Sphere','球体化'],'网格 › 变换',!!sphereEligible.value,openSphere,'Shift+Alt+S',
      '全部选中 3–64 顶点的凸平面或闭合凸壳，使用当前中点／游标枢轴。')
-@@ -6916,7 +6938,7 @@ function keyboard(e){
+@@ -6916,7 +6944,7 @@ function keyboard(e){
      }
      return
    }
@@ -144,7 +159,7 @@ index cfaee04..a118d0a 100644
    if(duplicatePlacement.value){e.preventDefault();duplicatePlacementKey(e);return}
    if(extrudeGesture.value){e.preventDefault();extrudeKey(e);return}
    if(insetGesture.value){e.preventDefault();insetKey(e);return}
-@@ -7752,7 +7774,7 @@ const pivotPieContext=computed(()=>{
+@@ -7752,7 +7780,7 @@ const pivotPieContext=computed(()=>{
       numericTransform.value||duplicatePlacement.value||proportionalSession.value||knifeScope.value||
       addDialog.value||primitiveHeightDraft.value||menubarValue.value||pointerAddRequest.value||viewPieRequest.value||mergeMenuRequest.value||
       modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
@@ -153,7 +168,7 @@ index cfaee04..a118d0a 100644
       uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||materialCreateOpen.value||materialColorOpen.value||
       materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||
       materialRenameOpen.value||materialLinkModeOpen.value||bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||
-@@ -7985,7 +8007,7 @@ function objectDeleteCompeting(allowSearch=false,allowObjectContext=false){
+@@ -7985,7 +8013,7 @@ function objectDeleteCompeting(allowSearch=false,allowObjectContext=false){
    return collapseOpen.value||deleteLoopBusy.value||!!wirePreviewOwner.value||(!allowObjectContext&&objectContextRequest.value)||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
      deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
      addDialog.value||primitiveHeightDraft.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
@@ -162,7 +177,7 @@ index cfaee04..a118d0a 100644
      materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value||
      duplicatePlacement.value||extrudeGesture.value||insetGesture.value||slideVertexGesture.value||proportionalSession.value||knifeScope.value||
      insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
-@@ -8568,7 +8590,7 @@ const viewportUvRows=computed(()=>{
+@@ -8568,7 +8596,7 @@ const viewportUvRows=computed(()=>{
        },'',false)),
        disabled('uv-unwrap-minimum-stretch','最小拉伸（Minimum Stretch）'),
        sep('uv-unwrap-projections'),
@@ -171,12 +186,12 @@ index cfaee04..a118d0a 100644
        sep('uv-unwrap-primitives'),
        disabled('uv-cube-project','立方体投影'),disabled('uv-cylinder-project','圆柱体投影'),disabled('uv-sphere-project','球体投影')
      ]),
-@@ -9789,6 +9811,8 @@ function runEditViewportAux(id){
+@@ -9789,6 +9817,8 @@ function runEditViewportAux(id){
      :disabled="!activeUvActivateEligibility.scope||busy" :stale="uvActivateStale" :reason="activeUvActivateEligibility.reason" @confirm="confirmUvActivate"/>
    <UvCreateDialog v-model:open="uvCreateOpen" v-model:name="uvCreateDraftName" v-model:method="uvCreateMethod" :session="uvCreateSession"
      :disabled="!canUvCreate||busy" :stale="uvCreateStale" :reason="uvCreateEligible.reason" @confirm="confirmUvCreate"/>
 +  <UvSmartProjectDialog v-model:open="uvSmartOpen" v-model:settings="uvSmartSettings" :session="uvSmartSession"
-+    :disabled="!canUvUnwrap||busy" :stale="uvSmartStale" :reason="uvUnwrapEligible.reason" @confirm="confirmUvSmartProject"/>
++    :disabled="!canUvSmartProject||busy" :stale="uvSmartStale" :reason="uvSmartEligible.reason" @confirm="confirmUvSmartProject"/>
    <UvUnwrapDialog v-model:open="uvUnwrapOpen" v-model:method="uvUnwrapMethod" :session="uvUnwrapSession"
      :disabled="!canUvUnwrap||busy" :stale="uvUnwrapStale" :reason="uvUnwrapEligible.reason" @confirm="confirmUvUnwrap"/>
    <AreaDock ref="dock" :workspace-key="paneKey" :baseline="panels" :show-timeline="workspace!=='model'&&panels.timeline!==null"
