@@ -2876,6 +2876,19 @@ def snapshot_context(ob,preview,dg,color_budget):
     return context
 
 
+def object_box_eligible(ob, selectable, preview=False):
+    """Read-only source identity for Object B raster picking; no mesh edits."""
+    return bool(not preview and selectable and ob.type == 'MESH' and ob.mode == 'OBJECT'
+                and ob.visible_get() and editable(ob) and ob.display_type in {'SOLID','TEXTURED'}
+                and not ob.modifiers and not unknown_instance_domain(ob)
+                and not ob.parent and not ob.constraints and not ob.animation_data
+                and ob.data.shape_keys is None and len(ob.data.polygons) > 0
+                and not any(v.hide for v in ob.data.vertices)
+                and not any(e.hide for e in ob.data.edges)
+                and not any(f.hide for f in ob.data.polygons)
+                and all(math.isfinite(v) for row in ob.matrix_world for v in row))
+
+
 def snapshot(name=None, preview=False):
     obs = sorted((ob for ob in bpy.context.view_layer.objects if ob.type == 'MESH'), key=lambda ob: ob.name)
     ob = next((x for x in obs if x.name == name), None)
@@ -2901,6 +2914,7 @@ def snapshot(name=None, preview=False):
               "objects": [{"name": x.name, "kind": x.type, "collections": [c.name for c in x.users_collection],
                            "parent": x.parent.name if x.parent else None, "hidden":x.hide_get() or x.hide_viewport,
                            "selectableInView":x.name in selectable_objects,
+                           "objectBoxEligible":object_box_eligible(x,x.name in selectable_objects,preview),
                            "viewportHidden":x.hide_get(), "viewportGloballyHidden":x.hide_viewport,
                            "renderHidden":x.hide_render, "renderVisibilityEditable":editable_render_visibility(x),
                            "inspection":inspect_scene_object(x,scene),

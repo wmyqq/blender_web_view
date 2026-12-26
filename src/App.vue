@@ -109,6 +109,7 @@ import {viewport} from './viewport.js'
 import ViewportMenuBranch from './ViewportMenuBranch.vue'
 import ObjectViewportMenus from './ObjectViewportMenus.vue'
 import ViewportActionBranch from './ObjectViewportBranch.vue'
+import {objectBoxSurfaceNames,objectBoxSelection} from './object-box-select.mjs'
 import MeshTopbarMenu from './modules/ui-06/MeshTopbarMenu.vue'
 import MeshMenuBranch from './modules/ui-06/MeshMenuBranch.vue'
 import {captureMeshMenuIntent,canDispatchMeshMenuIntent} from './modules/ui-06/mesh-menu-intent.mjs'
@@ -2152,7 +2153,38 @@ function ws(key){
   sel.value=[];tool.value='select'
 }
 function setDisplay(value){if(numericTransform.value)return;if(previewing.value||value==='edit'&&!objectPicked.value)return;leaveSceneCamera();display.value=value;sel.value=[];tool.value='select';propTab.value=value==='edit'?'tool':'object'}
+const objectBoxNames=computed(()=>objectBoxSurfaceNames(state.value))
+const canObjectBox=computed(()=>display.value==='object'&&online.value&&!busy.value&&!previewing.value&&
+  !inCamera.value&&!localTarget.value&&!numericTransform.value&&!objectDeleteOpen.value&&
+  shading.value==='SOLID'&&['select','box'].includes(tool.value)&&!vp?.hasGrab()&&!!objectBoxNames.value)
+let objectBoxIntent=null
+function objectBoxScope(){
+  const s=objectBoxIntent
+  return s&&canObjectBox.value&&tool.value==='box'&&s.state===state.value&&s.selection===objectSelection.value&&
+    s.names===objectBoxNames.value&&s.workspace===workspace.value&&s.camera===camera.value&&s.projection===projection.value&&
+    s.host===host.value&&s.xray===xray.value?s:null
+}
+function objectBoxApply(scope,hits,subtract){
+  if(scope!==objectBoxScope()||!Array.isArray(hits)||hits.some(n=>!scope.names.includes(n))){cancelBox();return false}
+  const selection=objectBoxSelection(scope.selection,hits,subtract)
+  objectBoxIntent=null;tool.value='select'
+  if(selection)void applyObjectSelection(selection)
+  return !!selection
+}
+watch([state,objectSelection,display,workspace,camera,projection,host,xray,shading,tool,busy,previewing,inCamera,localTarget],()=>{
+  if(objectBoxIntent&&!objectBoxScope())cancelBox()
+},{flush:'sync'})
 function boxTool(){
+  if(display.value==='object'){
+    if(tool.value==='box')return cancelBox()
+    if(!canObjectBox.value){
+      status.value='物体框选只支持实心视图、完整普通可见网格；复杂、缺失或非网格对象暂未接入'
+      return false
+    }
+    objectBoxIntent=Object.freeze({state:state.value,selection:objectSelection.value,names:objectBoxNames.value,
+      workspace:workspace.value,camera:camera.value,projection:projection.value,host:host.value,xray:xray.value})
+    tool.value='box';status.value='物体框选：左键拖选，Shift 左键或中键拖减，Esc 取消';return true
+  }
   if(!writable.value||display.value!=='edit')return
   tool.value=tool.value==='box'?'select':'box'
   if(tool.value==='box')status.value='框选：左键拖选，中键或 Ctrl 左键拖减，Esc 取消'
@@ -2164,7 +2196,7 @@ function boxSelection(ids,subtract){
   status.value='已选择 '+sel.value.length+' '+labels[mode.value]+(xray.value?' · 穿透':'')
   tool.value='select'
 }
-function cancelBox(){tool.value='select';status.value='框选已取消'}
+function cancelBox(){objectBoxIntent=null;tool.value='select';status.value='框选已取消'}
 // Loop picking uses a temporary edge hit-test in viewport.js. Keep the user's
 // domain, selection and pick history untouched until a native cut is accepted.
 const loopSession=shallowRef(null)
@@ -6071,7 +6103,7 @@ onMounted(async()=>{
     proportionalReady:()=>proportionalSession.value?.phase==='READY',
     proportionalWheel,proportionalCancel:reason=>proportionalController.cancel(reason||'escape'),
     proportionalDelta:d=>proportionalController.move(d),proportionalCommit:()=>void proportionalController.confirm(),
-    knifeFeedback:text=>{status.value=text},knifeCanceled:stopKnife,knifeCommit:writeKnife,contextMenu:openMeshContext,objectContextMenu:openObjectContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
+    knifeFeedback:text=>{status.value=text},knifeCanceled:stopKnife,knifeCommit:writeKnife,contextMenu:openMeshContext,objectContextMenu:openObjectContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,objectBoxScope,objectBoxApply,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
   try{await refresh();status.value='Blender 已连接'}catch(e){err.value=e.message}
   window.addEventListener('keydown',keyboard)
   window.addEventListener('blur',objectDeleteInterrupt);window.addEventListener('resize',objectDeleteInterrupt)
@@ -6905,7 +6937,7 @@ const objectViewportGroups=computed(()=>{
     row('select-all','全选',canInvertObjectSelection.value,selectAll,'A'),
     row('select-none','取消全选',canInvertObjectSelection.value,deselectAll,'Alt+A'),
     row('select-invert','反选',canInvertObjectSelection.value,invertCurrentObjectSelection,'Ctrl+I'),
-    sep('select-sep-1'),disabled('select-box','框选'),disabled('select-circle','刷选'),disabled('select-lasso','套索选择'),
+    sep('select-sep-1'),row('select-box','框选',canObjectBox.value,boxTool,'B'),disabled('select-circle','刷选'),disabled('select-lasso','套索选择'),
     sep('select-sep-2'),disabled('select-camera','选择活动相机'),disabled('select-mirror','镜像选择'),disabled('select-random','随机选择'),
     sep('select-sep-3'),disabled('select-more-less','扩大／缩小选择'),sep('select-sep-4'),
     disabled('select-type','按类型全选'),disabled('select-grouped','成组选择'),disabled('select-linked','相连选择'),disabled('select-pattern','按模式选择…')
@@ -7118,20 +7150,40 @@ function runEditViewportAux(id){
     </DialogPortal>
   </DialogRoot>
   <DialogRoot v-model:open="addDialog">
-    <DialogPortal><DialogOverlay class="veil"/><DialogContent class="help add-dialog">
-      <DialogTitle>调整上一步 · {{addName}}</DialogTitle>
+    <DialogPortal><DialogOverlay class="veil primitive-veil"/><DialogContent class="help add-dialog">
+      <DialogTitle>调整上一步 · {{addName}}<kbd aria-hidden="true">F9</kbd></DialogTitle>
       <DialogDescription>在 Blender 中重算这次创建，不增加对象或撤销步数。</DialogDescription>
       <div v-if="addDraft" class="primitive-options">
-        <label v-for="[key] in addOptionEntries" :key="key">
-          <span>{{primitiveLabels[key]||key}}</span>
-          <select v-if="key.endsWith('fill_type')" v-model="addDraft.params[key]" :aria-label="primitiveLabels[key]">
-            <option v-for="[value,label] in fillOptions" :key="value" :value="value">{{label}}</option>
-          </select>
-          <input v-else v-model.number="addDraft.params[key]" :aria-label="primitiveLabels[key]" type="number" :step="integerProps.has(key)?1:.1">
-        </label>
-        <label><span>生成 UV</span><input type="checkbox" v-model="addDraft.params.uv"></label>
-        <div class="dialog-triple"><b>位置</b><input v-for="(_,i) in addDraft.at" :key="i" type="number" step=".1" :aria-label="'创建位置 '+'XYZ'[i]" v-model.number="addDraft.at[i]"></div>
-        <div class="dialog-triple"><b>旋转（度）</b><input v-for="(_,i) in addDraft.rotation" :key="i" type="number" step="1" :aria-label="'创建旋转 '+'XYZ'[i]" v-model.number="addDraft.rotation[i]"></div>
+        <div class="primitive-geometry">
+          <label v-for="[key] in addOptionEntries" :key="key" class="primitive-param-row">
+            <span>{{primitiveLabels[key]||key}}</span>
+            <select v-if="key.endsWith('fill_type')" v-model="addDraft.params[key]" :aria-label="primitiveLabels[key]">
+              <option v-for="[value,label] in fillOptions" :key="value" :value="value">{{label}}</option>
+            </select>
+            <input v-else v-model.number="addDraft.params[key]" :aria-label="primitiveLabels[key]" type="number" :step="integerProps.has(key)?1:.1">
+          </label>
+          <label class="primitive-param-row primitive-uv-row"><span>生成 UV</span><input type="checkbox" v-model="addDraft.params.uv"></label>
+        </div>
+        <div class="primitive-transforms">
+          <div class="primitive-vector-group">
+            <b>位置</b>
+            <div class="primitive-axis-fields">
+              <label v-for="(_,i) in addDraft.at" :key="i" class="primitive-axis-field">
+                <span aria-hidden="true">{{'XYZ'[i]}}</span>
+                <input type="number" step=".1" :aria-label="'创建位置 '+'XYZ'[i]" v-model.number="addDraft.at[i]">
+              </label>
+            </div>
+          </div>
+          <div class="primitive-vector-group">
+            <b>旋转（度）</b>
+            <div class="primitive-axis-fields">
+              <label v-for="(_,i) in addDraft.rotation" :key="i" class="primitive-axis-field">
+                <span aria-hidden="true">{{'XYZ'[i]}}</span>
+                <input type="number" step="1" :aria-label="'创建旋转 '+'XYZ'[i]" v-model.number="addDraft.rotation[i]">
+              </label>
+            </div>
+          </div>
+        </div>
       </div>
       <p v-if="err" class="warn" role="alert">{{err}}</p>
       <div class="dialog-actions"><DialogClose>取消</DialogClose><button class="apply" :disabled="busy||!state?.lastAdd" @click="applyAdd">重算此几何体</button></div>
