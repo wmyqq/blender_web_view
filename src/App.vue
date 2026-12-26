@@ -2190,11 +2190,11 @@ function boxTool(){
     }
     objectBoxIntent=Object.freeze({state:state.value,selection:objectSelection.value,names:objectBoxNames.value,
       workspace:workspace.value,camera:camera.value,projection:projection.value,host:host.value,xray:xray.value})
-    tool.value='box';status.value='物体框选：左键拖选，Shift 左键或中键拖减，Esc 取消';return true
+    tool.value='box';status.value='物体框选：左键拖选，Shift 左键或中键拖减，按住 Space 平移选框，Esc 取消';return true
   }
   if(!writable.value||display.value!=='edit')return
   tool.value=tool.value==='box'?'select':'box'
-  if(tool.value==='box')status.value='框选：左键拖选，中键或 Ctrl 左键拖减，Esc 取消'
+  if(tool.value==='box')status.value='框选：左键拖选，中键或 Ctrl 左键拖减，按住 Space 平移选框，Esc 取消'
 }
 function boxSelection(ids,subtract){
   if(!writable.value||tool.value!=='box')return
@@ -4573,6 +4573,44 @@ function setPivotMode(value){
   return true
 }
 function choosePivot(event){if(!setPivotMode(event.target.value))event.target.value=pivotMode.value}
+const editRotateToolEnabled=computed(()=>{
+  const m=mesh.value,ids=sel.value
+  if(!writable.value||modelLocked.value||display.value!=='edit'||m?.objectHidden||proportionalOn.value||
+      numericTransform.value||insetActive.value||localTarget.value||!['select','move','rotate'].includes(tool.value)||
+      vp?.hasGrab()||!ids.length||objectSelection.value.selected.length!==1||objectSelection.value.active!==name.value)return false
+  const seq=mode.value==='v'?m.vertices:mode.value==='e'?m.edges:mode.value==='f'?m.faces:null
+  if(!Array.isArray(seq)||new Set(ids).size!==ids.length||ids.some(i=>!Number.isInteger(i)||i<0||i>=seq.length||
+      m.hidden?.[mode.value]?.includes(i)))return false
+  const vs=mode.value==='v'?ids:[...new Set(ids.flatMap(i=>seq[i]))]
+  return vs.length>0&&(vs.length>1||pivotMode.value==='CURSOR')&&vs.every(i=>m.vertices[i]&&!m.hidden?.v?.includes(i))
+})
+function editToolRotateScope(){
+  if(tool.value!=='rotate'||!editRotateToolEnabled.value)return null
+  return {epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,workspace:workspace.value,
+    object:name.value,mesh:mesh.value,mode:mode.value,ids:[...sel.value],pivotMode:pivotMode.value,
+    worldPivot:pivotMode.value==='CURSOR'?[...cursorWorld.value]:null}
+}
+function sameEditRotateScope(scope){
+  return !!scope&&scope.epoch===vertexGroupDocumentEpoch.value&&scope.revision===state.value?.revision&&
+    scope.mesh===mesh.value&&scope.workspace===workspace.value&&scope.object===name.value&&writable.value&&!modelLocked.value&&
+    display.value==='edit'&&tool.value==='rotate'&&scope.mode===mode.value&&scope.pivotMode===pivotMode.value&&
+    scope.ids.length===sel.value.length&&scope.ids.every((id,i)=>id===sel.value[i])&&
+    (!scope.worldPivot||scope.worldPivot.every((v,i)=>v===cursorWorld.value?.[i]))
+}
+function startEditRotateTool(scope,axis,pointer,start){
+  if(!sameEditRotateScope(scope)||!editRotateToolEnabled.value||!['X','Y','Z'].includes(axis)||
+      !pointer?.rotations?.[axis]||pointer.rotations[axis](start,start)===null){
+    status.value='当前圆环与视线平面平行或选区已变化；请调整视角，或使用 R 数值输入 · 未写入存档'
+    return false
+  }
+  numericTransform.value={kind:'rotate',axis,space:'GLOBAL',text:'',typed:false,mouse:0,pivot:pointer.pivot,
+    axes:pointer.axes,rotations:pointer.rotations,start,pivotMode:scope.pivotMode,worldPivot:scope.worldPivot,
+    revision:scope.revision,object:scope.object,mode:scope.mode,ids:scope.ids,view:vp?.viewAxis()||[0,0,1],toolGesture:scope}
+  status.value='编辑旋转手柄：世界 '+axis+' · 松开确认，Esc 取消 · 未写入存档'
+  return true
+}
+watch([pivotMode,cursorWorld],()=>{if(display.value==='edit'&&tool.value==='rotate')syncViewport()},{flush:'post'})
+watch(()=>!!numericTransform.value?.toolGesture,active=>{if(!active)vp?.releaseEditRotatePointer()})
 function startNumericTransform(kind){
   if(proportionalOn.value){status.value='此版本比例编辑仅支持 G；关闭 O 后可使用普通 R/S';return false}
   if(!writable.value||display.value!=='edit'||!sel.value.length||numericTransform.value)return false
@@ -4588,6 +4626,7 @@ const linearQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-l
   method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
 }),(result,error)=>{
   if(!numericTransform.value)return
+  if(numericTransform.value.toolGesture&&!sameEditRotateScope(numericTransform.value.toolGesture)){cancelNumericTransform();return}
   if(result&&result.object===numericTransform.value.object){
     vp?.linearPreview(result.vertices)
     numericStage.value=result.modifiersOmitted?'已预览编辑网格 · 修改器确认后更新':'已预览 · 未写入'
@@ -4637,6 +4676,7 @@ function requestNumericPreview(){
   linearQueue.submit({object:job.object,transform})
 }
 function cancelNumericTransform(){
+  if(numericTransform.value?.toolGesture)vp?.releaseEditRotatePointer()
   resetNumericPreview()
   numericTransform.value=null
   status.value='已取消变换'
@@ -4644,8 +4684,10 @@ function cancelNumericTransform(){
 function confirmNumericTransform(){
   const job=numericTransform.value
   if(!job)return
+  if(job.toolGesture&&!sameEditRotateScope(job.toolGesture)){cancelNumericTransform();status.value='编辑旋转范围已变化，未写入存档';return}
   const transform=numericPayload(job)
   if(!transform){status.value='请输入范围内的数值再确认';return}
+  if(job.toolGesture)vp?.releaseEditRotatePointer()
   linearQueue.invalidate()
   numericStage.value=''
   numericTransform.value=null
@@ -4658,6 +4700,7 @@ function confirmNumericTransform(){
 function linearPointer(action,point){
   const j=numericTransform.value
   if(!j)return false
+  if(j.toolGesture&&!sameEditRotateScope(j.toolGesture)){cancelNumericTransform();return true}
   if(action==='cancel'){cancelNumericTransform();return true}
   const direction=scaleDirection(j), rotate=rotationGesture(j)
   if(point&&!j.typed&&(!j.axis||direction||rotate)&&j.pivot){
@@ -4667,6 +4710,11 @@ function linearPointer(action,point){
       if(good)numericTransform.value={...j,start:point}
     }else{
       const value=rotate?rotate(j.start,point):direction?axisScaleProjection(j.pivot,direction,j.start,point):pointerTransform(j.kind,j.pivot,j.start,point)
+      if(j.toolGesture&&value===null){
+        if(action==='confirm'){cancelNumericTransform();status.value='圆环释放位置无有效角度，未写入存档'}
+        else{numericTransform.value={...j,mouse:null};resetNumericPreview()}
+        return true
+      }
       if(value!==null){
         const limit=j.kind==='scale'?1000:360
         const next=Number(Math.max(-limit,Math.min(value,limit)).toFixed(j.kind==='scale'?3:2))
@@ -4685,6 +4733,7 @@ function numericTransformKey(e){
   else if(!e.ctrlKey&&!e.altKey&&!e.metaKey){
     const k=e.key.toUpperCase()
     if(['X','Y','Z'].includes(k)){
+      if(j.toolGesture){status.value='当前圆环锁定世界 '+j.axis+'；局部轴请用 R 再连续按两次轴键 · 未写入存档';return true}
       if(e.repeat)return true
       const {axis:next,space}=cycleTransformAxis(j.axis,j.space,k)
       const pointer=vp?.linearPointerBasis(j.worldPivot,space)
@@ -6122,6 +6171,7 @@ onMounted(async()=>{
     objectScalePreview:(axis,factor,valid,reason)=>{
       status.value=valid?'物体缩放 '+(axis?'世界 '+axis:'均匀')+' · '+factor.toFixed(4)+' 倍 · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
         '物体缩放 '+(axis?'世界 '+axis:'均匀')+' · '+reason+' · 未写入存档'},
+    editToolRotateScope,startEditRotateTool,
     objectToolScaleScope,
     objectToolScalePreview:(axis,factor,valid)=>{const direction=axis==='XYZ'?'均匀':'世界 '+axis
       status.value=valid?'物体缩放手柄 '+direction+' · '+factor.toFixed(4)+' 倍 · 松开鼠标确认，Esc 取消 · 未写入存档':
@@ -8412,6 +8462,8 @@ function runEditViewportAux(id){
                 </template>
                 <template v-else>
                 <button :aria-pressed="tool==='move'" :disabled="!writable" @click="setTool('move')" aria-label="移动手柄" title="移动 G"><Icon name="move"/></button>
+                <button :aria-pressed="tool==='rotate'" :disabled="!editRotateToolEnabled" @click="setTool('rotate')"
+                  aria-label="编辑旋转（世界轴圆环）" title="旋转：拖动世界 X/Y/Z 圆环，绕选择中心或3D游标；松开确认，Esc取消。局部轴使用 R 后连续按两次轴键"><Icon name="rotate"/></button>
                 <button :aria-pressed="tool==='place'" :disabled="!writable" @click="setTool('place')" aria-label="放置顶点" title="放置顶点"><Icon name="vertex"/></button>
                 <button :disabled="!writable" @click="quickCut" :aria-pressed="tool==='loop'" aria-label="环切工具" title="环切 Ctrl+R"><Icon name="cut"/></button>
                 <button v-if="mesh?.knifeBlock!==undefined" type="button" :disabled="!knifeCanStart" @click="startKnife"

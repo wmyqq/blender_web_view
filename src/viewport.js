@@ -29,6 +29,7 @@ import {pointerTransform,axisScaleProjection} from './pointer-transform.js'
 import {cursorPlacement,visibleObjectHit} from './object-pick.js'
 import {pickBox} from './select.js'
 import {objectBoxRaster} from './object-box-select.mjs'
+import {moveBoxCorner,boxGestureRect} from './box-gesture.mjs'
 import {createObjectCirclePicker} from './object-circle-select.mjs'
 import {createObjectLassoProjection} from './object-lasso-select.mjs'
 import {buildEdgePickIndex,edgePickCandidates} from './edge-pick-index.mjs'
@@ -108,7 +109,8 @@ export function viewport(host, handlers){
     cursorMarker.hidden=!p.toArray().every(Number.isFinite)||p.z < -1||p.z > 1||p.x < 0||p.y < 0||p.x>width||p.y>height
     if(!cursorMarker.hidden){cursorMarker.style.left=p.x+'px';cursorMarker.style.top=p.y+'px'}
   }
-  let modalClick=null, boxDrag=null,xray=false,facePoints=null,grab=null,lastMouse=null,triPicker=[],visibleEdges=[],hidden={v:new Set(),e:new Set(),f:new Set()}
+  let editRotatePointer=null
+  let modalClick=null, boxDrag=null,boxSpaceHeld=false,xray=false,facePoints=null,grab=null,lastMouse=null,triPicker=[],visibleEdges=[],hidden={v:new Set(),e:new Set(),f:new Set()}
   const g=new T.Group(), meshGroup=new T.Group()
   g.matrixAutoUpdate=false
   g.add(meshGroup);scene.add(g)
@@ -137,9 +139,10 @@ export function viewport(host, handlers){
   const transformHelper=tx.getHelper()
   // The free trackball rotation has no corresponding native operation yet.
   // Remove its visual and picker together; the three axis rings and E remain.
-  const unsupportedRings=[]
+  const unsupportedRings=[],viewRings=[]
   transformHelper.traverse(o=>{
     if(o.name==='XYZE')unsupportedRings.push(o)
+    if(o.name==='E'&&o.geometry?.type==='TorusGeometry')viewRings.push({o,group:o.parent})
     const ring=o.geometry?.parameters
     if(o.geometry?.type!=='TorusGeometry'||ring.tube!==.0075)return
     // Three ships half-circle visuals but full-torus pickers. Use full
@@ -153,6 +156,12 @@ export function viewport(host, handlers){
     if(o.name==='E'&&ring.radius===.75){o.material.color.setHex(0xe5e5e5);o.material.opacity=.8}
   })
   for(const o of unsupportedRings){o.removeFromParent();o.geometry?.dispose()}
+  function configureRotateViewRing(visible){
+    for(const {o,group} of viewRings){
+      if(visible&&o.parent!==group)group.add(o)
+      if(!visible&&o.parent===group)o.removeFromParent()
+    }
+  }
   // Identify the scale gizmo and its picker by the central BoxGeometry
   // (Move uses an octahedron). Keep their axis handles paired. Uniform
   // scaling remains available independently of the native alignment map.
@@ -208,7 +217,7 @@ export function viewport(host, handlers){
   const geo=arr=>new T.BufferGeometry().setAttribute('position',floatAttr(arr))
   // Blender 4.3 factory theme and overlay shader: normal/selected/active edit
   // elements are separate states; active comes only from the existing pick history.
-  const editColors={base:new T.Color(0x000000),vertex:new T.Color(0xff7a00),edge:new T.Color(0xffd800),
+  const editColors={base:new T.Color(0x000000),vertex:new T.Color(0xff7a00),vertexEdge:new T.Color(0xff9900),edge:new T.Color(0xffd800),
     face:new T.Color(0xffb700),faceDot:new T.Color(0xff8a00),active:new T.Color(0xffffff)}
   const editActiveFace=editColors.face.clone().lerp(editColors.active,.5)
   function selectionGeometry(positions,elementIds,copies,color,activeColor=editColors.active){
@@ -385,11 +394,13 @@ export function viewport(host, handlers){
     solid.userData.name=mesh.name
     activeOutline=selectionOutline(geometry)
     const wireGeometry=geo(vertices(visibleEdges.flat()))
+      .setAttribute('color',floatAttr(new Float32Array(visibleEdges.length*6)))
     const wireMaterials=wire.groups.map(({start,count,kind},i)=>{
       if(wire.groups.length>1)wireGeometry.addGroup(start,count,i)
       const markerColor=EDGE_WIRE_MARKER_COLORS[kind]
       const material=new T.LineBasicMaterial({color:markerColor??0x202020})
       material.userData.markerColor=markerColor
+      if(kind===0)material.userData.endpointRange={start,count}
       return material
     })
     lines=new T.LineSegments(wireGeometry,wireMaterials.length>1?wireMaterials:
@@ -481,7 +492,28 @@ export function viewport(host, handlers){
     lines.visible=!useSolved&&(wireframe||wire||edit&&(mode==='e'||tool==='loop'))
     const wireColorHex=wireframe?(edit?0xa9adb0:wireColor(mesh.name)):(edit?0x000000:0x202020)
     const wireMaterials=Array.isArray(lines.material)?lines.material:[lines.material]
-    for(const material of wireMaterials)material.color.setHex(edit?(material.userData.markerColor??wireColorHex):wireColorHex)
+    // Native vertex-select wires interpolate the actual endpoint state.
+    // Marker groups retain their existing seam/sharp colors separately.
+    const vertexWires=edit&&mode==='v'
+    const selectedVertices=vertexWires?new Set(sel):null
+    for(const material of wireMaterials){
+      const range=material.userData.endpointRange
+      const useEndpoints=vertexWires&&!!range
+      if(material.vertexColors!==useEndpoints){
+        material.vertexColors=useEndpoints
+        material.needsUpdate=true
+      }
+      if(useEndpoints){
+        const colors=lines.geometry.attributes.color
+        for(let i=range.start;i<range.start+range.count;i++){
+          const vertex=visibleEdges[Math.floor(i/2)][i%2]
+          const tint=selectedVertices.has(vertex)?editColors.vertexEdge:editColors.base
+          colors.setXYZ(i,tint.r,tint.g,tint.b)
+        }
+        colors.needsUpdate=true
+        material.color.setHex(0xffffff)
+      }else material.color.setHex(edit?(material.userData.markerColor??wireColorHex):wireColorHex)
+    }
     points.visible=edit&&mode==='v'
     const wantsMaterial=wantsSolidMaterialPreview({materialType,wireframe,orientationOn,through,
       sceneView,previewing,useSolved,hiddenObject:mesh.objectHidden})
@@ -528,6 +560,26 @@ export function viewport(host, handlers){
       anchor.position.multiplyScalar(1/ids.length);g.updateMatrixWorld(true)
       if(!busy&&mesh.editable&&tool==='move'){
         tx.setMode('translate');tx.setSize(.72);tx.attach(anchor)
+      }else if(!busy&&mesh.editable&&tool==='rotate'&&!grab){
+        const scope=handlers.editToolRotateScope?.()
+        if(scope&&Math.abs(g.matrixWorld.determinant())>1e-10){
+          // This anchor is the unique selected-vertex world median, or
+          // the actual scene cursor. It is never the object's origin.
+          if(scope.worldPivot)objectToolAnchor.position.copy(convert(scope.worldPivot))
+          else{
+            objectToolAnchor.position.set(0,0,0)
+            for(const id of new Set(ids))objectToolAnchor.position.add(convert(mesh.vertices[id]).applyMatrix4(g.matrixWorld))
+            objectToolAnchor.position.multiplyScalar(1/new Set(ids).size)
+          }
+          const r=canvas.getBoundingClientRect(),p=screen(objectToolAnchor.position,r)
+          if(p.toArray().every(Number.isFinite)&&p.z>=-1&&p.z<=1&&p.x>=0&&p.x<=r.width&&p.y>=0&&p.y<=r.height){
+            objectToolAnchor.quaternion.setFromRotationMatrix(convertMatrix);objectToolAnchor.scale.set(1,1,1)
+            // The existing edit keyboard R handles unconstrained view/local
+            // axes. This gizmo exposes only the exact world-axis contract.
+            configureRotateViewRing(false)
+            tx.setMode('rotate');tx.setSize(.72);objectToolAnchor.updateMatrixWorld(true);tx.attach(objectToolAnchor)
+          }
+        }
       }
     }else if(objectVisual&&!grab&&!busy&&
       (tool==='move'&&handlers.objectToolMoveScope?.()||tool==='rotate'&&handlers.objectToolRotateScope?.()||tool==='scale'&&handlers.objectToolScaleScope?.())){
@@ -536,6 +588,7 @@ export function viewport(host, handlers){
       objectToolAnchor.quaternion.setFromRotationMatrix(convertMatrix)
       objectToolAnchor.scale.set(1,1,1)
       if(tool==='scale')configureObjectScaleAxes(mesh.objectScaleAxes)
+      if(tool==='rotate')configureRotateViewRing(true)
       tx.setMode(tool==='move'?'translate':tool);tx.setSize(.72)
       objectToolAnchor.updateMatrixWorld(true)
       tx.attach(objectToolAnchor)
@@ -928,7 +981,7 @@ export function viewport(host, handlers){
   tx.addEventListener('change',()=>frame())
   tx.addEventListener('dragging-changed',({value})=>{moving=value;orbit.enabled=!value;frame()})
   tx.addEventListener('mouseDown',()=>{
-    if(tx.object===objectToolAnchor){
+    if(tx.object===objectToolAnchor&&display==='object'){
       const kind=tool,axis=tx.axis
       const scope=kind==='scale'?handlers.objectToolScaleScope?.():kind==='rotate'?handlers.objectToolRotateScope?.():handlers.objectToolMoveScope?.()
       const supported=kind==='scale'?['XYZ',...[...'XYZ'].filter(a=>Number.isInteger(mesh.objectScaleAxes?.[a]))]:
@@ -1706,8 +1759,8 @@ export function viewport(host, handlers){
   }
   function rectFor(e){
     const r=renderer.domElement.getBoundingClientRect(), ex=e.clientX-r.left,ey=e.clientY-r.top
-    return {l:Math.max(0,Math.min(ex,boxDrag.x)),r:Math.min(r.width,Math.max(ex,boxDrag.x)),
-      t:Math.max(0,Math.min(ey,boxDrag.y)),b:Math.min(r.height,Math.max(ey,boxDrag.y))}
+    boxDrag=moveBoxCorner(boxDrag,ex,ey,boxSpaceHeld)
+    return boxGestureRect(boxDrag,r.width,r.height)
   }
   function snapshotBox(e){
     if(!boxDrag)return
@@ -1718,7 +1771,7 @@ export function viewport(host, handlers){
     marquee.dataset.subtract=boxDrag.subtract?'yes':'no'
   }
   function clearBox(){
-    boxDrag=null;marquee.hidden=true
+    boxDrag=null;boxSpaceHeld=false;marquee.hidden=true
   }
   function objectBoxViewKey(){
     camera.updateMatrixWorld(true)
@@ -1754,6 +1807,21 @@ export function viewport(host, handlers){
     handlers.box?.(ids,start.subtract)
   }
   const canvas=renderer.domElement
+  // Blender's Gesture Box MOVE toggles on Space press/release. A browser
+  // hold is represented explicitly so repeated keydown events cannot toggle
+  // the rectangle back and forth, nor scroll the page while dragging.
+  function boxSpaceDown(e){
+    if(tool!=='box'||e.code!=='Space'||e.target!==canvas)return
+    e.preventDefault();e.stopImmediatePropagation();boxSpaceHeld=true
+  }
+  function boxSpaceUp(e){
+    if(e.code!=='Space'||(!boxSpaceHeld&&tool!=='box'))return
+    e.preventDefault();e.stopImmediatePropagation();boxSpaceHeld=false
+  }
+  function boxSpaceBlur(){boxSpaceHeld=false}
+  canvas.addEventListener('keydown',boxSpaceDown,true)
+  canvas.addEventListener('keyup',boxSpaceUp,true)
+  canvas.addEventListener('blur',boxSpaceBlur)
   const circleGuide=document.createElement('div')
   circleGuide.className='circle-select-indicator';circleGuide.hidden=true;circleGuide.setAttribute('aria-hidden','true')
   Object.assign(circleGuide.style,{position:'absolute',pointerEvents:'none',border:'1px solid #f1f1f1',
@@ -1904,6 +1972,17 @@ export function viewport(host, handlers){
   linkedWindow?.addEventListener('blur',cancelObjectGrab)
   linkedWindow?.addEventListener('blur',cancelTransformDrag)
   linkedWindow?.addEventListener('resize',clearLinkedPointer)
+  function releaseEditRotatePointer(){
+    if(!editRotatePointer)return false
+    const id=editRotatePointer.id;editRotatePointer=null;pointer=null
+    if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
+    return true
+  }
+  function cancelEditRotatePointer(){
+    if(releaseEditRotatePointer()&&handlers.linearActive?.())handlers.linearPointer?.('cancel')
+  }
+  canvas.addEventListener('blur',cancelEditRotatePointer)
+  linkedWindow?.addEventListener('blur',cancelEditRotatePointer)
   const downCapture=e=>{
     modalClick=null
     if(lassoPointer){
@@ -1953,7 +2032,7 @@ export function viewport(host, handlers){
         const r=canvas.getBoundingClientRect()
         const objectScope=display==='object'?handlers.objectBoxScope?.():null
         if(display==='object'&&!objectScope){handlers.cancelBox?.();return}
-        boxDrag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top,button:e.button,
+        boxDrag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top,endX:e.clientX-r.left,endY:e.clientY-r.top,button:e.button,
           subtract:e.button===1||(display==='object'?e.shiftKey:e.ctrlKey),
           objectScope,viewKey:objectScope?objectBoxViewKey():null}
         canvas.setPointerCapture(e.pointerId);snapshotBox(e)
@@ -1978,6 +2057,18 @@ export function viewport(host, handlers){
         helper.updateMatrixWorld(true)
         tx.pointerHover({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height,button:0})
         helper.updateMatrixWorld(true)
+        if(display==='edit'&&tool==='rotate'&&tx.object===objectToolAnchor&&tx.axis){
+          e.preventDefault();e.stopImmediatePropagation();pointer=null
+          canvas.focus({preventScroll:true})
+          const scope=handlers.editToolRotateScope?.(),axis=tx.axis
+          const basis=scope&&linearPointerBasis(scope.worldPivot,'GLOBAL')
+          if(scope&&e.pointerType==='mouse'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
+              handlers.startEditRotateTool?.(scope,axis,basis,localPoint(e))){
+            editRotatePointer={id:e.pointerId,view:currentProportionalView()}
+            canvas.setPointerCapture(e.pointerId)
+          }else modalClick=e.pointerId
+          return
+        }
       }
     }
     if(['object','edit'].includes(display)&&tool==='select'&&beginLassoPointer(e,'shortcut'))return
@@ -2000,6 +2091,15 @@ export function viewport(host, handlers){
       navGesture={x:e.clientX,y:e.clientY,id:e.pointerId,started:false}
   }
   const moveCapture=e=>{
+    if(editRotatePointer){
+      e.stopImmediatePropagation()
+      if(editRotatePointer.id===e.pointerId){
+        lastMouse={x:e.clientX,y:e.clientY,kind:e.pointerType}
+        if(!sameProportionalViewStamp(editRotatePointer.view,currentProportionalView()))cancelEditRotatePointer()
+        else handlers.linearPointer?.('move',localPoint(e),e.shiftKey)
+      }
+      return
+    }
     if(lassoPointer){
       e.stopImmediatePropagation()
       if(lassoPointer.id===e.pointerId){lasso.move(e,localCirclePoint(e));lastMouse={x:e.clientX,y:e.clientY,kind:e.pointerType}}
@@ -2070,6 +2170,13 @@ export function viewport(host, handlers){
   canvas.addEventListener('pointerdown',downCapture,true)
   canvas.addEventListener('pointermove',moveCapture,true)
   canvas.addEventListener('pointerup',e=>{
+    if(editRotatePointer?.id===e.pointerId){
+      e.preventDefault();e.stopImmediatePropagation()
+      if(e.button===0&&sameProportionalViewStamp(editRotatePointer.view,currentProportionalView())){
+        releaseEditRotatePointer();handlers.linearPointer?.('confirm',localPoint(e),e.shiftKey)
+      }else cancelEditRotatePointer()
+      return
+    }
     if(lassoPointer){
       e.stopImmediatePropagation();e.preventDefault()
       if(lassoPointer.id===e.pointerId){lasso.release(e,localCirclePoint(e));lasso.cancel();releaseLassoPointer()}
@@ -2097,9 +2204,9 @@ export function viewport(host, handlers){
   },true)
   canvas.addEventListener('pointerdown',down)
   canvas.addEventListener('pointerup',up)
-  canvas.addEventListener('pointercancel',()=>{cancelTransformDrag();lasso.cancel();releaseLassoPointer();circle.leave();knife.cancel();modalClick=null;cursorClick=null;if(handlers.linearActive?.())handlers.linearPointer?.('cancel');endFilmDrag();navGesture=null;pointer=null;if(grab)endGrab(false);if(boxDrag){clearBox();handlers.cancelBox?.()}if(tool==='loop'){resetLoop();handlers.cancelCut?.()}})
+  canvas.addEventListener('pointercancel',()=>{cancelEditRotatePointer();cancelTransformDrag();lasso.cancel();releaseLassoPointer();circle.leave();knife.cancel();modalClick=null;cursorClick=null;if(handlers.linearActive?.())handlers.linearPointer?.('cancel');endFilmDrag();navGesture=null;pointer=null;if(grab)endGrab(false);if(boxDrag){clearBox();handlers.cancelBox?.()}if(tool==='loop'){resetLoop();handlers.cancelCut?.()}})
   canvas.addEventListener('pointermove',e=>{if(tool==='loop'&&!e.buttons) hits(e,true)})
-  canvas.addEventListener('lostpointercapture',e=>{if(lassoPointer?.id===e.pointerId){lasso.cancel();releaseLassoPointer()}if(cursorClick?.id===e.pointerId)cursorClick=null
+  canvas.addEventListener('lostpointercapture',e=>{if(editRotatePointer?.id===e.pointerId)cancelEditRotatePointer();if(lassoPointer?.id===e.pointerId){lasso.cancel();releaseLassoPointer()}if(cursorClick?.id===e.pointerId)cursorClick=null
     if(boxDrag?.id===e.pointerId&&boxDrag.objectScope){clearBox();handlers.cancelBox?.()}})
   canvas.addEventListener('blur',()=>{lasso.cancel();releaseLassoPointer()})
   canvas.addEventListener('pointerleave',()=>{lasso.cancel();circle.leave();knife.leave();if(tool==='loop'&&!loopSlide)ringPreview(null)})
@@ -2110,5 +2217,5 @@ export function viewport(host, handlers){
     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
       lens,clipStart,clipEnd,camera.isOrthographicCamera)
   }
-  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();configureObjectScaleAxes({X:0,Y:1,Z:2});tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
+  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,releaseEditRotatePointer,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){canvas.removeEventListener('keydown',boxSpaceDown,true);canvas.removeEventListener('keyup',boxSpaceUp,true);canvas.removeEventListener('blur',boxSpaceBlur);canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('blur',cancelEditRotatePointer);releaseEditRotatePointer();linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();configureObjectScaleAxes({X:0,Y:1,Z:2});configureRotateViewRing(true);tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
 }
