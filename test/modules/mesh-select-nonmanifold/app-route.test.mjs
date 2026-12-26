@@ -9,7 +9,7 @@ import {similarFaceMetric} from '../../../src/face-by-area.mjs'
 const require=createRequire(import.meta.url)
 const {ref,shallowRef,computed,watch}=require('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const extraction=appDeclarations(app,['canSelectNativeTrait','canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','canSelectNativeBySides','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry','selectNativeMeshTrait','bySidesDialog','sideDraftValid','sameSideIntent','sideReady','openBySides','applyBySides','canSelectBySides','canSelectEdgeLength','canSelectNativeEdgeLength','edgeLengthDialog','edgeLengthDraftValid','edgeLengthReady','openSimilarEdgeLength','applySimilarEdgeLength','areaDialog','metricLabel','canSelectArea','canSelectNativeArea','canSelectNativeFaceSides','canSelectNativeVertexCount','countMetric','areaDraftValid','areaReady','openSimilarFaceMetric','applySimilarArea','edgeDirectionDialog','edgeDirectionDraftValid','edgeDirectionReady','openSimilarEdgeDirection','applySimilarEdgeDirection','canSelectNativeEdgeFaceCount','edgeFaceCountDialog','edgeFaceCountDraftValid','edgeFaceCountReady','openSimilarEdgeFaceCount','applySimilarEdgeFaceCount','canSelectMaterial','selectBySimilarMaterial'],{watchTargets:['bySidesDialog','edgeLengthDialog','areaDialog','edgeDirectionDialog','edgeFaceCountDialog']})
+const extraction=appDeclarations(app,['canSelectNativeTrait','canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','canSelectNativeBySides','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry','selectNativeMeshTrait','bySidesDialog','sideDraftValid','sameSideIntent','sideReady','openBySides','applyBySides','canSelectBySides','canSelectEdgeLength','canSelectNativeEdgeLength','edgeLengthDialog','edgeLengthDraftValid','edgeLengthReady','openSimilarEdgeLength','applySimilarEdgeLength','areaDialog','metricLabel','canSelectArea','canSelectNativeArea','canSelectNativeFaceSides','canSelectNativeVertexCount','canSelectNativeVertexNormal','angularMetric','countMetric','areaDraftValid','areaReady','openSimilarFaceMetric','applySimilarArea','edgeDirectionDialog','edgeDirectionDraftValid','edgeDirectionReady','openSimilarEdgeDirection','applySimilarEdgeDirection','canSelectNativeEdgeFaceCount','edgeFaceCountDialog','edgeFaceCountDraftValid','edgeFaceCountReady','openSimilarEdgeFaceCount','applySimilarEdgeFaceCount','canSelectMaterial','selectBySimilarMaterial'],{watchTargets:['bySidesDialog','edgeLengthDialog','areaDialog','edgeDirectionDialog','edgeFaceCountDialog']})
 const source={matrix:Array(16).fill(0),name:'Mesh',count:[5,3,1],vertices:Array(5).fill([0,0,0]),edges:[[0,1],[1,2],[3,4]],faces:[[0,1,2]],hidden:{v:[4],e:[2],f:[]}}
 function harness(t){
  const calls=[],flags={grab:false,circle:false,lasso:false}
@@ -20,7 +20,7 @@ function harness(t){
    display:ref('edit'),tool:ref('select'),name:ref('Mesh'),auth:'test-token',labels:{v:'点',e:'边',f:'面'},err:ref(''),status:ref(''),
    api(route,options){return new Promise((resolve,reject)=>calls.push({route,options,resolve,reject}))}}
  t.after(watch(provided.sel,()=>{provided.meshPickHistory.value=[]},{flush:'sync'}))
- const api=runAppExtraction(extraction,provided,['canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','canSelectNativeBySides','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry','bySidesDialog','sideCount','sideCompare','sideExtend','sideReady','openBySides','applyBySides','canSelectBySides','canSelectNativeEdgeLength','edgeLengthDialog','edgeLengthTolerance','edgeLengthCompare','edgeLengthReady','openSimilarEdgeLength','applySimilarEdgeLength','canSelectNativeArea','canSelectNativeFaceSides','canSelectNativeVertexCount','areaDialog','areaThreshold','areaCompare','areaReady','openSimilarFaceMetric','applySimilarArea','edgeDirectionDialog','edgeDirectionDegrees','edgeDirectionReady','openSimilarEdgeDirection','applySimilarEdgeDirection','canSelectNativeEdgeFaceCount','edgeFaceCountDialog','edgeFaceCountCompare','edgeFaceCountReady','openSimilarEdgeFaceCount','applySimilarEdgeFaceCount','canSelectMaterial','selectBySimilarMaterial'])
+ const api=runAppExtraction(extraction,provided,['canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','canSelectNativeBySides','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry','bySidesDialog','sideCount','sideCompare','sideExtend','sideReady','openBySides','applyBySides','canSelectBySides','canSelectNativeEdgeLength','edgeLengthDialog','edgeLengthTolerance','edgeLengthCompare','edgeLengthReady','openSimilarEdgeLength','applySimilarEdgeLength','canSelectNativeArea','canSelectNativeFaceSides','canSelectNativeVertexCount','canSelectNativeVertexNormal','areaDialog','areaThreshold','areaCompare','areaReady','openSimilarFaceMetric','applySimilarArea','edgeDirectionDialog','edgeDirectionDegrees','edgeDirectionReady','openSimilarEdgeDirection','applySimilarEdgeDirection','canSelectNativeEdgeFaceCount','edgeFaceCountDialog','edgeFaceCountCompare','edgeFaceCountReady','openSimilarEdgeFaceCount','applySimilarEdgeFaceCount','canSelectMaterial','selectBySimilarMaterial'])
  return {...provided,...api,flags,calls}
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve))
@@ -319,5 +319,25 @@ test('vertex adjacent-face count rejects wrong mode, stale seed and edge-domain 
  h.areaCompare.value='EQUAL';h.sel.value=[];assert.ok(!h.areaReady.value);assert.ok(!h.applySimilarArea())
  h.areaDialog.value=false;h.sel.value=[0];h.meshPickHistory.value=[0];assert.ok(h.openSimilarFaceMetric('VERT_FACES'));assert.ok(h.applySimilarArea())
  h.calls[0].resolve({...receipt,kind:'SIMILAR_EDGE_FACES',mode:'v',ids:[0,1],compare:'EQUAL'});await settle()
+ assert.deepEqual(h.sel.value,[0]);assert.match(h.err.value,/无法验证/)
+})
+
+test('vertex normal chooses native BMesh VERT_NORMAL and normalized radians in vertex mode',async t=>{
+ for(const degrees of [0,1.8,30,180]){
+  const h=harness(t);assert.ok(h.canSelectNativeVertexNormal.value);assert.ok(h.openSimilarFaceMetric('VERT_NORMAL'))
+  assert.equal(h.areaThreshold.value,1.8);assert.equal(h.calls.length,0)
+  h.areaThreshold.value=degrees;assert.ok(h.applySimilarArea())
+  const selection={kind:'SIMILAR_VERT_NORMAL',mode:'v',ids:[0],history:[0],threshold:degrees/180,compare:'EQUAL'}
+  assert.deepEqual(JSON.parse(h.calls[0].options.body).selection,selection)
+  h.calls[0].resolve({...receipt,...selection,ids:[0,1],extend:true});await settle()
+  assert.deepEqual(h.sel.value,[0,1]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.status.value,/原生相似点法线.*未写入存档/)
+ }
+})
+test('vertex normal rejects face domain, invalid angle, stale seed and mismatched face-normal receipt',async t=>{
+ const h=harness(t);h.mode.value='f';assert.ok(!h.openSimilarFaceMetric('VERT_NORMAL'));h.mode.value='v';assert.ok(h.openSimilarFaceMetric('VERT_NORMAL'))
+ for(const n of [-1,180.1,NaN]){h.areaThreshold.value=n;assert.ok(!h.areaReady.value);assert.ok(!h.applySimilarArea())}
+ h.areaThreshold.value=30;h.sel.value=[];assert.ok(!h.areaReady.value);assert.ok(!h.applySimilarArea())
+ h.areaDialog.value=false;h.sel.value=[0];h.meshPickHistory.value=[0];assert.ok(h.openSimilarFaceMetric('VERT_NORMAL'));assert.ok(h.applySimilarArea())
+ h.calls[0].resolve({...receipt,kind:'SIMILAR_FACE_NORMAL',mode:'v',ids:[0,1],threshold:.01,compare:'EQUAL'});await settle()
  assert.deepEqual(h.sel.value,[0]);assert.match(h.err.value,/无法验证/)
 })

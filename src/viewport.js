@@ -315,8 +315,8 @@ export function viewport(host, handlers){
       const indexVisible=elementIndexOn&&nativeSourceOverlayVisible
       const offsets=edgeMeasureOffsets(lengthVisible,angleVisible,indexVisible&&mode==='e')
       const liveLengthVisible=edgeMeasureOn&&display==='edit'&&!previewing&&mesh===meshBase&&
-        grab&&!grab.objectScope&&!grab.proportional&&!moving&&!dragStart&&!busy&&mode==='v'&&sel.length===1&&
-        grab.ids.size===1&&grab.ids.has(sel[0])&&
+        grab&&!grab.objectScope&&!grab.proportional&&!moving&&!dragStart&&!busy&&mode==='v'&&sel.length>0&&
+        grab.ids.size===sel.length&&sel.every(id=>grab.ids.has(id))&&
         !(grab.axis&&grab.digits&&!Number.isFinite(Number(grab.digits)))&&
         !(grab.axis&&grab.space==='LOCAL'&&!localAxisDirection(g.matrixWorld,worldAxes[grab.axis]))
       const position=points?.geometry?.attributes?.position

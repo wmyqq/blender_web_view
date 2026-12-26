@@ -100,7 +100,8 @@ function linearPoint(matrix,p){
 function coordBound(p){return finitePoint(p)&&p.every(x=>Math.abs(x)<=10000)}
 function scope(mesh,mode,selected,delta,space){
   const m=mesh?.edgeMeasureOverlay,info=mesh?.elementIndexOverlay
-  if(mode!=='v'||selected?.length!==1||!coordBound(delta)||!['LOCAL','GLOBAL'].includes(space)||
+  if(mode!=='v'||!Array.isArray(selected)||!selected.length||new Set(selected).size!==selected.length||
+    !coordBound(delta)||!['LOCAL','GLOBAL'].includes(space)||
     !mesh?.editable||mesh.objectHidden||mesh.meshWriteBlock!==null||
     !Array.isArray(mesh.modifiers)||mesh.modifiers.length||!Array.isArray(mesh.modifierInfo)||mesh.modifierInfo.length||
     !liveFormatSupported(m)||
@@ -113,27 +114,37 @@ function scope(mesh,mode,selected,delta,space){
   // matrix FMA/rounding path. Local is still valid on such original meshes.
   if(space==='GLOBAL'&&([1,2,4,6,8,9].some(i=>mesh.matrix[i]!==0)||
     [0,5,10].some(i=>mesh.matrix[i]===0)||mesh.matrix.slice(12).some((v,i)=>v!==(i===3?1:0))))return false
-  const i=selected[0]
-  return Number.isInteger(i)&&i>=0&&i<info.vertices.length&&coordBound(info.vertices[i])&&!mesh.hidden?.v?.includes(i)
+  const hiddenV=new Set(mesh.hidden?.v||[])
+  return selected.every(i=>Number.isInteger(i)&&i>=0&&i<info.vertices.length&&coordBound(info.vertices[i])&&!hiddenV.has(i))
 }
 export function liveEdgeLengthEntries(T,mesh,mode,selected,space,delta,readDrawnPosition,matrixWorld,camera,width,height,convert){
   if(!scope(mesh,mode,selected,delta,space)||typeof readDrawnPosition!=='function')return []
-  const id=selected[0],info=mesh.elementIndexOverlay,m=mesh.edgeMeasureOverlay
-  const nativePoint=i=>info.vertices[i]
+  const selectedIds=new Set(selected),info=mesh.elementIndexOverlay,m=mesh.edgeMeasureOverlay
+  const nativePoint=i=>info.vertices[i],verifiedPoints=new Map()
   const actualPoint=i=>{
+    if(verifiedPoints.has(i))return verifiedPoints.get(i)
     const p=nativePoint(i)
-    if(!coordBound(p))return null
+    if(!coordBound(p)){verifiedPoints.set(i,null);return null}
     // Native commit: coords(delta) -> Vector(binary32), v.co + movement.
     // Never use a stale snapshot or assume the rendered draft matches it.
-    const expected=i===id?p.map((v,k)=>f(v+f(delta[k]))):p
-    return coordBound(expected)&&samePoint(expected,readDrawnPosition(i))?expected:null
+    const expected=selectedIds.has(i)?p.map((v,k)=>f(v+f(delta[k]))):p
+    const verified=coordBound(expected)&&samePoint(expected,readDrawnPosition(i))?expected:null
+    verifiedPoints.set(i,verified)
+    return verified
   }
+  // An inconsistent selected point means the group draft isn't certified.
+  // Don't show a misleading partial group just because one endpoint matches.
+  if([...selectedIds].some(i=>!actualPoint(i)))return []
   const hiddenE=new Set(mesh.hidden?.e||[]),hiddenV=new Set(mesh.hidden?.v||[])
   const lengthFor=(a,b)=>space==='LOCAL'?nativeFloatLength(a,b):nativeFloatLength(linearPoint(mesh.matrix,a),linearPoint(mesh.matrix,b))
   const result=[]
   for(let i=0;i<mesh.edges.length;i++){
     const edge=mesh.edges[i],nativeEdge=info.edges[i],prior=m.edges[i]
-    if(hiddenE.has(i)||!sameIds(edge,nativeEdge)||!edge.includes(id)||edge.some(v=>hiddenV.has(v))||
+    // Native point-domain selected edges flush from two selected endpoints;
+    // during G both these and edges touching one selected endpoint display.
+    // Always keep the selected-edge label even when translation leaves its
+    // length identical. No edge with neither endpoint selected is eligible.
+    if(hiddenE.has(i)||!sameIds(edge,nativeEdge)||!edge.some(v=>selectedIds.has(v))||edge.some(v=>hiddenV.has(v))||
       !Array.isArray(prior)||prior.length!==4)continue
     const [a,b]=edge.map(actualPoint)
     if(!a||!b)continue

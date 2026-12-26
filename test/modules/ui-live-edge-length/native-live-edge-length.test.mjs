@@ -35,7 +35,7 @@ test('ordinary one-vertex G, verified drawn coordinates only, two incident edges
  assert.deepEqual(run(bad).map(r=>r.id),[0])
  const stale=structuredClone(draft);stale[2][0]=1.25;assert.deepEqual(run(mesh,stale).map(r=>r.id),[0])
 })
-test('unsupported units, modifiers, multi-point, foreign domain, invalid render data and uncertain Global transform withheld',()=>{
+test('unsupported units, modifiers, inconsistent multi-point, foreign domain, invalid render data and uncertain Global transform withheld',()=>{
  assert.deepEqual(run({...mesh,meshWriteBlock:'protected'}),[])
  assert.deepEqual(run({...mesh,modifiers:['MIRROR'],modifierInfo:[{}]}),[])
  assert.deepEqual(run({...mesh,edgeMeasureOverlay:{...mesh.edgeMeasureOverlay,system:'METRIC'}}),[])
@@ -79,5 +79,37 @@ test('live METRIC keeps original source verification and rejects adaptive/split/
   assert.deepEqual(run({...m,edgeMeasureOverlay:{...m.edgeMeasureOverlay,system:'IMPERIAL'}}),[])
   const bad=structuredClone(m);bad.edgeMeasureOverlay.edges[1][2]='unverified'
   assert.deepEqual(run(bad).map(r=>r.id),[0])
+ }
+})
+
+test('adjacent selected vertices G: translated selected edge stays length1, both incident sides change, distant edge absent',()=>{
+ const selected=[0,1],delta=[1,0,0],positions=[[1,0,0],[2,0,0],[1,1,0],[0,1,0]]
+ for(const space of ['LOCAL','GLOBAL']){
+   const result=run(mesh,positions,space,selected,'v',delta)
+   assert.deepEqual(result.map(r=>[r.id,r.label,r.draft]),[[0,'1',true],[1,'1.414',true],[3,'1.414',true]])
+   assert.equal(result[0].length,1)
+ }
+ // Real groups must match every selected draft point. A stale second
+ // moved point extinguishes all live labels, not a falsely complete set.
+ assert.deepEqual(run(mesh,[[1,0,0],[1,0,0],[1,1,0],[0,1,0]],'LOCAL',selected,'v',delta),[])
+ assert.deepEqual(run(mesh,positions,'LOCAL',[0,0],'v',delta),[])
+ assert.deepEqual(run({...mesh,hidden:{...mesh.hidden,v:[0]}},positions,'LOCAL',selected,'v',delta),[])
+ assert.deepEqual(run({...mesh,hidden:{...mesh.hidden,e:[3]}},positions,'LOCAL',selected,'v',delta).map(r=>r.id),[0,1])
+})
+test('non-adjacent selected vertices G: unique incident union across both points, original exact unit labels',()=>{
+ const selected=[0,2],delta=[.5,0,0],positions=[[.5,0,0],[1,0,0],[1.5,1,0],[0,1,0]]
+ const expected=[
+  ['NONE',null,'1',['0.5','1.118','1.5','1.118']],
+  ['METRIC','METERS','0.125 m',['0.0625 m','0.14 m','0.188 m','0.14 m']],
+  ['METRIC','CENTIMETERS','12.5 cm',['6.25 cm','14 cm','18.8 cm','14 cm']],
+  ['METRIC','MILLIMETERS','125 mm',['62.5 mm','140 mm','187 mm','140 mm']],
+ ]
+ // Millimeter .1875 / float32(.001) is slightly below 187.5, hence 187.
+ for(const [system,lengthUnit,original,labels] of expected){
+  const m={...mesh,edgeMeasureOverlay:{system,lengthUnit,grid:1,scaleLength:.125,separate:false,block:null,edges:edges.map(()=>[1,1,original,original])}}
+  for(const space of ['LOCAL','GLOBAL']){
+   const result=run(m,positions,space,selected,'v',delta)
+   assert.deepEqual(result.map(r=>r.id),[0,1,2,3]);assert.deepEqual(result.map(r=>r.label),labels)
+  }
  }
 })
