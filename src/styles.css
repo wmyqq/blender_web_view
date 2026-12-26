@@ -981,3 +981,6 @@
 }
 .solid-color-dialog .solid-color-row select { background: #545454; border-color: #3d3d3d; width: 100%; }
 .solid-color-dialog .hint { background: #282828; border: 1px solid #222; padding: 6px; border-radius: 3px; }
+
+/* Select All by Type keeps native ordering and scrolls long enum lists. */
+.object-select-type-menu{max-height:min(80vh,var(--reka-menubar-content-available-height,80vh));overflow-y:auto}
