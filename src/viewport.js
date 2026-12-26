@@ -1,3 +1,4 @@
+import {viewportGrid,viewportGridAxis} from './viewport-grid.js'
 import {createSolidMaterialSurface} from './modules/mat-05/solid-material-surface.mjs'
 import {wantsSolidMaterialPreview} from './modules/mat-05/solid-material-layout.mjs'
 import {acceptsDisplayedColor,contextDepthSurfaces,mountContextSurface,wantsContextColors} from './modules/mat-12/context-surface.mjs'
@@ -119,17 +120,10 @@ export function viewport(host, handlers){
   tx.setMode('translate');tx.setSize(.72);tx.setSpace('local')
   scene.add(tx.getHelper())
   const grids=new T.Group();scene.add(grids)
-  const floor=new T.GridHelper(200,200,0x656565,0x494949);floor.position.y=-.002
-  const frontGrid=new T.GridHelper(200,200,0x656565,0x484848);frontGrid.rotation.x=Math.PI/2
-  const sideGrid=new T.GridHelper(200,200,0x656565,0x484848);sideGrid.rotation.z=Math.PI/2
-  const axesOnGrid=[
-    [[-100,0,0,100,0,0],0xb45858],
-    [[0,0,-100,0,0,100],0x608c54],
-    [[0,-100,0,0,100,0],0x6689bf],
-  ].map(([arr,color])=>{
-    const xyz=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(arr,3))
-    return new T.LineSegments(xyz,new T.LineBasicMaterial({color,opacity:.72,transparent:true,depthWrite:false}))
-  })
+  const floor=viewportGrid();floor.position.y=-.002
+  const frontGrid=viewportGrid();frontGrid.rotation.x=Math.PI/2
+  const sideGrid=viewportGrid();sideGrid.rotation.z=Math.PI/2
+  const axesOnGrid=[viewportGridAxis(0,0xb45858),viewportGridAxis(2,0x608c54),viewportGridAxis(1,0x6689bf)]
   grids.add(floor,frontGrid,sideGrid,...axesOnGrid)
   function gridView(key){
     floor.visible=!['front','back','side','left'].includes(key)

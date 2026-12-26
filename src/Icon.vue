@@ -3,6 +3,12 @@ defineProps({name:String,size:{type:Number,default:15}})
 const paths={
  logo:'M12 2 22 8v8l-10 6L2 16V8z M2 8l10 6 10-6m-10 6v8m-5-10 10-6',
  select:'m5 3 14 9-7 1-3 7z',move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3',
+ cursor:'M12 2v5m0 10v5M2 12h5m10 0h5M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
+ rotate:'M19.3 8a8 8 0 1 0 .5 7M19.3 3v5h-5M12 9v6m-3-3h6',
+ scale:'M4 4h8v8H4zM12 12l8 8m0-7v7h-7',
+ knife:'M4 20l5-7 9-10 3 3-10 11-7 3zm5-7 2 4M3 8l5 3m7 9 4-4',
+ orthographic:'M6 5h12v14H6zM10 5v14m4-14v14M6 10h12m-12 4h12',
+ perspective:'M3 5l18 3v8L3 19zM9 6v12m6-11v10M3 10l18 1M3 14l18-1',
  vertex:'m12 5 7 7-7 7-7-7z',edge:'M4 19 20 5M2 18h4v4H2zm16-16h4v4h-4z',
  face:'M5 5h14v14H5z',grid:'M3 3h18v18H3zm0 6h18M3 15h18M9 3v18m6-18v18',
  plus:'M12 4v16M4 12h16',orbit:'M22 12a10 10 0 1 1-4-8m0-3v5h5M9 12h6m-3-3v6',

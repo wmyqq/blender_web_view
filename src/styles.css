@@ -126,3 +126,201 @@
 .uv-split>*{min-height:0;min-width:0}
 .uv-property-info{padding:4px 0}.uv-property-info code{overflow-wrap:anywhere}
 @container uvSlot (max-width:550px){.uv-split.is-uv-open{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
+
+/* Workbench chrome: sampled from the Blender 4.3 factory Dark theme
+ * (topbar, Outliner, Properties and widget color RNA). Keep view/scenes and
+ * modal controls outside these editor-local rules. */
+.workbench {
+  --chrome-top: #181818;
+  --chrome-tab: #1d1d1d;
+  --chrome-editor: #303030;
+  --chrome-outliner: #282828;
+  --chrome-outline: #3d3d3d;
+  --chrome-control: #545454;
+  --chrome-blue: #4772b3;
+  --chrome-row-active: #334d80;
+  --chrome-row-selected: #1d314d;
+  --chrome-object-active: #ffaf29;
+  --chrome-object-selected: #e96a00;
+}
+
+.workbench > .topbar {
+  background: var(--chrome-top);
+  border-bottom-color: #101010;
+  gap: 6px;
+}
+.topbar .bar-menu button:hover:not(:disabled),
+.topbar .bar-menu button[data-state=open] { background: var(--chrome-outline); }
+.topbar .brand b { color: #d0d0d0; }
+.topbar .workspaces {
+  align-items: flex-end;
+  align-self: stretch;
+  gap: 1px;
+  padding: 4px 0 0 6px;
+  border-left-color: var(--chrome-outline);
+}
+.topbar .workspaces button {
+  height: 100%;
+  background: var(--chrome-tab);
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  padding-inline: 10px;
+  color: #a9a9a9;
+}
+.topbar .workspaces button:hover:not(:disabled) {
+  background: #292929;
+  color: #eee;
+}
+.topbar .workspaces button[aria-pressed=true] {
+  background: var(--chrome-editor);
+  border-color: var(--chrome-outline);
+  color: #fff;
+}
+.workbench > .statusline { background: var(--chrome-top); color: #ccc; }
+
+.viewport-panel > .editorbar {
+  background: var(--chrome-editor);
+  padding-inline: 5px;
+  gap: 4px;
+}
+.viewport-panel > .editorbar > :is(button, select),
+.viewport-panel > .editorbar .pivot-menu select {
+  background-color: var(--chrome-control);
+  border-color: var(--chrome-outline);
+}
+.viewport-panel > .editorbar button[aria-pressed=true] { background: var(--chrome-blue); color: #fff; }
+.viewport-panel > .editorbar > button:hover:not(:disabled),
+.viewport-panel > .editorbar .pickers button:hover:not(:disabled) { background: #656565; }
+.viewport-panel > .editorbar .modeling-menubar button:hover:not(:disabled),
+.viewport-panel > .editorbar .modeling-menubar button[data-state=open] { background: #494949; }
+.viewport-panel > .editorbar .pickers { gap: 0; }
+.viewport-panel > .editorbar .pickers button {
+  background: var(--chrome-control);
+  border: 1px solid var(--chrome-outline);
+  border-radius: 0;
+  padding-inline: 6px;
+}
+.viewport-panel > .editorbar .pickers button:first-child { border-radius: 4px 0 0 4px; }
+.viewport-panel > .editorbar .pickers button:last-child { border-radius: 0 4px 4px 0; }
+.viewport-panel > .editorbar .pickers button + button { border-left: 0; }
+.viewport-panel > .editorbar .pickers button[aria-pressed=true] { background: var(--chrome-blue); }
+.canvasarea .viewlabel { color: #eee; line-height: 1.35; }
+.canvasarea .viewlabel small { color: #ccc; }
+.canvasarea .toolsdock { border: 0; background: none; padding: 0; gap: 2px; }
+.canvasarea .toolsdock button {
+  width: 34px;
+  height: 32px;
+  border: 1px solid var(--chrome-outline);
+  border-radius: 4px;
+  background: #282828eb;
+}
+.canvasarea .toolsdock button:hover:not(:disabled) { background: #454545; }
+.canvasarea .toolsdock button[aria-pressed=true] { background: var(--chrome-blue); }
+.canvasarea .toolsdock button svg { width: 17px; height: 17px; }
+.canvasarea .navtool { flex-direction: column; gap: 4px; }
+.canvasarea .navtool button { background: #242424bd; }
+.canvasarea .navtool button:hover:not(:disabled) { background: #555; }
+.canvasarea .navtool button[aria-pressed=true] { background: var(--chrome-blue); color: #fff; }
+.canvasarea .navtool button svg { width: 15px; height: 15px; }
+
+.outliner, .outliner > .editorbar { background: var(--chrome-outliner); }
+.outliner .search {
+  background: #1d1d1d;
+  border-color: var(--chrome-outline);
+  color: #ccc;
+  width: min(130px, 58%);
+  max-width: none;
+}
+.outliner .search:focus-within { border-color: #73a8df; }
+.outliner .treehead, .outliner .treegroup, .outliner .treerow {
+  min-height: 22px;
+  gap: 5px;
+}
+.outliner .treehead { font-weight: 600; }
+.outliner .treegroup { padding-left: 15px; }
+.outliner .treerow-wrap { background: transparent; }
+.outliner .treerow-wrap:nth-child(even) { background: #ffffff04; }
+.outliner .treerow-wrap:hover { background: #383838; }
+.outliner .treerow-wrap:has(.treerow.selected) { background: var(--chrome-row-selected); }
+.outliner .treerow-wrap:has(.treerow.selected.active) { background: var(--chrome-row-active); }
+.outliner .treerow-wrap .treerow {
+  background: transparent;
+  color: #ddd;
+  box-shadow: none;
+  padding-left: 35px;
+}
+.outliner .treerow-wrap .treerow.active:not(.selected) { box-shadow: inset 2px 0 var(--chrome-object-active); }
+.outliner .treerow-wrap .treerow.selected { color: #fff; }
+.outliner .treerow svg { color: #e5a76d; }
+.outliner .treerow.selected svg { color: var(--chrome-object-selected); }
+.outliner .treerow.active svg { color: var(--chrome-object-active); }
+.outliner .treerow small { color: #c3c3c3; }
+.outliner .eye { border-radius: 2px; }
+.outliner .eye:hover:not(:disabled) { background: #ffffff1d; color: #fff; }
+
+.properties, .properties > .editorbar { background: var(--chrome-editor); }
+.properties .inspector-tabs {
+  background: var(--chrome-tab);
+  border: 0;
+  padding: 3px 0 3px 4px;
+  gap: 2px;
+}
+.properties .inspector-tabs button {
+  height: 28px;
+  border: 1px solid transparent;
+  border-right: 0;
+  border-radius: 4px 0 0 4px;
+  color: #c5c5c5;
+}
+.properties .inspector-tabs button:hover:not(:disabled) { background: #373737; }
+.properties .inspector-tabs button[data-state=active] {
+  background: var(--chrome-editor);
+  border-color: var(--chrome-outline);
+  color: #eee;
+}
+.properties .inspector-tabs button[data-context=object] { color: #ffaf62; }
+.properties .inspector-tabs button[data-context=mesh] { color: #86c883; }
+.properties .inspector-tabs button[data-context=mods] { color: #83b7f0; }
+.properties .inspector-tabs button[data-context=material] { color: #ee817d; }
+.properties .content h3 { color: #e6e6e6; border-color: #484848; }
+.properties .content .row:not(.triple) > button { white-space: normal; text-align: center; }
+.properties .object-axis-stack { display: grid; gap: 1px; margin-block: 5px 9px; }
+.properties .object-axis-field {
+  display: grid;
+  grid-template-columns: minmax(21px, max-content) minmax(0,1fr);
+  align-items: center;
+  min-width: 0;
+  color: #e6e6e6;
+  background: var(--chrome-control);
+  border: 1px solid var(--chrome-outline);
+}
+.properties .object-axis-field:first-child { border-radius: 4px 4px 0 0; }
+.properties .object-axis-field:last-child { border-radius: 0 0 4px 4px; }
+.properties .object-axis-field > span { padding-left: 7px; }
+.properties .object-axis-field > input {
+  width: 100%;
+  min-width: 0;
+  min-height: 21px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.properties .object-axis-field > input:focus { background: #222; }
+.properties .object-axis-field:focus-within { z-index: 1; }
+.properties .object-axis-field:has(> input:disabled) { color: #aaa; background: #404040; }
+.properties .object-axis-field > input:disabled { cursor: not-allowed; }
+.properties .content .apply:not(:disabled) { background: var(--chrome-blue); border-color: var(--chrome-outline); }
+.properties .content .apply:hover:not(:disabled) { background: #5580bd; }
+
+@container modelingViewport (max-width:880px) {
+  .viewport-panel > .editorbar { height: auto; min-height: 29px; flex-basis: auto; flex-wrap: wrap; padding-block: 3px; }
+  .viewport-panel > .editorbar > .space { flex: 1 0 .5em; }
+}
+@media(max-width:750px) {
+  .topbar .workspaces button { padding-inline: 6px; }
+  .outliner .treerow-wrap .treerow { padding-left: 25px; }
+}

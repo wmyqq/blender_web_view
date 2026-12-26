@@ -1951,8 +1951,7 @@ const canToggleViewportRegions=computed(()=>online.value&&!busy.value&&!inCamera
   !numericTransform.value&&!insetActive.value&&!extrudeActive.value&&!duplicatePlacement.value&&
   !slideVertexActive.value&&tool.value==='select'&&!vp?.hasGrab())
 function toggleViewportRegion(key){
-  if(!canToggleViewportRegions.value||!['toolbar','sidebar'].includes(key)||
-     (key==='toolbar'&&display.value!=='edit'))return false
+  if(!canToggleViewportRegions.value||!['toolbar','sidebar'].includes(key))return false
   const now=!viewportRegions.value[key],id=viewportRegionKey.value
   viewportRegionOverrides.value={...viewportRegionOverrides.value,[id]:{
     ...viewportRegionOverrides.value[id],[key]:now
@@ -1973,6 +1972,19 @@ const sidebarTransforms=computed(()=>{
     {key:'rotation',label:'欧拉旋转（度）',values:rot.value,step:1},
     {key:'scale',label:'缩放',values:scale.value,step:.1}]
 })
+// Object transforms already use explicit native RNA writes through the Item panel.
+// These toolbar shortcuts reveal that panel; they are not drag gizmos or new mesh operations.
+function canOpenObjectToolbarAxis(channel){
+  const group=sidebarTransforms.value.find(item=>item.key===channel)
+  return canToggleViewportRegions.value&&display.value==='object'&&canWriteObjectTransform.value&&
+    !!group?.values&&group.values.some((_,i)=>!axisLocked(channel,i))
+}
+async function openObjectToolbarAxis(channel){
+  if(!canOpenObjectToolbarAxis(channel))return
+  if(!showViewportSidebar.value&&!toggleViewportRegion('sidebar'))return
+  await nextTick()
+  host.value?.parentElement?.querySelector(`.native-viewport-sidebar [data-transform-group="${channel}"] input:not(:disabled)`)?.focus()
+}
 const itemDimensions=computed(()=>display.value==='object'&&objectPicked.value&&!readOnlyObject.value?
   nativeDimensions(mesh.value?.dimensions):null)
 const dimensionDialog=ref(false),dimensionDraft=shallowRef(null),dimensionValues=ref([])
@@ -4891,8 +4903,8 @@ const opCatalog=computed(()=>{
 const modelingMenu=ref('')
 const modelingGroups=[
   ['vertex','顶点',['connect-vertex-path','vertex-bevel','slide','weld']],
-  ['edge','边',['extrude','spin-wire','bevel','bridge-rims','loop','dissolve','select-boundary']],
-  ['face','面',['extrude','extrude-normals','individual-extrude','inset','outset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','planarize-faces','join-tri-pair','fill-rim','grid-fill']]
+  ['edge','边',['extrude','spin-wire','bevel','bridge-rims','rotate-edge-cw','rotate-edge-ccw','loop','dissolve','select-boundary']],
+  ['face','面',['extrude','extrude-normals','individual-extrude','inset','poke-faces','outset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','planarize-faces','join-tri-pair','fill-rim','grid-fill']]
 ]
 const viewportSelectMenu=computed(()=>viewportSelectTree(opCatalog.value))
 let returnViewportFocus=false
@@ -4997,6 +5009,9 @@ watch(display,m=>{if(m!=='edit')modelingMenu.value=''})
 function launchViewportOperation(group,id){
   const find=()=>viewportMenus.value.find(m=>m.id===group)?.items.find(x=>x.id===id&&x.enabled)
   if(!find()||display.value!=='edit')return
+  // Immediate Poke/Rotate Edge edits don't open another dialog. Keep the
+  // canvas focused instead of letting Reka focus the menu trigger.
+  if(['poke-faces','rotate-edge-cw','rotate-edge-ccw'].includes(id))returnViewportFocus=true
   modelingMenu.value=''
   nextTick(()=>{
     if(display.value!=='edit')return
@@ -6797,7 +6812,7 @@ async function acceptObjectContext(kind,intent){
           </MenubarSubContent></MenubarPortal>
         </MenubarSub>
         <MenubarItem :disabled="!!numericTransform" @select="setCam('iso')">45° 用户视角</MenubarItem>
-        <MenubarItem :disabled="!canToggleViewportRegions||display!=='edit'" @select="toggleViewportRegion('toolbar')">{{viewportRegions.toolbar?'隐藏视口工具栏':'显示视口工具栏'}} <kbd>T</kbd></MenubarItem>
+        <MenubarItem :disabled="!canToggleViewportRegions" @select="toggleViewportRegion('toolbar')">{{viewportRegions.toolbar?'隐藏视口工具栏':'显示视口工具栏'}} <kbd>T</kbd></MenubarItem>
         <MenubarItem :disabled="!canToggleViewportRegions" @select="toggleViewportRegion('sidebar')">{{showViewportSidebar?'隐藏视口侧栏':'显示视口侧栏'}} <kbd>N</kbd></MenubarItem>
         <MenubarItem @select="restoreNative">恢复 Blender 原生视角</MenubarItem>
         <MenubarItem :disabled="!canSaveView" @select="openViewSave">保存当前视角到 Blender</MenubarItem>
@@ -7887,7 +7902,7 @@ async function acceptObjectContext(kind,intent){
                 <MeshTopbarMenu v-bind="meshMenuInputs" @run="runMeshMenu" @close-auto-focus="restoreViewportFocusOnClose"/>
                 <MenubarMenu v-for="group in viewportMenus" :key="group.id" :value="group.id">
                   <MenubarTrigger class="modeling-trigger">{{group.label}}</MenubarTrigger>
-                  <MenubarPortal><MenubarContent class="pop" :side-offset="2">
+                  <MenubarPortal><MenubarContent class="pop" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
                     <MenubarItem v-for="item in group.items" :key="item.id" :disabled="!item.enabled"
                       @select="launchViewportOperation(group.id,item.id)">{{item.label}} <kbd v-if="item.shortcut">{{item.shortcut}}</kbd></MenubarItem>
                   </MenubarContent></MenubarPortal>
@@ -7981,8 +7996,15 @@ async function acceptObjectContext(kind,intent){
                 <button aria-label="放大画框" @click="vp?.filmAction(1.2)">+</button>
                 <button aria-label="重置画框" @click="vp?.filmAction('reset')">适应</button>
               </div>
-              <div class="toolsdock" v-if="display==='edit'&&viewportRegions.toolbar&&!inCamera&&!previewing" aria-label="视口工具栏">
+              <div class="toolsdock" v-if="viewportRegions.toolbar&&!inCamera&&!previewing" aria-label="视口工具栏">
                 <button :aria-pressed="tool==='select'" @click="tool='select'" aria-label="选择工具" title="选择"><Icon name="select"/></button>
+                <template v-if="display==='object'">
+                  <button type="button" :disabled="!canPlaceCursor||tool!=='select'" @click="editCursorDialog" aria-label="3D 游标坐标工具" title="3D 游标：输入世界坐标（Shift+右键可放置游标）"><Icon name="cursor"/></button>
+                  <button type="button" :disabled="!canOpenObjectToolbarAxis('position')" @click="openObjectToolbarAxis('position')" aria-label="移动对象（数值）" title="移动对象：打开位置数值面板"><Icon name="move"/></button>
+                  <button type="button" :disabled="!canOpenObjectToolbarAxis('rotation')" @click="openObjectToolbarAxis('rotation')" aria-label="旋转对象（数值）" title="旋转对象：打开欧拉旋转数值面板"><Icon name="rotate"/></button>
+                  <button type="button" :disabled="!canOpenObjectToolbarAxis('scale')" @click="openObjectToolbarAxis('scale')" aria-label="缩放对象（数值）" title="缩放对象：打开缩放数值面板"><Icon name="scale"/></button>
+                </template>
+                <template v-else>
                 <button :aria-pressed="tool==='move'" :disabled="!writable" @click="setTool('move')" aria-label="移动手柄" title="移动 G"><Icon name="move"/></button>
                 <button :aria-pressed="tool==='place'" :disabled="!writable" @click="setTool('place')" aria-label="放置顶点" title="放置顶点"><Icon name="vertex"/></button>
                 <button :disabled="!writable" @click="quickCut" :aria-pressed="tool==='loop'" aria-label="环切工具" title="环切 Ctrl+R"><Icon name="cut"/></button>
@@ -7990,7 +8012,8 @@ async function acceptObjectContext(kind,intent){
                   :aria-label="mesh.knifeFoldedPathBlock===null||mesh.knifePathBlock===null?'切割 Knife（K）':'单面切割 Knife（K）'"
                   :title="mesh.knifeBlock??(mesh.knifeFoldedPathBlock===null?'Knife：同面、共面或受限折面 · K':mesh.knifePathBlock===null
                     ?'Knife：两个可见边界点，单面或 2–8 个连续共面凸面 · K'
-                    :'单面切割 Knife：同一可见严格凸平面的两个边界点 · K')">K</button>
+                    :'单面切割 Knife：同一可见严格凸平面的两个边界点 · K')"><Icon name="knife"/></button>
+                </template>
               </div>
               <div class="navigation" aria-label="视口导航">
                 <div class="gizmo">
@@ -8004,7 +8027,9 @@ async function acceptObjectContext(kind,intent){
                     @click="setCam(e.view)">{{e.sign<0?'−':''}}{{e.axis.toUpperCase()}}</button>
                 </div>
                 <div class="navtool"><button @click="setCam('iso')" aria-label="用户透视" title="用户视角"><Icon name="orbit"/></button>
-                  <button @click="frameSelectedMeshes(true);host?.querySelector('canvas')?.focus({preventScroll:true})" aria-label="聚焦对象" title="框入选中 Num."><Icon name="fit"/></button></div>
+                  <button @click="frameSelectedMeshes(true);host?.querySelector('canvas')?.focus({preventScroll:true})" aria-label="聚焦对象" title="框入选中 Num."><Icon name="fit"/></button>
+                  <button type="button" :disabled="!inCamera&&(!frameCamera?.projection||!!localTarget||!!numericTransform)" :aria-pressed="inCamera" @click="toggleSceneCamera" aria-label="场景相机取景切换" title="场景相机取景 Num0"><Icon name="camera"/></button>
+                  <button type="button" :disabled="!!numericTransform" :aria-pressed="projection==='ortho'&&!inCamera" @click="toggleProjection" aria-label="切换透视正交" title="透视／正交 Num5"><Icon :name="projection==='ortho'?'orthographic':'perspective'"/></button></div>
               </div>
               <aside v-if="showViewportSidebar" class="native-viewport-sidebar" aria-label="视口侧栏">
                 <header><strong>项目（Item）</strong><button title="关闭侧栏 N" aria-label="关闭视口侧栏"
@@ -8013,7 +8038,7 @@ async function acceptObjectContext(kind,intent){
                   <h4>变换 <small v-if="!canWriteObjectTransform">只读</small></h4>
                   <form novalidate @submit.prevent="transform">
                     <fieldset :disabled="!canWriteObjectTransform">
-                      <div v-for="group in sidebarTransforms" :key="group.key">
+                      <div v-for="group in sidebarTransforms" :key="group.key" :data-transform-group="group.key">
                         <b>{{group.label}}</b>
                         <template v-if="group.values">
                           <label v-for="(_,i) in group.values" :key="i" class="viewport-value">
@@ -8117,7 +8142,7 @@ async function acceptObjectContext(kind,intent){
             <MeshWriteNotice :notice="meshReadonlyNotice"/>
             <ReadOnlyObject v-if="readOnlyObject" :object="readOnlyObject"/>
             <TabsRoot v-else class="inspector" v-model="propTab" orientation="vertical">
-              <TabsList class="inspector-tabs" aria-label="属性分类"><TabsTrigger v-for="[key,icon,label] in contextTabs" :key="key" :value="key" :title="label" :aria-label="label"><Icon :name="icon"/></TabsTrigger></TabsList>
+              <TabsList class="inspector-tabs" aria-label="属性分类"><TabsTrigger v-for="[key,icon,label] in contextTabs" :key="key" :value="key" :data-context="key" :title="label" :aria-label="label"><Icon :name="icon"/></TabsTrigger></TabsList>
               <TabsContent value="tool" class="content">
                 <h3>网格编辑 <span>{{sel.length}} {{labels[mode]}}</span></h3>
                 <p v-if="display!=='edit'" class="hint">切到编辑模式使用点、边、面工具。</p>
@@ -8182,9 +8207,28 @@ async function acceptObjectContext(kind,intent){
                 <p v-if="showLegacySharedMeshHint(mesh)" class="hint">{{mesh.meshUsers}} 个对象共享网格，几何编辑已锁定。</p>
                 <button v-if="mesh?.meshUsers>1" :disabled="!canMakeSingleUser" class="wide" @click="openSingleUserMesh">解除网格共享…</button>
                 <fieldset :disabled="!canWriteObjectTransform">
-                  <h4>位置</h4><div class="row triple"><input v-for="(_,i) in pos" :key="i" v-model.number="pos[i]" :aria-label="'对象位置 '+'XYZ'[i]" :disabled="axisLocked('position',i)" type="number" step=".1"></div>
-                  <h4>欧拉旋转（度）</h4><div v-if="rot" class="row triple"><input v-for="(_,i) in rot" :key="i" v-model.number="rot[i]" :aria-label="'对象旋转 '+'XYZ'[i]" :disabled="axisLocked('rotation',i)" type="number" step="1"></div><p class="hint" v-else>非欧拉旋转只读。</p>
-                  <h4>缩放</h4><div class="row triple"><input v-for="(_,i) in scale" :key="i" v-model.number="scale[i]" :aria-label="'对象缩放 '+'XYZ'[i]" :disabled="axisLocked('scale',i)" type="number" step=".1"></div>
+                  <h4>位置</h4>
+                  <div class="object-axis-stack">
+                    <label v-for="(_,i) in pos" :key="i" class="object-axis-field">
+                      <span aria-hidden="true">{{ 'XYZ'[i] }}</span>
+                      <input v-model.number="pos[i]" :aria-label="'对象位置 '+'XYZ'[i]" :disabled="axisLocked('position',i)" type="number" step=".1">
+                    </label>
+                  </div>
+                  <h4>欧拉旋转（度）</h4>
+                  <div v-if="rot" class="object-axis-stack">
+                    <label v-for="(_,i) in rot" :key="i" class="object-axis-field">
+                      <span aria-hidden="true">{{ 'XYZ'[i] }}</span>
+                      <input v-model.number="rot[i]" :aria-label="'对象旋转 '+'XYZ'[i]" :disabled="axisLocked('rotation',i)" type="number" step="1">
+                    </label>
+                  </div>
+                  <p class="hint" v-else>非欧拉旋转只读。</p>
+                  <h4>缩放</h4>
+                  <div class="object-axis-stack">
+                    <label v-for="(_,i) in scale" :key="i" class="object-axis-field">
+                      <span aria-hidden="true">{{ 'XYZ'[i] }}</span>
+                      <input v-model.number="scale[i]" :aria-label="'对象缩放 '+'XYZ'[i]" :disabled="axisLocked('scale',i)" type="number" step=".1">
+                    </label>
+                  </div>
                   <button class="apply wide" :disabled="!transformDraftValid" @click="transform">写入对象变换</button>
                 </fieldset>
               </TabsContent>
