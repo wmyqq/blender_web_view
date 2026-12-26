@@ -1865,6 +1865,10 @@ export function viewport(host, handlers){
     if(commit&&grab.axis&&grab.digits&&!Number.isFinite(Number(grab.digits)))return
     if(grab.proportional&&commit&&(!checkProportionalViewGuard()||!handlers.proportionalReady?.()))return
     const d=grab.delta.clone(),proportional=grab.proportional
+    // Local UI provenance only; ordinary G can retain a witnessed direct
+    // click history after the unchanged native move request succeeds.
+    const gOrigin=!proportional&&!grab.objectScope&&mesh===meshBase&&['v','e'].includes(mode)?
+      {kind:'EDIT_G',mesh,mode,ids:sel.slice(),vertices:[...grab.ids]}:null
     if(grab.objectScope){
       if(commit&&!grab.valid)return
       const session=grab
@@ -1889,7 +1893,7 @@ export function viewport(host, handlers){
       else handlers.proportionalCancel?.()
       return
     }
-    if(commit&&d.lengthSq()>1e-14)handlers.move(blender(d))
+    if(commit&&d.lengthSq()>1e-14)handlers.move(blender(d),gOrigin)
     else handlers.grabCanceled?.()
   }
   function setProportionalWeights(weights,radius){

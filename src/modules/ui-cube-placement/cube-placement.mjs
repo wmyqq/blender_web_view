@@ -200,6 +200,19 @@ export function cardinalBoxMouseHeightSpec(footprint,anchor,cursor,view){
 export function canonicalCardinalDepthProjection(anchor,project,view){
   return Object.hasOwn(boxFrames,view)&&coordinate(anchor)&&canonicalTopDepthProjection(depthPlaneFrame(anchor,view),p=>project(depthPlaneWorld(p,view)))
 }
+// Independent circular base retains the signed native bounding-square
+// drag but leaves the second step's depth unconstrained by its diameter.
+export function cardinalCircularFootprintSpec(start,end,base,view){
+  if(!Object.hasOwn(boxFrames,view)||!coordinate(start)||!coordinate(end))return null
+  const f=cylinderFootprintSpec(depthPlaneFrame(start,view),depthPlaneFrame(end,view),Math.sign(boxFrames[view][2])*base)
+  return f?{radius:f.radius,at:depthPlaneWorld(f.at,view)}:null
+}
+export function cardinalCircularMouseHeightSpec(footprint,anchor,cursor,view){
+  if(!Object.hasOwn(boxFrames,view)||!footprint||!coordinate(footprint.at)||!coordinate(anchor)||!coordinate(cursor))return null
+  const d=circularMouseHeightSpec({...footprint,at:depthPlaneFrame(footprint.at,view)},
+    depthPlaneFrame(anchor,view),depthPlaneFrame(cursor,view))
+  return d?{radius:d.radius,depth:d.depth,at:depthPlaneWorld(d.at,view)}:null
+}
 export const frontBoxFootprintSpec=(a,b,y)=>cardinalBoxFootprintSpec(a,b,y,'front')
 export const frontBoxMouseHeightSpec=(f,a,b)=>cardinalBoxMouseHeightSpec(f,a,b,'front')
 export const canonicalFrontDepthProjection=(a,p)=>canonicalCardinalDepthProjection(a,p,'front')
@@ -259,7 +272,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const rectangle=drag.scope.kind==='cube'&&drag.scope.rectangle===true
     const circularDepth=(drag.scope.kind==='cylinder'&&drag.scope.independentCylinder===true)||(drag.scope.kind==='cone'&&drag.scope.mouseDepth===true)
     const sphere=drag.scope.kind==='uv_sphere',ico=drag.scope.kind==='ico_sphere',cylinder=drag.scope.kind==='cylinder',cone=drag.scope.kind==='cone',round=sphere||ico||cylinder||cone
-    const spec=rectangle?cardinalBoxFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope)):(cone||cylinder)&&drag.scope.frontFixed?frontCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.rightFixed?rightCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.backFixed?backCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.leftFixed?leftCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.bottomFixed?bottomCylinderPlacementSpec(drag.start,p,drag.scope.baseZ):(sphere||ico)&&drag.scope.frontFixed?frontSpherePlacementSpec(drag.start,p,drag.scope.baseY):(sphere||ico)&&drag.scope.rightFixed?rightSpherePlacementSpec(drag.start,p,drag.scope.baseX):(sphere||ico)&&drag.scope.backFixed?backSpherePlacementSpec(drag.start,p,drag.scope.baseY):(sphere||ico)&&drag.scope.leftFixed?leftSpherePlacementSpec(drag.start,p,drag.scope.baseX):(sphere||ico)&&drag.scope.bottomFixed?bottomSpherePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.bottomFixed?bottomCubePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.rightFixed?rightCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.leftFixed?leftCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.frontFixed?frontCubePlacementSpec(drag.start,p,drag.scope.baseY):drag.scope.backFixed?backCubePlacementSpec(drag.start,p,drag.scope.baseY):circularDepth?cylinderFootprintSpec(drag.start,p,drag.scope.baseZ):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
+    const spec=rectangle?cardinalBoxFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope)):circularDepth?cardinalCircularFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope)):(cone||cylinder)&&drag.scope.frontFixed?frontCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.rightFixed?rightCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.backFixed?backCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.leftFixed?leftCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.bottomFixed?bottomCylinderPlacementSpec(drag.start,p,drag.scope.baseZ):(sphere||ico)&&drag.scope.frontFixed?frontSpherePlacementSpec(drag.start,p,drag.scope.baseY):(sphere||ico)&&drag.scope.rightFixed?rightSpherePlacementSpec(drag.start,p,drag.scope.baseX):(sphere||ico)&&drag.scope.backFixed?backSpherePlacementSpec(drag.start,p,drag.scope.baseY):(sphere||ico)&&drag.scope.leftFixed?leftSpherePlacementSpec(drag.start,p,drag.scope.baseX):(sphere||ico)&&drag.scope.bottomFixed?bottomSpherePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.bottomFixed?bottomCubePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.rightFixed?rightCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.leftFixed?leftCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.frontFixed?frontCubePlacementSpec(drag.start,p,drag.scope.baseY):drag.scope.backFixed?backCubePlacementSpec(drag.start,p,drag.scope.baseY):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
     if(!spec)return {small:true}
     const [x,y,z]=spec.at,h=round?spec.radius:spec.size/2
     const dx=rectangle?spec.width/2:h,dy=rectangle?spec.depth/2:h,bottom=drag.scope.bottomFixed?drag.scope.baseZ:rectangle||circularDepth?z:z-h
@@ -284,7 +297,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const p=worldAt(e,basePlane(depthStage.scope),axisView)
     if(!p)return null
     const box=depthStage.scope.kind==='cube'
-    const spec=box?cardinalBoxMouseHeightSpec(depthStage.footprint,depthStage.anchor,p,axisView):circularMouseHeightSpec(depthStage.footprint,depthStage.anchor,p)
+    const spec=box?cardinalBoxMouseHeightSpec(depthStage.footprint,depthStage.anchor,p,axisView):cardinalCircularMouseHeightSpec(depthStage.footprint,depthStage.anchor,p,axisView)
     if(!spec)return {small:true}
     // For top orthographic view, flatten the upper rim into the base plane
     // then offset its display by depth along the native chosen diagonal.

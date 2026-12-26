@@ -386,3 +386,24 @@ test('similar face smooth refuses missing native scope/seed and rejects wrong re
  h.calls[0].resolve({...receipt,kind:'SIMILAR_FACE_SMOOTH',mode:'f',ids:[1],history:[],extend:true});await settle()
  assert.deepEqual(h.sel.value,[0]);assert.match(h.err.value,/无法验证/)
 })
+
+test('native coplanar uses raw combined 0–1 plane threshold, not normalized degrees; preserves seed/history',async t=>{
+ for(const threshold of [0,.01,.125,1]){
+  const h=harness(t);h.mode.value='f';assert.ok(h.openSimilarFaceMetric('COPLANAR'))
+  assert.equal(h.areaThreshold.value,.01);assert.equal(h.calls.length,0)
+  h.areaThreshold.value=threshold;assert.ok(h.applySimilarArea())
+  const selection={kind:'SIMILAR_FACE_COPLANAR',mode:'f',ids:[0],history:[0],threshold,compare:'EQUAL'}
+  assert.deepEqual(JSON.parse(h.calls[0].options.body).selection,selection)
+  h.calls[0].resolve({...receipt,...selection,ids:[0],extend:true});await settle()
+  assert.deepEqual(h.sel.value,[0]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.status.value,/原生相似共面.*未写入存档/)
+ }
+})
+test('native coplanar refuses invalid bounds, non-EQUAL, stale intent and wrong native receipt',async t=>{
+ const h=harness(t);h.mode.value='f';assert.ok(h.openSimilarFaceMetric('COPLANAR'))
+ for(const value of [-1,1.01,NaN,'0.1']){h.areaThreshold.value=value;assert.ok(!h.applySimilarArea())}
+ h.areaThreshold.value=.125;h.areaCompare.value='GREATER';assert.ok(!h.applySimilarArea());h.areaCompare.value='EQUAL'
+ h.meshPickHistory.value=[];assert.ok(!h.applySimilarArea());assert.equal(h.calls.length,0)
+ h.areaDialog.value=false;h.meshPickHistory.value=[0];assert.ok(h.openSimilarFaceMetric('COPLANAR'));assert.ok(h.applySimilarArea())
+ h.calls[0].resolve({...receipt,kind:'SIMILAR_FACE_COPLANAR',mode:'f',ids:[0],threshold:.125,compare:'EQUAL',extend:true});await settle()
+ assert.match(h.err.value,/无法验证/)
+})

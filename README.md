@@ -220,3 +220,8 @@ MESH-45/46：受证书约束的独立裸边等分（边选择域，边菜单 Sub
 - Native Select Similar Face Smooth directly compares the original Blender face smooth/flat flag, independent of sharp edge marks and displayed normals. Mixed references follow native visible selection and preserve direct history without archive writes.
 
 - Object Cube independent rectangular base and second mouse depth now covers all six standard orthographic directions; back, left and bottom preserve native local axes, first-release/no-write, negative refusal and single-step Undo.
+
+- Native Select Similar Coplanar compares actual world-space plane distance and Blender native normal orientation with the original scalar tolerance; no conversion to degrees or inferred display geometry.
+- Ordinary direct Edit G point/edge moves preserve already-known active selection history only when the original identity and exact native coordinates are verified; unrelated operations and Undo/Redo retain existing behavior.
+
+- Object Cylinder independently sets radius and second mouse depth in all six standard orthographic views; fixed ratio markers and Edit mode remain separate, with native 32-sided caps and unchanged older behavior.

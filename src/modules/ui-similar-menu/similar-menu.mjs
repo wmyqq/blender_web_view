@@ -21,15 +21,15 @@ export const similarRows=Object.freeze([
  ['FACE_SIDES','多边形边数','Polygon Sides','f',true],
  ['FACE_PERIMETER','周长','Perimeter','f',true],
  ['FACE_NORMAL','法线','Normal','f',true],
- ['FACE_COPLANAR','共面','Coplanar','f',false],
+ ['FACE_COPLANAR','共面','Coplanar','f',true],
  ['FACE_SMOOTH','平直/平滑','Flat/Smooth','f',true],
  ['FACE_FREESTYLE','Freestyle 面标记','Freestyle Face Marks','f',false],
  ['FACE_REGIONS','面区域','Face Regions',null,false]
 ].map(([kind,label,english,domain,route])=>Object.freeze({kind,label,english,domain,route})))
 export const similarRowsFor=mode=>['v','e','f'].includes(mode)?similarRows.filter(r=>r.domain===mode||r.domain===null):[]
-export function similarAllowed(scope,{vertexNormal=false,vertexFaces=false,vertexEdges=false,edgeMetric=false,edgeLength=edgeMetric,edgeFaceCount=false,edgeSeam=false,edgeSharp=false,faceMetric=false,faceArea=faceMetric,faceSides=faceMetric,facePerimeter=faceMetric,faceMaterial=false,faceSmooth=false}={}){
+export function similarAllowed(scope,{vertexNormal=false,vertexFaces=false,vertexEdges=false,edgeMetric=false,edgeLength=edgeMetric,edgeFaceCount=false,edgeSeam=false,edgeSharp=false,faceMetric=false,faceArea=faceMetric,faceSides=faceMetric,facePerimeter=faceMetric,faceMaterial=false,faceSmooth=false,faceCoplanar=false}={}){
  const enabled={VERT_NORMAL:vertexNormal,VERT_FACES:vertexFaces,VERT_EDGES:vertexEdges,EDGE_LENGTH:edgeLength,EDGE_DIR:edgeMetric,EDGE_FACES:edgeFaceCount,EDGE_SEAM:edgeSeam,EDGE_SHARP:edgeSharp,
-    FACE_MATERIAL:faceMaterial,FACE_AREA:faceArea,FACE_SIDES:faceSides,FACE_PERIMETER:facePerimeter,FACE_NORMAL:faceMetric,FACE_SMOOTH:faceSmooth}
+    FACE_MATERIAL:faceMaterial,FACE_AREA:faceArea,FACE_SIDES:faceSides,FACE_PERIMETER:facePerimeter,FACE_NORMAL:faceMetric,FACE_SMOOTH:faceSmooth,FACE_COPLANAR:faceCoplanar}
  return scope?similarRowsFor(scope.mode).filter(r=>r.route&&enabled[r.kind]).map(r=>r.kind):[]
 }
 export function canOpenSimilarMenu(event,canvas){

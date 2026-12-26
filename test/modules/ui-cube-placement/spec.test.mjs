@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cardinalBoxFootprintSpec,cardinalBoxMouseHeightSpec,canonicalCardinalDepthProjection,rightBoxFootprintSpec,rightBoxMouseHeightSpec,canonicalRightDepthProjection,frontBoxFootprintSpec,frontBoxMouseHeightSpec,canonicalFrontDepthProjection,cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,conePlacementApex,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {cardinalCircularFootprintSpec,cardinalCircularMouseHeightSpec,cardinalBoxFootprintSpec,cardinalBoxMouseHeightSpec,canonicalCardinalDepthProjection,rightBoxFootprintSpec,rightBoxMouseHeightSpec,canonicalRightDepthProjection,frontBoxFootprintSpec,frontBoxMouseHeightSpec,canonicalFrontDepthProjection,cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,conePlacementApex,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -221,5 +221,21 @@ test('back left bottom free base and toward-view diagonal keep local dimensions 
    assert.deepEqual(cardinalBoxMouseHeightSpec(f,end,move,view),{width:dim[0],depth:dim[1],height:h,at:expect})
    assert.equal(cardinalBoxMouseHeightSpec(f,end,start,view),null)
    assert.equal(canonicalCardinalDepthProjection(end,project,view),true)
+ }
+})
+
+test('cardinal independent circular base retains radius and positive projected depth in every signed plane',()=>{
+ const h=Math.fround(Math.SQRT2)
+ for(const [view,start,end,base,move,expect] of [
+   ['front',[1,-.75,2],[4,-.75,4],-.75,[5,-.75,5],[2.5,Math.fround(-.75-h/2),3.5]],
+   ['side',[.5,1,2],[.5,4,4],.5,[.5,5,5],[Math.fround(.5+h/2),2.5,3.5]],
+   ['back',[4,-.75,2],[1,-.75,4],-.75,[0,-.75,5],[2.5,Math.fround(-.75+h/2),3.5]],
+   ['left',[.5,4,2],[.5,1,4],.5,[.5,0,5],[Math.fround(.5-h/2),2.5,3.5]],
+   ['bottom',[1,4,1.5],[4,2,1.5],1.5,[5,1,1.5],[2.5,2.5,Math.fround(1.5-h/2)]]
+ ]){
+   const f=cardinalCircularFootprintSpec(start,end,base,view)
+   assert.equal(f.radius,1.5)
+   assert.deepEqual(cardinalCircularMouseHeightSpec(f,end,move,view),{radius:1.5,depth:h,at:expect})
+   assert.equal(cardinalCircularMouseHeightSpec(f,end,start,view),null)
  }
 })

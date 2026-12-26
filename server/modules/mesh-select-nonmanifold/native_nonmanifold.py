@@ -99,13 +99,17 @@ def native_select_similar_face_smooth(ob,data,*,editable,selectable,limit):
     return _native_select_trait(ob,data,editable=editable,selectable=selectable,limit=limit,loose=False,similar_face_smooth=True)
 
 
-def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=False,sides=False,similar_length=False,similar_area=False,similar_direction=False,similar_edge_faces=False,similar_perimeter=False,similar_normal=False,similar_material=False,similar_face_sides=False,similar_vertex_edges=False,similar_vertex_faces=False,similar_vertex_normal=False,similar_edge_seam=False,similar_edge_sharpness=False,similar_face_smooth=False):
-    similar_metric=similar_length or similar_area or similar_direction or similar_perimeter or similar_normal or similar_vertex_normal
-    metric_label='相同平直/平滑状态' if similar_face_smooth else '相同锐边状态' if similar_edge_sharpness else '相同接缝状态' if similar_edge_seam else '相似点法线' if similar_vertex_normal else '相邻面数量' if similar_vertex_faces else '相连边数量' if similar_vertex_edges else '相似多边形边数' if similar_face_sides else '相同材质' if similar_material else '相似法线方向' if similar_normal else '相似周长' if similar_perimeter else '相邻面数量' if similar_edge_faces else '相似边方向' if similar_direction else '相似面积' if similar_area else '相似边长'
-    kind='SIMILAR_FACE_SMOOTH' if similar_face_smooth else 'SIMILAR_EDGE_SHARPNESS' if similar_edge_sharpness else 'SIMILAR_EDGE_SEAM' if similar_edge_seam else 'SIMILAR_VERT_NORMAL' if similar_vertex_normal else 'SIMILAR_VERT_FACES' if similar_vertex_faces else 'SIMILAR_VERT_EDGES' if similar_vertex_edges else 'SIMILAR_FACE_SIDES' if similar_face_sides else 'SIMILAR_FACE_MATERIAL' if similar_material else 'SIMILAR_FACE_NORMAL' if similar_normal else 'SIMILAR_FACE_PERIMETER' if similar_perimeter else 'SIMILAR_EDGE_FACES' if similar_edge_faces else 'SIMILAR_EDGE_DIRECTION' if similar_direction else 'SIMILAR_FACE_AREA' if similar_area else 'SIMILAR_EDGE_LENGTH' if similar_length else 'FACES_BY_SIDES' if sides else 'INTERIOR_FACES' if interior else 'LOOSE' if loose else KIND
+def native_select_similar_coplanar(ob,data,*,editable,selectable,limit):
+    return _native_select_trait(ob,data,editable=editable,selectable=selectable,limit=limit,loose=False,similar_coplanar=True)
+
+
+def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=False,sides=False,similar_length=False,similar_area=False,similar_direction=False,similar_edge_faces=False,similar_perimeter=False,similar_normal=False,similar_material=False,similar_face_sides=False,similar_vertex_edges=False,similar_vertex_faces=False,similar_vertex_normal=False,similar_edge_seam=False,similar_edge_sharpness=False,similar_face_smooth=False,similar_coplanar=False):
+    similar_metric=similar_length or similar_area or similar_direction or similar_perimeter or similar_normal or similar_vertex_normal or similar_coplanar
+    metric_label='相似共面' if similar_coplanar else '相同平直/平滑状态' if similar_face_smooth else '相同锐边状态' if similar_edge_sharpness else '相同接缝状态' if similar_edge_seam else '相似点法线' if similar_vertex_normal else '相邻面数量' if similar_vertex_faces else '相连边数量' if similar_vertex_edges else '相似多边形边数' if similar_face_sides else '相同材质' if similar_material else '相似法线方向' if similar_normal else '相似周长' if similar_perimeter else '相邻面数量' if similar_edge_faces else '相似边方向' if similar_direction else '相似面积' if similar_area else '相似边长'
+    kind='SIMILAR_FACE_COPLANAR' if similar_coplanar else 'SIMILAR_FACE_SMOOTH' if similar_face_smooth else 'SIMILAR_EDGE_SHARPNESS' if similar_edge_sharpness else 'SIMILAR_EDGE_SEAM' if similar_edge_seam else 'SIMILAR_VERT_NORMAL' if similar_vertex_normal else 'SIMILAR_VERT_FACES' if similar_vertex_faces else 'SIMILAR_VERT_EDGES' if similar_vertex_edges else 'SIMILAR_FACE_SIDES' if similar_face_sides else 'SIMILAR_FACE_MATERIAL' if similar_material else 'SIMILAR_FACE_NORMAL' if similar_normal else 'SIMILAR_FACE_PERIMETER' if similar_perimeter else 'SIMILAR_EDGE_FACES' if similar_edge_faces else 'SIMILAR_EDGE_DIRECTION' if similar_direction else 'SIMILAR_FACE_AREA' if similar_area else 'SIMILAR_EDGE_LENGTH' if similar_length else 'FACES_BY_SIDES' if sides else 'INTERIOR_FACES' if interior else 'LOOSE' if loose else KIND
     keys={'kind','mode','ids','history'}|({'extend'} if loose or sides else set())|({'number','type'} if sides else set())|({'threshold','compare'} if similar_metric else {'compare'} if similar_edge_faces or similar_face_sides or similar_vertex_edges or similar_vertex_faces else set())
     need(isinstance(data,dict) and set(data)==keys and data.get('kind')==kind and
-         data.get('mode') in (('v',) if similar_vertex_edges or similar_vertex_faces or similar_vertex_normal else ('f',) if similar_area or similar_perimeter or similar_normal or similar_material or similar_face_sides or similar_face_smooth else ('e',) if similar_length or similar_direction or similar_edge_faces or similar_edge_seam or similar_edge_sharpness else ('v','e','f') if loose or interior or sides else ('v','e')) and
+         data.get('mode') in (('v',) if similar_vertex_edges or similar_vertex_faces or similar_vertex_normal else ('f',) if similar_area or similar_perimeter or similar_normal or similar_material or similar_face_sides or similar_face_smooth or similar_coplanar else ('e',) if similar_length or similar_direction or similar_edge_faces or similar_edge_seam or similar_edge_sharpness else ('v','e','f') if loose or interior or sides else ('v','e')) and
          (not (loose or sides) or type(data.get('extend')) is bool),
          "原生特征选择的域或参数无效")
     extend=data['extend'] if loose or sides else True
@@ -118,7 +122,7 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
         need(data.get('compare') in ('EQUAL','GREATER','LESS'),"原生"+metric_label+"需要有效比较类型")
     if similar_metric:
         need(type(data.get('threshold')) in (float,int) and 0<=data['threshold']<=(.5 if similar_direction else 1) and
-             data.get('compare') in (('EQUAL',) if similar_direction or similar_normal or similar_vertex_normal else ('EQUAL','GREATER','LESS')),
+             data.get('compare') in (('EQUAL',) if similar_direction or similar_normal or similar_vertex_normal or similar_coplanar else ('EQUAL','GREATER','LESS')),
              "原生"+metric_label+"需要有效阈值和比较类型")
 
     need(ob is not None and ob.type=='MESH' and bpy.context.mode=='OBJECT' and ob.mode=='OBJECT' and
@@ -182,7 +186,7 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
         need(all((world[e.vertices[0]]-world[e.vertices[1]]).length_squared>1e-12
                  for e in original.edges if not hidden[1][e.index]),
              "原生相似边方向需要非退化可见边")
-    if similar_normal:
+    if similar_normal or similar_coplanar:
         # Native FACE_NORMAL transforms the actual BMesh normal by inverse
         # transpose and normalizes. A degenerate visible face has no valid
         # direction; do not send it to the angular KDTree.
@@ -190,7 +194,7 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
         need(all(isfinite(f.area) and f.area>1e-8 and abs(f.normal.length-1)<1e-5 and
                  (inverse_transpose@f.normal).length_squared>1e-12
                  for f in original.polygons if not hidden[2][f.index]),
-             "原生相似法线方向需要非退化可见面")
+             "原生"+metric_label+"需要非退化可见面")
     mode=data['mode'];domain='vef'.index(mode)
     ids=data['ids'];history=data['history']
     need(valid_ids(ids,counts[domain],hidden[domain],limit) and
@@ -265,6 +269,17 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
                 verify()
                 if similar_metric:
                     need(matrix_rows(probe.matrix_world)==source_matrix_rows,"原生"+metric_label+"编辑世界变换变化")
+                if similar_coplanar:
+                    # Native FACE_COPLANAR builds a world plane from the actual
+                    # face normal and BM_FACE_FIRST_LOOP vertex; a cyclic reorder
+                    # could change a nonplanar face plane. Keep the first vertex.
+                    inverse_transpose=source_matrix.to_3x3().inverted().transposed()
+                    need(all(f.loops[0].vert.index==source[3][f.index][0] and
+                             abs(f.normal.length-1)<1e-5 and
+                             (inverse_transpose@f.normal).length_squared>1e-12 and
+                             all(isfinite(x) for x in source_matrix@f.loops[0].vert.co)
+                             for f in bm.faces if not f.hide),
+                         "原生共面需要可证的BMesh面法线及首环顶点")
                 if similar_vertex_normal:
                     # Actual edit-mode BMesh vertex normals are the native
                     # source, not display/corner normals or face averages.
@@ -292,7 +307,7 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
                     # Blender4.3.2 editmesh_select.cc: Select Loose default
                     # replaces selection, explicit Extend preserves it.
                     # Non-Manifold defaults to Extend plus all five categories.
-                    result=operator(type='FACE_SMOOTH') if similar_face_smooth else operator(type='EDGE_SHARP') if similar_edge_sharpness else operator(type='EDGE_SEAM') if similar_edge_seam else operator(type='VERT_FACES',compare=data['compare']) if similar_vertex_faces else operator(type='VERT_EDGES',compare=data['compare']) if similar_vertex_edges else operator(type='FACE_SIDES',compare=data['compare']) if similar_face_sides else operator(type='FACE_MATERIAL') if similar_material else operator(type='EDGE_FACES',compare=data['compare']) if similar_edge_faces else operator(type='VERT_NORMAL' if similar_vertex_normal else 'FACE_NORMAL' if similar_normal else 'FACE_PERIMETER' if similar_perimeter else 'EDGE_DIR' if similar_direction else 'FACE_AREA' if similar_area else 'EDGE_LENGTH',compare=data['compare'],threshold=data['threshold']) if similar_metric else operator(number=data['number'],type=data['type'],extend=extend) if sides else operator() if interior else operator(extend=extend) if loose else operator(extend=True,use_wire=True,use_boundary=True,
+                    result=operator(type='FACE_SMOOTH') if similar_face_smooth else operator(type='EDGE_SHARP') if similar_edge_sharpness else operator(type='EDGE_SEAM') if similar_edge_seam else operator(type='VERT_FACES',compare=data['compare']) if similar_vertex_faces else operator(type='VERT_EDGES',compare=data['compare']) if similar_vertex_edges else operator(type='FACE_SIDES',compare=data['compare']) if similar_face_sides else operator(type='FACE_MATERIAL') if similar_material else operator(type='EDGE_FACES',compare=data['compare']) if similar_edge_faces else operator(type='FACE_COPLANAR' if similar_coplanar else 'VERT_NORMAL' if similar_vertex_normal else 'FACE_NORMAL' if similar_normal else 'FACE_PERIMETER' if similar_perimeter else 'EDGE_DIR' if similar_direction else 'FACE_AREA' if similar_area else 'EDGE_LENGTH',compare=data['compare'],threshold=data['threshold']) if similar_metric else operator(number=data['number'],type=data['type'],extend=extend) if sides else operator() if interior else operator(extend=extend) if loose else operator(extend=True,use_wire=True,use_boundary=True,
                         use_multi_face=True,use_non_contiguous=True,use_verts=True)
                 need(result=={'FINISHED'},"Blender 未完成原生特征选择")
                 if interior:
