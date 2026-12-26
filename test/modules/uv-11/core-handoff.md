@@ -37,3 +37,10 @@ node uv11-probe-browser.mjs --app "$PWD" --source /tmp/uv11-cube.blend --chrome 
 - 真实 Chromium 1000×720 紧凑菜单：F3 搜索 Esc 不写入；建模菜单 > UV > 智能 UV 投影实点，六面唯一确认，R0→R1；Ctrl+Z R2 原档 SHA 恢复。复验脚本新增 `--layout compact`（默认 wide）。第一次 CDP 事件与文件轮询竞争，修正验证脚本等待事件后通过；无需改产品入口。
 - 实际打包 3 张 PNG（128×128、512×128、128×512）及 OBJECT 材质覆盖：真实 HTTP 投影，下载的 .blend 独立重开，对照直接 Blender operator UV 坐标误差 0，开启/关闭比例校正实际差 0.4583333；3 张打包图像 SHA、有效材质、拓扑、活动面、其他 UV 都保持，Undo 字节相同。可运行 `cp test/modules/uv-11/probe-http-packed.mjs.txt ./uv11-probe-http-packed.mjs; node ./uv11-probe-http-packed.mjs`（先接线）。
 - **请 CORE 接线**：本叶模块、临时接线及上述功能验收已完成；公共入口依然未合入，U 快捷键与当前网页的形态键可编辑状态仍需 CORE。请在 main 集成独立叶模块和补丁、复验并反馈；不要提前把 UV-11 标记为网页全功能已完成。
+
+## 03:40：原生 U 指针菜单交接（UV-11）
+- 新增独立 `src/modules/uv-11/UvPointerMenu.vue`、`uv-pointer-menu.mjs`。根据已安装 Blender 4.3.2 的 `VIEW3D_MT_uv_map`、`IMAGE_MT_uvs_unwrap`、默认 keymap 的 U 路由：展开子菜单 → 从视角投影 → 接缝 → 重置；不混入产品特有 UV 编辑器扩展。尚未实现的操作禁用，已有操作复用实时顶部 UV 注册表而非另写命令。
+- 只响应聚焦 3D 编辑画布的无修饰 U；Esc、Tab、外部焦点/点击、窗口变化取消；鼠标/方向键进入子菜单，宽屏双栏，窄屏单栏返回。作用域捕获点、网格、对象、历史版本、活动 UV、选择与工作区；确认前再检查当前允许列表。菜单本身不写存档。
+- **公共接线顺序**：在最新 main 检查并先移植 `core-integration.patch`，再移植 `core-u-menu.patch`（后者以第一份接线后的 App.vue 为基准）。两份补丁均为交接，不自动提交公共文件；CORE 仍须审阅并确认。
+- 独立 Node 7/7（含本卡原 5 项和新 U 菜单 2 项），Vite 构建通过。实际 Chromium 1440×900（右侧子菜单）、850×680（左侧展开）、720×680（单栏回退）：U 只在编辑模式打开，菜单边界在画布内；禁用 Lightmap Pack；键盘选择智能 UV 后 Esc 零写；鼠标选择后确认六面一次提交，Ctrl+Z 恢复原档 SHA。未声明 5.3.1 像素级一致或其他未实现 UV 工具已完成。
+- 复验：`cp test/modules/uv-11/probe-u-browser.mjs.txt ./uv11-probe-u-browser.mjs`，按上文创建 /tmp/uv11-cube.blend；`node uv11-probe-u-browser.mjs --app "$PWD" --source /tmp/uv11-cube.blend --chrome /path/to/chrome-headless-shell --layout wide`（另 `compact`、`narrow`）。

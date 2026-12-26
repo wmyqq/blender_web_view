@@ -1,0 +1,103 @@
+--- a/src/App.vue
++++ b/src/App.vue
+@@ -115,6 +115,8 @@
+ import UvUnwrapDialog from './modules/uv-02/UvUnwrapDialog.vue'
+ import UvSmartProjectDialog from './modules/uv-11/UvSmartProjectDialog.vue'
+ import {DEFAULT_SMART_PROJECT,smartProjectEligibility,smartProjectCommand} from './modules/uv-11/smart-project.mjs'
++import UvPointerMenu from './modules/uv-11/UvPointerMenu.vue'
++import {canOpenUvMenu,uvMenuAllowed} from './modules/uv-11/uv-pointer-menu.mjs'
+ import {UV_UNWRAP_METHODS,uvUnwrapEligibility,sameUnwrapScope,unwrapCommand} from './modules/uv-02/uv-unwrap.mjs'
+ import {readUvGeometry,visibleFaceHighlight,acceptUvReply} from './modules/uv-01/uv-view.mjs'
+ import ModifierStackPanel from './modules/mod-16/ModifierStackPanel.vue'
+@@ -209,6 +211,7 @@
+   CollapsibleRoot,CollapsibleTrigger,CollapsibleContent} from 'reka-ui'
+ const filePicker=ref(null),host=ref(null), state=shallowRef(null), busy=ref(false), status=ref('正在连接 Blender…'), err=ref('')
+ const objectDeleteOpen=ref(false)
++const uvPointerMenu=ref(null),uvPointerRequest=shallowRef(null)
+ const edgeMenuRequest=shallowRef(null)
+ const faceMenuRequest=shallowRef(null)
+ const vertexMenuRequest=shallowRef(null)
+@@ -6617,13 +6620,13 @@
+ },{flush:'sync'})
+ function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeFace=false,excludeDeleteLoop=false,excludeVertex=false,wireOwner=null){
+   const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')+(excludeDeleteLoop?':not(.delete-edge-loop-dialog)':'')+(wireOwner==='subdivide-wire'?':not(.subdivide-wire-dialog)':wireOwner==='extrude-vertex'?':not(.extrude-vertex-dialog)':'')
+-  const menu='[role="menu"][data-state="open"]'+(excludeEdge?':not(.edge-pointer-popup)':'')+(excludeFace?':not(.face-pointer-popup)':'')+(excludeVertex?':not(.vertex-pointer-popup)':'')+(wireOwner==='object-context'?':not(.object-context-popup)':'')
++  const menu='[role="menu"][data-state="open"]'+(excludeEdge?':not(.edge-pointer-popup)':'')+(excludeFace?':not(.face-pointer-popup)':'')+(excludeVertex?':not(.vertex-pointer-popup)':'')+(wireOwner==='object-context'?':not(.object-context-popup)':'')+(wireOwner==='uv'?':not(.uv-pointer-popup)':'')
+   return !!globalThis.document?.querySelector(dialog+',[role="alertdialog"][data-state="open"],'+menu)
+ }
+ // Shared pointer menus never dispatch across another live intent. Evaluate at
+ // call time, after the later setup refs are initialized (avoid watcher TDZ).
+ function pointerMenuConflict(owner){
+-  return primitiveHeightDraft.value||objectDeleteOpen.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
++  return primitiveHeightDraft.value||objectDeleteOpen.value||owner!=='uv'&&uvPointerRequest.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
+     owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
+ }
+@@ -6896,7 +6899,7 @@
+
+ function keyboard(e){
+   if(collapseOpen.value||deleteLoopBusy.value||wirePreviewOwner.value)return
+-  if(e.defaultPrevented||e.isComposing||e.keyCode===229||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||objectContextRequest.value)return
++  if(e.defaultPrevented||e.isComposing||e.keyCode===229||uvPointerRequest.value||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||objectContextRequest.value)return
+   const keyContext=getKeyboardContext(e)
+   if(keyContext.region==='uv-plane')return
+   if(['text','control','popup'].includes(keyContext.focus))return
+@@ -7045,6 +7048,10 @@
+     return
+   }
+   if(k==='b'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openInset(e.target,true,'bevel_edge')){e.preventDefault();return}
++  if(e.code==='KeyU'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
++    if(openUvPointerMenu(e))e.preventDefault()
++    return
++  }
+   if(e.code==='KeyE'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
+     if(openEdgeMenu(e))e.preventDefault()
+     return
+@@ -8622,6 +8629,39 @@
+   {...viewportMenuRow('uv-compact-heading-'+item.id,item.label,false,null),title:'分组标题'},
+   ...item.children
+ ]:[item]))
++// UV-11 U menu uses the existing live row registry and never submits geometry itself.
++const uvPointerContext=computed(()=>JSON.stringify([vertexGroupDocumentEpoch.value,state.value?.revision,
++ workspace.value,display.value,mode.value,name.value,localTarget.value,camera.value,projection.value,
++ uvOpen.value,uvMap.value,mesh.value?.uvInfo?.active,sel.value,objectSelection.value,uvMenuAllowed(viewportUvRows.value)]))
++function uvPointerBlocked(){return !online.value||busy.value||previewing.value||tool.value!=='select'||modePieModalPresent(false,'uv')||!!vp?.hasGrab()}
++function cancelUvPointerMenu(intent){if(uvPointerRequest.value===intent)uvPointerRequest.value=null}
++watch([uvPointerContext,uvPointerBlocked,mesh],([key,blocked,currentMesh])=>{
++ const intent=uvPointerRequest.value
++ if(intent&&(blocked||key!==intent.key||currentMesh!==intent.mesh)){
++  uvPointerRequest.value=null;uvPointerMenu.value?.close({restoreFocus:false})
++ }
++},{flush:'sync'})
++function openUvPointerMenu(e){
++ const canvas=host.value?.querySelector('canvas')
++ if(!canOpenUvMenu(e,canvas,display.value,uvPointerBlocked())||uvPointerRequest.value||!uvPointerMenu.value)return false
++ const intent=Object.freeze({key:uvPointerContext.value,mesh:mesh.value,canvas})
++ const allowed=uvMenuAllowed(viewportUvRows.value)
++ if(!uvPointerMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,allowed,display:display.value}))return false
++ uvPointerRequest.value=intent;return true
++}
++async function acceptUvPointerMenu(id,intent){
++ if(!intent||uvPointerRequest.value!==intent)return false
++ await nextTick()
++ if(uvPointerRequest.value!==intent)return false
++ uvPointerRequest.value=null
++ if(uvPointerBlocked()||uvPointerContext.value!==intent.key||mesh.value!==intent.mesh||
++   intent.canvas!==host.value?.querySelector('canvas')||intent.canvas.ownerDocument?.activeElement!==intent.canvas||
++   !uvMenuAllowed(viewportUvRows.value).includes(id))return false
++ function find(rows){for(const row of rows){if(row.id===id)return row;const child=row.children&&find(row.children);if(child)return child}return null}
++ const row=find(viewportUvRows.value)
++ return row?.enabled&&typeof row.run==='function'?row.run():false
++}
++
+ function runEditViewportAux(id){
+   if(display.value!=='edit'||!['edit-view','edit-add','edit-uv','compact'].includes(modelingMenu.value))return false
+   const items=modelingMenu.value==='edit-view'?viewportViewRows.value:modelingMenu.value==='edit-add'?viewportPrimitiveRows.value:
+@@ -8643,6 +8683,7 @@
+   <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" @add="acceptPointerAdd" @cancel="cancelPointerAdd"/>
+   <ViewNavigationPie ref="viewPieMenu" @choose="acceptViewPie" @cancel="cancelViewPie"/>
+   <TransformPivotPie ref="pivotPieMenu" @choose="acceptPivotPie" @cancel="cancelPivotPie"/>
++  <UvPointerMenu ref="uvPointerMenu" @choose="acceptUvPointerMenu" @cancel="cancelUvPointerMenu"/>
+   <MergePointerMenu ref="mergeMenu" @choose="acceptMergeMenu" @cancel="cancelMergeMenu"/>
+   <VertexPointerMenu ref="vertexMenu" @choose="acceptVertexMenu" @cancel="cancelVertexMenu"/>
+   <EdgePointerMenu ref="edgeMenu" @choose="acceptEdgeMenu" @cancel="cancelEdgeMenu"/>
