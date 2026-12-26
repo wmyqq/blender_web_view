@@ -460,3 +460,101 @@
   .properties .modifier-control-layout :is(.modifier-present,.modifier-more) > fieldset { padding-inline: 4px; }
   .properties .modifier-control-layout :is(.modifier-present,.modifier-more) > fieldset > h4:first-child { margin-inline: -4px; }
 }
+
+/* Blender 4.3 factory axis and widget theme. The existing gizmo projection,
+ * depth ordering and hit targets remain authoritative; only its paint changes. */
+.canvasarea .navigation {
+  --gizmo-x: #ff3352;
+  --gizmo-y: #8bdc00;
+  --gizmo-z: #2890ff;
+  gap: 2px;
+}
+.canvasarea .gizmo .signed-axis[aria-label$="X"] { --gizmo-axis: var(--gizmo-x); }
+.canvasarea .gizmo .signed-axis[aria-label$="Y"] { --gizmo-axis: var(--gizmo-y); }
+.canvasarea .gizmo .signed-axis[aria-label$="Z"] { --gizmo-axis: var(--gizmo-z); }
+/* The SVG shares the existing negative/positive XYZ endpoint order. */
+.canvasarea .gizmo-lines path:nth-child(-n+2) { stroke: var(--gizmo-x); }
+.canvasarea .gizmo-lines path:nth-child(n+3):nth-child(-n+4) { stroke: var(--gizmo-y); }
+.canvasarea .gizmo-lines path:nth-child(n+5) { stroke: var(--gizmo-z); }
+.canvasarea .gizmo .signed-axis {
+  background: var(--gizmo-axis, var(--axis-color));
+  color: #161616;
+  font-size: 11px;
+  font-weight: 650;
+  box-shadow: inset 0 0 0 1px #00000015;
+}
+.canvasarea .gizmo .signed-axis.negative {
+  border-color: var(--gizmo-axis, var(--axis-color));
+  color: color-mix(in srgb, var(--gizmo-axis, var(--axis-color)) 85%, #fff);
+  background: #303030;
+  font-size: 9px;
+}
+.canvasarea .gizmo .signed-axis:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--gizmo-axis, var(--axis-color)) 70%, #fff);
+  outline: 1px solid #ffffffd9;
+  outline-offset: 1px;
+}
+.canvasarea .gizmo .signed-axis.negative:hover:not(:disabled) {
+  color: #fff;
+  background: #4d4d4d;
+  border-color: var(--gizmo-axis, var(--axis-color));
+}
+.canvasarea .gizmo .signed-axis[aria-pressed=true] {
+  outline: 1px solid #fff;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 3px #ffffff18;
+}
+.canvasarea .gizmo .signed-axis:active:not(:disabled) {
+  outline-color: #fff;
+  box-shadow: inset 0 0 0 2px #0005;
+}
+.canvasarea .gizmo .signed-axis:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.canvasarea .navtool { gap: 4px; }
+.canvasarea .navtool button {
+  width: 29px; height: 29px;
+  background: #222222c9; color: #e6e6e6;
+  border: 1px solid #414141b3;
+}
+.canvasarea .navtool button svg { width: 16px; height: 16px; }
+.canvasarea .navtool button:hover:not(:disabled) { background: #555; border-color: #777; }
+.canvasarea .navtool button[aria-pressed=true] { background: #4772b3; border-color: #6990cd; }
+.canvasarea .navtool button:active:not(:disabled) { box-shadow: inset 0 1px 3px #0008; }
+.canvasarea .toolsdock { top: 49px; left: 8px; gap: 2px; }
+.canvasarea .toolsdock button {
+  width: 34px; height: 34px;
+  background: #282828eb; border-color: #3d3d3d;
+  color: #e6e6e6;
+  border-radius: 3px;
+}
+.canvasarea .toolsdock button:nth-child(3) { margin-top: 3px; }
+.canvasarea .toolsdock button svg { width: 18px; height: 18px; }
+.canvasarea .toolsdock button[aria-label="选择工具"] svg path { fill: currentColor; stroke-width: 1.1; }
+.canvasarea .toolsdock button:hover:not(:disabled) { background: #414141; border-color: #666; }
+.canvasarea .toolsdock button[aria-pressed=true] {
+  background: #4772b3; border-color: #7193cc; color: #fff;
+}
+.canvasarea .toolsdock button:active:not(:disabled) { box-shadow: inset 0 1px 3px #0007; }
+.workbench > .statusline {
+  background: #181818;
+  border-top-color: #161616;
+  padding-inline: 8px;
+  gap: 8px;
+}
+.workbench > .statusline span { font-size: 11px; color: #c6c6c6; }
+.workbench > .statusline span.warn { color: #ffbd86; }
+.workbench > .statusline small { color: #a9a9a9; font-size: 11px; font-variant-numeric: tabular-nums; }
+.workbench > .statusline small + small { border-left: 1px solid #393939; padding-left: 8px; }
+
+/* Native Object-mode topbar order. Keep all commands reachable when the
+   viewport loses width to Outliner/Properties or the browser is narrow. */
+.object-viewport-menubar{flex:0 0 auto;min-width:max-content;border-left:1px solid #444;padding-left:3px}
+.object-viewport-menubar button.object-viewport-compact-trigger{display:none}
+@container modelingViewport (max-width:740px){
+  .object-viewport-menubar button.object-viewport-trigger{display:none}
+  .object-viewport-menubar button.object-viewport-compact-trigger{display:inline-flex}
+}
+.viewport-panel > .editorbar .object-viewport-menubar button:hover:not(:disabled),
+.viewport-panel > .editorbar .object-viewport-menubar button[data-state=open]{background:#494949}

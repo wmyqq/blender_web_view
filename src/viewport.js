@@ -24,6 +24,7 @@ import {axesAlignedToActive} from './view-active-axis.mjs'
 import {bevelPointer} from './bevel-pointer.mjs'
 import {insetPointer,insetScale} from './inset-pointer.mjs'
 import {planeHandle,signedPlaneAngle} from './axis-rotate.js'
+import {pointerTransform,axisScaleProjection} from './pointer-transform.js'
 import {cursorPlacement,visibleObjectHit} from './object-pick.js'
 import {pickBox} from './select.js'
 import {buildEdgePickIndex,edgePickCandidates} from './edge-pick-index.mjs'
@@ -1060,12 +1061,12 @@ export function viewport(host, handlers){
     ctxGrab()
     return true
   }
-  // Object G/R share the existing pointer/modal loop without deforming the
+  // Object G/R/S share the existing pointer/modal loop without deforming the
   // mesh. Restore the temporary group matrix before committing to Blender.
   function beginObjectGrab(scope,kind='move'){
     if(!scope||grab||sceneView||busy||moving||display!=='object'||previewing||
-       !mesh?.editable||mesh.objectHidden||!geometry||!['move','rotate'].includes(kind)||
-       (kind==='rotate'?mesh.objectRotateBlock:mesh.objectGrabBlock)!==null||
+       !mesh?.editable||mesh.objectHidden||!geometry||!['move','rotate','scale'].includes(kind)||
+       (kind==='scale'?mesh.objectScaleBlock:kind==='rotate'?mesh.objectRotateBlock:mesh.objectGrabBlock)!==null||
        objectSelection.active!==mesh.name||objectSelection.selected.length!==1||
        objectSelection.selected[0]!==mesh.name)return false
     const r=canvas.getBoundingClientRect()
@@ -1077,7 +1078,8 @@ export function viewport(host, handlers){
     const plane=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()),pivot)
     grab={objectScope:scope,objectKind:kind,baseMatrix:g.matrix.clone(),p0:{...p},pointer:{...p},pivot,plane,
       axis:null,space:'GLOBAL',digits:'',shift:false,delta:new T.Vector3(),valid:true,
-      angle:0,viewBack:camera.getWorldDirection(new T.Vector3()).negate().normalize()}
+      angle:0,viewBack:camera.getWorldDirection(new T.Vector3()).negate().normalize(),
+      factor:1,scaleAxes:{...mesh.objectScaleAxes},initialScale:[...(mesh.scale||[])]}
     ctxGrab()
     return true
   }
@@ -1107,10 +1109,48 @@ export function viewport(host, handlers){
     handlers.objectRotatePreview?.(job.axis,job.angle,job.valid)
     frame()
   }
+  function objectScalePreview(job,r){
+    const axis=job.axis?.toUpperCase(),localIndex=axis?job.scaleAxes[axis]:null
+    const aligned=!axis||Number.isInteger(localIndex)&&localIndex>=0&&localIndex<3
+    const p=screen(job.pivot,r),pivot=[p.x,p.y]
+    const local=point=>[point.x-r.left,point.y-r.top]
+    let factor
+    if(job.digits!=='')factor=Number(job.digits)
+    else if(aligned){
+      const start=local(job.p0),pointer=local(job.pointer)
+      if(axis){
+        const q=screen(job.pivot.clone().add(worldAxes[job.axis]),r)
+        const projected=[q.x-p.x,q.y-p.y],length=Math.hypot(...projected)
+        if(length>=2){
+          const along=v=>((v[0]-p.x)*projected[0]+(v[1]-p.y)*projected[1])/length
+          if(Math.abs(along(start))<8&&Math.abs(along(pointer))>=8)job.p0={...job.pointer}
+          factor=axisScaleProjection(pivot,projected,local(job.p0),pointer)
+        }
+      }else{
+        if(Math.hypot(start[0]-p.x,start[1]-p.y)<8&&Math.hypot(pointer[0]-p.x,pointer[1]-p.y)>=8)job.p0={...job.pointer}
+        factor=pointerTransform('scale',pivot,local(job.p0),pointer)
+      }
+      if(Number.isFinite(factor)&&job.shift)factor=1+(factor-1)*.1
+    }
+    const inRange=Number.isFinite(factor)&&factor>=.0001&&factor<=1000&&job.initialScale.length===3&&
+      job.initialScale.every((v,i)=>{const n=v*(!axis||i===localIndex?factor:1);return Number.isFinite(n)&&n>=1e-5&&n<=10000})
+    job.valid=aligned&&inRange
+    job.factor=job.valid?factor:1
+    const f=job.factor
+    g.matrix.copy(job.baseMatrix)
+    // Three uses Blender X -> X, Y -> -Z, Z -> Y. World-axis
+    // scaling is a diagonal product only on the permitted TRS scopes.
+    if(job.valid)g.matrix.premultiply(new T.Matrix4().makeScale(!axis||axis==='X'?f:1,!axis||axis==='Z'?f:1,!axis||axis==='Y'?f:1))
+    g.matrix.setPosition(job.pivot);g.updateMatrixWorld(true)
+    handlers.objectScalePreview?.(axis,f,job.valid,!aligned?'世界轴与局部轴不对齐；请解除轴约束，避免剪切误差':
+      '移动鼠标离开原点或输入正倍数（0.0001–1000）；不支持零/负缩放')
+    frame()
+  }
   function ctxGrab(){
     if(!grab||grab.proportional&&!checkProportionalViewGuard())return
     const r=renderer.domElement.getBoundingClientRect(), g1=grab
     if(g1.objectKind==='rotate'){objectRotatePreview(g1,r);return}
+    if(g1.objectKind==='scale'){objectScalePreview(g1,r);return}
     const w=new T.Vector3()
     const basis=g1.axis?worldAxes[g1.axis]:null
     const axis=basis&&g1.space==='LOCAL'?localAxisDirection(g.matrixWorld,basis):basis
@@ -1178,6 +1218,10 @@ export function viewport(host, handlers){
           axis:session.axis?.toUpperCase()??'VIEW',angle:session.angle,
           view:session.axis?null:blender(session.viewBack)})
         else handlers.objectRotateCanceled?.()
+      }else if(session.objectKind==='scale'){
+        if(commit&&session.factor!==1)handlers.objectScaleCommit?.(session.objectScope,{
+          axis:session.axis?.toUpperCase()??'UNIFORM',factor:session.factor})
+        else handlers.objectScaleCanceled?.()
       }else if(commit&&d.lengthSq()>1e-14)handlers.objectGrabCommit?.(session.objectScope,blender(d),session.axis?.toUpperCase()??null)
       else handlers.grabCanceled?.()
       return
@@ -1210,7 +1254,7 @@ export function viewport(host, handlers){
       const constraint=grab.objectScope?{axis:grab.axis===k?null:k,space:'GLOBAL'}:cycleTransformAxis(grab.axis,grab.space,k)
       Object.assign(grab,constraint,{digits:''});ctxGrab();return true
     }
-    if(grab.axis||grab.objectKind==='rotate'){
+    if(grab.axis||grab.objectKind==='rotate'||grab.objectKind==='scale'){
       if(/^[0-9.-]$/.test(k)&&grab.digits.length<15&&/^-?\d*\.?\d*$/.test(grab.digits+k)){grab.digits+=k;ctxGrab()}
       if(k==='backspace'){grab.digits=grab.digits.slice(0,-1);ctxGrab()}
     }

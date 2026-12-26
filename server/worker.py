@@ -2220,6 +2220,71 @@ def apply_object_rotate(ob,data):
         for other in others:other.select_set(True)
 
 
+def object_scale_block(ob):
+    try:
+        protect_direct_mesh_transform(ob)
+        require(not any(ob.lock_scale), "物体缩放通道已锁定")
+        coords(list(ob.location))
+        require(bpy.context.scene.tool_settings.transform_pivot_point in
+            ('MEDIAN_POINT','INDIVIDUAL_ORIGINS','ACTIVE_ELEMENT','BOUNDING_BOX_CENTER'),
+            "物体 S 首版仅绕物体原点缩放，不支持游标枢轴")
+    except ValueError as e:
+        return str(e)
+    return None
+
+
+def object_scale_axis_map(ob):
+    # A single global axis may scale one local TRS channel only if the
+    # corresponding local basis column lies along that global axis.
+    # Otherwise the world-space product can shear; do not fake that preview.
+    matrix=ob.matrix_world.to_3x3()
+    directions=[matrix.col[j].normalized() for j in range(3)]
+    result={}
+    for i,axis in enumerate('XYZ'):
+        matches=[j for j,v in enumerate(directions) if abs(v[i])>1-1e-6 and
+            all(abs(v[k])<=1e-6 for k in range(3) if k!=i)]
+        if len(matches)==1:result[axis]=matches[0]
+    return result
+
+
+def apply_object_scale(ob,data):
+    reason=object_scale_block(ob)
+    require(reason is None,reason or "物体不支持 S 缩放")
+    require(isinstance(data,dict) and set(data)=={'axis','factor'} and
+            data['axis'] in ('UNIFORM','X','Y','Z'),"物体缩放参数无效")
+    factor=data['factor'];axis=data['axis']
+    require(type(factor) in (int,float) and math.isfinite(factor) and .0001<=factor<=1000 and factor!=1,
+            "缩放仅支持正倍数 0.0001–1000 且必须改变大小")
+    bpy.context.view_layer.update()
+    axes=object_scale_axis_map(ob)
+    require(axis=='UNIFORM' or axis in axes,"世界轴与局部轴不对齐；此版本仅允许均匀缩放或对齐轴，避免剪切误差")
+    loc=ob.location.copy();rot=ob.rotation_euler.copy();scale=ob.scale.copy()
+    local_index=axes.get(axis)
+    target=[v*factor if axis=='UNIFORM' or i==local_index else v for i,v in enumerate(scale)]
+    require(all(1e-5<=v<=10000 for v in target),"缩放后的本地通道超出允许范围")
+    # Headless resize takes an explicit XYZ factor vector. Passing (f,f,f)
+    # together with a constraint is NOT sufficient for nonuniform scaling.
+    factors=Vector(tuple(factor if axis=='UNIFORM' or axis==a else 1 for a in 'XYZ'))
+    expected=Matrix.Diagonal(factors)@ob.matrix_world.to_3x3()
+    others=[o for o in bpy.context.selected_objects if o!=ob]
+    try:
+        for other in others:other.select_set(False)
+        active(ob)
+        require(list(bpy.context.selected_editable_objects)==[ob],"无法隔离当前对象，未缩放")
+        result=bpy.ops.transform.resize('EXEC_DEFAULT',value=factors,orient_type='GLOBAL',
+            orient_matrix_type='GLOBAL',constraint_axis=tuple(axis==a for a in 'XYZ'),
+            center_override=loc,use_proportional_edit=False,snap=False,release_confirm=False)
+        bpy.context.view_layer.update()
+        actual=ob.matrix_world.to_3x3()
+        tolerance=2e-6*max(1,max(abs(v) for row in expected for v in row))
+        require(result=={'FINISHED'} and ob.scale!=scale and ob.location==loc and ob.rotation_euler==rot and
+            all(math.isclose(a,b,rel_tol=2e-6,abs_tol=1e-7) for a,b in zip(ob.scale,target)) and
+            all(abs(actual[i][j]-expected[i][j])<=tolerance for i in range(3) for j in range(3)),
+            "Blender 未完成指定缩放，未保存")
+    finally:
+        for other in others:other.select_set(True)
+
+
 def dimensions_edit_block(ob, display):
     try:
         protect_direct_mesh_transform(ob)
@@ -2898,6 +2963,7 @@ def snapshot(name=None, preview=False):
     extrude_vertex_enabled=os.environ.get("MODELER_DISABLE_EXTRUDE_VERTEX")!="1"
     extrude_vertex_reason,extrude_vertex_candidates=extrude_vertex_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if extrude_vertex_enabled else (None,[])
     mesh_too_large = max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4
+    scale_reason="预览状态下不能缩放物体" if preview else object_scale_block(ob)
     base = {
         "name": ob.name, "count": sizes(target.data), "editable": not preview and bool(editable(ob)),
         "meshWriteBlock": mesh_write_block(ob,editable=editable,preview=preview,too_large=mesh_too_large),
@@ -2934,6 +3000,8 @@ def snapshot(name=None, preview=False):
         "objectHidden":ob.hide_get(),
         "objectGrabBlock":object_grab_block(ob) if not preview else "预览状态下不能移动物体",
         "objectRotateBlock":object_rotate_block(ob) if not preview else "预览状态下不能旋转物体",
+        "objectScaleBlock":scale_reason,
+        "objectScaleAxes":object_scale_axis_map(ob) if scale_reason is None else {},
         "rotation": [math.degrees(x) for x in ob.rotation_euler]
                     if ob.rotation_mode not in {'QUATERNION','AXIS_ANGLE'} else None,
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
@@ -4492,6 +4560,8 @@ def execute(p):
             apply_object_grab(ob,data)
         elif op == 'object_grab_rotate':
             apply_object_rotate(ob,data)
+        elif op == 'object_grab_scale':
+            apply_object_scale(ob,data)
         elif op == 'object_transform':
             pos, scale = coords(data.get('position')), coords(data.get('scale'))
             require(all(abs(v) >= 0.0001 for v in scale), "缩放不能为零")

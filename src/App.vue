@@ -107,6 +107,7 @@ import {duplicateTypedOffset} from './duplicate-placement.mjs'
 import {computed,nextTick,onMounted,onUnmounted,ref,watch,shallowRef,toRaw} from 'vue'
 import {viewport} from './viewport.js'
 import ViewportMenuBranch from './ViewportMenuBranch.vue'
+import ObjectViewportMenus from './ObjectViewportMenus.vue'
 import MeshTopbarMenu from './modules/ui-06/MeshTopbarMenu.vue'
 import MeshMenuBranch from './modules/ui-06/MeshMenuBranch.vue'
 import {captureMeshMenuIntent,canDispatchMeshMenuIntent} from './modules/ui-06/mesh-menu-intent.mjs'
@@ -1367,7 +1368,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
@@ -1661,15 +1662,18 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
 }
 function add(at){if(writable.value){mode.value='v';return edit('add',{at})}}
 function shift(delta){if(writable.value&&sel.value.length)return edit('move',{mode:mode.value,ids:sel.value,delta})}
+function objectGrabReason(kind){
+  return kind==='scale'?mesh.value?.objectScaleBlock:kind==='rotate'?mesh.value?.objectRotateBlock:mesh.value?.objectGrabBlock
+}
 function objectGrabEligible(kind='move'){
   return display.value==='object'&&writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&
-    (kind==='rotate'?mesh.value?.objectRotateBlock:mesh.value?.objectGrabBlock)===null&&
+    objectGrabReason(kind)===null&&
     !localTarget.value&&!numericTransform.value&&tool.value==='select'
 }
 function startObjectGrab(kind='move'){
   if(!objectGrabEligible(kind)){
-    status.value=(kind==='rotate'?mesh.value?.objectRotateBlock:mesh.value?.objectGrabBlock)||
-      '物体 G/R 仅支持单个可见、可编辑的普通物体；先结束其他操作'
+    status.value=objectGrabReason(kind)||
+      '物体 G/R/S 仅支持单个可见、可编辑的普通物体；先结束其他操作'
     return false
   }
   return vp?.beginObjectGrab({epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,object:name.value,mesh:mesh.value},kind)
@@ -1697,6 +1701,13 @@ function commitObjectRotate(scope,data){
     status.value='物体旋转已失效，未写入存档';return
   }
   void edit('object_grab_rotate',data,scope.object)
+}
+function commitObjectScale(scope,data){
+  if(!objectGrabEligible('scale')||scope.epoch!==vertexGroupDocumentEpoch.value||scope.revision!==state.value?.revision||
+     scope.object!==name.value||scope.mesh!==mesh.value){
+    status.value='物体缩放已失效，未写入存档';return
+  }
+  void edit('object_grab_scale',data,scope.object)
 }
 function step(op){
   const d=[0,0,0];d['XYZ'.indexOf(axis.value)]=Number(amount.value)
@@ -4800,6 +4811,8 @@ const opCatalog=computed(()=>{
       mesh.value?.objectGrabBlock||'鼠标预览，X/Y/Z 世界轴约束，确认后由 Blender 原生移动。')
     add('rotate-object','旋转物体',['Rotate Object'],'物体 › 变换',objectGrabEligible('rotate'),()=>startObjectGrab('rotate'),'R',
       mesh.value?.objectRotateBlock||'绕物体原点，视角轴或世界 X/Y/Z，鼠标或角度预览，确认后 Blender 原生旋转。')
+    add('scale-object','缩放物体',['Scale Object','Resize Object'],'物体 › 变换',objectGrabEligible('scale'),()=>startObjectGrab('scale'),'S',
+      mesh.value?.objectScaleBlock||'绕物体原点均匀缩放，或选择与局部轴对齐的世界轴；鼠标或正倍数预览。')
   }
   add('uv-view','查看 UV',['UV Editor','UV Viewer','UV 图层'],'UV',canOpenUv.value,openUv,'','只读查看原始 UV 图层，3D 面选高亮；不写入存档。')
   add('uv-reset','重置所选面 UV…',['Reset UV','UV Reset'],'UV',canUvReset.value,openUvReset,'','以每个面默认原生UV覆盖明确所选面，可能重叠；不重新展开、打包，不移动真固定点。')
@@ -5632,6 +5645,10 @@ function keyboard(e){
       e.target===host.value?.querySelector('canvas')&&e.target.ownerDocument?.activeElement===e.target){
     e.preventDefault();startObjectGrab('rotate');return
   }
+  if(e.code==='KeyS'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&display.value==='object'&&
+      e.target===host.value?.querySelector('canvas')&&e.target.ownerDocument?.activeElement===e.target){
+    e.preventDefault();startObjectGrab('scale');return
+  }
   if((k==='r'||k==='s')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&startNumericTransform(k==='r'?'rotate':'scale')){e.preventDefault();return}
   if(e.code==='F9'&&sharpAdjustment.value){e.preventDefault();showSharpAdjustment();return}
   if(e.code==='F9'&&mirrorAdjustment.value){e.preventDefault();showMirrorAdjustment();return}
@@ -6030,6 +6047,11 @@ onMounted(async()=>{
       '物体旋转 '+direction+' · 移动鼠标离开原点或输入角度（轴接近平行视线平面时请直接输入） · 未写入存档'},
     objectRotateCommit:commitObjectRotate,
     objectRotateCanceled:()=>{status.value='旋转已取消或角度为零 · 未写入存档'},
+    objectScalePreview:(axis,factor,valid,reason)=>{
+      status.value=valid?'物体缩放 '+(axis?'世界 '+axis:'均匀')+' · '+factor.toFixed(4)+' 倍 · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
+        '物体缩放 '+(axis?'世界 '+axis:'均匀')+' · '+reason+' · 未写入存档'},
+    objectScaleCommit:commitObjectScale,
+    objectScaleCanceled:()=>{status.value='缩放已取消或倍数为 1 · 未写入存档'},
     lassoScope:()=>!knifeModalPresent()?lassoSelectionState():null,
     lassoSelection:()=>({selected:sel.value,history:meshPickHistory.value}),
     lassoApply:acceptLassoSelection,lassoFinish:finishLassoSelection,
@@ -6676,7 +6698,7 @@ watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>
 // selection; all enabled rows route to the original preview/confirm paths.
 const objectContextMenu=ref(null)
 function objectContextBlocked(reactiveOnly=false,topSnap=false){
-  return !!((topSnap?menubarValue.value!=='object'||objectContextRequest.value:menubarValue.value)||
+  return !!((topSnap?!['object','ov-compact'].includes(menubarValue.value)||objectContextRequest.value:menubarValue.value)||
     modePieModalPresent(false,'object-context',reactiveOnly)||vp?.hasGrab())
 }
 function objectContextRoutePredicates(){
@@ -6809,7 +6831,7 @@ watch(()=>topSnapIntent.value?[captureObjectContextScope(true),state.value,mesh.
 },{flush:'sync'})
 function chooseTopSnap(kind){
   const intent=topSnapIntent.value,scope=captureObjectContextScope(true)
-  const competing=globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]:not(.object-menubar-menu):not(.object-menubar-snap)')
+  const competing=globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]:not(.object-menubar-menu):not(.object-menubar-snap):not(.object-viewport-compact)')
   const valid=!!(intent&&!competing&&sameObjectContextIntent(intent,scope)&&
     objectContextSnapAllowed(intent.scope).includes(kind)&&objectContextSnapAllowed(scope).includes(kind))
   topSnapIntent.value=null
@@ -6817,6 +6839,101 @@ function chooseTopSnap(kind){
   topSnapReturnFocus=intent.canvas
   menubarValue.value=''
   return writeObjectSnap(kind,scope)
+}
+
+
+// Two actual Reka menubars, one exclusive menu owner. Closing a hidden
+// root never clears an active menu in the other root.
+const objectViewportMenuKeys=new Set(['ov-view','ov-select','ov-add','object','ov-compact'])
+const globalMenubarModel=computed({
+  get:()=>objectViewportMenuKeys.has(menubarValue.value)?'':menubarValue.value,
+  set:value=>{if(value||!objectViewportMenuKeys.has(menubarValue.value))menubarValue.value=value||''}
+})
+const objectViewportMenubarModel=computed({
+  get:()=>objectViewportMenuKeys.has(menubarValue.value)?menubarValue.value:'',
+  set:value=>{if(value||objectViewportMenuKeys.has(menubarValue.value))menubarValue.value=value||''}
+})
+watch(display,()=>{menubarValue.value=''})
+const objectViewportGroups=computed(()=>{
+  const row=(id,label,enabled,run,shortcut='',focus=true)=>({id,label,enabled:!!enabled,run,shortcut,focus})
+  const sep=id=>({id,separator:true})
+  const disabled=(id,label)=>({id,label,enabled:false,unimplemented:true})
+  const branch=(id,label,children,extra={})=>({id,label,children,...extra})
+  const primitiveAllowed=online.value&&!busy.value&&!previewing.value&&!modelLocked.value
+  const primitivesRows=primitives.flatMap(([kind,label])=>{
+    const item=row('add-'+kind,label,primitiveAllowed,()=>shape(kind))
+    return kind==='grid'||kind==='empty'?[sep('add-sep-'+kind),item]:[item]
+  })
+  const viewRows=[
+    row('show-toolbar',viewportRegions.value.toolbar?'隐藏视口工具栏':'显示视口工具栏',canToggleViewportRegions.value,()=>toggleViewportRegion('toolbar'),'T'),
+    row('show-sidebar',showViewportSidebar.value?'隐藏视口侧栏':'显示视口侧栏',canToggleViewportRegions.value,()=>toggleViewportRegion('sidebar'),'N'),
+    sep('view-sep-1'),
+    row('frame-selected','框入选中',canFrameViewport.value,()=>frameSelectedMeshes(),'Num.'),
+    row('frame-all','框入可见网格',canFrameViewport.value,frameAllMeshes,'Home'),
+    row('projection','透视／正交',true,toggleProjection,'Num5'),
+    row('local-view',localTarget.value?'退出局部视图':'切换局部视图',!!localTarget.value||localEligible.value,toggleLocalView,'Num/'),
+    sep('view-sep-2'),
+    branch('cameras','相机',[row('camera-toggle',inCamera.value?'返回原视口':'场景相机取景',inCamera.value||!!frameCamera.value&&!localTarget.value&&!numericTransform.value,toggleSceneCamera,'Num0')]),
+    branch('viewpoint','视角',axisViewGroups.flatMap((pair,i)=>[...(i?[sep('view-axis-sep-'+i)]:[]),...pair.map(([key,label,_aliases,shortcut])=>row('view-'+key,label,!numericTransform.value,()=>setCam(key),shortcut))])),
+    row('view-iso','45° 用户视角',!numericTransform.value,()=>setCam('iso')),
+    sep('view-sep-3'),
+    row('maximize',maxViewport.value?'恢复分栏':'最大化 3D 视口',canMaximizeView.value,toggleMaxViewport,'Ctrl+Space'),
+    row('reset-panels',panels.value.source?'恢复 Blender 原始分栏':'重置网页分栏',true,resetPanels),
+    row('restore-native','恢复 Blender 原生视角',true,restoreNative),
+    row('save-view','保存当前视角到 Blender',canSaveView.value,openViewSave,'',false)
+  ]
+  const selectRows=[
+    row('select-all','全选',canInvertObjectSelection.value,selectAll,'A'),
+    row('select-none','取消全选',canInvertObjectSelection.value,deselectAll,'Alt+A'),
+    row('select-invert','反选',canInvertObjectSelection.value,invertCurrentObjectSelection,'Ctrl+I'),
+    sep('select-sep-1'),disabled('select-box','框选'),disabled('select-circle','刷选'),disabled('select-lasso','套索选择'),
+    sep('select-sep-2'),disabled('select-camera','选择活动相机'),disabled('select-mirror','镜像选择'),disabled('select-random','随机选择'),
+    sep('select-sep-3'),disabled('select-more-less','扩大／缩小选择'),sep('select-sep-4'),
+    disabled('select-type','按类型全选'),disabled('select-grouped','成组选择'),disabled('select-linked','相连选择'),disabled('select-pattern','按模式选择…')
+  ]
+  const objectRows=[
+    branch('transform','变换',[row('move','移动',objectGrabEligible(),()=>launchObjectGrabFromMenu('move'),'G',false),
+      row('rotate','旋转',objectGrabEligible('rotate'),()=>launchObjectGrabFromMenu('rotate'),'R',false),
+      row('scale','缩放',objectGrabEligible('scale'),()=>launchObjectGrabFromMenu('scale'),'S',false)]),
+    branch('origin','设置原点',[row('origin-cursor','原点到 3D 游标',canApplyTransform.value,openOriginToCursor,'',false)]),
+    branch('snap','吸附',objectContextSnapRows.flatMap(item=>[
+      ...(item.separator?[sep('object-snap-sep')]:[]),
+      {...row(item.kind,item.label,topSnapAllowed.value.includes(item.kind),()=>chooseTopSnap(item.kind),'',false),title:item.english,unimplemented:!item.route}
+    ]),{contentClass:'object-menubar-snap',ariaLabel:'吸附 Snap'}),
+    sep('object-sep-1'),
+    row('duplicate','独立复制对象',canDuplicate.value&&!localTarget.value,()=>openDuplicate(),'Shift+D',false),
+    row('duplicate-linked','创建共享网格副本',canDuplicate.value&&!localTarget.value,()=>openDuplicate(true),'Alt+D',false),
+    row('join','合并为活动对象',!!joinPair.value,openJoin,'Ctrl+J',false),
+    row('apply','应用对象变换',canApplyTransform.value,openApplyTransform,'Ctrl+A',false),
+    row('rename','重命名对象',canRename.value,openRename,'F2',false),
+    sep('object-sep-2'),
+    row('single-user','解除选中对象的网格共享',canMakeSingleUser.value,openSingleUserMesh,'',false),
+    row('boolean','快速布尔（两个所选网格）',!!quickBoolPair.value,()=>openQuickDifference(),'',false),
+    sep('object-sep-3'),
+    branch('showhide','显示／隐藏',[
+      row('hide-selected','隐藏所选对象',canHideObjects.value,hideSelectedObjects,'H'),
+      row('hide-unselected','隐藏未选网格',canHideUnselectedObjects.value,hideUnselectedObjects,'Shift+H'),
+      row('reveal','显示隐藏对象',canRevealObjects.value,revealHiddenObjects,'Alt+H')]),
+    ...(state.value?.objectDeleteEnabled===true?[row('delete-object',objectDeleteScope.value?.material?'删除对象并保留材质（Fake User）…':'删除对象…',!!objectDeleteScope.value,launchObjectDeleteFromMenu,'X / Delete',false)]:[])
+  ]
+  return [
+    {id:'ov-view',label:'视图',items:viewRows},
+    {id:'ov-select',label:'选择',items:selectRows},
+    {id:'ov-add',label:'添加',items:[branch('mesh-add','网格',primitivesRows),disabled('add-curve','曲线'),disabled('add-surface','曲面'),disabled('add-metaball','融球'),disabled('add-text','文本'),disabled('add-volume','体积'),disabled('add-grease-pencil','蜡笔'),sep('add-sep-types'),disabled('add-armature','骨架'),disabled('add-lattice','晶格'),disabled('add-empty-object','空物体'),disabled('add-light','灯光'),disabled('add-camera','相机')]},
+    {id:'object',label:'物体',items:objectRows,contentClass:'object-menubar-menu'}
+  ]
+})
+function updateObjectViewportSubmenu(id,open){if(id==='snap')updateTopSnap(open)}
+function returnObjectViewportMenuFocus(event){returnTopSnapFocus(event);if(!event.defaultPrevented)restoreViewportFocusOnClose(event)}
+function runObjectViewportMenu(id){
+  if(display.value!=='object'||!objectViewportMenuKeys.has(menubarValue.value))return false
+  function find(items){for(const item of items){if(item.id===id)return item;const child=item.children&&find(item.children);if(child)return child}return null}
+  const item=find(objectViewportGroups.value.flatMap(group=>group.items))
+  if(!item?.enabled||typeof item.run!=='function')return false
+  // Existing modal routes retain their own focus/close handling, including G/R,
+  // Snap and deletion. Immediate viewport actions restore focus after close.
+  if(item.focus){returnViewportFocus=true;menubarValue.value=''}
+  return item.run()
 }
 
 </script>
@@ -6839,7 +6956,7 @@ function chooseTopSnap(kind){
   <input ref="filePicker" type="file" hidden accept=".blend" @change="importFile">
   <header class="topbar">
     <div class="brand" title="Blender Link"><Icon name="logo" :size="21"/><b>Blender Link</b></div>
-    <MenubarRoot class="bar-menu" v-model="menubarValue">
+    <MenubarRoot class="bar-menu" v-model="globalMenubarModel">
       <MenubarMenu value="file"><MenubarTrigger>文件</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
         <MenubarItem @select="filePicker.click()" :disabled="!online||busy"><Icon name="folder"/>打开 .blend <kbd>Ctrl+O</kbd></MenubarItem>
         <MenubarItem @select="edit('empty')" :disabled="!online||busy"><Icon name="plus"/>新建空网格</MenubarItem>
@@ -6850,66 +6967,35 @@ function chooseTopSnap(kind){
       </MenubarContent></MenubarPortal></MenubarMenu>
       <MenubarMenu value="edit"><MenubarTrigger>编辑</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
         <MenubarItem @select="openOperatorSearch">菜单搜索 <kbd>F3</kbd></MenubarItem>
-        <MenubarItem :disabled="!canRename" @select="openRename">重命名对象 <kbd>F2</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canRename" @select="openRename">重命名对象 <kbd>F2</kbd></MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canJoinTriPair" @select="openJoinTriPair">三角对转四边面 <kbd>Alt+J</kbd></MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canTriangulateFaces" @select="openTriangulateFaces">三角化选面 <kbd>Ctrl+T</kbd></MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canFillRim" @select="openFillRim">填充开口为面</MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canBridgeRims" @select="openBridgeRims">桥接边界环</MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canSplitFaces" @select="openSplitFaces">原地拆分选面 <kbd>Y</kbd></MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canDuplicateElements" @select="openDuplicateElements">复制网格选区 <kbd>Shift+D</kbd></MenubarItem>
-        <MenubarItem :disabled="!canDuplicate||!!localTarget" @select="openDuplicate()">独立复制对象 <kbd>Shift+D</kbd></MenubarItem>
-        <MenubarItem :disabled="!canDuplicate||!!localTarget" @select="openDuplicate(true)">创建共享网格副本 <kbd>Alt+D</kbd></MenubarItem>
-        <MenubarItem :disabled="!canApplyTransform" @select="openApplyTransform">应用对象变换 <kbd>Ctrl+A</kbd></MenubarItem>
-        <MenubarItem :disabled="!joinPair" @select="openJoin">合并为活动对象 <kbd>Ctrl+J</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canDuplicate||!!localTarget" @select="openDuplicate()">独立复制对象 <kbd>Shift+D</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canDuplicate||!!localTarget" @select="openDuplicate(true)">创建共享网格副本 <kbd>Alt+D</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canApplyTransform" @select="openApplyTransform">应用对象变换 <kbd>Ctrl+A</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!joinPair" @select="openJoin">合并为活动对象 <kbd>Ctrl+J</kbd></MenubarItem>
         <MenubarSeparator class="sep"/>
         <MenubarItem :disabled="busy||!online||!state?.undo" @select="edit('undo')">撤销 <kbd>Ctrl Z</kbd></MenubarItem>
         <MenubarItem :disabled="busy||!online||!state?.redo" @select="edit('redo')">重做 <kbd>Ctrl Shift Z</kbd></MenubarItem>
         <MenubarSeparator class="sep"/>
         <MenubarItem v-for="(h,i) in state?.history||[]" :key="i" :disabled="busy||!online||inCamera||previewing||i===state.cursor" @select="edit('history',{index:i})">历史 {{i+1}} · {{h}}</MenubarItem>
         <MenubarSeparator class="sep"/>
-        <MenubarItem v-if="display==='object'" :disabled="!canInvertObjectSelection" @select="invertCurrentObjectSelection">反选可选对象 <kbd>Ctrl+I</kbd></MenubarItem>
+
         <MenubarItem v-if="display==='edit'" :disabled="!canInvertMeshSelection" @select="invertCurrentMeshSelection">反选网格元素 <kbd>Ctrl+I</kbd></MenubarItem>
-        <MenubarItem :disabled="display==='object'?!canInvertObjectSelection:!canInvertMeshSelection" @select="selectAll">全选 <kbd>A</kbd></MenubarItem>
-        <MenubarItem :disabled="display==='object'?!canInvertObjectSelection:!canInvertMeshSelection" @select="deselectAll">取消全选 <kbd>Alt+A</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canInvertMeshSelection" @select="selectAll">全选 <kbd>A</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canInvertMeshSelection" @select="deselectAll">取消全选 <kbd>Alt+A</kbd></MenubarItem>
       </MenubarContent></MenubarPortal></MenubarMenu>
-      <MenubarMenu value="add"><MenubarTrigger>添加</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
+      <MenubarMenu v-if="display==='edit'" value="add"><MenubarTrigger>添加</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
         <template v-for="[key,title] in primitives" :key="key">
           <MenubarSeparator v-if="key==='grid'||key==='empty'" class="sep"/>
           <MenubarItem :disabled="!online||busy||previewing||modelLocked||(display==='edit'&&(key==='empty'||!writable))" @select="shape(key)"><Icon :name="key==='plane'?'plane':'logo'"/>{{title}}</MenubarItem>
         </template>
       </MenubarContent></MenubarPortal></MenubarMenu>
-      <MenubarMenu v-if="display==='object'" value="object"><MenubarTrigger>物体</MenubarTrigger><MenubarPortal><MenubarContent class="pop object-menubar-menu" :side-offset="2" @close-auto-focus="e=>{returnTopSnapFocus(e);if(!e.defaultPrevented)restoreViewportFocusOnClose(e)}">
-        <MenubarSub><MenubarSubTrigger>变换 <kbd>›</kbd></MenubarSubTrigger>
-          <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
-            <MenubarItem :disabled="!objectGrabEligible()" @select="launchObjectGrabFromMenu('move')">移动 <kbd>G</kbd></MenubarItem>
-            <MenubarItem :disabled="!objectGrabEligible('rotate')" @select="launchObjectGrabFromMenu('rotate')">旋转 <kbd>R</kbd></MenubarItem>
-          </MenubarSubContent></MenubarPortal>
-        </MenubarSub>
-        <MenubarSeparator class="sep"/>
-        <MenubarItem v-if="state?.objectDeleteEnabled===true" :disabled="!objectDeleteScope" @select="launchObjectDeleteFromMenu">{{objectDeleteScope?.material?'删除对象并保留材质（Fake User）…':'删除对象…'}} <kbd>X / Delete</kbd></MenubarItem>
-        <MenubarItem :disabled="!canHideObjects" @select="hideSelectedObjects">隐藏所选对象 <kbd>H</kbd></MenubarItem>
-        <MenubarItem :disabled="!canHideUnselectedObjects" @select="hideUnselectedObjects">隐藏未选网格 <kbd>Shift+H</kbd></MenubarItem>
-        <MenubarItem :disabled="!canRevealObjects" @select="revealHiddenObjects">显示隐藏对象 <kbd>Alt+H</kbd></MenubarItem>
-        <MenubarItem :disabled="!canMakeSingleUser" @select="openSingleUserMesh">解除选中对象的网格共享</MenubarItem>
-        <MenubarItem :disabled="!quickBoolPair" @select="openQuickDifference()">快速布尔（两个所选网格）</MenubarItem>
-        <MenubarSub><MenubarSubTrigger>设置原点 <kbd>›</kbd></MenubarSubTrigger>
-          <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
-            <MenubarItem :disabled="!canApplyTransform" @select="openOriginToCursor">原点到 3D 游标</MenubarItem>
-          </MenubarSubContent></MenubarPortal>
-        </MenubarSub>
-        <MenubarSub @update:open="updateTopSnap">
-          <MenubarSubTrigger>吸附 <kbd>›</kbd></MenubarSubTrigger>
-          <MenubarPortal><MenubarSubContent class="pop object-menubar-snap" :side-offset="3" aria-label="吸附 Snap">
-            <template v-for="row in objectContextSnapRows" :key="row.kind">
-              <MenubarSeparator v-if="row.separator" class="sep"/>
-              <MenubarItem :disabled="!topSnapAllowed.includes(row.kind)" @select="chooseTopSnap(row.kind)" :title="row.english">
-                {{row.label}} <kbd v-if="!row.route">未实现</kbd>
-              </MenubarItem>
-            </template>
-          </MenubarSubContent></MenubarPortal>
-        </MenubarSub>
-      </MenubarContent></MenubarPortal></MenubarMenu>
-      <MenubarMenu value="view"><MenubarTrigger>视图</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
+      <MenubarMenu v-if="display==='edit'" value="view"><MenubarTrigger>视图</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
         <MenubarItem @select="resetPanels">{{panels.source?'恢复 Blender 原始分栏':'重置网页分栏'}}</MenubarItem>
         <MenubarItem :disabled="!canMaximizeView" @select="toggleMaxViewport">{{maxViewport?'恢复分栏':'最大化 3D 视口'}} <kbd>Ctrl+Space</kbd></MenubarItem>
         <MenubarSeparator class="sep"/>
@@ -6953,7 +7039,7 @@ function chooseTopSnap(kind){
           <p>网页按所列源码对照开发；实际建模由已安装的无头 Blender 执行。此安装包不含 Blender 二进制，也不从源码编译。</p>
           <select v-model="referenceSpace" aria-label="Blender 原生工作区"><option v-for="l of state?.layout||[]" :key="l.name" :value="l.name">{{l.name}}</option></select>
           <div class="native-areas"><span v-for="(a,i) in nativeLayout?.areas||[]" :key="i">{{areaName(a)}} · {{a.w}} × {{a.h}}</span></div>
-          <p>物体模式 G 移动：X/Y/Z 约束到世界轴，再按同轴解除；左键或 Enter 确认，Esc 取消（仅普通可移动单物体）。物体模式 R 绕自身原点以视角轴旋转，X/Y/Z 可约束世界轴（重复解除）；鼠标或输入角度，左键 / Enter 确认，Esc 取消。鼠标中键旋转，Shift + 中键平移；滚轮缩放。小键盘 1／3／7 切视角，Ctrl 切反面，2／4／6／8 旋转，5 切透视／正交。聚焦会保留当前视角。视口聚焦后 Tab 切模式，Ctrl+R 环切和滑移。选择工具下 Shift+右键放置 3D 游标。</p>
+          <p>物体模式 G 移动：X/Y/Z 约束到世界轴，再按同轴解除；左键或 Enter 确认，Esc 取消（仅普通可移动单物体）。物体模式 R 绕自身原点以视角轴旋转，X/Y/Z 可约束世界轴（重复解除）；鼠标或输入角度，左键 / Enter 确认，Esc 取消。物体模式 S 绕自身原点均匀缩放；X/Y/Z 仅接受与局部轴对齐的世界轴，鼠标或正倍数输入，左键 / Enter 确认，Esc 取消。鼠标中键旋转，Shift + 中键平移；滚轮缩放。小键盘 1／3／7 切视角，Ctrl 切反面，2／4／6／8 旋转，5 切透视／正交。聚焦会保留当前视角。视口聚焦后 Tab 切模式，Ctrl+R 环切和滑移。选择工具下 Shift+右键放置 3D 游标。</p>
           <p>当前分栏：{{panels.source?activeLayout.name+' 的 Blender 区域比例':'网页备用布局（这组区域尚不支持）'}}。底部时间轴可查看 Blender 求值后的帧，不保存帧或更改关键帧；编辑历史在「编辑」菜单。可从大纲查看相机、灯光和空对象的只读属性；UV 查看器支持原始图层查看、显式新建、切换活动编辑层、整图打包、统一岛比例与按面原生展开；其它 UV 编辑、雕刻、动画和其它 Blender 编辑器尚未移植。</p>
           <DialogClose class="apply">关闭</DialogClose>
         </DialogContent></DialogPortal>
@@ -8009,6 +8095,8 @@ function chooseTopSnap(kind){
               <button v-if="display==='edit'&&mode==='f'" ref="faceMenuButton" type="button" aria-label="打开面操作菜单"
                 aria-haspopup="menu" :aria-expanded="!!faceMenuRequest" :disabled="faceMenuButtonDisabled"
                 title="面操作（Ctrl+F 可能打开浏览器搜索，点击打开）" @click="openFaceMenuFromButton($event)">面操作 ▾</button>
+              <ObjectViewportMenus v-if="display==='object'" v-model="objectViewportMenubarModel" :groups="objectViewportGroups"
+                @run="runObjectViewportMenu" @submenu="updateObjectViewportSubmenu" @close-auto-focus="returnObjectViewportMenuFocus"/>
               <MenubarRoot v-if="display==='edit'" v-model="modelingMenu" class="bar-menu modeling-menubar" aria-label="3D 视口建模菜单">
                 <MenubarMenu value="mesh-select">
                   <MenubarTrigger class="modeling-trigger">选择</MenubarTrigger>
