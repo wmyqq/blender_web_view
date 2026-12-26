@@ -104,5 +104,6 @@ export function createScreenSelectionProjection({mesh,camera,matrixWorld,width,h
       for(const row of cells.get(x+':'+y)||[])seen.add(row)
     return seen
   }
-  return {mode,xray,width,height,visibility,incompleteSolidFaces,rowsInBounds:candidates,pointInView:inView}
+  return {mode,xray,width,height,visibility,incompleteSolidFaces,rowsInBounds:candidates,pointInView:inView,
+    projectedIds:()=>rows.map(row=>row.id)}
 }

@@ -609,7 +609,7 @@
 }
 /* Blender's toolbar separates select/cursor, transform and mesh tools. */
 .canvasarea .toolsdock button { flex-shrink: 0; }
-.canvasarea .toolsdock button.toolbar-group-start { margin-top: 8px; }
+.canvasarea .toolsdock .toolbar-group-start { margin-top: 8px; }
 .canvasarea .toolsdock button svg { width: 18px; height: 18px; }
 .canvasarea .toolsdock button[aria-label="选择工具"] svg path { fill: currentColor; stroke-width: 1.1; }
 .canvasarea .toolsdock button:hover:not(:disabled) { background: #414141; border-color: #666; }
@@ -646,6 +646,8 @@
   padding: 6px;
   border: 1px solid #303030;
   background: #363636;
+  container-type: inline-size;
+  container-name: mirrorSettings;
 }
 .properties .mirror-settings > select { background: #545454; border-color: #3d3d3d; }
 .properties .modifier-control-layout .mirror-row {
@@ -713,6 +715,27 @@
   gap: 5px;
 }
 .properties .mirror-settings .number-field + .number-field { margin-top: 2px; }
+/* Preserve the real segmented toggles at the minimum Properties width:
+ * give the group caption its own row and all three axes equal hit areas.
+ * Keep checkbox inputs, checked/disabled state and form submission intact. */
+@container mirrorSettings (max-width: 150px) {
+  .properties .modifier-control-layout .mirror-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .properties .modifier-control-layout .mirror-row > span {
+    grid-column: 1 / -1;
+    padding-right: 0;
+    text-align: left;
+  }
+  .properties .mirror-settings form > .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .properties .mirror-settings form > .row > label {
+    white-space: nowrap;
+    margin-right: 0;
+  }
+}
 
 /* Boolean's implemented scope is an object operand and exact solver. Do not
  * draw unsupported solver/collection buttons that imply another operation. */

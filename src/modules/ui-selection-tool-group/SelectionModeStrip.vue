@@ -1,14 +1,14 @@
 <script setup>
 import {computed} from 'vue'
-const props=defineProps({tool:String,modelValue:String,disabled:Boolean})
+const props=defineProps({tool:String,modelValue:String,disabled:Boolean,combine:Boolean})
 const emit=defineEmits(['update:modelValue'])
 const options=computed(()=>[
   {id:'SET',name:'替换 (Set)',detail:'每笔以命中元素替换选区'},
   {id:'ADD',name:'扩展 (Extend)',detail:'每笔加选；Ctrl 临时减选'},
   {id:'SUB',name:'减去 (Subtract)',detail:'每笔减选；Shift 临时加选'},
   ...(props.tool==='circle'?[]:[
-    {id:'XOR',name:'差集 (Difference)',detail:'差集尚未接入',unsupported:true},
-    {id:'AND',name:'交集 (Intersect)',detail:'交集尚未接入',unsupported:true},
+    {id:'XOR',name:'差集 (Difference)',detail:props.combine?'切换命中元素的选中状态':'仅普通物体／穿透点和面已接入',unsupported:!props.combine},
+    {id:'AND',name:'交集 (Intersect)',detail:props.combine?'保留命中且已选中的可参与元素；Shift+Ctrl 临时交集':'仅普通物体／穿透点和面已接入',unsupported:!props.combine},
   ]),
 ])
 </script>

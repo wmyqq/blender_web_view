@@ -5,8 +5,9 @@ import {importImageWarning} from './modules/core-07/import-diagnostics.mjs'
 import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
 import SelectionDomainIcon from './modules/ui-domain-icons/SelectionDomainIcon.vue'
 import SelectionToolGroup from './modules/ui-selection-tool-group/SelectionToolGroup.vue'
+import ExtrudeToolGroup from './modules/ui-extrude-tool-group/ExtrudeToolGroup.vue'
 import SelectionModeStrip from './modules/ui-selection-tool-group/SelectionModeStrip.vue'
-import {SELECTION_MODES} from './modules/ui-selection-tool-group/selection-mode.mjs'
+import {SELECTION_MODES,COMBINE_MODES,combineSelection} from './modules/ui-selection-tool-group/selection-mode.mjs'
 import ViewportInfo from './modules/ui-viewport-info/ViewportInfo.vue'
 import EditorTypeIcon from './modules/ui-editor-type/EditorTypeIcon.vue'
 import PropertyContextIcon from './modules/ui-property-context/PropertyContextIcon.vue'
@@ -1606,7 +1607,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
@@ -2409,7 +2410,13 @@ function objectBoxScope(){
 }
 function objectBoxApply(scope,hits,subtract,operation=null){
   if(scope!==objectBoxScope()||!Array.isArray(hits)||hits.some(n=>!scope.names.includes(n))){cancelBox();return false}
-  const selection=operation==='SET'?{active:scope.selection.active,selected:[...new Set(hits)]}:objectBoxSelection(scope.selection,hits,subtract)
+  let selection
+  if(COMBINE_MODES.includes(operation)){
+    // Native 4.3.2 Object Box skips its select loop with zero GPU hits.
+    const combined=operation==='AND'&&!hits.length?[...scope.selection.selected]:
+      combineSelection(scope.selection.selected,hits,operation,scope.names)
+    selection=combined?{active:scope.selection.active,selected:combined}:null
+  }else selection=operation==='SET'?{active:scope.selection.active,selected:[...new Set(hits)]}:objectBoxSelection(scope.selection,hits,subtract)
   objectBoxIntent=null;tool.value='select'
   if(selection)void applyObjectSelection(selection)
   return !!selection
@@ -2432,10 +2439,16 @@ function boxTool(){
   tool.value=tool.value==='box'?'select':'box'
   if(tool.value==='box')status.value='框选：左键拖选，中键或 Ctrl 左键拖减，按住 Space 平移选框，Esc 取消'
 }
-function boxSelection(ids,subtract,operation=null){
+function boxSelection(ids,subtract,operation=null,eligible=null){
   if(!writable.value||tool.value!=='box')return
   const filtered=new Set(ids)
-  sel.value=operation==='SET'?[...filtered]:subtract?sel.value.filter(i=>!filtered.has(i)):[...new Set([...sel.value,...ids])]
+  if(COMBINE_MODES.includes(operation)){
+    if(!selectionCombineAllowed()||!Array.isArray(eligible)){cancelBox();return}
+    const next=combineSelection(sel.value,ids,operation,eligible)
+    if(!next){cancelBox();return}
+    const retainedHistory=meshPickHistory.value.filter(id=>next.includes(id))
+    sel.value=next;meshPickHistory.value=retainedHistory
+  }else sel.value=operation==='SET'?[...filtered]:subtract?sel.value.filter(i=>!filtered.has(i)):[...new Set([...sel.value,...ids])]
   status.value='已选择 '+sel.value.length+' '+labels[mode.value]+(xray.value?' · 穿透':'')
   tool.value='select'
 }
@@ -3627,8 +3640,8 @@ function applyVertexBevel(captured){
 }
 const individualExtrudeOpen=ref(false),individualExtrudeSession=shallowRef(null),individualExtrudeDraft=shallowRef(null)
 let individualExtrudeReceiptGeneration=0
-function individualExtrudeLiveState(){
-  return {enabled:canTopologyPreview.value&&tool.value==='select'&&!localTarget.value&&!insetActive.value&&
+function individualExtrudeLiveState(fromExtrudeGroup=false){
+  return {enabled:(canTopologyPreview.value&&tool.value==='select'||fromExtrudeGroup&&tool.value==='extrude'&&extrudeToolAvailable.value&&!extrudeActive.value)&&!localTarget.value&&!insetActive.value&&
     !extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&
     !regionPending.value&&!knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
     pendingFrame.value===null&&!vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
@@ -3814,8 +3827,8 @@ function applySphere(captured){
 }
 const extrudeNormalsOpen=ref(false),extrudeNormalsSession=shallowRef(null),extrudeNormalsDraft=shallowRef(null)
 let extrudeNormalsReceiptGeneration=0
-function extrudeNormalsLiveState(){
-  return {enabled:canTopologyPreview.value&&tool.value==='select'&&!localTarget.value&&!insetActive.value&&
+function extrudeNormalsLiveState(fromExtrudeGroup=false){
+  return {enabled:(canTopologyPreview.value&&tool.value==='select'||fromExtrudeGroup&&tool.value==='extrude'&&extrudeToolAvailable.value&&!extrudeActive.value)&&!localTarget.value&&!insetActive.value&&
     !extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&!duplicatePlacement.value&&
     !regionPending.value&&!knifeScope.value&&!proportionalSession.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
     pendingFrame.value===null&&!vp?.isCircleSelecting?.()&&!vp?.isLassoSelecting?.()&&
@@ -4505,6 +4518,44 @@ function activateExtrudeTool(){
   tool.value='extrude'
   status.value='挤出工具：点击选中单个可见平面，再拖动黄色＋沿法线；正对法线时请旋转视角或使用 E 数值 · 未写入存档'
 }
+// Blender's native toolbar group contains five slots. Only Region has
+// an actual mouse tool here; the supported normal/individual operators
+// are offered as explicit numeric commands using their existing guards.
+const extrudeGroupMenuEnabled=computed(()=>writable.value&&display.value==='edit'&&!modelLocked.value&&
+  !numericTransform.value&&!extrudeActive.value&&!insetActive.value&&!vp?.hasGrab()&&
+  !individualExtrudeOpen.value&&!extrudeNormalsOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&
+  !shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&
+  !degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
+  !gridFillOpen.value&&!vertexBevelOpen.value&&!duplicatePlacement.value&&!duplicateElementsActive.value&&
+  !knifeScope.value&&!proportionalSession.value&&!slideVertexActive.value&&pendingFrame.value===null&&
+  ['select','move','rotate','scale','extrude','inset','bevel'].includes(tool.value))
+const extrudeGroupNormals=computed(()=>extrudeNormalsEligibility(extrudeNormalsLiveState(true)))
+const extrudeGroupIndividual=computed(()=>individualExtrudeEligibility(individualExtrudeLiveState(true)))
+const extrudeGroupEnabled=computed(()=>({
+  region:extrudeGroupMenuEnabled.value&&extrudeToolAvailable.value,
+  manifold:false,normals:extrudeGroupMenuEnabled.value&&!!extrudeGroupNormals.value.scope,
+  individual:extrudeGroupMenuEnabled.value&&!!extrudeGroupIndividual.value.scope,cursor:false,
+}))
+const extrudeGroupReasons=computed(()=>({
+  region:'单个有效平面的持久鼠标法线手柄；多面、边、顶点使用 E 或菜单',
+  manifold:'流形挤出尚未接入',normals:extrudeGroupNormals.value.reason??'原生数值操作，确认才写入',
+  individual:extrudeGroupIndividual.value.reason??'原生数值操作，确认才写入',
+  cursor:'挤出到游标尚未接入',
+}))
+function runExtrudeGroup(id){
+  if(!extrudeGroupEnabled.value[id]||knifeModalPresent())return
+  if(id==='region'){
+    activateExtrudeTool()
+    host.value?.querySelector('canvas')?.focus({preventScroll:true})
+    return
+  }
+  // Leave idle Region only after a genuinely eligible command was chosen.
+  // Both original openers recheck the live scope in normal Select state.
+  const previous=tool.value
+  if(previous==='extrude')tool.value='select'
+  const opened=id==='normals'?openExtrudeNormals():id==='individual'?openIndividualExtrude():false
+  if(!opened&&previous==='extrude'&&tool.value==='select')tool.value='extrude'
+}
 const extrudeMatching=computed(()=>{
   const d=extrudeDraft.value
   return !!d&&canExtrude.value&&(!d.toolScope||sameExtrudeToolScope(d.toolScope))&&name.value===d.object&&mode.value===d.mode&&
@@ -4929,7 +4980,7 @@ function openSnap(){
       ? {target:'EDIT_SELECTION',object:name.value,mode:mode.value,ids:[...sel.value]} : null
     : objectSelection.value.selected.length
       ? {target:'OBJECT_SELECTION',objects:[...objectSelection.value.selected]} : null
-  snapDraft.value={revision:state.value.revision,selection,display:display.value,active:display.value==='object'?pickedName.value:null,sourceState:state.value,sourceSelection:objectSelection.value}
+  snapDraft.value={revision:state.value.revision,selection,display:display.value,active:display.value==='object'?pickedName.value:null,sourceState:state.value,sourceSelection:objectSelection.value,sourceMesh:mesh.value,sourceIds:sel.value}
   snapPlacement.value=host.value?snapPieLayout(host.value.getBoundingClientRect(),snapPointer):null
   snapDialog.value=true
   return true
@@ -4997,6 +5048,23 @@ async function snapObjectsToCursorIndividual(){
   if(await pending)status.value='选中对象原点已逐个吸附到 3D 游标（不保留偏移）'
   return true
 }
+function snapEditToCursorIndividualAvailable(){
+  const draft=snapDraft.value,selection=draft?.selection
+  return display.value==='edit'&&draft?.display==='edit'&&selection?.target==='EDIT_SELECTION'&&writable.value&&
+    draft.sourceState===state.value&&draft.sourceSelection===objectSelection.value&&draft.sourceMesh===mesh.value&&
+    draft.sourceIds===sel.value&&draft.revision===state.value?.revision&&selection.object===name.value&&
+    selection.mode===mode.value&&selection.ids.length>0&&selection.ids.length===sel.value.length&&
+    selection.ids.every((id,i)=>id===sel.value[i])&&mesh.value?.editSnapCursorBlock===null&&
+    Array.isArray(cursorWorld.value)&&cursorWorld.value.length===3&&cursorWorld.value.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)
+}
+async function snapEditToCursorIndividual(){
+  if(!canPlaceCursor.value||!snapEditToCursorIndividualAvailable())return false
+  const selection=snapDraft.value.selection
+  const pending=edit('selection_to_cursor_individual',{mode:selection.mode,ids:[...selection.ids]},selection.object)
+  snapDialog.value=false
+  if(await pending)status.value='所选顶点已逐个汇合到 3D 游标（未焊接）'
+  return true
+}
 const snapImplemented=new Set(['cursor-selection','cursor-origin','selection-cursor-offset','cursor-active','selection-active','selection-cursor'])
 const activeSnapTarget=computed(()=>{
   const draft=snapDraft.value
@@ -5023,7 +5091,7 @@ function availableSnap(id){
   if(id==='cursor-origin')return originAvailable.value
   if(id==='cursor-active')return !!activeSnapTarget.value
   if(id==='selection-active')return snapObjectsToActiveAvailable()
-  if(id==='selection-cursor')return snapObjectsOriginAvailable(false)
+  if(id==='selection-cursor')return snapDraft.value?.display==='edit'?snapEditToCursorIndividualAvailable():snapObjectsOriginAvailable(false)
   return snapDraft.value?.display==='edit'?!!snapDraft.value.selection&&writable.value:canSnapGroup.value
 }
 function chooseSnap(id){
@@ -5032,7 +5100,7 @@ function chooseSnap(id){
   if(id==='cursor-origin')return snapCursor(false)
   if(id==='cursor-active')return snapCursorToActive()
   if(id==='selection-active')return snapObjectsToActive()
-  if(id==='selection-cursor')return snapObjectsToCursorIndividual()
+  if(id==='selection-cursor')return snapDraft.value?.display==='edit'?snapEditToCursorIndividual():snapObjectsToCursorIndividual()
   if(id==='selection-cursor-offset')return snapDraft.value.display==='edit'?snapSelectionToCursor():snapObjectsToCursor()
 }
 async function placeCursorFromView(position,surface){
@@ -6710,7 +6778,7 @@ onMounted(async()=>{
     objectScaleCommit:commitObjectScale,
     objectScaleCanceled:()=>{status.value='缩放已取消或倍数为 1 · 未写入存档'},
     lassoScope:()=>!knifeModalPresent()?lassoSelectionState():null,persistentLassoAvailable,
-    persistentSelectionMode:id=>selectionToolModes.value[id],
+    persistentSelectionMode:effectiveSelectionMode,persistentSelectionCombine:selectionCombineAllowed,
     lassoSelection:()=>display.value==='object'?{selected:objectSelection.value.selected,history:[]}:{selected:sel.value,history:meshPickHistory.value},
     lassoApply:acceptLassoSelection,lassoFinish:finishLassoSelection,
     circleScope:()=>tool.value==='circle'?circleSelectionState():null,persistentCircleOptions,beginPersistentCircle,circleToolRadiusChanged:changeCircleToolRadius,circleSelection:()=>display.value==='object'?{selected:objectSelection.value.selected,history:[]}:{selected:sel.value,history:meshPickHistory.value},
@@ -7338,9 +7406,22 @@ const selectionToolActive=computed(()=>selectBoxTool.value&&['select','box'].inc
   selectCircleTool.value&&['select','circle'].includes(tool.value)?'circle':
   selectLassoTool.value&&['select','lasso'].includes(tool.value)?'lasso':tool.value==='select'?'select':null)
 const selectionToolEnabled=computed(()=>({select:true,box:canSelectBoxTool.value,circle:canCircleSelect(),lasso:canLassoTool()}))
+// Native X-Ray point and face iterators skip clipped/hidden elements.
+// Edge AND has a different first-pass/partial-fallback contract, and the
+// earlier Solid picking isn't a complete native visibility ID proof.
+function selectionCombineAllowed(){
+  return display.value==='object'||display.value==='edit'&&xray.value&&shading.value==='SOLID'&&
+    ['v','f'].includes(mode.value)&&!mesh.value?.modifierInfo?.length&&
+    [mesh.value?.vertices?.length,mesh.value?.edges?.length,mesh.value?.faces?.length].every(n=>Number.isSafeInteger(n)&&n<=8000)&&
+    Number.isSafeInteger(mesh.value?.tri?.length)&&mesh.value.tri.length<=12000
+}
+function effectiveSelectionMode(id){
+  const value=selectionToolModes.value[id]
+  return COMBINE_MODES.includes(value)&&!selectionCombineAllowed()?'SET':value
+}
 function changeSelectionToolMode(value){
   const id=selectionToolActive.value
-  if(!['box','circle','lasso'].includes(id)||tool.value!=='select'||!selectionToolEnabled.value[id]||!SELECTION_MODES.includes(value))return
+  if(!['box','circle','lasso'].includes(id)||tool.value!=='select'||!selectionToolEnabled.value[id]||!(SELECTION_MODES.includes(value)||id!=='circle'&&selectionCombineAllowed()&&COMBINE_MODES.includes(value)))return
   selectionToolModes.value[id]=value
   host.value?.querySelector('canvas')?.focus({preventScroll:true})
 }
@@ -8848,14 +8929,14 @@ function runEditViewportAux(id){
         @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
         <div class="snap-head">
           <DialogTitle>吸附 · Shift+S</DialogTitle>
-          <DialogDescription :class="{'snap-a11y':snapPlacement}">{{snapDraft?.display==='edit'?'以所选点、边、面覆盖的去重顶点计算世界中心。':'以所选可见对象的世界原点计算中心。'}} 灰色选项不可用。Esc 取消。</DialogDescription>
+          <DialogDescription :class="{'snap-a11y':snapPlacement}">{{snapDraft?.display==='edit'?'保留偏移时移动选区中心；不保留偏移将选区顶点原生汇合到游标（不焊接）。':'以所选可见对象的世界原点计算中心。'}} 灰色选项不可用。Esc 取消。</DialogDescription>
           <DialogClose v-if="snapPlacement" class="snap-cancel">取消</DialogClose>
         </div>
         <div :class="snapPlacement?'snap-spokes':'snap-actions'">
           <button v-for="slot in (snapPlacement?snapSlots:snapSlots.filter(s=>snapImplemented.has(s.id)))"
             :key="slot.id" type="button" :class="'snap-'+slot.direction" :data-direction="slot.direction"
-            :disabled="!availableSnap(slot.id)" @click="chooseSnap(slot.id)">
-            {{slot.label}}<small v-if="['cursor-active','selection-active','selection-cursor'].includes(slot.id)&&snapDraft?.display==='edit'">仅物体模式</small><small v-else-if="!snapImplemented.has(slot.id)">未实现</small>
+            :disabled="!availableSnap(slot.id)" :title="slot.id==='selection-cursor'&&snapDraft?.display==='edit'?(mesh?.editSnapCursorBlock||'原生所选顶点汇合，不焊接'):undefined" @click="chooseSnap(slot.id)">
+            {{slot.label}}<small v-if="['cursor-active','selection-active'].includes(slot.id)&&snapDraft?.display==='edit'">仅物体模式</small><small v-else-if="!snapImplemented.has(slot.id)">未实现</small>
           </button>
         </div>
         <div v-if="!snapPlacement" class="dialog-actions"><DialogClose>取消</DialogClose></div>
@@ -9019,7 +9100,7 @@ function runEditViewportAux(id){
               </label>
               <button :disabled="!canPlaceCursor" aria-label="编辑 3D 游标坐标" title="编辑世界坐标；Shift+右键表面放置，Shift+S 吸附（选择工具）" @click="editCursorDialog">3D 游标</button>
               <SelectionModeStrip v-if="['box','circle','lasso'].includes(selectionToolActive)" :tool="selectionToolActive"
-                :model-value="selectionToolModes[selectionToolActive]" :disabled="tool!=='select'||!selectionToolEnabled[selectionToolActive]"
+                :model-value="effectiveSelectionMode(selectionToolActive)" :combine="selectionCombineAllowed()" :disabled="tool!=='select'||!selectionToolEnabled[selectionToolActive]"
                 @update:model-value="changeSelectionToolMode"/>
               <label v-if="selectCircleTool&&['select','circle'].includes(tool)" class="pivot-menu" title="持续圈选工具半径（CSS 像素），与 C 模态半径独立">半径
                 <input type="number" aria-label="持续圈选半径" min="1" :max="CIRCLE_RADIUS_MAX" step="1" :value="circleToolRadius" :disabled="tool==='circle'" style="width:4em"
@@ -9103,8 +9184,8 @@ function runEditViewportAux(id){
                   aria-label="编辑旋转（世界轴圆环）" title="先启用，再选取网格元素：拖动世界 X/Y/Z 圆环，绕选择中心或3D游标；松开确认，Esc取消。局部轴使用 R 后连续按两次轴键"><Icon name="rotate"/></button>
                 <button :aria-pressed="tool==='scale'" :disabled="!editLinearToolAvailable" @click="activateEditLinearTool('scale')"
                   aria-label="编辑缩放（世界轴手柄）" title="先启用，再选取网格元素：白色中心均匀缩放，世界 X/Y/Z 手柄可跨过枢轴进行带符号缩放；支持选择中心或3D游标，松开确认。局部轴使用 S 后连续按两次轴键"><Icon name="scale"/></button>
-                <button class="toolbar-group-start" :aria-pressed="tool==='extrude'" :disabled="!extrudeToolAvailable||extrudeActive" @click="activateExtrudeTool"
-                  aria-label="挤出选面（法线手柄）" title="先启用，再点击单个可见有效平面：拖动黄色＋沿法线挤出，松开确认，Esc取消。正对法线请旋转视角；边、顶点、多面使用现有 E 或菜单"><Icon name="extrude"/></button>
+                <ExtrudeToolGroup class="toolbar-group-start" :active="tool==='extrude'" :menu-enabled="extrudeGroupMenuEnabled"
+                  :enabled="extrudeGroupEnabled" :reasons="extrudeGroupReasons" @run="runExtrudeGroup"/>
                 <button :aria-pressed="tool==='inset'" :disabled="!insetToolAvailable||insetActive" @click="activateInsetTool"
                   aria-label="内插选面（向内手柄）" title="先启用，再点击单个可见严格凸平面：拖动黄色环向中心内插，松开确认，Esc取消；多面和数值使用 I 或现有菜单"><Icon name="inset"/></button>
                 <button :aria-pressed="tool==='bevel'" :disabled="!bevelToolAvailable||insetActive" @click="activateBevelTool"
@@ -9318,7 +9399,12 @@ function runEditViewportAux(id){
                   <div class="row"><button :disabled="!canDelete" @click="openDelete">删除 X</button><button :disabled="!canRecalcNormals" @click="openRecalcNormals">重算外侧法线 ⇧N</button></div>
                   <button v-if="mode==='f'" class="wide" :disabled="!canFlipNormals" @click="openRecalcNormals(true)">翻转所选面法线</button>
                   <h4>加点（本地坐标）</h4>
-                  <div class="row triple"><input v-for="(_,i) in coord" :key="i" v-model.number="coord[i]" :aria-label="'新顶点 '+'XYZ'[i]" type="number" step=".1"></div>
+                  <div class="object-axis-stack">
+                    <label v-for="(_,i) in coord" :key="i" class="object-axis-field">
+                      <span aria-hidden="true">{{ 'XYZ'[i] }}</span>
+                      <input v-model.number="coord[i]" :aria-label="'新顶点 '+'XYZ'[i]" type="number" step=".1">
+                    </label>
+                  </div>
                   <button class="wide" @click="add(coord.map(Number))">添加顶点</button>
                 </fieldset>
               </TabsContent>

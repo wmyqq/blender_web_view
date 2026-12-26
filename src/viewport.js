@@ -11,7 +11,7 @@ import {nearestLoopSurface,nearestLoopHit} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
 import {proportionalViewStamp,sameProportionalViewStamp,proportionalRadiusCircle} from './modules/mesh-23/proportional-view-guard.mjs'
 import {createCirclePicker,createCircleVisibility} from './modules/circle-select/circle-select.mjs'
-import {selectionStrokeMode} from './modules/ui-selection-tool-group/selection-mode.mjs'
+import {selectionStrokeMode,COMBINE_MODES} from './modules/ui-selection-tool-group/selection-mode.mjs'
 import {createCircleGesture} from './modules/circle-select/circle-gesture.mjs'
 import {createLassoGesture,lassoMode} from './modules/lasso-select/lasso-gesture.mjs'
 import {createScreenSelectionProjection} from './modules/lasso-select/projected-selection.mjs'
@@ -2029,6 +2029,17 @@ export function viewport(host, handlers){
     if(!mesh?.vertices||mesh.objectHidden||rect.r-rect.l<2||rect.b-rect.t<2){handlers.cancelBox?.();return}
     const r=renderer.domElement.getBoundingClientRect()
     camera.updateMatrixWorld()
+    if(COMBINE_MODES.includes(start.operation)){
+      // For new X-Ray modes use the full projected point/face-center domain,
+      // including points outside the rectangle but still on screen.
+      if(!xray||!['v','f'].includes(mode)||!handlers.persistentSelectionCombine?.()){handlers.cancelBox?.();return}
+      g.updateWorldMatrix(true,false)
+      const projection=createScreenSelectionProjection({mesh,camera,matrixWorld:g.matrixWorld,width:r.width,height:r.height,mode,xray:true})
+      if(!projection){handlers.cancelBox?.();return}
+      const rows=projection.rowsInBounds([rect.l,rect.t,rect.r,rect.b])
+      const ids=[...rows].filter(row=>row.p.x>=rect.l&&row.p.x<=rect.r&&row.p.y>=rect.t&&row.p.y<=rect.b).map(row=>row.id)
+      handlers.box?.(ids,false,start.operation,projection.projectedIds());return
+    }
     const points=mesh.vertices.map(coord=>screen(convert(coord).applyMatrix4(g.matrixWorld),r))
     const already=new Set(sel)
     const ids=pickBox(mesh,points,rect,mode,xray,(apparentSpan()*sizeRatio())*.005/(camera.far-camera.near),
@@ -2153,7 +2164,8 @@ export function viewport(host, handlers){
   }
   function beginLassoPointer(e,entry){
     const configured=entry==='persistent'?handlers.persistentSelectionMode?.('lasso'):undefined
-    const action=lassoMode(e,entry,display==='object',configured)
+    const allowCombine=entry==='persistent'&&!!handlers.persistentSelectionCombine?.()
+    const action=lassoMode(e,entry,display==='object',configured,allowCombine)
     if(!action)return false
     e.preventDefault();e.stopImmediatePropagation();pointer=null;canvas.focus({preventScroll:true})
     lassoPointer={id:e.pointerId,button:e.button,entry,x:e.clientX,y:e.clientY,dragged:false}
@@ -2161,7 +2173,7 @@ export function viewport(host, handlers){
     try{canvas.setPointerCapture(e.pointerId)}catch{
       lassoPointer=null;handlers.lassoFinish?.({reason:'capture',message:'无法捕获套索指针，未改变选区。'});return true
     }
-    if(!lasso.start(e,entry,localCirclePoint(e),configured))
+    if(!lasso.start(e,entry,localCirclePoint(e),configured,allowCombine))
       handlers.lassoFinish?.({reason:'unsupported',message:display==='object'?'当前对象或视角不支持原点套索，未改变选区。':'当前网格或视角不支持套索，未改变选区。实心模式仅 Ctrl+右键加选／Ctrl+Shift+右键减选。'})
     return true
   }
@@ -2270,7 +2282,7 @@ export function viewport(host, handlers){
       return
     }
     const persistentBox=tool==='select'&&selectBoxTool&&e.button===0&&e.pointerType==='mouse'&&
-      !e.altKey&&!e.metaKey&&!(e.ctrlKey&&e.shiftKey)&&!busy&&!moving&&handlers.beginPersistentBox?.()
+      !e.altKey&&!e.metaKey&&(!(e.ctrlKey&&e.shiftKey)||handlers.persistentSelectionCombine?.())&&!busy&&!moving&&handlers.beginPersistentBox?.()
     if((tool==='box'||persistentBox)&&[0,1,2].includes(e.button)){
       e.preventDefault();e.stopImmediatePropagation();canvas.focus({preventScroll:true});pointer=null
       if(e.button===2){rightModalUntil=performance.now()+900;clearBox();handlers.cancelBox?.();return}
@@ -2279,7 +2291,7 @@ export function viewport(host, handlers){
         const objectScope=display==='object'?handlers.objectBoxScope?.():null
         if(display==='object'&&!objectScope){handlers.cancelBox?.();return}
         const x=e.clientX-r.left,y=e.clientY-r.top
-        const operation=persistentBox?selectionStrokeMode(e,handlers.persistentSelectionMode?.('box')):null
+        const operation=persistentBox?selectionStrokeMode(e,handlers.persistentSelectionMode?.('box'),!!handlers.persistentSelectionCombine?.()):null
         if(persistentBox&&!operation){handlers.cancelBox?.();return}
         boxDrag={id:e.pointerId,x,y,endX:x,endY:y,originX:x,originY:y,button:e.button,
           subtract:persistentBox?operation==='SUB':e.button===1||(display==='object'?e.shiftKey:e.ctrlKey),

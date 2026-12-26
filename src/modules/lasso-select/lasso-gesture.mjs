@@ -1,12 +1,12 @@
-import {selectionStrokeMode} from '../ui-selection-tool-group/selection-mode.mjs'
+import {selectionStrokeMode,COMBINE_MODES} from '../ui-selection-tool-group/selection-mode.mjs'
 import {LASSO_MAX_POINTS,selectLasso,updateLassoSelection} from './lasso-select.mjs'
 import {OBJECT_LASSO_MAX_POINTS,selectObjectLasso} from '../../object-lasso-select.mjs'
 const sameArray=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i])
 const sameScope=(a,b)=>!!a&&!!b&&['epoch','revision','object','mode','xray','viewKey','workspace','tool','origins','active'].every(k=>a[k]===b[k])
-export function lassoMode(event,entry,object=false,configured='SET'){
+export function lassoMode(event,entry,object=false,configured='SET',allowCombine=false){
   if(event?.pointerType!=='mouse'||event.altKey||event.metaKey)return null
   if(entry==='shortcut')return event.button===2&&event.ctrlKey?(event.shiftKey?'SUB':'ADD'):null
-  if(entry==='persistent'&&event.button===0)return selectionStrokeMode(event,configured)
+  if(entry==='persistent'&&event.button===0)return selectionStrokeMode(event,configured,allowCombine)
   if(entry==='tool'&&event.button===0){
     if(!event.shiftKey&&!event.ctrlKey)return 'SET'
     if(object&&event.shiftKey!==event.ctrlKey)return event.shiftKey?'ADD':'SUB'
@@ -29,10 +29,10 @@ export function createLassoGesture({getScope,makeProjection,getSelection,onPath=
   }
   const inBounds=(projection,p)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&
     p.x>=0&&p.y>=0&&p.x<projection.width&&p.y<projection.height
-  function start(event,entry,p,configured='SET'){
+  function start(event,entry,p,configured='SET',allowCombine=false){
     if(session)return false
-    const scope=getScope(),mode=lassoMode(event,entry,scope?.mode==='object',configured)
-    if(!mode||!scope)return false
+    const scope=getScope(),mode=lassoMode(event,entry,scope?.mode==='object',configured,allowCombine)
+    if(!mode||!scope||COMBINE_MODES.includes(mode)&&scope.mode!=='object'&&(!scope.xray||!['v','f'].includes(scope.mode)))return false
     if((mode==='SET'||entry==='persistent')&&!scope.xray&&scope.mode!=='object'){
       onFinish({reason:'unsupported-set',message:'实心模式仅支持加选/减选；穿透模式才支持替换。'});return false
     }
@@ -78,6 +78,7 @@ export function createLassoGesture({getScope,makeProjection,getSelection,onPath=
     const result=choose(current.projection,current.path,{mode:current.mode,selected:current.selected})
     if(!result.ok){finish(result.reason,result.message);return false}
     const next=updateLassoSelection(current.selected,current.history,result,current.mode)
+    if(!next){finish('unsupported','当前套索选区未接入组合模式。');return false}
     // Detach before updating Vue selection: a synchronous scope watcher
     // must not interpret our own successful selection update as stale.
     session=null

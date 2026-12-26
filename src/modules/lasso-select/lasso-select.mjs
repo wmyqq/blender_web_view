@@ -1,3 +1,4 @@
+import {COMBINE_MODES,combineSelection} from '../ui-selection-tool-group/selection-mode.mjs'
 import {ShapeUtils,Vector2} from 'three'
 export const LASSO_MAX_POINTS=128
 export const LASSO_EVENT_MS=16
@@ -111,7 +112,8 @@ function clipTriangle(subject,clip,budget){
 function average(ps){return {x:ps.reduce((n,p)=>n+p.x,0)/ps.length,y:ps.reduce((n,p)=>n+p.y,0)/ps.length}}
 
 export function selectLasso(projection,path,{mode='ADD',selected=[],budget=makeLassoBudget()}={}){
-  if(!projection||!['ADD','SUB','SET'].includes(mode)||!Array.isArray(selected))return failed('invalid','当前套索或选区不支持。')
+  if(!projection||!['ADD','SUB','SET',...COMBINE_MODES].includes(mode)||!Array.isArray(selected)||
+    COMBINE_MODES.includes(mode)&&(!projection.xray||!['v','f'].includes(projection.mode)||!projection.projectedIds))return failed('invalid','当前套索或选区不支持。')
   if(!projection.xray&&mode==='SET')
     return failed('unsupported-set','实心遮挡检测仅证实可见命中；首版仅支持加选或减选，穿透模式可替换。')
   if(!projection.xray&&projection.mode==='f'&&projection.incompleteSolidFaces)
@@ -119,7 +121,7 @@ export function selectLasso(projection,path,{mode='ADD',selected=[],budget=makeL
   const poly=prepareLassoPolygon(path,projection.width,projection.height,budget)
   if(!poly.ok)return poly
   try{
-    const original=new Set(selected),eligible=id=>mode==='SET'||(mode==='ADD'?!original.has(id):original.has(id))
+    const original=new Set(selected),eligible=id=>mode==='SET'||mode==='XOR'||(mode==='ADD'?!original.has(id):original.has(id))
     const chosen=new Set(),rows=projection.rowsInBounds(poly.bounds)
     const {xray,visibility,pointInView}=projection
     if(projection.mode==='e'){
@@ -164,15 +166,18 @@ export function selectLasso(projection,path,{mode='ADD',selected=[],budget=makeL
         }
       }
     }
-    budget.charge(chosen.size)
+    const eligibleIds=COMBINE_MODES.includes(mode)?projection.projectedIds():null
+    budget.charge(chosen.size+(eligibleIds?.length??0))
     return {ok:true,ids:[...chosen].sort((a,b)=>a-b),approximate:!projection.xray,
+      ...(eligibleIds?{eligible:eligibleIds}:{}),
       note:projection.xray?'按投影几何套索选取。':'按真实可见证据选取；微小部分遮挡可能漏选，不等同 Blender GPU 全像素 ID。'}
   }catch(e){if(e!==BudgetExceeded)throw e;return failed('budget','套索处理超出安全预算，未改变任何选区；请缩小范围重画。')}
 }
 export function updateLassoSelection(selected,history,result,mode){
   if(!result?.ok)return null
   const hit=new Set(result.ids)
-  const next=mode==='SET'?[...hit]:mode==='SUB'?selected.filter(id=>!hit.has(id)):[...new Set([...selected,...hit])]
+  const next=COMBINE_MODES.includes(mode)?combineSelection(selected,result.ids,mode,result.eligible):mode==='SET'?[...hit]:mode==='SUB'?selected.filter(id=>!hit.has(id)):[...new Set([...selected,...hit])]
+  if(!next)return null
   const remaining=new Set(next)
   return {selected:next,history:history.filter(id=>remaining.has(id))}
 }

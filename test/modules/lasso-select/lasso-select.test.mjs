@@ -110,3 +110,22 @@ test('persistent CLICK_DRAG Lasso owns no ordinary click; X-Ray accepts left SET
   live={...live,xray:false}
   assert(!c.start({...e,shiftKey:true},'persistent',path[0]));assert.equal(commits,2)
 })
+
+test('native X-Ray combine modes: XOR toggles hits, AND only affects projected eligible elements; hidden and clipped protected',()=>{
+  const path=rect(80,280,120,320)
+  const raw={...mesh,vertices:[...mesh.vertices,[9,0,0]],hidden:{v:[4]}}
+  const p=project('v',true,{mesh:raw})
+  const xor=select(p,path,{mode:'XOR',selected:[0,1,8]})
+  assert.deepEqual(xor.ids,[0])
+  assert.deepEqual(updateLassoSelection([0,1,8],[0,8],xor,'XOR'),{selected:[1,8],history:[8]})
+  const and=select(p,path,{mode:'AND',selected:[0,1,8]})
+  assert.deepEqual(updateLassoSelection([0,1,8],[0,1,8],and,'AND'),{selected:[0,8],history:[0,8]})
+  assert(!and.eligible.includes(4));assert(!and.eligible.includes(8))
+  const face=select(project('f',true),rect(170,170,230,230),{mode:'XOR',selected:[0]})
+  assert.deepEqual(updateLassoSelection([0],[0],face,'XOR'),{selected:[1],history:[]})
+  for(const p of [project('e',true),project('v',false)])assert.equal(select(p,path,{mode:'AND'}).ok,false)
+  const e={pointerType:'mouse',button:0,shiftKey:true,ctrlKey:true}
+  assert.equal(lassoMode(e,'persistent',false,'XOR',true),'AND')
+  assert.equal(lassoMode(e,'persistent',false,'SET',false),null)
+  assert.equal(lassoMode({...e,button:2},'shortcut',false,'AND',true),'SUB')
+})

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {OrthographicCamera} from 'three'
 import {createObjectLassoProjection,nativeObjectLassoContains,selectObjectLasso} from '../../../src/object-lasso-select.mjs'
+import {updateLassoSelection} from '../../../src/modules/lasso-select/lasso-select.mjs'
 import {createLassoGesture,lassoMode} from '../../../src/modules/lasso-select/lasso-gesture.mjs'
 const point=(x,y)=>({x,y}),square=(x,y,r)=>[point(x-r,y-r),point(x+r,y-r),point(x+r,y+r),point(x-r,y+r)]
 const origins=[{name:'front',world:[0,0,2]},{name:'back',world:[0,0,-2]},{name:'offset',world:[2,1,0]}]
@@ -44,4 +45,13 @@ test('object tool SET/ADD/SUB applies upon release, Esc or invalid path retains 
   c.release(ev(),path.at(-1));assert.deepEqual(selected,['front','back']);assert.equal(count,1)
   assert.ok(c.start(ev(),'tool',point(50,50)))
   c.release(ev(),point(50,50));assert.equal(count,1);assert.deepEqual(selected,['front','back'])
+})
+
+test('Object AND traverses all selectable bases, even with clipped origins; nonparticipating bases stay untouched',()=>{
+  const p=projection(),selected=['front','offset','offscreen','hidden']
+  p.eligible.push('offscreen')
+  const and=selectObjectLasso(p,square(50,50,4),{mode:'AND',selected})
+  assert.deepEqual(updateLassoSelection(selected,[],and,'AND').selected,['front','hidden'])
+  const xor=selectObjectLasso(p,square(50,50,4),{mode:'XOR',selected})
+  assert.deepEqual(updateLassoSelection(selected,[],xor,'XOR').selected,['offset','offscreen','hidden','back'])
 })

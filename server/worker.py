@@ -122,6 +122,11 @@ try:
     from proportional_move import proportional_move_block, proportional_preview, proportional_move
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-snap-cursor"))
+try:
+    from edit_cursor_snap import edit_cursor_snap_block, apply_edit_cursor_snap
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
 try:
     from knife_segment import knife_block, apply_knife_request
@@ -3099,6 +3104,7 @@ def snapshot(name=None, preview=False):
         **({"subdivideWireBlock":subdivide_wire_reason,"subdivideWireCandidates":subdivide_wire_candidates} if subdivide_wire_enabled else {}),
         **({"extrudeVertexBlock":extrude_vertex_reason,"extrudeVertexCandidates":extrude_vertex_candidates} if extrude_vertex_enabled else {}),
         "proportionalMoveBlock":proportional_move_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
+        "editSnapCursorBlock":edit_cursor_snap_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,view=active_snap_view(),preview=preview),
         "knifeBlock":knife_reason,
         "knifePathBlock":knife_reason,
         "knifeFoldedPathBlock":knife_reason,
@@ -4860,6 +4866,15 @@ def execute(p):
             v.co=pos
         ob.data.update()
         bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result['selected']=selected
+        save(p['output'])
+        return result
+    if op=='selection_to_cursor_individual':
+        ob=obj_named(p.get('object'))
+        selected=apply_edit_cursor_snap(ob,data,editable=editable,
+                                        selectable=ob in bpy.context.selectable_objects,
+                                        limit=LIMIT,view=active_snap_view())
         result=snapshot(ob.name)
         result['selected']=selected
         save(p['output'])
