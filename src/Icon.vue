@@ -40,9 +40,19 @@ const paths={
  fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
  wrench:'M15 3a5 5 0 0 0-6 6l-6 6v4h4l6-6a5 5 0 0 0 6-6l-3 3-3-3z',
  info:'M12 11v6m0-10h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
+ // Dedicated object-type and restriction silhouettes for the Outliner.
+ treeMesh:'M2.5 3h19L12 22z M7.8 6.5 12 15l4.2-8.5z',
+ treeCamera:'M5 10a3.5 3.5 0 1 1 7 0m0 0a4.5 4.5 0 1 1 9 0M5 11h13v10H5zM18 14l4-2v8l-4-2',
+ treeLight:'M8 15a7 7 0 1 1 8 0v2H8zm1 5h6m-5 2h4m-4-10 2 2 2-2m-2 2v3',
+ treeEmpty:'M12 3v9h9m-9 0-7 7',
+ treeCollection:'M3 4h18v5H3zm1 7h16v10H4zm6 3h4',
+ treeEyeOpen:'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zm13.5 0a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0z',
+ treeEyeClosed:'M3 9s4 6 9 6 9-6 9-6',
+ treeRenderOn:'M3 8h4l2-3h6l2 3h4v12H3zm13 6a4 4 0 1 1-8 0 4 4 0 1 1 8 0z',
+ treeRenderOff:'M3 8h4l2-3h6l2 3h4v12H3zm6 3 6 6m0-6-6 6',
  folder:'M3 6h7l2 3h9v10H3z',
  download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
  chevron:'m6 9 6 6 6-6'
 }
 </script>
-<template><svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="paths[name]||paths.face"/></svg></template>
+<template><svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" :stroke-width="name==='treeEmpty'?2.8:1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="paths[name]||paths.face" :fill="name==='treeMesh'?'currentColor':'none'" :stroke="name==='treeMesh'?'none':'currentColor'" fill-rule="evenodd"/></svg></template>

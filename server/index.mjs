@@ -646,6 +646,23 @@ async function handle(req,res){
     });
     return send(res,200,result);
   }
+  if(p==='/api/select-pattern'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'选区请求未获本机授权');
+    const data=await payload(req);
+    if(!data||Array.isArray(data)||typeof data!=='object'||Object.keys(data).length!==4||
+       !Number.isSafeInteger(data.revision)||data.revision<0||typeof data.pattern!=='string'||
+       data.pattern.includes('\u0000')||Buffer.byteLength(data.pattern,'utf8')>64||
+       Buffer.from(data.pattern,'utf8').toString('utf8')!==data.pattern||
+       typeof data.caseSensitive!=='boolean'||typeof data.extend!=='boolean')throw fail(400,'名称模式请求无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'select_pattern_query',
+        data:{pattern:data.pattern,caseSensitive:data.caseSensitive,extend:data.extend}});
+      return {...value,revision:info.revision};
+    });
+    return send(res,200,result);
+  }
   if(p==='/api/select-checker'&&req.method==='POST'){
     if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
        req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'选区请求未获本机授权');

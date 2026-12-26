@@ -3,6 +3,7 @@ import {createProportionalSession,proportionalScope,nextProportionalRadius,propo
 import ImportImageNotice from './modules/core-07/ImportImageNotice.vue'
 import {importImageWarning} from './modules/core-07/import-diagnostics.mjs'
 import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
+import SelectionDomainIcon from './modules/ui-domain-icons/SelectionDomainIcon.vue'
 import {routeShortcut} from './modules/ui-03/shortcut-router.mjs'
 import GridFillDialog from './modules/mesh-25/GridFillDialog.vue'
 import VertexBevelDialog from './modules/mesh-26/VertexBevelDialog.vue'
@@ -114,6 +115,7 @@ import {objectCircleOrigins} from './object-circle-select.mjs'
 import {objectSelectTypeRows,objectSelectTypeSupported,selectObjectsByType} from './object-select-type.mjs'
 import {selectLinkedMeshData} from './object-select-linked-data.mjs'
 import {selectLinkedMaterial} from './object-select-linked-material.mjs'
+import {validObjectPattern,applyPatternQuery} from './object-select-pattern.mjs'
 import MeshTopbarMenu from './modules/ui-06/MeshTopbarMenu.vue'
 import MeshMenuBranch from './modules/ui-06/MeshMenuBranch.vue'
 import {captureMeshMenuIntent,canDispatchMeshMenuIntent} from './modules/ui-06/mesh-menu-intent.mjs'
@@ -789,6 +791,47 @@ function selectObjectType(kind,extend=false){
   status.value=(extend?'按类型扩展选区：':'按类型全选：')+objectSelectTypeRows.find(item=>item?.[0]===kind)[1]+
     ' · 已选 '+selection.selected.length+' 个对象 · 未写入存档'
   return true
+}
+const objectPatternOpen=ref(false),objectPatternText=ref('*'),objectPatternCase=ref(false),objectPatternExtend=ref(true)
+const objectPatternScope=shallowRef(null),objectPatternPending=ref(false),objectPatternError=ref('')
+function canSelectObjectPattern(){
+  return canInvertObjectSelection.value&&!objectDeleteOpen.value&&!duplicatePlacement.value&&!vp?.hasGrab()
+}
+function patternScopeCurrent(scope){
+  return !!scope&&scope.state===state.value&&scope.selection===objectSelection.value&&
+    scope.host===host.value&&scope.workspace===workspace.value&&canSelectObjectPattern()
+}
+function openObjectPattern(){
+  if(!canSelectObjectPattern())return false
+  objectPatternText.value='*';objectPatternCase.value=false;objectPatternExtend.value=true
+  objectPatternError.value='';objectPatternPending.value=false
+  objectPatternScope.value={state:state.value,selection:objectSelection.value,host:host.value,workspace:workspace.value}
+  objectPatternOpen.value=true
+  return true
+}
+watch([objectPatternOpen],([open])=>{
+  if(!open){objectPatternScope.value=null;objectPatternPending.value=false}
+},{flush:'sync'})
+const objectPatternValid=computed(()=>patternScopeCurrent(objectPatternScope.value)&&validObjectPattern(objectPatternText.value))
+async function selectObjectPattern(){
+  if(!objectPatternOpen.value||!objectPatternValid.value||objectPatternPending.value)return
+  const scope=objectPatternScope.value
+  const draft={revision:scope.state.revision,pattern:objectPatternText.value,caseSensitive:objectPatternCase.value,extend:objectPatternExtend.value}
+  objectPatternPending.value=true;objectPatternError.value=''
+  try{
+    const result=await api('/api/select-pattern',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(draft)})
+    if(objectPatternScope.value!==scope||!objectPatternOpen.value)return
+    if(!patternScopeCurrent(scope)){objectPatternError.value='项目或选区已改变，请关闭后重新打开';return}
+    const selection=applyPatternQuery(scope.selection,scope.state.objects,draft,result)
+    if(!selection){objectPatternError.value='当前快照与原生匹配范围不同，选区未改变';return}
+    objectPatternOpen.value=false
+    void applyObjectSelection(selection)
+    status.value='按模式选择：匹配 '+result.matches.length+' 个对象 · 已选 '+selection.selected.length+' 个对象 · 未写入存档'
+  }catch(error){
+    if(objectPatternScope.value===scope)objectPatternError.value=error.message
+  }finally{
+    if(objectPatternScope.value===scope)objectPatternPending.value=false
+  }
 }
 function canSelectLinkedData(){
   return canInvertObjectSelection.value&&!objectDeleteOpen.value&&!duplicatePlacement.value&&!vp?.hasGrab()&&
@@ -1951,7 +1994,8 @@ function toggleLocalView(){
   return true
 }
 const canFrameViewport=computed(()=>online.value&&!busy.value&&!inCamera.value&&!previewing.value&&
-  !numericTransform.value&&!insetActive.value&&tool.value==='select')
+  !numericTransform.value&&!insetActive.value&&(tool.value==='select'||
+    tool.value==='extrude'&&display.value==='edit'&&!extrudeDialog.value&&!extrudeGesture.value))
 function frameAllMeshes(){
   if(!canFrameViewport.value)return false
   const result=vp?.frameAll()
@@ -2582,7 +2626,7 @@ function gizmoPlace(e){
   const point=gizmo.value[e.id]
   return point?{left:point[0]+'px',top:point[1]+'px',zIndex:point[2],'--axis-color':e.c}:null
 }
-function objectKind(k){return ({MESH:'logo',CAMERA:'camera',LIGHT:'light',EMPTY:'select'})[k]||'face'}
+function objectKind(k){return ({MESH:'treeMesh',CAMERA:'treeCamera',LIGHT:'treeLight',EMPTY:'treeEmpty'})[k]||'face'}
 function areaName(a){return nativeNames[a.ui]||nativeNames[a.kind]||a.ui}
 function setTool(t){if(numericTransform.value)return;tool.value=tool.value===t?'select':t;if(t==='place'){mode.value='v';sel.value=[]}}
 const pivotOverride=ref(null)
@@ -4260,13 +4304,18 @@ const extrudeDialog=ref(false),extrudeDraft=shallowRef(null),extrudeDistance=ref
 const extrudeDirection=ref('NORMAL'),extrudeResult=shallowRef(null),extrudeStage=ref('')
 const extrudeGesture=shallowRef(null),extrudeActive=computed(()=>extrudeDialog.value||!!extrudeGesture.value)
 let extrudeTyped=null,extrudeToolRelease=null
-const extrudeToolEnabled=computed(()=>{
-  const m=mesh.value,face=sel.value.length===1&&m?.faces?.[sel.value[0]]
+// Blender's active tool can be chosen before selecting its target. Activation
+// alone never creates a gesture or expands the supported native face scope.
+const extrudeToolAvailable=computed(()=>{
+  const m=mesh.value
   return !!(writable.value&&!modelLocked.value&&display.value==='edit'&&mode.value==='f'&&!m?.objectHidden&&
     !proportionalOn.value&&!numericTransform.value&&!localTarget.value&&!insetActive.value&&
     ['select','move','rotate','scale','extrude','inset','bevel'].includes(tool.value)&&!vp?.hasGrab()&&
-    objectSelection.value.selected.length===1&&objectSelection.value.active===name.value&&
-    Array.isArray(face)&&face.length>=3&&new Set(face).size===face.length&&
+    objectSelection.value.selected.length===1&&objectSelection.value.active===name.value&&m?.faces?.length)
+})
+const extrudeToolEnabled=computed(()=>{
+  const m=mesh.value,face=sel.value.length===1&&m?.faces?.[sel.value[0]]
+  return !!(extrudeToolAvailable.value&&Array.isArray(face)&&face.length>=3&&new Set(face).size===face.length&&
     !m.hidden?.f?.includes(sel.value[0])&&face.every(i=>m.vertices[i]&&!m.hidden?.v?.includes(i)))
 })
 const canExtrude=computed(()=>(canTopologyPreview.value||tool.value==='extrude'&&writable.value&&!modelLocked.value&&!numericTransform.value&&display.value==='edit'&&!vp?.hasGrab())&&['e','f'].includes(mode.value)&&sel.value.length>0)
@@ -4281,9 +4330,9 @@ function sameExtrudeToolScope(scope){
     scope.ids.length===sel.value.length&&scope.ids.every((id,i)=>id===sel.value[i])
 }
 function activateExtrudeTool(){
-  if(!extrudeToolEnabled.value||extrudeActive.value)return
+  if(!extrudeToolAvailable.value||extrudeActive.value)return
   tool.value='extrude'
-  status.value='挤出工具：单个可见平面，拖动黄色＋沿法线；正对法线时请旋转视角或使用 E 数值 · 未写入存档'
+  status.value='挤出工具：点击选中单个可见平面，再拖动黄色＋沿法线；正对法线时请旋转视角或使用 E 数值 · 未写入存档'
 }
 const extrudeMatching=computed(()=>{
   const d=extrudeDraft.value
@@ -5141,6 +5190,7 @@ const opCatalog=computed(()=>{
   }
   const editMesh=canTopologyPreview.value
   if(display.value==='object'){
+    add('select-object-pattern','按模式选择…',['Select Pattern','Pattern','名称模式'],'选择',canSelectObjectPattern(),openObjectPattern)
     add('move-object','移动物体',['Move Object','Translate Object'],'物体 › 变换',objectGrabEligible(),startObjectGrab,'G',
       mesh.value?.objectGrabBlock||'鼠标预览，X/Y/Z 世界轴约束，确认后由 Blender 原生移动。')
     add('rotate-object','旋转物体',['Rotate Object'],'物体 › 变换',objectGrabEligible('rotate'),()=>startObjectGrab('rotate'),'R',
@@ -7300,7 +7350,7 @@ const objectViewportGroups=computed(()=>{
     sep('select-sep-1'),row('select-box','框选',canObjectBox.value,boxTool,'B'),row('select-circle','刷选',canCircleSelect(),startCircleSelect,'C'),row('select-lasso','套索选择',canLassoTool(),startLassoTool,'Ctrl+右键'),
     sep('select-sep-2'),disabled('select-camera','选择活动相机'),disabled('select-mirror','镜像选择'),disabled('select-random','随机选择'),
     sep('select-sep-3'),disabled('select-more-less','扩大／缩小选择'),sep('select-sep-4'),
-    branch('select-type','按类型全选',selectTypeRows,{contentClass:'object-select-type-menu',ariaLabel:'按类型全选 Select by Type'}),disabled('select-grouped','成组选择'),branch('select-linked','相连选择',selectLinkedRows,{ariaLabel:'相连选择 Select Linked',contentClass:'object-select-linked-menu'}),disabled('select-pattern','按模式选择…')
+    branch('select-type','按类型全选',selectTypeRows,{contentClass:'object-select-type-menu',ariaLabel:'按类型全选 Select by Type'}),disabled('select-grouped','成组选择'),branch('select-linked','相连选择',selectLinkedRows,{ariaLabel:'相连选择 Select Linked',contentClass:'object-select-linked-menu'}),row('select-pattern','按模式选择…',canSelectObjectPattern(),openObjectPattern,'',false)
   ]
   const objectRows=[
     branch('transform','变换',[row('move','移动',objectGrabEligible(),()=>launchObjectGrabFromMenu('move'),'G',false),
@@ -7934,6 +7984,27 @@ function runEditViewportAux(id){
     </DialogPortal>
   </DialogRoot>
 
+  <DialogRoot v-model:open="objectPatternOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>按模式选择</DialogTitle>
+        <DialogDescription>使用 Blender 原生名称模式：*、?、[abc]、[!abc] 等通配符。仅选择当前可见、可选物体。</DialogDescription>
+        <form @submit.prevent="selectObjectPattern">
+          <label>模式 <input type="text" aria-label="名称模式" v-model="objectPatternText" :disabled="objectPatternPending"></label>
+          <div class="row">
+            <label><input type="checkbox" v-model="objectPatternCase" :disabled="objectPatternPending"> 区分大小写</label>
+            <label><input type="checkbox" v-model="objectPatternExtend" :disabled="objectPatternPending"> 扩展选区</label>
+          </div>
+          <p class="inset-stage" role="status">{{objectPatternError||(!objectPatternValid?'模式最多 64 个 UTF-8 字节，且须保持当前快照':objectPatternPending?'正在读取原生匹配…':'仅改变选区 · 未写入存档')}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">取消</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!objectPatternValid||objectPatternPending">选择</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
   <DialogRoot v-model:open="edgeLengthDialog">
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
       <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
@@ -8545,7 +8616,7 @@ function runEditViewportAux(id){
                 :aria-expanded="viewPieRequest?.kind==='mode'" :disabled="!modePieContext||!!viewPieRequest||!!pivotPieRequest||!!mergeMenuRequest||!!pointerAddRequest"
                 title="模式切换（Ctrl+Tab 可能被浏览器拦截，点击打开）" @click="openModePieFromButton($event)">模式 ▾</button>
               <div v-if="display==='edit'" class="pickers" aria-label="网格选择模式">
-                <button v-for="[key,label,short] in modes" :key="key" :aria-label="label+'选择'" :title="label+'选择 '+short" :aria-pressed="mode===key" @click="setMode(key)"><Icon :name="{v:'vertex',e:'edge',f:'face'}[key]"/></button>
+                <button v-for="[key,label,short] in modes" :key="key" :aria-label="label+'选择'" :title="label+'选择 '+short" :aria-pressed="mode===key" @click="setMode(key)"><SelectionDomainIcon :domain="key"/></button>
               </div>
               <button v-if="display==='edit'&&mode==='v'" ref="vertexMenuButton" type="button" aria-label="打开顶点操作菜单"
                 aria-haspopup="menu" :aria-expanded="!!vertexMenuRequest" :disabled="vertexMenuButtonDisabled"
@@ -8725,8 +8796,8 @@ function runEditViewportAux(id){
                   aria-label="编辑旋转（世界轴圆环）" title="旋转：拖动世界 X/Y/Z 圆环，绕选择中心或3D游标；松开确认，Esc取消。局部轴使用 R 后连续按两次轴键"><Icon name="rotate"/></button>
                 <button :aria-pressed="tool==='scale'" :disabled="!editLinearToolEnabled" @click="setTool('scale')"
                   aria-label="编辑缩放（世界轴手柄）" title="缩放：白色中心均匀缩放，世界 X/Y/Z 手柄可跨过枢轴进行带符号缩放；支持选择中心或3D游标，松开确认。局部轴使用 S 后连续按两次轴键"><Icon name="scale"/></button>
-                <button :aria-pressed="tool==='extrude'" :disabled="!extrudeToolEnabled||extrudeActive" @click="activateExtrudeTool"
-                  aria-label="挤出选面（法线手柄）" title="单个可见有效平面：拖动黄色＋沿法线挤出，松开确认，Esc取消。正对法线请旋转视角；边、顶点、多面使用现有 E 或菜单"><Icon name="extrude"/></button>
+                <button :aria-pressed="tool==='extrude'" :disabled="!extrudeToolAvailable||extrudeActive" @click="activateExtrudeTool"
+                  aria-label="挤出选面（法线手柄）" title="先启用，再点击单个可见有效平面：拖动黄色＋沿法线挤出，松开确认，Esc取消。正对法线请旋转视角；边、顶点、多面使用现有 E 或菜单"><Icon name="extrude"/></button>
                 <button :aria-pressed="tool==='inset'" :disabled="!insetToolEnabled||insetActive" @click="activateInsetTool"
                   aria-label="内插选面（向内手柄）" title="单个可见严格凸平面：拖动黄色环向中心内插，松开确认，Esc取消；多面和数值使用 I 或现有菜单"><Icon name="inset"/></button>
                 <button :aria-pressed="tool==='bevel'" :disabled="!bevelToolEnabled||insetActive" @click="activateBevelTool"
@@ -8865,16 +8936,16 @@ function runEditViewportAux(id){
             <div class="editorbar"><Icon name="tree"/><b>大纲</b><div class="space"></div><label class="search"><Icon name="search"/><input v-model="query" placeholder="搜索" aria-label="搜索场景对象"></label></div>
             <div class="tree"><div class="treehead"><Icon name="scene"/>{{state?.scene||'Scene'}} Collection</div>
               <CollapsibleRoot v-for="[group,items] in outliner" :key="group" :open="!collapsedCollections.has(group)" @update:open="setCollectionOpen(group,$event)" class="collection">
-                <CollapsibleTrigger class="treegroup"><Icon name="chevron"/><Icon name="folder"/>{{group}}</CollapsibleTrigger>
+                <CollapsibleTrigger class="treegroup"><Icon name="chevron"/><Icon name="treeCollection"/>{{group}}</CollapsibleTrigger>
                 <CollapsibleContent>
-                  <div v-for="o in items" :key="o.name" class="treerow-wrap"><button class="treerow" :class="{selected:objectSelection.selected.includes(o.name),active:o.name===activeName}" :aria-label="'对象 '+o.name" :aria-pressed="objectSelection.selected.includes(o.name)" :data-active="o.name===activeName?'true':null"
+                  <div v-for="o in items" :key="o.name" class="treerow-wrap"><button class="treerow" :class="{selected:objectSelection.selected.includes(o.name),active:o.name===activeName}" :data-viewport-hidden="String(!!o.hidden)" :data-select-locked="String(o.selectableInView===false&&!o.hidden)" :aria-label="'对象 '+o.name" :aria-pressed="objectSelection.selected.includes(o.name)" :data-active="o.name===activeName?'true':null"
                     :disabled="busy||!online||!canSelectObject(o)||!inLocalView(localTarget,o.name)" :title="o.selectableInView===false&&!o.hidden?o.name+' · 此视图层不可选':o.kind==='MESH'?o.name:o.name+' · 只读'" @click="outlinerPick(group,o.name,$event)">
                     <Icon :name="objectKind(o.kind)"/><span>{{o.name}}</span><small v-if="o.parent">↳ {{o.parent}}</small><small v-if="o.kind!=='MESH'">{{o.kind}}</small>
-                  </button><button v-if="o.kind==='MESH'" class="eye" :disabled="!o.editable||o.viewportGloballyHidden||busy||!online||!!readOnlyObject||!!localTarget||previewing||inCamera||!!numericTransform" :aria-label="(o.viewportHidden?'显示 ':'隐藏 ')+o.name" :title="o.viewportGloballyHidden?'此对象已全局禁用视口显示':o.viewportHidden?'仅在当前视图层显示':'仅在当前视图层隐藏'" @click="eye(o)"><Icon :name="o.hidden?'eyeOff':'eye'" :size="14"/></button><button v-if="o.kind==='MESH'" class="eye render-eye"
+                  </button><button v-if="o.kind==='MESH'" class="eye" :class="{'view-off':o.hidden}" :disabled="!o.editable||o.viewportGloballyHidden||busy||!online||!!readOnlyObject||!!localTarget||previewing||inCamera||!!numericTransform" :aria-label="(o.viewportHidden?'显示 ':'隐藏 ')+o.name" :title="o.viewportGloballyHidden?'此对象已全局禁用视口显示':o.viewportHidden?'仅在当前视图层显示':'仅在当前视图层隐藏'" @click="eye(o)"><Icon :name="o.hidden?'treeEyeClosed':'treeEyeOpen'" :size="14"/></button><button v-if="o.kind==='MESH'" class="eye render-eye"
                     :class="{'render-off':o.renderHidden}" :aria-label="(o.renderHidden?'在渲染中启用 ':'在渲染中禁用 ')+o.name"
                     :title="o.renderHidden?'渲染禁用；不改变视口眼睛':'渲染启用；不改变视口眼睛'"
                     :disabled="!o.renderVisibilityEditable||busy||!online||!!readOnlyObject||!!localTarget||previewing||inCamera||!!numericTransform"
-                    @click="renderEye(o)"><Icon :name="o.renderHidden?'cameraOff':'camera'" :size="14"/></button></div>
+                    @click="renderEye(o)"><Icon :name="o.renderHidden?'treeRenderOff':'treeRenderOn'" :size="14"/></button></div>
                 </CollapsibleContent>
               </CollapsibleRoot>
               <p v-if="!outliner.length" class="empty">没有匹配的对象</p>

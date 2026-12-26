@@ -3533,6 +3533,28 @@ def execute(p):
         require(ob.name==p.get('object'),"找不到指定的网格对象")
         return proportional_preview(ob,p.get('data'),editable=editable,
                                     selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+    if op == 'select_pattern_query':
+        # Blender 4.3.2 bl_operators.object.SelectPattern.execute uses
+        # fnmatchcase and, by default, Python upper() on both strings.
+        # Compute only the result names in the original view layer; never
+        # call select_set, execute the operator, or save the project.
+        import fnmatch
+        data=p.get('data')
+        require(isinstance(data,dict) and set(data)=={'pattern','caseSensitive','extend'}, "名称模式请求无效")
+        pattern=data['pattern']
+        require(isinstance(pattern,str) and '\x00' not in pattern and len(pattern.encode('utf-8'))<=64 and
+                type(data['caseSensitive']) is bool and type(data['extend']) is bool, "名称模式参数无效")
+        require(bpy.context.mode=='OBJECT', "名称模式只支持物体模式")
+        visible=list(bpy.context.visible_objects)
+        selectable={item.name for item in bpy.context.selectable_objects}
+        case=data['caseSensitive']
+        compare=pattern if case else pattern.upper()
+        matches=[item for item in visible if item.name in selectable and
+                 fnmatch.fnmatchcase(item.name if case else item.name.upper(),compare)]
+        require(all(item.type in {'MESH','CAMERA','LIGHT','EMPTY'} for item in matches),
+                "模式匹配到网页尚不支持选择的对象类型，选区未改变")
+        return {"pattern":pattern,"caseSensitive":case,"extend":data['extend'],
+                "visible":sorted(item.name for item in visible),"matches":sorted(item.name for item in matches)}
     if op == 'select_checker':
         ob=obj_named(p.get('object'))
         require(ob.name==p.get('object'),"找不到指定的网格对象")

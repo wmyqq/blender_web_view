@@ -348,7 +348,32 @@
 .outliner .eye:first-of-type { box-shadow: inset 1px 0 #0002; }
 .outliner .eye.render-off { color: #f0ae7c; }
 .outliner .treerow-wrap:has(.treerow.selected) .eye:not(:disabled) { color: #e6e6e6; }
-.outliner .treerow-wrap:has(.treerow.selected) .eye.render-off { color: #f0ae7c; }
+/* Native Outliner distinguishes selection by object-name color, with an
+   independent rounded indicator behind the active object's type icon. */
+.outliner .treerow-wrap .treerow.selected > span { color: var(--chrome-object-selected); }
+.outliner .treerow-wrap .treerow.selected.active > span { color: var(--chrome-object-active); }
+.outliner .treerow-wrap .treerow.active:not(.selected) { box-shadow: none; }
+.outliner .treerow-wrap .treerow > svg {
+  color: #e19658;
+  width: 19px;
+  height: 19px;
+  padding: 2px;
+  margin: -2px 0 -2px -2px;
+  border-radius: 4px;
+}
+.outliner .treerow-wrap .treerow.active > svg {
+  background: #dddddd66;
+  box-shadow: inset 0 0 0 1px #dddddd33;
+}
+.outliner .treerow-wrap .treerow[data-viewport-hidden=true] { opacity: .5; }
+.outliner .treerow-wrap .treerow[data-select-locked=true]:disabled { opacity: .8; }
+/* Reserve the existing restriction columns; unsupported object types do
+   not acquire pretend visibility buttons. */
+.outliner .treerow-wrap:not(:has(.eye)) .treerow { padding-right: 48px; }
+.outliner .eye:not(.render-eye) { box-shadow: inset 1px 0 #0002; }
+.outliner .eye.view-off > svg, .outliner .eye.render-off > svg { opacity: .6; }
+.outliner .eye.render-off,
+.outliner .treerow-wrap:has(.treerow.selected) .eye.render-off { color: #c3c3c3; }
 .properties .inspector-tabs button svg { width: 16px; height: 16px; }
 .properties .inspector-tabs button[data-state=active] { box-shadow: inset 0 1px #ffffff07; }
 
