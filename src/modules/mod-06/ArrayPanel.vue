@@ -34,7 +34,7 @@ function valid(){return !props.disabled&&Object.keys(patch.value).length>0&&[...
 function save(){if(valid())emit('update',modifier.value.name,patch.value)}
 </script>
 <template>
-  <fieldset :disabled="disabled">
+  <fieldset :disabled="disabled" class="array-parameters">
     <h4>阵列 Array</h4>
     <p class="hint" role="status" v-if="previewBlock">{{previewBlock}}，视口显示原始网格。</p>
     <button type="button" class="wide" :disabled="options.length>=2" @click="$emit('add')">添加阵列修改器</button>
@@ -49,7 +49,7 @@ function save(){if(valid())emit('update',modifier.value.name,patch.value)}
         <label><input type="checkbox" v-model="draft.useConstantOffset">启用固定偏移</label>
         <template v-for="[key,label] in vectors" :key="key">
           <NumberField v-for="(axis,i) in axes" :key="axis" :ref="el=>collect(key+axis,el)"
-            :label="label+' '+axis" :min="-1000" :max="1000" :step=".1" :precision-step=".01"
+            :label="label+' '+axis" :title="label+' '+axis+' · 当前值：'+draft[key][i]" :min="-1000" :max="1000" :step=".1" :precision-step=".01"
             :context-key="context" :disabled="disabled" v-model="draft[key][i]"/>
         </template>
       </template>
@@ -58,3 +58,26 @@ function save(){if(valid())emit('update',modifier.value.name,patch.value)}
     </template>
   </fieldset>
 </template>
+
+<style scoped>
+.array-parameters { container-type: inline-size; container-name: arrayParameters; }
+/* Preserve the X/Y/Z suffix and the actual value in this narrow modifier
+   editor without changing shared NumberField interaction or vector state. */
+@container arrayParameters (max-width: 180px) {
+  .array-parameters :deep(.number-shell) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    padding-block: 2px;
+  }
+  .array-parameters :deep(.number-shell > .number-label) {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .array-parameters :deep(.number-shell > .number-input) {
+    width: 100%;
+    min-width: 0;
+  }
+}
+</style>

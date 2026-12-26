@@ -76,9 +76,18 @@ function objectOriginSnapAvailable(selection,objects,minimum){
 }
 export const objectSnapToActiveAvailable=(selection,objects)=>objectOriginSnapAvailable(selection,objects,2)
 export const objectSnapToCursorIndividualAvailable=(selection,objects)=>objectOriginSnapAvailable(selection,objects,1)
+const cursorSelectedPivots=new Set(['BOUNDING_BOX_CENTER','MEDIAN_POINT','INDIVIDUAL_ORIGINS','ACTIVE_ELEMENT','CURSOR'])
+export function objectCursorToSelectedAvailable(selection,objects,nativePivotMode,contextAvailable){
+ const names=selection?.selected
+ return contextAvailable===true&&cursorSelectedPivots.has(nativePivotMode)&&Array.isArray(names)&&
+   names.length>=1&&names.length<=64&&new Set(names).size===names.length&&Array.isArray(objects)&&
+   names.every(n=>typeof n==='string'&&n.length>0&&n.length<=256&&objects.some(o=>o.name===n&&o.kind==='MESH'&&
+     o.cursorSnapSelectedEligible===true&&o.editable===true&&o.hidden===false&&o.viewportHidden===false&&
+     o.viewportGloballyHidden===false&&o.selectableInView===true))
+}
 const objectFingerprint=o=>Object.freeze([o.name,o.kind,booleanOrNull(o.editable),booleanOrNull(o.hidden),
  booleanOrNull(o.viewportHidden),booleanOrNull(o.viewportGloballyHidden),booleanOrNull(o.selectableInView),
- booleanOrNull(o.snapToActiveEligible)])
+ booleanOrNull(o.snapToActiveEligible),booleanOrNull(o.cursorSnapSelectedEligible)])
 // Focus is based on existing viewport selection, never a right-click pick.
 // Reject unknown/nonmesh active types in this bounded first card.
 export function captureObjectContext({enabled,display,tool,revision,epoch,workspace,camera,projection,
@@ -103,8 +112,9 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
   selectedObjects.every(o=>o.kind==='MESH'&&o.editable===true&&o.hidden===false&&o.viewportHidden===false&&
    o.viewportGloballyHidden===false&&o.selectableInView===true)
  const nativePivot=typeof nativePivotMode==='string'?nativePivotMode:null
- const snapRoutes=snapSupported.filter(kind=>allowed?.[kind]===true&&(kind==='SNAP_CURSOR_ORIGIN'?!localTarget:snapSafe)&&
-  (kind!=='SNAP_CURSOR_SELECTED'||nativePivot==='MEDIAN_POINT')&&
+ const snapRoutes=snapSupported.filter(kind=>allowed?.[kind]===true&&
+  (kind==='SNAP_CURSOR_ORIGIN'?!localTarget:kind==='SNAP_CURSOR_SELECTED'?
+    !localTarget&&objectCursorToSelectedAvailable(selection,objects,nativePivot,true):snapSafe)&&
   (kind!=='SNAP_SELECTION_ACTIVE'||objectSnapToActiveAvailable(selection,objects))&&
   (kind!=='SNAP_SELECTION_CURSOR'||objectSnapToCursorIndividualAvailable(selection,objects)))
  const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes])

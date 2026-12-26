@@ -23,7 +23,7 @@ const valid=computed(()=>!props.disabled&&Object.keys(patch.value).length>0&&fie
 function save(){if(valid.value)emit('update',item.value.name,{...patch.value})}
 </script>
 <template>
-  <fieldset :disabled="disabled">
+  <fieldset :disabled="disabled" class="subdivision-parameters">
     <h4>细分曲面 Subdivision Surface</h4>
     <p class="hint" v-if="previewBlock" role="status">{{previewBlock}}，视口显示原始网格。</p>
     <button type="button" class="wide" :disabled="options.length>=2" @click="$emit('add')">添加细分曲面修改器</button>
@@ -31,7 +31,7 @@ function save(){if(valid.value)emit('update',item.value.name,{...patch.value})}
       <select class="wide" aria-label="细分曲面修改器" :value="item.name" @change="selected=$event.target.value">
         <option v-for="m in options" :key="m.name" :value="m.name">{{m.name}}</option>
       </select>
-      <select class="wide" aria-label="细分曲面算法" v-model="draft.algorithm">
+      <select class="wide subdivision-algorithm" aria-label="细分曲面算法" :title="draft.algorithm==='CATMULL_CLARK'?'Catmull–Clark':'简单 Simple'" v-model="draft.algorithm">
         <option value="CATMULL_CLARK">Catmull–Clark</option>
         <option value="SIMPLE">简单 Simple</option>
       </select>
@@ -43,3 +43,39 @@ function save(){if(valid.value)emit('update',item.value.name,{...patch.value})}
     </template>
   </fieldset>
 </template>
+
+<style scoped>
+.subdivision-parameters {
+  container-type: inline-size;
+  container-name: subdivisionParameters;
+}
+@container subdivisionParameters (max-width: 160px) {
+  .subdivision-parameters > button {
+    min-width: 0;
+    white-space: normal;
+    justify-content: center;
+    text-align: center;
+  }
+  .subdivision-parameters > .subdivision-algorithm {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+  /* Keep the real viewport level caption separate from the editable value;
+     the existing render-level hint below remains read-only. */
+  .subdivision-parameters :deep(.number-shell) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    padding-block: 2px;
+  }
+  .subdivision-parameters :deep(.number-shell > .number-label) {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .subdivision-parameters :deep(.number-shell > .number-input) {
+    width: 100%;
+    min-width: 0;
+  }
+}
+</style>

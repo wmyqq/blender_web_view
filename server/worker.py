@@ -124,7 +124,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-snap-cursor"))
 try:
-    from edit_cursor_snap import edit_cursor_snap_block, apply_edit_cursor_snap
+    from edit_cursor_snap import edit_cursor_snap_block, apply_edit_cursor_snap, cursor_rotation_signature
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
@@ -2936,6 +2936,17 @@ def native_cursor_origin_available(scene,preview=False,view=None):
     matrix=scene.cursor.matrix
     return bool(view and all(math.isfinite(v) for row in matrix for v in row) and matrix!=Matrix.Identity(4))
 
+def cursor_scene_protection(scene,layer):
+    # The native operation only updates the cursor; retain scene selection,
+    # identities, transform channels, topology counts and pivot context.
+    return (layer.objects.active,tuple((o.as_pointer(),o.data.as_pointer() if o.data else None,
+             bool(o.select_get()),tuple(tuple(row) for row in o.matrix_world),
+             tuple(o.location),o.rotation_mode,tuple(o.rotation_euler),tuple(o.rotation_quaternion),
+             tuple(o.rotation_axis_angle),tuple(o.scale)) for o in layer.objects),
+             tuple((m.as_pointer(),m.users,len(m.vertices),len(m.edges),len(m.polygons),len(m.loops))
+                   for m in bpy.data.meshes),
+             scene.tool_settings.transform_pivot_point,tuple(scene.tool_settings.mesh_select_mode))
+
 def native_cursor_to_world_origin(data):
     # Blender 4.3.2 snap_curs_to_center_exec calls cursor.set_matrix(identity).
     # Ordinary cursor_place requests remain translation-only.
@@ -2944,24 +2955,78 @@ def native_cursor_to_world_origin(data):
     require(native_cursor_origin_available(scene,view=view),
             "游标已在世界原点且旋转为零，或当前没有可用原生 3D 视口")
     cursor=scene.cursor;rotation_mode=cursor.rotation_mode
-    def scene_protection():
-        # The native operation only updates the cursor; retain scene selection,
-        # identities, transform channels, topology counts and pivot context.
-        return (layer.objects.active,tuple((o.as_pointer(),o.data.as_pointer() if o.data else None,
-                 bool(o.select_get()),tuple(tuple(row) for row in o.matrix_world),
-                 tuple(o.location),o.rotation_mode,tuple(o.rotation_euler),tuple(o.rotation_quaternion),
-                 tuple(o.rotation_axis_angle),tuple(o.scale)) for o in layer.objects),
-                 tuple((m.as_pointer(),m.users,len(m.vertices),len(m.edges),len(m.polygons),len(m.loops))
-                       for m in bpy.data.meshes),
-                 scene.tool_settings.transform_pivot_point,tuple(scene.tool_settings.mesh_select_mode))
-    before=scene_protection();area,region=view
+    before=cursor_scene_protection(scene,layer);area,region=view
     with context.temp_override(area=area,region=region):
         require(context.scene==scene and context.view_layer==layer and
                 bpy.ops.view3d.snap_cursor_to_center.poll(),"原生 Cursor to World Origin 在此视口不可用")
         require('FINISHED' in bpy.ops.view3d.snap_cursor_to_center(),"原生世界原点吸附未完成")
-    require(context.scene==scene and context.view_layer==layer and scene_protection()==before and
+    require(context.scene==scene and context.view_layer==layer and cursor_scene_protection(scene,layer)==before and
             cursor.matrix==Matrix.Identity(4) and cursor.rotation_mode==rotation_mode,
             "原生游标位置、旋转或受保护场景异常，未保存")
+
+CURSOR_SELECTED_PIVOTS={'BOUNDING_BOX_CENTER','MEDIAN_POINT','INDIVIDUAL_ORIGINS','ACTIVE_ELEMENT','CURSOR'}
+
+def native_cursor_selected_context(scene,preview=False,view=None,selectable=None):
+    if (preview or scene is None or scene.library or scene.override_library or
+            bpy.context.mode!='OBJECT' or scene.tool_settings.transform_pivot_point not in CURSOR_SELECTED_PIVOTS):
+        return False
+    if view is None:view=active_snap_view()
+    if selectable is None:selectable={o.name for o in bpy.context.selectable_objects}
+    return bool(view and all(not o.select_get() or o.name in selectable for o in bpy.context.view_layer.objects) and
+                all(math.isfinite(v) for row in scene.cursor.matrix for v in row))
+
+def object_cursor_selected_eligible(o,selectable,context_available):
+    return bool(context_available and selectable and o.type=='MESH' and o.mode=='OBJECT' and
+                editable(o) and o.visible_get() and not o.hide_select and o.instance_type=='NONE' and
+                all(math.isfinite(v) for row in o.matrix_world for v in row))
+
+def native_cursor_to_objects_selected(data):
+    # Blender 4.3.2 snap_curs_to_sel_exec uses the *native* scene pivot.
+    # BOUNDING_BOX_CENTER uses min/max midpoint, other modes use centroid.
+    # Do not compute the target ourselves or silently change the pivot.
+    require(type(data) is dict and set(data)=={'objects'},"无效的物体游标吸附参数")
+    names=data['objects']
+    require(type(names) is list and 0<len(names)<=64 and
+            all(type(n) is str and 0<len(n)<=256 and '\x00' not in n for n in names) and
+            len(set(names))==len(names),"无效或重复的选中对象")
+    context=bpy.context;scene=context.scene;layer=context.view_layer;view=active_snap_view()
+    require(native_cursor_selected_context(scene,view=view),"当前没有可用原生选区吸附视口或无法恢复存档选区")
+    all_objects=list(layer.objects)
+    chosen=[layer.objects.get(n) for n in names]
+    require(all(o is not None for o in chosen),"选中对象不在当前视图层")
+    before=cursor_scene_protection(scene,layer)
+    selected_before={o:bool(o.select_get()) for o in all_objects};active_before=layer.objects.active
+    cursor=scene.cursor;matrix_before=cursor.matrix.copy();rotation_before=cursor_rotation_signature(cursor)
+    area,region=view
+    with context.temp_override(area=area,region=region):
+        selectable={o.name for o in context.selectable_objects}
+        require(native_cursor_selected_context(scene,view=view,selectable=selectable) and
+                all(object_cursor_selected_eligible(o,o.name in selectable,True) for o in chosen),
+                "仅支持当前原生视口可见可选的普通本地网格")
+        require(bpy.ops.view3d.snap_cursor_to_selected.poll(),"原生 Cursor to Selected 在此视口不可用")
+        try:
+            # Native selection loop reads evaluated selected bases, not a
+            # Python context override. Active object is not a target in Object mode.
+            for o in all_objects:
+                want=o in chosen
+                if bool(o.select_get())!=want:o.select_set(want)
+            layer.update()
+            expected={o.as_pointer() for o in chosen}
+            require(context.mode=='OBJECT' and context.scene==scene and context.view_layer==layer and
+                    {o.as_pointer() for o in context.selected_objects}==expected and
+                    {o.as_pointer() for o in context.selected_editable_objects}==expected,
+                    "无法建立精确原生物体选区")
+            require('FINISHED' in bpy.ops.view3d.snap_cursor_to_selected(),"原生游标到选中项未完成")
+        finally:
+            for o,was in selected_before.items():
+                if bool(o.select_get())!=was:o.select_set(was)
+            layer.objects.active=active_before
+            layer.update()
+    target=coords(list(cursor.location));expected_matrix=matrix_before.copy();expected_matrix.translation=target
+    require(context.scene==scene and context.view_layer==layer and cursor_scene_protection(scene,layer)==before and
+            cursor.matrix==expected_matrix and cursor_rotation_signature(cursor)==rotation_before,
+            "原生游标吸附改变旋转或受保护场景，未保存")
+    require(cursor.location!=matrix_before.translation,"3D 游标位置没有变化，未生成存档")
 
 def active_snap_settings():
     tool=bpy.context.scene.tool_settings
@@ -2989,6 +3054,7 @@ def snapshot(name=None, preview=False):
     selectable_objects = {o.name for o in bpy.context.selectable_objects}
     visible_identities = {o.as_pointer() for o in bpy.context.visible_objects}
     active_snap_context=bool(active_snap_view()) and active_snap_settings()
+    cursor_selected_context=native_cursor_selected_context(scene,preview=preview,selectable=selectable_objects)
     view_objects = sorted(bpy.context.view_layer.objects, key=lambda item: item.name)
     # Native OBDATA selection compares Mesh ID pointers. Publish only anonymous
     # equivalence groups within this one snapshot, never pointer addresses or
@@ -3042,6 +3108,7 @@ def snapshot(name=None, preview=False):
     result = {"version": bpy.app.version_string, "buildHash": build_hash, "scene": scene.name,
               "timeline":timeline_metadata(scene), "objectSelection":native_selection,
               "cursorOriginSnapAvailable":native_cursor_origin_available(scene,preview=preview),
+              "cursorObjectSelectedAvailable":cursor_selected_context,
               "transformPivot": {"mode": scene.tool_settings.transform_pivot_point,
                                  "cursorWorld": list(scene.cursor.location)},
               "objects": [{"name": x.name, "kind": x.type, "collections": [c.name for c in x.users_collection],
@@ -3049,6 +3116,7 @@ def snapshot(name=None, preview=False):
                            "selectableInView":x.name in selectable_objects,
                            "visibleInView":x.as_pointer() in visible_identities,
                            "snapToActiveEligible":active_snap_eligible(x,x.name in selectable_objects,preview,active_snap_context),
+                           "cursorSnapSelectedEligible":object_cursor_selected_eligible(x,x.name in selectable_objects,cursor_selected_context),
                            "meshDataIdentity":mesh_identities.get(x.name),
                            "linkedMaterialIdentity":linked_material_info(x),
                            "objectBoxEligible":object_box_eligible(x,x.name in selectable_objects,preview),
@@ -4853,6 +4921,11 @@ def execute(p):
         require(editable_render_visibility(target),"只允许修改普通本地网格的渲染可见性")
         require(target.hide_render!=data['hidden'],"渲染可见性没有改变")
         target.hide_render=data['hidden']
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
+    if op=='cursor_to_objects_selected':
+        native_cursor_to_objects_selected(data)
         result=snapshot(p.get('object'))
         save(p['output'])
         return result

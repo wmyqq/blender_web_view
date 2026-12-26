@@ -21,7 +21,7 @@ const nodes=app.body.filter(n=>selected.includes(n)||core.nodes.includes(n)||blo
 const extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
 const closedRefs=`wirePreviewOwner deleteLoopBusy faceMenuRequest edgeMenuRequest collapseOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog deleteDialog dimensionDialog dissolveDialog dissolveVerticesOpen duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope limitedDissolveOpen materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvPinOpen uvResetOpen uvUnwrapOpen vertexBevelOpen viewSaveOpen weldDialog deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest mergeMenuRequest addDialog deleteMenuRequest similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog vertexMenuRequest`.split(' ')
 const object='Target',row={name:object,kind:'MESH',collections:['Collection'],parent:null,hidden:false,viewportHidden:false,viewportGloballyHidden:false,
- renderHidden:false,selectableInView:true,count:[4,4,1],editable:true}
+ renderHidden:false,selectableInView:true,cursorSnapSelectedEligible:true,count:[4,4,1],editable:true}
 const survivor={...row,name:'Survivor'},cameraRow={...row,name:'Camera',kind:'CAMERA',count:null,editable:false}
 const originalMesh={name:object,editable:true,objectHidden:false,count:[4,4,1],modifiers:[],
  transformLocks:{position:[false,false,false],rotation:[false,false,false],scale:[false,false,false]},
@@ -40,7 +40,7 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
  const materialMesh=structuredClone(originalMesh)
  if(materialBearing)materialMesh.materialSlotInfo={activeIndex:0,slots:[{index:0,link:'DATA',dataMaterialName:'Exact Material',material:{name:'Exact Material',origin:unsupported?'LINKED':'LOCAL'}}]}
- const state=shallowRef({objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,revision:7,scene:'Scene',frame:1,mesh:materialMesh,
+ const state=shallowRef({cursorObjectSelectedAvailable:true,objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,revision:7,scene:'Scene',frame:1,mesh:materialMesh,
   objects:[row,cameraRow,survivor],objectSelection:{active:object,selected:[object]},transformPivot:{mode:'MEDIAN_POINT',cursorWorld:[0,0,0]}})
  Object.assign(args,{...context,...deletion,canSelectObject,activeSelected,getKeyboardContext,
   captureObjectContext(input){scopeCalls.push(input);return context.captureObjectContext(input)},
@@ -341,7 +341,7 @@ test('UI21 generic Delete on material-bearing object keeps default-off ordinary 
  assert.equal(enabled.objectDeleteProof.value,null);assert.equal(enabled.requests.length,1);enabled.closeObjectDelete();enabled.noMutation()
 })
 
-test('UI22 actual App native Snap children dispatch only cursor_place with exact one or multiple selected names after owner release',async t=>{
+test('UI22 actual App native Snap children dispatch distinct selected/active cursor actions with exact one or multiple selected names after owner release',async t=>{
  const h=runtime(t),selected=h.objectSelection.value
  assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
  assert.equal(h.requests.length,0);assert.equal(h.commits.length,0)
@@ -349,7 +349,7 @@ test('UI22 actual App native Snap children dispatch only cursor_place with exact
   assert.equal(await h.choose(id),false,id);assert.equal(h.commits.length,0);assert.ok(h.open())
  }
  const one=h.options().request;assert.equal(await h.choose('SNAP_CURSOR_SELECTED',one),true)
- assert.deepEqual(h.commits,[['cursor_place',{target:'OBJECT_SELECTION',objects:[object]}]])
+ assert.deepEqual(h.commits,[['cursor_to_objects_selected',{objects:[object]}]])
  assert.equal(h.commitOwners[0],null);assert.equal(h.objectSelection.value,selected)
  assert.equal(await h.choose('SNAP_CURSOR_SELECTED',one),false);assert.equal(h.commits.length,1)
  h.objectSelection.value={active:object,selected:['Survivor',object]};const two=h.objectSelection.value
@@ -359,17 +359,23 @@ test('UI22 actual App native Snap children dispatch only cursor_place with exact
  assert.deepEqual(h.commits.at(-1),['cursor_place',{target:'OBJECT_ACTIVE',active:object,objects:['Survivor',object]}])
  assert.equal(h.objectSelection.value,two)
  assert.ok(h.open());assert.equal(await h.choose('SNAP_CURSOR_SELECTED'),true)
- assert.deepEqual(h.commits.at(-1),['cursor_place',{target:'OBJECT_SELECTION',objects:['Survivor',object]}])
+ assert.deepEqual(h.commits.at(-1),['cursor_to_objects_selected',{objects:['Survivor',object]}])
  assert.deepEqual(h.commitOwners,[null,null,null]);assert.equal(h.requests.length,0)
 })
-test('UI22 requires raw native median even if actual browser pivot fallback claims median, active route remains strict',async t=>{
+test('UI22 uses explicit native pivot despite browser fallback, active route remains strict',async t=>{
  const h=runtime(t),s=h.state.value
- for(const mode of ['BOUNDING_BOX_CENTER','CURSOR','ACTIVE_ELEMENT','INDIVIDUAL_ORIGINS','UNKNOWN',undefined,null]){
+ for(const mode of ['UNKNOWN',undefined,null]){
   h.state.value={...s,transformPivot:{...s.transformPivot,mode}}
   h.pivotOverride.value='MEDIAN_POINT';assert.equal(h.pivotMode.value,'MEDIAN_POINT')
   assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),['SNAP_CURSOR_ACTIVE'])
   assert.equal(await h.choose('SNAP_CURSOR_SELECTED'),false)
  }
+ for(const mode of ['BOUNDING_BOX_CENTER','CURSOR','ACTIVE_ELEMENT','INDIVIDUAL_ORIGINS']){
+  h.state.value={...s,transformPivot:{...s.transformPivot,mode}}
+  assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE']);h.objectContextMenu.value.close()
+ }
+ h.state.value={...s,cursorObjectSelectedAvailable:false};assert.ok(h.open())
+ assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),['SNAP_CURSOR_ACTIVE']);h.objectContextMenu.value.close()
  h.state.value={...s,transformPivot:{cursorWorld:[NaN,0,0],mode:'MEDIAN_POINT'}}
  assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),[]);h.objectContextMenu.value.close()
  h.state.value={...s,transformPivot:{cursorWorld:[0,0,0],mode:'MEDIAN_POINT'}}
@@ -381,7 +387,7 @@ test('UI22 requires raw native median even if actual browser pivot fallback clai
  }
  h.state.value=s
  for(const selection of [{active:null,selected:[object]},{active:object,selected:['Survivor']},{active:object,selected:[object,'Camera']}]){
-  h.objectSelection.value=selection;assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),[]);h.objectContextMenu.value.close()
+  h.objectSelection.value=selection;assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),selection.selected.includes('Camera')?[]:['SNAP_CURSOR_SELECTED']);h.objectContextMenu.value.close()
  }
  const many=Array.from({length:64},(_,i)=>({...row,name:'Other'+i}))
  h.state.value={...s,objects:[row,...many]};h.objectSelection.value={active:object,selected:[object,...many.map(x=>x.name)]}
@@ -405,9 +411,9 @@ test('UI22 late choose, true shallowRef ABA and in-place stale native pivot cann
  assert.equal(h.objectContextRequest.value,stale)
  assert.equal(await h.choose('SNAP_CURSOR_SELECTED',stale),false)
  // Re-opening with the same shallow object but changed nested raw pivot
- // must offer only Active, not close itself from a stale computed cache.
+ // must offer both supported actions, not close itself from a stale computed cache.
  assert.ok(h.open());assert.ok(h.objectContextRequest.value)
- assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),['SNAP_CURSOR_ACTIVE']);h.objectContextMenu.value.close()
+ assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE']);h.objectContextMenu.value.close()
  old.transformPivot.mode='MEDIAN_POINT'
  assert.ok(h.open());const stale2=h.options().request
  h.flags.popup=true;assert.equal(await h.choose('SNAP_CURSOR_ACTIVE',stale2),false);h.flags.popup=false
@@ -439,7 +445,7 @@ test('mounted UI22 Snap + CORE14 default-on share modal ownership: late preserve
  assert.equal(h.objectContextRequest.value,snapIntent)
  assert.equal(mounted.menu().submenu.value,'SNAP')
  mounted.menuRow('SNAP_CURSOR_SELECTED').props.onClick();await mounted.flush()
- assert.deepEqual(h.commits,[['cursor_place',{target:'OBJECT_SELECTION',objects:[object]}]])
+ assert.deepEqual(h.commits,[['cursor_to_objects_selected',{objects:[object]}]])
  assert.deepEqual(h.commitOwners,[null]);assert.equal(h.objectContextRequest.value,null)
  assert.equal(await h.confirmObjectDelete({scope:preflightScope,proof:h.proof(pending),sequence:pending.body.sequence,choice:deletion.objectDeletePreservePolicy}),false)
  late.resolve({cancelled:false});await mounted.flush()
@@ -449,12 +455,12 @@ test('mounted UI22 Snap + CORE14 default-on share modal ownership: late preserve
  assert.equal(h.commits.length,1);assert.equal(h.objectDeleteProof.value.proof,h.proof(fresh).proof)
  h.closeObjectDelete();await mounted.flush()
  const cancelled=h.requests.at(-1);assert.deepEqual(cancelled.body,{object,revision:7,sequence:fresh.body.sequence,proof:h.proof(fresh).proof})
- // A new native bounding-box pivot keeps only Active available, independent
+ // A new native bounding-box pivot keeps both cursor actions available, independent
  // of the browser fallback. The previous menu and material proof stay stale.
  h.state.value={...h.state.value,transformPivot:{...h.state.value.transformPivot,mode:'BOUNDING_BOX_CENTER'}}
  h.pivotOverride.value='MEDIAN_POINT';assert.ok(h.open());await mounted.flush()
  mounted.menuRow('SNAP').props.onClick();await mounted.flush()
- assert.equal(mounted.menuRow('SNAP_CURSOR_SELECTED').props.disabled,true)
+ assert.equal(mounted.menuRow('SNAP_CURSOR_SELECTED').props.disabled,false)
  assert.equal(mounted.menuRow('SNAP_CURSOR_ACTIVE').props.disabled,false)
  cancelled.resolve({cancelled:true});await mounted.flush()
  assert.ok(mounted.menu().isOpen());assert.equal(mounted.menu().submenu.value,'SNAP')
@@ -473,12 +479,12 @@ test('top Object Snap uses the same scoped commands; stale or unsupported choice
  h.updateTopSnap(true);h.objectSelection.value={active:object,selected:[object,'Survivor']}
  assert.equal(h.topSnapIntent.value,null);assert.equal(h.chooseTopSnap('SNAP_CURSOR_SELECTED'),false);h.noMutation()
  h.updateTopSnap(true);assert.equal(h.chooseTopSnap('SNAP_CURSOR_SELECTED'),true)
- assert.deepEqual(h.commits,[['cursor_place',{target:'OBJECT_SELECTION',objects:[object,'Survivor']}]]);assert.equal(h.menubarValue.value,'')
+ assert.deepEqual(h.commits,[['cursor_to_objects_selected',{objects:[object,'Survivor']}]]);assert.equal(h.menubarValue.value,'')
  let prevented=false;h.returnTopSnapFocus({preventDefault(){prevented=true}})
  assert.equal(prevented,true);assert.equal(h.doc.activeElement,h.canvas)
  h.state.value={...h.state.value,transformPivot:{...h.state.value.transformPivot,mode:'BOUNDING_BOX_CENTER'}}
  h.menubarValue.value='object';h.updateTopSnap(true)
- assert.deepEqual(h.topSnapAllowed.value,['SNAP_CURSOR_ACTIVE']);assert.equal(h.chooseTopSnap('SNAP_CURSOR_ACTIVE'),true)
+ assert.deepEqual(h.topSnapAllowed.value,['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE']);assert.equal(h.chooseTopSnap('SNAP_CURSOR_ACTIVE'),true)
  assert.deepEqual(h.commits.at(-1),['cursor_place',{target:'OBJECT_ACTIVE',active:object,objects:[object,'Survivor']}])
 })
 

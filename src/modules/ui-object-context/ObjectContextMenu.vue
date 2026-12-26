@@ -32,7 +32,7 @@ function childTitle(row){
  if(!row.route)return snapUnavailable[row.kind]||'尚未接入此原生操作'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_SELECTION_CURSOR')return '需要可原生吸附的独立网格及已选活动项'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_SELECTION_ACTIVE')return '需要至少两个可原生吸附的独立网格及已选活动项'
- if(!childEnabled(row.kind)&&row.kind==='SNAP_CURSOR_SELECTED')return '需要已选可见网格及原生中值点枢轴'
+ if(!childEnabled(row.kind)&&row.kind==='SNAP_CURSOR_SELECTED')return '需要可见可选网格、明确原生枢轴及可用原生视口'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_CURSOR_ORIGIN')return '游标已在世界原点且旋转为零，或原生视口不可用'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_CURSOR_ACTIVE')return '需要有效的已选活动网格'
  return row.english

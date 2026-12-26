@@ -176,7 +176,7 @@ test('Object-context-only gizmo isolation compiled globally, layer below modal h
 
 const snapOrder=['SNAP_SELECTION_GRID','SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID','SNAP_CURSOR_ACTIVE']
 const snapFlags={SNAP_CURSOR_SELECTED:true,SNAP_CURSOR_ACTIVE:true}
-const snapScope={nativePivotMode:'MEDIAN_POINT',selection:{selected:['A','B'],active:'A'},objects:['A','B'].map(name=>({name,kind:'MESH',editable:true,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true}))}
+const snapScope={nativePivotMode:'MEDIAN_POINT',selection:{selected:['A','B'],active:'A'},objects:['A','B'].map(name=>({name,kind:'MESH',editable:true,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true,cursorSnapSelectedEligible:true}))}
 test('compiled Vue UI22 Snap native order+separator, no immediate write, explicit children only, keyboard and mouse dispatch exactly once',async t=>{
  const h=mount(t),req={key:'snap-wide'},top=[...order.slice(0,3),'JOIN',...order.slice(3)]
  assert.ok(h.open(req,{...snapFlags,SNAP_SELECTION_CURSOR_OFFSET:true,SNAP_CURSOR_ORIGIN:true},{x:140,y:100},snapScope));await h.flush()
@@ -220,7 +220,7 @@ test('UI22 Snap uses existing responsive submenu geometry and correct back focus
   assert.ok(pos.x>=rect.left+4&&pos.x+pos.width<=rect.right-4&&pos.y>=rect.top+4&&pos.y+Math.min(measure.height,pos.maxHeight)<=rect.bottom-4)
   assert.equal(kind(h.doc.activeElement),'SNAP_CURSOR_ACTIVE')
   assert.equal(h.rows().find(r=>kind(r)==='SNAP_CURSOR_SELECTED').props.disabled,true)
-  assert.match(h.rows().find(r=>kind(r)==='SNAP_CURSOR_SELECTED').props.title,/原生中值点枢轴/)
+  assert.match(h.rows().find(r=>kind(r)==='SNAP_CURSOR_SELECTED').props.title,/明确原生枢轴/)
   assert.equal(h.a.chooseSnap('SNAP_CURSOR_SELECTED'),false)
   h.press('Escape');await h.flush();assert.equal(h.a.subOpen.value,false);assert.equal(kind(h.doc.activeElement),'SNAP')
   h.press('Enter');await h.flush();h.press('Tab');await h.flush()

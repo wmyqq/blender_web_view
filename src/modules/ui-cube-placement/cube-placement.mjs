@@ -17,6 +17,9 @@ export function spherePlacementSpec(start,end,baseZ){
   const spec=fixedPlacement(start,end,baseZ,.0002,2000)
   return spec?{radius:spec.size/2,at:spec.at}:null
 }
+// Native Ico Sphere at subdivisions=2 has poles at radius ±Z, verified in
+// Blender 4.3.2. The circle is its nominal diameter guide, not its faceted silhouette.
+export const icoSpherePlacementSpec=spherePlacementSpec
 // Same circle placement contract, with a deliberately fixed native height
 // equal to diameter. Blender's native cylinder depth is limited to 1000.
 export function cylinderPlacementSpec(start,end,baseZ){
@@ -57,12 +60,12 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const p=worldAt(e,drag.scope.baseZ)
     if(!p)return null
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return {small:true}
-    const sphere=drag.scope.kind==='uv_sphere',cylinder=drag.scope.kind==='cylinder',cone=drag.scope.kind==='cone',round=sphere||cylinder||cone
-    const spec=sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
+    const sphere=drag.scope.kind==='uv_sphere',ico=drag.scope.kind==='ico_sphere',cylinder=drag.scope.kind==='cylinder',cone=drag.scope.kind==='cone',round=sphere||ico||cylinder||cone
+    const spec=sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
     if(!spec)return {small:true}
     const [x,y,z]=spec.at,h=round?spec.radius:spec.size/2
     // This polygon is a placement guide, not generated/blender mesh data.
-    // A 32-point world circle matches the default equatorial ring.
+    // A 32-point world circle represents the nominal radius, not a faceted silhouette.
     const points=round?Array.from({length:32},(_,i)=>{
       const a=i*Math.PI/16;return [x+h*Math.cos(a),y+h*Math.sin(a),z-h]
     }):[[x-h,y-h,z-h],[x+h,y-h,z-h],[x+h,y+h,z-h],[x-h,y+h,z-h]]
