@@ -1,4 +1,4 @@
-"""Native Edit Mesh Selection to Cursor/Active, without offset or welding."""
+"""Native Edit Mesh Snap, including explicit Keep Offset; never weld."""
 import math
 import bpy
 import bmesh
@@ -67,7 +67,7 @@ def cursor_rotation_signature(cursor):
     return (cursor.rotation_mode,tuple(cursor.rotation_euler),tuple(cursor.rotation_quaternion),
             tuple(cursor.rotation_axis_angle))
 
-def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,cursor_only=False):
+def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,cursor_only=False,keep_offset=False):
     context=bpy.context
     original_scene=context.scene
     original_mesh=obj.data
@@ -108,6 +108,7 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,c
         attr.data.foreach_set('value',list(range(len(mesh.vertices))))
         area,region=view
         after_native=None
+        offset=None
         with context.temp_override(scene=scratch,view_layer=layer,active_object=probe,object=probe,area=area,region=region):
             need('FINISHED' in bpy.ops.object.mode_set(mode='EDIT') and probe.mode=='EDIT',
                  "不能进入隔离网格编辑模式")
@@ -154,7 +155,41 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,c
                     need(context.scene==scratch and context.view_layer==layer and context.edit_object==probe and
                          probe.mode=='EDIT' and obj.mode=='OBJECT' and len(layer.objects)==1,
                          "原生隔离编辑上下文无法确认")
-                    if history is None:
+                    if keep_offset:
+                        # Native Keep Offset uses the true active center for
+                        # ACTIVE_ELEMENT; otherwise the raw scene pivot and
+                        # native selected transverts. Read the matching native
+                        # center only as a witness, restore cursor, then run the
+                        # genuine position-changing operator.
+                        read_center=(bpy.ops.view3d.snap_cursor_to_active if history is not None
+                                     else bpy.ops.view3d.snap_cursor_to_selected)
+                        need(read_center.poll() and bpy.ops.view3d.snap_selected_to_cursor.poll(),
+                             "原生保留偏移吸附在此视口不可用")
+                        try:
+                            need('FINISHED' in read_center(),"无法读取原生选区枢轴中心")
+                            center=scratch.cursor.location.copy()
+                            expected_center=scratch_cursor_matrix.copy();expected_center.translation=center
+                            need(all(math.isfinite(v) and abs(v)<=10000 for v in center) and
+                                 scratch.cursor.matrix==expected_center and
+                                 cursor_rotation_signature(scratch.cursor)==scratch_rotation,
+                                 "原生保留偏移中心或游标旋转无法确认")
+                            if history is not None:
+                                need(bm.select_history.active==candidates[active] and
+                                     (mode!='f' or bm.faces.active==candidates[active]),
+                                     "原生保留偏移活动元素历史改变")
+                        finally:
+                            scratch.cursor.location=cursor
+                        need(scratch.cursor.matrix==scratch_cursor_matrix and
+                             cursor_rotation_signature(scratch.cursor)==scratch_rotation,
+                             "隔离游标中心见证无法还原")
+                        offset=cursor-center
+                        need(offset.length_squared>1e-12,"原生选区枢轴已在游标处，未生成存档")
+                        result=bpy.ops.view3d.snap_selected_to_cursor(use_offset=True)
+                        target=cursor
+                        need(scratch.cursor.matrix==scratch_cursor_matrix and
+                             cursor_rotation_signature(scratch.cursor)==scratch_rotation,
+                             "原生保留偏移吸附改变了游标")
+                    elif history is None:
                         if cursor_only:
                             # Blender's native edit-domain selection uses
                             # transverts with the original scene pivot. No
@@ -194,6 +229,10 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,c
                              "原生游标吸附意外改变旋转")
                     need('FINISHED' in result,"原生非偏移吸附未完成")
                 check_topology();check_selection()
+                if keep_offset and history is not None:
+                    need(bm.select_history.active==candidates[active] and
+                         (mode!='f' or bm.faces.active==candidates[active]),
+                         "原生保留偏移后活动历史改变")
                 after_native=[tuple(v.co) for v in bm.verts]
             finally:
                 if probe.mode=='EDIT':
@@ -211,13 +250,14 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,c
         target_rows=[]
         for i,position in enumerate(after_native):
             if i in vertices:
+                expected=(original_matrix@Vector(source[0][3*i:3*i+3])+offset if keep_offset else target)
                 need(all(math.isfinite(v) and abs(v)<=10000 for v in position) and
-                     (original_matrix@Vector(position)-target).length<=2e-5,
-                     "原生选中顶点未精确汇合到目标")
+                     (original_matrix@Vector(position)-expected).length<=2e-5,
+                     "原生选中顶点未精确移动到目标或保留共同偏移")
                 target_rows.append(position)
             else:
                 need(byte_row(output,i)==byte_row(source[0],i),"原生吸附移动了未选顶点")
-        need(target_rows and all(v==target_rows[0] for v in target_rows),"原生选区未共同汇合")
+        need(target_rows and (keep_offset or all(v==target_rows[0] for v in target_rows)),"原生选区未共同汇合")
         need(any(byte_row(output,i)!=byte_row(source[0],i) for i in vertices),"选区已在目标处，未生成存档")
         return output
     finally:
@@ -225,9 +265,13 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,c
         if mesh is not None:bpy.data.meshes.remove(mesh)
         if scratch is not None:bpy.data.scenes.remove(scratch)
 
-def apply_edit_cursor_snap(obj,data, *, editable, selectable, limit, view, to_active=False, cursor_only=False):
+def apply_edit_cursor_snap(obj,data, *, editable, selectable, limit, view, to_active=False, cursor_only=False, keep_offset=False):
     block=edit_cursor_snap_block(obj,editable=editable,selectable=selectable,limit=limit,view=view)
     need(block is None,block)
+    if keep_offset:
+        pivot=bpy.context.scene.tool_settings.transform_pivot_point
+        need(not cursor_only and pivot in ('BOUNDING_BOX_CENTER','MEDIAN_POINT','INDIVIDUAL_ORIGINS','ACTIVE_ELEMENT','CURSOR') and
+             to_active==(pivot=='ACTIVE_ELEMENT'),"保留偏移需要明确原生枢轴及适用的真实活动历史")
     fields={'mode','ids','history','active'} if to_active else {'mode','ids'}
     need(type(data) is dict and set(data)==fields and data['mode'] in ('v','e','f'),
          "编辑非偏移吸附参数无效")
@@ -262,7 +306,7 @@ def apply_edit_cursor_snap(obj,data, *, editable, selectable, limit, view, to_ac
             scene.tool_settings.transform_pivot_point==original_pivot and tuple(scene.tool_settings.mesh_select_mode)==original_mode and
             (layer.objects.active,tuple((o.as_pointer(),bool(o.select_get())) for o in layer.objects))==native_selection and
             ids_signature()==project_ids)
-    after=_scratch_native(obj,mode,ids,vertices,source,view,history,active,cursor_only)
+    after=_scratch_native(obj,mode,ids,vertices,source,view,history,active,cursor_only,keep_offset)
     need(context_preserved() and protected_signature(obj)==before and co_buffer(mesh).tobytes()==source[0].tobytes(),
          "原始网格或场景在隔离吸附期间改变，未写入")
     if cursor_only:

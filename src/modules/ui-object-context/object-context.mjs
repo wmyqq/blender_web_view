@@ -44,14 +44,14 @@ export const objectContextOriginRows=Object.freeze([
 export const objectContextSnapRows=Object.freeze([
  row('SNAP_SELECTION_GRID','选中项到栅格','Selection to Grid'),
  row('SNAP_SELECTION_CURSOR','选中项到游标','Selection to Cursor',true),
- row('SNAP_SELECTION_CURSOR_OFFSET','选中项到游标（保留偏移）','Selection to Cursor (Keep Offset)'),
+ row('SNAP_SELECTION_CURSOR_OFFSET','选中项到游标（保留偏移）','Selection to Cursor (Keep Offset)',true),
  row('SNAP_SELECTION_ACTIVE','选中项到活动项','Selection to Active',true),
  row('SNAP_CURSOR_SELECTED','游标到选中项','Cursor to Selected',true,true),
  row('SNAP_CURSOR_ORIGIN','游标到世界原点','Cursor to World Origin',true),
  row('SNAP_CURSOR_GRID','游标到栅格','Cursor to Grid'),
  row('SNAP_CURSOR_ACTIVE','游标到活动项','Cursor to Active',true)
 ])
-const snapSupported=Object.freeze(['SNAP_SELECTION_CURSOR','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'])
+const snapSupported=Object.freeze(['SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'])
 const withDivider=r=>r.separator?r:Object.freeze({...r,separator:true})
 export function objectContextRows(scope){
  if(!scope||!Array.isArray(scope.selected)||!['MESH',null].includes(scope.activeKind))return []
@@ -85,6 +85,10 @@ export function objectCursorToSelectedAvailable(selection,objects,nativePivotMod
      o.cursorSnapSelectedEligible===true&&o.editable===true&&o.hidden===false&&o.viewportHidden===false&&
      o.viewportGloballyHidden===false&&o.selectableInView===true))
 }
+export function objectSnapKeepOffsetAvailable(selection,objects,nativePivotMode,contextAvailable){
+ return objectSnapToCursorIndividualAvailable(selection,objects)&&
+   objectCursorToSelectedAvailable(selection,objects,nativePivotMode,contextAvailable)
+}
 const objectFingerprint=o=>Object.freeze([o.name,o.kind,booleanOrNull(o.editable),booleanOrNull(o.hidden),
  booleanOrNull(o.viewportHidden),booleanOrNull(o.viewportGloballyHidden),booleanOrNull(o.selectableInView),
  booleanOrNull(o.snapToActiveEligible),booleanOrNull(o.cursorSnapSelectedEligible)])
@@ -116,7 +120,8 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
   (kind==='SNAP_CURSOR_ORIGIN'?!localTarget:kind==='SNAP_CURSOR_SELECTED'?
     !localTarget&&objectCursorToSelectedAvailable(selection,objects,nativePivot,true):snapSafe)&&
   (kind!=='SNAP_SELECTION_ACTIVE'||objectSnapToActiveAvailable(selection,objects))&&
-  (kind!=='SNAP_SELECTION_CURSOR'||objectSnapToCursorIndividualAvailable(selection,objects)))
+  (kind!=='SNAP_SELECTION_CURSOR'||objectSnapToCursorIndividualAvailable(selection,objects))&&
+  (kind!=='SNAP_SELECTION_CURSOR_OFFSET'||objectSnapKeepOffsetAvailable(selection,objects,nativePivot,true)))
  const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes])
  const records=Object.freeze([...new Set([...selected,...(active===null?[]:[active]),...(localTarget===null?[]:[localTarget])])].map(n=>objectFingerprint(index.get(n))))
  const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot])

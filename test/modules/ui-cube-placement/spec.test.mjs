@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {cubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,cylinderMouseHeightSpec} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -58,4 +58,16 @@ test('Cylinder circle footprint supports independent native radius and numeric h
   assert.deepEqual(cylinderFootprintSpec([0,0,0],[2000,0,0],0),{radius:1000,at:[1000,1000,0]})
   assert.equal(cylinderFootprintSpec([0,0,0],[2001,0,0],0),null)
   for(const height of [0,-1,1001,NaN,'4'])assert.equal(cylinderHeightSpec(footprint,height),null)
+})
+
+test('positive mouse depth uses world XY top-right diagonal, rejects reverse and rolled view',()=>{
+  const footprint={radius:1,at:[0,0,1.5]},anchor=[1,1,1.5]
+  const d=cylinderMouseHeightSpec(footprint,anchor,[2,2,1.5])
+  assert.equal(d.depth,Math.fround(Math.SQRT2))
+  assert.deepEqual(cylinderMouseHeightSpec(footprint,anchor,[3,1,1.5]),d)
+  assert.equal(cylinderMouseHeightSpec(footprint,anchor,[0,0,1.5]),null)
+  assert.equal(cylinderMouseHeightSpec(footprint,anchor,[2,2,1]),null)
+  assert.equal(canonicalTopDepthProjection(anchor,([x,y])=>({x:80*x+5,y:-80*y+10})),true)
+  assert.equal(canonicalTopDepthProjection(anchor,([x,y])=>({x:80*y,y:-80*x})),false)
+  assert.equal(canonicalTopDepthProjection(anchor,([x,y])=>({x:80*x,y:80*y})),false)
 })

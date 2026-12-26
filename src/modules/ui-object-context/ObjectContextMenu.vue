@@ -25,11 +25,11 @@ const snapEnabled=kind=>submenu.value==='SNAP'&&subAllowed.value.includes(kind)
 const childEnabled=kind=>subAllowed.value.includes(kind)
 const snapUnavailable={
  SNAP_SELECTION_GRID:'尚未接入原生视口栅格步长',
- SNAP_SELECTION_CURSOR_OFFSET:'尚未验证枢轴与原生变换设置',
  SNAP_CURSOR_GRID:'尚未接入原生视口栅格步长'
 }
 function childTitle(row){
  if(!row.route)return snapUnavailable[row.kind]||'尚未接入此原生操作'
+ if(!childEnabled(row.kind)&&row.kind==='SNAP_SELECTION_CURSOR_OFFSET')return '需要独立可编辑网格、明确活动项及原生枢轴'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_SELECTION_CURSOR')return '需要可原生吸附的独立网格及已选活动项'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_SELECTION_ACTIVE')return '需要至少两个可原生吸附的独立网格及已选活动项'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_CURSOR_SELECTED')return '需要可见可选网格、明确原生枢轴及可用原生视口'

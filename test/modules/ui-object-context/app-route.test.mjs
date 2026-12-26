@@ -512,7 +512,7 @@ test('Selection to Cursor uses a separate no-offset native op, same single-objec
  h.state.value={...h.state.value,objects:h.state.value.objects.map(o=>({...o,snapToActiveEligible:o.kind==='MESH'}))}
  assert.ok(h.open())
  assert.ok(context.objectContextSnapAllowed(h.options().scope).includes('SNAP_SELECTION_CURSOR'))
- assert.ok(!context.objectContextSnapAllowed(h.options().scope).includes('SNAP_SELECTION_CURSOR_OFFSET'))
+ assert.ok(context.objectContextSnapAllowed(h.options().scope).includes('SNAP_SELECTION_CURSOR_OFFSET'))
  assert.equal(await h.choose('SNAP_SELECTION_CURSOR'),true)
  assert.deepEqual(h.commits,[['objects_to_cursor_individual',{objects:[object],active:object}]])
  h.menubarValue.value='object';h.updateTopSnap(true)
@@ -535,4 +535,24 @@ test('native world-origin reset is distinct from cursor_place and works without 
  assert.ok(h.open())
  assert.equal(await h.choose('SNAP_CURSOR_ORIGIN'),false)
  assert.equal(h.commits.length,1)
+})
+
+test('native Keep Offset dispatches distinct command with actual selected active and raw pivot eligibility',async t=>{
+ const h=runtime(t)
+ h.state.value={...h.state.value,transformPivot:{...h.state.value.transformPivot,mode:'ACTIVE_ELEMENT'},
+  objects:h.state.value.objects.map(o=>({...o,snapToActiveEligible:o.kind==='MESH'}))}
+ h.objectSelection.value={selected:[object,'Survivor'],active:object}
+ assert.ok(h.open())
+ assert.ok(context.objectContextSnapAllowed(h.options().scope).includes('SNAP_SELECTION_CURSOR_OFFSET'))
+ assert.equal(await h.choose('SNAP_SELECTION_CURSOR_OFFSET'),true)
+ assert.deepEqual(h.commits,[['objects_to_cursor_keep_offset',{objects:[object,'Survivor'],active:object}]])
+ h.menubarValue.value='object';h.updateTopSnap(true)
+ assert.ok(h.topSnapAllowed.value.includes('SNAP_SELECTION_CURSOR_OFFSET'))
+ assert.equal(h.chooseTopSnap('SNAP_SELECTION_CURSOR_OFFSET'),true)
+ assert.equal(h.commits.length,2)
+ h.state.value={...h.state.value,cursorObjectSelectedAvailable:false}
+ h.menubarValue.value='object';h.updateTopSnap(true)
+ assert.ok(!h.topSnapAllowed.value.includes('SNAP_SELECTION_CURSOR_OFFSET'))
+ assert.equal(h.chooseTopSnap('SNAP_SELECTION_CURSOR_OFFSET'),false)
+ assert.equal(h.commits.length,2)
 })

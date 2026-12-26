@@ -3470,11 +3470,11 @@ def root_object_snap_plan(data):
     return plan,delta
 
 def native_objects_to_target(data,kind):
-    # Blender 4.3.2 Selection to Active and Selection to Cursor with
-    # use_offset=False both call snap_selected_to_location(use_offset=false).
-    # Keep their targets distinct and call the actual matching native operator.
-    require(kind in ('ACTIVE','CURSOR'), "无效原生吸附目标")
+    # Distinct native operations: active, individual cursor, or cursor
+    # with the native scene pivot and a common offset.
+    require(kind in ('ACTIVE','CURSOR','CURSOR_KEEP_OFFSET'), "无效原生吸附目标")
     to_active=kind=='ACTIVE'
+    keep_offset=kind=='CURSOR_KEEP_OFFSET'
     require(isinstance(data,dict) and set(data)=={'objects','active'}, "无效的逐对象吸附请求")
     names=data['objects']; active_name=data['active']
     minimum=2 if to_active else 1
@@ -3496,12 +3496,17 @@ def native_objects_to_target(data,kind):
     layer.update()
     scene=bpy.context.scene
     target=coords(list(active_ob.matrix_world.translation if to_active else scene.cursor.location))
-    require(any((o.matrix_world.translation-target).length_squared>1e-12 for o in objects),
-            "所有选中对象已在吸附目标，未生成存档")
+    if keep_offset:
+        require(native_cursor_selected_context(scene,view=view),"当前原生枢轴或存档选区不可用于保留偏移吸附")
+    else:
+        require(any((o.matrix_world.translation-target).length_squared>1e-12 for o in objects),
+                "所有选中对象已在吸附目标，未生成存档")
     require(all(len(o.data.vertices)<=LIMIT and len(o.data.loops)<=LIMIT*4 for o in objects
                 if o.type=='MESH'), "原始网格超过吸附保护范围")
     before={o:o.matrix_world.copy() for o in all_objects}
     cursor_before=scene.cursor.matrix.copy();pivot_before=scene.tool_settings.transform_pivot_point
+    cursor_rotation_before=cursor_rotation_signature(scene.cursor)
+    offset=None
 
     # Protect original mesh identity, topology, coordinates and face
     # assignments. Native object-only translation must not modify the cage.
@@ -3543,10 +3548,34 @@ def native_objects_to_target(data,kind):
             for o in objects:
                 o.select_set(True)
             layer.objects.active=active_ob
+            if keep_offset:layer.update()
             require(bpy.context.active_object==active_ob and
                     {o.as_pointer() for o in bpy.context.selected_editable_objects}=={o.as_pointer() for o in objects},
                     "无法建立精确的原生选择上下文")
-            result=operator() if to_active else operator(use_offset=False)
+            if keep_offset:
+                require({o.as_pointer() for o in bpy.context.selected_objects}=={o.as_pointer() for o in objects},
+                        "实际原生可见选区与保留偏移请求不一致")
+                # Native snap_selected_to_location(use_offset=True) uses
+                # the selected active origin for ACTIVE_ELEMENT, otherwise
+                # the same snap_curs_to_sel_ex as Cursor to Selected.
+                # Obtain independent native center evidence for verification,
+                # then restore the cursor before running the actual operation.
+                read_center=(bpy.ops.view3d.snap_cursor_to_active if pivot_before=='ACTIVE_ELEMENT'
+                             else bpy.ops.view3d.snap_cursor_to_selected)
+                require(read_center.poll(),"原生保留偏移中心在当前视口不可用")
+                try:
+                    require('FINISHED' in read_center(),"无法读取原生保留偏移中心")
+                    center=coords(list(scene.cursor.location))
+                finally:
+                    scene.cursor.location=cursor_before.translation
+                    layer.update()
+                require(scene.cursor.matrix==cursor_before and cursor_rotation_signature(scene.cursor)==cursor_rotation_before,
+                        "原生游标中心见证无法精确还原")
+                offset=target-center
+                require(offset.length_squared>1e-12,"原生选区枢轴已在游标处，未生成存档")
+                for o in objects:
+                    coords(list(before[o].translation+offset));coords(list(o.location+offset))
+            result=operator() if to_active else operator(use_offset=keep_offset)
             require('FINISHED' in result, "原生逐对象吸附未完成")
         finally:
             for o,was in selected_before.items():
@@ -3559,10 +3588,11 @@ def native_objects_to_target(data,kind):
     for o,original in before.items():
         expected=original.copy()
         if o in objects:
-            expected.translation=target
+            expected.translation=original.translation+offset if keep_offset else target
         require(all(abs(o.matrix_world[r][c]-expected[r][c])<=2e-6 for r in range(4) for c in range(4)),
                 "选中对象未精确对齐吸附目标或影响非选对象，未保存")
     require((not to_active or active_ob.location==active_location) and scene.cursor.matrix==cursor_before and
+            cursor_rotation_signature(scene.cursor)==cursor_rotation_before and
             scene.tool_settings.transform_pivot_point==pivot_before and active_snap_settings() and
             all(geometry_signature(o.data)==before_data[o] and other_channels(o)==before_channels[o] and
                 o.animation_data is None for o in objects),
@@ -3573,6 +3603,9 @@ def native_objects_to_active(data):
 
 def native_objects_to_cursor_individual(data):
     native_objects_to_target(data,'CURSOR')
+
+def native_objects_to_cursor_keep_offset(data):
+    native_objects_to_target(data,'CURSOR_KEEP_OFFSET')
 
 def item_center_move_plan(ob,data):
     require(isinstance(data,dict) and data.get('space') in ('LOCAL','WORLD'),"坐标空间无效")
@@ -4958,6 +4991,11 @@ def execute(p):
         result=snapshot(p.get('object'))
         save(p['output'])
         return result
+    if op=='objects_to_cursor_keep_offset':
+        native_objects_to_cursor_keep_offset(data)
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
     if op=='objects_to_cursor_individual':
         native_objects_to_cursor_individual(data)
         result=snapshot(p.get('object'))
@@ -4992,12 +5030,14 @@ def execute(p):
         result['selected']=selected
         save(p['output'])
         return result
-    if op in ('selection_to_cursor_individual','selection_to_active','cursor_to_edit_active','cursor_to_edit_selected'):
+    if op in ('selection_to_cursor_individual','selection_to_active','cursor_to_edit_active','cursor_to_edit_selected','selection_to_cursor_keep_offset'):
         ob=obj_named(p.get('object'))
         selected=apply_edit_cursor_snap(ob,data,editable=editable,
                                         selectable=ob in bpy.context.selectable_objects,
-                                        limit=LIMIT,view=active_snap_view(),to_active=op in ('selection_to_active','cursor_to_edit_active'),
-                                        cursor_only=op in ('cursor_to_edit_active','cursor_to_edit_selected'))
+                                        limit=LIMIT,view=active_snap_view(),to_active=op in ('selection_to_active','cursor_to_edit_active') or
+                                        (op=='selection_to_cursor_keep_offset' and bpy.context.scene.tool_settings.transform_pivot_point=='ACTIVE_ELEMENT'),
+                                        cursor_only=op in ('cursor_to_edit_active','cursor_to_edit_selected'),
+                                        keep_offset=op=='selection_to_cursor_keep_offset')
         result=snapshot(ob.name)
         result['selected']=selected
         save(p['output'])
@@ -5087,8 +5127,12 @@ def execute(p):
             pending_rotation=None
             if rotation is not None:
                 require(ob.rotation_mode not in {'QUATERNION','AXIS_ANGLE'}, "四元数或轴角对象暂不允许覆盖旋转")
-                degrees=coords(rotation)
-                pending_rotation=channels([math.radians(v) for v in degrees],ob.rotation_euler,ob.lock_rotation,"旋转")
+                # Validate the same public degree inputs, but keep their
+                # double precision until conversion to native radians. A
+                # float32 Vector of degrees can shift untouched Euler axes
+                # by one native ULP when the complete transform is saved.
+                coords(rotation)
+                pending_rotation=channels([math.radians(v) for v in rotation],ob.rotation_euler,ob.lock_rotation,"旋转")
             if pending_rotation is not None:ob.rotation_euler=pending_rotation
             ob.location=pos
             ob.scale=scale

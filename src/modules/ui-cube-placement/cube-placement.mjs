@@ -58,6 +58,25 @@ export function cylinderHeightSpec(footprint,height){
   if(!coordinate(at)||Math.abs(at[2])+h/2>10000||Math.fround(at[2]-h/2)===Math.fround(at[2]+h/2))return null
   return {radius:footprint.radius,depth:height,at}
 }
+// Blender 4.3.2's top-orthographic depth fallback maps the chosen
+// view diagonal to the normal and draws the depth in cavalier projection.
+// Only canonical +Z top (screen right=+X, screen up=+Y) is adapted here.
+// The native negative-depth/rotation case remains unsupported.
+const topDiagonal=Math.SQRT1_2
+export function canonicalTopDepthProjection(anchor,project){
+  if(!coordinate(anchor)||typeof project!=='function')return false
+  const [x,y,z]=anchor,a=project(anchor),u=project([x+1,y,z]),v=project([x,y+1,z])
+  if(![a,u,v].every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)))return false
+  const dx=u.x-a.x,dy=a.y-v.y
+  if(dx<=0||dy<=0)return false
+  const epsilon=Math.max(dx,dy)*1e-5
+  return Math.abs(dx-dy)<=epsilon&&Math.abs(u.y-a.y)<=epsilon&&Math.abs(v.x-a.x)<=epsilon
+}
+export function cylinderMouseHeightSpec(footprint,anchor,cursor){
+  if(!coordinate(anchor)||!coordinate(cursor)||!footprint||anchor[2]!==footprint.at?.[2]||cursor[2]!==anchor[2])return null
+  const depth=Math.fround(((cursor[0]-anchor[0])+(cursor[1]-anchor[1]))*topDiagonal)
+  return cylinderHeightSpec(footprint,depth)
+}
 // Cone's bottom diameter and fixed height are identical to Cylinder's
 // placement envelope; its native top radius is a separate fixed zero.
 export function conePlacementSpec(start,end,baseZ){
@@ -67,6 +86,7 @@ const ns='http://www.w3.org/2000/svg'
 export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,project,preview,commit,cancel}){
   const doc=canvas.ownerDocument,win=doc.defaultView
   const overlay=doc.createElementNS(ns,'svg'),polygon=doc.createElementNS(ns,'polygon'),coneWire=doc.createElementNS(ns,'path')
+  const depthTop=doc.createElementNS(ns,'polyline'),depthWire=doc.createElementNS(ns,'path')
   overlay.classList.add('cube-placement-guide');overlay.setAttribute('aria-hidden','true')
   Object.assign(overlay.style,{position:'absolute',inset:'0',width:'100%',height:'100%',display:'none',pointerEvents:'none',zIndex:5})
   polygon.setAttribute('fill','rgba(243,180,82,.15)');polygon.setAttribute('stroke','#f3b452')
@@ -74,14 +94,18 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
   coneWire.setAttribute('class','cone-placement-wire');coneWire.setAttribute('fill','none')
   coneWire.setAttribute('stroke','#f3b452');coneWire.setAttribute('stroke-dasharray','3 3')
   coneWire.setAttribute('stroke-width','1')
-  overlay.append(polygon,coneWire);host.append(overlay)
-  let drag=null,retired=null
-  function hide(){overlay.style.display='none';polygon.removeAttribute('points');coneWire.removeAttribute('d')}
+  depthTop.setAttribute('class','cylinder-depth-top')
+  depthTop.setAttribute('fill','rgba(243,180,82,.09)');depthTop.setAttribute('stroke','#f3b452');depthTop.setAttribute('stroke-width','1.5')
+  depthWire.setAttribute('class','cylinder-depth-wire');depthWire.setAttribute('fill','none');depthWire.setAttribute('stroke','#f3b452');depthWire.setAttribute('stroke-width','1.2')
+  overlay.append(polygon,coneWire,depthWire,depthTop);host.append(overlay)
+  let drag=null,depthStage=null,retired=null
+  function hideDepth(){depthTop.removeAttribute('points');depthWire.removeAttribute('d')}
+  function hide(){overlay.style.display='none';delete overlay.dataset.stage;polygon.removeAttribute('points');coneWire.removeAttribute('d');hideDepth()}
   function clear(retire=true){
-    const d=drag;drag=null;hide()
+    const d=drag;drag=null;depthStage=null;hide()
     if(d){if(retire)retired=d.id;if(canvas.hasPointerCapture(d.id))canvas.releasePointerCapture(d.id)}
   }
-  function abort(message){const s=drag?.scope??scope();clear();if(s)cancel(s,message)}
+  function abort(message){const s=drag?.scope??depthStage?.scope??scope();clear();if(s)cancel(s,message)}
   const consume=e=>{e.preventDefault();e.stopImmediatePropagation()}
   const current=()=>{
     const s=scope()
@@ -108,10 +132,51 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     if(corners.some(p=>!p))return {small:true}
     const apex=cone?project([x,y,z+h]):null
     if(cone&&!apex)return {small:true}
-    return {spec,corners,apex}
+    return {spec,corners,apex,anchor:p}
+  }
+  const pointsAttr=points=>points.map(p=>p.x+','+p.y).join(' ')
+  function depthCurrent(){return depthStage&&scope()===depthStage.scope&&enabled()&&sameProportionalViewStamp(depthStage.view,view())}
+  function depthEvaluate(e){
+    if(!depthCurrent())return null
+    const p=worldAt(e,depthStage.scope.baseZ)
+    if(!p)return null
+    const spec=cylinderMouseHeightSpec(depthStage.footprint,depthStage.anchor,p)
+    if(!spec)return {small:true}
+    // For top orthographic view, flatten the upper rim into the base plane
+    // then offset its display by depth along the native chosen diagonal.
+    const [x,y,z]=depthStage.footprint.at,shift=spec.depth*topDiagonal
+    const base=project([x,y,z]),top=project([x+shift,y+shift,z])
+    if(!base||!top)return {small:true}
+    const corners=depthStage.corners.map(q=>({x:q.x+top.x-base.x,y:q.y+top.y-base.y}))
+    return {spec,corners}
+  }
+  function drawDepth(result){
+    overlay.dataset.kind='cylinder-base';overlay.dataset.stage='depth';overlay.style.display='block'
+    polygon.setAttribute('points',pointsAttr(depthStage.corners))
+    if(!result?.spec){
+      hideDepth();preview({stage:'depth',radius:depthStage.footprint.radius,depth:null});return
+    }
+    depthTop.setAttribute('points',pointsAttr([...result.corners,result.corners[0]]))
+    depthWire.setAttribute('d',[0,8,16,24].map(i=>{
+      const a=depthStage.corners[i],b=result.corners[i];return `M${a.x} ${a.y}L${b.x} ${b.y}`
+    }).join(' '))
+    preview({stage:'depth',...result.spec})
+  }
+  function beginDepth(s,result,stamp,id){
+    if(!canonicalTopDepthProjection(result.anchor,project)){cancel(s,'鼠标定高需要未滚转的标准顶视正交（+Z）');return}
+    depthStage={scope:s,view:stamp,id,anchor:result.anchor,footprint:result.spec,corners:result.corners}
+    drawDepth(null)
   }
   function down(e){
     if(retired===e.pointerId)retired=null
+    if(depthStage){
+      consume(e);retired=e.pointerId
+      if(e.pointerId!==depthStage.id||e.pointerType!=='mouse'||e.button!==0||e.ctrlKey||e.altKey||e.shiftKey||e.metaKey){abort('定高已取消');return}
+      const result=depthEvaluate(e)
+      if(!result){abort('放置范围或视角已变化');return}
+      if(!result.spec){drawDepth(result);return}
+      const s=depthStage.scope;clear(false);commit(s,result.spec);return
+    }
     if(!enabled()&&!drag)return
     consume(e)
     if(drag||e.pointerType!=='mouse'||e.button!==0||e.ctrlKey||e.altKey||e.shiftKey||e.metaKey){abort('放置已取消');return}
@@ -122,6 +187,13 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     try{canvas.setPointerCapture(e.pointerId)}catch{abort('无法捕获放置指针')}
   }
   function move(e){
+    if(depthStage){
+      consume(e)
+      if(e.pointerId!==depthStage.id||e.buttons!==0)return
+      const result=depthEvaluate(e)
+      if(!result){abort('放置范围或视角已变化');return}
+      drawDepth(result);return
+    }
     if(!drag)return
     consume(e)
     if(e.pointerId!==drag.id)return
@@ -130,7 +202,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     if(!result){abort('放置范围或视角已变化');return}
     if(result.small){hide();preview(null);return}
     overlay.dataset.kind=drag.scope.rectangle===true?'box':drag.scope.independentCylinder===true?'cylinder-base':drag.scope.kind??'cube'
-    polygon.setAttribute('points',result.corners.map(p=>p.x+','+p.y).join(' '));overlay.style.display='block'
+    polygon.setAttribute('points',pointsAttr(result.corners));overlay.style.display='block'
     if(result.apex){
       const a=result.apex
       coneWire.setAttribute('d',[0,8,16,24].map(i=>`M${a.x} ${a.y}L${result.corners[i].x} ${result.corners[i].y}`).join(' '))
@@ -138,18 +210,21 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     preview(result.spec)
   }
   function up(e){
-    if(!drag){if(retired===e.pointerId){consume(e);retired=null}return}
+    if(!drag){if(retired===e.pointerId||depthStage?.id===e.pointerId){consume(e);retired=null}return}
     consume(e)
     if(e.pointerId!==drag.id)return
-    const s=drag.scope,result=e.button===0?evaluate(e):null
+    const s=drag.scope,stamp=drag.view,id=drag.id,result=e.button===0?evaluate(e):null
     clear(false)
     if(!result?.spec){cancel(s,'未形成有效的拖动几何体');return}
+    if(s.mouseCylinder){beginDepth(s,result,stamp,id);return}
     commit(s,result.spec)
   }
   function lost(e){if(drag?.id===e.pointerId)abort('放置指针已中断')}
-  function wheel(e){if(drag){consume(e);abort('调整视图，放置已取消')}}
-  function interrupt(){if(drag)abort('放置视图或焦点已变化')}
-  const listeners=[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',lost],['lostpointercapture',lost],['blur',interrupt]]
+  function wheel(e){if(drag||depthStage){consume(e);abort('调整视图，放置已取消')}}
+  function interrupt(){if(drag||depthStage)abort('放置视图或焦点已变化')}
+  function stageLeave(){if(depthStage)abort('定高指针已离开视口')}
+  function pointerCancel(e){if(depthStage?.id===e.pointerId)abort('定高指针已中断');else lost(e)}
+  const listeners=[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',pointerCancel],['pointerleave',stageLeave],['lostpointercapture',lost],['blur',interrupt]]
   for(const [name,fn]of listeners)canvas.addEventListener(name,fn,true)
   canvas.addEventListener('wheel',wheel,{capture:true,passive:false})
   win?.addEventListener('resize',interrupt);win?.addEventListener('blur',interrupt)

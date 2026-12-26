@@ -66,7 +66,7 @@ test('Native eight Snap rows, existing two cursor routes retain strict explicit 
  assert.deepEqual(objectContextSnapRows.map(r=>r.kind),['SNAP_SELECTION_GRID','SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID','SNAP_CURSOR_ACTIVE'])
  assert.deepEqual(objectContextSnapRows.map(r=>r.english),['Selection to Grid','Selection to Cursor','Selection to Cursor (Keep Offset)','Selection to Active','Cursor to Selected','Cursor to World Origin','Cursor to Grid','Cursor to Active'])
  assert.deepEqual(objectContextSnapRows.filter(r=>r.separator).map(r=>r.kind),['SNAP_CURSOR_SELECTED'])
- assert.deepEqual(objectContextSnapRows.filter(r=>r.route).map(r=>r.kind),['SNAP_SELECTION_CURSOR','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'])
+ assert.deepEqual(objectContextSnapRows.filter(r=>r.route).map(r=>r.kind),['SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'])
  const visible=objects.map(o=>({...o,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true,cursorSnapSelectedEligible:true}))
  const allowed=Object.fromEntries(objectContextSnapRows.map(r=>[r.kind,r.kind!=='SNAP_CURSOR_ORIGIN']))
  const safe={allowed,objects:visible,selection:{selected:['A','B'],active:'A'},nativePivotMode:'MEDIAN_POINT'}
@@ -114,7 +114,7 @@ test('Selection to Active uses explicit independent object eligibility, not curs
  assert.equal(sameObjectContext(scope(input),scope({...input,objects:blocked})),false)
 })
 
-test('Selection to Cursor without offset accepts one eligible object and never opens keep-offset route',()=>{
+test('Selection to Cursor without offset does not open Keep Offset without its distinct native proof',()=>{
  const objects2=objects.map(o=>({...o,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true,snapToActiveEligible:true}))
  const args={objects:objects2,selection:{selected:['A'],active:'A'},allowed:{SNAP_SELECTION_CURSOR:true,SNAP_SELECTION_ACTIVE:true,SNAP_SELECTION_CURSOR_OFFSET:true},nativePivotMode:'ACTIVE_ELEMENT'}
  assert.deepEqual(objectContextSnapAllowed(scope(args)),['SNAP_SELECTION_CURSOR'])
@@ -127,4 +127,15 @@ test('Cursor to World Origin depends on exact native reset eligibility, not acti
    assert.deepEqual(objectContextSnapAllowed(scope({allowed,selection,nativePivotMode:'CURSOR'})),['SNAP_CURSOR_ORIGIN'])
  assert.deepEqual(objectContextSnapAllowed(scope({allowed:{SNAP_CURSOR_ORIGIN:false}})),[])
  assert.deepEqual(objectContextSnapAllowed(scope({allowed,localTarget:'A'})),[])
+})
+
+test('Keep Offset requires visible editable independent mesh, explicit native pivot and actual selected active',()=>{
+ const objects2=objects.map(o=>({...o,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true,snapToActiveEligible:true,cursorSnapSelectedEligible:true}))
+ const args={objects:objects2,selection:{selected:['A','B'],active:'B'},allowed:{SNAP_SELECTION_CURSOR_OFFSET:true},nativePivotMode:'ACTIVE_ELEMENT'}
+ for(const nativePivotMode of ['BOUNDING_BOX_CENTER','MEDIAN_POINT','ACTIVE_ELEMENT'])
+   assert.deepEqual(objectContextSnapAllowed(scope({...args,nativePivotMode})),['SNAP_SELECTION_CURSOR_OFFSET'])
+ assert.deepEqual(objectContextSnapAllowed(scope({...args,nativePivotMode:null})),[])
+ assert.deepEqual(objectContextSnapAllowed(scope({...args,selection:{selected:['A','B'],active:'C'}})),[])
+ assert.deepEqual(objectContextSnapAllowed(scope({...args,objects:objects2.map(o=>({...o,cursorSnapSelectedEligible:false}))})),[])
+ assert.deepEqual(objectContextSnapAllowed(scope({...args,objects:objects2.map(o=>({...o,snapToActiveEligible:false}))})),[])
 })

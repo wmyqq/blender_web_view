@@ -128,3 +128,7 @@ MESH-45/46：受证书约束的独立裸边等分（边选择域，边菜单 Sub
 - Edit-mode Cursor to Selected: native Blender bounds/median pivot and actual vertex/edge/face selection, no active history fabricated; preserves geometry and cursor rotation.
 - Independent cylinder placement: drag circular footprint, confirm numeric height, then F9 adjusts radius and depth while retaining center. Fixed ratio stays separate; this is not yet native two-click mouse depth placement.
 - Narrow Mirror actions: application and removal labels readable in stacked rows; application preview is non-writing until explicit confirmation.
+
+- Cylinder placement: optional native-style second mouse depth phase for standard unrolled top orthographic +Z, using the source-derived diagonal fallback. First release locks base, positive depth preview follows mouse, second left press commits once; fixed and numeric modes remain.
+- Native Object/Edit Selection to Cursor (Keep Offset): preserve common relative position using native bounds, median and admissible active pivots. Edit active pivot requires actual complete pick history; unsupported scopes remain unavailable.
+- Object transform precision: preserve native unchanged values and original degree precision across Properties and N sidebar, including locked and delta transforms; no relaxation of backend axis guards.

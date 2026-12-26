@@ -190,7 +190,7 @@ test('compiled Vue UI22 Snap native order+separator, no immediate write, explici
  assert.deepEqual(children.map(r=>r.props.disabled),[true,true,true,true,false,false,true,false])
  assert.equal(children[4].parent.children[children[4].parent.children.indexOf(children[4])-1].props.role,'separator')
  assert.equal(children[4].parent.props['aria-label'],'吸附 Snap')
- assert.equal(children[5].props.title,'Cursor to World Origin');assert.match(children[2].props.title,/枢轴与原生变换设置/)
+ assert.equal(children[5].props.title,'Cursor to World Origin');assert.match(children[2].props.title,/独立可编辑网格、明确活动项及原生枢轴/)
  assert.equal(kind(h.doc.activeElement),'SNAP_CURSOR_SELECTED')
  assert.equal(h.rows().find(r=>kind(r)==='SNAP').props['aria-expanded'],true)
  for(const disabled of snapOrder.filter(x=>!['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_ACTIVE'].includes(x)))assert.equal(h.a.chooseSnap(disabled),false)
@@ -242,4 +242,16 @@ test('UI22 wide origin and Snap child switching, resize and outside cancellation
  h.other.focus();h.listeners.get('doc:focusin')({target:h.other});await h.flush()
  assert.deepEqual(h.events,[['cancel',req],['cancel',second]])
  assert.equal(h.doc.activeElement,h.other);assert.equal(h.a.chooseSnap('SNAP_CURSOR_SELECTED'),false)
+})
+
+test('compiled Keep Offset child is separately enabled and emits its exact command kind once',async t=>{
+ const h=mount(t),req={key:'offset-native'}
+ const selectionScope={...snapScope,nativePivotMode:'BOUNDING_BOX_CENTER',objects:snapScope.objects.map(o=>({...o,snapToActiveEligible:true}))}
+ assert.ok(h.open(req,{SNAP_SELECTION_CURSOR:true,SNAP_SELECTION_CURSOR_OFFSET:true},{x:140,y:100},selectionScope));await h.flush()
+ h.press('Enter');await h.flush()
+ const offset=h.rows().find(r=>kind(r)==='SNAP_SELECTION_CURSOR_OFFSET')
+ assert.equal(offset.props.disabled,false)
+ offset.props.onClick();await h.flush()
+ assert.deepEqual(h.events,[['choose','SNAP_SELECTION_CURSOR_OFFSET',req]])
+ assert.equal(h.a.chooseSnap('SNAP_SELECTION_CURSOR_OFFSET'),false)
 })
