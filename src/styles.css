@@ -739,6 +739,10 @@
 
 /* Boolean's implemented scope is an object operand and exact solver. Do not
  * draw unsupported solver/collection buttons that imply another operation. */
+.properties .modifier-control-layout fieldset:has(#boolean-operand) {
+  container-type: inline-size;
+  container-name: booleanSettings;
+}
 .properties .modifier-control-layout fieldset:has(#boolean-operand) > h4 {
   display: flex;
   align-items: center;
@@ -852,6 +856,22 @@
   color: #b9c3d5;
 }
 .properties .boolean-operation-choices input:disabled { cursor: not-allowed; }
+/* Keep Intersect / Union / Difference readable and clickable in the actual
+ * minimum-width Properties card. The same radio enum remains expanded. */
+@container booleanSettings (max-width: 115px) {
+  .properties .boolean-operation-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .properties .boolean-operation-choices > label {
+    white-space: nowrap;
+  }
+  .properties .boolean-operation-choices > label:first-child {
+    border-radius: 4px 4px 0 0;
+  }
+  .properties .boolean-operation-choices > label:last-child {
+    border-radius: 0 0 4px 4px;
+  }
+}
 
 /* Loop cut: the actual ring picker is a two-stage modal. Match Blender's
  * gizmo-primary yellow and make stage, number of cuts/slide percentage and

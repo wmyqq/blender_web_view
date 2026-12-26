@@ -1,0 +1,85 @@
+import {sameProportionalViewStamp} from '../mesh-23/proportional-view-guard.mjs'
+const coordinate=p=>Array.isArray(p)&&p.length===3&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=10000)
+// Fixed-aspect cube from a corner drag on the world XY plane at cursor Z.
+// Native primitive_cube_add takes a single size and center, not a box scale.
+export function cubePlacementSpec(start,end,baseZ){
+  if(!coordinate(start)||!coordinate(end)||!Number.isFinite(baseZ)||start[2]!==baseZ||end[2]!==baseZ)return null
+  const x=end[0]-start[0],y=end[1]-start[1],size=Math.fround(Math.max(Math.abs(x),Math.abs(y)))
+  if(size<.0001||size>1000)return null
+  const at=[Math.fround(start[0]+(x<0?-1:1)*size/2),Math.fround(start[1]+(y<0?-1:1)*size/2),Math.fround(baseZ+size/2)]
+  if(!coordinate(at)||at.some(v=>Math.abs(v)+size/2>10000||Math.fround(v-size/2)===Math.fround(v+size/2)))return null
+  return {size,at}
+}
+const ns='http://www.w3.org/2000/svg'
+export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,project,preview,commit,cancel}){
+  const doc=canvas.ownerDocument,win=doc.defaultView
+  const overlay=doc.createElementNS(ns,'svg'),polygon=doc.createElementNS(ns,'polygon')
+  overlay.classList.add('cube-placement-guide');overlay.setAttribute('aria-hidden','true')
+  Object.assign(overlay.style,{position:'absolute',inset:'0',width:'100%',height:'100%',display:'none',pointerEvents:'none',zIndex:5})
+  polygon.setAttribute('fill','rgba(243,180,82,.15)');polygon.setAttribute('stroke','#f3b452')
+  polygon.setAttribute('stroke-width','1.5');polygon.setAttribute('stroke-dasharray','5 3')
+  overlay.append(polygon);host.append(overlay)
+  let drag=null,retired=null
+  function hide(){overlay.style.display='none';polygon.removeAttribute('points')}
+  function clear(retire=true){
+    const d=drag;drag=null;hide()
+    if(d){if(retire)retired=d.id;if(canvas.hasPointerCapture(d.id))canvas.releasePointerCapture(d.id)}
+  }
+  function abort(message){const s=drag?.scope??scope();clear();if(s)cancel(s,message)}
+  const consume=e=>{e.preventDefault();e.stopImmediatePropagation()}
+  const current=()=>{
+    const s=scope()
+    return drag&&s===drag.scope&&enabled()&&sameProportionalViewStamp(drag.view,view())
+  }
+  function evaluate(e){
+    if(!current())return null
+    const p=worldAt(e,drag.scope.baseZ)
+    if(!p)return null
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return {small:true}
+    const spec=cubePlacementSpec(drag.start,p,drag.scope.baseZ)
+    if(!spec)return {small:true}
+    const [x,y,z]=spec.at,h=spec.size/2
+    const corners=[[x-h,y-h,z-h],[x+h,y-h,z-h],[x+h,y+h,z-h],[x-h,y+h,z-h]].map(project)
+    if(corners.some(p=>!p))return {small:true}
+    return {spec,corners}
+  }
+  function down(e){
+    if(retired===e.pointerId)retired=null
+    if(!enabled()&&!drag)return
+    consume(e)
+    if(drag||e.pointerType!=='mouse'||e.button!==0||e.ctrlKey||e.altKey||e.shiftKey||e.metaKey){abort('放置已取消');return}
+    canvas.focus({preventScroll:true})
+    const s=scope(),stamp=view(),start=s&&worldAt(e,s.baseZ)
+    if(!s||!stamp||!start){abort('当前视角或平面不能放置');return}
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,start,scope:s,view:stamp}
+    try{canvas.setPointerCapture(e.pointerId)}catch{abort('无法捕获放置指针')}
+  }
+  function move(e){
+    if(!drag)return
+    consume(e)
+    if(e.pointerId!==drag.id)return
+    if(!(e.buttons&1)){abort('放置拖动已中断');return}
+    const result=evaluate(e)
+    if(!result){abort('放置范围或视角已变化');return}
+    if(result.small){hide();preview(null);return}
+    polygon.setAttribute('points',result.corners.map(p=>p.x+','+p.y).join(' '));overlay.style.display='block'
+    preview(result.spec)
+  }
+  function up(e){
+    if(!drag){if(retired===e.pointerId){consume(e);retired=null}return}
+    consume(e)
+    if(e.pointerId!==drag.id)return
+    const s=drag.scope,result=e.button===0?evaluate(e):null
+    clear(false)
+    if(!result?.spec){cancel(s,'未形成有效的拖动立方体');return}
+    commit(s,result.spec)
+  }
+  function lost(e){if(drag?.id===e.pointerId)abort('放置指针已中断')}
+  function wheel(e){if(drag){consume(e);abort('调整视图，放置已取消')}}
+  function interrupt(){if(drag)abort('放置视图或焦点已变化')}
+  const listeners=[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',lost],['lostpointercapture',lost],['blur',interrupt]]
+  for(const [name,fn]of listeners)canvas.addEventListener(name,fn,true)
+  canvas.addEventListener('wheel',wheel,{capture:true,passive:false})
+  win?.addEventListener('resize',interrupt);win?.addEventListener('blur',interrupt)
+  return {clear,close(){clear();for(const [name,fn]of listeners)canvas.removeEventListener(name,fn,true);canvas.removeEventListener('wheel',wheel,true);win?.removeEventListener('resize',interrupt);win?.removeEventListener('blur',interrupt);overlay.remove()}}
+}

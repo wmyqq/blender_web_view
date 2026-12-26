@@ -1,4 +1,4 @@
-"""Native Edit Mesh Selection to Cursor, without offset or welding."""
+"""Native Edit Mesh Selection to Cursor/Active, without offset or welding."""
 import math
 import bpy
 import bmesh
@@ -63,7 +63,7 @@ def protected_signature(obj):
 def byte_row(buffer,i):
     return buffer[3*i:3*i+3].tobytes()
 
-def _scratch_native(obj,mode,ids,vertices,source,view):
+def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None):
     context=bpy.context
     original_scene=context.scene
     original_mesh=obj.data
@@ -123,9 +123,19 @@ def _scratch_native(obj,mode,ids,vertices,source,view):
                 for group in reversed(groups):
                     for elem in group:elem.select=False
                 bm.select_history.clear()
+                bm.faces.active=None
                 candidates=groups['vef'.index(mode)]
                 for i in ids:candidates[i].select_set(True)
                 bm.select_flush_mode()
+                if history is not None:
+                    for i in history:bm.select_history.add(candidates[i])
+                    # Native BM_select_history_active_get prioritizes the
+                    # selected active-face cache for a face history entry.
+                    if mode=='f':bm.faces.active=candidates[active]
+                    need(list(bm.select_history)==[candidates[i] for i in history] and
+                         bm.select_history.active==candidates[active] and
+                         (mode!='f' or bm.faces.active==candidates[active]),
+                         "真实原生活动元素历史无法复现")
                 bmesh.update_edit_mesh(mesh,loop_triangles=False,destructive=False)
                 def check_selection():
                     need({el.index for el in candidates if el.select}==set(ids) and
@@ -136,9 +146,24 @@ def _scratch_native(obj,mode,ids,vertices,source,view):
                     need(context.scene==scratch and context.view_layer==layer and context.edit_object==probe and
                          probe.mode=='EDIT' and obj.mode=='OBJECT' and len(layer.objects)==1,
                          "原生隔离编辑上下文无法确认")
-                    need(bpy.ops.view3d.snap_selected_to_cursor.poll(),"原生 Selection to Cursor 在此视口不可用")
-                    result=bpy.ops.view3d.snap_selected_to_cursor(use_offset=False)
-                    need('FINISHED' in result,"原生非偏移游标吸附未完成")
+                    if history is None:
+                        target=cursor
+                        need(bpy.ops.view3d.snap_selected_to_cursor.poll(),"原生 Selection to Cursor 在此视口不可用")
+                        result=bpy.ops.view3d.snap_selected_to_cursor(use_offset=False)
+                    else:
+                        # Both native operators share snap_calc_active_center.
+                        # Read its exact world-space center in the disposable
+                        # scene, never calculate/guess it from web geometry.
+                        need(bpy.ops.view3d.snap_cursor_to_active.poll() and bpy.ops.view3d.snap_selected_to_active.poll(),
+                             "原生活动元素吸附在此视口不可用")
+                        need('FINISHED' in bpy.ops.view3d.snap_cursor_to_active(),"原生活动元素中心不可用")
+                        target=scratch.cursor.location.copy()
+                        need(all(math.isfinite(v) and abs(v)<=10000 for v in target),
+                             "原生活动元素中心超出坐标范围")
+                        need(bm.select_history.active==candidates[active] and
+                             (mode!='f' or bm.faces.active==candidates[active]),"原生活动元素历史改变")
+                        result=bpy.ops.view3d.snap_selected_to_active()
+                    need('FINISHED' in result,"原生非偏移吸附未完成")
                 check_topology();check_selection()
                 after_native=[tuple(v.co) for v in bm.verts]
             finally:
@@ -155,28 +180,36 @@ def _scratch_native(obj,mode,ids,vertices,source,view):
         for i,position in enumerate(after_native):
             if i in vertices:
                 need(all(math.isfinite(v) and abs(v)<=10000 for v in position) and
-                     (original_matrix@Vector(position)-cursor).length<=2e-5,
-                     "原生选中顶点未精确汇合到游标")
+                     (original_matrix@Vector(position)-target).length<=2e-5,
+                     "原生选中顶点未精确汇合到目标")
                 target_rows.append(position)
             else:
                 need(byte_row(output,i)==byte_row(source[0],i),"原生吸附移动了未选顶点")
         need(target_rows and all(v==target_rows[0] for v in target_rows),"原生选区未共同汇合")
-        need(any(byte_row(output,i)!=byte_row(source[0],i) for i in vertices),"选区已在游标处，未生成存档")
+        need(any(byte_row(output,i)!=byte_row(source[0],i) for i in vertices),"选区已在目标处，未生成存档")
         return output
     finally:
         if probe is not None:bpy.data.objects.remove(probe,do_unlink=True)
         if mesh is not None:bpy.data.meshes.remove(mesh)
         if scratch is not None:bpy.data.scenes.remove(scratch)
 
-def apply_edit_cursor_snap(obj,data, *, editable, selectable, limit, view):
+def apply_edit_cursor_snap(obj,data, *, editable, selectable, limit, view, to_active=False):
     block=edit_cursor_snap_block(obj,editable=editable,selectable=selectable,limit=limit,view=view)
     need(block is None,block)
-    need(type(data) is dict and set(data)=={'mode','ids'} and data['mode'] in ('v','e','f'),
+    fields={'mode','ids','history','active'} if to_active else {'mode','ids'}
+    need(type(data) is dict and set(data)==fields and data['mode'] in ('v','e','f'),
          "编辑非偏移吸附参数无效")
     mode,ids=data['mode'],data['ids']
     mesh=obj.data;seq={'v':mesh.vertices,'e':mesh.edges,'f':mesh.polygons}[mode]
     need(type(ids) is list and 0<len(ids)<=limit and all(type(i) is int and 0<=i<len(seq) for i in ids) and
          len(set(ids))==len(ids),"编辑吸附选择无效")
+    history=active=None
+    if to_active:
+        history,active=data['history'],data['active']
+        need(type(history) is list and len(history)==len(ids) and
+             all(type(i) is int for i in history) and set(history)==set(ids) and
+             type(active) is int and active==history[-1],
+             "活动元素需要完整、明确且同域的直接点选历史")
     vertices=set(ids) if mode=='v' else {i for index in ids for i in seq[index].vertices}
     need(vertices and not any(mesh.vertices[i].hide for i in vertices),"选区含隐藏或无有效顶点")
     source=original_topology(mesh)
@@ -195,7 +228,7 @@ def apply_edit_cursor_snap(obj,data, *, editable, selectable, limit, view):
             scene.tool_settings.transform_pivot_point==original_pivot and tuple(scene.tool_settings.mesh_select_mode)==original_mode and
             (layer.objects.active,tuple((o.as_pointer(),bool(o.select_get())) for o in layer.objects))==native_selection and
             ids_signature()==project_ids)
-    after=_scratch_native(obj,mode,ids,vertices,source,view)
+    after=_scratch_native(obj,mode,ids,vertices,source,view,history,active)
     need(context_preserved() and protected_signature(obj)==before and co_buffer(mesh).tobytes()==source[0].tobytes(),
          "原始网格或场景在隔离吸附期间改变，未写入")
     # No original edit-mode conversion, weld or geometry operator. Write

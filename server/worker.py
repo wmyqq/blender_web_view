@@ -4870,11 +4870,11 @@ def execute(p):
         result['selected']=selected
         save(p['output'])
         return result
-    if op=='selection_to_cursor_individual':
+    if op in ('selection_to_cursor_individual','selection_to_active'):
         ob=obj_named(p.get('object'))
         selected=apply_edit_cursor_snap(ob,data,editable=editable,
                                         selectable=ob in bpy.context.selectable_objects,
-                                        limit=LIMIT,view=active_snap_view())
+                                        limit=LIMIT,view=active_snap_view(),to_active=op=='selection_to_active')
         result=snapshot(ob.name)
         result['selected']=selected
         save(p['output'])
