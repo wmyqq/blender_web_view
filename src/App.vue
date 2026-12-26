@@ -93,7 +93,7 @@ import {uvActivateEligibility,sameUvActivateScope,uvActivateCommand,shouldFollow
 import UvCreateDialog from './modules/uv-03/UvCreateDialog.vue'
 import {uvCreateEligibility,sameUvCreateScope,uvCreateCommand,preserveUvPickHistory} from './modules/uv-03/uv-create.mjs'
 import UvUnwrapDialog from './modules/uv-02/UvUnwrapDialog.vue'
-import {uvUnwrapEligibility,sameUnwrapScope,unwrapCommand} from './modules/uv-02/uv-unwrap.mjs'
+import {UV_UNWRAP_METHODS,uvUnwrapEligibility,sameUnwrapScope,unwrapCommand} from './modules/uv-02/uv-unwrap.mjs'
 import {readUvGeometry,visibleFaceHighlight,acceptUvReply} from './modules/uv-01/uv-view.mjs'
 import ModifierStackPanel from './modules/mod-16/ModifierStackPanel.vue'
 import ArrayPanel from './modules/mod-06/ArrayPanel.vue'
@@ -6947,15 +6947,62 @@ function runObjectViewportMenu(id){
   return item.run()
 }
 
+// Blender 4.3.2 VIEW3D_MT_uv_map and IMAGE_MT_uvs_unwrap.
+// Existing UV Editor functions are separate, explicitly labelled extensions.
+const viewportUvRows=computed(()=>{
+  const catalog=new Map(opCatalog.value.map(item=>[item.id,item]))
+  const row=viewportMenuRow,sep=viewportMenuSep,branch=viewportMenuBranch
+  const disabled=(id,label)=>({id,label,enabled:false,unimplemented:true})
+  const command=(id,label,focus=false)=>{
+    const item=catalog.get(id)
+    return {...row(id,label??item?.label,!!item?.enabled,item?.run,item?.shortcut??'',focus),title:item?.help}
+  }
+  return [
+    row('uv-viewer-toggle',uvOpen.value?'关闭 UV 查看器':'打开 UV 查看器',uvOpen.value||canOpenUv.value,toggleUv),
+    sep('uv-viewer-sep'),
+    branch('uv-unwrap-menu','展开',[
+      ...UV_UNWRAP_METHODS.map(method=>row('uv-unwrap-'+method.value,method.label,canUvUnwrap.value,()=>{
+        if(!openUvUnwrap())return false
+        uvUnwrapMethod.value=method.value
+        return true
+      },'',false)),
+      disabled('uv-unwrap-minimum-stretch','最小拉伸（Minimum Stretch）'),
+      sep('uv-unwrap-projections'),
+      disabled('uv-smart-project','智能 UV 投影'),disabled('uv-lightmap-pack','光照贴图打包'),disabled('uv-follow-active-quads','沿活动四边面展开'),
+      sep('uv-unwrap-primitives'),
+      disabled('uv-cube-project','立方体投影'),disabled('uv-cylinder-project','圆柱体投影'),disabled('uv-sphere-project','球体投影')
+    ]),
+    sep('uv-project-sep'),
+    disabled('uv-project-view','从视角投影'),disabled('uv-project-view-bounds','从视角投影（边界）'),
+    sep('uv-seam-sep'),
+    command('mark-seam','标记接缝',true),command('clear-seam','清除接缝',true),
+    sep('uv-reset-sep'),
+    command('uv-reset','重置所选面 UV…'),
+    sep('uv-extension-sep'),
+    branch('uv-editor-operations','UV 编辑器操作（扩展）',[
+      command('uv-pin'),command('uv-unpin'),sep('uv-editor-pack-sep'),command('uv-pack'),command('uv-average')
+    ]),
+    branch('uv-layer-operations','UV 图层（扩展）',[
+      command('uv-create'),command('uv-activate'),command('uv-rename')
+    ])
+  ]
+})
+// A narrow viewport already spends two popover levels on its compact menu.
+// Flatten this UV level so every supported action remains mouse-addressable;
+// keep the same live rows, IDs, methods and confirmation handler.
+const viewportCompactUvRows=computed(()=>viewportUvRows.value.flatMap(item=>item.children?[
+  {...viewportMenuRow('uv-compact-heading-'+item.id,item.label,false,null),title:'分组标题'},
+  ...item.children
+]:[item]))
 function runEditViewportAux(id){
-  if(display.value!=='edit'||!['edit-view','edit-add','compact'].includes(modelingMenu.value))return false
+  if(display.value!=='edit'||!['edit-view','edit-add','edit-uv','compact'].includes(modelingMenu.value))return false
   const items=modelingMenu.value==='edit-view'?viewportViewRows.value:modelingMenu.value==='edit-add'?viewportPrimitiveRows.value:
-    [...viewportViewRows.value,...viewportPrimitiveRows.value]
+    modelingMenu.value==='edit-uv'?viewportUvRows.value:[...viewportViewRows.value,...viewportPrimitiveRows.value,...viewportUvRows.value]
   function find(rows){for(const item of rows){if(item.id===id)return item;const child=item.children&&find(item.children);if(child)return child}return null}
   const item=find(items)
   if(!item?.enabled||typeof item.run!=='function')return false
-  // Same close/focus contract as existing edit menu actions. View save owns
-  // its dialog focus. Native primitive creation remains the existing shape().
+  // Same close/focus contract as existing edit menu actions. View save and
+  // UV confirmations own their dialog focus. Existing operators remain authoritative.
   if(item.focus)returnViewportFocus=true
   modelingMenu.value=''
   return item.run()
@@ -8118,7 +8165,12 @@ function runEditViewportAux(id){
                       @select="launchViewportOperation(group.id,item.id)">{{item.label}} <kbd v-if="item.shortcut">{{item.shortcut}}</kbd></MenubarItem>
                   </MenubarContent></MenubarPortal>
                 </MenubarMenu>
-                <button class="modeling-trigger" type="button" :disabled="!canOpenUv&&!uvOpen" title="查看原始 UV；新建及展开须单独确认" :aria-pressed="uvOpen" @click="toggleUv">UV</button>
+                <MenubarMenu value="edit-uv">
+                  <MenubarTrigger class="modeling-trigger">UV</MenubarTrigger>
+                  <MenubarPortal><MenubarContent class="pop viewport-uv-menu" :side-offset="2" :collision-padding="6" @close-auto-focus="restoreViewportFocusOnClose">
+                    <ViewportActionBranch :items="viewportUvRows" @run="runEditViewportAux"/>
+                  </MenubarContent></MenubarPortal>
+                </MenubarMenu>
                 <MenubarMenu value="compact">
                   <MenubarTrigger class="modeling-compact">建模菜单</MenubarTrigger>
                   <MenubarPortal><MenubarContent class="pop" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
@@ -8153,7 +8205,13 @@ function runEditViewportAux(id){
                           @select="launchViewportOperation(group.id,item.id)">{{item.label}}</MenubarItem>
                       </MenubarSubContent></MenubarPortal>
                     </MenubarSub>
-                    <MenubarItem :disabled="!canOpenUv&&!uvOpen" @select="toggleUv">查看 UV</MenubarItem>
+                    <MenubarSub>
+                      <MenubarSubTrigger>UV ›</MenubarSubTrigger>
+                      <MenubarPortal><MenubarSubContent class="pop viewport-uv-menu" :side-offset="3" :collision-padding="6"
+                        style="max-height:min(78vh,var(--reka-menubar-content-available-height,78vh));overflow-y:auto;overscroll-behavior:contain">
+                        <ViewportActionBranch :items="viewportCompactUvRows" @run="runEditViewportAux"/>
+                      </MenubarSubContent></MenubarPortal>
+                    </MenubarSub>
                   </MenubarContent></MenubarPortal>
                 </MenubarMenu>
               </MenubarRoot>
@@ -8585,7 +8643,12 @@ function runEditViewportAux(id){
                       <h4>布尔 <small>EXACT</small></h4>
                       <p v-if="mesh?.modifierInfo?.some(m=>m.kind==='BOOLEAN'&&m.name!=='Web Boolean')" class="hint">其他原生布尔仍保留；此面板只编辑 Web Boolean。</p>
                       <p class="hint" v-if="mesh">目标：{{mesh.name}}</p>
-                      <select class="wide" aria-label="布尔操作" v-model="boolOp"><option value="DIFFERENCE">差集</option><option value="UNION">并集</option><option value="INTERSECT">交集</option></select>
+                      <div class="boolean-operation-choices" role="radiogroup" aria-label="布尔操作">
+                        <label v-for="[value,label] in [['INTERSECT','交集'],['UNION','并集'],['DIFFERENCE','差集']]" :key="value">
+                          <input type="radio" name="boolean-operation" :value="value" v-model="boolOp">
+                          <span>{{label}}</span>
+                        </label>
+                      </div>
                       <label for="boolean-operand">切割体</label>
                       <select id="boolean-operand" class="wide" aria-label="布尔操作对象" v-model="operand"><option disabled value="">选择另一个网格</option><option v-for="ob in operands" :key="ob.name">{{ob.name}}</option></select>
                       <label><input type="checkbox" v-model="showCutter">切割体线框（青色，仅视口）</label>
