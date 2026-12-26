@@ -112,6 +112,7 @@ import ViewportActionBranch from './ObjectViewportBranch.vue'
 import {objectBoxSurfaceNames,objectBoxSelection} from './object-box-select.mjs'
 import {objectCircleOrigins} from './object-circle-select.mjs'
 import {objectSelectTypeRows,objectSelectTypeSupported,selectObjectsByType} from './object-select-type.mjs'
+import {selectLinkedMeshData} from './object-select-linked-data.mjs'
 import MeshTopbarMenu from './modules/ui-06/MeshTopbarMenu.vue'
 import MeshMenuBranch from './modules/ui-06/MeshMenuBranch.vue'
 import {captureMeshMenuIntent,canDispatchMeshMenuIntent} from './modules/ui-06/mesh-menu-intent.mjs'
@@ -484,7 +485,7 @@ function setMode(m){
   const ids=display.value==='edit'?switchMeshSelection(mesh.value,mode.value,m,sel.value):[]
   mode.value=m
   sel.value=ids
-  if(tool.value==='place')tool.value='select'
+  if(tool.value==='place'||tool.value==='extrude'&&m!=='f')tool.value='select'
 }
 // Bulk selection and domain changes do not invent a click history.
 const meshPickHistory=shallowRef([])
@@ -785,6 +786,24 @@ function selectObjectType(kind,extend=false){
   void applyObjectSelection(selection)
   status.value=(extend?'按类型扩展选区：':'按类型全选：')+objectSelectTypeRows.find(item=>item?.[0]===kind)[1]+
     ' · 已选 '+selection.selected.length+' 个对象 · 未写入存档'
+  return true
+}
+function canSelectLinkedData(){
+  return canInvertObjectSelection.value&&!objectDeleteOpen.value&&!duplicatePlacement.value&&!vp?.hasGrab()&&
+    !!selectLinkedMeshData(objectSelection.value,state.value?.objects,true)
+}
+function selectObjectLinkedData(extend=false){
+  if(!canSelectLinkedData())return false
+  // Only compare identity groups belonging to the current snapshot.
+  const current=objectSelection.value
+  const result=selectLinkedMeshData(current,state.value?.objects,extend)
+  if(!result)return false
+  if(extend&&result.selected.length===current.selected.length&&result.selected.every((n,i)=>n===current.selected[i])){
+    status.value='相连选择：没有新增的共享网格数据对象 · 未写入存档'
+    return true
+  }
+  void applyObjectSelection(result)
+  status.value=(extend?'相连选择 · 扩展网格数据':'相连选择 · 网格数据')+' · 已选 '+result.selected.length+' 个对象 · 未写入存档'
   return true
 }
 function deselectAll(){
@@ -4108,11 +4127,35 @@ function applyDuplicateElements(){
 const extrudeDialog=ref(false),extrudeDraft=shallowRef(null),extrudeDistance=ref(.5)
 const extrudeDirection=ref('NORMAL'),extrudeResult=shallowRef(null),extrudeStage=ref('')
 const extrudeGesture=shallowRef(null),extrudeActive=computed(()=>extrudeDialog.value||!!extrudeGesture.value)
-let extrudeTyped=null
-const canExtrude=computed(()=>canTopologyPreview.value&&['e','f'].includes(mode.value)&&sel.value.length>0)
+let extrudeTyped=null,extrudeToolRelease=null
+const extrudeToolEnabled=computed(()=>{
+  const m=mesh.value,face=sel.value.length===1&&m?.faces?.[sel.value[0]]
+  return !!(writable.value&&!modelLocked.value&&display.value==='edit'&&mode.value==='f'&&!m?.objectHidden&&
+    !proportionalOn.value&&!numericTransform.value&&!localTarget.value&&!insetActive.value&&
+    ['select','move','rotate','scale','extrude'].includes(tool.value)&&!vp?.hasGrab()&&
+    objectSelection.value.selected.length===1&&objectSelection.value.active===name.value&&
+    Array.isArray(face)&&face.length>=3&&new Set(face).size===face.length&&
+    !m.hidden?.f?.includes(sel.value[0])&&face.every(i=>m.vertices[i]&&!m.hidden?.v?.includes(i)))
+})
+const canExtrude=computed(()=>(canTopologyPreview.value||tool.value==='extrude'&&writable.value&&!modelLocked.value&&!numericTransform.value&&display.value==='edit'&&!vp?.hasGrab())&&['e','f'].includes(mode.value)&&sel.value.length>0)
+function extrudeToolScope(){
+  if(tool.value!=='extrude'||!extrudeToolEnabled.value||extrudeActive.value)return null
+  return {epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,workspace:workspace.value,
+    object:name.value,mesh:mesh.value,mode:'f',ids:[...sel.value]}
+}
+function sameExtrudeToolScope(scope){
+  return !!scope&&extrudeToolEnabled.value&&tool.value==='extrude'&&scope.epoch===vertexGroupDocumentEpoch.value&&
+    scope.revision===state.value?.revision&&scope.workspace===workspace.value&&scope.object===name.value&&scope.mesh===mesh.value&&
+    scope.ids.length===sel.value.length&&scope.ids.every((id,i)=>id===sel.value[i])
+}
+function activateExtrudeTool(){
+  if(!extrudeToolEnabled.value||extrudeActive.value)return
+  tool.value='extrude'
+  status.value='挤出工具：单个可见平面，拖动黄色＋沿法线；正对法线时请旋转视角或使用 E 数值 · 未写入存档'
+}
 const extrudeMatching=computed(()=>{
   const d=extrudeDraft.value
-  return !!d&&canExtrude.value&&name.value===d.object&&mode.value===d.mode&&
+  return !!d&&canExtrude.value&&(!d.toolScope||sameExtrudeToolScope(d.toolScope))&&name.value===d.object&&mode.value===d.mode&&
     state.value?.revision===d.revision&&sel.value.length===d.ids.length&&d.ids.every((id,i)=>sel.value[i]===id)
 })
 const extrudeQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-extrude',{
@@ -4124,6 +4167,15 @@ const extrudeQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-
   extrudeStage.value=extrudeResult.value
     ? (r.modifiersOmitted?'原网格预览 · 修改器确认后更新 · 未写入':'预览就绪 · 未写入存档')
     : error?.message||'无法预览当前挤出'
+  // A drag release is a single confirmation intent. Wait for the exact
+  // latest native preview if it was still running at mouseup.
+  if(extrudeToolRelease){
+    const pending=extrudeToolRelease
+    if(pending.scope!==extrudeDraft.value?.toolScope||pending.distance!==Number(extrudeDistance.value)||
+        !sameExtrudeToolScope(pending.scope)){cancelExtrude();return}
+    if(extrudeResult.value)applyExtrude()
+    else {const message=extrudeStage.value;closeExtrude();status.value='挤出未确认：'+message+' · 未写入存档'}
+  }
 })
 watch([extrudeActive,extrudeMatching,extrudeDistance,extrudeDirection],(_,previous)=>{
   extrudeQueue.invalidate();extrudeResult.value=null
@@ -4139,9 +4191,12 @@ watch([extrudeActive,extrudeMatching,extrudeDistance,extrudeDirection],(_,previo
   extrudeStage.value='正在预览挤出后的拓扑…'
   extrudeQueue.submit({object:d.object,extrude:{mode:d.mode,ids:d.ids,direction:extrudeDirection.value,distance}})
 },{flush:'sync'})
+function canOpenExtrude(){
+  return !(wirePreviewOwner.value||!canExtrude.value||extrudeActive.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||insetActive.value||cursorDialog.value||snapDialog.value||
+     weldDialog.value||deleteDialog.value||dissolveDialog.value||separateDialog.value||slideVertexOpen.value)
+}
 function openExtrude(preferPointer=false){
-  if(wirePreviewOwner.value||!canExtrude.value||extrudeActive.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||insetActive.value||cursorDialog.value||snapDialog.value||
-     weldDialog.value||deleteDialog.value||dissolveDialog.value||separateDialog.value||slideVertexOpen.value)return false
+  if(!canOpenExtrude())return false
   extrudeDraft.value={object:name.value,mode:mode.value,ids:[...sel.value],revision:state.value.revision}
   extrudeDirection.value=mode.value==='f'?'NORMAL':'Z'
   extrudeTyped=null
@@ -4151,7 +4206,17 @@ function openExtrude(preferPointer=false){
   else extrudeDialog.value=true
   return true
 }
+function startExtrudeTool(scope,drag){
+  if(!sameExtrudeToolScope(scope)||!canOpenExtrude()||typeof drag!=='function')return false
+  extrudeDraft.value={object:scope.object,mode:'f',ids:scope.ids,revision:scope.revision,toolScope:scope}
+  extrudeDirection.value='NORMAL';extrudeTyped=null;extrudeToolRelease=null;extrudeDistance.value=0
+  extrudeGesture.value=drag
+  status.value='沿面法线挤出手柄 · 松开确认，Esc取消 · 未写入存档'
+  return true
+}
 function closeExtrude(){
+  if(extrudeDraft.value?.toolScope)vp?.releaseEditLinearPointer()
+  extrudeToolRelease=null
   extrudeGesture.value=null;extrudeDialog.value=false;extrudeTyped=null
 }
 function cancelExtrude(){
@@ -4161,16 +4226,38 @@ function cancelExtrude(){
 function extrudePointerEvent(action,point,precision=false){
   if(!extrudeGesture.value)return false
   if(action==='cancel'){cancelExtrude();return true}
+  if(extrudeToolRelease)return true
   if(point&&extrudeTyped===null){
     const distance=extrudeGesture.value(point,precision)
     extrudeDistance.value=distance===null?NaN:Math.round(distance*10000)/10000
   }
-  if(action==='confirm')applyExtrude()
+  if(action==='confirm'){
+    const scope=extrudeDraft.value?.toolScope
+    if(!scope)applyExtrude()
+    else{
+      const distance=Number(extrudeDistance.value)
+      if(!sameExtrudeToolScope(scope)||!Number.isFinite(distance)||Math.abs(distance)<1e-6||Math.abs(distance)>1000){
+        cancelExtrude();return true
+      }
+      if(extrudeResult.value)applyExtrude()
+      else if(extrudeStage.value==='正在预览挤出后的拓扑…'){
+        extrudeToolRelease={scope,distance}
+        status.value='等待此距离的原生预览 · Esc 可以取消 · 未写入存档'
+      }else{const message=extrudeStage.value;closeExtrude();status.value='挤出未确认：'+message+' · 未写入存档'}
+    }
+  }
   return true
 }
 function extrudeKey(e){
   if(e.code==='Escape'){cancelExtrude();return}
-  if(e.code==='Enter'||e.code==='NumpadEnter'){if(!e.repeat)applyExtrude();return}
+  if(extrudeToolRelease)return
+  if(e.code==='Enter'||e.code==='NumpadEnter'){
+    if(!e.repeat){
+      if(extrudeDraft.value?.toolScope){vp?.releaseEditLinearPointer();extrudePointerEvent('confirm',null)}
+      else applyExtrude()
+    }
+    return
+  }
   if(e.ctrlKey||e.metaKey||e.altKey)return
   const old=extrudeTyped??''
   if(e.code==='Backspace'){if(extrudeTyped===null)return;extrudeTyped=old.slice(0,-1)||null}
@@ -6193,7 +6280,7 @@ onMounted(async()=>{
     objectScalePreview:(axis,factor,valid,reason)=>{
       status.value=valid?'物体缩放 '+(axis?'世界 '+axis:'均匀')+' · '+factor.toFixed(4)+' 倍 · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
         '物体缩放 '+(axis?'世界 '+axis:'均匀')+' · '+reason+' · 未写入存档'},
-    editLinearToolScope,startEditLinearTool,
+    editLinearToolScope,startEditLinearTool,extrudeToolScope,startExtrudeTool,
     objectToolScaleScope,
     objectToolScalePreview:(axis,factor,valid)=>{const direction=axis==='XYZ'?'均匀':'世界 '+axis
       status.value=valid?'物体缩放手柄 '+direction+' · '+factor.toFixed(4)+' 倍 · 松开鼠标确认，Esc 取消 · 未写入存档':
@@ -7065,6 +7152,14 @@ const objectViewportGroups=computed(()=>{
     ...objectSelectTypeRows.filter(item=>item&&objectSelectTypeSupported(item[0])).map(([kind,label])=>
       row('select-type-extend-'+kind,'扩展 · '+label,canSelectObjectType(kind),()=>selectObjectType(kind,true)))
   ]
+  const selectLinkedRows=[
+    row('select-linked-data','物体数据',canSelectLinkedData(),()=>selectObjectLinkedData()),
+    disabled('select-linked-material','材质'),disabled('select-linked-collection','集合'),
+    disabled('select-linked-particle','粒子系统'),disabled('select-linked-library','库'),
+    disabled('select-linked-library-data','库（物体数据）'),
+    sep('select-linked-extend-divider'),row('select-linked-extend-label','扩展选区（网页附加）',false),
+    row('select-linked-extend-data','扩展 · 物体数据',canSelectLinkedData(),()=>selectObjectLinkedData(true))
+  ]
   const selectRows=[
     row('select-all','全选',canInvertObjectSelection.value,selectAll,'A'),
     row('select-none','取消全选',canInvertObjectSelection.value,deselectAll,'Alt+A'),
@@ -7072,7 +7167,7 @@ const objectViewportGroups=computed(()=>{
     sep('select-sep-1'),row('select-box','框选',canObjectBox.value,boxTool,'B'),row('select-circle','刷选',canCircleSelect(),startCircleSelect,'C'),row('select-lasso','套索选择',canLassoTool(),startLassoTool,'Ctrl+右键'),
     sep('select-sep-2'),disabled('select-camera','选择活动相机'),disabled('select-mirror','镜像选择'),disabled('select-random','随机选择'),
     sep('select-sep-3'),disabled('select-more-less','扩大／缩小选择'),sep('select-sep-4'),
-    branch('select-type','按类型全选',selectTypeRows,{contentClass:'object-select-type-menu',ariaLabel:'按类型全选 Select by Type'}),disabled('select-grouped','成组选择'),disabled('select-linked','相连选择'),disabled('select-pattern','按模式选择…')
+    branch('select-type','按类型全选',selectTypeRows,{contentClass:'object-select-type-menu',ariaLabel:'按类型全选 Select by Type'}),disabled('select-grouped','成组选择'),branch('select-linked','相连选择',selectLinkedRows,{ariaLabel:'相连选择 Select Linked',contentClass:'object-select-linked-menu'}),disabled('select-pattern','按模式选择…')
   ]
   const objectRows=[
     branch('transform','变换',[row('move','移动',objectGrabEligible(),()=>launchObjectGrabFromMenu('move'),'G',false),
@@ -7523,7 +7618,7 @@ function runEditViewportAux(id){
   <section v-if="extrudeGesture" class="inset-pointer-hud" aria-label="鼠标法线挤出">
     <strong>沿法线挤出 · {{Number.isFinite(extrudeDistance)?extrudeDistance:'超出范围'}}</strong>
     <span role="status">{{extrudeStage}}</span>
-    <small>鼠标或键入距离 · 左键/Enter 确认 · 右键/Esc 取消</small>
+    <small>鼠标或键入距离 · {{extrudeDraft?.toolScope?'松开左键/Enter 确认':'左键/Enter 确认'}} · 右键/Esc 取消</small>
   </section>
   <DialogRoot v-model:open="shadeMenu">
     <DialogPortal><DialogOverlay class="veil snap-veil"/>
@@ -8497,6 +8592,8 @@ function runEditViewportAux(id){
                   aria-label="编辑旋转（世界轴圆环）" title="旋转：拖动世界 X/Y/Z 圆环，绕选择中心或3D游标；松开确认，Esc取消。局部轴使用 R 后连续按两次轴键"><Icon name="rotate"/></button>
                 <button :aria-pressed="tool==='scale'" :disabled="!editLinearToolEnabled" @click="setTool('scale')"
                   aria-label="编辑缩放（世界轴手柄）" title="缩放：白色中心均匀缩放，世界 X/Y/Z 手柄可跨过枢轴进行带符号缩放；支持选择中心或3D游标，松开确认。局部轴使用 S 后连续按两次轴键"><Icon name="scale"/></button>
+                <button :aria-pressed="tool==='extrude'" :disabled="!extrudeToolEnabled||extrudeActive" @click="activateExtrudeTool"
+                  aria-label="挤出选面（法线手柄）" title="单个可见有效平面：拖动黄色＋沿法线挤出，松开确认，Esc取消。正对法线请旋转视角；边、顶点、多面使用现有 E 或菜单"><Icon name="extrude"/></button>
                 <button :aria-pressed="tool==='place'" :disabled="!writable" @click="setTool('place')" aria-label="放置顶点" title="放置顶点"><Icon name="vertex"/></button>
                 <button :disabled="!writable" @click="quickCut" :aria-pressed="tool==='loop'" aria-label="环切工具" title="环切 Ctrl+R"><Icon name="cut"/></button>
                 <button v-if="mesh?.knifeBlock!==undefined" type="button" :disabled="!knifeCanStart" @click="startKnife"

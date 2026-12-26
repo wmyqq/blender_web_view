@@ -2901,6 +2901,17 @@ def snapshot(name=None, preview=False):
                       "selected":[o.name for o in bpy.context.view_layer.objects if o.select_get()]}
     dg=bpy.context.evaluated_depsgraph_get() if preview else None
     selectable_objects = {o.name for o in bpy.context.selectable_objects}
+    view_objects = sorted(bpy.context.view_layer.objects, key=lambda item: item.name)
+    # Native OBDATA selection compares Mesh ID pointers. Publish only anonymous
+    # equivalence groups within this one snapshot, never pointer addresses or
+    # a token claimed to be stable across loads/worker generations.
+    mesh_groups, mesh_identities = {}, {}
+    for item in view_objects:
+        if item.type == 'MESH' and item.data is not None:
+            identity = item.data.as_pointer()
+            if identity:
+                group = mesh_groups.setdefault(identity, 'mesh-' + str(len(mesh_groups) + 1))
+                mesh_identities[item.name] = group
     build_hash = bpy.app.build_hash
     if isinstance(build_hash, bytes):
         build_hash = build_hash.decode("ascii", errors="replace")
@@ -2914,13 +2925,14 @@ def snapshot(name=None, preview=False):
               "objects": [{"name": x.name, "kind": x.type, "collections": [c.name for c in x.users_collection],
                            "parent": x.parent.name if x.parent else None, "hidden":x.hide_get() or x.hide_viewport,
                            "selectableInView":x.name in selectable_objects,
+                           "meshDataIdentity":mesh_identities.get(x.name),
                            "objectBoxEligible":object_box_eligible(x,x.name in selectable_objects,preview),
                            "viewportHidden":x.hide_get(), "viewportGloballyHidden":x.hide_viewport,
                            "renderHidden":x.hide_render, "renderVisibilityEditable":editable_render_visibility(x),
                            "inspection":inspect_scene_object(x,scene),
                            "count": sizes(x.data) if x.type == 'MESH' else None,
                            "editable": bool(editable(x)) if x.type == 'MESH' else False}
-                          for x in sorted(bpy.context.view_layer.objects, key=lambda ob: ob.name)],
+                          for x in view_objects],
               "frame": bpy.context.scene.frame_current, "layout": ui_layout(), "sceneCamera":scene_camera(),
               "mesh": None}
     from mathutils import Matrix
