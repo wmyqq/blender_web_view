@@ -333,9 +333,21 @@
 .properties .content .apply:not(:disabled) { background: var(--chrome-blue); border-color: var(--chrome-outline); }
 .properties .content .apply:hover:not(:disabled) { background: #5580bd; }
 
+/* The visible controls vary with mode and proportional editing. Do not
+ * shrink the actual mode / pivot selectors or crop the shading controls
+ * merely because the viewport is wider than the old fixed breakpoint.
+ * Keep the existing compact menu thresholds, and stay one row when it fits. */
+.viewport-panel > .editorbar {
+  height: auto;
+  min-height: 29px;
+  flex-basis: auto;
+  flex-wrap: wrap;
+  padding-block: 1px;
+}
+.viewport-panel > .editorbar > :not(.space) { flex-shrink: 0; }
+.viewport-panel > .editorbar > .space { flex: 1 0 .5em; }
 @container modelingViewport (max-width:880px) {
-  .viewport-panel > .editorbar { height: auto; min-height: 29px; flex-basis: auto; flex-wrap: wrap; padding-block: 3px; }
-  .viewport-panel > .editorbar > .space { flex: 1 0 .5em; }
+  .viewport-panel > .editorbar { padding-block: 3px; }
 }
 @media(max-width:750px) {
   .topbar .workspaces button { padding-inline: 6px; }

@@ -481,3 +481,22 @@ test('top Object Snap uses the same scoped commands; stale or unsupported choice
  assert.deepEqual(h.topSnapAllowed.value,['SNAP_CURSOR_ACTIVE']);assert.equal(h.chooseTopSnap('SNAP_CURSOR_ACTIVE'),true)
  assert.deepEqual(h.commits.at(-1),['cursor_place',{target:'OBJECT_ACTIVE',active:object,objects:[object,'Survivor']}])
 })
+
+test('Selection to Active exact verified two-object scope uses one new native op from RMB and top Snap',async t=>{
+ const h=runtime(t)
+ h.state.value={...h.state.value,objects:h.state.value.objects.map(o=>({...o,snapToActiveEligible:o.kind==='MESH'}))}
+ h.objectSelection.value={selected:[object,'Survivor'],active:object}
+ assert.ok(h.open())
+ assert.ok(context.objectContextSnapAllowed(h.options().scope).includes('SNAP_SELECTION_ACTIVE'))
+ assert.equal(await h.choose('SNAP_SELECTION_ACTIVE'),true)
+ assert.deepEqual(h.commits,[['objects_to_active',{objects:[object,'Survivor'],active:object}]])
+ h.menubarValue.value='object'
+ h.updateTopSnap(true)
+ assert.ok(h.topSnapAllowed.value.includes('SNAP_SELECTION_ACTIVE'))
+ assert.equal(h.chooseTopSnap('SNAP_SELECTION_ACTIVE'),true)
+ assert.deepEqual(h.commits.at(-1),['objects_to_active',{objects:[object,'Survivor'],active:object}])
+ h.menubarValue.value='object';h.updateTopSnap(true)
+ h.state.value={...h.state.value,objects:h.state.value.objects.map(o=>o.name==='Survivor'?{...o,snapToActiveEligible:false}:o)}
+ assert.equal(h.chooseTopSnap('SNAP_SELECTION_ACTIVE'),false)
+ assert.equal(h.commits.length,2)
+})

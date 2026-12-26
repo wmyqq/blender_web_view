@@ -5,9 +5,9 @@ const sameScope=(a,b)=>!!a&&!!b&&['epoch','revision','object','mode','xray','vie
 export function lassoMode(event,entry,object=false){
   if(event?.pointerType!=='mouse'||event.altKey||event.metaKey)return null
   if(entry==='shortcut')return event.button===2&&event.ctrlKey?(event.shiftKey?'SUB':'ADD'):null
-  if(entry==='tool'&&event.button===0){
+  if((entry==='tool'||entry==='persistent')&&event.button===0){
     if(!event.shiftKey&&!event.ctrlKey)return 'SET'
-    if(object&&event.shiftKey!==event.ctrlKey)return event.shiftKey?'ADD':'SUB'
+    if((object||entry==='persistent')&&event.shiftKey!==event.ctrlKey)return event.shiftKey?'ADD':'SUB'
   }
   return null
 }
@@ -31,15 +31,17 @@ export function createLassoGesture({getScope,makeProjection,getSelection,onPath=
     if(session)return false
     const scope=getScope(),mode=lassoMode(event,entry,scope?.mode==='object')
     if(!mode||!scope)return false
-    if(mode==='SET'&&!scope.xray&&scope.mode!=='object'){
+    if((mode==='SET'||entry==='persistent')&&!scope.xray&&scope.mode!=='object'){
       onFinish({reason:'unsupported-set',message:'实心模式仅支持加选/减选；穿透模式才支持替换。'});return false
     }
     const projection=makeProjection(scope)
     if(!projection||!inBounds(projection,p))return false
     const {selected,history}=getSelection()
     session={mode,scope:{...scope},projection,selected:[...selected],history:[...history],
-      pointerId:event.pointerId,button:event.button,path:[{x:p.x,y:p.y}]}
-    onPath([...session.path],mode);return true
+      pointerId:event.pointerId,button:event.button,path:[{x:p.x,y:p.y}],entry}
+    // Native persistent tool is CLICK_DRAG: no visible path for a plain click.
+    if(entry!=='persistent')onPath([...session.path],mode)
+    return true
   }
   function append(p,force=false){
     if(!inBounds(session.projection,p)){finish('outside','套索已离开视口，未改变选区。');return false}
@@ -53,6 +55,13 @@ export function createLassoGesture({getScope,makeProjection,getSelection,onPath=
     if(!check()||event.pointerId!==session.pointerId)return false
     if(!(event.buttons&(session.button===0?1:2))){finish('lost-button','拖动已中断，未改变选区。');return false}
     return append(p)
+  }
+  function acceptClick(event){
+    if(!check()||session.entry!=='persistent'||session.path.length!==1||
+       event.pointerId!==session.pointerId||event.button!==session.button)return false
+    // No lasso result is applied for a point click; the caller uses the
+    // ordinary depth-aware mouse picker, never a one-point polygon.
+    session=null;onPath(null);return true
   }
   function release(event,p){
     if(!check()||event.pointerId!==session.pointerId||event.button!==session.button)return false
@@ -73,5 +82,5 @@ export function createLassoGesture({getScope,makeProjection,getSelection,onPath=
     // The sole selection update happens after a fully accepted path.
     onResult(next,result);onPath(null);onFinish({reason:'finished',message:result.note});return true
   }
-  return {start,move,release,cancel:()=>finish('cancel','套索已取消，未改变选区。'),check,isActive:()=>!!session}
+  return {start,move,release,acceptClick,cancel:()=>finish('cancel','套索已取消，未改变选区。'),check,isActive:()=>!!session}
 }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {captureObjectContext,sameObjectContext,objectContextRows,objectContextOriginRows,objectContextAllowed,
- objectContextOriginAllowed,canOpenObjectContext,stepObjectContextRow} from '../../../src/modules/ui-object-context/object-context.mjs'
+ objectContextOriginAllowed,objectContextSnapAllowed,canOpenObjectContext,stepObjectContextRow} from '../../../src/modules/ui-object-context/object-context.mjs'
 const all={JOIN:true,DUPLICATE:true,DUPLICATE_LINKED:true,RENAME:true,ORIGIN_CURSOR:true,DELETE:true,CONVERT:true,SHADE_SMOOTH:true,SNAP:true,GEOMETRY_ORIGIN:true}
 const objects=[{name:'A',kind:'MESH',editable:true},{name:'B',kind:'MESH',editable:true},{name:'C',kind:'MESH',editable:true},{name:'Camera',kind:'CAMERA',editable:true}]
 export const input=(extra={})=>({enabled:true,display:'object',tool:'select',revision:3,epoch:7,workspace:'layout',camera:'iso',projection:'persp',localTarget:null,
@@ -61,12 +61,12 @@ test('plain RMB context event target only; modifier RMB/cursor, wrong mode, stal
  assert.equal(stepObjectContextRow(null,route,1),route[0]);assert.equal(stepObjectContextRow(route[0],route,-1),route.at(-1));assert.equal(stepObjectContextRow(null,[],-1),null)
 })
 
-test('UI22 native eight Snap rows, exactly two coordinate routes, strict explicit pivot and visibility witness',async()=>{
+test('Native eight Snap rows, existing two cursor routes retain strict explicit pivot and visibility witness',async()=>{
  const {objectContextSnapRows,objectContextSnapAllowed}=await import('../../../src/modules/ui-object-context/object-context.mjs')
  assert.deepEqual(objectContextSnapRows.map(r=>r.kind),['SNAP_SELECTION_GRID','SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID','SNAP_CURSOR_ACTIVE'])
  assert.deepEqual(objectContextSnapRows.map(r=>r.english),['Selection to Grid','Selection to Cursor','Selection to Cursor (Keep Offset)','Selection to Active','Cursor to Selected','Cursor to World Origin','Cursor to Grid','Cursor to Active'])
  assert.deepEqual(objectContextSnapRows.filter(r=>r.separator).map(r=>r.kind),['SNAP_CURSOR_SELECTED'])
- assert.deepEqual(objectContextSnapRows.filter(r=>r.route).map(r=>r.kind),['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
+ assert.deepEqual(objectContextSnapRows.filter(r=>r.route).map(r=>r.kind),['SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
  const visible=objects.map(o=>({...o,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true}))
  const allowed=Object.fromEntries(objectContextSnapRows.map(r=>[r.kind,true]))
  const safe={allowed,objects:visible,selection:{selected:['A','B'],active:'A'},nativePivotMode:'MEDIAN_POINT'}
@@ -96,4 +96,14 @@ test('UI22 native eight Snap rows, exactly two coordinate routes, strict explici
  assert.deepEqual(objectContextSnapAllowed(scope({...safe,objects:many,selection:{selected:many.slice(0,64).map(o=>o.name),active:'M0'}})),['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
  assert.equal(sameObjectContext(allSnap,scope({...safe,selection:{selected:['B','A'],active:'A'}})),false)
  assert.equal(sameObjectContext(allSnap,scope({...safe,epoch:8})),false)
+})
+
+test('Selection to Active uses explicit independent object eligibility, not cursor pivot',()=>{
+ const objects2=objects.map(o=>({...o,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true,snapToActiveEligible:true}))
+ const input={objects:objects2,selection:{selected:['A','B'],active:'A'},allowed:{SNAP_SELECTION_ACTIVE:true},nativePivotMode:'BOUNDING_BOX_CENTER'}
+ assert.deepEqual(objectContextSnapAllowed(scope(input)),['SNAP_SELECTION_ACTIVE'])
+ assert.deepEqual(objectContextSnapAllowed(scope({...input,selection:{selected:['A'],active:'A'}})),[])
+ const blocked=objects2.map((o,i)=>i===1?{...o,snapToActiveEligible:false}:o)
+ assert.deepEqual(objectContextSnapAllowed(scope({...input,objects:blocked})),[])
+ assert.equal(sameObjectContext(scope(input),scope({...input,objects:blocked})),false)
 })

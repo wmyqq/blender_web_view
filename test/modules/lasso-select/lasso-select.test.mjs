@@ -88,3 +88,25 @@ test('native gesture mapping, release only, Esc/stale/unsupported and lost butto
   assert(!c.start({...e,button:0,ctrlKey:false},'tool',path[0]));assert.equal(notes.at(-1).reason,'unsupported-set')
   assert(c.start(e,'shortcut',path[0]));c.move({...e,buttons:0},path[1]);assert(!c.isActive());assert.equal(notes.at(-1).reason,'lost-button')
 })
+
+test('persistent CLICK_DRAG Lasso owns no ordinary click; X-Ray accepts left SET/ADD/SUB and commits only at release',()=>{
+  const e={button:0,pointerType:'mouse',ctrlKey:false,shiftKey:false,pointerId:1,buttons:1}
+  assert.equal(lassoMode(e,'persistent'),'SET')
+  assert.equal(lassoMode({...e,shiftKey:true},'persistent'),'ADD')
+  assert.equal(lassoMode({...e,ctrlKey:true},'persistent'),'SUB')
+  assert.equal(lassoMode({...e,shiftKey:true,ctrlKey:true},'persistent'),null)
+  let live={epoch:1,revision:3,object:'原网格',mode:'v',xray:true,viewKey:'front'},selected=[7],history=[7],commits=0,paths=[]
+  const c=createLassoGesture({getScope:()=>live,makeProjection:s=>project('v',s.xray),getSelection:()=>({selected,history}),
+    onResult:r=>{commits++;({selected,history}=r)},onPath:p=>paths.push(p)})
+  const path=rect(80,280,120,320)
+  assert(c.start(e,'persistent',path[0]));assert.deepEqual(paths,[])
+  assert(c.acceptClick(e));assert(!c.isActive());assert.equal(commits,0);assert.deepEqual(selected,[7])
+  assert(c.start(e,'persistent',path[0]));for(const p of path.slice(1))c.move(e,p)
+  assert(paths.at(-1).length>=3);assert.equal(commits,0)
+  assert(c.release(e,path[0]));assert.deepEqual(selected,[0,4]);assert.equal(commits,1)
+  const sub={...e,ctrlKey:true}
+  assert(c.start(sub,'persistent',path[0]));for(const p of path.slice(1))c.move(sub,p)
+  assert(c.release(sub,path[0]));assert.deepEqual(selected,[]);assert.equal(commits,2)
+  live={...live,xray:false}
+  assert(!c.start({...e,shiftKey:true},'persistent',path[0]));assert.equal(commits,2)
+})

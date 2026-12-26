@@ -2909,6 +2909,33 @@ def object_box_eligible(ob, selectable, preview=False):
                 and all(math.isfinite(v) for row in ob.matrix_world for v in row))
 
 
+def active_snap_view():
+    # The native operator requires a genuine VIEW_3D area. Never substitute
+    # a coordinate formula when an imported screen lacks that context.
+    screen=bpy.context.screen
+    if screen is None:
+        return None
+    area=next((a for a in screen.areas if a.type=='VIEW_3D'),None)
+    if area is None:
+        return None
+    sp=area.spaces.active
+    region=next((r for r in area.regions if r.type=='WINDOW'),None)
+    if not region or not sp.region_3d or sp.local_view or getattr(sp,'use_local_collections',False):
+        return None
+    return area,region
+
+def active_snap_settings():
+    tool=bpy.context.scene.tool_settings
+    return not (tool.use_transform_skip_children or tool.use_transform_data_origin or tool.use_keyframe_insert_auto)
+
+def active_snap_eligible(ob,selectable,preview=False,context_available=True):
+    return bool(not preview and context_available and selectable and ob.type=='MESH' and ob.mode=='OBJECT'
+                and editable(ob) and ob.visible_get() and not ob.hide_select and ob.parent is None and not ob.children
+                and not ob.constraints and ob.animation_data is None and ob.rigid_body is None
+                and not any(ob.lock_location) and not ob.modifiers and not ob.particle_systems
+                and ob.instance_type=='NONE'
+                and all(math.isfinite(v) for row in ob.matrix_world for v in row))
+
 def snapshot(name=None, preview=False):
     obs = sorted((ob for ob in bpy.context.view_layer.objects if ob.type == 'MESH'), key=lambda ob: ob.name)
     ob = next((x for x in obs if x.name == name), None)
@@ -2922,6 +2949,7 @@ def snapshot(name=None, preview=False):
     dg=bpy.context.evaluated_depsgraph_get() if preview else None
     selectable_objects = {o.name for o in bpy.context.selectable_objects}
     visible_identities = {o.as_pointer() for o in bpy.context.visible_objects}
+    active_snap_context=bool(active_snap_view()) and active_snap_settings()
     view_objects = sorted(bpy.context.view_layer.objects, key=lambda item: item.name)
     # Native OBDATA selection compares Mesh ID pointers. Publish only anonymous
     # equivalence groups within this one snapshot, never pointer addresses or
@@ -2980,6 +3008,7 @@ def snapshot(name=None, preview=False):
                            "parent": x.parent.name if x.parent else None, "hidden":x.hide_get() or x.hide_viewport,
                            "selectableInView":x.name in selectable_objects,
                            "visibleInView":x.as_pointer() in visible_identities,
+                           "snapToActiveEligible":active_snap_eligible(x,x.name in selectable_objects,preview,active_snap_context),
                            "meshDataIdentity":mesh_identities.get(x.name),
                            "linkedMaterialIdentity":linked_material_info(x),
                            "objectBoxEligible":object_box_eligible(x,x.name in selectable_objects,preview),
@@ -3321,6 +3350,101 @@ def root_object_snap_plan(data):
     plan={o:coords(list(o.location+delta)) for o in objects}
     require(any((p-o.location).length_squared>1e-12 for o,p in plan.items()),"对象位置没有变化")
     return plan,delta
+
+def native_objects_to_active(data):
+    # Blender 4.3.2 VIEW3D_OT_snap_selected_to_active calls
+    # snap_selected_to_location(use_offset=false). Use that operator with
+    # its own selected/editable object context, not the Keep Offset plan.
+    require(isinstance(data,dict) and set(data)=={'objects','active'}, "无效的活动项吸附请求")
+    names=data['objects']; active_name=data['active']
+    require(isinstance(names,list) and 2<=len(names)<=64 and all(isinstance(n,str) and 0<len(n)<=256 and
+            '\x00' not in n for n in names) and len(set(names))==len(names) and
+            isinstance(active_name,str) and active_name in names, "需要2至64个独立选择及其中的活动网格")
+    require(bpy.context.mode=='OBJECT' and active_snap_settings(),
+            "请退出编辑模式并关闭自动关键帧、仅原点及跳过子级变换")
+    view=active_snap_view()
+    require(view is not None, "当前 Blender 存档没有可使用的原生 3D 视口")
+    area,region=view
+    layer=bpy.context.view_layer
+    all_objects=list(layer.objects)
+    require(len({o.name for o in all_objects})==len(all_objects), "视图层对象名称不唯一")
+    by_name={o.name:o for o in all_objects}
+    require(all(n in by_name for n in names), "选择不在当前视图层")
+    objects=[by_name[n] for n in names]; active_ob=by_name[active_name]
+    selected_before={o:bool(o.select_get()) for o in all_objects}; active_before=layer.objects.active
+    layer.update()
+    target=coords(list(active_ob.matrix_world.translation))
+    require(any((o.matrix_world.translation-target).length_squared>1e-12 for o in objects),
+            "所有选中对象已在活动项原点，未生成存档")
+    require(all(len(o.data.vertices)<=LIMIT and len(o.data.loops)<=LIMIT*4 for o in objects
+                if o.type=='MESH'), "原始网格超过吸附保护范围")
+    before={o:o.matrix_world.copy() for o in all_objects}
+    scene=bpy.context.scene
+    cursor_before=scene.cursor.matrix.copy();pivot_before=scene.tool_settings.transform_pivot_point
+
+    # Protect original mesh identity, topology, coordinates and face
+    # assignments. Native object-only translation must not modify the cage.
+    from array import array
+    import hashlib
+    def geometry_signature(mesh):
+        digest=hashlib.sha256()
+        for seq,field,width,kind in ((mesh.vertices,'co',3,'f'),(mesh.edges,'vertices',2,'i'),
+                (mesh.loops,'vertex_index',1,'i'),(mesh.loops,'edge_index',1,'i'),
+                (mesh.polygons,'loop_start',1,'i'),(mesh.polygons,'loop_total',1,'i'),
+                (mesh.polygons,'material_index',1,'i')):
+            values=array(kind,[0])*(len(seq)*width)
+            if values:
+                seq.foreach_get(field,values)
+            digest.update(str((field,len(seq),width)).encode('ascii'));digest.update(values.tobytes())
+        return (mesh.as_pointer(),tuple(m.as_pointer() if m else None for m in mesh.materials),digest.digest())
+    def other_channels(o):
+        return (o.rotation_mode,tuple(o.rotation_euler),tuple(o.rotation_quaternion),
+                tuple(o.rotation_axis_angle),tuple(o.scale),tuple(o.delta_location),
+                tuple(o.delta_rotation_euler),tuple(o.delta_rotation_quaternion),tuple(o.delta_scale),
+                tuple(o.lock_location),tuple(o.lock_rotation),tuple(o.lock_scale))
+    with bpy.context.temp_override(area=area,region=region):
+        selectable={o.as_pointer() for o in bpy.context.selectable_objects}
+        require(all(active_snap_eligible(o,o.as_pointer() in selectable) for o in objects),
+                "只支持独立普通本地网格：须可见可选、无父子、约束、动画、刚体、位置锁或修改器")
+        require(all(not was or o.as_pointer() in selectable for o,was in selected_before.items()),
+                "存档原选区当前无法安全恢复")
+        require(bpy.ops.view3d.snap_selected_to_active.poll(), "原生 Selection to Active 在此视口不可用")
+        before_data={o:geometry_signature(o.data) for o in objects}
+        before_channels={o:other_channels(o) for o in objects}
+        active_location=active_ob.location.copy()
+        try:
+            # The native loop reads selected editable bases, not a Python
+            # selected_objects override; establish the real base selection.
+            for o,was in selected_before.items():
+                if was:
+                    o.select_set(False)
+            for o in objects:
+                o.select_set(True)
+            layer.objects.active=active_ob
+            require(bpy.context.active_object==active_ob and
+                    {o.as_pointer() for o in bpy.context.selected_editable_objects}=={o.as_pointer() for o in objects},
+                    "无法建立精确的原生选择上下文")
+            result=bpy.ops.view3d.snap_selected_to_active()
+            require('FINISHED' in result, "原生 Selection to Active 未完成")
+        finally:
+            for o,was in selected_before.items():
+                if bool(o.select_get())!=was:
+                    o.select_set(was)
+            layer.objects.active=active_before
+    layer.update()
+    require(layer.objects.active==active_before and all(bool(o.select_get())==was for o,was in selected_before.items()),
+            "原存档对象选区无法恢复，未保存")
+    for o,original in before.items():
+        expected=original.copy()
+        if o in objects:
+            expected.translation=target
+        require(all(abs(o.matrix_world[r][c]-expected[r][c])<=2e-6 for r in range(4) for c in range(4)),
+                "选中对象未精确对齐活动原点或影响非选对象，未保存")
+    require(active_ob.location==active_location and scene.cursor.matrix==cursor_before and
+            scene.tool_settings.transform_pivot_point==pivot_before and active_snap_settings() and
+            all(geometry_signature(o.data)==before_data[o] and other_channels(o)==before_channels[o] and
+                o.animation_data is None for o in objects),
+            "原始几何、活动对象、游标或非位置通道改变，未保存")
 
 def item_center_move_plan(ob,data):
     require(isinstance(data,dict) and data.get('space') in ('LOCAL','WORLD'),"坐标空间无效")
@@ -4688,6 +4812,11 @@ def execute(p):
         cursor=bpy.context.scene.cursor
         require((pos-cursor.location).length_squared>1e-12,"3D 游标位置没有变化")
         cursor.location=pos
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
+    if op=='objects_to_active':
+        native_objects_to_active(data)
         result=snapshot(p.get('object'))
         save(p['output'])
         return result

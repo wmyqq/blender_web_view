@@ -237,7 +237,7 @@ export function viewport(host, handlers){
   const key=new T.DirectionalLight(0xffffff,1.6);key.position.set(5,8,6);scene.add(key)
   const rc=new T.Raycaster()
   const ndc = new T.Vector2()
-  let mesh=null, meshBase=null, sel=[], activeElement=null, mode='v', wire=true, shading='SOLID', mirror=true, tool='select', selectBoxTool=false, selectCircleTool=false, moving=false, busy=false
+  let mesh=null, meshBase=null, sel=[], activeElement=null, mode='v', wire=true, shading='SOLID', mirror=true, tool='select', selectBoxTool=false, selectCircleTool=false, selectLassoTool=false, moving=false, busy=false
   let span=5, geometry, solid, lines, points, selected, evaluated, solved, display='edit', loopLine=null, loopIndex=null, loopRoute=null, loopSlide=null, navGesture=null, rightModalUntil=0, dragStart, scheduled=0, pointer=null
   let faceOrientation=false,materialType='SINGLE',previewing=false,solidMaterial=null,solvedMaterial
   let forbiddenObjectPicks=new Set()
@@ -839,7 +839,7 @@ export function viewport(host, handlers){
       next.objectSelection.selected[0]!==mesh?.name)))cancelTransformDrag()
     if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
     grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
-    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
+    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
   function project(type){
     const next=type==='ortho'?orthographic:perspective
     if(next===camera)return
@@ -2154,7 +2154,7 @@ export function viewport(host, handlers){
     const action=lassoMode(e,entry,display==='object')
     if(!action)return false
     e.preventDefault();e.stopImmediatePropagation();pointer=null;canvas.focus({preventScroll:true})
-    lassoPointer={id:e.pointerId,button:e.button}
+    lassoPointer={id:e.pointerId,button:e.button,entry,x:e.clientX,y:e.clientY,dragged:false}
     if(e.button===2)lassoRightUntil=performance.now()+900
     try{canvas.setPointerCapture(e.pointerId)}catch{
       lassoPointer=null;handlers.lassoFinish?.({reason:'capture',message:'无法捕获套索指针，未改变选区。'});return true
@@ -2344,6 +2344,7 @@ export function viewport(host, handlers){
         }
       }
     }
+    if(tool==='select'&&selectLassoTool&&handlers.persistentLassoAvailable?.()&&beginLassoPointer(e,'persistent'))return
     if(['object','edit'].includes(display)&&tool==='select'&&beginLassoPointer(e,'shortcut'))return
     if(['object','edit'].includes(display)&&tool==='lasso'){
       if(!beginLassoPointer(e,'tool')){
@@ -2375,7 +2376,14 @@ export function viewport(host, handlers){
     }
     if(lassoPointer){
       e.stopImmediatePropagation()
-      if(lassoPointer.id===e.pointerId){lasso.move(e,localCirclePoint(e));lastMouse={x:e.clientX,y:e.clientY,kind:e.pointerType}}
+      if(lassoPointer.id===e.pointerId){
+        lastMouse={x:e.clientX,y:e.clientY,kind:e.pointerType}
+        if(lassoPointer.entry==='persistent'&&!lassoPointer.dragged){
+          lassoPointer.dragged=Math.hypot(e.clientX-lassoPointer.x,e.clientY-lassoPointer.y)>=5
+          if(!lassoPointer.dragged)return
+        }
+        lasso.move(e,localCirclePoint(e))
+      }
       return
     }
     if(circle.isActive()){
@@ -2454,7 +2462,14 @@ export function viewport(host, handlers){
     }
     if(lassoPointer){
       e.stopImmediatePropagation();e.preventDefault()
-      if(lassoPointer.id===e.pointerId){lasso.release(e,localCirclePoint(e));lasso.cancel();releaseLassoPointer()}
+      if(lassoPointer.id===e.pointerId){
+        const p=lassoPointer
+        if(p.entry==='persistent'&&!p.dragged){
+          const click=Math.hypot(e.clientX-p.x,e.clientY-p.y)<5&&selectLassoTool&&lasso.acceptClick(e)
+          lasso.cancel();releaseLassoPointer()
+          if(click)hits(e)
+        }else{lasso.release(e,localCirclePoint(e));lasso.cancel();releaseLassoPointer()}
+      }
       return
     }
     if(circle.isActive()){circle.up(e);if(!circle.isActive())paintIdleCircle(e);modalClick=null;pointer=null;e.stopImmediatePropagation();return}
