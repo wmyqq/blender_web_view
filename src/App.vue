@@ -108,6 +108,7 @@ import {computed,nextTick,onMounted,onUnmounted,ref,watch,shallowRef,toRaw} from
 import {viewport} from './viewport.js'
 import ViewportMenuBranch from './ViewportMenuBranch.vue'
 import ObjectViewportMenus from './ObjectViewportMenus.vue'
+import ViewportActionBranch from './ObjectViewportBranch.vue'
 import MeshTopbarMenu from './modules/ui-06/MeshTopbarMenu.vue'
 import MeshMenuBranch from './modules/ui-06/MeshMenuBranch.vue'
 import {captureMeshMenuIntent,canDispatchMeshMenuIntent} from './modules/ui-06/mesh-menu-intent.mjs'
@@ -5544,6 +5545,7 @@ function keyboard(e){
     // further Blender Link shortcut dispatch while the ring is staged.
     return
   }
+  if(e.code==='Escape'&&vp?.cancelTransformDrag()){e.preventDefault();return}
   if(vp?.grabKey(e)){e.preventDefault();return}
   if(e.code==='Period'){
     if(openPivotPie(e))e.preventDefault()
@@ -6854,34 +6856,43 @@ const objectViewportMenubarModel=computed({
   set:value=>{if(value||objectViewportMenuKeys.has(menubarValue.value))menubarValue.value=value||''}
 })
 watch(display,()=>{menubarValue.value=''})
-const objectViewportGroups=computed(()=>{
-  const row=(id,label,enabled,run,shortcut='',focus=true)=>({id,label,enabled:!!enabled,run,shortcut,focus})
-  const sep=id=>({id,separator:true})
-  const disabled=(id,label)=>({id,label,enabled:false,unimplemented:true})
-  const branch=(id,label,children,extra={})=>({id,label,children,...extra})
-  const primitiveAllowed=online.value&&!busy.value&&!previewing.value&&!modelLocked.value
-  const primitivesRows=primitives.flatMap(([kind,label])=>{
-    const item=row('add-'+kind,label,primitiveAllowed,()=>shape(kind))
-    return kind==='grid'||kind==='empty'?[sep('add-sep-'+kind),item]:[item]
+// Blender 4.3.2 VIEW3D_MT_editor_menus: common View, and the existing
+// mesh-add list (direct in Edit Mesh, nested under Add → Mesh in Object mode).
+const viewportMenuRow=(id,label,enabled,run,shortcut='',focus=true)=>({id,label,enabled:!!enabled,run,shortcut,focus})
+const viewportMenuSep=id=>({id,separator:true})
+const viewportMenuBranch=(id,label,children,extra={})=>({id,label,children,...extra})
+const viewportPrimitiveRows=computed(()=>{
+  const editing=display.value==='edit'
+  const allowed=online.value&&!busy.value&&!previewing.value&&!modelLocked.value&&(!editing||writable.value)
+  return primitives.filter(([kind])=>!editing||kind!=='empty').flatMap(([kind,label])=>{
+    const item=viewportMenuRow('add-'+kind,label,allowed,()=>shape(kind))
+    return kind==='grid'||kind==='empty'?[viewportMenuSep('add-sep-'+kind),item]:[item]
   })
-  const viewRows=[
-    row('show-toolbar',viewportRegions.value.toolbar?'隐藏视口工具栏':'显示视口工具栏',canToggleViewportRegions.value,()=>toggleViewportRegion('toolbar'),'T'),
-    row('show-sidebar',showViewportSidebar.value?'隐藏视口侧栏':'显示视口侧栏',canToggleViewportRegions.value,()=>toggleViewportRegion('sidebar'),'N'),
-    sep('view-sep-1'),
-    row('frame-selected','框入选中',canFrameViewport.value,()=>frameSelectedMeshes(),'Num.'),
-    row('frame-all','框入可见网格',canFrameViewport.value,frameAllMeshes,'Home'),
-    row('projection','透视／正交',true,toggleProjection,'Num5'),
-    row('local-view',localTarget.value?'退出局部视图':'切换局部视图',!!localTarget.value||localEligible.value,toggleLocalView,'Num/'),
-    sep('view-sep-2'),
-    branch('cameras','相机',[row('camera-toggle',inCamera.value?'返回原视口':'场景相机取景',inCamera.value||!!frameCamera.value&&!localTarget.value&&!numericTransform.value,toggleSceneCamera,'Num0')]),
-    branch('viewpoint','视角',axisViewGroups.flatMap((pair,i)=>[...(i?[sep('view-axis-sep-'+i)]:[]),...pair.map(([key,label,_aliases,shortcut])=>row('view-'+key,label,!numericTransform.value,()=>setCam(key),shortcut))])),
-    row('view-iso','45° 用户视角',!numericTransform.value,()=>setCam('iso')),
-    sep('view-sep-3'),
-    row('maximize',maxViewport.value?'恢复分栏':'最大化 3D 视口',canMaximizeView.value,toggleMaxViewport,'Ctrl+Space'),
-    row('reset-panels',panels.value.source?'恢复 Blender 原始分栏':'重置网页分栏',true,resetPanels),
-    row('restore-native','恢复 Blender 原生视角',true,restoreNative),
-    row('save-view','保存当前视角到 Blender',canSaveView.value,openViewSave,'',false)
-  ]
+})
+const viewportViewRows=computed(()=>[
+    viewportMenuRow('show-toolbar',viewportRegions.value.toolbar?'隐藏视口工具栏':'显示视口工具栏',canToggleViewportRegions.value,()=>toggleViewportRegion('toolbar'),'T'),
+    viewportMenuRow('show-sidebar',showViewportSidebar.value?'隐藏视口侧栏':'显示视口侧栏',canToggleViewportRegions.value,()=>toggleViewportRegion('sidebar'),'N'),
+    viewportMenuSep('view-sep-1'),
+    viewportMenuRow('frame-selected','框入选中',canFrameViewport.value,()=>frameSelectedMeshes(),'Num.'),
+    viewportMenuRow('frame-all','框入可见网格',canFrameViewport.value,frameAllMeshes,'Home'),
+    viewportMenuRow('projection','透视／正交',true,toggleProjection,'Num5'),
+    viewportMenuRow('local-view',localTarget.value?'退出局部视图':'切换局部视图',!!localTarget.value||localEligible.value,toggleLocalView,'Num/'),
+    viewportMenuSep('view-sep-2'),
+    viewportMenuBranch('cameras','相机',[viewportMenuRow('camera-toggle',inCamera.value?'返回原视口':'场景相机取景',inCamera.value||!!frameCamera.value&&!localTarget.value&&!numericTransform.value,toggleSceneCamera,'Num0')]),
+    viewportMenuBranch('viewpoint','视角',axisViewGroups.flatMap((pair,i)=>[...(i?[viewportMenuSep('view-axis-sep-'+i)]:[]),...pair.map(([key,label,_aliases,shortcut])=>viewportMenuRow('view-'+key,label,!numericTransform.value,()=>setCam(key),shortcut))])),
+    viewportMenuRow('view-iso','45° 用户视角',!numericTransform.value,()=>setCam('iso')),
+    viewportMenuSep('view-sep-3'),
+    viewportMenuRow('maximize',maxViewport.value?'恢复分栏':'最大化 3D 视口',canMaximizeView.value,toggleMaxViewport,'Ctrl+Space'),
+    viewportMenuRow('reset-panels',panels.value.source?'恢复 Blender 原始分栏':'重置网页分栏',true,resetPanels),
+    viewportMenuRow('restore-native','恢复 Blender 原生视角',true,restoreNative),
+    viewportMenuRow('save-view','保存当前视角到 Blender',canSaveView.value,openViewSave,'',false)
+  ])
+
+const objectViewportGroups=computed(()=>{
+  const row=viewportMenuRow,sep=viewportMenuSep,branch=viewportMenuBranch
+  const disabled=(id,label)=>({id,label,enabled:false,unimplemented:true})
+  const primitivesRows=viewportPrimitiveRows.value
+  const viewRows=viewportViewRows.value
   const selectRows=[
     row('select-all','全选',canInvertObjectSelection.value,selectAll,'A'),
     row('select-none','取消全选',canInvertObjectSelection.value,deselectAll,'Alt+A'),
@@ -6933,6 +6944,20 @@ function runObjectViewportMenu(id){
   // Existing modal routes retain their own focus/close handling, including G/R,
   // Snap and deletion. Immediate viewport actions restore focus after close.
   if(item.focus){returnViewportFocus=true;menubarValue.value=''}
+  return item.run()
+}
+
+function runEditViewportAux(id){
+  if(display.value!=='edit'||!['edit-view','edit-add','compact'].includes(modelingMenu.value))return false
+  const items=modelingMenu.value==='edit-view'?viewportViewRows.value:modelingMenu.value==='edit-add'?viewportPrimitiveRows.value:
+    [...viewportViewRows.value,...viewportPrimitiveRows.value]
+  function find(rows){for(const item of rows){if(item.id===id)return item;const child=item.children&&find(item.children);if(child)return child}return null}
+  const item=find(items)
+  if(!item?.enabled||typeof item.run!=='function')return false
+  // Same close/focus contract as existing edit menu actions. View save owns
+  // its dialog focus. Native primitive creation remains the existing shape().
+  if(item.focus)returnViewportFocus=true
+  modelingMenu.value=''
   return item.run()
 }
 
@@ -6988,37 +7013,6 @@ function runObjectViewportMenu(id){
         <MenubarItem v-if="display==='edit'" :disabled="!canInvertMeshSelection" @select="invertCurrentMeshSelection">反选网格元素 <kbd>Ctrl+I</kbd></MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canInvertMeshSelection" @select="selectAll">全选 <kbd>A</kbd></MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canInvertMeshSelection" @select="deselectAll">取消全选 <kbd>Alt+A</kbd></MenubarItem>
-      </MenubarContent></MenubarPortal></MenubarMenu>
-      <MenubarMenu v-if="display==='edit'" value="add"><MenubarTrigger>添加</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
-        <template v-for="[key,title] in primitives" :key="key">
-          <MenubarSeparator v-if="key==='grid'||key==='empty'" class="sep"/>
-          <MenubarItem :disabled="!online||busy||previewing||modelLocked||(display==='edit'&&(key==='empty'||!writable))" @select="shape(key)"><Icon :name="key==='plane'?'plane':'logo'"/>{{title}}</MenubarItem>
-        </template>
-      </MenubarContent></MenubarPortal></MenubarMenu>
-      <MenubarMenu v-if="display==='edit'" value="view"><MenubarTrigger>视图</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
-        <MenubarItem @select="resetPanels">{{panels.source?'恢复 Blender 原始分栏':'重置网页分栏'}}</MenubarItem>
-        <MenubarItem :disabled="!canMaximizeView" @select="toggleMaxViewport">{{maxViewport?'恢复分栏':'最大化 3D 视口'}} <kbd>Ctrl+Space</kbd></MenubarItem>
-        <MenubarSeparator class="sep"/>
-        <!-- Blender 4.3.2 VIEW3D_MT_view: selected, all, projection, local. -->
-        <MenubarItem :disabled="!canFrameViewport" @select="frameSelectedMeshes()">框入选中 <kbd>Num.</kbd></MenubarItem>
-        <MenubarItem :disabled="!canFrameViewport" @select="frameAllMeshes">框入可见网格 <kbd>Home</kbd></MenubarItem>
-        <MenubarItem @select="toggleProjection">透视／正交 <kbd>Num5</kbd></MenubarItem>
-        <MenubarItem :disabled="!localTarget&&!localEligible" @select="toggleLocalView">{{localTarget?'退出局部视图':'切换局部视图'}} <kbd>Num/</kbd></MenubarItem>
-        <MenubarSeparator class="sep"/>
-        <MenubarSub><MenubarSubTrigger>视角 <kbd>›</kbd></MenubarSubTrigger>
-          <MenubarPortal><MenubarSubContent class="pop" :side-offset="5">
-            <MenubarItem :disabled="!inCamera&&(!frameCamera||!!localTarget||!!numericTransform)" @select="toggleSceneCamera">{{inCamera?'返回原视口':'场景相机取景'}} <kbd>Num0</kbd></MenubarItem>
-            <template v-for="(pair,i) in axisViewGroups" :key="i">
-              <MenubarSeparator class="sep"/>
-              <MenubarItem v-for="[key,label,_aliases,shortcut] in pair" :key="key" :disabled="!!numericTransform" @select="setCam(key)">{{label}} <kbd>{{shortcut}}</kbd></MenubarItem>
-            </template>
-          </MenubarSubContent></MenubarPortal>
-        </MenubarSub>
-        <MenubarItem :disabled="!!numericTransform" @select="setCam('iso')">45° 用户视角</MenubarItem>
-        <MenubarItem :disabled="!canToggleViewportRegions" @select="toggleViewportRegion('toolbar')">{{viewportRegions.toolbar?'隐藏视口工具栏':'显示视口工具栏'}} <kbd>T</kbd></MenubarItem>
-        <MenubarItem :disabled="!canToggleViewportRegions" @select="toggleViewportRegion('sidebar')">{{showViewportSidebar?'隐藏视口侧栏':'显示视口侧栏'}} <kbd>N</kbd></MenubarItem>
-        <MenubarItem @select="restoreNative">恢复 Blender 原生视角</MenubarItem>
-        <MenubarItem :disabled="!canSaveView" @select="openViewSave">保存当前视角到 Blender</MenubarItem>
       </MenubarContent></MenubarPortal></MenubarMenu>
     </MenubarRoot>
     <nav class="workspaces" aria-label="工作区"><button v-for="[key,title] in workspaces" :key="key" :aria-pressed="workspace===key" @click="ws(key)">{{title}}</button></nav>
@@ -8098,10 +8092,22 @@ function runObjectViewportMenu(id){
               <ObjectViewportMenus v-if="display==='object'" v-model="objectViewportMenubarModel" :groups="objectViewportGroups"
                 @run="runObjectViewportMenu" @submenu="updateObjectViewportSubmenu" @close-auto-focus="returnObjectViewportMenuFocus"/>
               <MenubarRoot v-if="display==='edit'" v-model="modelingMenu" class="bar-menu modeling-menubar" aria-label="3D 视口建模菜单">
+                <MenubarMenu value="edit-view">
+                  <MenubarTrigger class="modeling-trigger">视图</MenubarTrigger>
+                  <MenubarPortal><MenubarContent class="pop" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
+                    <ViewportActionBranch :items="viewportViewRows" @run="runEditViewportAux"/>
+                  </MenubarContent></MenubarPortal>
+                </MenubarMenu>
                 <MenubarMenu value="mesh-select">
                   <MenubarTrigger class="modeling-trigger">选择</MenubarTrigger>
                   <MenubarPortal><MenubarContent class="pop viewport-select-root" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
                     <ViewportMenuBranch :items="viewportSelectMenu" @run="runViewportSelection"/>
+                  </MenubarContent></MenubarPortal>
+                </MenubarMenu>
+                <MenubarMenu value="edit-add">
+                  <MenubarTrigger class="modeling-trigger">添加</MenubarTrigger>
+                  <MenubarPortal><MenubarContent class="pop" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
+                    <ViewportActionBranch :items="viewportPrimitiveRows" @run="runEditViewportAux"/>
                   </MenubarContent></MenubarPortal>
                 </MenubarMenu>
                 <MeshTopbarMenu v-bind="meshMenuInputs" @run="runMeshMenu" @close-auto-focus="restoreViewportFocusOnClose"/>
@@ -8117,9 +8123,21 @@ function runObjectViewportMenu(id){
                   <MenubarTrigger class="modeling-compact">建模菜单</MenubarTrigger>
                   <MenubarPortal><MenubarContent class="pop" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
                     <MenubarSub>
+                      <MenubarSubTrigger>视图 ›</MenubarSubTrigger>
+                      <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
+                        <ViewportActionBranch :items="viewportViewRows" @run="runEditViewportAux"/>
+                      </MenubarSubContent></MenubarPortal>
+                    </MenubarSub>
+                    <MenubarSub>
                       <MenubarSubTrigger>选择 ›</MenubarSubTrigger>
                       <MenubarPortal><MenubarSubContent class="pop viewport-select-root" :side-offset="3">
                         <ViewportMenuBranch :items="viewportSelectMenu" @run="runViewportSelection"/>
+                      </MenubarSubContent></MenubarPortal>
+                    </MenubarSub>
+                    <MenubarSub>
+                      <MenubarSubTrigger>添加 ›</MenubarSubTrigger>
+                      <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
+                        <ViewportActionBranch :items="viewportPrimitiveRows" @run="runEditViewportAux"/>
                       </MenubarSubContent></MenubarPortal>
                     </MenubarSub>
                     <MenubarSub>

@@ -108,7 +108,13 @@ export function viewport(host, handlers){
   const g=new T.Group(), meshGroup=new T.Group()
   g.matrixAutoUpdate=false
   g.add(meshGroup);scene.add(g)
-  const anchor=new T.Object3D();g.add(anchor)
+  const anchor=new T.Object3D()
+  // g carries C * nativeWorld * C^-1 and the vertex positions are C*p.
+  // Orient the helper's local basis by C itself: X is Blender X, Y is
+  // Blender Y (-Three Z), Z is Blender Z (Three Y). Translation remains
+  // stored in the parent's converted coordinates and uses blender(delta).
+  anchor.quaternion.setFromRotationMatrix(convertMatrix)
+  g.add(anchor)
   const surroundings=new T.Group();scene.add(surroundings)
   const contextColorSurfaces=new Map()
   let lens=50, clipStart=.01, clipEnd=1000, longSpan=5, viewKey='iso', gizmoKey=''
@@ -175,6 +181,7 @@ export function viewport(host, handlers){
     if(!mats)return false
     invalidateProportionalView('camera-change')
     if(grab)endGrab(false)
+    cancelTransformDrag()
     knife.cancel('切换相机视图，Knife 切割已取消。')
     clearBox();resetLoop();tx.detach();orbit.enabled=false
     if(!sceneView||sceneView.name!==data.name)film={zoom:1,x:0,y:0}
@@ -215,6 +222,7 @@ export function viewport(host, handlers){
     knife.cancel('视口尺寸已变化，Knife 切割已取消。')
     invalidateProportionalView('viewport-resize')
     if(grab)endGrab(false)
+    cancelTransformDrag()
     if(handlers.linearActive?.())handlers.linearPointer?.('cancel')
     frustum();renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),false);frame()
   }
@@ -603,6 +611,7 @@ export function viewport(host, handlers){
     frame()
   }
   function setMesh(next,fit=false,entries=[]){
+    cancelTransformDrag()
     circle?.finish('scope-changed');lasso?.cancel()
     knife.cancel('原始网格已刷新，Knife 切割已取消。')
     indexedRing=null;loopProjection=null
@@ -620,7 +629,10 @@ export function viewport(host, handlers){
     mesh={...meshBase,vertices:positions,triNormals:null,evaluated:null}
     draw()
   }
-  function setState(next){const displayChanged=next.display!==display;const leftLoop=tool==='loop'&&next.tool!=='loop';if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
+  function setState(next){const displayChanged=next.display!==display;const leftLoop=tool==='loop'&&next.tool!=='loop';
+    if(dragStart&&(next.busy||next.previewing||next.mode!==mode||next.display!==display||next.tool!==tool||
+      next.sel.length!==dragStart.selection.length||!next.sel.every((v,i)=>v===dragStart.selection[i])))cancelTransformDrag()
+    if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
     grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
     next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;tool=next.tool;wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
   function project(type){
@@ -815,10 +827,21 @@ export function viewport(host, handlers){
   }
   orbit.addEventListener('change',()=>{if(proportionalViewContext)checkProportionalViewGuard();if(knife.isActive())knife.check();lasso?.check();gizmo();frame()})
   tx.addEventListener('dragging-changed',({value})=>{moving=value;orbit.enabled=!value;frame()})
-  tx.addEventListener('mouseDown',()=>{dragStart=anchor.position.clone()})
+  tx.addEventListener('mouseDown',()=>{dragStart={position:anchor.position.clone(),selection:[...sel],mode,mesh}})
+  function cancelTransformDrag(){
+    if(!dragStart)return false
+    dragStart=null
+    // Three's public reset and pointerUp restore/terminate the modal
+    // gesture. With the session retired, mouseUp cannot commit a delta.
+    if(tx.dragging&&tx.object)tx.reset()
+    tx.pointerUp(null)
+    draw()
+    handlers.grabCanceled?.()
+    return true
+  }
   tx.addEventListener('objectChange',()=>{
     if(!dragStart||!geometry)return
-    const d=anchor.position.clone().sub(dragStart)
+    const d=anchor.position.clone().sub(dragStart.position)
     const affected=new Set(idsOfSelection())
     for(const i of affected){
       const v=translated(i,d)
@@ -835,9 +858,11 @@ export function viewport(host, handlers){
   })
   tx.addEventListener('mouseUp',()=>{
     if(!dragStart)return
-    const d=anchor.position.clone().sub(dragStart)
+    const session=dragStart,d=anchor.position.clone().sub(session.position)
     dragStart=null; draw()
-    if(d.lengthSq()>1e-12) handlers.move(blender(d))
+    if(session.mesh===mesh&&session.mode===mode&&display==='edit'&&tool==='move'&&
+       session.selection.length===sel.length&&session.selection.every((v,i)=>v===sel[i])&&
+       d.lengthSq()>1e-12) handlers.move(blender(d))
   })
   const screen=(w,r)=>{const p=w.clone().project(camera);return new T.Vector3((p.x+1)*r.width/2,(1-p.y)*r.height/2,p.z)}
   function insetBasis(bevel=false){
@@ -1603,10 +1628,12 @@ export function viewport(host, handlers){
   canvas.addEventListener('pointercancel',clearLinkedPointer,true)
   function cancelObjectGrab(){if(grab?.objectScope)endGrab(false)}
   canvas.addEventListener('blur',cancelObjectGrab)
+  canvas.addEventListener('blur',cancelTransformDrag)
   canvas.addEventListener('blur',clearLinkedPointer,true)
   const linkedWindow=canvas.ownerDocument?.defaultView
   linkedWindow?.addEventListener('blur',clearLinkedPointer)
   linkedWindow?.addEventListener('blur',cancelObjectGrab)
+  linkedWindow?.addEventListener('blur',cancelTransformDrag)
   linkedWindow?.addEventListener('resize',clearLinkedPointer)
   const downCapture=e=>{
     modalClick=null
@@ -1784,7 +1811,7 @@ export function viewport(host, handlers){
   },true)
   canvas.addEventListener('pointerdown',down)
   canvas.addEventListener('pointerup',up)
-  canvas.addEventListener('pointercancel',()=>{lasso.cancel();releaseLassoPointer();circle.leave();knife.cancel();modalClick=null;cursorClick=null;if(handlers.linearActive?.())handlers.linearPointer?.('cancel');endFilmDrag();navGesture=null;pointer=null;if(grab)endGrab(false);if(boxDrag){clearBox();handlers.cancelBox?.()}if(tool==='loop'){resetLoop();handlers.cancelCut?.()}})
+  canvas.addEventListener('pointercancel',()=>{cancelTransformDrag();lasso.cancel();releaseLassoPointer();circle.leave();knife.cancel();modalClick=null;cursorClick=null;if(handlers.linearActive?.())handlers.linearPointer?.('cancel');endFilmDrag();navGesture=null;pointer=null;if(grab)endGrab(false);if(boxDrag){clearBox();handlers.cancelBox?.()}if(tool==='loop'){resetLoop();handlers.cancelCut?.()}})
   canvas.addEventListener('pointermove',e=>{if(tool==='loop'&&!e.buttons) hits(e,true)})
   canvas.addEventListener('lostpointercapture',e=>{if(lassoPointer?.id===e.pointerId){lasso.cancel();releaseLassoPointer()}if(cursorClick?.id===e.pointerId)cursorClick=null})
   canvas.addEventListener('blur',()=>{lasso.cancel();releaseLassoPointer()})
@@ -1796,5 +1823,5 @@ export function viewport(host, handlers){
     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
       lens,clipStart,clipEnd,camera.isOrthographicCamera)
   }
-  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();tx.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
+  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();tx.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
 }
