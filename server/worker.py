@@ -3376,7 +3376,13 @@ def build_primitive(data):
     require(isinstance(kind,str) and kind in specs,"不支持的基本几何体")
     prop, schema=specs[kind]
     raw=data.get('params',{})
-    require(isinstance(raw,dict) and set(raw)<=set(schema)|{'uv'},"几何参数名无效")
+    require(isinstance(raw,dict),"几何参数名无效")
+    box=kind=='cube' and bool(set(raw)&{'width','depth','height'})
+    if box:
+        require(data.get('geometryMode','object')=='object',"独立宽深高仅支持物体模式")
+        schema={axis:(2,.0001,1000) for axis in ('width','depth','height')}
+        require(set(schema)<=set(raw),"独立宽深高必须同时提供")
+    require(set(raw)<=set(schema)|{'uv'},"几何参数名无效")
     options={}
     for key,spec in schema.items():
         default=spec[0]
@@ -3391,8 +3397,11 @@ def build_primitive(data):
     pos=coords(data.get('at',list(bpy.context.scene.cursor.location)))
     rot=coords(data.get('rotation',[0,0,0]))
     fn=getattr(bpy.ops.mesh,'primitive_'+prop+'_add')
+    # Native cube scale is applied to mesh geometry by primitive_cube_add,
+    # with unit Object scale. Preserve explicit dimensions for F9.
+    native_options={'size':2,'scale':tuple(options[k]/2 for k in ('width','depth','height'))} if box else options
     status=fn(location=pos,rotation=tuple(math.radians(v) for v in rot),
-              **options,**{('generate_uvs' if kind=='torus' else 'calc_uvs'):make_uv})
+              **native_options,**{('generate_uvs' if kind=='torus' else 'calc_uvs'):make_uv})
     require('FINISHED' in status,"Blender 未创建几何体")
     ob=bpy.context.object
     require(max(sizes(ob.data))<=LIMIT,"几何数据超过编辑上限")
@@ -4983,12 +4992,12 @@ def execute(p):
         result['selected']=selected
         save(p['output'])
         return result
-    if op in ('selection_to_cursor_individual','selection_to_active','cursor_to_edit_active'):
+    if op in ('selection_to_cursor_individual','selection_to_active','cursor_to_edit_active','cursor_to_edit_selected'):
         ob=obj_named(p.get('object'))
         selected=apply_edit_cursor_snap(ob,data,editable=editable,
                                         selectable=ob in bpy.context.selectable_objects,
-                                        limit=LIMIT,view=active_snap_view(),to_active=op!='selection_to_cursor_individual',
-                                        cursor_only=op=='cursor_to_edit_active')
+                                        limit=LIMIT,view=active_snap_view(),to_active=op in ('selection_to_active','cursor_to_edit_active'),
+                                        cursor_only=op in ('cursor_to_edit_active','cursor_to_edit_selected'))
         result=snapshot(ob.name)
         result['selected']=selected
         save(p['output'])

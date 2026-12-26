@@ -123,3 +123,8 @@ MESH-45/46：受证书约束的独立裸边等分（边选择域，边菜单 Sub
 - 阵列窄栏对数量和相对／固定XYZ偏移提供完整标签、宽输入与真实数值提示；宽栏保持横向。实际相对Y偏移保存，原生独立重开验证其余轴、数量、原始网格及修改器栈保持。
 
 - Subdivision modifier: narrow properties layout keeps native Catmull–Clark and level fields readable; editing viewport levels preserves render levels and the modifier stack.
+
+- Independent cuboid placement: draw a rectangular base in top orthographic view, confirm numeric height, and adjust width/depth/height independently via F9 without adding an undo step; fixed proportional cube remains available.
+- Edit-mode Cursor to Selected: native Blender bounds/median pivot and actual vertex/edge/face selection, no active history fabricated; preserves geometry and cursor rotation.
+- Independent cylinder placement: drag circular footprint, confirm numeric height, then F9 adjusts radius and depth while retaining center. Fixed ratio stays separate; this is not yet native two-click mouse depth placement.
+- Narrow Mirror actions: application and removal labels readable in stacked rows; application preview is non-writing until explicit confirmation.

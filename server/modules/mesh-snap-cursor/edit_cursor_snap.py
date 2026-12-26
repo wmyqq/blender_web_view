@@ -97,8 +97,10 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,c
         tools.transform_pivot_point=original_scene.tool_settings.transform_pivot_point
         tools.use_mesh_automerge=False;tools.use_transform_correct_face_attributes=False
         layer.update()
-        need(probe.matrix_world==original_matrix and scratch.cursor.location==cursor,
-             "隔离原生对象矩阵或游标无法精确复现")
+        need(probe.matrix_world==original_matrix and scratch.cursor.location==cursor and
+             tools.transform_pivot_point==original_scene.tool_settings.transform_pivot_point and
+             tuple(tools.mesh_select_mode)==tuple(mode==key for key in 'vef'),
+             "隔离原生对象矩阵、游标、枢轴或选区模式无法精确复现")
         before_copy=original_topology(mesh)
         need(before_copy==source,"隔离网格缺少原始点边面对应")
         attr=mesh.attributes.new('Web Snap Original Vertex ID','INT','POINT')
@@ -153,9 +155,17 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,c
                          probe.mode=='EDIT' and obj.mode=='OBJECT' and len(layer.objects)==1,
                          "原生隔离编辑上下文无法确认")
                     if history is None:
-                        target=cursor
-                        need(bpy.ops.view3d.snap_selected_to_cursor.poll(),"原生 Selection to Cursor 在此视口不可用")
-                        result=bpy.ops.view3d.snap_selected_to_cursor(use_offset=False)
+                        if cursor_only:
+                            # Blender's native edit-domain selection uses
+                            # transverts with the original scene pivot. No
+                            # active element or pointer-pick history is needed.
+                            need(bpy.ops.view3d.snap_cursor_to_selected.poll(),"原生 Cursor to Selected 在此视口不可用")
+                            result=bpy.ops.view3d.snap_cursor_to_selected()
+                            target=scratch.cursor.location.copy()
+                        else:
+                            target=cursor
+                            need(bpy.ops.view3d.snap_selected_to_cursor.poll(),"原生 Selection to Cursor 在此视口不可用")
+                            result=bpy.ops.view3d.snap_selected_to_cursor(use_offset=False)
                     else:
                         # Both native operators share snap_calc_active_center.
                         # Read its exact world-space center in the disposable
@@ -170,17 +180,18 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,c
                              "原生活动元素中心超出坐标范围")
                         need(bm.select_history.active==candidates[active] and
                              (mode!='f' or bm.faces.active==candidates[active]),"原生活动元素历史改变")
-                        if cursor_only:
-                            # Blender 4.3.2 snap_curs_to_active_exec writes
-                            # scene->cursor.location only. Verify the actual
-                            # rotation RNA channels and matrix, not a guess.
-                            expected_cursor=scratch_cursor_matrix.copy()
-                            expected_cursor.translation=target
-                            need(cursor_rotation_signature(scratch.cursor)==scratch_rotation and
-                                 scratch.cursor.matrix==expected_cursor,
-                                 "原生活动项游标吸附意外改变旋转")
-                        else:
+                        if not cursor_only:
                             result=bpy.ops.view3d.snap_selected_to_active()
+                    if cursor_only:
+                        # Native Cursor to Selected/Active write location only.
+                        # Verify actual rotation RNA and matrix in isolation.
+                        need(all(math.isfinite(v) and abs(v)<=10000 for v in target),
+                             "原生选区游标超出坐标范围")
+                        expected_cursor=scratch_cursor_matrix.copy()
+                        expected_cursor.translation=target
+                        need(cursor_rotation_signature(scratch.cursor)==scratch_rotation and
+                             scratch.cursor.matrix==expected_cursor,
+                             "原生游标吸附意外改变旋转")
                     need('FINISHED' in result,"原生非偏移吸附未完成")
                 check_topology();check_selection()
                 after_native=[tuple(v.co) for v in bm.verts]
@@ -217,7 +228,6 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,c
 def apply_edit_cursor_snap(obj,data, *, editable, selectable, limit, view, to_active=False, cursor_only=False):
     block=edit_cursor_snap_block(obj,editable=editable,selectable=selectable,limit=limit,view=view)
     need(block is None,block)
-    need(not cursor_only or to_active,"游标活动项吸附需要明确活动历史")
     fields={'mode','ids','history','active'} if to_active else {'mode','ids'}
     need(type(data) is dict and set(data)==fields and data['mode'] in ('v','e','f'),
          "编辑非偏移吸附参数无效")

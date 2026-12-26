@@ -762,6 +762,11 @@
     white-space: nowrap;
     margin-right: 0;
   }
+  /* Keep destructive and confirmable actions distinct and legible. */
+  .properties .mirror-settings > .mirror-mesh-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Boolean's implemented scope is an object operand and exact solver. Do not
