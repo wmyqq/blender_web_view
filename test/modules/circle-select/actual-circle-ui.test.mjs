@@ -12,7 +12,8 @@ const appParsed=parseVueApp(app),js=appParsed.source
 const start=js.indexOf('function circleSelectionState(){'),end=js.indexOf('onMounted(async()=>{',start)
 assert(start>=0&&end>start)
 test('actual App scope and selection use current geometry, no edit transaction, preserve surviving history; shape/circle/modal scope gates',t=>{
-  const args={ref,watch,writable:ref(true),modelLocked:ref(false),display:ref('edit'),mode:ref('e'),
+  const args={ref,watch,online:ref(true),objectDeleteOpen:ref(false),objectCircleRows:ref(null),
+    selectBoxTool:ref(false),selectCircleTool:ref(false),circleToolRadius:ref(25),CIRCLE_RADIUS_MAX:512,writable:ref(true),modelLocked:ref(false),display:ref('edit'),mode:ref('e'),
     tool:ref('select'),shading:ref('SOLID'),inCamera:ref(false),previewing:ref(false),localTarget:ref(null),
     numericTransform:ref(null),insetActive:ref(false),extrudeActive:ref(false),duplicateElementsActive:ref(false),
     slideVertexActive:ref(false),regionPending:ref(false),knifeScope:ref(null),proportionalSession:ref(null),meshContextOpen:ref(false),
@@ -21,11 +22,11 @@ test('actual App scope and selection use current geometry, no edit transaction, 
     workspace:ref('layout'),objectSelection:ref({selected:['原生模型']}),status:ref(''),sel:ref([0]),
     meshPickHistory:ref([0]),labels:{e:'边'},host:ref(null),
   }
-  let starts=0,checks=0
-  args.vp={hasGrab:()=>false,beginCircleSelect:()=>{starts++;return true},checkCircleSelect:()=>checks++}
+  let starts=0,checks=0,options=null
+  args.vp={hasGrab:()=>false,beginCircleSelect:opt=>{starts++;options=opt;return true},checkCircleSelect:()=>checks++}
   const scope=effectScope();t.after(()=>scope.stop())
   const c=scope.run(()=>runAppExtraction(appRange(appParsed,start,end),args,
-    ['circleSelectionState','canCircleSelect','startCircleSelect','acceptCircleSelection','finishCircleSelection']))
+    ['circleSelectionState','canCircleSelect','startCircleSelect','acceptCircleSelection','finishCircleSelection','activateSelectCircle','changeCircleToolRadius','persistentCircleOptions','beginPersistentCircle']))
   for(const flag of ['knifeScope','proportionalSession','insetActive','numericTransform','opSearchOpen','gridFillOpen','vertexBevelOpen','individualExtrudeOpen','individualInsetOpen','checkerOpen','shrinkFattenOpen','bisectOpen','sphereOpen','extrudeNormalsOpen','splitNonplanarOpen','deleteLooseOpen','degenerateDissolveOpen','solidifyFacesOpen','spinWireOpen','outsetOpen']){
     args[flag].value={};assert(!c.canCircleSelect());args[flag].value=null
   }
@@ -40,6 +41,12 @@ test('actual App scope and selection use current geometry, no edit transaction, 
   // a clicked active element or sends a native edit.
   assert.match(args.status.value,/未写入存档/)
   c.finishCircleSelection();assert.equal(args.tool.value,'select');assert.deepEqual(args.sel.value,[0,1]);assert(checks>0)
+  c.activateSelectCircle();assert.equal(args.selectCircleTool.value,true);assert.equal(args.tool.value,'select')
+  assert(c.changeCircleToolRadius(40));assert(!c.changeCircleToolRadius(513))
+  assert.deepEqual(c.persistentCircleOptions(),{persistent:true,radius:40})
+  assert(c.beginPersistentCircle({x:12,y:13}));assert.equal(args.tool.value,'circle');assert.deepEqual(options,{persistent:true,radius:40,center:{x:12,y:13}})
+  c.finishCircleSelection('stroke-end');assert.equal(args.tool.value,'select');assert.equal(args.selectCircleTool.value,true)
+  assert.deepEqual(args.sel.value,[0,1]);assert.equal(starts,2)
   assert.match(app,/circleScope:\(\)=>tool.value==='circle'\?circleSelectionState\(\):null/)
   assert.doesNotMatch(js.slice(start,end),/\bedit\(|\bapi\(/)
   assert.match(viewport,/circle\.down\(e,localCirclePoint\(e\)\)/)

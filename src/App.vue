@@ -115,12 +115,14 @@ import ObjectViewportMenus from './ObjectViewportMenus.vue'
 import ViewportActionBranch from './ObjectViewportBranch.vue'
 import {objectBoxSurfaceNames,objectBoxSelection} from './object-box-select.mjs'
 import {objectCircleOrigins} from './object-circle-select.mjs'
+import {CIRCLE_RADIUS_DEFAULT,CIRCLE_RADIUS_MAX} from './modules/circle-select/circle-select.mjs'
 import {objectSelectTypeRows,objectSelectTypeSupported,selectObjectsByType} from './object-select-type.mjs'
 import {selectLinkedMeshData} from './object-select-linked-data.mjs'
 import {selectLinkedMaterial} from './object-select-linked-material.mjs'
 import {validObjectPattern,applyPatternQuery} from './object-select-pattern.mjs'
 import {groupedRows,groupedTypeSupported,applyGroupedQuery,groupedCollectionPlan} from './object-select-grouped.mjs'
 import {activeCameraTarget,selectActiveCamera} from './object-select-active-camera.mjs'
+import {objectMirrorAvailable,applyObjectMirrorQuery} from './object-select-mirror.mjs'
 import MeshTopbarMenu from './modules/ui-06/MeshTopbarMenu.vue'
 import MeshMenuBranch from './modules/ui-06/MeshMenuBranch.vue'
 import {captureMeshMenuIntent,canDispatchMeshMenuIntent} from './modules/ui-06/mesh-menu-intent.mjs'
@@ -204,7 +206,7 @@ const extrudeVertexDraft=shallowRef(null)
 const wirePreviewOwner=computed(()=>subdivideWireState.value.phase!=='idle'?'subdivide-wire':
   extrudeVertexDraft.value||extrudeVertexState.value.phase!=='idle'?'extrude-vertex':null)
 const importNotice=ref(''), vertexGroupDocumentEpoch=ref(0)
-const online=ref(false), mode=ref('v'), tool=ref('select'), sel=ref([]), multi=ref(false), selectBoxTool=ref(false)
+const online=ref(false), mode=ref('v'), tool=ref('select'), sel=ref([]), multi=ref(false), selectBoxTool=ref(false), selectCircleTool=ref(false), circleToolRadius=ref(CIRCLE_RADIUS_DEFAULT)
 const xray=ref(false),wire=ref(true), mirror=ref(true), camera=ref('iso'), axis=ref('Z'), amount=ref(.5)
 const coord=ref([0,0,0]), name=ref(''), menu=ref(false), objectSelection=shallowRef(emptySelection())
 const activeName=computed(()=>objectSelection.value.active)
@@ -487,7 +489,7 @@ const faceOrientation=ref(false),solidColorType=ref('SINGLE'),solidColorOpen=ref
 const canShowFaceOrientation=computed(()=>objectPicked.value&&!mesh.value?.objectHidden&&!!mesh.value?.tri?.length&&
   orientationAvailable(mesh.value?.matrix,{shading:shading.value,camera:inCamera.value,timeline:previewing.value,xray:display.value==='edit'&&xray.value}))
 function toggleFaceOrientation(){if(canShowFaceOrientation.value)faceOrientation.value=!faceOrientation.value}
-function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,activeElement:activeMeshElement.value,tool:tool.value,selectBoxTool:selectBoxTool.value,wire:wire.value,shading:shading.value,materialType:solidColorType.value,previewing:previewing.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||objectDeleteOpen.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
+function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,activeElement:activeMeshElement.value,tool:tool.value,selectBoxTool:selectBoxTool.value,selectCircleTool:selectCircleTool.value,wire:wire.value,shading:shading.value,materialType:solidColorType.value,previewing:previewing.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||objectDeleteOpen.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
 function setMode(m){
   if(numericTransform.value||mode.value===m)return
   const ids=display.value==='edit'?switchMeshSelection(mesh.value,mode.value,m,sel.value):[]
@@ -498,7 +500,7 @@ function setMode(m){
 // Bulk selection and domain changes do not invent a click history.
 const meshPickHistory=shallowRef([])
 const activeMeshElement=computed(()=>meshPickHistory.value.at(-1)??null)
-watch([mode,sel,activeMeshElement,tool,selectBoxTool,wire,shading,solidColorType,objectPicked,faceOrientation,canShowFaceOrientation,mirror,busy,objectDeleteOpen,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
+watch([mode,sel,activeMeshElement,tool,selectBoxTool,selectCircleTool,wire,shading,solidColorType,objectPicked,faceOrientation,canShowFaceOrientation,mirror,busy,objectDeleteOpen,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
 const vertexPickOrder=computed(()=>mode.value==='v'&&meshPickHistory.value.length===sel.value.length?meshPickHistory.value:null)
 watch([sel,mode,display],()=>{meshPickHistory.value=[]},{flush:'sync'})
 function choose(id,extend){
@@ -796,6 +798,33 @@ function chooseActiveCamera(){
   void applyObjectSelection(selection)
   status.value='选择活动相机 · '+(target.source==='LOCAL'?'局部相机':'场景相机')+' '+target.name+' · 未写入存档'
   return true
+}
+const objectMirrorPending=ref(false)
+function objectMirrorScopeAvailable(){
+  return canInvertObjectSelection.value&&!objectDeleteOpen.value&&!duplicatePlacement.value&&!vp?.hasGrab()&&
+    objectMirrorAvailable(objectSelection.value,state.value?.objects)
+}
+function canSelectObjectMirror(){return !objectMirrorPending.value&&objectMirrorScopeAvailable()}
+async function chooseObjectMirror(extend=false){
+  if(!canSelectObjectMirror())return false
+  const scope={state:state.value,selection:objectSelection.value,host:host.value,workspace:workspace.value}
+  const draft={revision:scope.state.revision,selected:[...scope.selection.selected],extend}
+  objectMirrorPending.value=true
+  try{
+    const result=await api('/api/select-object-mirror',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(draft)})
+    if(scope.state!==state.value||scope.selection!==objectSelection.value||scope.host!==host.value||
+       scope.workspace!==workspace.value||!objectMirrorScopeAvailable())return false
+    const selection=applyObjectMirrorQuery(scope.selection,scope.state.objects,draft,result)
+    if(!selection){status.value='当前快照与原生镜像名称范围不同，选区未改变';return false}
+    await applyObjectSelection(selection)
+    if(objectSelection.value===selection)
+      status.value=(extend?'扩展镜像名称选择':'镜像名称选择')+'：匹配 '+result.steps.filter(step=>step.target!==null).length+
+        ' 个对象 · 已选 '+selection.selected.length+' 个对象 · 未写入存档'
+    return true
+  }catch(error){
+    if(scope.state===state.value&&scope.selection===objectSelection.value)status.value=error.message
+    return false
+  }finally{objectMirrorPending.value=false}
 }
 function canSelectObjectType(kind){
   return canInvertObjectSelection.value&&objectSelectTypeSupported(kind)&&
@@ -2416,11 +2445,11 @@ const canSelectBoxTool=computed(()=>display.value==='object'?canObjectBox.value:
 function activateSelectBox(){
   if(!canSelectBoxTool.value)return
   if(tool.value==='box')cancelBox()
-  tool.value='select';selectBoxTool.value=true
+  tool.value='select';selectCircleTool.value=false;selectBoxTool.value=true
   status.value='持续框选：左键点击普通选择，拖框替换，Shift 加选，Ctrl 减选；松开后保留工具 · 未写入存档'
   host.value?.querySelector('canvas')?.focus({preventScroll:true})
 }
-function activateSelectionTool(){selectBoxTool.value=false;if(tool.value==='box')cancelBox();else tool.value='select'}
+function activateSelectionTool(){selectBoxTool.value=false;selectCircleTool.value=false;if(tool.value==='box')cancelBox();else tool.value='select'}
 watch(tool,value=>{if(value!=='select'&&value!=='box')selectBoxTool.value=false},{flush:'sync'})
 watch([display,workspace],()=>{selectBoxTool.value=false},{flush:'sync'})
 function beginPersistentBox(){
@@ -5340,6 +5369,8 @@ const opCatalog=computed(()=>{
   }
   const editMesh=canTopologyPreview.value
   if(display.value==='object'){
+    add('select-object-mirror','镜像选择',['Select Mirror','Mirror Object Selection'],'选择',canSelectObjectMirror(),()=>chooseObjectMirror())
+    add('select-object-mirror-extend','扩展镜像选择',['Extend Select Mirror'],'选择',canSelectObjectMirror(),()=>chooseObjectMirror(true))
     add('select-active-camera','选择活动相机',['Select Active Camera','Select Camera'],'选择',!!cameraSelectionTarget(),chooseActiveCamera)
     add('select-object-pattern','按模式选择…',['Select Pattern','Pattern','名称模式'],'选择',canSelectObjectPattern(),openObjectPattern)
     add('move-object','移动物体',['Move Object','Translate Object'],'物体 › 变换',objectGrabEligible(),startObjectGrab,'G',
@@ -6553,6 +6584,31 @@ function circleSelectionState(){
   return {epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,mode:mode.value,xray:xray.value}
 }
 function canCircleSelect(){return tool.value==='select'&&!!circleSelectionState()}
+// The toolbar operator is a distinct wait_for_input=false stroke. C is
+// still the existing modal, with its own radius and Shift/MMB subtraction.
+function activateSelectCircle(){
+  if(!canCircleSelect())return
+  selectBoxTool.value=false;selectCircleTool.value=true
+  status.value='持续圈选：左键替换后刷加，Shift 加选，Ctrl 减选；松开结束本笔，工具保留 · 未写入存档'
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+}
+watch(tool,value=>{if(value!=='select'&&value!=='circle')selectCircleTool.value=false},{flush:'sync'})
+watch([display,workspace],()=>{selectCircleTool.value=false},{flush:'sync'})
+function changeCircleToolRadius(value){
+  if(!Number.isSafeInteger(value)||value<1||value>CIRCLE_RADIUS_MAX)return false
+  circleToolRadius.value=value;return true
+}
+function persistentCircleOptions(){
+  return selectCircleTool.value&&canCircleSelect()?{persistent:true,radius:circleToolRadius.value}:null
+}
+function beginPersistentCircle(center){
+  const options=persistentCircleOptions()
+  if(!options||!vp)return false
+  tool.value='circle'
+  if(!vp.beginCircleSelect({...options,center})){tool.value='select';status.value='当前网格或视角不能开始持续圈选';return false}
+  status.value='持续圈选：当前笔划 · 未写入存档'
+  return true
+}
 function startCircleSelect(){
   if(!canCircleSelect())return false
   tool.value='circle'
@@ -6583,7 +6639,7 @@ function acceptCircleSelection(result){
 }
 function finishCircleSelection(reason){
   if(tool.value==='circle')tool.value='select'
-  status.value=(reason==='scope-changed'?'视口、对象或编辑状态已变化，刷选已结束':'刷选已结束')+' · 原选区保留 · 未写入存档'
+  status.value=(reason==='stroke-end'?'圈选本笔已结束，工具保留':reason==='scope-changed'?'视口、对象或编辑状态已变化，刷选已结束':'刷选已结束')+' · 原选区保留 · 未写入存档'
 }
 function circleOutside(e){
   if(vp?.isCircleSelecting()&&e.target!==host.value?.querySelector('canvas'))vp.finishCircleSelect()
@@ -6623,7 +6679,7 @@ onMounted(async()=>{
     lassoScope:()=>!knifeModalPresent()?lassoSelectionState():null,
     lassoSelection:()=>display.value==='object'?{selected:objectSelection.value.selected,history:[]}:{selected:sel.value,history:meshPickHistory.value},
     lassoApply:acceptLassoSelection,lassoFinish:finishLassoSelection,
-    circleScope:()=>tool.value==='circle'?circleSelectionState():null,circleSelection:()=>display.value==='object'?{selected:objectSelection.value.selected,history:[]}:{selected:sel.value,history:meshPickHistory.value},
+    circleScope:()=>tool.value==='circle'?circleSelectionState():null,persistentCircleOptions,beginPersistentCircle,circleToolRadiusChanged:changeCircleToolRadius,circleSelection:()=>display.value==='object'?{selected:objectSelection.value.selected,history:[]}:{selected:sel.value,history:meshPickHistory.value},
     circleApply:acceptCircleSelection,circleFinish:finishCircleSelection,circleBudget:message=>{status.value=message},
     proportionalActive:()=>!!proportionalSession.value,
     proportionalReady:()=>proportionalSession.value?.phase==='READY',
@@ -7507,7 +7563,7 @@ const objectViewportGroups=computed(()=>{
     row('select-none','取消全选',canInvertObjectSelection.value,deselectAll,'Alt+A'),
     row('select-invert','反选',canInvertObjectSelection.value,invertCurrentObjectSelection,'Ctrl+I'),
     sep('select-sep-1'),row('select-box','框选',canObjectBox.value,boxTool,'B'),row('select-circle','刷选',canCircleSelect(),startCircleSelect,'C'),row('select-lasso','套索选择',canLassoTool(),startLassoTool,'Ctrl+右键'),
-    sep('select-sep-2'),{...row('select-camera','选择活动相机',!!cameraSelectionTarget(),chooseActiveCamera),title:cameraSelectionTarget()?.name||'当前参考视口没有可见、可选的原生相机'},disabled('select-mirror','镜像选择'),disabled('select-random','随机选择'),
+    sep('select-sep-2'),{...row('select-camera','选择活动相机',!!cameraSelectionTarget(),chooseActiveCamera),title:cameraSelectionTarget()?.name||'当前参考视口没有可见、可选的原生相机'},{...row('select-mirror','镜像选择',canSelectObjectMirror(),()=>chooseObjectMirror()),title:'按原生左右名称和编号选择，不按空间位置'},row('select-mirror-extend','扩展 · 镜像选择（网页附加）',canSelectObjectMirror(),()=>chooseObjectMirror(true)),disabled('select-random','随机选择'),
     sep('select-sep-3'),disabled('select-more-less','扩大／缩小选择'),sep('select-sep-4'),
     branch('select-type','按类型全选',selectTypeRows,{contentClass:'object-select-type-menu',ariaLabel:'按类型全选 Select by Type'}),branch('select-grouped','成组选择',selectGroupedRows,{contentClass:'object-select-grouped-menu',ariaLabel:'成组选择 Select Grouped'}),branch('select-linked','相连选择',selectLinkedRows,{ariaLabel:'相连选择 Select Linked',contentClass:'object-select-linked-menu'}),row('select-pattern','按模式选择…',canSelectObjectPattern(),openObjectPattern,'',false)
   ]
@@ -8785,7 +8841,7 @@ function runEditViewportAux(id){
           <div class="viewport-panel" key="main-3d-viewport">
             <div class="editorbar">
               <EditorTypeIcon kind="viewport"/>
-              <select aria-label="编辑器模式" :value="display" @change="setDisplay($event.target.value)"><option value="object">物体模式</option><option value="edit">编辑模式</option></select>
+              <select class="viewport-mode-select" :data-mode="display" aria-label="编辑器模式" :value="display" @change="setDisplay($event.target.value)"><option value="object">物体模式</option><option value="edit">编辑模式</option></select>
               <button type="button" aria-label="打开模式切换菜单" aria-haspopup="dialog"
                 :aria-expanded="viewPieRequest?.kind==='mode'" :disabled="!modePieContext||!!viewPieRequest||!!pivotPieRequest||!!mergeMenuRequest||!!pointerAddRequest"
                 title="模式切换（Ctrl+Tab 可能被浏览器拦截，点击打开）" @click="openModePieFromButton($event)">模式 ▾</button>
@@ -8895,6 +8951,9 @@ function runEditViewportAux(id){
                 </select>
               </label>
               <button :disabled="!canPlaceCursor" aria-label="编辑 3D 游标坐标" title="编辑世界坐标；Shift+右键表面放置，Shift+S 吸附（选择工具）" @click="editCursorDialog">3D 游标</button>
+              <label v-if="selectCircleTool&&['select','circle'].includes(tool)" class="pivot-menu" title="持续圈选工具半径（CSS 像素），与 C 模态半径独立">半径
+                <input type="number" aria-label="持续圈选半径" min="1" :max="CIRCLE_RADIUS_MAX" step="1" :value="circleToolRadius" :disabled="tool==='circle'" style="width:4em"
+                  @change="e=>{if(!changeCircleToolRadius(Number(e.target.value)))e.target.value=circleToolRadius}"/></label>
               <div class="space"></div>
               <div class="viewport-overlay-controls" role="group" aria-label="视口覆盖">
                 <button :aria-pressed="faceOrientation&&canShowFaceOrientation" :disabled="!canShowFaceOrientation"
@@ -8958,12 +9017,14 @@ function runEditViewportAux(id){
                 <button aria-label="重置画框" @click="vp?.filmAction('reset')">适应</button>
               </div>
               <div class="toolsdock" v-if="viewportRegions.toolbar&&!inCamera&&!previewing" aria-label="视口工具栏">
-                <button :aria-pressed="tool==='select'&&!selectBoxTool" @click="activateSelectionTool" aria-label="选择工具" title="单击选择"><Icon name="select"/></button>
+                <button :aria-pressed="tool==='select'&&!selectBoxTool&&!selectCircleTool" @click="activateSelectionTool" aria-label="选择工具" title="单击选择"><Icon name="select"/></button>
                 <button :aria-pressed="selectBoxTool&&['select','box'].includes(tool)" :disabled="!canSelectBoxTool" @click="activateSelectBox"
                   aria-label="持续框选工具" title="框选工具：单击普通选取，左键拖框替换，Shift 加选、Ctrl 减选；B 仍为单次框选"><Icon name="selectBox"/></button>
+                <button :aria-pressed="selectCircleTool&&['select','circle'].includes(tool)" :disabled="!canCircleSelect()" @click="activateSelectCircle"
+                  aria-label="持续圈选工具" title="圈选工具：左键替换后刷加，Shift 加选、Ctrl 减选；松开结束本笔，C 仍为单次模态"><Icon name="selectCircle"/></button>
                 <template v-if="display==='object'">
                   <button type="button" :disabled="!canPlaceCursor||tool!=='select'" @click="editCursorDialog" aria-label="3D 游标坐标工具" title="3D 游标：输入世界坐标（Shift+右键可放置游标）"><Icon name="cursor"/></button>
-                  <button type="button" :disabled="!objectGrabEligible()" :aria-pressed="tool==='move'" @click="tool='move'"
+                  <button class="toolbar-group-start" type="button" :disabled="!objectGrabEligible()" :aria-pressed="tool==='move'" @click="tool='move'"
                     aria-label="移动对象（世界轴手柄）" :title="mesh?.objectGrabBlock||'移动工具：拖动世界 X/Y/Z 轴手柄，松开确认，Esc 取消；N 侧栏或属性中输入坐标'"><Icon name="move"/></button>
                   <button type="button" :disabled="!objectGrabEligible('rotate')" :aria-pressed="tool==='rotate'" @click="tool='rotate'"
                     aria-label="旋转对象（世界轴圆环）" :title="mesh?.objectRotateBlock||'旋转工具：拖动世界 X/Y/Z 或外侧视向圆环，绕物体原点，松开确认，Esc 取消；N 侧栏或属性中输入角度'"><Icon name="rotate"/></button>
@@ -8971,12 +9032,12 @@ function runEditViewportAux(id){
                     aria-label="缩放对象（世界轴手柄）" :title="objectScaleToolTip"><Icon name="scale"/></button>
                 </template>
                 <template v-else>
-                <button :aria-pressed="tool==='move'" :disabled="!writable" @click="setTool('move')" aria-label="移动手柄" title="移动 G"><Icon name="move"/></button>
+                <button class="toolbar-group-start" :aria-pressed="tool==='move'" :disabled="!writable" @click="setTool('move')" aria-label="移动手柄" title="移动 G"><Icon name="move"/></button>
                 <button :aria-pressed="tool==='rotate'" :disabled="!editLinearToolAvailable" @click="activateEditLinearTool('rotate')"
                   aria-label="编辑旋转（世界轴圆环）" title="先启用，再选取网格元素：拖动世界 X/Y/Z 圆环，绕选择中心或3D游标；松开确认，Esc取消。局部轴使用 R 后连续按两次轴键"><Icon name="rotate"/></button>
                 <button :aria-pressed="tool==='scale'" :disabled="!editLinearToolAvailable" @click="activateEditLinearTool('scale')"
                   aria-label="编辑缩放（世界轴手柄）" title="先启用，再选取网格元素：白色中心均匀缩放，世界 X/Y/Z 手柄可跨过枢轴进行带符号缩放；支持选择中心或3D游标，松开确认。局部轴使用 S 后连续按两次轴键"><Icon name="scale"/></button>
-                <button :aria-pressed="tool==='extrude'" :disabled="!extrudeToolAvailable||extrudeActive" @click="activateExtrudeTool"
+                <button class="toolbar-group-start" :aria-pressed="tool==='extrude'" :disabled="!extrudeToolAvailable||extrudeActive" @click="activateExtrudeTool"
                   aria-label="挤出选面（法线手柄）" title="先启用，再点击单个可见有效平面：拖动黄色＋沿法线挤出，松开确认，Esc取消。正对法线请旋转视角；边、顶点、多面使用现有 E 或菜单"><Icon name="extrude"/></button>
                 <button :aria-pressed="tool==='inset'" :disabled="!insetToolAvailable||insetActive" @click="activateInsetTool"
                   aria-label="内插选面（向内手柄）" title="先启用，再点击单个可见严格凸平面：拖动黄色环向中心内插，松开确认，Esc取消；多面和数值使用 I 或现有菜单"><Icon name="inset"/></button>

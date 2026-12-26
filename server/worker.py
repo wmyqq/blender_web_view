@@ -3555,6 +3555,53 @@ def execute(p):
         require(ob.name==p.get('object'),"找不到指定的网格对象")
         return proportional_preview(ob,p.get('data'),editable=editable,
                                     selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+    if op == 'select_object_mirror_query':
+        # object_select_mirror_exec in Blender 4.3.2 uses the initial
+        # selected_bases in view-layer order, BLI_string_flip_side_name
+        # with strip_digits=true, then selects the target and (unless
+        # extend) deselects the source in that exact sequence.
+        # bpy.utils.flip_name is the actual native BLI binding, not a
+        # replacement naming heuristic. This query never changes selection.
+        data=p.get('data')
+        require(isinstance(data,dict) and set(data)=={'selected','extend'}, "镜像选择请求无效")
+        selected=data['selected']
+        require(type(data['extend']) is bool and isinstance(selected,list) and 0<len(selected)<=2048 and
+                all(isinstance(n,str) and n and len(n)<=256 and '\x00' not in n for n in selected) and
+                len(set(selected))==len(selected), "镜像选择参数无效")
+        require(bpy.context.mode=='OBJECT' and callable(getattr(bpy.utils,'flip_name',None)),
+                "当前Blender不支持此物体镜像名称查询")
+        view=list(bpy.context.view_layer.objects)
+        require(len({item.name for item in view})==len(view), "视图层对象名称不唯一，选区未改变")
+        view_names={item.name for item in view}
+        require(all(n in view_names for n in selected), "原选择不在当前视图层，未改变选区")
+        visible=list(bpy.context.visible_objects) # same base order as selected_objects
+        selectable={item.as_pointer() for item in bpy.context.selectable_objects}
+        seeds=[item for item in visible if item.name in selected]
+        supported={'MESH','CAMERA','LIGHT','EMPTY'}
+        require(seeds and all(item.type in supported and item.as_pointer() in selectable for item in seeds),
+                "镜像选择仅支持可见、可选的普通物体")
+        # The C operator's MAXBONENAME buffer is 64 bytes. The Python binding
+        # allocates source byte length + 2. Admit only inputs where a Left->Right
+        # growth cannot truncate in either buffer.
+        require(all(len(item.name.encode('utf-8'))<=62 for item in seeds),
+                "名称超过62个UTF-8字节，不能精确映射原生镜像名称")
+        main_names={}
+        for item in bpy.data.objects:
+            main_names.setdefault(item.name,[]).append(item)
+        steps=[]
+        for item in seeds:
+            flip=bpy.utils.flip_name(item.name,strip_digits=True)
+            require(len(flip.encode('utf-8'))<=63, "原生镜像名称可能截断，选区未改变")
+            target=None
+            if flip!=item.name:
+                candidates=main_names.get(flip,[])
+                require(len(candidates)<=1, "镜像目标名称存在歧义，选区未改变")
+                if candidates and candidates[0].as_pointer() in selectable:
+                    match=candidates[0]
+                    require(match.type in supported, "镜像目标为网页尚不支持选择的对象类型，选区未改变")
+                    target=match.name
+            steps.append({"source":item.name,"flipped":flip,"target":target})
+        return {"selected":selected,"extend":data['extend'],"visible":[item.name for item in visible],"steps":steps}
     if op == 'select_grouped_query':
         # Blender 4.3.2 object_select.cc select_grouped_* reads actual Object
         # pointers and recurses only through selectable bases. The web seed is

@@ -237,7 +237,7 @@ export function viewport(host, handlers){
   const key=new T.DirectionalLight(0xffffff,1.6);key.position.set(5,8,6);scene.add(key)
   const rc=new T.Raycaster()
   const ndc = new T.Vector2()
-  let mesh=null, meshBase=null, sel=[], activeElement=null, mode='v', wire=true, shading='SOLID', mirror=true, tool='select', selectBoxTool=false, moving=false, busy=false
+  let mesh=null, meshBase=null, sel=[], activeElement=null, mode='v', wire=true, shading='SOLID', mirror=true, tool='select', selectBoxTool=false, selectCircleTool=false, moving=false, busy=false
   let span=5, geometry, solid, lines, points, selected, evaluated, solved, display='edit', loopLine=null, loopIndex=null, loopRoute=null, loopSlide=null, navGesture=null, rightModalUntil=0, dragStart, scheduled=0, pointer=null
   let faceOrientation=false,materialType='SINGLE',previewing=false,solidMaterial=null,solvedMaterial
   let forbiddenObjectPicks=new Set()
@@ -839,7 +839,7 @@ export function viewport(host, handlers){
       next.objectSelection.selected[0]!==mesh?.name)))cancelTransformDrag()
     if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
     grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
-    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
+    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
   function project(type){
     const next=type==='ortho'?orthographic:perspective
     if(next===camera)return
@@ -2075,19 +2075,26 @@ export function viewport(host, handlers){
     },
     getSelection:()=>handlers.circleSelection(),
     onSelection:result=>handlers.circleApply?.(result),
-    onIndicator:point=>{
-      circleGuide.hidden=!point
-      if(point)Object.assign(circleGuide.style,{left:point.x+'px',top:point.y+'px',width:point.radius*2+'px',
-        height:point.radius*2+'px',borderColor:point.subtract?'#f4aeaa':'#f1f1f1'})
-    },
+    onIndicator:paintCircleIndicator,
     onFinish:reason=>handlers.circleFinish?.(reason),
     onBudgetExceeded:message=>handlers.circleBudget?.(message),
+    onPersistentRadius:value=>handlers.circleToolRadiusChanged?.(value),
   })
-  function beginCircleSelect(){
+  function paintCircleIndicator(point){
+    circleGuide.hidden=!point
+    if(point)Object.assign(circleGuide.style,{left:point.x+'px',top:point.y+'px',width:point.radius*2+'px',
+      height:point.radius*2+'px',borderColor:point.subtract?'#f4aeaa':'#f1f1f1'})
+  }
+  function paintIdleCircle(event){
+    if(circle.isActive())return
+    const options=selectCircleTool&&handlers.persistentCircleOptions?.(),p=localCirclePoint(event)
+    paintCircleIndicator(options&&p&&event.pointerType==='mouse'&&!event.buttons?{...p,radius:options.radius,subtract:!!event.ctrlKey}:null)
+  }
+  function beginCircleSelect(options={}){
     const r=canvas.getBoundingClientRect()
     const p=lastMouse&&lastMouse.x>=r.left&&lastMouse.x<r.right&&lastMouse.y>=r.top&&lastMouse.y<r.bottom?
       {x:lastMouse.x-r.left,y:lastMouse.y-r.top}:{x:r.width/2,y:r.height/2}
-    return circle.start(p)
+    return circle.start(options.center??p,options)
   }
   function localCirclePoint(event){
     const r=canvas.getBoundingClientRect(),x=event.clientX-r.left,y=event.clientY-r.top
@@ -2253,6 +2260,13 @@ export function viewport(host, handlers){
       if(e.button===0){grab.pointer={x:e.clientX,y:e.clientY};ctxGrab();endGrab(true)}
       return
     }
+    if(tool==='select'&&selectCircleTool&&e.button===0&&e.pointerType==='mouse'&&
+        !e.altKey&&!e.metaKey&&!(e.ctrlKey&&e.shiftKey)){
+      const point=localCirclePoint(e)
+      modalClick=e.pointerId;pointer=null;e.preventDefault();e.stopImmediatePropagation();canvas.focus({preventScroll:true})
+      if(point&&handlers.beginPersistentCircle?.(point))circle.down(e,point)
+      return
+    }
     const persistentBox=tool==='select'&&selectBoxTool&&e.button===0&&e.pointerType==='mouse'&&
       !e.altKey&&!e.metaKey&&!(e.ctrlKey&&e.shiftKey)&&!busy&&!moving&&handlers.beginPersistentBox?.()
     if((tool==='box'||persistentBox)&&[0,1,2].includes(e.button)){
@@ -2368,6 +2382,7 @@ export function viewport(host, handlers){
       e.stopImmediatePropagation()
       const point=localCirclePoint(e)
       if(point)circle.move(e,point);else circle.leave()
+      if(!circle.isActive())paintIdleCircle(e)
       lastMouse={x:e.clientX,y:e.clientY,kind:e.pointerType}
       return
     }
@@ -2379,6 +2394,7 @@ export function viewport(host, handlers){
       e.stopImmediatePropagation();return
     }
     lastMouse={x:e.clientX,y:e.clientY,kind:e.pointerType}
+    if(selectCircleTool)paintIdleCircle(e)
     if(proportionalViewContext&&!checkProportionalViewGuard()){e.stopImmediatePropagation();return}
     if(knife.isActive()){
       if(e.pointerType==='mouse'&&!e.buttons)knife.move(localPoint(e))
@@ -2441,7 +2457,7 @@ export function viewport(host, handlers){
       if(lassoPointer.id===e.pointerId){lasso.release(e,localCirclePoint(e));lasso.cancel();releaseLassoPointer()}
       return
     }
-    if(circle.isActive()){circle.up(e);modalClick=null;pointer=null;e.stopImmediatePropagation();return}
+    if(circle.isActive()){circle.up(e);if(!circle.isActive())paintIdleCircle(e);modalClick=null;pointer=null;e.stopImmediatePropagation();return}
     if(cursorClick?.id===e.pointerId){
       const cy=cursorClick;cursorClick=null;e.stopImmediatePropagation()
       if(e.button===2&&!cy.blocked&&Math.hypot(e.clientX-cy.x,e.clientY-cy.y)<5&&tool==='select'&&!sceneView&&!grab&&!busy&&!moving&&handlers.canPlaceCursor?.())placeCursorAt(e)
@@ -2467,8 +2483,8 @@ export function viewport(host, handlers){
   canvas.addEventListener('pointermove',e=>{if(tool==='loop'&&!e.buttons) hits(e,true)})
   canvas.addEventListener('lostpointercapture',e=>{if(editLinearPointer?.id===e.pointerId)cancelEditLinearPointer();if(lassoPointer?.id===e.pointerId){lasso.cancel();releaseLassoPointer()}if(cursorClick?.id===e.pointerId)cursorClick=null
     if(boxDrag?.id===e.pointerId&&(boxDrag.objectScope||boxDrag.persistent)){clearBox();handlers.cancelBox?.()}})
-  canvas.addEventListener('blur',()=>{lasso.cancel();releaseLassoPointer()})
-  canvas.addEventListener('pointerleave',()=>{lasso.cancel();circle.leave();knife.leave();if(tool==='loop'&&!loopSlide)ringPreview(null)})
+  canvas.addEventListener('blur',()=>{lasso.cancel();releaseLassoPointer();if(!circle.isActive())paintCircleIndicator(null)})
+  canvas.addEventListener('pointerleave',()=>{lasso.cancel();circle.leave();paintCircleIndicator(null);knife.leave();if(tool==='loop'&&!loopSlide)ringPreview(null)})
   const size=new ResizeObserver(aspect);size.observe(host);aspect();view('iso',true)
   function currentNativePose(){
     if(sceneView)return null

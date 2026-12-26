@@ -79,3 +79,23 @@ test('C modal LMB add and Shift/MMB subtract, release retains circle, Esc/RMB fi
   assert(c.start({x:10,y:10}));scope={...scope,revision:11};c.move(ev(0),{x:10,y:10});assert(!c.isActive());assert.deepEqual(selected,before)
   assert.deepEqual(finishes,['finish','finish','scope-changed']);assert.equal(indicators.at(-1),null)
 })
+
+test('toolbar circle SET then ADD on one stroke, Shift adds, Ctrl subtracts, release finishes and radius stays independent',()=>{
+  const scope={epoch:1,revision:1,object:'Mesh',mode:'object',xray:false,viewKey:'top'}
+  let selected=['old'],history=['old'],finishes=[],radiusChanges=[],refuse=false
+  const c=createCircleGesture({getScope:()=>scope,makePicker:()=>({pick:(p,r,eligible)=>refuse?null:[String(p.x)].filter(eligible)}),
+    getSelection:()=>({selected,history}),onSelection:r=>({selected,history}=r),onFinish:r=>finishes.push(r),onPersistentRadius:r=>radiusChanges.push(r)})
+  const ev=(shift=false,ctrl=false)=>({button:0,shiftKey:shift,ctrlKey:ctrl,pointerType:'mouse',pointerId:7,buttons:1})
+  const p=x=>({x,y:10})
+  const start=()=>assert(c.start(p(10),{persistent:true,radius:33}))
+  start();refuse=true;c.down(ev(),p(10));assert.deepEqual(selected,['old'])
+  refuse=false;c.move(ev(),p(20));assert.deepEqual(selected,['20']);assert.deepEqual(history,[])
+  c.move(ev(),p(30));assert.deepEqual(selected,['20','30'])
+  c.wheel({deltaX:0,deltaY:1});assert.equal(c.radius(),38);assert.deepEqual(radiusChanges,[38])
+  c.up(ev());assert(!c.isActive());assert.equal(c.radius(),25)
+  start();c.down(ev(true),p(40));c.up(ev(true));assert.deepEqual(selected,['20','30','40'])
+  start();c.down(ev(false,true),p(20));c.up(ev(false,true));assert.deepEqual(selected,['30','40'])
+  start();c.down(ev(),p(50));c.leave();assert(!c.isActive());assert.deepEqual(selected,['50'])
+  assert.deepEqual(finishes,['stroke-end','stroke-end','stroke-end','stroke-end'])
+  assert(c.start(p(10)));c.down(ev(true),p(50));c.up(ev(true));assert(c.isActive());assert.deepEqual(selected,[])
+})
