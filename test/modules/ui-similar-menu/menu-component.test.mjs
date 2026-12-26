@@ -57,7 +57,7 @@ function mount(t,{width=600,height=500}={}){
  return {a:api,events,doc,canvas,other,body,rows,press,flush,listeners,mask,open,resizeObservers}
 }
 const edge=['EDGE_LENGTH','EDGE_DIR','EDGE_FACES','EDGE_SEAM','EDGE_SHARP']
-const face=['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL']
+const face=['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL','FACE_SMOOTH']
 const kind=r=>r.props['data-similar-pointer-kind']
 test('compiled Vue exact contextual native enum order, disabled choices, one focus-safe dispatch',async t=>{
  const h=mount(t),req={key:'doc'}
@@ -90,7 +90,7 @@ test('compiled Vue face contextual order, narrow viewport, pointer/IME/focus can
  assert.deepEqual(h.rows().map(kind),['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL','FACE_COPLANAR','FACE_SMOOTH','FACE_FREESTYLE','FACE_REGIONS'])
  assert.ok(h.a.position.value.width<=182&&h.a.position.value.maxHeight<=162)
  assert.equal(h.doc.activeElement.props['data-similar-pointer-kind'],'FACE_MATERIAL')
- h.press('ArrowUp');assert.equal(h.doc.activeElement.props['data-similar-pointer-kind'],'FACE_NORMAL')
+ h.press('ArrowUp');assert.equal(h.doc.activeElement.props['data-similar-pointer-kind'],'FACE_SMOOTH')
  h.press('Enter',{isComposing:true});assert.equal(h.events.length,0)
  h.mask().props.onClick({preventDefault(){},stopPropagation(){}});await h.flush();assert.deepEqual(h.events,[['cancel',req]])
  for(const id of face){
@@ -103,5 +103,5 @@ test('compiled Vue face contextual order, narrow viewport, pointer/IME/focus can
  assert.equal(h.doc.activeElement,h.other);assert.deepEqual(h.events.at(-1),['cancel',req])
  assert.ok(h.open(req,face,{x:250,y:220},'f'));await h.flush()
  h.listeners.get('win:blur')();await h.flush();assert.deepEqual(h.events.at(-1),['cancel',req])
- assert.equal(h.events.filter(x=>x[0]==='choose').length,5);assert.equal(h.listeners.size,0)
+ assert.equal(h.events.filter(x=>x[0]==='choose').length,6);assert.equal(h.listeners.size,0)
 })

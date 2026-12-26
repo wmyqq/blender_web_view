@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {frontBoxFootprintSpec,frontBoxMouseHeightSpec,canonicalFrontDepthProjection,cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,conePlacementApex,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {cardinalBoxFootprintSpec,cardinalBoxMouseHeightSpec,canonicalCardinalDepthProjection,rightBoxFootprintSpec,rightBoxMouseHeightSpec,canonicalRightDepthProjection,frontBoxFootprintSpec,frontBoxMouseHeightSpec,canonicalFrontDepthProjection,cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,conePlacementApex,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -193,4 +193,33 @@ test('front independent cuboid uses native local Z native X, world X native Y an
   assert.equal(canonicalFrontDepthProjection(anchor,([x,y,z])=>({x:80*x+5,y:-80*z+10})),true)
   assert.equal(canonicalFrontDepthProjection(anchor,([x,y,z])=>({x:80*z,y:-80*x})),false)
   assert.equal(canonicalFrontDepthProjection(anchor,([x,y,z])=>({x:80*x,y:80*z})),false)
+})
+
+test('right independent cuboid uses native +Y,+Z,+X basis and positive diagonal view depth',()=>{
+  const f=rightBoxFootprintSpec([.5,1,2],[.5,4,4],.5),anchor=[.5,4,4]
+  assert.deepEqual(f,{width:3,depth:2,at:[.5,2.5,3]})
+  assert.deepEqual(rightBoxFootprintSpec(anchor,[.5,1,2],.5),f)
+  const h=Math.fround(Math.SQRT2),result=rightBoxMouseHeightSpec(f,anchor,[.5,5,5])
+  assert.deepEqual(result,{width:3,depth:2,height:h,at:[Math.fround(.5+h/2),2.5,3]})
+  assert.deepEqual(rightBoxMouseHeightSpec(f,anchor,[.5,6,4]),result)
+  assert.equal(rightBoxMouseHeightSpec(f,anchor,[.5,3,3]),null)
+  assert.equal(rightBoxMouseHeightSpec(f,anchor,[.7,5,5]),null)
+  assert.equal(canonicalRightDepthProjection(anchor,([x,y,z])=>({x:80*y+5,y:-80*z+10})),true)
+  assert.equal(canonicalRightDepthProjection(anchor,([x,y,z])=>({x:80*z,y:-80*y})),false)
+})
+
+test('back left bottom free base and toward-view diagonal keep local dimensions and signed depth',()=>{
+ const h=Math.fround(Math.SQRT2)
+ for(const [view,start,end,base,move,expect,dim,project] of [
+   ['back',[4,-.75,2],[1,-.75,4],-.75,[0,-.75,5],[2.5,Math.fround(-.75+h/2),3],[2,3],([x,y,z])=>({x:-80*x,y:-80*z})],
+   ['left',[.5,4,2],[.5,1,4],.5,[.5,0,5],[Math.fround(.5-h/2),2.5,3],[3,2],([x,y,z])=>({x:-80*y,y:-80*z})],
+   ['bottom',[1,4,1.5],[4,2,1.5],1.5,[5,1,1.5],[2.5,3,Math.fround(1.5-h/2)],[3,2],([x,y,z])=>({x:80*x,y:80*y})]
+ ]){
+   const f=cardinalBoxFootprintSpec(start,end,base,view)
+   assert.equal(f.width,dim[0]);assert.equal(f.depth,dim[1])
+   assert.deepEqual(cardinalBoxFootprintSpec(end,start,base,view),f)
+   assert.deepEqual(cardinalBoxMouseHeightSpec(f,end,move,view),{width:dim[0],depth:dim[1],height:h,at:expect})
+   assert.equal(cardinalBoxMouseHeightSpec(f,end,start,view),null)
+   assert.equal(canonicalCardinalDepthProjection(end,project,view),true)
+ }
 })

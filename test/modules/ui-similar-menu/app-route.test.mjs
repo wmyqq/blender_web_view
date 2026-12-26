@@ -92,7 +92,7 @@ function runtime(t){
 }
 
 const edgeActions=['EDGE_LENGTH','EDGE_DIR','EDGE_FACES','EDGE_SEAM','EDGE_SHARP']
-const faceActions=['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL']
+const faceActions=['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL','FACE_SMOOTH']
 const pressSimilar=(h,options={})=>h.press('KeyG',{shiftKey:true,...options})
 test('actual App Shift+G opens current domain menu; only implemented matching metrics available, no selection/write on open or cancel',async t=>{
  const h=runtime(t)
@@ -108,7 +108,7 @@ test('actual App Shift+G opens current domain menu; only implemented matching me
  h.mode.value='e';h.sel.value=[0];h.mesh.value={...quad,matrix:null}
  assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['EDGE_FACES','EDGE_SEAM','EDGE_SHARP']);h.menu.close()
  h.mode.value='f';h.mesh.value={...quad,matrix:null,faceMaterialKeys:null}
- assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['FACE_MATERIAL','FACE_SIDES']);h.menu.close()
+ assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['FACE_MATERIAL','FACE_SIDES','FACE_SMOOTH']);h.menu.close()
  h.mode.value='e';h.mesh.value={...quad,count:[6,8,2]}
  assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,[]);h.menu.close()
  h.mode.value='f';h.mesh.value={...quad,count:[6,7,3]}
@@ -133,6 +133,7 @@ test('actual App routes all twelve choices through existing read-only selection 
   ['FACE_SIDES','areaDialog','applySimilarArea',[0,1]],
   ['FACE_PERIMETER','areaDialog','applySimilarArea',[0,1]],
   ['FACE_NORMAL','areaDialog','applySimilarArea',[0,1]],
+  ['FACE_SMOOTH',null,null,[0,1]],
   ['FACE_MATERIAL',null,null,[0,1]]
  ]){
   h.mode.value=kind.startsWith('VERT')?'v':kind.startsWith('EDGE')?'e':'f';h.sel.value=[0]
@@ -151,9 +152,9 @@ test('actual App routes all twelve choices through existing read-only selection 
       await new Promise(resolve=>setImmediate(resolve))
     }
   }
-  if(kind==='FACE_MATERIAL'||kind==='EDGE_SEAM'||kind==='EDGE_SHARP'){
+  if(kind==='FACE_MATERIAL'||kind==='EDGE_SEAM'||kind==='EDGE_SHARP'||kind==='FACE_SMOOTH'){
     assert.deepEqual(h.sel.value,[0]);assert.equal(h.previews.length,1)
-    const req=h.previews.pop(),nativeKind=kind==='EDGE_SHARP'?'SIMILAR_EDGE_SHARPNESS':kind==='EDGE_SEAM'?'SIMILAR_EDGE_SEAM':'SIMILAR_FACE_MATERIAL',domain=kind.startsWith('EDGE')?'e':'f';assert.equal(req.url,'/api/select-region')
+    const req=h.previews.pop(),nativeKind=kind==='FACE_SMOOTH'?'SIMILAR_FACE_SMOOTH':kind==='EDGE_SHARP'?'SIMILAR_EDGE_SHARPNESS':kind==='EDGE_SEAM'?'SIMILAR_EDGE_SEAM':'SIMILAR_FACE_MATERIAL',domain=kind.startsWith('EDGE')?'e':'f';assert.equal(req.url,'/api/select-region')
     assert.deepEqual(req.wire,{object:'Cube',revision:1,selection:{kind:nativeKind,mode:domain,ids:[0],history:[]}})
     req.resolve({object:'Cube',revision:1,kind:nativeKind,mode:domain,ids:expected,history:[],extend:true})
     await new Promise(resolve=>setImmediate(resolve))
