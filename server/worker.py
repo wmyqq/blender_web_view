@@ -3533,6 +3533,56 @@ def execute(p):
         require(ob.name==p.get('object'),"找不到指定的网格对象")
         return proportional_preview(ob,p.get('data'),editable=editable,
                                     selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+    if op == 'select_grouped_query':
+        # Blender 4.3.2 object_select.cc select_grouped_* reads actual Object
+        # pointers and recurses only through selectable bases. The web seed is
+        # its current selected/active object, not the archived native active.
+        # No select_set, activation, parenting, operator execution or save.
+        data=p.get('data')
+        require(isinstance(data,dict) and set(data)=={'seed','type','extend'}, "成组选择请求无效")
+        seed_name=data['seed']; kind=data['type']
+        require(isinstance(seed_name,str) and seed_name and len(seed_name)<=256 and '\x00' not in seed_name and
+                kind in ('CHILDREN_RECURSIVE','CHILDREN','PARENT','SIBLINGS') and type(data['extend']) is bool,
+                "成组选择参数无效")
+        require(bpy.context.mode=='OBJECT', "成组选择只支持物体模式")
+        view=list(bpy.context.view_layer.objects)
+        require(len({item.name for item in view})==len(view), "视图层对象名称不唯一，无法安全映射选区")
+        visible=list(bpy.context.visible_objects)
+        selectable=list(bpy.context.selectable_objects)
+        by_pointer={item.as_pointer():item for item in selectable}
+        def pointer(obj):
+            return obj.as_pointer() if obj is not None else None
+        seed=next((item for item in visible if item.name==seed_name),None)
+        supported={'MESH','CAMERA','LIGHT','EMPTY'}
+        require(seed is not None and seed.type in supported, "活动对象不在当前支持的可见物体范围")
+        matches=[]; active_name=seed.name
+        if kind=='PARENT':
+            parent=by_pointer.get(pointer(seed.parent))
+            if parent is not None:
+                matches=[parent]
+                active_name=parent.name
+        elif kind=='SIBLINGS':
+            parent=pointer(seed.parent)
+            matches=[item for item in selectable if pointer(item.parent)==parent]
+        else:
+            children={}
+            for item in selectable:
+                children.setdefault(pointer(item.parent),[]).append(item)
+            # Stop at a hidden / unselectable intermediate parent exactly as
+            # the native recursion over selectable_bases does.
+            seen={pointer(seed)}; queue=[pointer(seed)]
+            while queue:
+                parent=queue.pop()
+                for child in children.get(parent,[]):
+                    child_id=pointer(child)
+                    require(child_id not in seen, "父子层级存在循环，选区未改变")
+                    seen.add(child_id);matches.append(child)
+                    if kind=='CHILDREN_RECURSIVE':
+                        queue.append(child_id)
+        require(all(item.type in supported for item in matches),
+                "层级匹配到网页尚不支持选择的对象类型，选区未改变")
+        return {"seed":seed_name,"type":kind,"extend":data['extend'],"active":active_name,
+                "visible":sorted(item.name for item in visible),"matches":sorted(item.name for item in matches)}
     if op == 'select_pattern_query':
         # Blender 4.3.2 bl_operators.object.SelectPattern.execute uses
         # fnmatchcase and, by default, Python upper() on both strings.

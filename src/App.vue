@@ -4,6 +4,7 @@ import ImportImageNotice from './modules/core-07/ImportImageNotice.vue'
 import {importImageWarning} from './modules/core-07/import-diagnostics.mjs'
 import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
 import SelectionDomainIcon from './modules/ui-domain-icons/SelectionDomainIcon.vue'
+import ViewportInfo from './modules/ui-viewport-info/ViewportInfo.vue'
 import {routeShortcut} from './modules/ui-03/shortcut-router.mjs'
 import GridFillDialog from './modules/mesh-25/GridFillDialog.vue'
 import VertexBevelDialog from './modules/mesh-26/VertexBevelDialog.vue'
@@ -116,6 +117,7 @@ import {objectSelectTypeRows,objectSelectTypeSupported,selectObjectsByType} from
 import {selectLinkedMeshData} from './object-select-linked-data.mjs'
 import {selectLinkedMaterial} from './object-select-linked-material.mjs'
 import {validObjectPattern,applyPatternQuery} from './object-select-pattern.mjs'
+import {groupedRows,groupedTypeSupported,applyGroupedQuery} from './object-select-grouped.mjs'
 import MeshTopbarMenu from './modules/ui-06/MeshTopbarMenu.vue'
 import MeshMenuBranch from './modules/ui-06/MeshMenuBranch.vue'
 import {captureMeshMenuIntent,canDispatchMeshMenuIntent} from './modules/ui-06/mesh-menu-intent.mjs'
@@ -832,6 +834,34 @@ async function selectObjectPattern(){
   }finally{
     if(objectPatternScope.value===scope)objectPatternPending.value=false
   }
+}
+const objectGroupedPending=ref(false)
+function groupedScopeAvailable(kind){
+  return groupedTypeSupported(kind)&&canInvertObjectSelection.value&&!objectDeleteOpen.value&&
+    !duplicatePlacement.value&&!vp?.hasGrab()&&
+    state.value?.objects?.some(o=>o.name===objectSelection.value.active&&isVisibleSupportedObject(o))
+}
+function canSelectObjectGrouped(kind){return !objectGroupedPending.value&&groupedScopeAvailable(kind)}
+async function selectObjectGrouped(kind,extend=false){
+  if(!canSelectObjectGrouped(kind))return false
+  const scope={state:state.value,selection:objectSelection.value,host:host.value,workspace:workspace.value}
+  const draft={revision:scope.state.revision,seed:scope.selection.active,type:kind,extend}
+  objectGroupedPending.value=true
+  try{
+    const result=await api('/api/select-grouped',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(draft)})
+    if(scope.state!==state.value||scope.selection!==objectSelection.value||scope.host!==host.value||
+       scope.workspace!==workspace.value||!groupedScopeAvailable(kind))return false
+    const selection=applyGroupedQuery(scope.selection,scope.state.objects,draft,result)
+    if(!selection){status.value='当前快照与原生层级范围不同，选区未改变';return false}
+    await applyObjectSelection(selection)
+    if(objectSelection.value===selection)
+      status.value='成组选择 · '+groupedRows.find(row=>row[0]===kind)[1]+'：匹配 '+result.matches.length+
+        ' 个对象 · 已选 '+selection.selected.length+' 个对象 · 未写入存档'
+    return true
+  }catch(error){
+    if(scope.state===state.value&&scope.selection===objectSelection.value)status.value=error.message
+    return false
+  }finally{objectGroupedPending.value=false}
 }
 function canSelectLinkedData(){
   return canInvertObjectSelection.value&&!objectDeleteOpen.value&&!duplicatePlacement.value&&!vp?.hasGrab()&&
@@ -1995,7 +2025,7 @@ function toggleLocalView(){
 }
 const canFrameViewport=computed(()=>online.value&&!busy.value&&!inCamera.value&&!previewing.value&&
   !numericTransform.value&&!insetActive.value&&(tool.value==='select'||
-    tool.value==='extrude'&&display.value==='edit'&&!extrudeDialog.value&&!extrudeGesture.value))
+    ['extrude','inset','bevel'].includes(tool.value)&&display.value==='edit'&&!extrudeDialog.value&&!extrudeGesture.value))
 function frameAllMeshes(){
   if(!canFrameViewport.value)return false
   const result=vp?.frameAll()
@@ -2907,13 +2937,18 @@ function confirmUvUnwrap(){
   return edit(command.op,command.data,command.object)
 }
 let insetToolRelease=null
-const insetToolEnabled=computed(()=>{
-  const m=mesh.value,face=sel.value.length===1&&m?.faces?.[sel.value[0]]
+// Active Inset can be selected before its face; the native scope below
+// still requires exactly one eligible original face.
+const insetToolAvailable=computed(()=>{
+  const m=mesh.value
   return !!(writable.value&&!modelLocked.value&&display.value==='edit'&&mode.value==='f'&&!m?.objectHidden&&
     !proportionalOn.value&&!numericTransform.value&&!localTarget.value&&!extrudeActive.value&&
     ['select','move','rotate','scale','extrude','inset','bevel'].includes(tool.value)&&!vp?.hasGrab()&&
-    objectSelection.value.selected.length===1&&objectSelection.value.active===name.value&&
-    Array.isArray(face)&&face.length>=3&&face.length<=128&&new Set(face).size===face.length&&
+    objectSelection.value.selected.length===1&&objectSelection.value.active===name.value&&m?.faces?.length)
+})
+const insetToolEnabled=computed(()=>{
+  const m=mesh.value,face=sel.value.length===1&&m?.faces?.[sel.value[0]]
+  return !!(insetToolAvailable.value&&Array.isArray(face)&&face.length>=3&&face.length<=128&&new Set(face).size===face.length&&
     !m.hidden?.f?.includes(sel.value[0])&&face.every(i=>m.vertices[i]&&!m.hidden?.v?.includes(i)))
 })
 const canInset=computed(()=>(canTopologyPreview.value||tool.value==='inset'&&writable.value&&!modelLocked.value&&
@@ -2930,21 +2965,25 @@ function sameInsetToolScope(scope){
     scope.ids.length===sel.value.length&&scope.ids.every((id,i)=>id===sel.value[i])
 }
 function activateInsetTool(){
-  if(!insetToolEnabled.value||insetActive.value)return
+  if(!insetToolAvailable.value||insetActive.value)return
   tool.value='inset'
-  status.value='面内插工具：单个可见凸平面，拖动黄色环向中心内插；松开确认，Esc取消 · 未写入存档'
+  status.value='面内插工具：点击选中单个可见凸平面，再拖动黄色环向中心内插；松开确认，Esc取消 · 未写入存档'
 }
+// Choose Bevel on a supported shell before selecting its original edge.
+const bevelToolAvailable=computed(()=>{
+  const m=mesh.value
+  return !!(writable.value&&!modelLocked.value&&display.value==='edit'&&mode.value==='e'&&!m?.objectHidden&&
+    !proportionalOn.value&&!numericTransform.value&&!localTarget.value&&!extrudeActive.value&&
+    ['select','move','rotate','scale','extrude','inset','bevel'].includes(tool.value)&&!vp?.hasGrab()&&
+    objectSelection.value.selected.length===1&&objectSelection.value.active===name.value&&
+    Array.isArray(m?.count)&&m.count[0]<=128&&m.count[1]<=256&&m.count[2]>=4&&m.count[2]<=128&&
+    Array.isArray(m.edges)&&m.edges.length>0&&!['v','e','f'].some(k=>m.hidden?.[k]?.length)&&
+    Array.isArray(m.edgeFaceCounts)&&m.edgeFaceCounts.length===m.edges.length&&m.edgeFaceCounts.every(n=>n===2)&&
+    Array.isArray(m.nonManifoldEdges)&&!m.nonManifoldEdges.length)
+})
 const bevelToolEnabled=computed(()=>{
   const m=mesh.value,edge=sel.value.length===1&&m?.edges?.[sel.value[0]]
-  if(!writable.value||modelLocked.value||display.value!=='edit'||mode.value!=='e'||m?.objectHidden||
-    proportionalOn.value||numericTransform.value||localTarget.value||extrudeActive.value||
-    !['select','move','rotate','scale','extrude','inset','bevel'].includes(tool.value)||vp?.hasGrab()||
-    objectSelection.value.selected.length!==1||objectSelection.value.active!==name.value||
-    !Array.isArray(edge)||edge.length!==2||edge[0]===edge[1]||
-    !Array.isArray(m?.count)||m.count[0]>128||m.count[1]>256||m.count[2]<4||m.count[2]>128||
-    ['v','e','f'].some(k=>m.hidden?.[k]?.length)||!Array.isArray(m.edgeFaceCounts)||
-    m.edgeFaceCounts.length!==m.edges.length||m.edgeFaceCounts.some(n=>n!==2)||
-    !Array.isArray(m.nonManifoldEdges)||m.nonManifoldEdges.length)return false
+  if(!bevelToolAvailable.value||!Array.isArray(edge)||edge.length!==2||edge[0]===edge[1])return false
   // Native diagnostics above certify manifold contiguous edges. Require
   // the exact two valence-three endpoints of the existing bevel scope.
   return edge.every(i=>m.vertices[i]&&m.edges.filter(e=>e.includes(i)).length===3&&
@@ -2958,9 +2997,9 @@ function bevelToolScope(){
     object:name.value,mesh:mesh.value,mode:'e',ids:[...sel.value]}
 }
 function activateBevelTool(){
-  if(!bevelToolEnabled.value||insetActive.value)return
+  if(!bevelToolAvailable.value||insetActive.value)return
   tool.value='bevel'
-  status.value='倒角工具：小型封闭凸壳的单条三价凸棱；拖动黄色环向外增加偏移量，滚轮改段数1–4 · 未写入存档'
+  status.value='倒角工具：点击小型封闭凸壳的单条三价凸棱；再拖动黄色环向外增加偏移量，滚轮改段数1–4 · 未写入存档'
 }
 const bevelDraft=computed(()=>insetDraft.value?.op==='bevel_edge')
 const validSegments=computed(()=>!bevelDraft.value||(String(bevelSegments.value).trim()!==''&&
@@ -7334,6 +7373,14 @@ const objectViewportGroups=computed(()=>{
     ...objectSelectTypeRows.filter(item=>item&&objectSelectTypeSupported(item[0])).map(([kind,label])=>
       row('select-type-extend-'+kind,'扩展 · '+label,canSelectObjectType(kind),()=>selectObjectType(kind,true)))
   ]
+  const selectGroupedRows=[
+    ...groupedRows.map(([kind,label])=>groupedTypeSupported(kind)?
+      row('select-grouped-'+kind,label,canSelectObjectGrouped(kind),()=>selectObjectGrouped(kind)):
+      disabled('select-grouped-'+kind,label)),
+    sep('select-grouped-extend-divider'),row('select-grouped-extend-label','扩展选区（网页附加）',false),
+    ...groupedRows.filter(([kind])=>groupedTypeSupported(kind)).map(([kind,label])=>
+      row('select-grouped-extend-'+kind,'扩展 · '+label,canSelectObjectGrouped(kind),()=>selectObjectGrouped(kind,true)))
+  ]
   const selectLinkedRows=[
     row('select-linked-data','物体数据',canSelectLinkedData(),()=>selectObjectLinkedData()),
     row('select-linked-material','材质',canSelectLinkedMaterial(),()=>selectObjectLinkedMaterial()),disabled('select-linked-collection','集合'),
@@ -7350,7 +7397,7 @@ const objectViewportGroups=computed(()=>{
     sep('select-sep-1'),row('select-box','框选',canObjectBox.value,boxTool,'B'),row('select-circle','刷选',canCircleSelect(),startCircleSelect,'C'),row('select-lasso','套索选择',canLassoTool(),startLassoTool,'Ctrl+右键'),
     sep('select-sep-2'),disabled('select-camera','选择活动相机'),disabled('select-mirror','镜像选择'),disabled('select-random','随机选择'),
     sep('select-sep-3'),disabled('select-more-less','扩大／缩小选择'),sep('select-sep-4'),
-    branch('select-type','按类型全选',selectTypeRows,{contentClass:'object-select-type-menu',ariaLabel:'按类型全选 Select by Type'}),disabled('select-grouped','成组选择'),branch('select-linked','相连选择',selectLinkedRows,{ariaLabel:'相连选择 Select Linked',contentClass:'object-select-linked-menu'}),row('select-pattern','按模式选择…',canSelectObjectPattern(),openObjectPattern,'',false)
+    branch('select-type','按类型全选',selectTypeRows,{contentClass:'object-select-type-menu',ariaLabel:'按类型全选 Select by Type'}),branch('select-grouped','成组选择',selectGroupedRows,{contentClass:'object-select-grouped-menu',ariaLabel:'成组选择 Select Grouped'}),branch('select-linked','相连选择',selectLinkedRows,{ariaLabel:'相连选择 Select Linked',contentClass:'object-select-linked-menu'}),row('select-pattern','按模式选择…',canSelectObjectPattern(),openObjectPattern,'',false)
   ]
   const objectRows=[
     branch('transform','变换',[row('move','移动',objectGrabEligible(),()=>launchObjectGrabFromMenu('move'),'G',false),
@@ -8773,7 +8820,11 @@ function runEditViewportAux(id){
                   </DropdownMenuContent>
                 </DropdownMenuPortal>
               </DropdownMenuRoot>
-              <div class="viewlabel"><div v-if="inCamera">相机取景 · {{frameCamera?.name}}（{{frameCamera?.type==='ORTHO'?'正交':'透视'}} · 只读）</div><div v-else>{{({front:'前视',back:'后视',left:'左视',side:'右视',top:'顶视',bottom:'底视',iso:'用户'})[camera]}} · {{projection==='persp'?'透视':'正交'}}</div><small>{{state?.scene||'Scene'}} <span v-if="pickedName">/ {{pickedName}}</span> <span v-if="localTarget" class="frame-preview-badge">· 局部视图</span> <span v-if="previewing" class="frame-preview-badge">· 时间轴只读</span></small><MeshWriteNotice :notice="meshReadonlyNotice" variant="viewport"/></div>
+              <ViewportInfo :view="camera" :projection="projection" :in-camera="inCamera" :camera-name="frameCamera?.name||''" :camera-type="frameCamera?.type||''"
+                :local="!!localTarget" :previewing="previewing" :editing="display==='edit'" :scene-name="state?.scene||''"
+                :frame="shownFrame??(state?.timeline?state.timeline.frame+(state.timeline.subframe??0):null)" :active-name="activeName||''" :active-selected="!!pickedName">
+                <MeshWriteNotice :notice="meshReadonlyNotice" variant="viewport"/>
+              </ViewportInfo>
               <div v-if="inCamera" class="trim-tools" aria-label="仅调整取景画框">
                 <button aria-label="缩小画框" @click="vp?.filmAction(1/1.2)">−</button>
                 <button aria-label="放大画框" @click="vp?.filmAction(1.2)">+</button>
@@ -8798,10 +8849,10 @@ function runEditViewportAux(id){
                   aria-label="编辑缩放（世界轴手柄）" title="缩放：白色中心均匀缩放，世界 X/Y/Z 手柄可跨过枢轴进行带符号缩放；支持选择中心或3D游标，松开确认。局部轴使用 S 后连续按两次轴键"><Icon name="scale"/></button>
                 <button :aria-pressed="tool==='extrude'" :disabled="!extrudeToolAvailable||extrudeActive" @click="activateExtrudeTool"
                   aria-label="挤出选面（法线手柄）" title="先启用，再点击单个可见有效平面：拖动黄色＋沿法线挤出，松开确认，Esc取消。正对法线请旋转视角；边、顶点、多面使用现有 E 或菜单"><Icon name="extrude"/></button>
-                <button :aria-pressed="tool==='inset'" :disabled="!insetToolEnabled||insetActive" @click="activateInsetTool"
-                  aria-label="内插选面（向内手柄）" title="单个可见严格凸平面：拖动黄色环向中心内插，松开确认，Esc取消；多面和数值使用 I 或现有菜单"><Icon name="inset"/></button>
-                <button :aria-pressed="tool==='bevel'" :disabled="!bevelToolEnabled||insetActive" @click="activateBevelTool"
-                  aria-label="边倒角（向外手柄）" title="小型封闭连通凸网格的一条三价凸棱：拖动黄色环向外倒角，滚轮1–4段，松开确认，Esc取消。顶点倒角使用 Ctrl+Shift+B"><Icon name="bevelEdge"/></button>
+                <button :aria-pressed="tool==='inset'" :disabled="!insetToolAvailable||insetActive" @click="activateInsetTool"
+                  aria-label="内插选面（向内手柄）" title="先启用，再点击单个可见严格凸平面：拖动黄色环向中心内插，松开确认，Esc取消；多面和数值使用 I 或现有菜单"><Icon name="inset"/></button>
+                <button :aria-pressed="tool==='bevel'" :disabled="!bevelToolAvailable||insetActive" @click="activateBevelTool"
+                  aria-label="边倒角（向外手柄）" title="先启用，再点击小型封闭连通凸网格的一条三价凸棱：拖动黄色环向外倒角，滚轮1–4段，松开确认，Esc取消。顶点倒角使用 Ctrl+Shift+B"><Icon name="bevelEdge"/></button>
                 <button :aria-pressed="tool==='place'" :disabled="!writable" @click="setTool('place')" aria-label="放置顶点" title="放置顶点"><Icon name="vertex"/></button>
                 <button :disabled="!writable" @click="quickCut" :aria-pressed="tool==='loop'" aria-label="环切工具" title="环切 Ctrl+R"><Icon name="cut"/></button>
                 <button v-if="mesh?.knifeBlock!==undefined" type="button" :disabled="!knifeCanStart" :aria-pressed="tool==='knife'" @click="startKnife"

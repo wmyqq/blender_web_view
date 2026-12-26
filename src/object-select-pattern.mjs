@@ -8,8 +8,13 @@ export function validObjectPattern(pattern){
 export function applyPatternQuery(current,objects,draft,result){
   if(!current||!Array.isArray(current.selected)||!Array.isArray(objects)||
     !draft||!result||result.revision!==draft.revision||result.pattern!==draft.pattern||
-    result.caseSensitive!==draft.caseSensitive||result.extend!==draft.extend||
-    !Array.isArray(result.visible)||!Array.isArray(result.matches))return null
+    result.caseSensitive!==draft.caseSensitive||result.extend!==draft.extend)return null
+  return applyVisibleMatchSelection(current,objects,draft.extend,result)
+}
+// Common response shape for read-only native object selection queries.
+export function applyVisibleMatchSelection(current,objects,extend,result){
+  if(!current||!Array.isArray(current.selected)||!Array.isArray(objects)||typeof extend!=='boolean'||
+    !result||!Array.isArray(result.visible)||!Array.isArray(result.matches))return null
   const byName=new Map(objects.map(o=>[o?.name,o]))
   if(byName.size!==objects.length||objects.some(o=>!o||typeof o.name!=='string'||
     typeof o.hidden!=='boolean'||typeof o.selectableInView!=='boolean')||
@@ -20,6 +25,6 @@ export function applyPatternQuery(current,objects,draft,result){
     objects.some(o=>o.selectableInView&&!visible.has(o.name))||
     [...matches].some(n=>!visible.has(n)||!byName.get(n)?.selectableInView||
       !['MESH','CAMERA','LIGHT','EMPTY'].includes(byName.get(n).kind)))return null
-  const previous=draft.extend?current.selected:current.selected.filter(n=>!visible.has(n))
+  const previous=extend?current.selected:current.selected.filter(n=>!visible.has(n))
   return {active:current.active,selected:[...new Set([...previous,...matches])]}
 }

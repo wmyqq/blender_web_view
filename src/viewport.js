@@ -909,9 +909,9 @@ export function viewport(host, handlers){
     box.getCenter(orbit.target)
     applyPose(camera,back,up,Math.max(1.25,extent*1.3)/sizeRatio())
   }
-  // An idle Extrude tool is just a selection tool with a potential handle.
+  // Idle Extrude/Inset/Bevel tools select elements until a valid handle exists.
   // Framing is view-only; an active native preview/drag remains protected.
-  const canFrameActiveTool=()=>tool==='select'||tool==='extrude'&&display==='edit'&&!busy&&!handlers.linearActive?.()
+  const canFrameActiveTool=()=>tool==='select'||['extrude','inset','bevel'].includes(tool)&&display==='edit'&&!busy&&!handlers.linearActive?.()
   function frameMeshes(selection=null){
     if(sceneView||moving||grab||!canFrameActiveTool())return {blocked:'先结束相机取景或当前工具，再框入可见网格'}
     const ranges=[],ALL=new T.Box3()

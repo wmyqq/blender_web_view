@@ -646,6 +646,22 @@ async function handle(req,res){
     });
     return send(res,200,result);
   }
+  if(p==='/api/select-grouped'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'选区请求未获本机授权');
+    const data=await payload(req);
+    if(!data||Array.isArray(data)||typeof data!=='object'||Object.keys(data).length!==4||
+       !Number.isSafeInteger(data.revision)||data.revision<0||typeof data.seed!=='string'||!data.seed||
+       data.seed.length>256||data.seed.includes('\u0000')||Buffer.from(data.seed,'utf8').toString('utf8')!==data.seed||
+       !['CHILDREN_RECURSIVE','CHILDREN','PARENT','SIBLINGS'].includes(data.type)||
+       typeof data.extend!=='boolean')throw fail(400,'成组选择请求无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const value=await rpc(await live(),{op:'select_grouped_query',data:{seed:data.seed,type:data.type,extend:data.extend}});
+      return {...value,revision:info.revision};
+    });
+    return send(res,200,result);
+  }
   if(p==='/api/select-pattern'&&req.method==='POST'){
     if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
        req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'选区请求未获本机授权');
