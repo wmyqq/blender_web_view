@@ -17,6 +17,7 @@ import {createEdgeAngleOverlay,edgeAngleEntries,edgeMeasureOffsets} from './nati
 import {createFaceAngleOverlay,faceAngleEntries} from './native-face-angle-overlay.js'
 import {createElementIndexOverlay,elementIndexEntries} from './native-element-index-overlay.js'
 import {liveEdgeLengthEntries} from './native-live-edge-length.js'
+import {certifiedGMarkerPositions} from './native-g-draft-markers.js'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface,nearestLoopHit} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
@@ -706,12 +707,16 @@ export function viewport(host, handlers){
     }
     const ids=edit?idsOfSelection():[]
     if(ids.length){
-      if(mode==='v') selected=new T.Points(selectionGeometry(vertices(ids),ids,1,editColors.vertex),
-        new T.PointsMaterial({color:0xffffff,vertexColors:true,size:6,sizeAttenuation:false,depthTest:!through&&!wireframe,depthWrite:false,transparent:pointsAfterNormals}))
-      else if(mode==='e'){
+      if(mode==='v'){
+        selected=new T.Points(selectionGeometry(vertices(ids),ids,1,editColors.vertex),
+          new T.PointsMaterial({color:0xffffff,vertexColors:true,size:6,sizeAttenuation:false,depthTest:!through&&!wireframe,depthWrite:false,transparent:pointsAfterNormals}))
+        selected.userData.gMarker={mode:'v',elementIds:ids.slice(),vertexIds:ids.slice()}
+      }else if(mode==='e'){
         const innerIds=nativeMarkerLayer?sel.filter(id=>!nativeMarkerLayer.markedIds.has(id)):sel
-        selected=new T.LineSegments(selectionGeometry(vertices(innerIds.flatMap(i=>mesh.edges[i]||[])),innerIds,2,editColors.edge),
+        const innerVertices=innerIds.flatMap(i=>mesh.edges[i]||[])
+        selected=new T.LineSegments(selectionGeometry(vertices(innerVertices),innerIds,2,editColors.edge),
           new T.LineBasicMaterial({color:0xffffff,vertexColors:true,depthTest:!through&&!wireframe,depthWrite:false,transparent:wireMaterials.some(m=>m.transparent)}))
+        selected.userData.gMarker={mode:'e',elementIds:innerIds.slice(),vertexIds:innerVertices}
       }else{
         const active=new Set(sel)
         const tris=mesh.tri.filter(t=>active.has(t[3]))
@@ -1831,7 +1836,25 @@ export function viewport(host, handlers){
     }))
     lines.geometry.attributes.position.needsUpdate=true
     nativeMarkerLayer?.move(dirty,moved)
-    if(selected)selected.visible=false
+    if(selected){
+      // Preserve the actual native-colored point/edge selection overlay
+      // during certified ordinary G motion. Other drafts retain the
+      // existing hidden stale-overlay behavior.
+      const source=points?.geometry?.attributes?.position,target=selected.geometry.attributes.position
+      const ordinary=display==='edit'&&!sceneView&&!previewing&&mesh===meshBase&&!g1.proportional&&!busy&&
+        !moving&&!dragStart&&!unavailable&&!(g1.axis&&g1.digits&&!Number.isFinite(Number(g1.digits)))
+      const readDrawn=i=>source&&i>=0&&i<source.count?blender(new T.Vector3(source.getX(i),source.getY(i),source.getZ(i))):null
+      const markerPositions=ordinary?certifiedGMarkerPositions(mesh,mode,sel,g1.ids,selected.userData.gMarker,
+        nativeMarkerLayer?.markedIds,blender(d),readDrawn):null
+      selected.visible=!!markerPositions&&markerPositions.length===target.count
+      if(selected.visible){
+        for(let i=0;i<markerPositions.length;i++){
+          const p=convert(markerPositions[i]);target.setXYZ(i,p.x,p.y,p.z)
+        }
+        target.needsUpdate=true
+        if(target.count)selected.geometry.computeBoundingSphere()
+      }
+    }
     if(evaluated)evaluated.visible=false
     g1.affected=affected
     if(g1.proportional)handlers.proportionalDelta?.(blender(w))

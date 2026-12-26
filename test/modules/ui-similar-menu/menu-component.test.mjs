@@ -56,7 +56,7 @@ function mount(t,{width=600,height=500}={}){
  }
  return {a:api,events,doc,canvas,other,body,rows,press,flush,listeners,mask,open,resizeObservers}
 }
-const edge=['EDGE_LENGTH','EDGE_DIR','EDGE_FACES']
+const edge=['EDGE_LENGTH','EDGE_DIR','EDGE_FACES','EDGE_SEAM','EDGE_SHARP']
 const face=['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL']
 const kind=r=>r.props['data-similar-pointer-kind']
 test('compiled Vue exact contextual native enum order, disabled choices, one focus-safe dispatch',async t=>{
@@ -69,10 +69,10 @@ test('compiled Vue exact contextual native enum order, disabled choices, one foc
  assert.equal(h.doc.activeElement.props['data-similar-pointer-kind'],'EDGE_LENGTH')
  assert.ok(h.doc.activeElement.scrolled)
  h.press('ArrowDown');assert.equal(h.doc.activeElement.props['data-similar-pointer-kind'],'EDGE_DIR')
- h.press('End');assert.equal(h.doc.activeElement.props['data-similar-pointer-kind'],'EDGE_FACES')
+ h.press('End');assert.equal(h.doc.activeElement.props['data-similar-pointer-kind'],'EDGE_SHARP')
  h.press('Enter',{repeat:true});assert.equal(h.events.length,0)
  h.press('Enter');await h.flush()
- assert.deepEqual(h.events,[['choose','EDGE_FACES',req]])
+ assert.deepEqual(h.events,[['choose','EDGE_SHARP',req]])
  assert.equal(h.doc.activeElement,h.canvas);assert.equal(h.listeners.size,0)
 })
 test('vertex domain enables native normal and adjacency counts; other entries disabled',async t=>{

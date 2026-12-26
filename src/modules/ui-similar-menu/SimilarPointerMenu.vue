@@ -79,7 +79,7 @@ defineExpose({openAt,close})
      <div v-if="row.kind==='FACE_REGIONS'" role="separator" class="divider"/>
      <button type="button" role="menuitem" tabindex="-1" class="similar-pointer-row" :class="{active:active===row.kind}"
        :data-similar-pointer-kind="row.kind" :disabled="!enabled(row.kind)" @pointerenter="enabled(row.kind)&&(active=row.kind)" @click="choose(row.kind)"
-       :title="!row.route?'尚未接入此原生操作':!enabled(row.kind)?'需要有效选区及相关网格数据':row.kind==='FACE_MATERIAL'?'Blender 原生网格 DATA 槽材质身份（不是颜色或 OBJECT 覆盖）':row.english">
+       :title="!row.route?'尚未接入此原生操作':!enabled(row.kind)?'需要有效选区及相关网格数据':row.kind==='EDGE_SHARP'?'原始锐边标记（不是面平直/平滑或夹角阈值）':row.kind==='EDGE_SEAM'?'原生接缝标记状态（不是UV岛）':row.kind==='FACE_MATERIAL'?'Blender 原生网格 DATA 槽材质身份（不是颜色或 OBJECT 覆盖）':row.english">
        <span>{{row.label}} <small v-if="!row.route">未实现</small><small v-else-if="!enabled(row.kind)">不可用</small></span><small>{{row.english}}</small>
      </button>
     </template>

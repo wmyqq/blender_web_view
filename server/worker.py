@@ -138,7 +138,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-select-nonmanifold"))
 try:
-    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces, native_select_similar_perimeter, native_select_similar_normal, native_select_similar_material, native_select_similar_face_sides, native_select_similar_vertex_edges, native_select_similar_vertex_faces, native_select_similar_vertex_normal
+    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces, native_select_similar_perimeter, native_select_similar_normal, native_select_similar_material, native_select_similar_face_sides, native_select_similar_vertex_edges, native_select_similar_vertex_faces, native_select_similar_vertex_normal, native_select_similar_edge_seam, native_select_similar_edge_sharpness
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
@@ -3908,6 +3908,39 @@ def verify_cardinal_ortho_object_cube(ob,data):
     require(len({i for _,i in nearest})==8 and all(error<=tolerance for error,_ in nearest),
             f"原生{label}立方体世界角点不符合放置")
 
+# Independent front-view rectangle uses native local +Z/-X/-Y basis.
+def validate_front_ortho_object_box(data):
+    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
+            data.get('kind')=='cube' and data.get('geometryMode')=='object' and data.get('selectMode') in {'v','e','f'} and
+            data.get('rotation')==[90,-90,0],"前视正交长方体参数无效")
+    params=data.get('params')
+    require(isinstance(params,dict) and set(params)=={'width','depth','height','uv'} and params.get('uv') is True,
+            "前视正交长方体需要独立局部 XYZ 尺寸及原生 UV")
+    local=[numeric(params[k],.0001,1000) for k in ('width','depth','height')]
+    half=[local[1]/2,local[2]/2,local[0]/2]
+    position=coords(data.get('at'))
+    expected=Vector((bpy.context.scene.cursor.location.y-half[1],0,0)).x
+    require(position[1]==expected,"前视正交长方体必须从原生游标 Y 朝 −Y 放置")
+    require(all(abs(v)+h<=10000 and Vector((v-h,0,0)).x!=Vector((v+h,0,0)).x for v,h in zip(position,half)),
+            "前视正交长方体超出有效世界范围")
+
+def verify_front_ortho_object_box(ob,data):
+    require(tuple(sizes(ob.data))==(8,12,6) and ob.data.uv_layers.active is not None and tuple(ob.scale)==(1,1,1),
+            "原生前视长方体几何或 UV 无效")
+    bpy.context.view_layer.update()
+    basis=Matrix(CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'][4])
+    require(all(abs(ob.matrix_world[r][c]-basis[r][c])<=2e-6 for r in range(3) for c in range(3)),
+            "原生前视长方体朝向不符合放置")
+    center=coords(data['at'])
+    p=data['params'];dims=[float(p[k]) for k in ('depth','height','width')]
+    tolerance=min(min(dims)*.01,max(4e-6,max(dims)*4e-6,max(abs(v) for v in center)*4e-6))
+    from itertools import product
+    corners=[tuple(float(center[k])+sign[k]*dims[k]/2 for k in range(3)) for sign in product((-1,1),repeat=3)]
+    points=[tuple(ob.matrix_world@v.co) for v in ob.data.vertices]
+    nearest=[min((math.dist(p,q),i) for i,q in enumerate(corners)) for p in points]
+    require(len({i for _,i in nearest})==8 and all(error<=tolerance for error,_ in nearest),
+            "原生前视长方体世界角点不符合放置")
+
 # Only these five non-top UV Sphere pointer placements are enabled. Use
 # exactly the corresponding certified native cardinal orientations.
 CARDINAL_OBJECT_UV_SPHERE_PLACEMENT={
@@ -5130,6 +5163,10 @@ def execute(p):
     if op == 'select_region':
         ob=obj_named(p.get('object'))
         data=p.get('data')
+        if isinstance(data,dict) and data.get('kind')=='SIMILAR_EDGE_SHARPNESS':
+            return native_select_similar_edge_sharpness(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        if isinstance(data,dict) and data.get('kind')=='SIMILAR_EDGE_SEAM':
+            return native_select_similar_edge_seam(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_VERT_NORMAL':
             return native_select_similar_vertex_normal(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_VERT_FACES':
@@ -6277,13 +6314,16 @@ def execute(p):
         return result
     selected = []
     primitive=None
+    front_box=op=='primitive' and data.get('placement')=='FRONT_ORTHO_OBJECT_BOX'
     cardinal_cube=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CUBE_PLACEMENT
     cardinal_uv_sphere=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_UV_SPHERE_PLACEMENT
     cardinal_cylinder=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CYLINDER_PLACEMENT
     cardinal_cone=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CONE_PLACEMENT
     cardinal_ico_sphere=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_ICO_SPHERE_PLACEMENT
     if op in {'cube','primitive','adjust_primitive'} and 'placement' in data:
-        if cardinal_ico_sphere:
+        if front_box:
+            validate_front_ortho_object_box(data)
+        elif cardinal_ico_sphere:
             validate_cardinal_ortho_object_ico_sphere(data)
         elif cardinal_cone:
             validate_cardinal_ortho_object_cone(data)
@@ -6306,6 +6346,7 @@ def execute(p):
         if current:
             require(editable(current) and not current.modifiers and not current.parent,"已更改对象不能继续调整创建参数")
         ob,primitive=build_primitive({**data,**({'kind':'cube'} if op=='cube' else {})})
+        if front_box:verify_front_ortho_object_box(ob,data)
         if cardinal_cube:verify_cardinal_ortho_object_cube(ob,data)
         if cardinal_uv_sphere:verify_cardinal_ortho_object_uv_sphere(ob,data)
         if cardinal_cylinder:verify_cardinal_ortho_object_cylinder(ob,data)

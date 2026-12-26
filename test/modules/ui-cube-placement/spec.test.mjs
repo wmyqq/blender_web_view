@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,conePlacementApex,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {frontBoxFootprintSpec,frontBoxMouseHeightSpec,canonicalFrontDepthProjection,cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,conePlacementApex,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -179,4 +179,18 @@ test('fixed back, left and bottom cone tips point towards the signed orthographi
   assert.deepEqual(conePlacementApex(left,'left'),[-2.5,-.5,3.5])
   const bottom=bottomCylinderPlacementSpec([1,2,1.5],[3,1,1.5],1.5)
   assert.deepEqual(conePlacementApex(bottom,'bottom'),[2,1,-.5])
+})
+
+test('front independent cuboid uses native local Z native X, world X native Y and signed -Y depth',()=>{
+  const f=frontBoxFootprintSpec([1,-.75,2],[4,-.75,4],-.75),anchor=[4,-.75,4]
+  assert.deepEqual(f,{width:2,depth:3,at:[2.5,-.75,3]})
+  assert.deepEqual(frontBoxFootprintSpec(anchor,[1,-.75,2],-.75),f)
+  const h=Math.fround(Math.SQRT2),result=frontBoxMouseHeightSpec(f,anchor,[5,-.75,5])
+  assert.deepEqual(result,{width:2,depth:3,height:h,at:[2.5,Math.fround(-.75-h/2),3]})
+  assert.deepEqual(frontBoxMouseHeightSpec(f,anchor,[6,-.75,4]),result)
+  assert.equal(frontBoxMouseHeightSpec(f,anchor,[3,-.75,3]),null)
+  assert.equal(frontBoxMouseHeightSpec(f,anchor,[5,-.7,5]),null)
+  assert.equal(canonicalFrontDepthProjection(anchor,([x,y,z])=>({x:80*x+5,y:-80*z+10})),true)
+  assert.equal(canonicalFrontDepthProjection(anchor,([x,y,z])=>({x:80*z,y:-80*x})),false)
+  assert.equal(canonicalFrontDepthProjection(anchor,([x,y,z])=>({x:80*x,y:80*z})),false)
 })
