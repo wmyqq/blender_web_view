@@ -1,6 +1,6 @@
 // Blender 5.3.1 contextual select_similar enum order, then Face Regions.
 // Freestyle is conditional in native builds; the Web does not support it.
-// Routes reuse their existing panels; edge length, direction, adjacent face count and face area query Blender natively.
+// Routes reuse their existing panels; edge length, direction, adjacent face count, face area and perimeter query Blender natively.
 export const similarRows=Object.freeze([
  ['VERT_NORMAL','法线','Normal','v',false],
  ['VERT_FACES','相邻面数量','Amount of Adjacent Faces','v',false],
@@ -27,9 +27,9 @@ export const similarRows=Object.freeze([
  ['FACE_REGIONS','面区域','Face Regions',null,false]
 ].map(([kind,label,english,domain,route])=>Object.freeze({kind,label,english,domain,route})))
 export const similarRowsFor=mode=>['v','e','f'].includes(mode)?similarRows.filter(r=>r.domain===mode||r.domain===null):[]
-export function similarAllowed(scope,{edgeMetric=false,edgeLength=edgeMetric,edgeFaceCount=false,faceMetric=false,faceArea=faceMetric,faceMaterial=false}={}){
+export function similarAllowed(scope,{edgeMetric=false,edgeLength=edgeMetric,edgeFaceCount=false,faceMetric=false,faceArea=faceMetric,facePerimeter=faceMetric,faceMaterial=false}={}){
  const enabled={EDGE_LENGTH:edgeLength,EDGE_DIR:edgeMetric,EDGE_FACES:edgeFaceCount,
-    FACE_MATERIAL:faceMaterial,FACE_AREA:faceArea,FACE_PERIMETER:faceMetric,FACE_NORMAL:faceMetric}
+    FACE_MATERIAL:faceMaterial,FACE_AREA:faceArea,FACE_PERIMETER:facePerimeter,FACE_NORMAL:faceMetric}
  return scope?similarRowsFor(scope.mode).filter(r=>r.route&&enabled[r.kind]).map(r=>r.kind):[]
 }
 export function canOpenSimilarMenu(event,canvas){

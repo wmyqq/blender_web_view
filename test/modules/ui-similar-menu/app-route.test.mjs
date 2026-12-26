@@ -112,7 +112,7 @@ test('actual App Shift+G opens current domain menu; only implemented matching me
  h.mode.value='e';h.mesh.value={...quad,count:[6,8,2]}
  assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,[]);h.menu.close()
  h.mode.value='f';h.mesh.value={...quad,count:[6,7,3]}
- assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['FACE_MATERIAL','FACE_PERIMETER','FACE_NORMAL']);h.menu.close()
+ assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['FACE_MATERIAL','FACE_NORMAL']);h.menu.close()
  h.mesh.value=structuredClone(quad)
  h.display.value='object';assert.equal(pressSimilar(h),false)
  h.display.value='edit';h.sel.value=[];assert.equal(pressSimilar(h),false)
@@ -136,9 +136,9 @@ test('actual App routes all seven choices through existing read-only selection f
     assert.equal(h[dialog].value,true);h.unchanged(before)
     if(dialog==='areaDialog')assert.equal(h.faceMetric.value,kind.slice(5))
     h[apply]();assert.equal(h[dialog].value,false)
-    if(kind==='EDGE_LENGTH'||kind==='EDGE_DIR'||kind==='EDGE_FACES'||kind==='FACE_AREA'){
+    if(kind==='EDGE_LENGTH'||kind==='EDGE_DIR'||kind==='EDGE_FACES'||kind==='FACE_AREA'||kind==='FACE_PERIMETER'){
       assert.deepEqual(h.sel.value,[0]);assert.equal(h.previews.length,1)
-      const req=h.previews.pop(),nativeKind=kind==='EDGE_FACES'?'SIMILAR_EDGE_FACES':kind==='EDGE_DIR'?'SIMILAR_EDGE_DIRECTION':kind==='EDGE_LENGTH'?'SIMILAR_EDGE_LENGTH':'SIMILAR_FACE_AREA',domain=kind.startsWith('EDGE')?'e':'f'
+      const req=h.previews.pop(),nativeKind=kind==='FACE_PERIMETER'?'SIMILAR_FACE_PERIMETER':kind==='EDGE_FACES'?'SIMILAR_EDGE_FACES':kind==='EDGE_DIR'?'SIMILAR_EDGE_DIRECTION':kind==='EDGE_LENGTH'?'SIMILAR_EDGE_LENGTH':'SIMILAR_FACE_AREA',domain=kind.startsWith('EDGE')?'e':'f'
       assert.equal(req.url,'/api/select-region')
       assert.deepEqual(req.wire,{object:'Cube',revision:1,selection:{kind:nativeKind,mode:domain,ids:[0],history:[],...(kind==='EDGE_FACES'?{}:{threshold:.01}),compare:'EQUAL'}})
       req.resolve({object:'Cube',revision:1,kind:nativeKind,mode:domain,ids:expected,history:[],...(kind==='EDGE_FACES'?{}:{threshold:.01}),compare:'EQUAL',extend:true})

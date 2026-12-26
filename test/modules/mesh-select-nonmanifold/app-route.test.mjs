@@ -206,3 +206,23 @@ test('edge adjacent-face count modal rejects invalid comparison, stale seed and 
  h.calls[0].resolve({...receipt,kind:'SIMILAR_EDGE_FACES',mode:'e',ids:[0,1],compare:'LESS'});await settle()
  assert.deepEqual(h.sel.value,[0]);assert.match(h.err.value,/无法验证/)
 })
+
+test('similar face perimeter reuses native world perimeter comparison, not face area or display diagonals',async t=>{
+ for(const compare of ['EQUAL','GREATER','LESS']){
+  const h=harness(t);h.mode.value='f';assert.ok(h.openSimilarFaceMetric('PERIMETER'))
+  assert.equal(h.areaThreshold.value,.01);assert.equal(h.areaCompare.value,'EQUAL');assert.equal(h.calls.length,0)
+  h.areaCompare.value=compare;assert.ok(h.applySimilarArea())
+  const selection={kind:'SIMILAR_FACE_PERIMETER',mode:'f',ids:[0],history:[0],threshold:.01,compare}
+  assert.deepEqual(JSON.parse(h.calls[0].options.body).selection,selection)
+  h.calls[0].resolve({...receipt,...selection,ids:[0],extend:true});await settle()
+  assert.deepEqual(h.sel.value,[0]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.status.value,/原生相似周长.*未写入存档/)
+ }
+})
+test('similar perimeter rejects stale reference selection, invalid threshold and area receipt',async t=>{
+ const h=harness(t);h.mode.value='f';assert.ok(h.openSimilarFaceMetric('PERIMETER'))
+ h.areaThreshold.value=NaN;assert.ok(!h.areaReady.value);assert.ok(!h.applySimilarArea())
+ h.areaThreshold.value=1;h.sel.value=[];assert.ok(!h.areaReady.value);assert.ok(!h.applySimilarArea());assert.equal(h.calls.length,0)
+ h.areaDialog.value=false;h.sel.value=[0];h.meshPickHistory.value=[0];assert.ok(h.openSimilarFaceMetric('PERIMETER'));assert.ok(h.applySimilarArea())
+ h.calls[0].resolve({...receipt,kind:'SIMILAR_FACE_AREA',mode:'f',ids:[0],threshold:.01,compare:'EQUAL'});await settle()
+ assert.deepEqual(h.sel.value,[0]);assert.match(h.err.value,/无法验证/)
+})

@@ -59,13 +59,17 @@ def native_select_similar_edge_faces(ob,data,*,editable,selectable,limit):
     return _native_select_trait(ob,data,editable=editable,selectable=selectable,limit=limit,loose=False,similar_edge_faces=True)
 
 
-def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=False,sides=False,similar_length=False,similar_area=False,similar_direction=False,similar_edge_faces=False):
-    similar_metric=similar_length or similar_area or similar_direction
-    metric_label='相邻面数量' if similar_edge_faces else '相似边方向' if similar_direction else '相似面积' if similar_area else '相似边长'
-    kind='SIMILAR_EDGE_FACES' if similar_edge_faces else 'SIMILAR_EDGE_DIRECTION' if similar_direction else 'SIMILAR_FACE_AREA' if similar_area else 'SIMILAR_EDGE_LENGTH' if similar_length else 'FACES_BY_SIDES' if sides else 'INTERIOR_FACES' if interior else 'LOOSE' if loose else KIND
+def native_select_similar_perimeter(ob,data,*,editable,selectable,limit):
+    return _native_select_trait(ob,data,editable=editable,selectable=selectable,limit=limit,loose=False,similar_perimeter=True)
+
+
+def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=False,sides=False,similar_length=False,similar_area=False,similar_direction=False,similar_edge_faces=False,similar_perimeter=False):
+    similar_metric=similar_length or similar_area or similar_direction or similar_perimeter
+    metric_label='相似周长' if similar_perimeter else '相邻面数量' if similar_edge_faces else '相似边方向' if similar_direction else '相似面积' if similar_area else '相似边长'
+    kind='SIMILAR_FACE_PERIMETER' if similar_perimeter else 'SIMILAR_EDGE_FACES' if similar_edge_faces else 'SIMILAR_EDGE_DIRECTION' if similar_direction else 'SIMILAR_FACE_AREA' if similar_area else 'SIMILAR_EDGE_LENGTH' if similar_length else 'FACES_BY_SIDES' if sides else 'INTERIOR_FACES' if interior else 'LOOSE' if loose else KIND
     keys={'kind','mode','ids','history'}|({'extend'} if loose or sides else set())|({'number','type'} if sides else set())|({'threshold','compare'} if similar_metric else {'compare'} if similar_edge_faces else set())
     need(isinstance(data,dict) and set(data)==keys and data.get('kind')==kind and
-         data.get('mode') in (('f',) if similar_area else ('e',) if similar_length or similar_direction or similar_edge_faces else ('v','e','f') if loose or interior or sides else ('v','e')) and
+         data.get('mode') in (('f',) if similar_area or similar_perimeter else ('e',) if similar_length or similar_direction or similar_edge_faces else ('v','e','f') if loose or interior or sides else ('v','e')) and
          (not (loose or sides) or type(data.get('extend')) is bool),
          "原生特征选择的域或参数无效")
     extend=data['extend'] if loose or sides else True
@@ -137,7 +141,7 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
         scratch_layer.objects.active=probe;probe.select_set(True,view_layer=scratch_layer)
         scratch.tool_settings.mesh_select_mode=(mode=='v',mode=='e',mode=='f')
         if similar_metric:
-            # Native length and area use the real linear transform; direction
+            # Native length, area and perimeter use the real linear transform; direction
             # also uses translation in its world-coordinate conversion. Reproduce normal channels exactly; do
             # not bake coordinates or silently assume identity for scaled objects.
             if ob.parent is None and not ob.constraints:
@@ -194,7 +198,7 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
                     # Blender4.3.2 editmesh_select.cc: Select Loose default
                     # replaces selection, explicit Extend preserves it.
                     # Non-Manifold defaults to Extend plus all five categories.
-                    result=operator(type='EDGE_FACES',compare=data['compare']) if similar_edge_faces else operator(type='EDGE_DIR' if similar_direction else 'FACE_AREA' if similar_area else 'EDGE_LENGTH',compare=data['compare'],threshold=data['threshold']) if similar_metric else operator(number=data['number'],type=data['type'],extend=extend) if sides else operator() if interior else operator(extend=extend) if loose else operator(extend=True,use_wire=True,use_boundary=True,
+                    result=operator(type='EDGE_FACES',compare=data['compare']) if similar_edge_faces else operator(type='FACE_PERIMETER' if similar_perimeter else 'EDGE_DIR' if similar_direction else 'FACE_AREA' if similar_area else 'EDGE_LENGTH',compare=data['compare'],threshold=data['threshold']) if similar_metric else operator(number=data['number'],type=data['type'],extend=extend) if sides else operator() if interior else operator(extend=extend) if loose else operator(extend=True,use_wire=True,use_boundary=True,
                         use_multi_face=True,use_non_contiguous=True,use_verts=True)
                 need(result=={'FINISHED'},"Blender 未完成原生特征选择")
                 if interior:

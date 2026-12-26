@@ -10,6 +10,7 @@ try:
     from native_edge_measure import read_edge_measurement
     from native_face_area import read_face_measurement
     from native_edge_angle import read_edge_angle_measurement
+    from native_face_angle import read_face_angle_measurement
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-36"))
@@ -136,7 +137,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-select-nonmanifold"))
 try:
-    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces
+    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces, native_select_similar_perimeter
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
@@ -3739,6 +3740,7 @@ def snapshot(name=None, preview=False):
                 base["faceAreaOverlay"] = read_face_measurement(target.data, target.matrix_world,
                     units, measure_grid, bpy.utils.units.to_string)
                 base["edgeAngleOverlay"] = read_edge_angle_measurement(target.data, target.matrix_world, units)
+                base["faceAngleOverlay"] = read_face_angle_measurement(target.data, target.matrix_world, units)
             # Map identical resolved materials to the same transient ordinal.
             # Native FACE_MATERIAL reads the mesh material array, not object overrides.
             # No pointer is serialized.
@@ -3833,7 +3835,7 @@ def build_primitive(data):
     # Native VIEW3D_OT_interactive_add supplies radius=1 and uniform
     # placement scale for UV Spheres. Preserve that exact native path for
     # the new certified cardinal markers, without changing legacy Add.
-    if kind=='uv_sphere' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_UV_SPHERE_PLACEMENT:
+    if kind=='uv_sphere' and isinstance(data.get('placement'),str) and (data['placement'] in CARDINAL_OBJECT_UV_SPHERE_PLACEMENT or data['placement'] in CARDINAL_EDIT_UV_SPHERE_PLACEMENT):
         native_options={**options,'radius':1,'scale':(options['radius'],)*3}
     # Native modal fixed cylinder likewise uses radius=1, depth=2 and
     # uniform placement scale=physical radius. Keep the existing history
@@ -4115,7 +4117,13 @@ CARDINAL_EDIT_CUBE_PLACEMENT={
     'BOTTOM_ORTHO_EDIT_CUBE':CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],
 }
 
+CARDINAL_EDIT_UV_SPHERE_PLACEMENT={
+    'FRONT_ORTHO_EDIT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
+    'RIGHT_ORTHO_EDIT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
+}
+
 EDIT_POINTER_PRIMITIVES={
+    **{marker:('uv_sphere',(482,992,512)) for marker in CARDINAL_EDIT_UV_SPHERE_PLACEMENT},
     **{marker:('cube',(8,12,6)) for marker in CARDINAL_EDIT_CUBE_PLACEMENT},
     'TOP_ORTHO_EDIT_CUBE':('cube',(8,12,6)),
     'TOP_ORTHO_EDIT_UV_SPHERE':('uv_sphere',(482,992,512)),
@@ -4155,9 +4163,9 @@ def verify_transformed_edit_cube(ob,data,original_matrix):
     require(len({i for _,i in nearest})==8 and all(error<=tolerance for error,_ in nearest),
             "原生编辑立方体世界角点不符合放置范围，未写入")
 
-def verify_transformed_edit_uv_sphere(ob,data,original_matrix):
+def verify_transformed_edit_uv_sphere(ob,data,original_matrix,axis=2):
     # Native UV-sphere vertices must occupy the requested world sphere, with
-    # its two poles on world Z and the requested extents after object compensation.
+    # two poles on the requested world axis and extents after object compensation.
     require(ob.matrix_world==original_matrix,"编辑 UV 球体改变了对象变换，未写入")
     center=coords(data['at'])
     radius=float(data['params']['radius'])
@@ -4166,7 +4174,7 @@ def verify_transformed_edit_uv_sphere(ob,data,original_matrix):
     require(len(selected)==482 and len(set(selected))==482,"编辑 UV 球体新世界顶点选区无效")
     require(all(abs(math.dist(p,center)-radius)<=tolerance for p in selected),
             "原生编辑 UV 球体世界半径不符合放置范围，未写入")
-    poles=[(float(center.x),float(center.y),float(center.z)+sign*radius) for sign in (-1,1)]
+    poles=[tuple(float(center[k])+(sign*radius if k==axis else 0) for k in range(3)) for sign in (-1,1)]
     require(all(sum(math.dist(p,pole)<=tolerance for p in selected)==1 for pole in poles) and
             all(abs(min(p[k] for p in selected)-(float(center[k])-radius))<=tolerance and
                 abs(max(p[k] for p in selected)-(float(center[k])+radius))<=tolerance for k in range(3)),
@@ -4302,7 +4310,8 @@ def validate_cardinal_ortho_edit_cube(ob,data):
             data.get('rotation')==rotation,f"{label}正交编辑立方体参数无效")
     reason=object_grab_block(ob)
     require(reason is None,reason or "编辑拖放需要普通可写独占网格")
-    require(ob.matrix_world.to_3x3()==Matrix.Identity(3),f"{label}正交编辑拖放当前仅支持纯平移对象")
+    require(ob.matrix_world.to_3x3()==Matrix.Identity(3) or edit_pointer_cube_similarity(ob),
+            f"{label}正交编辑拖放仅支持平移或旋转＋正均匀缩放，不支持非均匀、负缩放或剪切")
     params=data.get('params')
     require(isinstance(params,dict) and set(params)=={'size','uv'} and params.get('uv') is True,
             f"{label}正交编辑立方体仅支持固定比例和原生 UV")
@@ -4316,7 +4325,31 @@ def validate_cardinal_ortho_edit_cube(ob,data):
             f"{label}正交编辑立方体超出有效世界范围")
     return EDIT_POINTER_PRIMITIVES[marker][1]
 
-def edit_cardinal_cube_prefix(mesh,counts,loop_count,uv_names):
+def validate_cardinal_ortho_edit_uv_sphere(ob,data):
+    marker=data['placement']
+    label,axis,sign,rotation,_=CARDINAL_EDIT_UV_SPHERE_PLACEMENT[marker]
+    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
+            data.get('kind')=='uv_sphere' and data.get('geometryMode')=='edit' and data.get('selectMode') in {'v','e','f'} and
+            data.get('rotation')==rotation,f"{label}正交编辑 UV 球体参数无效")
+    reason=object_grab_block(ob)
+    require(reason is None,reason or "编辑拖放需要普通可写独占网格")
+    require(ob.matrix_world.to_3x3()==Matrix.Identity(3) or edit_pointer_cube_similarity(ob),
+            f"{label}正交编辑拖放仅支持平移或旋转＋正均匀缩放，不支持非均匀、负缩放或剪切")
+    params=data.get('params')
+    require(isinstance(params,dict) and set(params)=={'radius','segments','ring_count','uv'} and params.get('uv') is True and
+            type(params['segments']) is int and params['segments']==32 and type(params['ring_count']) is int and params['ring_count']==16,
+            f"{label}正交编辑 UV 球体仅支持固定32×16分段和原生 UV")
+    radius=numeric(params['radius'],.0001,1000)
+    position=coords(data.get('at'))
+    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*radius,0,0)).x
+    axis_name='XYZ'[axis]
+    direction=('+' if sign>0 else '−')+axis_name
+    require(position[axis]==expected,f"{label}正交编辑 UV 球体必须从原生游标 {axis_name} 朝 {direction} 放置")
+    require(all(abs(v)+radius<=10000 and Vector((v-radius,0,0)).x!=Vector((v+radius,0,0)).x for v in position),
+            f"{label}正交编辑 UV 球体超出有效世界范围")
+    return EDIT_POINTER_PRIMITIVES[marker][1]
+
+def edit_cardinal_primitive_prefix(mesh,counts,loop_count,uv_names):
     # Retain every old vertex/edge/face and corner UV, not just counts.
     # Conservatively reject unexpected native reindexing or old UV changes.
     nv,ne,nf=counts
@@ -4330,9 +4363,12 @@ def edit_cardinal_cube_prefix(mesh,counts,loop_count,uv_names):
 def primitive_into_edit_mesh(ob, data):
     pointer_placement='placement' in data
     cardinal_cube=pointer_placement and data.get('placement') in CARDINAL_EDIT_CUBE_PLACEMENT
+    cardinal_uv_sphere=pointer_placement and data.get('placement') in CARDINAL_EDIT_UV_SPHERE_PLACEMENT
+    cardinal_pointer=cardinal_cube or cardinal_uv_sphere
     expected_added=(validate_cardinal_ortho_edit_cube(ob,data) if cardinal_cube else
+                    validate_cardinal_ortho_edit_uv_sphere(ob,data) if cardinal_uv_sphere else
                     validate_top_ortho_edit_primitive(ob,data) if pointer_placement else None)
-    original_matrix=ob.matrix_world.copy() if cardinal_cube or pointer_placement and data.get('placement') in {'TOP_ORTHO_EDIT_CUBE','TOP_ORTHO_EDIT_UV_SPHERE','TOP_ORTHO_EDIT_ICO_SPHERE','TOP_ORTHO_EDIT_CYLINDER','TOP_ORTHO_EDIT_CONE'} and ob.matrix_world.to_3x3()!=Matrix.Identity(3) else None
+    original_matrix=ob.matrix_world.copy() if cardinal_pointer or pointer_placement and data.get('placement') in {'TOP_ORTHO_EDIT_CUBE','TOP_ORTHO_EDIT_UV_SPHERE','TOP_ORTHO_EDIT_ICO_SPHERE','TOP_ORTHO_EDIT_CYLINDER','TOP_ORTHO_EDIT_CONE'} and ob.matrix_world.to_3x3()!=Matrix.Identity(3) else None
     original_mesh=ob.data
     original_counts=tuple(sizes(original_mesh)) if pointer_placement else None
     require(editable(ob) and not ob.hide_get() and not ob.hide_viewport,"此网格处于只读或隐藏状态")
@@ -4340,10 +4376,10 @@ def primitive_into_edit_mesh(ob, data):
     require(abs(ob.matrix_world.to_3x3().determinant())>=1e-12,"对象变换不可逆，不能放置几何体")
     mode=data.get('selectMode','v')
     require(mode in {'v','e','f'},"编辑选择模式无效")
-    if cardinal_cube:
+    if cardinal_pointer:
         old_loop_count=len(original_mesh.loops)
         old_uv_names=tuple(layer.name for layer in original_mesh.uv_layers)
-        old_prefix=edit_cardinal_cube_prefix(original_mesh,original_counts,old_loop_count,old_uv_names)
+        old_prefix=edit_cardinal_primitive_prefix(original_mesh,original_counts,old_loop_count,old_uv_names)
     previous=[other for other in bpy.context.selected_objects if other!=ob]
     tool=bpy.context.tool_settings
     mode_before=tuple(tool.mesh_select_mode)
@@ -4365,15 +4401,16 @@ def primitive_into_edit_mesh(ob, data):
     if pointer_placement:
         require(ob.data==original_mesh and tuple(sizes(ob.data))==tuple(a+b for a,b in zip(original_counts,expected_added)) and
                 len(selection)==expected_added['vef'.index(mode)],"编辑拖放未生成当前网格中的完整新几何体选区")
-        if cardinal_cube:
+        if cardinal_pointer:
             require(all(name in ob.data.uv_layers for name in old_uv_names) and
-                    edit_cardinal_cube_prefix(ob.data,original_counts,old_loop_count,old_uv_names)==old_prefix,
-                    "正交编辑立方体改变了已有网格几何或 UV，未写入")
+                    edit_cardinal_primitive_prefix(ob.data,original_counts,old_loop_count,old_uv_names)==old_prefix,
+                    "正交编辑几何体改变了已有网格几何或 UV，未写入")
             start=original_counts['vef'.index(mode)]
             require(selection==list(range(start,start+expected_added['vef'.index(mode)])) and
-                    [v.index for v in ob.data.vertices if v.select and not v.hide]==list(range(original_counts[0],original_counts[0]+8)),
-                    "正交编辑立方体必须仅选择新增元素，未写入")
-            verify_transformed_edit_cube(ob,data,original_matrix)
+                    [v.index for v in ob.data.vertices if v.select and not v.hide]==list(range(original_counts[0],original_counts[0]+expected_added[0])),
+                    "正交编辑几何体必须仅选择新增元素，未写入")
+            if cardinal_cube:verify_transformed_edit_cube(ob,data,original_matrix)
+            else:verify_transformed_edit_uv_sphere(ob,data,original_matrix,CARDINAL_EDIT_UV_SPHERE_PLACEMENT[data['placement']][1])
         elif original_matrix is not None:
             if data['placement']=='TOP_ORTHO_EDIT_CUBE':verify_transformed_edit_cube(ob,data,original_matrix)
             elif data['placement']=='TOP_ORTHO_EDIT_UV_SPHERE':verify_transformed_edit_uv_sphere(ob,data,original_matrix)
@@ -4974,6 +5011,8 @@ def execute(p):
     if op == 'select_region':
         ob=obj_named(p.get('object'))
         data=p.get('data')
+        if isinstance(data,dict) and data.get('kind')=='SIMILAR_FACE_PERIMETER':
+            return native_select_similar_perimeter(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_EDGE_FACES':
             return native_select_similar_edge_faces(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_EDGE_DIRECTION':
