@@ -9,6 +9,7 @@ import {moveCornerVertex,nativeCornerSurface} from './native-corner-normals.mjs'
 import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS,EDGE_WEIGHT_MARKER_COLORS,nativeEdgeMarkerGroups} from './edge-wire-groups.mjs'
 import {createNativeEdgeMarkerOverlay,faceEdgeMarkerFlags} from './native-edge-marker-overlay.js'
 import {createFaceNormalOverlay,FACE_NORMAL_LENGTH_DEFAULT} from './native-face-normal-overlay.js'
+import {createVertexNormalOverlay} from './native-vertex-normal-overlay.js'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface,nearestLoopHit} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
@@ -246,6 +247,7 @@ export function viewport(host, handlers){
   let faceOrientation=false,materialType='SINGLE',previewing=false,solidMaterial=null,solvedMaterial
   let nativeEdgeOverlay=true,nativeMarkerLayer=null
   let faceNormalsOn=false,faceNormalLength=FACE_NORMAL_LENGTH_DEFAULT,faceNormalLayer=null,faceNormalLayerLength=null
+  let vertexNormalsOn=false,vertexNormalLayer=null,vertexNormalLayerLength=null
   let forbiddenObjectPicks=new Set()
   let operandWire='',activeOutline=null,solvedOutline=null,objectSelection={selected:[],active:null}
   const floatAttr = arr=>new T.Float32BufferAttribute(arr,3)
@@ -288,8 +290,9 @@ export function viewport(host, handlers){
     if(proportionalViewContext)checkProportionalViewGuard()
     // A geometry draft cannot reuse the original native polygon normals.
     // Keep the toggle, temporarily suppress the overlay, and redraw on restore.
-    if(faceNormalLayer)faceNormalLayer.visible=faceNormalsOn&&display==='edit'&&!sceneView&&
-      !previewing&&mesh===meshBase&&!grab&&!moving&&!dragStart&&!busy
+    const nativeNormalsVisible=display==='edit'&&!sceneView&&!previewing&&mesh===meshBase&&!grab&&!moving&&!dragStart&&!busy
+    if(faceNormalLayer)faceNormalLayer.visible=faceNormalsOn&&nativeNormalsVisible
+    if(vertexNormalLayer)vertexNormalLayer.visible=vertexNormalsOn&&nativeNormalsVisible
     if(!sceneView){renderer.render(scene,camera);paintObjectOrigins();paintCursor();paintProportionalCircle();paintExtrudeHandle();paintInsetHandle();return}
     extrudeHandle.style.display='none';insetHandle.style.display='none'
     cursorMarker.hidden=true;objectOrigins.update([])
@@ -401,7 +404,7 @@ export function viewport(host, handlers){
       meshGroup.remove(o);o.geometry.dispose()
       for(const material of [].concat(o.material))material.dispose()
     }
-    solidMaterial=null;nativeMarkerLayer=null;faceNormalLayer=null;faceNormalLayerLength=null
+    solidMaterial=null;nativeMarkerLayer=null;faceNormalLayer=null;faceNormalLayerLength=null;vertexNormalLayer=null;vertexNormalLayerLength=null
     geometry=solid=lines=points=facePoints=selected=evaluated=solved=activeOutline=solvedOutline=loopLine=null;loopIndex=null;loopRoute=null;loopSlide=null
   }
   function bindFaceOrientation(material){
@@ -573,6 +576,18 @@ export function viewport(host, handlers){
       if(faceNormalLayer)meshGroup.add(faceNormalLayer)
     }
     if(faceNormalLayer)faceNormalLayer.material.depthTest=!through&&!wireframe
+    if(vertexNormalLayer&&vertexNormalLayerLength!==faceNormalLength){
+      meshGroup.remove(vertexNormalLayer);vertexNormalLayer.geometry.dispose();vertexNormalLayer.material.dispose()
+      vertexNormalLayer=null
+    }
+    if(edit&&vertexNormalsOn&&mesh===meshBase&&!vertexNormalLayer){
+      vertexNormalLayer=createVertexNormalOverlay(T,mesh,g.matrixWorld,faceNormalLength,convert)
+      vertexNormalLayerLength=faceNormalLength
+      if(vertexNormalLayer)meshGroup.add(vertexNormalLayer)
+    }
+    if(vertexNormalLayer)vertexNormalLayer.material.depthTest=!through&&!wireframe
+    const nativeVertexNormals=!!vertexNormalLayer&&edit&&vertexNormalsOn&&mode==='v'
+    const pointsAfterNormals=nativeVertexMarkers||nativeVertexNormals
     nativeMarkerLayer?.update({domain:mode,selected:sel,active:activeElement,baseColor:new T.Color(wireColorHex),
       selectedColor:editColors.edge,activeColor:editColors.active,vertexSelectedColor:editColors.vertexEdge,
       faceFlags:nativeMarkerLayer&&mode==='f'?faceEdgeMarkerFlags(mesh.faces,sel,activeElement,hidden.f):null,
@@ -603,10 +618,10 @@ export function viewport(host, handlers){
     points.visible=edit&&mode==='v'
     // Native overlay draws vertices after edit edges. Three's transparent
     // marker pass must not cover the existing point markers at endpoints.
-    if(points.material.transparent!==nativeVertexMarkers){
-      points.material.transparent=nativeVertexMarkers;points.material.needsUpdate=true
+    if(points.material.transparent!==pointsAfterNormals){
+      points.material.transparent=pointsAfterNormals;points.material.needsUpdate=true
     }
-    points.renderOrder=nativeVertexMarkers?3:0
+    points.renderOrder=nativeVertexNormals?3.75:nativeVertexMarkers?3:0
     const wantsMaterial=wantsSolidMaterialPreview({materialType,wireframe,orientationOn,through,
       sceneView,previewing,useSolved,hiddenObject:mesh.objectHidden})
     if(wantsMaterial&&!solidMaterial){
@@ -638,7 +653,7 @@ export function viewport(host, handlers){
     const ids=edit?idsOfSelection():[]
     if(ids.length){
       if(mode==='v') selected=new T.Points(selectionGeometry(vertices(ids),ids,1,editColors.vertex),
-        new T.PointsMaterial({color:0xffffff,vertexColors:true,size:6,sizeAttenuation:false,depthTest:!through&&!wireframe,depthWrite:false,transparent:nativeVertexMarkers}))
+        new T.PointsMaterial({color:0xffffff,vertexColors:true,size:6,sizeAttenuation:false,depthTest:!through&&!wireframe,depthWrite:false,transparent:pointsAfterNormals}))
       else if(mode==='e'){
         const innerIds=nativeMarkerLayer?sel.filter(id=>!nativeMarkerLayer.markedIds.has(id)):sel
         selected=new T.LineSegments(selectionGeometry(vertices(innerIds.flatMap(i=>mesh.edges[i]||[])),innerIds,2,editColors.edge),
@@ -649,7 +664,7 @@ export function viewport(host, handlers){
         selected=new T.Mesh(selectionGeometry(vertices(tris.flatMap(t=>t.slice(0,3))),tris.map(t=>t[3]),3,editColors.face,editActiveFace),
           new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,opacity:wireframe?.12:.2,transparent:true,side:T.DoubleSide,depthWrite:false}))
       }
-      selected.renderOrder=nativeVertexMarkers?4:3;meshGroup.add(selected)
+      selected.renderOrder=pointsAfterNormals?4:3;meshGroup.add(selected)
       anchor.position.set(0,0,0);for(const i of ids) anchor.position.add(convert(mesh.vertices[i]))
       anchor.position.multiplyScalar(1/ids.length);g.updateMatrixWorld(true)
       if(!busy&&mesh.editable&&tool==='move'){
@@ -886,7 +901,7 @@ export function viewport(host, handlers){
       next.objectSelection.selected[0]!==mesh?.name)))cancelTransformDrag()
     if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
     grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
-    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;nativeEdgeOverlay=nextNativeEdgeOverlay;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;faceNormalsOn=!!next.faceNormalsOn;faceNormalLength=next.faceNormalLength??FACE_NORMAL_LENGTH_DEFAULT;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged||markerStyleChanged)draw();else choose()}}
+    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;nativeEdgeOverlay=nextNativeEdgeOverlay;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;faceNormalsOn=!!next.faceNormalsOn;vertexNormalsOn=!!next.vertexNormalsOn;faceNormalLength=next.faceNormalLength??FACE_NORMAL_LENGTH_DEFAULT;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged||markerStyleChanged)draw();else choose()}}
   function project(type){
     const next=type==='ortho'?orthographic:perspective
     if(next===camera)return
@@ -2117,6 +2132,13 @@ export function viewport(host, handlers){
         if(viewKey!=='back'||camera.getWorldDirection(new T.Vector3()).distanceTo(new T.Vector3(0,0,1))>1e-5||
           new T.Vector3(m[0],m[1],m[2]).distanceTo(new T.Vector3(-1,0,0))>1e-5||
           new T.Vector3(m[4],m[5],m[6]).distanceTo(new T.Vector3(0,1,0))>1e-5)return null
+      }else if(placement?.bottomFixed){
+        // Native bottom eye -Z, screen +X right and -Y up.
+        camera.updateMatrixWorld(true)
+        const m=camera.matrixWorld.elements
+        if(viewKey!=='bottom'||camera.getWorldDirection(new T.Vector3()).distanceTo(new T.Vector3(0,1,0))>1e-5||
+          new T.Vector3(m[0],m[1],m[2]).distanceTo(new T.Vector3(1,0,0))>1e-5||
+          new T.Vector3(m[4],m[5],m[6]).distanceTo(new T.Vector3(0,0,1))>1e-5)return null
       }else if(placement?.leftFixed){
         // Native left eye -X, screen -Y right and +Z up.
         camera.updateMatrixWorld(true)

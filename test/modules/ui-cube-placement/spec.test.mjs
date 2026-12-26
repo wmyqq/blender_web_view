@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cubePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {cubePlacementSpec,bottomCubePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -119,4 +119,10 @@ test('left fixed cube uses world -Y as screen right and extends negative X from 
   assert.deepEqual(leftCubePlacementSpec([.5,1,2],[.5,-2,3],.5),{size:3,at:[-1,-.5,3.5]})
   assert.deepEqual(leftCubePlacementSpec([-2,1,2],[-2,3,-1],-2),{size:3,at:[-3.5,2.5,.5]})
   for(const args of [[[1,0,0],[2,3,1],1],[[0,0,0],[0,0,0],0],[[-9999,0,0],[-9999,4,1],-9999],[[0,0,0],[0,1001,1],0]])assert.equal(leftCubePlacementSpec(...args),null)
+})
+
+test('bottom fixed cube uses world -Y as screen up and extends negative Z from the cursor plane',()=>{
+  assert.deepEqual(bottomCubePlacementSpec([1,2,1.5],[3,1,1.5],1.5),{size:2,at:[2,1,.5]})
+  assert.deepEqual(bottomCubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-3.5]})
+  for(const args of [[[0,0,1],[3,1,2],1],[[0,0,0],[0,0,0],0],[[0,0,-9999],[4,1,-9999],-9999],[[0,0,0],[1001,1,0],0]])assert.equal(bottomCubePlacementSpec(...args),null)
 })

@@ -2156,6 +2156,25 @@ def native_face_normal_vectors(me):
         return None
 
 
+def native_vertex_normal_vectors(me):
+    """Read original MeshVertex.normal, not custom/split corner normals."""
+    try:
+        result = []
+        for vertex in me.vertices:
+            if vertex.hide:
+                result.append(None)
+                continue
+            position = [float(x) for x in vertex.co]
+            normal = [float(x) for x in vertex.normal]
+            length_squared = sum(x*x for x in normal)
+            result.append([position, normal] if
+                          all(math.isfinite(x) for x in position + normal) and
+                          abs(length_squared - 1) < 1e-5 else None)
+        return result
+    except (AttributeError, ReferenceError, RuntimeError, TypeError, ValueError, OverflowError):
+        return None
+
+
 def protect_direct_mesh_transform(ob):
     require(editable(ob) and ob.visible_get() and not ob.hide_select and ob.mode=='OBJECT',
             "只支持可选、可见、本地独立网格的物体模式")
@@ -3671,6 +3690,7 @@ def snapshot(name=None, preview=False):
             base["edgeBevelWeights"] = native_edge_marker_values(target.data, 'bevel_weight_edge')
             if not preview:
                 base["faceNormalVectors"] = native_face_normal_vectors(target.data)
+                base["vertexNormalVectors"] = native_vertex_normal_vectors(target.data)
             # Map identical resolved materials to the same transient ordinal.
             # Native FACE_MATERIAL reads the mesh material array, not object overrides.
             # No pointer is serialized.
@@ -3770,12 +3790,13 @@ def build_primitive(data):
     return ob, {"kind":kind,"params":{**options,"uv":make_uv},"at":list(pos),"rotation":list(rot)}
 
 # Native automatic global plane-axis choices and towards-view orientation.
-# Front +Z,-X,-Y; right +Y,+Z,+X; back +Z,+X,+Y; left +Y,-Z,-X.
+# Front +Z,-X,-Y; right +Y,+Z,+X; back +Z,+X,+Y; left +Y,-Z,-X; bottom +X,-Y,-Z.
 CARDINAL_OBJECT_CUBE_PLACEMENT={
     'FRONT_ORTHO_OBJECT_CUBE':('前视',1,-1,[90,-90,0],((0,-1,0),(0,0,-1),(1,0,0))),
     'RIGHT_ORTHO_OBJECT_CUBE':('右视',0,1,[90,0,90],((0,0,1),(1,0,0),(0,1,0))),
     'BACK_ORTHO_OBJECT_CUBE':('后视',1,1,[-90,-90,0],((0,1,0),(0,0,1),(1,0,0))),
     'LEFT_ORTHO_OBJECT_CUBE':('左视',0,-1,[-90,0,90],((0,0,-1),(1,0,0),(0,-1,0))),
+    'BOTTOM_ORTHO_OBJECT_CUBE':('底视',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
 }
 
 def validate_cardinal_ortho_object_cube(data):
