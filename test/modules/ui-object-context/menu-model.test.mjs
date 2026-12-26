@@ -33,7 +33,7 @@ test('existing safe routes only, origin enum exact with independently allowed it
  assert.deepEqual(objectContextOriginAllowed(scope({allowed:{ORIGIN_GEOMETRY:true,ORIGIN_CURSOR:true}})),['ORIGIN_GEOMETRY','ORIGIN_CURSOR'])
  assert.deepEqual(objectContextOriginAllowed(scope({allowed:{GEOMETRY_ORIGIN:true,ORIGIN_CENTER_OF_MASS:true}})),['GEOMETRY_ORIGIN','ORIGIN_CENTER_OF_MASS'])
  assert.deepEqual(objectContextOriginAllowed(scope({allowed:{ORIGIN_CENTER_OF_MASS:true}})),['ORIGIN_CENTER_OF_MASS'])
- assert.deepEqual(objectContextOriginAllowed(scope({allowed:{ORIGIN_CENTER_OF_VOLUME:true}})),[])
+ assert.deepEqual(objectContextOriginAllowed(scope({allowed:{ORIGIN_CENTER_OF_VOLUME:true}})),['ORIGIN_CENTER_OF_VOLUME'])
  const onlyDelete=scope({allowed:{DELETE:true,ORIGIN_CURSOR:false,CONVERT:true}})
  assert.deepEqual(objectContextAllowed(onlyDelete),['DELETE']);assert.deepEqual(objectContextOriginAllowed(onlyDelete),[])
  assert.deepEqual(objectContextAllowed(scope({selection:{selected:['A','B'],active:'A'}})),['JOIN'])

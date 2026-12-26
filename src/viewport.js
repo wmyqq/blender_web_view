@@ -439,10 +439,9 @@ export function viewport(host, handlers){
       triangleIds?.push(i)
       return true
     })
-    // Native-style marked edge rings are opt-in/legacy-switchable in
-    // edge selection mode. Other selection domains retain their existing
-    // diagnostic wiring, so no unrelated selection visuals change.
-    const nativeEdges=nativeEdgeOverlay&&editMask&&mode==='e'
+    // Native-style marked edge rings use edge selection or vertex endpoint
+    // selection. Face mode retains its existing diagnostic wiring.
+    const nativeEdges=nativeEdgeOverlay&&editMask&&(mode==='e'||mode==='v')
     const markerPlan=nativeEdges?nativeEdgeMarkerGroups(mesh.edges,hidden,mesh.sharpEdges,mesh.seamEdges,mesh.edgeCreases,mesh.edgeBevelWeights):null
     const visualHidden=markerPlan?{...hidden,e:new Set([...hidden.e,...markerPlan.markedIds])}:hidden
     const wire=nativeEdges?edgeWireGroups(mesh.edges,true,visualHidden):
@@ -557,9 +556,11 @@ export function viewport(host, handlers){
     }
     lines.visible=!useSolved&&(wireframe||wire||edit&&(mode==='e'||tool==='loop'))
     const wireColorHex=wireframe?(edit?0xa9adb0:wireColor(mesh.name)):(edit?0x000000:0x202020)
-    nativeMarkerLayer?.update({selected:sel,active:activeElement,baseColor:new T.Color(wireColorHex),
-      selectedColor:editColors.edge,activeColor:editColors.active,
-      visible:edit&&mode==='e'&&nativeEdgeOverlay&&lines.visible,depthTest:!through&&!wireframe})
+    const nativeMarkerVisible=edit&&(mode==='e'||mode==='v')&&nativeEdgeOverlay&&lines.visible
+    const nativeVertexMarkers=!!nativeMarkerLayer&&nativeMarkerVisible&&mode==='v'
+    nativeMarkerLayer?.update({domain:mode,selected:sel,active:activeElement,baseColor:new T.Color(wireColorHex),
+      selectedColor:editColors.edge,activeColor:editColors.active,vertexSelectedColor:editColors.vertexEdge,
+      visible:nativeMarkerVisible,depthTest:!through&&!wireframe})
     const wireMaterials=Array.isArray(lines.material)?lines.material:[lines.material]
     // Native vertex-select wires interpolate the actual endpoint state.
     // Marker groups retain their existing seam/sharp colors separately.
@@ -584,6 +585,12 @@ export function viewport(host, handlers){
       }else material.color.setHex(edit?(material.userData.markerColor??wireColorHex):wireColorHex)
     }
     points.visible=edit&&mode==='v'
+    // Native overlay draws vertices after edit edges. Three's transparent
+    // marker pass must not cover the existing point markers at endpoints.
+    if(points.material.transparent!==nativeVertexMarkers){
+      points.material.transparent=nativeVertexMarkers;points.material.needsUpdate=true
+    }
+    points.renderOrder=nativeVertexMarkers?3:0
     const wantsMaterial=wantsSolidMaterialPreview({materialType,wireframe,orientationOn,through,
       sceneView,previewing,useSolved,hiddenObject:mesh.objectHidden})
     if(wantsMaterial&&!solidMaterial){
@@ -615,7 +622,7 @@ export function viewport(host, handlers){
     const ids=edit?idsOfSelection():[]
     if(ids.length){
       if(mode==='v') selected=new T.Points(selectionGeometry(vertices(ids),ids,1,editColors.vertex),
-        new T.PointsMaterial({color:0xffffff,vertexColors:true,size:6,sizeAttenuation:false,depthTest:!through&&!wireframe,depthWrite:false}))
+        new T.PointsMaterial({color:0xffffff,vertexColors:true,size:6,sizeAttenuation:false,depthTest:!through&&!wireframe,depthWrite:false,transparent:nativeVertexMarkers}))
       else if(mode==='e'){
         const innerIds=nativeMarkerLayer?sel.filter(id=>!nativeMarkerLayer.markedIds.has(id)):sel
         selected=new T.LineSegments(selectionGeometry(vertices(innerIds.flatMap(i=>mesh.edges[i]||[])),innerIds,2,editColors.edge),
@@ -626,7 +633,7 @@ export function viewport(host, handlers){
         selected=new T.Mesh(selectionGeometry(vertices(tris.flatMap(t=>t.slice(0,3))),tris.map(t=>t[3]),3,editColors.face,editActiveFace),
           new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,opacity:wireframe?.12:.2,transparent:true,side:T.DoubleSide,depthWrite:false}))
       }
-      selected.renderOrder=3;meshGroup.add(selected)
+      selected.renderOrder=nativeVertexMarkers?4:3;meshGroup.add(selected)
       anchor.position.set(0,0,0);for(const i of ids) anchor.position.add(convert(mesh.vertices[i]))
       anchor.position.multiplyScalar(1/ids.length);g.updateMatrixWorld(true)
       if(!busy&&mesh.editable&&tool==='move'){
@@ -856,7 +863,8 @@ export function viewport(host, handlers){
   }
   function setState(next){const displayChanged=next.display!==display;const leftLoop=tool==='loop'&&next.tool!=='loop';
     const nextNativeEdgeOverlay=next.nativeEdgeOverlay!==false
-    const markerStyleChanged=nextNativeEdgeOverlay!==nativeEdgeOverlay||nativeEdgeOverlay&&(next.mode==='e')!==(mode==='e')
+    const markerStyleChanged=nextNativeEdgeOverlay!==nativeEdgeOverlay||nativeEdgeOverlay&&
+      ((next.mode==='e'||next.mode==='v')!==(mode==='e'||mode==='v'))
     if(dragStart&&(next.busy||next.previewing||next.mode!==mode||next.display!==display||next.tool!==tool||
       next.sel.length!==dragStart.selection.length||!next.sel.every((v,i)=>v===dragStart.selection[i])||
       dragStart.objectScope&&(next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||

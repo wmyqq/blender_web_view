@@ -160,3 +160,7 @@ MESH-45/46：受证书约束的独立裸边等分（边选择域，边菜单 Sub
 - Certified uniform-scale/rotation edit cylinder preserves original mesh/UV and object transform while native output checks the two 32-point rings, axial height, radius, side connectivity and caps.
 - Set Origin → Center of Mass (Surface) uses the actual native surface-area weighted origin, not vertex average; verified valid faces only, with explicit preview and world geometry retained.
 - Edge selection mode defaults to source-aligned marked outer stroke + selected/active inner stroke, with seam > bevel weight > crease > sharp priority and an explicit legacy diagnostic toggle. Existing selection, move draft, X-ray/Wire behavior and no-write display semantics are retained; other selection domains remain on the legacy display until verified.
+
+- Certified positive uniform-scale/rotation Edit Cone completes all five basic native fixed shapes in the validated transform lane. World base ring and positive-Z apex, height, topology, original mesh/UV and new selection are verified; unsupported transforms remain unavailable.
+- Set Origin → Center of Mass (Volume) uses actual Blender volume centroid on a proved single outward-oriented convex closed shell with nonzero volume; explicit previews refuse open, concave, multi-shell or nonmanifold meshes instead of substituting a different center.
+- Native edge marker outer strokes also render in vertex selection mode with per-endpoint selection gradients and visible native-style vertex selection points; no model writes. Face mode remains legacy until independently verified.

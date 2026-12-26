@@ -13,7 +13,7 @@ const require=createRequire(import.meta.url),Vue=require('vue')
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
 const names=['keyboard','objectDeleteOpen','objectContextRequest','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
- 'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','openOriginToGeometry','openGeometryToOrigin','openOriginToSurface','openOrigin','canOriginToGeometry','canOriginToSurface','cursorWorld','canPlaceCursor','originAvailable','unitGridScopeAvailable','cursorGridAvailable','pivotOverride','nativePivot','pivotMode']
+ 'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','openOriginToGeometry','openGeometryToOrigin','openOriginToSurface','openOriginToVolume','openOrigin','canOriginToGeometry','canOriginToSurface','canOriginToVolume','cursorWorld','canPlaceCursor','originAvailable','unitGridScopeAvailable','cursorGridAvailable','pivotOverride','nativePivot','pivotMode']
 const selected=appDeclarations(app,names).nodes
 const core=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
 const block=appRange(app,app.source.indexOf('// UI21: source-aligned Object context menu'),app.source.length)
@@ -105,7 +105,7 @@ test('actual App plain main-canvas RMB is read-only, exact allowed routes and ge
   assert.ok(h.open());const req=h.options().request;assert.equal(await h.choose(id,req),true);assert.equal(h[dialog].value,true)
   if(id.startsWith('DUPLICATE')){assert.equal(h.duplicateLinked.value,id==='DUPLICATE_LINKED');assert.deepEqual(h.duplicateOffsets.value,[1,0,0])}
   if(id==='RENAME')assert.equal(h.renameText.value,object)
-  if(id.startsWith('ORIGIN_')||id==='GEOMETRY_ORIGIN')assert.deepEqual(h.originDraft.value,{object,revision:7,kind:id==='ORIGIN_CURSOR'?'cursor':id==='GEOMETRY_ORIGIN'?'geometry-origin':id==='ORIGIN_CENTER_OF_MASS'?'surface':'geometry'})
+  if(id.startsWith('ORIGIN_')||id==='GEOMETRY_ORIGIN')assert.deepEqual(h.originDraft.value,{object,revision:7,kind:id==='ORIGIN_CURSOR'?'cursor':id==='GEOMETRY_ORIGIN'?'geometry-origin':id==='ORIGIN_CENTER_OF_MASS'?'surface':id==='ORIGIN_CENTER_OF_VOLUME'?'volume':'geometry'})
   assert.equal(await h.choose(id,req),false);h.resetDialog();h.noMutation()
  }
  h.objectSelection.value={active:object,selected:[object,'Survivor']}
@@ -113,6 +113,16 @@ test('actual App plain main-canvas RMB is read-only, exact allowed routes and ge
  assert.equal(await h.choose('JOIN'),true);assert.equal(h.joinDialog.value,true)
  assert.deepEqual(h.joinDraft.value,{object,source:'Survivor',revision:7});h.noMutation()
 })
+test('actual App Volume origin requires plausible closed-shell counts, then dispatches only its distinct preview',async t=>{
+ const h=runtime(t);assert.ok(h.open());assert.ok(!h.options().scope.routes.includes('ORIGIN_CENTER_OF_VOLUME'));h.objectContextMenu.value.close()
+ h.state.value={...h.state.value,mesh:{...originalMesh,count:[8,12,6]}}
+ assert.ok(h.open());assert.ok(h.options().scope.routes.includes('ORIGIN_CENTER_OF_VOLUME'))
+ assert.equal(await h.choose('ORIGIN_CENTER_OF_VOLUME',h.options().request),true)
+ assert.equal(h.originDialog.value,true)
+ assert.deepEqual(h.originDraft.value,{object,revision:7,kind:'volume'})
+ h.noMutation()
+})
+
 test('actual App sticky selection/ref/frame/camera/modal ABA, wrong focus and stale choices cannot dispatch',async t=>{
  const h=runtime(t)
  for(const flag of ['objectDeleteOpen','wirePreviewOwner','deleteLoopBusy','edgeMenuRequest','faceMenuRequest','vertexMenuRequest','collapseOpen','outsetOpen','opSearchOpen','primitiveHeightDraft','menubarValue']){

@@ -106,7 +106,7 @@ test('Geometry to Origin is independently routed from the original Set Origin su
 })
 
 test('Surface origin is independently routed; volume and other origin commands are unavailable without proof',async t=>{
- const h=mount(t),req={key:'surface'};assert.ok(h.open(req,{ORIGIN_CENTER_OF_MASS:true,ORIGIN_CENTER_OF_VOLUME:true}));await h.flush()
+ const h=mount(t),req={key:'surface'};assert.ok(h.open(req,{ORIGIN_CENTER_OF_MASS:true}));await h.flush()
  h.press('ArrowRight');await h.flush()
  const origin=h.rows().filter(r=>originOrder.includes(kind(r)))
  assert.deepEqual(origin.map(r=>r.props.disabled),[true,true,true,false,true])
@@ -114,6 +114,17 @@ test('Surface origin is independently routed; volume and other origin commands a
  assert.equal(h.a.chooseOrigin('ORIGIN_CENTER_OF_VOLUME'),false)
  origin[3].props.onClick();await h.flush()
  assert.deepEqual(h.events.at(-1),['choose','ORIGIN_CENTER_OF_MASS',req])
+})
+
+test('Volume origin remains distinct from Surface and only runs when explicitly allowed',async t=>{
+ const h=mount(t),req={key:'volume'};assert.ok(h.open(req,{ORIGIN_CENTER_OF_VOLUME:true}));await h.flush()
+ h.press('ArrowRight');await h.flush()
+ const origin=h.rows().filter(r=>originOrder.includes(kind(r)))
+ assert.deepEqual(origin.map(r=>r.props.disabled),[true,true,true,true,false])
+ assert.equal(h.doc.activeElement.props['data-object-context-kind'],'ORIGIN_CENTER_OF_VOLUME')
+ assert.equal(h.a.chooseOrigin('ORIGIN_CENTER_OF_MASS'),false)
+ origin[4].props.onClick();await h.flush()
+ assert.deepEqual(h.events.at(-1),['choose','ORIGIN_CENTER_OF_VOLUME',req])
 })
 
 test('narrow clipped viewport: drill-in origin, all-disabled no-active menu, outside and lifecycle close without action or focus theft',async t=>{

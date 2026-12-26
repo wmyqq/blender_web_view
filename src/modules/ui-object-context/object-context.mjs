@@ -38,7 +38,7 @@ export const objectContextOriginRows=Object.freeze([
  row('ORIGIN_GEOMETRY','原点到几何体','Origin to Geometry',true),
  row('ORIGIN_CURSOR','原点到 3D 游标','Origin to 3D Cursor',true),
  row('ORIGIN_CENTER_OF_MASS','原点到质心（表面）','Origin to Center of Mass (Surface)',true),
- row('ORIGIN_CENTER_OF_VOLUME','原点到质心（体积）','Origin to Center of Mass (Volume)')
+ row('ORIGIN_CENTER_OF_VOLUME','原点到质心（体积）','Origin to Center of Mass (Volume)',true)
 ])
 // VIEW3D_MT_snap in official Blender 5.3.1 space_view3d.py:1489–1507.
 export const objectContextSnapRows=Object.freeze([
@@ -60,7 +60,7 @@ export function objectContextRows(scope){
    withDivider(commonRows[0]),...commonRows.slice(1),scope.localTarget?localRemove:collection,...endRows]:
   [...commonRows,scope.localTarget?localRemove:collection,...endRows]
 }
-const supported=Object.freeze(['JOIN','DUPLICATE','DUPLICATE_LINKED','RENAME','GEOMETRY_ORIGIN','ORIGIN_GEOMETRY','ORIGIN_CURSOR','ORIGIN_CENTER_OF_MASS','DELETE'])
+const supported=Object.freeze(['JOIN','DUPLICATE','DUPLICATE_LINKED','RENAME','GEOMETRY_ORIGIN','ORIGIN_GEOMETRY','ORIGIN_CURSOR','ORIGIN_CENTER_OF_MASS','ORIGIN_CENTER_OF_VOLUME','DELETE'])
 const validName=v=>typeof v==='string'&&v.length>0
 const booleanOrNull=v=>typeof v==='boolean'?v:null
 function objectOriginSnapAvailable(selection,objects,minimum){
@@ -136,10 +136,10 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
 export const sameObjectContext=(a,b)=>!!a&&!!b&&typeof a.key==='string'&&a.key===b.key
 export function objectContextAllowed(scope){
  if(!scope||!Array.isArray(scope.routes))return []
- return objectContextRows(scope).filter(r=>r.route&&(r.kind==='SET_ORIGIN'?['GEOMETRY_ORIGIN','ORIGIN_GEOMETRY','ORIGIN_CURSOR','ORIGIN_CENTER_OF_MASS'].some(k=>scope.routes.includes(k)):r.kind==='SNAP'?objectContextSnapAllowed(scope).length>0:scope.routes.includes(r.kind))).map(r=>r.kind)
+ return objectContextRows(scope).filter(r=>r.route&&(r.kind==='SET_ORIGIN'?['GEOMETRY_ORIGIN','ORIGIN_GEOMETRY','ORIGIN_CURSOR','ORIGIN_CENTER_OF_MASS','ORIGIN_CENTER_OF_VOLUME'].some(k=>scope.routes.includes(k)):r.kind==='SNAP'?objectContextSnapAllowed(scope).length>0:scope.routes.includes(r.kind))).map(r=>r.kind)
 }
 export function objectContextOriginAllowed(scope){
- return objectContextAllowed(scope).includes('SET_ORIGIN')?['GEOMETRY_ORIGIN','ORIGIN_GEOMETRY','ORIGIN_CURSOR','ORIGIN_CENTER_OF_MASS'].filter(k=>scope.routes.includes(k)):[]
+ return objectContextAllowed(scope).includes('SET_ORIGIN')?['GEOMETRY_ORIGIN','ORIGIN_GEOMETRY','ORIGIN_CURSOR','ORIGIN_CENTER_OF_MASS','ORIGIN_CENTER_OF_VOLUME'].filter(k=>scope.routes.includes(k)):[]
 }
 export function objectContextSnapAllowed(scope){
  if(!scope||!Array.isArray(scope.routes))return []

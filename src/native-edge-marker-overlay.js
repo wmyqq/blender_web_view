@@ -40,7 +40,7 @@ export function createNativeEdgeMarkerOverlay(T,plan,position){
   return {
     lines:items.map(item=>item.line),
     markedIds:plan.markedIds,
-    update({selected,active,baseColor,selectedColor,activeColor,visible,depthTest}){
+    update({domain,selected,active,baseColor,selectedColor,activeColor,vertexSelectedColor,visible,depthTest}){
       const chosen=new Set(selected)
       for(const {line,group} of items){
         line.visible=visible
@@ -48,7 +48,12 @@ export function createNativeEdgeMarkerOverlay(T,plan,position){
         const start=line.geometry.attributes.instanceColorStart,end=line.geometry.attributes.instanceColorEnd
         group.ids.forEach((id,i)=>{
           const color=id===active&&chosen.has(id)?activeColor:chosen.has(id)?selectedColor:baseColor
-          start.setXYZ(i,color.r,color.g,color.b);end.setXYZ(i,color.r,color.g,color.b)
+          // Native vertex mode uses the selected endpoint's edge color
+          // (including an active vertex); only the point itself is white.
+          const [a,b]=group.edges[i]
+          const left=domain==='v'?(chosen.has(a)?vertexSelectedColor:baseColor):color
+          const right=domain==='v'?(chosen.has(b)?vertexSelectedColor:baseColor):color
+          start.setXYZ(i,left.r,left.g,left.b);end.setXYZ(i,right.r,right.g,right.b)
         })
         start.data.needsUpdate=true
       }
