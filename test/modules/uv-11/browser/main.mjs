@@ -1,7 +1,9 @@
-import {createApp,ref,h} from 'vue'
-import Dialog from '../../../../src/modules/uv-11/UvSmartProjectDialog.vue'
-import {DEFAULT_SMART_PROJECT,smartProjectCommand} from '../../../../src/modules/uv-11/smart-project.mjs'
-import {uvUnwrapEligibility} from '../../../../src/modules/uv-02/uv-unwrap.mjs'
+// Node's default test discovery also visits fixture modules under test/.
+if (typeof document !== 'undefined') {
+const {createApp,ref,h}=await import('vue')
+const {default:Dialog}=await import('../../../../src/modules/uv-11/UvSmartProjectDialog.vue')
+const {DEFAULT_SMART_PROJECT,smartProjectCommand}=await import('../../../../src/modules/uv-11/smart-project.mjs')
+const {uvUnwrapEligibility}=await import('../../../../src/modules/uv-02/uv-unwrap.mjs')
 const state={display:'edit',mode:'f',enabled:true,epoch:1,revision:4,object:'Cube',
   uvInfo:{block:null,active:'UVMap',maps:['UVMap']},viewerOpen:false,faces:[[0,1,2],[2,3,4]],ids:[0,1]}
 const scope=uvUnwrapEligibility(state).scope
@@ -18,3 +20,4 @@ createApp({setup(){
     })
   ])
 }}).mount('#app')
+}
