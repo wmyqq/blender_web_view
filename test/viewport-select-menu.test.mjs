@@ -11,6 +11,7 @@ test('native mesh Select menu preserves group order, callbacks and disabled capa
     {id:'select-more',label:'More',enabled:true,run},
     {id:'select-less',label:'Less',enabled:false,run},
     {id:'select-similar-area',label:'Area',enabled:false,run},
+    {id:'select-similar-face-sides',label:'Polygon Sides',enabled:true,run},
     {id:'select-loose',label:'Loose',enabled:true,run},
     {id:'select-linked',label:'Linked',enabled:true,run},
     {id:'select-edge-loop',label:'Loops',enabled:true,run},
@@ -19,6 +20,7 @@ test('native mesh Select menu preserves group order, callbacks and disabled capa
   assert.deepEqual(tree.slice(0,3).map(x=>x.id),['select-all-mesh','select-none-mesh','invert-mesh-selection'])
   assert.deepEqual(tree.filter(x=>x.children).map(x=>x.id),['more-less','similar','traits','linked','loops'])
   assert.equal(tree.find(x=>x.id==='more-less').children[0].run,run)
+  assert.deepEqual(tree.find(x=>x.id==='similar').children.map(x=>[x.id,x.enabled]),[['select-similar-area',false],['select-similar-face-sides',true]])
   assert.equal(tree.find(x=>x.id==='more-less').children[1].enabled,false)
   assert.deepEqual(tree.find(x=>x.id==='loops').children.map(x=>[x.id,x.enabled]),[['select-edge-loop',true],['select-edge-ring',false]])
   assert.ok(tree.every(n=>!n.unimplemented||n.enabled===false&&!n.run))

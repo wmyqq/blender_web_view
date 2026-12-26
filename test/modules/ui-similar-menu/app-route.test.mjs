@@ -92,7 +92,7 @@ function runtime(t){
 }
 
 const edgeActions=['EDGE_LENGTH','EDGE_DIR','EDGE_FACES']
-const faceActions=['FACE_MATERIAL','FACE_AREA','FACE_PERIMETER','FACE_NORMAL']
+const faceActions=['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL']
 const pressSimilar=(h,options={})=>h.press('KeyG',{shiftKey:true,...options})
 test('actual App Shift+G opens current domain menu; only implemented matching metrics available, no selection/write on open or cancel',async t=>{
  const h=runtime(t)
@@ -108,7 +108,7 @@ test('actual App Shift+G opens current domain menu; only implemented matching me
  h.mode.value='e';h.sel.value=[0];h.mesh.value={...quad,matrix:null}
  assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['EDGE_FACES']);h.menu.close()
  h.mode.value='f';h.mesh.value={...quad,matrix:null,faceMaterialKeys:null}
- assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['FACE_MATERIAL']);h.menu.close()
+ assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['FACE_MATERIAL','FACE_SIDES']);h.menu.close()
  h.mode.value='e';h.mesh.value={...quad,count:[6,8,2]}
  assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,[]);h.menu.close()
  h.mode.value='f';h.mesh.value={...quad,count:[6,7,3]}
@@ -118,13 +118,14 @@ test('actual App Shift+G opens current domain menu; only implemented matching me
  h.display.value='edit';h.sel.value=[];assert.equal(pressSimilar(h),false)
  assert.equal(h.calls.length,0);assert.equal(h.previews.length,0)
 })
-test('actual App routes all seven choices through existing read-only selection functions, with existing thresholds and direct paths',async t=>{
+test('actual App routes all eight choices through existing read-only selection functions, with existing thresholds and direct paths',async t=>{
  const h=runtime(t)
  for(const [kind,dialog,apply,expected] of [
   ['EDGE_LENGTH','edgeLengthDialog','applySimilarEdgeLength',[0,1,2,3,4,5,6]],
   ['EDGE_DIR','edgeDirectionDialog','applySimilarEdgeDirection',[0,2,4,6]],
   ['EDGE_FACES','edgeFaceCountDialog','applySimilarEdgeFaceCount',[0,2,3,4,5,6]],
   ['FACE_AREA','areaDialog','applySimilarArea',[0,1]],
+  ['FACE_SIDES','areaDialog','applySimilarArea',[0,1]],
   ['FACE_PERIMETER','areaDialog','applySimilarArea',[0,1]],
   ['FACE_NORMAL','areaDialog','applySimilarArea',[0,1]],
   ['FACE_MATERIAL',null,null,[0,1]]
@@ -136,12 +137,12 @@ test('actual App routes all seven choices through existing read-only selection f
     assert.equal(h[dialog].value,true);h.unchanged(before)
     if(dialog==='areaDialog')assert.equal(h.faceMetric.value,kind.slice(5))
     h[apply]();assert.equal(h[dialog].value,false)
-    if(kind==='EDGE_LENGTH'||kind==='EDGE_DIR'||kind==='EDGE_FACES'||kind==='FACE_AREA'||kind==='FACE_PERIMETER'||kind==='FACE_NORMAL'){
+    if(kind==='EDGE_LENGTH'||kind==='EDGE_DIR'||kind==='EDGE_FACES'||kind==='FACE_AREA'||kind==='FACE_PERIMETER'||kind==='FACE_NORMAL'||kind==='FACE_SIDES'){
       assert.deepEqual(h.sel.value,[0]);assert.equal(h.previews.length,1)
-      const req=h.previews.pop(),nativeKind=kind==='FACE_NORMAL'?'SIMILAR_FACE_NORMAL':kind==='FACE_PERIMETER'?'SIMILAR_FACE_PERIMETER':kind==='EDGE_FACES'?'SIMILAR_EDGE_FACES':kind==='EDGE_DIR'?'SIMILAR_EDGE_DIRECTION':kind==='EDGE_LENGTH'?'SIMILAR_EDGE_LENGTH':'SIMILAR_FACE_AREA',domain=kind.startsWith('EDGE')?'e':'f'
+      const req=h.previews.pop(),nativeKind=kind==='FACE_SIDES'?'SIMILAR_FACE_SIDES':kind==='FACE_NORMAL'?'SIMILAR_FACE_NORMAL':kind==='FACE_PERIMETER'?'SIMILAR_FACE_PERIMETER':kind==='EDGE_FACES'?'SIMILAR_EDGE_FACES':kind==='EDGE_DIR'?'SIMILAR_EDGE_DIRECTION':kind==='EDGE_LENGTH'?'SIMILAR_EDGE_LENGTH':'SIMILAR_FACE_AREA',domain=kind.startsWith('EDGE')?'e':'f'
       assert.equal(req.url,'/api/select-region')
-      assert.deepEqual(req.wire,{object:'Cube',revision:1,selection:{kind:nativeKind,mode:domain,ids:[0],history:[],...(kind==='EDGE_FACES'?{}:{threshold:.01}),compare:'EQUAL'}})
-      req.resolve({object:'Cube',revision:1,kind:nativeKind,mode:domain,ids:expected,history:[],...(kind==='EDGE_FACES'?{}:{threshold:.01}),compare:'EQUAL',extend:true})
+      assert.deepEqual(req.wire,{object:'Cube',revision:1,selection:{kind:nativeKind,mode:domain,ids:[0],history:[],...(kind==='EDGE_FACES'||kind==='FACE_SIDES'?{}:{threshold:.01}),compare:'EQUAL'}})
+      req.resolve({object:'Cube',revision:1,kind:nativeKind,mode:domain,ids:expected,history:[],...(kind==='EDGE_FACES'||kind==='FACE_SIDES'?{}:{threshold:.01}),compare:'EQUAL',extend:true})
       await new Promise(resolve=>setImmediate(resolve))
     }
   }

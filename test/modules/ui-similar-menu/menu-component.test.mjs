@@ -57,7 +57,7 @@ function mount(t,{width=600,height=500}={}){
  return {a:api,events,doc,canvas,other,body,rows,press,flush,listeners,mask,open,resizeObservers}
 }
 const edge=['EDGE_LENGTH','EDGE_DIR','EDGE_FACES']
-const face=['FACE_MATERIAL','FACE_AREA','FACE_PERIMETER','FACE_NORMAL']
+const face=['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL']
 const kind=r=>r.props['data-similar-pointer-kind']
 test('compiled Vue exact contextual native enum order, disabled choices, one focus-safe dispatch',async t=>{
  const h=mount(t),req={key:'doc'}
@@ -86,7 +86,7 @@ test('unsupported vertex domain menu opens with only disabled native entries, Es
 })
 test('compiled Vue face contextual order, narrow viewport, pointer/IME/focus cancellation and actual routes only',async t=>{
  const h=mount(t,{width:190,height:170}),req={key:'face'}
- assert.ok(h.open(req,[...face,'FACE_SIDES'],{x:250,y:220},'f'));await h.flush()
+ assert.ok(h.open(req,[...face,'FACE_COPLANAR'],{x:250,y:220},'f'));await h.flush()
  assert.deepEqual(h.rows().map(kind),['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL','FACE_COPLANAR','FACE_SMOOTH','FACE_FREESTYLE','FACE_REGIONS'])
  assert.ok(h.a.position.value.width<=182&&h.a.position.value.maxHeight<=162)
  assert.equal(h.doc.activeElement.props['data-similar-pointer-kind'],'FACE_MATERIAL')
@@ -103,5 +103,5 @@ test('compiled Vue face contextual order, narrow viewport, pointer/IME/focus can
  assert.equal(h.doc.activeElement,h.other);assert.deepEqual(h.events.at(-1),['cancel',req])
  assert.ok(h.open(req,face,{x:250,y:220},'f'));await h.flush()
  h.listeners.get('win:blur')();await h.flush();assert.deepEqual(h.events.at(-1),['cancel',req])
- assert.equal(h.events.filter(x=>x[0]==='choose').length,4);assert.equal(h.listeners.size,0)
+ assert.equal(h.events.filter(x=>x[0]==='choose').length,5);assert.equal(h.listeners.size,0)
 })

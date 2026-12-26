@@ -70,6 +70,7 @@ export function createMeasureTextOverlay(host,kind,labelClass,valueKey,valueFiel
         }
         if(node.textContent!==entry.label)node.textContent=entry.label
         node.dataset.space=entry.space;node.dataset[valueKey]=String(entry[valueField])
+        if(entry.draft===true)node.dataset.draft='true';else delete node.dataset.draft
         node.style.left=entry.x+'px';node.style.top=entry.y+'px'
       }
       for(const [id,node] of nodes)if(!present.has(id)){node.remove();nodes.delete(id)}

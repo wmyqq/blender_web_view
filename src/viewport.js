@@ -16,6 +16,7 @@ import {createFaceAreaOverlay,faceAreaEntries} from './native-face-area-overlay.
 import {createEdgeAngleOverlay,edgeAngleEntries,edgeMeasureOffsets} from './native-edge-angle-overlay.js'
 import {createFaceAngleOverlay,faceAngleEntries} from './native-face-angle-overlay.js'
 import {createElementIndexOverlay,elementIndexEntries} from './native-element-index-overlay.js'
+import {liveEdgeLengthEntries} from './native-live-edge-length.js'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface,nearestLoopHit} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
@@ -313,9 +314,17 @@ export function viewport(host, handlers){
       const angleVisible=edgeAngleOn&&nativeSourceOverlayVisible
       const indexVisible=elementIndexOn&&nativeSourceOverlayVisible
       const offsets=edgeMeasureOffsets(lengthVisible,angleVisible,indexVisible&&mode==='e')
+      const liveLengthVisible=edgeMeasureOn&&display==='edit'&&!previewing&&mesh===meshBase&&
+        grab&&!grab.objectScope&&!grab.proportional&&!moving&&!dragStart&&!busy&&mode==='v'&&sel.length===1&&
+        grab.ids.size===1&&grab.ids.has(sel[0])&&
+        !(grab.axis&&grab.digits&&!Number.isFinite(Number(grab.digits)))&&
+        !(grab.axis&&grab.space==='LOCAL'&&!localAxisDirection(g.matrixWorld,worldAxes[grab.axis]))
+      const position=points?.geometry?.attributes?.position
+      const drawn=i=>position&&i>=0&&i<position.count?blender(new T.Vector3(position.getX(i),position.getY(i),position.getZ(i))):null
       edgeMeasurements.update(lengthVisible?
         edgeMeasureEntries(T,mesh,mode,sel,edgeMeasureSpace,g.matrixWorld,camera,host.clientWidth,host.clientHeight,convert)
-          .map(entry=>({...entry,y:entry.y+offsets.length})):[])
+          .map(entry=>({...entry,y:entry.y+offsets.length})):liveLengthVisible?
+        liveEdgeLengthEntries(T,mesh,mode,sel,edgeMeasureSpace,blender(grab.delta),drawn,g.matrixWorld,camera,host.clientWidth,host.clientHeight,convert):[])
       edgeAngles.update(angleVisible?
         edgeAngleEntries(T,mesh,mode,sel,edgeMeasureSpace,g.matrixWorld,camera,host.clientWidth,host.clientHeight,convert)
           .map(entry=>({...entry,y:entry.y+offsets.angle})):[])

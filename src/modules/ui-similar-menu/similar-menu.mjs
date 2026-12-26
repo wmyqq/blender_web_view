@@ -1,6 +1,6 @@
 // Blender 5.3.1 contextual select_similar enum order, then Face Regions.
 // Freestyle is conditional in native builds; the Web does not support it.
-// Routes reuse their existing panels; edge length, direction, adjacent face count, face area, perimeter, normal and material query Blender natively.
+// Routes reuse their existing panels; edge length, direction, adjacent face count, face area, sides, perimeter, normal and material query Blender natively.
 export const similarRows=Object.freeze([
  ['VERT_NORMAL','法线','Normal','v',false],
  ['VERT_FACES','相邻面数量','Amount of Adjacent Faces','v',false],
@@ -18,7 +18,7 @@ export const similarRows=Object.freeze([
  ['EDGE_FREESTYLE','Freestyle 边标记','Freestyle Edge Marks','e',false],
  ['FACE_MATERIAL','材质','Material','f',true],
  ['FACE_AREA','面积','Area','f',true],
- ['FACE_SIDES','多边形边数','Polygon Sides','f',false],
+ ['FACE_SIDES','多边形边数','Polygon Sides','f',true],
  ['FACE_PERIMETER','周长','Perimeter','f',true],
  ['FACE_NORMAL','法线','Normal','f',true],
  ['FACE_COPLANAR','共面','Coplanar','f',false],
@@ -27,9 +27,9 @@ export const similarRows=Object.freeze([
  ['FACE_REGIONS','面区域','Face Regions',null,false]
 ].map(([kind,label,english,domain,route])=>Object.freeze({kind,label,english,domain,route})))
 export const similarRowsFor=mode=>['v','e','f'].includes(mode)?similarRows.filter(r=>r.domain===mode||r.domain===null):[]
-export function similarAllowed(scope,{edgeMetric=false,edgeLength=edgeMetric,edgeFaceCount=false,faceMetric=false,faceArea=faceMetric,facePerimeter=faceMetric,faceMaterial=false}={}){
+export function similarAllowed(scope,{edgeMetric=false,edgeLength=edgeMetric,edgeFaceCount=false,faceMetric=false,faceArea=faceMetric,faceSides=faceMetric,facePerimeter=faceMetric,faceMaterial=false}={}){
  const enabled={EDGE_LENGTH:edgeLength,EDGE_DIR:edgeMetric,EDGE_FACES:edgeFaceCount,
-    FACE_MATERIAL:faceMaterial,FACE_AREA:faceArea,FACE_PERIMETER:facePerimeter,FACE_NORMAL:faceMetric}
+    FACE_MATERIAL:faceMaterial,FACE_AREA:faceArea,FACE_SIDES:faceSides,FACE_PERIMETER:facePerimeter,FACE_NORMAL:faceMetric}
  return scope?similarRowsFor(scope.mode).filter(r=>r.route&&enabled[r.kind]).map(r=>r.kind):[]
 }
 export function canOpenSimilarMenu(event,canvas){
