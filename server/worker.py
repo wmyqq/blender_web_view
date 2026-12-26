@@ -3351,15 +3351,18 @@ def root_object_snap_plan(data):
     require(any((p-o.location).length_squared>1e-12 for o,p in plan.items()),"对象位置没有变化")
     return plan,delta
 
-def native_objects_to_active(data):
-    # Blender 4.3.2 VIEW3D_OT_snap_selected_to_active calls
-    # snap_selected_to_location(use_offset=false). Use that operator with
-    # its own selected/editable object context, not the Keep Offset plan.
-    require(isinstance(data,dict) and set(data)=={'objects','active'}, "无效的活动项吸附请求")
+def native_objects_to_target(data,kind):
+    # Blender 4.3.2 Selection to Active and Selection to Cursor with
+    # use_offset=False both call snap_selected_to_location(use_offset=false).
+    # Keep their targets distinct and call the actual matching native operator.
+    require(kind in ('ACTIVE','CURSOR'), "无效原生吸附目标")
+    to_active=kind=='ACTIVE'
+    require(isinstance(data,dict) and set(data)=={'objects','active'}, "无效的逐对象吸附请求")
     names=data['objects']; active_name=data['active']
-    require(isinstance(names,list) and 2<=len(names)<=64 and all(isinstance(n,str) and 0<len(n)<=256 and
+    minimum=2 if to_active else 1
+    require(isinstance(names,list) and minimum<=len(names)<=64 and all(isinstance(n,str) and 0<len(n)<=256 and
             '\x00' not in n for n in names) and len(set(names))==len(names) and
-            isinstance(active_name,str) and active_name in names, "需要2至64个独立选择及其中的活动网格")
+            isinstance(active_name,str) and active_name in names, "需要有效独立选择及其中的活动网格")
     require(bpy.context.mode=='OBJECT' and active_snap_settings(),
             "请退出编辑模式并关闭自动关键帧、仅原点及跳过子级变换")
     view=active_snap_view()
@@ -3373,13 +3376,13 @@ def native_objects_to_active(data):
     objects=[by_name[n] for n in names]; active_ob=by_name[active_name]
     selected_before={o:bool(o.select_get()) for o in all_objects}; active_before=layer.objects.active
     layer.update()
-    target=coords(list(active_ob.matrix_world.translation))
+    scene=bpy.context.scene
+    target=coords(list(active_ob.matrix_world.translation if to_active else scene.cursor.location))
     require(any((o.matrix_world.translation-target).length_squared>1e-12 for o in objects),
-            "所有选中对象已在活动项原点，未生成存档")
+            "所有选中对象已在吸附目标，未生成存档")
     require(all(len(o.data.vertices)<=LIMIT and len(o.data.loops)<=LIMIT*4 for o in objects
                 if o.type=='MESH'), "原始网格超过吸附保护范围")
     before={o:o.matrix_world.copy() for o in all_objects}
-    scene=bpy.context.scene
     cursor_before=scene.cursor.matrix.copy();pivot_before=scene.tool_settings.transform_pivot_point
 
     # Protect original mesh identity, topology, coordinates and face
@@ -3408,7 +3411,8 @@ def native_objects_to_active(data):
                 "只支持独立普通本地网格：须可见可选、无父子、约束、动画、刚体、位置锁或修改器")
         require(all(not was or o.as_pointer() in selectable for o,was in selected_before.items()),
                 "存档原选区当前无法安全恢复")
-        require(bpy.ops.view3d.snap_selected_to_active.poll(), "原生 Selection to Active 在此视口不可用")
+        operator=bpy.ops.view3d.snap_selected_to_active if to_active else bpy.ops.view3d.snap_selected_to_cursor
+        require(operator.poll(), "对应原生逐对象吸附操作在此视口不可用")
         before_data={o:geometry_signature(o.data) for o in objects}
         before_channels={o:other_channels(o) for o in objects}
         active_location=active_ob.location.copy()
@@ -3424,8 +3428,8 @@ def native_objects_to_active(data):
             require(bpy.context.active_object==active_ob and
                     {o.as_pointer() for o in bpy.context.selected_editable_objects}=={o.as_pointer() for o in objects},
                     "无法建立精确的原生选择上下文")
-            result=bpy.ops.view3d.snap_selected_to_active()
-            require('FINISHED' in result, "原生 Selection to Active 未完成")
+            result=operator() if to_active else operator(use_offset=False)
+            require('FINISHED' in result, "原生逐对象吸附未完成")
         finally:
             for o,was in selected_before.items():
                 if bool(o.select_get())!=was:
@@ -3439,12 +3443,18 @@ def native_objects_to_active(data):
         if o in objects:
             expected.translation=target
         require(all(abs(o.matrix_world[r][c]-expected[r][c])<=2e-6 for r in range(4) for c in range(4)),
-                "选中对象未精确对齐活动原点或影响非选对象，未保存")
-    require(active_ob.location==active_location and scene.cursor.matrix==cursor_before and
+                "选中对象未精确对齐吸附目标或影响非选对象，未保存")
+    require((not to_active or active_ob.location==active_location) and scene.cursor.matrix==cursor_before and
             scene.tool_settings.transform_pivot_point==pivot_before and active_snap_settings() and
             all(geometry_signature(o.data)==before_data[o] and other_channels(o)==before_channels[o] and
                 o.animation_data is None for o in objects),
             "原始几何、活动对象、游标或非位置通道改变，未保存")
+
+def native_objects_to_active(data):
+    native_objects_to_target(data,'ACTIVE')
+
+def native_objects_to_cursor_individual(data):
+    native_objects_to_target(data,'CURSOR')
 
 def item_center_move_plan(ob,data):
     require(isinstance(data,dict) and data.get('space') in ('LOCAL','WORLD'),"坐标空间无效")
@@ -4817,6 +4827,11 @@ def execute(p):
         return result
     if op=='objects_to_active':
         native_objects_to_active(data)
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
+    if op=='objects_to_cursor_individual':
+        native_objects_to_cursor_individual(data)
         result=snapshot(p.get('object'))
         save(p['output'])
         return result

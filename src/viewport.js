@@ -11,6 +11,7 @@ import {nearestLoopSurface,nearestLoopHit} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
 import {proportionalViewStamp,sameProportionalViewStamp,proportionalRadiusCircle} from './modules/mesh-23/proportional-view-guard.mjs'
 import {createCirclePicker,createCircleVisibility} from './modules/circle-select/circle-select.mjs'
+import {selectionStrokeMode} from './modules/ui-selection-tool-group/selection-mode.mjs'
 import {createCircleGesture} from './modules/circle-select/circle-gesture.mjs'
 import {createLassoGesture,lassoMode} from './modules/lasso-select/lasso-gesture.mjs'
 import {createScreenSelectionProjection} from './modules/lasso-select/projected-selection.mjs'
@@ -2088,7 +2089,7 @@ export function viewport(host, handlers){
   function paintIdleCircle(event){
     if(circle.isActive())return
     const options=selectCircleTool&&handlers.persistentCircleOptions?.(),p=localCirclePoint(event)
-    paintCircleIndicator(options&&p&&event.pointerType==='mouse'&&!event.buttons?{...p,radius:options.radius,subtract:!!event.ctrlKey}:null)
+    paintCircleIndicator(options&&p&&event.pointerType==='mouse'&&!event.buttons?{...p,radius:options.radius,subtract:selectionStrokeMode(event,options.mode)==='SUB'}:null)
   }
   function beginCircleSelect(options={}){
     const r=canvas.getBoundingClientRect()
@@ -2151,7 +2152,8 @@ export function viewport(host, handlers){
     if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
   }
   function beginLassoPointer(e,entry){
-    const action=lassoMode(e,entry,display==='object')
+    const configured=entry==='persistent'?handlers.persistentSelectionMode?.('lasso'):undefined
+    const action=lassoMode(e,entry,display==='object',configured)
     if(!action)return false
     e.preventDefault();e.stopImmediatePropagation();pointer=null;canvas.focus({preventScroll:true})
     lassoPointer={id:e.pointerId,button:e.button,entry,x:e.clientX,y:e.clientY,dragged:false}
@@ -2159,7 +2161,7 @@ export function viewport(host, handlers){
     try{canvas.setPointerCapture(e.pointerId)}catch{
       lassoPointer=null;handlers.lassoFinish?.({reason:'capture',message:'无法捕获套索指针，未改变选区。'});return true
     }
-    if(!lasso.start(e,entry,localCirclePoint(e)))
+    if(!lasso.start(e,entry,localCirclePoint(e),configured))
       handlers.lassoFinish?.({reason:'unsupported',message:display==='object'?'当前对象或视角不支持原点套索，未改变选区。':'当前网格或视角不支持套索，未改变选区。实心模式仅 Ctrl+右键加选／Ctrl+Shift+右键减选。'})
     return true
   }
@@ -2277,7 +2279,8 @@ export function viewport(host, handlers){
         const objectScope=display==='object'?handlers.objectBoxScope?.():null
         if(display==='object'&&!objectScope){handlers.cancelBox?.();return}
         const x=e.clientX-r.left,y=e.clientY-r.top
-        const operation=persistentBox?(e.ctrlKey?'SUB':e.shiftKey?'ADD':'SET'):null
+        const operation=persistentBox?selectionStrokeMode(e,handlers.persistentSelectionMode?.('box')):null
+        if(persistentBox&&!operation){handlers.cancelBox?.();return}
         boxDrag={id:e.pointerId,x,y,endX:x,endY:y,originX:x,originY:y,button:e.button,
           subtract:persistentBox?operation==='SUB':e.button===1||(display==='object'?e.shiftKey:e.ctrlKey),
           persistent:!!persistentBox,operation,swept:false,display,mesh:meshBase,mode,xray,selection:[...sel],

@@ -1,13 +1,15 @@
+import {selectionStrokeMode} from '../ui-selection-tool-group/selection-mode.mjs'
 import {LASSO_MAX_POINTS,selectLasso,updateLassoSelection} from './lasso-select.mjs'
 import {OBJECT_LASSO_MAX_POINTS,selectObjectLasso} from '../../object-lasso-select.mjs'
 const sameArray=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i])
 const sameScope=(a,b)=>!!a&&!!b&&['epoch','revision','object','mode','xray','viewKey','workspace','tool','origins','active'].every(k=>a[k]===b[k])
-export function lassoMode(event,entry,object=false){
+export function lassoMode(event,entry,object=false,configured='SET'){
   if(event?.pointerType!=='mouse'||event.altKey||event.metaKey)return null
   if(entry==='shortcut')return event.button===2&&event.ctrlKey?(event.shiftKey?'SUB':'ADD'):null
-  if((entry==='tool'||entry==='persistent')&&event.button===0){
+  if(entry==='persistent'&&event.button===0)return selectionStrokeMode(event,configured)
+  if(entry==='tool'&&event.button===0){
     if(!event.shiftKey&&!event.ctrlKey)return 'SET'
-    if((object||entry==='persistent')&&event.shiftKey!==event.ctrlKey)return event.shiftKey?'ADD':'SUB'
+    if(object&&event.shiftKey!==event.ctrlKey)return event.shiftKey?'ADD':'SUB'
   }
   return null
 }
@@ -27,9 +29,9 @@ export function createLassoGesture({getScope,makeProjection,getSelection,onPath=
   }
   const inBounds=(projection,p)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&
     p.x>=0&&p.y>=0&&p.x<projection.width&&p.y<projection.height
-  function start(event,entry,p){
+  function start(event,entry,p,configured='SET'){
     if(session)return false
-    const scope=getScope(),mode=lassoMode(event,entry,scope?.mode==='object')
+    const scope=getScope(),mode=lassoMode(event,entry,scope?.mode==='object',configured)
     if(!mode||!scope)return false
     if((mode==='SET'||entry==='persistent')&&!scope.xray&&scope.mode!=='object'){
       onFinish({reason:'unsupported-set',message:'实心模式仅支持加选/减选；穿透模式才支持替换。'});return false

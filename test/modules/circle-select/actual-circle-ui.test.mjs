@@ -13,7 +13,7 @@ const start=js.indexOf('function circleSelectionState(){'),end=js.indexOf('onMou
 assert(start>=0&&end>start)
 test('actual App scope and selection use current geometry, no edit transaction, preserve surviving history; shape/circle/modal scope gates',t=>{
   const args={ref,watch,online:ref(true),objectDeleteOpen:ref(false),objectCircleRows:ref(null),
-    selectBoxTool:ref(false),selectCircleTool:ref(false),circleToolRadius:ref(25),CIRCLE_RADIUS_MAX:512,writable:ref(true),modelLocked:ref(false),display:ref('edit'),mode:ref('e'),
+    selectBoxTool:ref(false),selectCircleTool:ref(false),selectLassoTool:ref(false),selectionToolModes:ref({circle:'SUB'}),circleToolRadius:ref(25),CIRCLE_RADIUS_MAX:512,writable:ref(true),modelLocked:ref(false),display:ref('edit'),mode:ref('e'),
     tool:ref('select'),shading:ref('SOLID'),inCamera:ref(false),previewing:ref(false),localTarget:ref(null),
     numericTransform:ref(null),insetActive:ref(false),extrudeActive:ref(false),duplicateElementsActive:ref(false),
     slideVertexActive:ref(false),regionPending:ref(false),knifeScope:ref(null),proportionalSession:ref(null),meshContextOpen:ref(false),
@@ -43,8 +43,8 @@ test('actual App scope and selection use current geometry, no edit transaction, 
   c.finishCircleSelection();assert.equal(args.tool.value,'select');assert.deepEqual(args.sel.value,[0,1]);assert(checks>0)
   c.activateSelectCircle();assert.equal(args.selectCircleTool.value,true);assert.equal(args.tool.value,'select')
   assert(c.changeCircleToolRadius(40));assert(!c.changeCircleToolRadius(513))
-  assert.deepEqual(c.persistentCircleOptions(),{persistent:true,radius:40})
-  assert(c.beginPersistentCircle({x:12,y:13}));assert.equal(args.tool.value,'circle');assert.deepEqual(options,{persistent:true,radius:40,center:{x:12,y:13}})
+  assert.deepEqual(c.persistentCircleOptions(),{persistent:true,radius:40,mode:'SUB'})
+  assert(c.beginPersistentCircle({x:12,y:13}));assert.equal(args.tool.value,'circle');assert.deepEqual(options,{persistent:true,radius:40,mode:'SUB',center:{x:12,y:13}})
   c.finishCircleSelection('stroke-end');assert.equal(args.tool.value,'select');assert.equal(args.selectCircleTool.value,true)
   assert.deepEqual(args.sel.value,[0,1]);assert.equal(starts,2)
   assert.match(app,/circleScope:\(\)=>tool.value==='circle'\?circleSelectionState\(\):null/)

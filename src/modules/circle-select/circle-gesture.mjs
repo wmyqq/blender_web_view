@@ -1,3 +1,4 @@
+import {selectionStrokeMode,SELECTION_MODES} from '../ui-selection-tool-group/selection-mode.mjs'
 import {CIRCLE_RADIUS_DEFAULT,CIRCLE_RADIUS_MAX,resizeCircleRadius,circleWheelDirection,circleStrokeCenters,updateCircleSelection} from './circle-select.mjs'
 const sameScope=(a,b)=>!!a&&!!b&&['epoch','revision','object','mode','xray','viewKey','origins','active','workspace'].every(k=>a[k]===b[k])
 export function createCircleGesture({getScope,makePicker,getSelection,onSelection,onIndicator=()=>{},onFinish=()=>{},onBudgetExceeded=()=>{},onPersistentRadius=()=>{}}){
@@ -19,11 +20,11 @@ export function createCircleGesture({getScope,makePicker,getSelection,onSelectio
   const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null
   function start(center,options={}){
     if(session)return false
-    const persistent=options.persistent===true,toolRadius=options.radius
-    if(persistent&&(!Number.isSafeInteger(toolRadius)||toolRadius<1||toolRadius>CIRCLE_RADIUS_MAX))return false
+    const persistent=options.persistent===true,toolRadius=options.radius,mode=options.mode??'SET'
+    if(persistent&&(!Number.isSafeInteger(toolRadius)||toolRadius<1||toolRadius>CIRCLE_RADIUS_MAX||!SELECTION_MODES.includes(mode)))return false
     const scope=getScope(),picker=scope&&makePicker(scope)
     if(!picker||!['v','e','f','object'].includes(scope.mode)||typeof scope.xray!=='boolean')return false
-    session={scope:{...scope},picker,center:point(center),stroke:null,persistent,radius:toolRadius}
+    session={scope:{...scope},picker,center:point(center),stroke:null,persistent,radius:toolRadius,mode}
     show();return true
   }
   function brush(p){
@@ -58,9 +59,11 @@ export function createCircleGesture({getScope,makePicker,getSelection,onSelectio
     const persistent=session.persistent
     if(event.pointerType!=='mouse'||event.altKey||event.metaKey||session.stroke||!point(p)||
        (persistent?(event.button!==0||event.ctrlKey&&event.shiftKey):(![0,1].includes(event.button)||event.ctrlKey)))return true
+    const operation=persistent?selectionStrokeMode(event,session.mode):null
+    if(persistent&&!operation)return true
     session.center=point(p);session.stroke={pointerId:event.pointerId,
-      subtract:persistent?!!event.ctrlKey:event.button===1||!!event.shiftKey,
-      replace:persistent&&!event.shiftKey&&!event.ctrlKey,buttons:event.button===1?4:1,last:null}
+      subtract:persistent?operation==='SUB':event.button===1||!!event.shiftKey,
+      replace:persistent&&operation==='SET',buttons:event.button===1?4:1,last:null}
     brush(session.center);show();return true
   }
   function move(event,p){

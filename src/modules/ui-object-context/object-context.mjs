@@ -43,7 +43,7 @@ export const objectContextOriginRows=Object.freeze([
 // VIEW3D_MT_snap in official Blender 5.3.1 space_view3d.py:1489–1507.
 export const objectContextSnapRows=Object.freeze([
  row('SNAP_SELECTION_GRID','选中项到栅格','Selection to Grid'),
- row('SNAP_SELECTION_CURSOR','选中项到游标','Selection to Cursor'),
+ row('SNAP_SELECTION_CURSOR','选中项到游标','Selection to Cursor',true),
  row('SNAP_SELECTION_CURSOR_OFFSET','选中项到游标（保留偏移）','Selection to Cursor (Keep Offset)'),
  row('SNAP_SELECTION_ACTIVE','选中项到活动项','Selection to Active',true),
  row('SNAP_CURSOR_SELECTED','游标到选中项','Cursor to Selected',true,true),
@@ -51,7 +51,7 @@ export const objectContextSnapRows=Object.freeze([
  row('SNAP_CURSOR_GRID','游标到栅格','Cursor to Grid'),
  row('SNAP_CURSOR_ACTIVE','游标到活动项','Cursor to Active',true)
 ])
-const snapSupported=Object.freeze(['SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
+const snapSupported=Object.freeze(['SNAP_SELECTION_CURSOR','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
 const withDivider=r=>r.separator?r:Object.freeze({...r,separator:true})
 export function objectContextRows(scope){
  if(!scope||!Array.isArray(scope.selected)||!['MESH',null].includes(scope.activeKind))return []
@@ -63,8 +63,10 @@ export function objectContextRows(scope){
 const supported=Object.freeze(['JOIN','DUPLICATE','DUPLICATE_LINKED','RENAME','ORIGIN_CURSOR','DELETE'])
 const validName=v=>typeof v==='string'&&v.length>0
 const booleanOrNull=v=>typeof v==='boolean'?v:null
-export function objectSnapToActiveAvailable(selection,objects){
- if(!Array.isArray(selection?.selected)||selection.selected.length<2||selection.selected.length>64||
+function objectOriginSnapAvailable(selection,objects,minimum){
+ // The historical snapToActiveEligible metadata is a per-object proof of
+ // the same strict native object-location context for both no-offset modes.
+ if(!Array.isArray(selection?.selected)||selection.selected.length<minimum||selection.selected.length>64||
   new Set(selection.selected).size!==selection.selected.length||!selection.selected.includes(selection.active)||!Array.isArray(objects))return false
  const byName=new Map(objects.map(o=>[o?.name,o]))
  if(byName.size!==objects.length)return false
@@ -72,6 +74,8 @@ export function objectSnapToActiveAvailable(selection,objects){
   o.hidden===false&&o.viewportHidden===false&&o.viewportGloballyHidden===false&&o.selectableInView===true&&
   o.snapToActiveEligible===true})
 }
+export const objectSnapToActiveAvailable=(selection,objects)=>objectOriginSnapAvailable(selection,objects,2)
+export const objectSnapToCursorIndividualAvailable=(selection,objects)=>objectOriginSnapAvailable(selection,objects,1)
 const objectFingerprint=o=>Object.freeze([o.name,o.kind,booleanOrNull(o.editable),booleanOrNull(o.hidden),
  booleanOrNull(o.viewportHidden),booleanOrNull(o.viewportGloballyHidden),booleanOrNull(o.selectableInView),
  booleanOrNull(o.snapToActiveEligible)])
@@ -101,7 +105,8 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
  const nativePivot=typeof nativePivotMode==='string'?nativePivotMode:null
  const snapRoutes=snapSupported.filter(kind=>snapSafe&&allowed?.[kind]===true&&
   (kind!=='SNAP_CURSOR_SELECTED'||nativePivot==='MEDIAN_POINT')&&
-  (kind!=='SNAP_SELECTION_ACTIVE'||objectSnapToActiveAvailable(selection,objects)))
+  (kind!=='SNAP_SELECTION_ACTIVE'||objectSnapToActiveAvailable(selection,objects))&&
+  (kind!=='SNAP_SELECTION_CURSOR'||objectSnapToCursorIndividualAvailable(selection,objects)))
  const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes])
  const records=Object.freeze([...new Set([...selected,...(active===null?[]:[active]),...(localTarget===null?[]:[localTarget])])].map(n=>objectFingerprint(index.get(n))))
  const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot])

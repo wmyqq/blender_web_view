@@ -10,8 +10,8 @@ const props=defineProps({
 const emit=defineEmits(['select'])
 const tools=[
   {id:'select',icon:'select',label:'选择工具',detail:'单击选择'},
-  {id:'box',icon:'selectBox',label:'持续框选工具',detail:'拖框替换 · Shift 加选 · Ctrl 减选'},
-  {id:'circle',icon:'selectCircle',label:'持续圈选工具',detail:'逐笔圈选 · Shift 加选 · Ctrl 减选'},
+  {id:'box',icon:'selectBox',label:'持续框选工具',detail:'拖框按顶栏模式 · Shift 加选 · Ctrl 减选'},
+  {id:'circle',icon:'selectCircle',label:'持续圈选工具',detail:'逐笔圈选按顶栏模式 · Shift 加选 · Ctrl 减选'},
   {id:'lasso',icon:'selectLasso',label:'持续套索工具',detail:'物体原点／编辑穿透 · Shift 加选 · Ctrl 减选'},
 ]
 const byId=Object.fromEntries(tools.map(item=>[item.id,item]))

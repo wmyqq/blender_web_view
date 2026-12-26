@@ -500,3 +500,18 @@ test('Selection to Active exact verified two-object scope uses one new native op
  assert.equal(h.chooseTopSnap('SNAP_SELECTION_ACTIVE'),false)
  assert.equal(h.commits.length,2)
 })
+
+test('Selection to Cursor uses a separate no-offset native op, same single-object scope from RMB/top',async t=>{
+ const h=runtime(t)
+ h.state.value={...h.state.value,objects:h.state.value.objects.map(o=>({...o,snapToActiveEligible:o.kind==='MESH'}))}
+ assert.ok(h.open())
+ assert.ok(context.objectContextSnapAllowed(h.options().scope).includes('SNAP_SELECTION_CURSOR'))
+ assert.ok(!context.objectContextSnapAllowed(h.options().scope).includes('SNAP_SELECTION_CURSOR_OFFSET'))
+ assert.equal(await h.choose('SNAP_SELECTION_CURSOR'),true)
+ assert.deepEqual(h.commits,[['objects_to_cursor_individual',{objects:[object],active:object}]])
+ h.menubarValue.value='object';h.updateTopSnap(true)
+ assert.ok(h.topSnapAllowed.value.includes('SNAP_SELECTION_CURSOR'))
+ assert.equal(h.chooseTopSnap('SNAP_SELECTION_CURSOR'),true)
+ assert.deepEqual(h.commits.at(-1),['objects_to_cursor_individual',{objects:[object],active:object}])
+ assert.equal(h.commits.length,2)
+})

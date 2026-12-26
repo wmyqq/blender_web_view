@@ -302,6 +302,17 @@
 .properties .inspector-tabs button[data-context=material] { color: #cc6670; }
 .properties .content h3 { color: #e6e6e6; border-color: #484848; }
 .properties .content .row:not(.triple) > button { white-space: normal; text-align: center; }
+/* The right editor can be resized independently of the browser. Give these
+ * real selection actions full, one-line labels instead of forcing four
+ * Chinese button labels into four narrow, vertically wrapped columns. */
+.properties .content .mesh-selection-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+}
+.properties .content .row.mesh-selection-actions > button {
+  white-space: nowrap;
+  justify-content: center;
+}
 .properties .object-axis-stack { display: grid; gap: 1px; margin-block: 5px 9px; }
 .properties .object-axis-field {
   display: grid;
