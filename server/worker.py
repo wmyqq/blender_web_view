@@ -124,7 +124,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-snap-cursor"))
 try:
-    from edit_cursor_snap import edit_cursor_snap_block, apply_edit_cursor_snap, cursor_rotation_signature
+    from edit_cursor_snap import edit_cursor_snap_block, apply_edit_cursor_snap, cursor_rotation_signature, grid_vertex_witness
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
@@ -2964,7 +2964,7 @@ def native_cursor_to_world_origin(data):
             cursor.matrix==Matrix.Identity(4) and cursor.rotation_mode==rotation_mode,
             "原生游标位置、旋转或受保护场景异常，未保存")
 
-def native_cursor_grid_step(scene,preview=False,view=None):
+def native_cursor_grid_step(scene,preview=False,view=None,allow_edit=False):
     # Blender 4.3.2 view3d_draw.cc ED_view3d_grid_view_scale:
     # raw is_persp must be true (axis orthographic uses zoom/winmat).
     # RNA rna_space.cc binds is_perspective to is_persp and
@@ -2973,7 +2973,8 @@ def native_cursor_grid_step(scene,preview=False,view=None):
     # so METRIC / scale_length=1 is also exactly one world unit.
     # Do not extrapolate to other releases or native orthographic views.
     if (preview or tuple(bpy.app.version)!=(4,3,2) or scene is None or
-            scene.library or scene.override_library or bpy.context.mode!='OBJECT'):
+            scene.library or scene.override_library or
+            not (bpy.context.mode=='OBJECT' or allow_edit and bpy.context.mode=='EDIT_MESH')):
         return None
     if view is None:view=active_snap_view()
     if not view:return None
@@ -3099,6 +3100,19 @@ def object_grid_snap_needs_move(ob,selectable,context_available):
         return tuple(source)!=tuple(target)
     except ValueError:
         return None
+
+def edit_grid_snap_flags(obj,grid_step,block):
+    # Read-only per-original-vertex proof; unknown/out-of-range is null.
+    if grid_step!=1 or block is not None:return None
+    linear=obj.matrix_world.to_3x3();translation=obj.matrix_world.translation
+    flags=[]
+    for v in obj.data.vertices:
+        try:
+            world,target=grid_vertex_witness(linear,translation,v.co,native_unit_grid_target)
+            flags.append(tuple(world)!=tuple(target))
+        except ValueError:
+            flags.append(None)
+    return flags
 
 def snapshot(name=None, preview=False):
     obs = sorted((ob for ob in bpy.context.view_layer.objects if ob.type == 'MESH'), key=lambda ob: ob.name)
@@ -3248,6 +3262,7 @@ def snapshot(name=None, preview=False):
     extrude_vertex_reason,extrude_vertex_candidates=extrude_vertex_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if extrude_vertex_enabled else (None,[])
     mesh_too_large = max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4
     scale_reason="预览状态下不能缩放物体" if preview else object_scale_block(ob)
+    edit_snap_block=edit_cursor_snap_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,view=active_snap_view(),preview=preview)
     base = {
         "name": ob.name, "count": sizes(target.data), "editable": not preview and bool(editable(ob)),
         "meshWriteBlock": mesh_write_block(ob,editable=editable,preview=preview,too_large=mesh_too_large),
@@ -3272,7 +3287,8 @@ def snapshot(name=None, preview=False):
         **({"subdivideWireBlock":subdivide_wire_reason,"subdivideWireCandidates":subdivide_wire_candidates} if subdivide_wire_enabled else {}),
         **({"extrudeVertexBlock":extrude_vertex_reason,"extrudeVertexCandidates":extrude_vertex_candidates} if extrude_vertex_enabled else {}),
         "proportionalMoveBlock":proportional_move_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "editSnapCursorBlock":edit_cursor_snap_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,view=active_snap_view(),preview=preview),
+        "editSnapCursorBlock":edit_snap_block,
+        "editGridSnapNeedsMove":edit_grid_snap_flags(ob,grid_step,edit_snap_block),
         "knifeBlock":knife_reason,
         "knifePathBlock":knife_reason,
         "knifeFoldedPathBlock":knife_reason,
@@ -3472,26 +3488,48 @@ def build_primitive(data):
     require(max(sizes(ob.data))<=LIMIT,"几何数据超过编辑上限")
     return ob, {"kind":kind,"params":{**options,"uv":make_uv},"at":list(pos),"rotation":list(rot)}
 
-def validate_top_ortho_edit_cube(ob,data):
+EDIT_POINTER_PRIMITIVES={
+    'TOP_ORTHO_EDIT_CUBE':('cube',(8,12,6)),
+    'TOP_ORTHO_EDIT_UV_SPHERE':('uv_sphere',(482,992,512)),
+    'TOP_ORTHO_EDIT_ICO_SPHERE':('ico_sphere',(42,120,80)),
+}
+
+def validate_top_ortho_edit_primitive(ob,data):
+    marker=data.get('placement')
     require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
-            data.get('placement')=='TOP_ORTHO_EDIT_CUBE' and data.get('kind')=='cube' and
-            data.get('geometryMode')=='edit',"编辑拖放立方体参数无效")
+            isinstance(marker,str) and marker in EDIT_POINTER_PRIMITIVES and
+            data.get('kind')==EDIT_POINTER_PRIMITIVES[marker][0] and
+            data.get('geometryMode')=='edit',"编辑拖放几何体参数无效")
     reason=object_grab_block(ob)
     require(reason is None,reason or "编辑拖放需要普通可写独占网格")
-    require(ob.matrix_world.to_3x3()==Matrix.Identity(3),"编辑拖放立方体仅支持平移对象")
+    require(ob.matrix_world.to_3x3()==Matrix.Identity(3),"编辑拖放几何体仅支持平移对象")
     params=data.get('params')
-    require(isinstance(params,dict) and set(params)=={'size','uv'} and params.get('uv') is True and
-            data.get('rotation')==[0,0,0],"编辑拖放仅支持固定比例、无旋转立方体")
-    size=numeric(params['size'],.0001,1000)
+    require(isinstance(params,dict) and params.get('uv') is True and
+            data.get('rotation')==[0,0,0],"编辑拖放仅支持固定比例、无旋转几何体")
+    if marker=='TOP_ORTHO_EDIT_CUBE':
+        require(set(params)=={'size','uv'},"编辑拖放立方体参数无效")
+        half=numeric(params['size'],.0001,1000)/2
+    elif marker=='TOP_ORTHO_EDIT_UV_SPHERE':
+        require(set(params)=={'radius','segments','ring_count','uv'} and
+                type(params['segments']) is int and params['segments']==32 and
+                type(params['ring_count']) is int and params['ring_count']==16,
+                "编辑拖放 UV 球体仅支持固定 32×16 分段")
+        half=numeric(params['radius'],.0001,1000)
+    else:
+        require(set(params)=={'radius','subdivisions','uv'} and
+                type(params['subdivisions']) is int and params['subdivisions']==2,
+                "编辑拖放棱角球仅支持固定细分 2")
+        half=numeric(params['radius'],.0001,1000)
     position=coords(data.get('at'))
-    expected_z=Vector((0,0,bpy.context.scene.cursor.location.z+size/2))[2]
+    expected_z=Vector((0,0,bpy.context.scene.cursor.location.z+half))[2]
     require(position.z==expected_z,"编辑拖放底面必须位于原生游标 Z")
-    require(all(abs(v)+size/2<=10000 and Vector((v-size/2,0,0)).x!=Vector((v+size/2,0,0)).x for v in position),
-            "编辑拖放立方体超出有效世界范围")
+    require(all(abs(v)+half<=10000 and Vector((v-half,0,0)).x!=Vector((v+half,0,0)).x for v in position),
+            "编辑拖放几何体超出有效世界范围")
+    return EDIT_POINTER_PRIMITIVES[marker][1]
 
 def primitive_into_edit_mesh(ob, data):
     pointer_placement='placement' in data
-    if pointer_placement:validate_top_ortho_edit_cube(ob,data)
+    expected_added=validate_top_ortho_edit_primitive(ob,data) if pointer_placement else None
     original_mesh=ob.data
     original_counts=tuple(sizes(original_mesh)) if pointer_placement else None
     require(editable(ob) and not ob.hide_get() and not ob.hide_viewport,"此网格处于只读或隐藏状态")
@@ -3518,8 +3556,8 @@ def primitive_into_edit_mesh(ob, data):
     selected_seq={'v':ob.data.vertices,'e':ob.data.edges,'f':ob.data.polygons}[mode]
     selection=[el.index for el in selected_seq if el.select and not el.hide]
     if pointer_placement:
-        require(ob.data==original_mesh and tuple(sizes(ob.data))==tuple(a+b for a,b in zip(original_counts,(8,12,6))) and
-                len(selection)=={'v':8,'e':12,'f':6}[mode],"编辑拖放未生成当前网格中的完整新立方体选区")
+        require(ob.data==original_mesh and tuple(sizes(ob.data))==tuple(a+b for a,b in zip(original_counts,expected_added)) and
+                len(selection)==expected_added['vef'.index(mode)],"编辑拖放未生成当前网格中的完整新几何体选区")
     return settings,selection
 
 def snap_edit_vertices(ob,data):
@@ -5154,14 +5192,16 @@ def execute(p):
         result['selected']=selected
         save(p['output'])
         return result
-    if op in ('selection_to_cursor_individual','selection_to_active','cursor_to_edit_active','cursor_to_edit_selected','selection_to_cursor_keep_offset'):
+    if op in ('selection_to_cursor_individual','selection_to_active','cursor_to_edit_active','cursor_to_edit_selected','selection_to_cursor_keep_offset','selection_to_grid'):
         ob=obj_named(p.get('object'))
         selected=apply_edit_cursor_snap(ob,data,editable=editable,
                                         selectable=ob in bpy.context.selectable_objects,
                                         limit=LIMIT,view=active_snap_view(),to_active=op in ('selection_to_active','cursor_to_edit_active') or
                                         (op=='selection_to_cursor_keep_offset' and bpy.context.scene.tool_settings.transform_pivot_point=='ACTIVE_ELEMENT'),
                                         cursor_only=op in ('cursor_to_edit_active','cursor_to_edit_selected'),
-                                        keep_offset=op=='selection_to_cursor_keep_offset')
+                                        keep_offset=op=='selection_to_cursor_keep_offset',
+                                        grid_target=native_unit_grid_target if op=='selection_to_grid' else None,
+                                        grid_check=(lambda scene,view:native_cursor_grid_step(scene,view=view,allow_edit=True)==1) if op=='selection_to_grid' else None)
         result=snapshot(ob.name)
         result['selected']=selected
         save(p['output'])
@@ -5198,7 +5238,7 @@ def execute(p):
     selected = []
     primitive=None
     if op in {'cube','primitive','adjust_primitive'} and 'placement' in data:
-        require(op=='primitive' and data.get('placement')=='TOP_ORTHO_EDIT_CUBE' and data.get('geometryMode')=='edit',
+        require(op=='primitive' and isinstance(data.get('placement'),str) and data.get('placement') in EDIT_POINTER_PRIMITIVES and data.get('geometryMode')=='edit',
                 "编辑拖放参数只可用于原生编辑网格添加")
     if op in {'primitive','adjust_primitive'} and data.get('geometryMode')=='edit':
         ob=obj_named(p.get('object'))

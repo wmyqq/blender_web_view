@@ -156,7 +156,7 @@ const listeners = computed(() => {
 </template>
 
 <style scoped>
-.vertex-groups { min-width: 0; }
+.vertex-groups { min-width: 0; container-type: inline-size; container-name: vertexGroups; }
 .vertex-groups-list { display: grid; gap: 2px; list-style: none; margin: 4px 0; padding: 0; max-height: 11rem; overflow: auto; }
 .vertex-group-row { display: flex; gap: 4px; min-width: 0; align-items: center; border: 1px solid transparent; border-radius: 3px; padding: 3px; }
 .vertex-group-row.active { background: #424852; }
@@ -170,4 +170,27 @@ const listeners = computed(() => {
 .vertex-group-create input { flex: 1 1 4rem; min-width: 0; }
 .vertex-group-create button, .vertex-group-actions button { flex: 1 0 auto; justify-content: center; }
 .vertex-group-select { width: 100%; justify-content: center; margin: 4px 0; }
+/* A narrow Properties dock must leave enough text area to verify a group
+   name or the exact weight draft before submitting its existing action. */
+@container vertexGroups (max-width: 160px) {
+  .vertex-groups-list { grid-template-columns: minmax(0, 1fr); }
+  .vertex-group-row { gap: 3px; padding-inline: 2px; }
+  .vertex-group-create { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .vertex-group-create input { width: 100%; }
+  .vertex-group-edit :deep(.number-shell) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    padding-block: 2px;
+  }
+  .vertex-group-edit :deep(.number-shell > .number-label) {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .vertex-group-edit :deep(.number-shell > .number-input) {
+    width: 100%;
+    min-width: 0;
+  }
+}
 </style>

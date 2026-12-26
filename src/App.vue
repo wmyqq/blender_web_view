@@ -1614,7 +1614,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',cursor_to_world_origin:'3D 游标重置到世界原点',cursor_to_grid:'3D 游标原生单位栅格吸附',cursor_to_objects_selected:'3D 游标原生吸附到所选对象',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_cursor_keep_offset:'选区原生保留偏移吸附到游标',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',cursor_to_edit_selected:'3D 游标原生吸附到所选网格元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',objects_to_cursor_keep_offset:'选中项原生保留偏移吸附到游标',objects_to_grid:'物体原生逐个吸附到单位栅格',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',cursor_to_world_origin:'3D 游标重置到世界原点',cursor_to_grid:'3D 游标原生单位栅格吸附',cursor_to_objects_selected:'3D 游标原生吸附到所选对象',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_cursor_keep_offset:'选区原生保留偏移吸附到游标',selection_to_grid:'所选顶点原生逐个吸附到单位栅格',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',cursor_to_edit_selected:'3D 游标原生吸附到所选网格元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',objects_to_cursor_keep_offset:'选中项原生保留偏移吸附到游标',objects_to_grid:'物体原生逐个吸附到单位栅格',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
@@ -1874,7 +1874,7 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
       op==='visibility'&&data.target!==name.value
     const uvSelectionContext=()=>({epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
       object:name.value,mode:mode.value,display:display.value,ids:[...sel.value],history:[...meshPickHistory.value]})
-    const uvPickBefore=(['selection_to_cursor_keep_offset','cursor_to_world_origin','cursor_to_grid','cursor_to_edit_selected','cursor_to_edit_active','selection_to_active','proportional_move','planarize_faces','to_sphere','shrink_fatten','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
+    const uvPickBefore=(['selection_to_grid','selection_to_cursor_keep_offset','cursor_to_world_origin','cursor_to_grid','cursor_to_edit_selected','cursor_to_edit_active','selection_to_active','proportional_move','planarize_faces','to_sphere','shrink_fatten','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap'].includes(op))&&objectName===name.value&&r.mesh?.name===name.value?
       uvSelectionContext():null
     if(op==='loopcut'){mode.value='e';tool.value='select'}
     accept(r,['cube','empty','primitive'].includes(op)&&data.geometryMode!=='edit',preserveMeshSelection?[...sel.value]:r.selected??[])
@@ -2839,14 +2839,14 @@ function changePrimitivePlacementAspect(e,kind){
 const primitivePlacementTools={cube:'cube-add',uv_sphere:'sphere-add',cylinder:'cylinder-add',cone:'cone-add',ico_sphere:'ico-add'}
 const primitivePlacementLabels={cube:'立方体',uv_sphere:'UV 球体',cylinder:'圆柱体',cone:'圆锥体',ico_sphere:'棱角球'}
 const activePrimitivePlacement=computed(()=>Object.keys(primitivePlacementTools).find(k=>primitivePlacementTools[k]===tool.value)??null)
-const editCubePlacementBlock=computed(()=>{
+const editPrimitivePlacementBlock=computed(()=>{
   if(!writable.value||!mesh.value||mesh.value.objectGrabBlock!==null)return mesh.value?.objectGrabBlock||'请选择普通、可写、单个本地独占网格'
-  if(!editCubeTranslationMatrix(mesh.value.matrix))return '编辑拖放立方体仅支持平移对象，暂不支持旋转、缩放或剪切'
+  if(!editCubeTranslationMatrix(mesh.value.matrix))return '编辑拖放几何体仅支持平移对象，暂不支持旋转、缩放或剪切'
   if(camera.value!=='top'||projection.value!=='ortho'||shading.value!=='SOLID')return '按 Num7 进入顶视正交实心视图'
   return null
 })
 const cubePlacementAvailable=computed(()=>online.value&&!!state.value&&!busy.value&&
-  (display.value==='object'||display.value==='edit'&&editCubePlacementBlock.value===null&&['select','cube-add'].includes(tool.value))&&
+  (display.value==='object'||display.value==='edit'&&editPrimitivePlacementBlock.value===null&&['select','cube-add','sphere-add','ico-add'].includes(tool.value))&&
   !previewing.value&&!inCamera.value&&!localTarget.value&&!readOnlyObject.value&&!modelLocked.value&&
   !numericTransform.value&&!objectDeleteOpen.value&&shading.value==='SOLID'&&camera.value==='top'&&
   projection.value==='ortho'&&!!cursorWorld.value&&['select','cube-add','sphere-add','cylinder-add','cone-add','ico-add'].includes(tool.value)&&!vp?.hasGrab())
@@ -2863,7 +2863,7 @@ function cancelCubePlacement(message='几何体放置已取消'){
   status.value=message+' · 未写入存档'
 }
 function activateCubePlacement(kind='cube',toggle=true){
-  if(!Object.hasOwn(primitivePlacementTools,kind)||!cubePlacementAvailable.value||modePieModalPresent()||!vp||display.value==='edit'&&kind!=='cube')return
+  if(!Object.hasOwn(primitivePlacementTools,kind)||!cubePlacementAvailable.value||modePieModalPresent()||!vp||display.value==='edit'&&!['cube','uv_sphere','ico_sphere'].includes(kind))return
   if(activePrimitivePlacement.value===kind){
     if(toggle)cancelCubePlacement()
     else host.value?.querySelector('canvas')?.focus({preventScroll:true})
@@ -2876,7 +2876,7 @@ function activateCubePlacement(kind='cube',toggle=true){
     independentCylinder:kind==='cylinder'&&cylinderPlacementAspect.value!=='FIXED',
     mouseDepth:display.value==='object'&&((kind==='cube'&&cubePlacementAspect.value==='MOUSE')||(kind==='cylinder'&&cylinderPlacementAspect.value==='MOUSE')||(kind==='cone'&&conePlacementAspect.value==='MOUSE'))})
   tool.value=primitivePlacementTools[kind]
-  status.value=display.value==='edit'?'编辑网格固定立方体：顶视正交游标 Z 平面拖动，松开原生追加到当前网格并选择新元素，Esc取消 · 未写入存档':cubePlacementIntent.value.mouseDepth?'顶视正交'+(kind==='cube'?'长方体':primitivePlacementLabels[kind])+'：拖底面，释放锁定，向屏幕右上移动鼠标定正 Z 高，再次按左键确认；Esc取消 · 未写入存档':cubePlacementIntent.value.rectangle?'顶视正交长方体：拖出独立宽度 X 与深度 Y，松开后输入高度 Z 并确认 · 未写入存档':cubePlacementIntent.value.independentCylinder?'顶视正交圆柱体：拖出圆形底面半径，松开后输入独立高度 Z 并确认 · 未写入存档':'顶视正交固定比例'+primitivePlacementLabels[kind]+(kind==='cylinder'?'（高=直径）':kind==='cone'?'（高=底直径，顶半径0）':kind==='ico_sphere'?'（细分2，名义直径引导）':'')+'：在游标 Z 平面拖动对角，松开原生创建，Esc取消 · 未写入存档'
+  status.value=display.value==='edit'?'编辑网格固定'+primitivePlacementLabels[kind]+'：顶视正交游标 Z 平面拖动，松开原生追加到当前网格并选择新元素，Esc取消 · 未写入存档':cubePlacementIntent.value.mouseDepth?'顶视正交'+(kind==='cube'?'长方体':primitivePlacementLabels[kind])+'：拖底面，释放锁定，向屏幕右上移动鼠标定正 Z 高，再次按左键确认；Esc取消 · 未写入存档':cubePlacementIntent.value.rectangle?'顶视正交长方体：拖出独立宽度 X 与深度 Y，松开后输入高度 Z 并确认 · 未写入存档':cubePlacementIntent.value.independentCylinder?'顶视正交圆柱体：拖出圆形底面半径，松开后输入独立高度 Z 并确认 · 未写入存档':'顶视正交固定比例'+primitivePlacementLabels[kind]+(kind==='cylinder'?'（高=直径）':kind==='cone'?'（高=底直径，顶半径0）':kind==='ico_sphere'?'（细分2，名义直径引导）':'')+'：在游标 Z 平面拖动对角，松开原生创建，Esc取消 · 未写入存档'
   host.value?.querySelector('canvas')?.focus({preventScroll:true})
 }
 function cubePlacementPreview(spec){
@@ -2919,13 +2919,15 @@ function confirmPrimitiveHeight(){
 }
 function commitCubePlacement(scope,spec){
   if(scope?.display==='edit'){
-    const valid=scope===cubePlacementScope()&&scope.kind==='cube'&&editCubePlacementBlock.value===null&&spec&&Number.isFinite(spec.size)&&
-      spec.size>=.0001&&spec.size<=1000&&Array.isArray(spec.at)&&spec.at.length===3&&
-      spec.at.every(n=>Number.isFinite(n)&&Math.abs(n)<=10000)&&spec.at[2]===Math.fround(scope.baseZ+spec.size/2)&&!modePieModalPresent()
-    if(!valid){cancelCubePlacement('编辑网格立方体放置已失效');return}
+    const sphere=scope.kind==='uv_sphere',ico=scope.kind==='ico_sphere',round=sphere||ico,amount=round?spec?.radius:spec?.size
+    const valid=scope===cubePlacementScope()&&['cube','uv_sphere','ico_sphere'].includes(scope.kind)&&editPrimitivePlacementBlock.value===null&&
+      Number.isFinite(amount)&&amount>=.0001&&amount<=1000&&Array.isArray(spec.at)&&spec.at.length===3&&
+      spec.at.every(n=>Number.isFinite(n)&&Math.abs(n)<=10000)&&spec.at[2]===Math.fround(scope.baseZ+(round?amount:amount/2))&&!modePieModalPresent()
+    if(!valid){cancelCubePlacement('编辑网格几何体放置已失效');return}
     cubePlacementIntent.value=null;tool.value='select'
-    void edit('primitive',{kind:'cube',geometryMode:'edit',selectMode:scope.editMode,
-      placement:'TOP_ORTHO_EDIT_CUBE',params:{size:spec.size,uv:true},at:spec.at,rotation:[0,0,0]},scope.object)
+    const params=sphere?{radius:amount,segments:32,ring_count:16,uv:true}:ico?{radius:amount,subdivisions:2,uv:true}:{size:amount,uv:true}
+    void edit('primitive',{kind:scope.kind,geometryMode:'edit',selectMode:scope.editMode,
+      placement:sphere?'TOP_ORTHO_EDIT_UV_SPHERE':ico?'TOP_ORTHO_EDIT_ICO_SPHERE':'TOP_ORTHO_EDIT_CUBE',params,at:spec.at,rotation:[0,0,0]},scope.object)
     return
   }
   if(scope?.mouseDepth){
@@ -5204,6 +5206,28 @@ async function snapObjectsToCursor(){
   if(await pending)status.value=targets.length+' 个选中对象已按原生枢轴整体移动到 3D 游标（保留偏移）'
   return true
 }
+function snapEditGridAvailable(){
+  if(!unitGridScopeAvailable.value||!snapEditIndividualScope())return false
+  const selection=snapDraft.value.selection,m=mesh.value,flags=m?.editGridSnapNeedsMove
+  if(!Array.isArray(flags)||flags.length!==m.vertices?.length)return false
+  const domain=selection.mode==='e'?m.edges:selection.mode==='f'?m.faces:null
+  const selectedVertices=new Set()
+  for(const id of selection.ids){
+    const row=selection.mode==='v'?[id]:domain?.[id]
+    if(!Array.isArray(row)||row.length===0||!row.every(v=>Number.isInteger(v)&&v>=0&&v<flags.length))return false
+    for(const v of row)selectedVertices.add(v)
+  }
+  const known=[...selectedVertices].map(v=>flags[v])
+  return known.every(v=>typeof v==='boolean')&&known.some(v=>v===true)
+}
+async function snapEditToGrid(){
+  if(!snapEditGridAvailable())return false
+  const selection=snapDraft.value.selection
+  const pending=edit('selection_to_grid',{mode:selection.mode,ids:[...selection.ids]},selection.object)
+  snapDialog.value=false
+  if(await pending)status.value='所选顶点已原生逐个吸附到单位栅格（未焊接）'
+  return true
+}
 function snapEditKeepOffsetAvailable(){
   const pivot=state.value?.transformPivot?.mode
   return snapEditToCursorIndividualAvailable()&&
@@ -5316,7 +5340,7 @@ function availableSnap(id){
   if(id==='cursor-selection')return snapDraft.value?.display==='object'?snapObjectsCursorSelectedAvailable():snapEditIndividualScope()
   if(id==='cursor-origin')return originAvailable.value
   if(id==='cursor-grid')return cursorGridAvailable.value
-  if(id==='selection-grid')return snapObjectsGridAvailable()
+  if(id==='selection-grid')return snapDraft.value?.display==='edit'?snapEditGridAvailable():snapObjectsGridAvailable()
   if(id==='cursor-active')return snapDraft.value?.display==='edit'?snapEditToActiveAvailable():!!activeSnapTarget.value
   if(id==='selection-active')return snapDraft.value?.display==='edit'?snapEditToActiveAvailable():snapObjectsToActiveAvailable()
   if(id==='selection-cursor')return snapDraft.value?.display==='edit'?snapEditToCursorIndividualAvailable():snapObjectsOriginAvailable(false)
@@ -5327,7 +5351,7 @@ function chooseSnap(id){
   if(id==='cursor-selection')return snapCursor(true)
   if(id==='cursor-origin')return snapCursor(false)
   if(id==='cursor-grid')return snapCursorToGrid()
-  if(id==='selection-grid')return snapObjectsToGrid()
+  if(id==='selection-grid')return snapDraft.value?.display==='edit'?snapEditToGrid():snapObjectsToGrid()
   if(id==='cursor-active')return snapDraft.value?.display==='edit'?snapEditCursorToActive():snapCursorToActive()
   if(id==='selection-active')return snapDraft.value?.display==='edit'?snapEditToActive():snapObjectsToActive()
   if(id==='selection-cursor')return snapDraft.value?.display==='edit'?snapEditToCursorIndividual():snapObjectsToCursorIndividual()
@@ -9212,7 +9236,7 @@ function runEditViewportAux(id){
         <div :class="snapPlacement?'snap-spokes':'snap-actions'">
           <button v-for="slot in (snapPlacement?snapSlots:snapSlots.filter(s=>snapImplemented.has(s.id)))"
             :key="slot.id" type="button" :class="'snap-'+slot.direction" :data-direction="slot.direction"
-            :disabled="!availableSnap(slot.id)" :title="slot.id==='selection-grid'?'仅物体模式已证实透视1单位栅格；编辑点边面暂未接入':slot.id==='cursor-grid'?'仅支持已证实的透视1单位可见栅格；整数位置无需吸附':snapDraft?.display==='edit'&&['selection-cursor','selection-active','cursor-active','cursor-selection','selection-cursor-offset'].includes(slot.id)?(mesh?.editSnapCursorBlock||(slot.id==='selection-cursor-offset'?'按原生枢轴保留偏移；活动元素枢轴须完整直接点选历史':slot.id==='cursor-selection'?'真实原生枢轴和选区；无需活动元素':slot.id==='cursor-active'?'需要完整直接点选历史；游标吸附到活动元素，旋转不变':slot.id==='selection-active'?'需要完整直接点选历史；原生汇合到活动元素，不焊接':'原生所选顶点汇合，不焊接')):undefined" @click="chooseSnap(slot.id)">
+            :disabled="!availableSnap(slot.id)" :title="slot.id==='selection-grid'?'仅支持已证实的透视1单位可见栅格；原生逐物体或逐顶点吸附，不焊接':slot.id==='cursor-grid'?'仅支持已证实的透视1单位可见栅格；整数位置无需吸附':snapDraft?.display==='edit'&&['selection-cursor','selection-active','cursor-active','cursor-selection','selection-cursor-offset'].includes(slot.id)?(mesh?.editSnapCursorBlock||(slot.id==='selection-cursor-offset'?'按原生枢轴保留偏移；活动元素枢轴须完整直接点选历史':slot.id==='cursor-selection'?'真实原生枢轴和选区；无需活动元素':slot.id==='cursor-active'?'需要完整直接点选历史；游标吸附到活动元素，旋转不变':slot.id==='selection-active'?'需要完整直接点选历史；原生汇合到活动元素，不焊接':'原生所选顶点汇合，不焊接')):undefined" @click="chooseSnap(slot.id)">
             {{slot.label}}<small v-if="!snapImplemented.has(slot.id)">未实现</small>
           </button>
         </div>
@@ -9489,7 +9513,7 @@ function runEditViewportAux(id){
                   :active="tool==='knife'" :knife-enabled="knifeCanStart" :bisect-enabled="knifeGroupMenuEnabled&&!!bisectEligible"
                   :menu-enabled="knifeGroupMenuEnabled" :knife-label="knifeToolLabel" :knife-reason="knifeToolReason"
                   :bisect-reason="bisectGroupReason" @run="runKnifeBisectGroup"/>
-                <PrimitivePlacementToolGroup :enabled="cubePlacementAvailable" :active="activePrimitivePlacement" edit-only-cube :blocked-reason="editCubePlacementBlock||''" @run="activateCubePlacement"/>
+                <PrimitivePlacementToolGroup :enabled="cubePlacementAvailable" :active="activePrimitivePlacement" edit-placement :blocked-reason="editPrimitivePlacementBlock||''" @run="activateCubePlacement"/>
                 </template>
               </div>
               <div class="navigation" aria-label="视口导航">

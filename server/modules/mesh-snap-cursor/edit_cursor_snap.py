@@ -67,12 +67,26 @@ def cursor_rotation_signature(cursor):
     return (cursor.rotation_mode,tuple(cursor.rotation_euler),tuple(cursor.rotation_quaternion),
             tuple(cursor.rotation_axis_angle))
 
-def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,cursor_only=False,keep_offset=False):
+def grid_vertex_witness(linear,translation,position,grid_target):
+    # Source snap_sel_to_grid_exec multiplies the local point by the
+    # world linear block, adds translation, then floors on native grid.
+    world=linear@Vector(position)+translation
+    return world,grid_target(world)
+
+def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,cursor_only=False,keep_offset=False,
+                    grid_target=None,grid_check=None):
     context=bpy.context
     original_scene=context.scene
     original_mesh=obj.data
     original_matrix=obj.matrix_world.copy()
     cursor=original_scene.cursor.location.copy()
+    grid_witnesses={}
+    if grid_target is not None:
+        linear=original_matrix.to_3x3();translation=original_matrix.translation
+        grid_witnesses={i:grid_vertex_witness(linear,translation,source[0][3*i:3*i+3],grid_target)
+                        for i in vertices}
+        need(any(tuple(world)!=tuple(target) for world,target in grid_witnesses.values()),
+             "全部所选顶点已在单位栅格，未生成存档")
     scratch=mesh=probe=None
     try:
         scratch=bpy.data.scenes.new("Web Edit Cursor Scratch")
@@ -92,6 +106,11 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,c
         else:scratch.cursor.rotation_euler=original_scene.cursor.rotation_euler
         scratch_rotation=cursor_rotation_signature(scratch.cursor)
         scratch_cursor_matrix=scratch.cursor.matrix.copy()
+        if grid_target is not None:
+            # Native grid scale is scene-unit dependent; scratch must share
+            # the original certified units and same actual viewport.
+            scratch.unit_settings.system=original_scene.unit_settings.system
+            scratch.unit_settings.scale_length=original_scene.unit_settings.scale_length
         tools=scratch.tool_settings
         tools.mesh_select_mode=tuple(mode==key for key in 'vef')
         tools.transform_pivot_point=original_scene.tool_settings.transform_pivot_point
@@ -155,7 +174,16 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,c
                     need(context.scene==scratch and context.view_layer==layer and context.edit_object==probe and
                          probe.mode=='EDIT' and obj.mode=='OBJECT' and len(layer.objects)==1,
                          "原生隔离编辑上下文无法确认")
-                    if keep_offset:
+                    if grid_target is not None:
+                        need(grid_check(scratch,view) and context.region_data==area.spaces.active.region_3d and
+                             bpy.ops.view3d.snap_selected_to_grid.poll(),
+                             "原生编辑透视1单位栅格上下文无法确认")
+                        result=bpy.ops.view3d.snap_selected_to_grid()
+                        target=cursor
+                        need(scratch.cursor.matrix==scratch_cursor_matrix and
+                             cursor_rotation_signature(scratch.cursor)==scratch_rotation,
+                             "原生编辑栅格吸附改变了游标")
+                    elif keep_offset:
                         # Native Keep Offset uses the true active center for
                         # ACTIVE_ELEMENT; otherwise the raw scene pivot and
                         # native selected transverts. Read the matching native
@@ -250,14 +278,19 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,c
         target_rows=[]
         for i,position in enumerate(after_native):
             if i in vertices:
-                expected=(original_matrix@Vector(source[0][3*i:3*i+3])+offset if keep_offset else target)
+                if grid_target is not None:
+                    world,expected=grid_witnesses[i]
+                    if tuple(world)==tuple(expected):
+                        need(byte_row(output,i)==byte_row(source[0],i),"原本在栅格的顶点被改变，未保存")
+                else:
+                    expected=(original_matrix@Vector(source[0][3*i:3*i+3])+offset if keep_offset else target)
                 need(all(math.isfinite(v) and abs(v)<=10000 for v in position) and
                      (original_matrix@Vector(position)-expected).length<=2e-5,
                      "原生选中顶点未精确移动到目标或保留共同偏移")
                 target_rows.append(position)
             else:
                 need(byte_row(output,i)==byte_row(source[0],i),"原生吸附移动了未选顶点")
-        need(target_rows and (keep_offset or all(v==target_rows[0] for v in target_rows)),"原生选区未共同汇合")
+        need(target_rows and (grid_target is not None or keep_offset or all(v==target_rows[0] for v in target_rows)),"原生选区未共同汇合")
         need(any(byte_row(output,i)!=byte_row(source[0],i) for i in vertices),"选区已在目标处，未生成存档")
         return output
     finally:
@@ -265,9 +298,13 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,c
         if mesh is not None:bpy.data.meshes.remove(mesh)
         if scratch is not None:bpy.data.scenes.remove(scratch)
 
-def apply_edit_cursor_snap(obj,data, *, editable, selectable, limit, view, to_active=False, cursor_only=False, keep_offset=False):
+def apply_edit_cursor_snap(obj,data, *, editable, selectable, limit, view, to_active=False, cursor_only=False, keep_offset=False, grid_target=None,grid_check=None):
     block=edit_cursor_snap_block(obj,editable=editable,selectable=selectable,limit=limit,view=view)
     need(block is None,block)
+    need((grid_target is None and grid_check is None) or
+         (callable(grid_target) and callable(grid_check) and not (to_active or cursor_only or keep_offset) and
+          grid_check(bpy.context.scene,view)),
+         "仅支持已证实的原生透视1单位编辑栅格")
     if keep_offset:
         pivot=bpy.context.scene.tool_settings.transform_pivot_point
         need(not cursor_only and pivot in ('BOUNDING_BOX_CENTER','MEDIAN_POINT','INDIVIDUAL_ORIGINS','ACTIVE_ELEMENT','CURSOR') and
@@ -306,7 +343,7 @@ def apply_edit_cursor_snap(obj,data, *, editable, selectable, limit, view, to_ac
             scene.tool_settings.transform_pivot_point==original_pivot and tuple(scene.tool_settings.mesh_select_mode)==original_mode and
             (layer.objects.active,tuple((o.as_pointer(),bool(o.select_get())) for o in layer.objects))==native_selection and
             ids_signature()==project_ids)
-    after=_scratch_native(obj,mode,ids,vertices,source,view,history,active,cursor_only,keep_offset)
+    after=_scratch_native(obj,mode,ids,vertices,source,view,history,active,cursor_only,keep_offset,grid_target,grid_check)
     need(context_preserved() and protected_signature(obj)==before and co_buffer(mesh).tobytes()==source[0].tobytes(),
          "原始网格或场景在隔离吸附期间改变，未写入")
     if cursor_only:

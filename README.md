@@ -140,3 +140,7 @@ MESH-45/46：受证书约束的独立裸边等分（边选择域，边菜单 Sub
 - Edit-mode stock cube drag: in certified single local, translation-only mesh scope, a fixed cube is appended via the actual native mesh operator; existing mesh/UV stay unchanged and only new element selection is returned. Other edit drag shapes and unsupported transforms remain unavailable.
 - Material display color: keep the real color action immediately accessible with exact raw RGBA in a separate expandable section; only existing native material write routes are used.
 - Selection to Grid in object mode: in the certified visible unit perspective grid, move each admissible object's origin individually using the native operator; objects already on-grid, relative non-location channels, original selection, and mesh assets are preserved.
+
+- Edit-mode fixed UV Sphere and Icosphere drag use the same strict translation-only single local mesh scope as edit cube, appending native geometry and selecting only new elements. Existing mesh/UV and other objects remain unchanged. Icosphere uses a nominal circular diameter guide, not the exact faceted outline.
+- Vertex Groups narrow panel displays complete group-name and precise weight entry fields, preserving native lock restrictions and original group/mesh data; list no longer horizontally overflows.
+- Edit-mode Selection to Grid uses the native per-vertex grid operator for real point, edge or face selections in the same certified perspective unit-grid scope; no welding, unchanged unselected coordinates, topology, attributes and original active history.
