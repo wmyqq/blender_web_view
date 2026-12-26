@@ -6,7 +6,7 @@ import {createSolidMaterialSurface} from './modules/mat-05/solid-material-surfac
 import {wantsSolidMaterialPreview} from './modules/mat-05/solid-material-layout.mjs'
 import {acceptsDisplayedColor,contextDepthSurfaces,mountContextSurface,wantsContextColors} from './modules/mat-12/context-surface.mjs'
 import {moveCornerVertex,nativeCornerSurface} from './native-corner-normals.mjs'
-import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS} from './edge-wire-groups.mjs'
+import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS,EDGE_WEIGHT_MARKER_COLORS} from './edge-wire-groups.mjs'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface,nearestLoopHit} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
@@ -437,7 +437,7 @@ export function viewport(host, handlers){
       triangleIds?.push(i)
       return true
     })
-    const wire=edgeWireGroups(mesh.edges,editMask,hidden,mesh.sharpEdges,mesh.seamEdges)
+    const wire=edgeWireGroups(mesh.edges,editMask,hidden,mesh.sharpEdges,mesh.seamEdges,mesh.edgeCreases,mesh.edgeBevelWeights)
     // A single position buffer serves every line style and all live moves.
     visibleEdges=wire.edges
     geometry=surfaceGeometry(mesh,triPicker,triangleIds)
@@ -448,10 +448,10 @@ export function viewport(host, handlers){
     activeOutline=selectionOutline(geometry)
     const wireGeometry=geo(vertices(visibleEdges.flat()))
       .setAttribute('color',floatAttr(new Float32Array(visibleEdges.length*6)))
-    const wireMaterials=wire.groups.map(({start,count,kind},i)=>{
+    const wireMaterials=wire.groups.map(({start,count,kind,opacity},i)=>{
       if(wire.groups.length>1)wireGeometry.addGroup(start,count,i)
-      const markerColor=EDGE_WIRE_MARKER_COLORS[kind]
-      const material=new T.LineBasicMaterial({color:markerColor??0x202020})
+      const markerColor=EDGE_WIRE_MARKER_COLORS[kind]??EDGE_WEIGHT_MARKER_COLORS[kind]
+      const material=new T.LineBasicMaterial({color:markerColor??0x202020,opacity:opacity??1,transparent:opacity!==undefined&&opacity<1,depthWrite:opacity===undefined||opacity===1})
       material.userData.markerColor=markerColor
       if(kind===0)material.userData.endpointRange={start,count}
       return material
@@ -601,7 +601,7 @@ export function viewport(host, handlers){
       if(mode==='v') selected=new T.Points(selectionGeometry(vertices(ids),ids,1,editColors.vertex),
         new T.PointsMaterial({color:0xffffff,vertexColors:true,size:6,sizeAttenuation:false,depthTest:!through&&!wireframe,depthWrite:false}))
       else if(mode==='e')selected=new T.LineSegments(selectionGeometry(vertices(sel.flatMap(i=>mesh.edges[i]||[])),sel,2,editColors.edge),
-        new T.LineBasicMaterial({color:0xffffff,vertexColors:true,depthTest:!through&&!wireframe,depthWrite:false}))
+        new T.LineBasicMaterial({color:0xffffff,vertexColors:true,depthTest:!through&&!wireframe,depthWrite:false,transparent:wireMaterials.some(m=>m.transparent)}))
       else{
         const active=new Set(sel)
         const tris=mesh.tri.filter(t=>active.has(t[3]))

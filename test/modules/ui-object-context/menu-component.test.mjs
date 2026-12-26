@@ -81,7 +81,7 @@ test('compiled Vue object menu: native rows, disabled inert, keyboard and pointe
  assert.deepEqual(h.events.at(-1),['choose','JOIN',pair])
 })
 test('compiled Vue exact Set Origin submenu, adjacent when room, left right Escape focus behavior, only real Origin to Cursor dispatch',async t=>{
- const h=mount(t),req={key:'origin'};assert.ok(h.open(req,{ORIGIN_CURSOR:true,GEOMETRY_ORIGIN:true}));await h.flush()
+ const h=mount(t),req={key:'origin'};assert.ok(h.open(req,{ORIGIN_CURSOR:true}));await h.flush()
  assert.equal(h.doc.activeElement.props['data-object-context-kind'],'SET_ORIGIN');assert.equal(h.a.chooseOrigin('ORIGIN_CURSOR'),false)
  h.press('ArrowRight');await h.flush()
  assert.equal(h.a.subOpen.value,true);assert.equal(h.a.compact.value,false);assert.deepEqual(h.rows().map(kind),[...order,...originOrder])
@@ -94,6 +94,17 @@ test('compiled Vue exact Set Origin submenu, adjacent when room, left right Esca
  h.rows().find(r=>kind(r)==='SET_ORIGIN').props.onClick();await h.flush();h.press('Enter');await h.flush()
  assert.deepEqual(h.events,[['choose','ORIGIN_CURSOR',req]]);assert.equal(h.doc.activeElement,h.canvas);assert.equal(h.listeners.size,0)
 })
+test('Geometry to Origin is independently routed from the original Set Origin submenu',async t=>{
+ const h=mount(t),req={key:'geometry-origin'};assert.ok(h.open(req,{GEOMETRY_ORIGIN:true}));await h.flush()
+ h.press('ArrowRight');await h.flush()
+ const origin=h.rows().filter(r=>originOrder.includes(kind(r)))
+ assert.deepEqual(origin.map(r=>r.props.disabled),[false,true,true,true,true])
+ assert.equal(h.doc.activeElement.props['data-object-context-kind'],'GEOMETRY_ORIGIN')
+ assert.equal(h.a.chooseOrigin('ORIGIN_GEOMETRY'),false)
+ origin[0].props.onClick();await h.flush()
+ assert.deepEqual(h.events.at(-1),['choose','GEOMETRY_ORIGIN',req])
+})
+
 test('narrow clipped viewport: drill-in origin, all-disabled no-active menu, outside and lifecycle close without action or focus theft',async t=>{
  const h=mount(t,{width:190,height:170}),req={key:'narrow'}
  assert.equal(h.open(req,{}, {x:285,y:230}),false)

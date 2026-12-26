@@ -152,3 +152,7 @@ MESH-45/46：受证书约束的独立裸边等分（边选择域，边菜单 Sub
 - Edit Cube fixed world placement supports certified positive uniform scaling+proper rotation in addition to translation. Native operator and output checks preserve the object transform, existing mesh and UV; other edit shapes remain translation-only until independently verified.
 - Set Origin → Origin to Geometry offers Blender-native Bounds/Median behavior via explicit native preview/confirm. Object origin and local coordinates change; world geometry and UV are preserved. Geometry to Origin remains separate.
 - The certified positive uniform-scale/rotation mesh lane also supports native fixed edit UV Sphere; sphere world radius, poles, bounds and new selection are checked while preserving original mesh, UV and transform.
+
+- Set Origin → Geometry to Origin keeps the object's original matrix while moving its mesh as a whole via the native Bounds/Median operator. Preview explicitly explains the world-position change before confirmation; topology, UV and original object selection are preserved.
+- Native crease and bevel-weight edge attributes are displayed using distinct value-dependent theme colors when valid, with existing seam/sharp diagnostics retained; malformed edge attributes are withheld rather than misrepresented.
+- Certified positive uniform-scale/rotation Edit Icosphere uses the native 42/120/80 topology, radius and Z pole checks; the circular placement guide is nominal and the actual faceted outline is retained.

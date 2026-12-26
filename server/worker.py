@@ -2066,6 +2066,23 @@ def boolean_diagnostics(target, cutter):
                   "TARGET_BOUNDS_INSIDE" if ainb else "OVERLAP")
     return {"target":a,"cutter":b,"boundsRelation":relation}
 
+def native_edge_marker_values(me, name):
+    """Read only well-formed original FLOAT/EDGE attributes for visual marks."""
+    attr = me.attributes.get(name)
+    if attr is None:
+        return []
+    if attr.domain != 'EDGE' or attr.data_type != 'FLOAT' or len(attr.data) != len(me.edges):
+        return None
+    values = []
+    for i, item in enumerate(attr.data):
+        value = float(item.value)
+        if not math.isfinite(value) or not 0.0 <= value <= 1.0:
+            return None
+        if value > 0.0:
+            values.append([i, value])
+    return values
+
+
 def visible_mesh_diagnostics(me):
     """Blender Select by Trait categories on the original cage."""
     bm = bmesh.new()
@@ -2426,9 +2443,10 @@ def origin_geometry_guard(ob):
     return origin_mesh_signature(ob)
 
 
-def native_origin_geometry(ob,scene,layer,signature):
+def native_origin_geometry(ob,scene,layer,signature,move_geometry=False):
     matrix=ob.matrix_world.copy()
-    before=[matrix@v.co for v in ob.data.vertices]
+    local_before=[v.co.copy() for v in ob.data.vertices]
+    before=[matrix@v for v in local_before]
     require(all(math.isfinite(v) for point in before for v in point),"世界几何非有限")
     cursor=scene.cursor.matrix.copy()
     rotation=cursor_rotation_signature(scene.cursor)
@@ -2453,31 +2471,52 @@ def native_origin_geometry(ob,scene,layer,signature):
                     bpy.ops.object.origin_set.poll(),"无法隔离原生设置原点上下文")
             # Leave center UNSET: Blender4.3.2 object_transform.cc uses
             # Bounding Box only for native BOUNDING_BOX_CENTER, otherwise Median.
-            require(bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY')=={'FINISHED'},
-                    "Blender 未完成原点到几何体")
+            require(bpy.ops.object.origin_set(type='GEOMETRY_ORIGIN' if move_geometry else 'ORIGIN_GEOMETRY')=={'FINISHED'},
+                    "Blender 未完成原生设置原点")
     finally:
         for other,flag in selected.items():
             if other.select_get(view_layer=layer)!=flag:other.select_set(flag,view_layer=layer)
         layer.objects.active=active_before
     layer.update()
     target=ob.matrix_world.translation.copy()
-    require((ob.location-location).length>1e-6 and (target-matrix.translation).length>1e-6,
-            "原点已在原生几何中心，没有写入")
+    if not move_geometry:
+        require((ob.location-location).length>1e-6 and (target-matrix.translation).length>1e-6,
+                "原点已在原生几何中心，没有写入")
     require(all(math.isfinite(x) and abs(x)<=10000 for x in target) and
             channels==(ob.rotation_mode,tuple(ob.rotation_euler),tuple(ob.scale)) and
             scene.cursor.matrix==cursor and cursor_rotation_signature(scene.cursor)==rotation and
             scene.tool_settings.transform_pivot_point==pivot and layer.objects.active==active_before and
             all(o.select_get(view_layer=layer)==flag for o,flag in selected.items()) and
             signature==origin_mesh_signature(ob) and
-            all(matrix[i][j]==ob.matrix_world[i][j] for i in range(3) for j in range(3)) and
-            all((ob.matrix_world@v.co-p).length<=max(2e-5,5e-7*p.length) for v,p in zip(ob.data.vertices,before)),
-            "原点到几何体改变了受保护的世界几何、属性或原生选区，未保存")
-    return {'oldOrigin':list(matrix.translation),'origin':list(target),'count':sizes(ob.data),
+            all(matrix[i][j]==ob.matrix_world[i][j] for i in range(3) for j in range(3)),
+            "设置原点改变了受保护的属性或原生选区，未保存")
+    result={'oldOrigin':list(matrix.translation),'origin':list(target),'count':sizes(ob.data),
             'center':'BOUNDS' if pivot=='BOUNDING_BOX_CENTER' else 'MEDIAN'}
+    if move_geometry:
+        # Native GEOMETRY_TO_ORIGIN skips the object's inverse offset. Prove
+        # one rigid translation from actual resulting original vertex coordinates.
+        # This is a witness of the native result, not a calculated center.
+        local_shift=ob.data.vertices[0].co-local_before[0]
+        world_shift=matrix.to_3x3() @ local_shift
+        require(local_shift.length>1e-6 and world_shift.length>1e-6,
+                "几何体已在原生原点，没有写入")
+        require(ob.location==location and ob.matrix_world==matrix and
+                all(math.isfinite(x) and abs(x)<=10000 for v in ob.data.vertices for x in v.co) and
+                all(((v.co-old)-local_shift).length<=max(2e-5,5e-7*old.length) and
+                    ((ob.matrix_world@v.co-world)-world_shift).length<=max(2e-5,5e-7*world.length)
+                    for v,old,world in zip(ob.data.vertices,local_before,before)),
+                "几何体到原点改变了对象矩阵或几何相对形状，未保存")
+        result.update(localShift=list(local_shift),worldShift=list(world_shift))
+    else:
+        require(all((ob.matrix_world@v.co-p).length<=max(2e-5,5e-7*p.length) for v,p in zip(ob.data.vertices,before)),
+                "原点到几何体改变了受保护的世界几何，未保存")
+    return result
 
 
-def origin_to_geometry_plan(ob):
+def origin_to_geometry_plan(ob,move_geometry=False):
     signature=origin_geometry_guard(ob)
+    source_coordinates=tuple(tuple(v.co) for v in ob.data.vertices)
+    source_matrix=ob.matrix_world.copy()
     context=bpy.context;scene=context.scene;layer=context.view_layer
     scratch=mesh=probe=None
     try:
@@ -2488,14 +2527,15 @@ def origin_to_geometry_plan(ob):
         scratch.tool_settings.transform_pivot_point=scene.tool_settings.transform_pivot_point
         scratch_layer.update()
         require(probe.matrix_world==ob.matrix_world,"隔离预览的原始变换无法核验")
-        plan=native_origin_geometry(probe,scratch,scratch_layer,origin_mesh_signature(probe))
+        plan=native_origin_geometry(probe,scratch,scratch_layer,origin_mesh_signature(probe),move_geometry)
         return {'object':ob.name,**plan}
     finally:
         if probe is not None:bpy.data.objects.remove(probe,do_unlink=True)
         if mesh is not None:bpy.data.meshes.remove(mesh)
         if scratch is not None:bpy.data.scenes.remove(scratch)
         layer.update()
-        require(origin_mesh_signature(ob)==signature,"隔离原点预览改变了原始网格")
+        require(origin_mesh_signature(ob)==signature and tuple(tuple(v.co) for v in ob.data.vertices)==source_coordinates and
+                ob.matrix_world==source_matrix,"隔离原点预览改变了原始网格")
 
 
 def origin_to_geometry(ob,data):
@@ -2505,6 +2545,16 @@ def origin_to_geometry(ob,data):
     result=native_origin_geometry(ob,bpy.context.scene,bpy.context.view_layer,signature)
     require(result=={k:v for k,v in plan.items() if k!='object'},
             "原生原点提交与隔离预览不一致，未保存")
+    return result
+
+
+def geometry_to_origin(ob,data):
+    require(isinstance(data,dict) and not data,"几何体到原点不接受额外参数")
+    plan=origin_to_geometry_plan(ob,True)
+    signature=origin_geometry_guard(ob)
+    result=native_origin_geometry(ob,bpy.context.scene,bpy.context.view_layer,signature,True)
+    require(result=={k:v for k,v in plan.items() if k!='object'},
+            "原生几何体提交与隔离预览不一致，未保存")
     return result
 
 
@@ -3486,6 +3536,8 @@ def snapshot(name=None, preview=False):
             base.update(visible_mesh_diagnostics(target.data))
             base["sharpEdges"] = [e.index for e in target.data.edges if e.use_edge_sharp]
             base["seamEdges"] = [e.index for e in target.data.edges if e.use_seam]
+            base["edgeCreases"] = native_edge_marker_values(target.data, 'crease_edge')
+            base["edgeBevelWeights"] = native_edge_marker_values(target.data, 'bevel_weight_edge')
             # Map identical resolved materials to the same transient ordinal.
             # Native FACE_MATERIAL reads the mesh material array, not object overrides.
             # No pointer is serialized.
@@ -3640,6 +3692,21 @@ def verify_transformed_edit_uv_sphere(ob,data,original_matrix):
                 abs(max(p[k] for p in selected)-(float(center[k])+radius))<=tolerance for k in range(3)),
             "原生编辑 UV 球体世界极点或范围不符合放置，未写入")
 
+def verify_transformed_edit_ico_sphere(ob,data,original_matrix):
+    # The native subdivision-2 icosphere has 42 vertices, including two
+    # world-Z poles. Its faceted XY extrema need not equal the nominal radius.
+    require(ob.matrix_world==original_matrix,"编辑棱角球改变了对象变换，未写入")
+    center=coords(data['at'])
+    radius=float(data['params']['radius'])
+    tolerance=min(radius*.01,max(4e-6,radius*4e-6,max(abs(v) for v in (*center,*ob.location))*4e-6))
+    selected=[tuple(ob.matrix_world@v.co) for v in ob.data.vertices if v.select and not v.hide]
+    require(len(selected)==42 and len(set(selected))==42,"编辑棱角球新世界顶点选区无效")
+    require(all(abs(math.dist(p,center)-radius)<=tolerance for p in selected),
+            "原生编辑棱角球世界半径不符合放置范围，未写入")
+    poles=[(float(center.x),float(center.y),float(center.z)+sign*radius) for sign in (-1,1)]
+    require(all(sum(math.dist(p,pole)<=tolerance for p in selected)==1 for pole in poles),
+            "原生编辑棱角球世界极点不符合放置，未写入")
+
 def validate_top_ortho_edit_primitive(ob,data):
     marker=data.get('placement')
     require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
@@ -3655,6 +3722,9 @@ def validate_top_ortho_edit_primitive(ob,data):
     elif marker=='TOP_ORTHO_EDIT_UV_SPHERE':
         require(translated or edit_pointer_cube_similarity(ob),
                 "编辑拖放 UV 球体仅支持平移或旋转＋正均匀缩放，不支持非均匀、负缩放或剪切")
+    elif marker=='TOP_ORTHO_EDIT_ICO_SPHERE':
+        require(translated or edit_pointer_cube_similarity(ob),
+                "编辑拖放棱角球仅支持平移或旋转＋正均匀缩放，不支持非均匀、负缩放或剪切")
     else:
         require(translated,"该编辑拖放几何体仅支持平移对象")
     params=data.get('params')
@@ -3700,7 +3770,7 @@ def validate_top_ortho_edit_primitive(ob,data):
 def primitive_into_edit_mesh(ob, data):
     pointer_placement='placement' in data
     expected_added=validate_top_ortho_edit_primitive(ob,data) if pointer_placement else None
-    original_matrix=ob.matrix_world.copy() if pointer_placement and data.get('placement') in {'TOP_ORTHO_EDIT_CUBE','TOP_ORTHO_EDIT_UV_SPHERE'} and ob.matrix_world.to_3x3()!=Matrix.Identity(3) else None
+    original_matrix=ob.matrix_world.copy() if pointer_placement and data.get('placement') in {'TOP_ORTHO_EDIT_CUBE','TOP_ORTHO_EDIT_UV_SPHERE','TOP_ORTHO_EDIT_ICO_SPHERE'} and ob.matrix_world.to_3x3()!=Matrix.Identity(3) else None
     original_mesh=ob.data
     original_counts=tuple(sizes(original_mesh)) if pointer_placement else None
     require(editable(ob) and not ob.hide_get() and not ob.hide_viewport,"此网格处于只读或隐藏状态")
@@ -3731,7 +3801,8 @@ def primitive_into_edit_mesh(ob, data):
                 len(selection)==expected_added['vef'.index(mode)],"编辑拖放未生成当前网格中的完整新几何体选区")
         if original_matrix is not None:
             if data['placement']=='TOP_ORTHO_EDIT_CUBE':verify_transformed_edit_cube(ob,data,original_matrix)
-            else:verify_transformed_edit_uv_sphere(ob,data,original_matrix)
+            elif data['placement']=='TOP_ORTHO_EDIT_UV_SPHERE':verify_transformed_edit_uv_sphere(ob,data,original_matrix)
+            else:verify_transformed_edit_ico_sphere(ob,data,original_matrix)
     return settings,selection
 
 def snap_edit_vertices(ob,data):
@@ -4085,6 +4156,8 @@ def execute(p):
         return origin_to_cursor_plan(obj_named(p.get('object')))
     if op == 'preview_origin_to_geometry':
         return origin_to_geometry_plan(obj_named(p.get('object')))
+    if op == 'preview_geometry_to_origin':
+        return origin_to_geometry_plan(obj_named(p.get('object')),True)
     if op == 'preview_apply_transform':
         return apply_transform_plan(obj_named(p.get('object')),p.get('data'))
     if op == 'preview_duplicate':
@@ -4525,6 +4598,12 @@ def execute(p):
     if op=='origin_to_cursor':
         ob=obj_named(p.get('object'))
         origin_to_cursor(ob)
+        result=snapshot(ob.name)
+        save(p['output'])
+        return result
+    if op=='geometry_to_origin':
+        ob=obj_named(p.get('object'))
+        geometry_to_origin(ob,data)
         result=snapshot(ob.name)
         save(p['output'])
         return result
