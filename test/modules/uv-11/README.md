@@ -1,0 +1,9 @@
+# UV-11 Smart UV Project — leaf module (not yet wired)
+Issue #298; base 8fb5e41. Native Blender 4.3.2. Run:
+```sh
+node --test test/modules/uv-11/smart-project.test.mjs
+blender -b --factory-startup --python-exit-code 1 --python test/modules/uv-11/test_smart_project.py
+```
+Uses bpy.ops.uv.smart_project on isolated copy of original mesh; native parameters angleLimit degrees 0..90, islandMargin 0..1, areaWeight 0..1, SCALED/ADD/FRACTION, three native axis rotation modes, correctAspect and scaleToBounds. The current active UV map must exist. Original selected corners only are copied; other maps, geometry, UV flags and unselected coordinates are retained. Native smart projection may reposition selected pinned UVs; pins themselves are retained. No save or persistent revision by the leaf itself. Preview returns coordinates with no writes. Native direct independent geometry/UV fixture agrees on selected corners within 1e-6; invalid angle/duplicate face/stale map rejected; preview, unrelated UV and saved native reopen verified. Frontend tests confirm defaults, invalid inputs, cancelled/stale scope. Blender 5.3.1, images with aspect correction, production browser and undo not yet verified.
+## CORE integration proposal
+Worker loads UV-11 and injects existing uv_read.uv_metadata and uv_unwrap module. Add `uv_smart_project` action and optionally read-only preview, using same epoch/revision/object/map/selection fence as UV-02 and normal confirmed native checkpoint path. App uses smartProjectCommand(), original U menu disabled placeholder uv-smart-project, F3 catalog, explicit confirmation dialog with numeric controls and drop-downs; keep UV editor drawing and map selection. Enable only on valid scope. Native HTTP/reopen/undo and real browser menu/F3/Cancel acceptance follow integration; no performance test.

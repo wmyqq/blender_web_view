@@ -46,3 +46,31 @@ with tempfile.TemporaryDirectory() as d:
     ob=bpy.context.object
     assert uv(name)==after and uv('Other')==other and tools._signature(ob.data)==sig
 print('PASS native save and reopen')
+# Independent native reference: create geometry and UV values from scratch,
+# not using the tested scratch adapter or its BMesh selection path.
+refmesh=bpy.data.meshes.new('OracleMesh')
+refmesh.from_pydata([tuple(v.co) for v in ob.data.vertices],[],
+                    [tuple(f.vertices) for f in ob.data.polygons])
+refmesh.update()
+ref=bpy.data.objects.new('Oracle',refmesh)
+bpy.context.scene.collection.objects.link(ref)
+refmesh.uv_layers.new(name=name)
+for i,v in enumerate(base): refmesh.uv_layers.active.uv[i].vector=v
+for o in bpy.context.selected_objects: o.select_set(False)
+ref.select_set(True)
+bpy.context.view_layer.objects.active=ref
+bpy.context.scene.tool_settings.mesh_select_mode=(False,False,True)
+bpy.context.scene.tool_settings.use_uv_select_sync=True
+bpy.ops.object.mode_set(mode='EDIT')
+bpy.ops.mesh.select_all(action='DESELECT')
+bpy.ops.object.mode_set(mode='OBJECT')
+for f in refmesh.polygons: f.select=f.index in ids
+bpy.ops.object.mode_set(mode='EDIT')
+import math
+assert bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=.02,
+    area_weight=.1,margin_method='SCALED',rotate_method='AXIS_ALIGNED_Y',
+    correct_aspect=False,scale_to_bounds=False)=={'FINISHED'}
+bpy.ops.object.mode_set(mode='OBJECT')
+oracle=tuple(tuple(u.vector) for u in refmesh.uv_layers.active.uv)
+assert max(abs(a-b) for i in selected for a,b in zip(oracle[i],after[i]))<1e-6
+print('PASS independent native Smart Project oracle for all selected corners')
