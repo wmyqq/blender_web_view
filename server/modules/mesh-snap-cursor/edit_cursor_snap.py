@@ -63,7 +63,11 @@ def protected_signature(obj):
 def byte_row(buffer,i):
     return buffer[3*i:3*i+3].tobytes()
 
-def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None):
+def cursor_rotation_signature(cursor):
+    return (cursor.rotation_mode,tuple(cursor.rotation_euler),tuple(cursor.rotation_quaternion),
+            tuple(cursor.rotation_axis_angle))
+
+def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None,cursor_only=False):
     context=bpy.context
     original_scene=context.scene
     original_mesh=obj.data
@@ -86,6 +90,8 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None):
         elif scratch.cursor.rotation_mode=='AXIS_ANGLE':
             scratch.cursor.rotation_axis_angle=original_scene.cursor.rotation_axis_angle
         else:scratch.cursor.rotation_euler=original_scene.cursor.rotation_euler
+        scratch_rotation=cursor_rotation_signature(scratch.cursor)
+        scratch_cursor_matrix=scratch.cursor.matrix.copy()
         tools=scratch.tool_settings
         tools.mesh_select_mode=tuple(mode==key for key in 'vef')
         tools.transform_pivot_point=original_scene.tool_settings.transform_pivot_point
@@ -154,15 +160,27 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None):
                         # Both native operators share snap_calc_active_center.
                         # Read its exact world-space center in the disposable
                         # scene, never calculate/guess it from web geometry.
-                        need(bpy.ops.view3d.snap_cursor_to_active.poll() and bpy.ops.view3d.snap_selected_to_active.poll(),
+                        need(bpy.ops.view3d.snap_cursor_to_active.poll() and
+                             (cursor_only or bpy.ops.view3d.snap_selected_to_active.poll()),
                              "原生活动元素吸附在此视口不可用")
-                        need('FINISHED' in bpy.ops.view3d.snap_cursor_to_active(),"原生活动元素中心不可用")
+                        result=bpy.ops.view3d.snap_cursor_to_active()
+                        need('FINISHED' in result,"原生活动元素中心不可用")
                         target=scratch.cursor.location.copy()
                         need(all(math.isfinite(v) and abs(v)<=10000 for v in target),
                              "原生活动元素中心超出坐标范围")
                         need(bm.select_history.active==candidates[active] and
                              (mode!='f' or bm.faces.active==candidates[active]),"原生活动元素历史改变")
-                        result=bpy.ops.view3d.snap_selected_to_active()
+                        if cursor_only:
+                            # Blender 4.3.2 snap_curs_to_active_exec writes
+                            # scene->cursor.location only. Verify the actual
+                            # rotation RNA channels and matrix, not a guess.
+                            expected_cursor=scratch_cursor_matrix.copy()
+                            expected_cursor.translation=target
+                            need(cursor_rotation_signature(scratch.cursor)==scratch_rotation and
+                                 scratch.cursor.matrix==expected_cursor,
+                                 "原生活动项游标吸附意外改变旋转")
+                        else:
+                            result=bpy.ops.view3d.snap_selected_to_active()
                     need('FINISHED' in result,"原生非偏移吸附未完成")
                 check_topology();check_selection()
                 after_native=[tuple(v.co) for v in bm.verts]
@@ -176,6 +194,9 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None):
              verified[2:]==source[2:] and packed_rows(verified[0],3)==after_native,
              "原生吸附改变隔离拓扑或原始顶点身份")
         output=verified[0]
+        if cursor_only:
+            need(output.tobytes()==source[0].tobytes(),"原生游标吸附移动了网格顶点")
+            return target.copy()
         target_rows=[]
         for i,position in enumerate(after_native):
             if i in vertices:
@@ -193,9 +214,10 @@ def _scratch_native(obj,mode,ids,vertices,source,view,history=None,active=None):
         if mesh is not None:bpy.data.meshes.remove(mesh)
         if scratch is not None:bpy.data.scenes.remove(scratch)
 
-def apply_edit_cursor_snap(obj,data, *, editable, selectable, limit, view, to_active=False):
+def apply_edit_cursor_snap(obj,data, *, editable, selectable, limit, view, to_active=False, cursor_only=False):
     block=edit_cursor_snap_block(obj,editable=editable,selectable=selectable,limit=limit,view=view)
     need(block is None,block)
+    need(not cursor_only or to_active,"游标活动项吸附需要明确活动历史")
     fields={'mode','ids','history','active'} if to_active else {'mode','ids'}
     need(type(data) is dict and set(data)==fields and data['mode'] in ('v','e','f'),
          "编辑非偏移吸附参数无效")
@@ -216,21 +238,33 @@ def apply_edit_cursor_snap(obj,data, *, editable, selectable, limit, view, to_ac
     before=protected_signature(obj)
     context=bpy.context;scene=context.scene;layer=context.view_layer
     original_matrix=obj.matrix_world.copy();original_cursor=scene.cursor.matrix.copy()
+    original_rotation=cursor_rotation_signature(scene.cursor)
     original_pivot=scene.tool_settings.transform_pivot_point;original_mode=tuple(scene.tool_settings.mesh_select_mode)
     native_selection=(layer.objects.active,tuple((o.as_pointer(),bool(o.select_get())) for o in layer.objects))
     def ids_signature():
         return tuple(tuple((item.as_pointer(),item.users) for item in values)
                      for values in (bpy.data.scenes,bpy.data.objects,bpy.data.meshes,bpy.data.materials))
     project_ids=ids_signature()
-    def context_preserved():
+    def context_preserved(expected_cursor=original_cursor):
         return (context.scene==scene and context.view_layer==layer and obj.mode=='OBJECT' and
-            obj.matrix_world==original_matrix and scene.cursor.matrix==original_cursor and
+            obj.matrix_world==original_matrix and scene.cursor.matrix==expected_cursor and
+            cursor_rotation_signature(scene.cursor)==original_rotation and
             scene.tool_settings.transform_pivot_point==original_pivot and tuple(scene.tool_settings.mesh_select_mode)==original_mode and
             (layer.objects.active,tuple((o.as_pointer(),bool(o.select_get())) for o in layer.objects))==native_selection and
             ids_signature()==project_ids)
-    after=_scratch_native(obj,mode,ids,vertices,source,view,history,active)
+    after=_scratch_native(obj,mode,ids,vertices,source,view,history,active,cursor_only)
     need(context_preserved() and protected_signature(obj)==before and co_buffer(mesh).tobytes()==source[0].tobytes(),
          "原始网格或场景在隔离吸附期间改变，未写入")
+    if cursor_only:
+        need(after!=scene.cursor.location,"3D 游标位置没有变化，未生成存档")
+        # Native result changed only location, preserve raw rotation channels.
+        expected_cursor=original_cursor.copy()
+        expected_cursor.translation=after
+        scene.cursor.location=after
+        need(context_preserved(expected_cursor) and protected_signature(obj)==before and
+             co_buffer(mesh).tobytes()==source[0].tobytes(),
+             "原生游标吸附改变受保护场景或网格，未保存")
+        return list(ids)
     # No original edit-mode conversion, weld or geometry operator. Write
     # exclusively the actual verified native result coordinates by original ID.
     for i in sorted(vertices):

@@ -2,13 +2,20 @@ import {sameProportionalViewStamp} from '../mesh-23/proportional-view-guard.mjs'
 const coordinate=p=>Array.isArray(p)&&p.length===3&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=10000)
 // Fixed-aspect cube from a corner drag on the world XY plane at cursor Z.
 // Native primitive_cube_add takes a single size and center, not a box scale.
-export function cubePlacementSpec(start,end,baseZ){
+function fixedPlacement(start,end,baseZ,minDiameter,maxDiameter){
   if(!coordinate(start)||!coordinate(end)||!Number.isFinite(baseZ)||start[2]!==baseZ||end[2]!==baseZ)return null
   const x=end[0]-start[0],y=end[1]-start[1],size=Math.fround(Math.max(Math.abs(x),Math.abs(y)))
-  if(size<.0001||size>1000)return null
+  if(size<minDiameter||size>maxDiameter)return null
   const at=[Math.fround(start[0]+(x<0?-1:1)*size/2),Math.fround(start[1]+(y<0?-1:1)*size/2),Math.fround(baseZ+size/2)]
   if(!coordinate(at)||at.some(v=>Math.abs(v)+size/2>10000||Math.fround(v-size/2)===Math.fround(v+size/2)))return null
   return {size,at}
+}
+export const cubePlacementSpec=(start,end,baseZ)=>fixedPlacement(start,end,baseZ,.0001,1000)
+// The UV sphere uses the same signed bounding-square drag; the native
+// radius is half the diameter, with its bottom on the cursor plane.
+export function spherePlacementSpec(start,end,baseZ){
+  const spec=fixedPlacement(start,end,baseZ,.0002,2000)
+  return spec?{radius:spec.size/2,at:spec.at}:null
 }
 const ns='http://www.w3.org/2000/svg'
 export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,project,preview,commit,cancel}){
@@ -36,10 +43,16 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const p=worldAt(e,drag.scope.baseZ)
     if(!p)return null
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return {small:true}
-    const spec=cubePlacementSpec(drag.start,p,drag.scope.baseZ)
+    const sphere=drag.scope.kind==='uv_sphere'
+    const spec=sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
     if(!spec)return {small:true}
-    const [x,y,z]=spec.at,h=spec.size/2
-    const corners=[[x-h,y-h,z-h],[x+h,y-h,z-h],[x+h,y+h,z-h],[x-h,y+h,z-h]].map(project)
+    const [x,y,z]=spec.at,h=sphere?spec.radius:spec.size/2
+    // This polygon is a placement guide, not generated/blender mesh data.
+    // A 32-point world circle matches the default equatorial ring.
+    const points=sphere?Array.from({length:32},(_,i)=>{
+      const a=i*Math.PI/16;return [x+h*Math.cos(a),y+h*Math.sin(a),z-h]
+    }):[[x-h,y-h,z-h],[x+h,y-h,z-h],[x+h,y+h,z-h],[x-h,y+h,z-h]]
+    const corners=points.map(project)
     if(corners.some(p=>!p))return {small:true}
     return {spec,corners}
   }
@@ -62,6 +75,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const result=evaluate(e)
     if(!result){abort('放置范围或视角已变化');return}
     if(result.small){hide();preview(null);return}
+    overlay.dataset.kind=drag.scope.kind??'cube'
     polygon.setAttribute('points',result.corners.map(p=>p.x+','+p.y).join(' '));overlay.style.display='block'
     preview(result.spec)
   }
@@ -71,7 +85,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     if(e.pointerId!==drag.id)return
     const s=drag.scope,result=e.button===0?evaluate(e):null
     clear(false)
-    if(!result?.spec){cancel(s,'未形成有效的拖动立方体');return}
+    if(!result?.spec){cancel(s,'未形成有效的拖动几何体');return}
     commit(s,result.spec)
   }
   function lost(e){if(drag?.id===e.pointerId)abort('放置指针已中断')}

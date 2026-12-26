@@ -337,6 +337,33 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+/* Mesh move keeps both actual fields readable at the minimum Properties width.
+ * Use the existing axis-widget style; if both fit, keep them side by side. */
+.properties .mesh-move-fields {
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  container-type: inline-size;
+  container-name: meshMoveFields;
+}
+.properties .mesh-move-fields .object-axis-field { border-radius: 3px; }
+.properties .mesh-move-fields .object-axis-field > select {
+  width: 100%;
+  min-width: 0;
+  min-height: 21px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+/* On one-column layouts the complete number needs the full field width,
+ * including room for the browser's native stepper. */
+@container meshMoveFields (max-width: 270px) {
+  .properties .mesh-move-fields .object-axis-field:last-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .properties .mesh-move-fields .object-axis-field:last-child > span {
+    padding-block: 2px;
+  }
+}
 .properties .object-axis-field > input:focus { background: #222; }
 .properties .object-axis-field:focus-within { z-index: 1; }
 .properties .object-axis-field:has(> input:disabled) { color: #aaa; background: #404040; }

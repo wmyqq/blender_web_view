@@ -1,0 +1,64 @@
+<script setup>
+import {computed,onBeforeUnmount,ref,watch} from 'vue'
+import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem} from 'reka-ui'
+const props=defineProps({active:{type:String,default:null},enabled:Boolean})
+const emit=defineEmits(['run'])
+// Original Blender _tools_view3d_add order. Only actual adapted pointer
+// tools are enabled here; existing Add menus retain all primitive commands.
+const tools=[
+  {id:'cube',name:'拖放立方体（顶视正交）',menu:'添加立方体',supported:true,hint:'固定比例',path:'M3 8l8-5 9 5v10l-9 5-8-5zM3 8l8 5 9-5M11 13v10M19 1v5m-2.5-2.5h5'},
+  {id:'cone',name:'添加圆锥体',menu:'添加圆锥体',supported:false,hint:'鼠标放置未接入',path:'M12 3 3 17a9 4 0 0 0 18 0L12 3zM3 17a9 4 0 0 1 18 0'},
+  {id:'cylinder',name:'添加圆柱体',menu:'添加圆柱体',supported:false,hint:'鼠标放置未接入',path:'M3 6a9 4 0 1 0 18 0 9 4 0 1 0-18 0zm0 0v12a9 4 0 0 0 18 0V6'},
+  {id:'uv_sphere',name:'拖放 UV 球体（顶视正交）',menu:'添加 UV 球体',supported:true,hint:'固定比例 · 32×16',path:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zm0 0c-7 6-7 14 0 20m0-20c7 6 7 14 0 20M2 12h20M4 6c5 4 11 4 16 0M4 18c5-4 11-4 16 0'},
+  {id:'ico_sphere',name:'添加棱角球',menu:'添加棱角球',supported:false,hint:'鼠标放置未接入',path:'M12 2 3 7 3 17 12 22 21 17 21 7 12 2zM3 7l9 3 9-3M3 17l9-3 9 3M12 2v8l-9 7m9-7 9 7M12 14v8'},
+]
+const last=ref('cube')
+watch(()=>props.active,id=>{if(tools.some(t=>t.id===id&&t.supported))last.value=id},{immediate:true})
+const current=computed(()=>tools.find(t=>t.id===(props.active??last.value))??tools[0])
+const open=ref(false)
+let timer=null,held=false,pending=null
+function clearHold(){if(timer!==null){clearTimeout(timer);timer=null}}
+function beginHold(e){clearHold();held=false;if(e.button===0&&props.enabled)timer=setTimeout(()=>{timer=null;held=true;open.value=true},450)}
+function currentClick(e){clearHold();if(held){held=false;e.preventDefault();e.stopPropagation();return}if(props.enabled)emit('run',current.value.id,true)}
+function choose(item){if(props.enabled&&item.supported)pending=item.id}
+function closeAutoFocus(e){if(pending===null)return;const id=pending;pending=null;e.preventDefault();emit('run',id,false)}
+onBeforeUnmount(clearHold)
+</script>
+<template>
+  <div class="primitive-placement-group" role="group" aria-label="添加基本几何体工具组">
+    <button type="button" class="primitive-placement-main" :disabled="!enabled" :aria-pressed="active===current.id"
+      :aria-label="current.name" :title="current.name+'：Num7，游标 Z 平面，固定比例拖动，松开原生创建；Esc取消；长按或点击右下角切换工具。暂不支持任意表面'"
+      @pointerdown="beginHold" @pointerup="clearHold" @pointercancel="clearHold" @pointerleave="clearHold" @click="currentClick"
+      @keydown.down.prevent.stop="open=enabled" @contextmenu.prevent.stop="open=enabled">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path :d="current.path"/></svg>
+    </button>
+    <DropdownMenuRoot v-model:open="open" :modal="false">
+      <DropdownMenuTrigger as-child>
+        <button type="button" class="primitive-placement-trigger" :disabled="!enabled" aria-label="添加基本几何体工具组菜单" title="切换鼠标放置几何体"><span aria-hidden="true"></span></button>
+      </DropdownMenuTrigger>
+      <DropdownMenuPortal>
+        <DropdownMenuContent class="pop primitive-placement-flyout" side="right" align="start" :side-offset="5" :collision-padding="8"
+          aria-label="添加基本几何体工具组菜单" @close-auto-focus="closeAutoFocus">
+          <DropdownMenuItem v-for="item in tools" :key="item.id" :disabled="!enabled||!item.supported" :aria-label="item.menu"
+            :data-current="active===item.id?'yes':undefined" :title="item.hint" @select="choose(item)">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path :d="item.path"/></svg>
+            <span>{{item.menu}}</span><small>{{item.hint}}</small>
+            <span v-if="active===item.id" class="primitive-placement-current" aria-hidden="true">✓</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenuPortal>
+    </DropdownMenuRoot>
+  </div>
+</template>
+<style scoped>
+.primitive-placement-group{position:relative;display:flex;align-items:center;justify-content:center;flex:none}
+.primitive-placement-group .primitive-placement-trigger{position:absolute;bottom:0;right:0;width:12px;height:12px;min-width:12px;min-height:12px;margin:0;padding:0;display:grid;place-items:center;background:transparent;border:0;border-radius:0 0 3px 0}
+.primitive-placement-group .primitive-placement-trigger span{width:0;height:0;border-left:5px solid transparent;border-bottom:5px solid currentColor}
+.primitive-placement-group .primitive-placement-trigger:hover:not(:disabled){background:#666}
+.primitive-placement-group .primitive-placement-trigger:focus-visible{outline:2px solid #ffd39e;outline-offset:1px;z-index:1}
+.primitive-placement-flyout{min-width:232px}
+.primitive-placement-flyout [role=menuitem][data-current=yes]{background:#4772b3;color:#fff}
+.primitive-placement-flyout [role=menuitem][data-highlighted]{background:#526f96}
+.primitive-placement-flyout small{margin-left:auto;color:inherit;opacity:.8;font-size:10px;white-space:nowrap}
+.primitive-placement-current{font-weight:700}
+</style>
