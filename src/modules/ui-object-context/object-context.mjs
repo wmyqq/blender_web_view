@@ -42,7 +42,7 @@ export const objectContextOriginRows=Object.freeze([
 ])
 // VIEW3D_MT_snap in official Blender 5.3.1 space_view3d.py:1489–1507.
 export const objectContextSnapRows=Object.freeze([
- row('SNAP_SELECTION_GRID','选中项到栅格','Selection to Grid'),
+ row('SNAP_SELECTION_GRID','选中项到栅格','Selection to Grid',true),
  row('SNAP_SELECTION_CURSOR','选中项到游标','Selection to Cursor',true),
  row('SNAP_SELECTION_CURSOR_OFFSET','选中项到游标（保留偏移）','Selection to Cursor (Keep Offset)',true),
  row('SNAP_SELECTION_ACTIVE','选中项到活动项','Selection to Active',true),
@@ -51,7 +51,7 @@ export const objectContextSnapRows=Object.freeze([
  row('SNAP_CURSOR_GRID','游标到栅格','Cursor to Grid',true),
  row('SNAP_CURSOR_ACTIVE','游标到活动项','Cursor to Active',true)
 ])
-const snapSupported=Object.freeze(['SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID','SNAP_CURSOR_ACTIVE'])
+const snapSupported=Object.freeze(['SNAP_SELECTION_GRID','SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID','SNAP_CURSOR_ACTIVE'])
 const withDivider=r=>r.separator?r:Object.freeze({...r,separator:true})
 export function objectContextRows(scope){
  if(!scope||!Array.isArray(scope.selected)||!['MESH',null].includes(scope.activeKind))return []
@@ -89,9 +89,14 @@ export function objectSnapKeepOffsetAvailable(selection,objects,nativePivotMode,
  return objectSnapToCursorIndividualAvailable(selection,objects)&&
    objectCursorToSelectedAvailable(selection,objects,nativePivotMode,contextAvailable)
 }
+export function objectSnapToGridAvailable(selection,objects){
+ if(!objectSnapToCursorIndividualAvailable(selection,objects))return false
+ const known=selection.selected.map(n=>objects.find(o=>o.name===n)?.gridSnapNeedsMove)
+ return known.every(v=>typeof v==='boolean')&&known.some(v=>v===true)
+}
 const objectFingerprint=o=>Object.freeze([o.name,o.kind,booleanOrNull(o.editable),booleanOrNull(o.hidden),
  booleanOrNull(o.viewportHidden),booleanOrNull(o.viewportGloballyHidden),booleanOrNull(o.selectableInView),
- booleanOrNull(o.snapToActiveEligible),booleanOrNull(o.cursorSnapSelectedEligible)])
+ booleanOrNull(o.snapToActiveEligible),booleanOrNull(o.cursorSnapSelectedEligible),booleanOrNull(o.gridSnapNeedsMove)])
 // Focus is based on existing viewport selection, never a right-click pick.
 // Reject unknown/nonmesh active types in this bounded first card.
 export function captureObjectContext({enabled,display,tool,revision,epoch,workspace,camera,projection,
@@ -121,7 +126,8 @@ export function captureObjectContext({enabled,display,tool,revision,epoch,worksp
     !localTarget&&objectCursorToSelectedAvailable(selection,objects,nativePivot,true):snapSafe)&&
   (kind!=='SNAP_SELECTION_ACTIVE'||objectSnapToActiveAvailable(selection,objects))&&
   (kind!=='SNAP_SELECTION_CURSOR'||objectSnapToCursorIndividualAvailable(selection,objects))&&
-  (kind!=='SNAP_SELECTION_CURSOR_OFFSET'||objectSnapKeepOffsetAvailable(selection,objects,nativePivot,true)))
+  (kind!=='SNAP_SELECTION_CURSOR_OFFSET'||objectSnapKeepOffsetAvailable(selection,objects,nativePivot,true))&&
+  (kind!=='SNAP_SELECTION_GRID'||projection==='persp'&&objectSnapToGridAvailable(selection,objects)))
  const routes=Object.freeze([...supported.filter(kind=>allowed?.[kind]===true&&(kind==='JOIN'?safeJoin:safeSingle)),...snapRoutes])
  const records=Object.freeze([...new Set([...selected,...(active===null?[]:[active]),...(localTarget===null?[]:[localTarget])])].map(n=>objectFingerprint(index.get(n))))
  const key=JSON.stringify([revision,epoch,workspace,camera,projection,localTarget,active,selected,records,routes,nativePivot])

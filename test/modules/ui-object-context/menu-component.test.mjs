@@ -256,7 +256,7 @@ test('compiled Keep Offset child is separately enabled and emits its exact comma
  assert.equal(h.a.chooseSnap('SNAP_SELECTION_CURSOR_OFFSET'),false)
 })
 
-test('compiled Cursor to Grid child is separate from unimplemented Selection to Grid',async t=>{
+test('compiled Cursor to Grid child is separate from Selection to Grid without independent proof',async t=>{
  const h=mount(t),req={key:'grid-native'}
  assert.ok(h.open(req,{SNAP_CURSOR_GRID:true},{x:140,y:100},snapScope));await h.flush()
  h.press('Enter');await h.flush()
@@ -265,4 +265,16 @@ test('compiled Cursor to Grid child is separate from unimplemented Selection to 
  row.props.onClick();await h.flush()
  assert.deepEqual(h.events,[['choose','SNAP_CURSOR_GRID',req]])
  assert.equal(h.a.chooseSnap('SNAP_CURSOR_GRID'),false)
+})
+
+test('compiled Selection to Grid separate from cursor, accepts mixed known off-grid and already-grid group',async t=>{
+ const h=mount(t),req={key:'selection-grid-native'}
+ const input={...snapScope,objects:snapScope.objects.map((o,i)=>({...o,snapToActiveEligible:true,gridSnapNeedsMove:i===0}))}
+ assert.ok(h.open(req,{SNAP_SELECTION_GRID:true},{x:140,y:100},input));await h.flush()
+ h.press('Enter');await h.flush()
+ assert.equal(h.rows().find(r=>kind(r)==='SNAP_CURSOR_GRID').props.disabled,true)
+ const row=h.rows().find(r=>kind(r)==='SNAP_SELECTION_GRID');assert.equal(row.props.disabled,false)
+ row.props.onClick();await h.flush()
+ assert.deepEqual(h.events,[['choose','SNAP_SELECTION_GRID',req]])
+ assert.equal(h.a.chooseSnap('SNAP_SELECTION_GRID'),false)
 })

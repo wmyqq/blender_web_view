@@ -2049,7 +2049,7 @@ export function viewport(host, handlers){
   }
   const canvas=renderer.domElement
   const cubePlacement=mountCubePlacement({canvas,host,
-    enabled:()=>['cube-add','sphere-add','cylinder-add','cone-add','ico-add'].includes(tool)&&display==='object'&&!busy&&!moving&&!sceneView,
+    enabled:()=>((display==='object'&&['cube-add','sphere-add','cylinder-add','cone-add','ico-add'].includes(tool))||(display==='edit'&&tool==='cube-add'))&&!busy&&!moving&&!sceneView,
     scope:()=>handlers.cubePlacementScope?.(),
     view:()=>{
       // OrbitControls Spherical.makeSafe introduces a 1e-6 radian pole nudge.

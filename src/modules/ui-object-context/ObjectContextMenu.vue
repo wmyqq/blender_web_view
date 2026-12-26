@@ -24,10 +24,10 @@ const originEnabled=kind=>submenu.value==='SET_ORIGIN'&&subAllowed.value.include
 const snapEnabled=kind=>submenu.value==='SNAP'&&subAllowed.value.includes(kind)
 const childEnabled=kind=>subAllowed.value.includes(kind)
 const snapUnavailable={
- SNAP_SELECTION_GRID:'尚未接入原生视口栅格步长',
 }
 function childTitle(row){
  if(!row.route)return snapUnavailable[row.kind]||'尚未接入此原生操作'
+ if(!childEnabled(row.kind)&&row.kind==='SNAP_SELECTION_GRID')return '仅支持已证实的透视1单位栅格及独立可编辑物体；全部在格点则无需吸附'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_SELECTION_CURSOR_OFFSET')return '需要独立可编辑网格、明确活动项及原生枢轴'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_SELECTION_CURSOR')return '需要可原生吸附的独立网格及已选活动项'
  if(!childEnabled(row.kind)&&row.kind==='SNAP_SELECTION_ACTIVE')return '需要至少两个可原生吸附的独立网格及已选活动项'

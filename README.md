@@ -136,3 +136,7 @@ MESH-45/46：受证书约束的独立裸边等分（边选择域，边菜单 Sub
 - Native-style positive mouse depth placement extends to cone (apex and four side guides) and independent cuboid (rectangular footprint, top rectangle and four linking edges). First release only locks the footprint; second left press writes once. Existing fixed/aspect and numeric modes remain.
 - Cursor to Grid connects the native unit-grid operator in verified matching perspective scopes (Blender 4.3.2, perspective and visible grid of 1 unit, compatible metric/NONE units). Orthographic, mismatched or hidden grid stays unavailable.
 - Material slots: narrow controls wrap below the list; Assign/Select/Deselect sit immediately below active material slots like Blender, with actual face-only material assignment preserving UV and mesh data.
+
+- Edit-mode stock cube drag: in certified single local, translation-only mesh scope, a fixed cube is appended via the actual native mesh operator; existing mesh/UV stay unchanged and only new element selection is returned. Other edit drag shapes and unsupported transforms remain unavailable.
+- Material display color: keep the real color action immediately accessible with exact raw RGBA in a separate expandable section; only existing native material write routes are used.
+- Selection to Grid in object mode: in the certified visible unit perspective grid, move each admissible object's origin individually using the native operator; objects already on-grid, relative non-location channels, original selection, and mesh assets are preserved.

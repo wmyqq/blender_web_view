@@ -1,7 +1,7 @@
 <script setup>
 import {computed,onBeforeUnmount,ref,watch} from 'vue'
 import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem} from 'reka-ui'
-const props=defineProps({active:{type:String,default:null},enabled:Boolean})
+const props=defineProps({active:{type:String,default:null},enabled:Boolean,editOnlyCube:Boolean,blockedReason:{type:String,default:''}})
 const emit=defineEmits(['run'])
 // Original Blender _tools_view3d_add order. Only actual adapted pointer
 // tools are enabled here; existing Add menus retain all primitive commands.
@@ -12,22 +12,24 @@ const tools=[
   {id:'uv_sphere',name:'拖放 UV 球体（顶视正交）',menu:'添加 UV 球体',supported:true,hint:'固定比例 · 32×16',path:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zm0 0c-7 6-7 14 0 20m0-20c7 6 7 14 0 20M2 12h20M4 6c5 4 11 4 16 0M4 18c5-4 11-4 16 0'},
   {id:'ico_sphere',name:'拖放棱角球（顶视正交）',menu:'添加棱角球',supported:true,hint:'名义直径 · 细分2',path:'M12 2 3 7 3 17 12 22 21 17 21 7 12 2zM3 7l9 3 9-3M3 17l9-3 9 3M12 2v8l-9 7m9-7 9 7M12 14v8'},
 ]
+const supported=item=>item.supported&&(!props.editOnlyCube||item.id==='cube')
+const itemHint=item=>props.editOnlyCube?(item.id==='cube'?'编辑网格 · 固定比例':'编辑鼠标放置尚未接入'):item.hint
 const last=ref('cube')
-watch(()=>props.active,id=>{if(tools.some(t=>t.id===id&&t.supported))last.value=id},{immediate:true})
-const current=computed(()=>tools.find(t=>t.id===(props.active??last.value))??tools[0])
+watch(()=>props.active,id=>{if(tools.some(t=>t.id===id&&supported(t)))last.value=id},{immediate:true})
+const current=computed(()=>tools.find(t=>t.id===(props.editOnlyCube?'cube':props.active??last.value))??tools[0])
 const open=ref(false)
 let timer=null,held=false,pending=null
 function clearHold(){if(timer!==null){clearTimeout(timer);timer=null}}
 function beginHold(e){clearHold();held=false;if(e.button===0&&props.enabled)timer=setTimeout(()=>{timer=null;held=true;open.value=true},450)}
-function currentClick(e){clearHold();if(held){held=false;e.preventDefault();e.stopPropagation();return}if(props.enabled)emit('run',current.value.id,true)}
-function choose(item){if(props.enabled&&item.supported)pending=item.id}
+function currentClick(e){clearHold();if(held){held=false;e.preventDefault();e.stopPropagation();return}if(props.enabled&&supported(current.value))emit('run',current.value.id,true)}
+function choose(item){if(props.enabled&&supported(item))pending=item.id}
 function closeAutoFocus(e){if(pending===null)return;const id=pending;pending=null;e.preventDefault();emit('run',id,false)}
 onBeforeUnmount(clearHold)
 </script>
 <template>
   <div class="primitive-placement-group" role="group" aria-label="添加基本几何体工具组">
     <button type="button" class="primitive-placement-main" :disabled="!enabled" :aria-pressed="active===current.id"
-      :aria-label="current.name" :title="current.name+'：Num7，游标 Z 平面，'+(current.id==='cylinder'?'固定／数值／鼠标高（顶栏切换），':current.id==='cone'?'固定／鼠标高（顶栏切换），顶半径0，':current.id==='ico_sphere'?'名义直径引导，细分2，':'比例可在顶栏切换，')+(current.id==='cube'||current.id==='cylinder'||current.id==='cone'?'拖动，按顶栏比例模式松开创建或继续定高；':'拖动，松开原生创建；')+'Esc取消；长按或点击右下角切换工具。暂不支持任意表面'"
+      :aria-label="editOnlyCube?'编辑网格拖放立方体（顶视正交）':current.name" :title="editOnlyCube?(blockedReason||'编辑网格固定正方体：仅单个可写平移对象、Num7、游标 Z 平面；松开原生追加，Esc取消。'):current.name+'：Num7，游标 Z 平面，'+(current.id==='cylinder'?'固定／数值／鼠标高（顶栏切换），':current.id==='cone'?'固定／鼠标高（顶栏切换），顶半径0，':current.id==='ico_sphere'?'名义直径引导，细分2，':'比例可在顶栏切换，')+(current.id==='cube'||current.id==='cylinder'||current.id==='cone'?'拖动，按顶栏比例模式松开创建或继续定高；':'拖动，松开原生创建；')+'Esc取消；长按或点击右下角切换工具。暂不支持任意表面'"
       @pointerdown="beginHold" @pointerup="clearHold" @pointercancel="clearHold" @pointerleave="clearHold" @click="currentClick"
       @keydown.down.prevent.stop="open=enabled" @contextmenu.prevent.stop="open=enabled">
       <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path :d="current.path"/></svg>
@@ -39,10 +41,10 @@ onBeforeUnmount(clearHold)
       <DropdownMenuPortal>
         <DropdownMenuContent class="pop primitive-placement-flyout" side="right" align="start" :side-offset="5" :collision-padding="8"
           aria-label="添加基本几何体工具组菜单" @close-auto-focus="closeAutoFocus">
-          <DropdownMenuItem v-for="item in tools" :key="item.id" :disabled="!enabled||!item.supported" :aria-label="item.menu"
-            :data-current="active===item.id?'yes':undefined" :title="item.hint" @select="choose(item)">
+          <DropdownMenuItem v-for="item in tools" :key="item.id" :disabled="!enabled||!supported(item)" :aria-label="item.menu"
+            :data-current="active===item.id?'yes':undefined" :title="itemHint(item)" @select="choose(item)">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path :d="item.path"/></svg>
-            <span>{{item.menu}}</span><small>{{item.hint}}</small>
+            <span>{{item.menu}}</span><small>{{itemHint(item)}}</small>
             <span v-if="active===item.id" class="primitive-placement-current" aria-hidden="true">✓</span>
           </DropdownMenuItem>
         </DropdownMenuContent>

@@ -1,5 +1,12 @@
 import {sameProportionalViewStamp} from '../mesh-23/proportional-view-guard.mjs'
 const coordinate=p=>Array.isArray(p)&&p.length===3&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=10000)
+// First edit-mode native placement accepts translation only: no rotated,
+// scaled, sheared or projective object matrix. The worker also checks this.
+export function editCubeTranslationMatrix(matrix){
+  return Array.isArray(matrix)&&matrix.length===16&&matrix.every(Number.isFinite)&&
+    [0,1,2,4,5,6,8,9,10,12,13,14,15].every(i=>matrix[i]===([0,5,10,15].includes(i)?1:0))&&
+    [3,7,11].every(i=>Math.abs(matrix[i])<=10000)
+}
 // Fixed-aspect cube from a corner drag on the world XY plane at cursor Z.
 // Native primitive_cube_add takes a single size and center, not a box scale.
 function fixedPlacement(start,end,baseZ,minDiameter,maxDiameter){

@@ -66,7 +66,7 @@ test('Native eight Snap rows, existing two cursor routes retain strict explicit 
  assert.deepEqual(objectContextSnapRows.map(r=>r.kind),['SNAP_SELECTION_GRID','SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID','SNAP_CURSOR_ACTIVE'])
  assert.deepEqual(objectContextSnapRows.map(r=>r.english),['Selection to Grid','Selection to Cursor','Selection to Cursor (Keep Offset)','Selection to Active','Cursor to Selected','Cursor to World Origin','Cursor to Grid','Cursor to Active'])
  assert.deepEqual(objectContextSnapRows.filter(r=>r.separator).map(r=>r.kind),['SNAP_CURSOR_SELECTED'])
- assert.deepEqual(objectContextSnapRows.filter(r=>r.route).map(r=>r.kind),['SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID','SNAP_CURSOR_ACTIVE'])
+ assert.deepEqual(objectContextSnapRows.filter(r=>r.route).map(r=>r.kind),['SNAP_SELECTION_GRID','SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET','SNAP_SELECTION_ACTIVE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID','SNAP_CURSOR_ACTIVE'])
  const visible=objects.map(o=>({...o,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true,cursorSnapSelectedEligible:true}))
  const allowed=Object.fromEntries(objectContextSnapRows.map(r=>[r.kind,!['SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID'].includes(r.kind)]))
  const safe={allowed,objects:visible,selection:{selected:['A','B'],active:'A'},nativePivotMode:'MEDIAN_POINT'}
@@ -147,4 +147,14 @@ test('Cursor to Grid is independent of selected objects but scope must be perspe
  assert.deepEqual(objectContextSnapAllowed(scope({allowed,projection:'ortho'})),[])
  assert.deepEqual(objectContextSnapAllowed(scope({allowed,localTarget:'A'})),[])
  assert.deepEqual(objectContextSnapAllowed(scope({allowed:{SNAP_CURSOR_GRID:false}})),[])
+})
+
+test('Selection to Grid requires actual per-object known off-grid proof and perspective; already-grid peers allowed, all-grid rejected',()=>{
+ const rows=objects.map((o,i)=>({...o,hidden:false,viewportHidden:false,viewportGloballyHidden:false,selectableInView:true,snapToActiveEligible:true,gridSnapNeedsMove:i===0}))
+ const args={objects:rows,selection:{selected:['A','B'],active:'B'},allowed:{SNAP_SELECTION_GRID:true},nativePivotMode:'ACTIVE_ELEMENT'}
+ assert.deepEqual(objectContextSnapAllowed(scope(args)),['SNAP_SELECTION_GRID'])
+ assert.deepEqual(objectContextSnapAllowed(scope({...args,projection:'ortho'})),[])
+ assert.deepEqual(objectContextSnapAllowed(scope({...args,selection:{selected:['B'],active:'B'}})),[])
+ assert.deepEqual(objectContextSnapAllowed(scope({...args,objects:rows.map(o=>o.name==='B'?{...o,gridSnapNeedsMove:null}:o)})),[])
+ assert.deepEqual(objectContextSnapAllowed(scope({...args,selection:{selected:['A','B'],active:'C'}})),[])
 })

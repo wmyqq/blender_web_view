@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {cubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -79,4 +79,12 @@ test('box mouse height keeps independent XY depth and projected positive Z heigh
   assert.deepEqual(boxMouseHeightSpec(f,anchor,[6,4,1.5]),b)
   assert.equal(boxMouseHeightSpec(f,anchor,[3,3,1.5]),null)
   assert.equal(boxMouseHeightSpec(f,anchor,[5,5,1]),null)
+})
+
+test('edit cube pointer lane permits translation-only affine matrices',()=>{
+  const matrix=[1,0,0,3,0,1,0,-2,0,0,1,1,0,0,0,1]
+  assert.equal(editCubeTranslationMatrix(matrix),true)
+  for(const [i,v] of [[0,2],[1,.1],[10,-1],[12,.1],[15,0],[3,10001],[7,NaN]]){
+    const changed=[...matrix];changed[i]=v;assert.equal(editCubeTranslationMatrix(changed),false)
+  }
 })

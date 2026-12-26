@@ -13,7 +13,7 @@ const require=createRequire(import.meta.url),Vue=require('vue')
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
 const names=['keyboard','objectDeleteOpen','objectContextRequest','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
- 'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','originAvailable','cursorGridAvailable','pivotOverride','nativePivot','pivotMode']
+ 'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','originAvailable','unitGridScopeAvailable','cursorGridAvailable','pivotOverride','nativePivot','pivotMode']
 const selected=appDeclarations(app,names).nodes
 const core=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
 const block=appRange(app,app.source.indexOf('// UI21: source-aligned Object context menu'),app.source.length)
@@ -569,5 +569,19 @@ test('native one-unit Cursor to Grid requires perspective and visible matching g
  h.grid.value=true;h.state.value={...h.state.value,cursorGridSnapStep:2};assert.ok(h.open());assert.equal(await h.choose('SNAP_CURSOR_GRID'),false)
  h.state.value={...original,cursorGridSnapStep:1,transformPivot:{...original.transformPivot,cursorWorld:[0,-1,0]}}
  assert.ok(h.open());assert.equal(await h.choose('SNAP_CURSOR_GRID'),false)
+ assert.equal(h.commits.length,1)
+})
+
+test('native Selection to Grid exact per-object proof and shared visible perspective unit; cursor may already be integer',async t=>{
+ const h=runtime(t),original=h.state.value
+ h.state.value={...original,cursorGridSnapStep:1,objects:original.objects.map(o=>({...o,snapToActiveEligible:o.kind==='MESH',gridSnapNeedsMove:o.name===object}))}
+ h.objectSelection.value={active:object,selected:[object,'Survivor']}
+ assert.ok(h.open());assert.ok(context.objectContextSnapAllowed(h.options().scope).includes('SNAP_SELECTION_GRID'))
+ assert.equal(await h.choose('SNAP_SELECTION_GRID'),true)
+ assert.deepEqual(h.commits,[['objects_to_grid',{objects:[object,'Survivor'],active:object}]])
+ h.projection.value='ortho';assert.ok(h.open());assert.equal(await h.choose('SNAP_SELECTION_GRID'),false)
+ h.projection.value='persp';h.grid.value=false;assert.ok(h.open());assert.equal(await h.choose('SNAP_SELECTION_GRID'),false)
+ h.grid.value=true;h.state.value={...h.state.value,objects:h.state.value.objects.map(o=>({...o,gridSnapNeedsMove:false}))}
+ assert.ok(h.open());assert.equal(await h.choose('SNAP_SELECTION_GRID'),false)
  assert.equal(h.commits.length,1)
 })

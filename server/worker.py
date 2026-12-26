@@ -2985,6 +2985,13 @@ def native_cursor_grid_step(scene,preview=False,view=None):
         return None
     return 1
 
+def native_unit_grid_target(values):
+    # C float32 floorf(0.5f + value/gridf) for certified gridf=1.
+    # This is only a postcondition witness for the actual native operator.
+    import struct
+    source=coords(list(values))
+    return Vector([math.floor(struct.unpack('f',struct.pack('f',float(v)+0.5))[0]) for v in source])
+
 def native_cursor_to_grid(data):
     require(type(data) is dict and not data,"无效原生栅格游标吸附请求")
     context=bpy.context;scene=context.scene;layer=context.view_layer;view=active_snap_view()
@@ -2994,8 +3001,7 @@ def native_cursor_to_grid(data):
     source=coords(list(cursor.location));protected=cursor_scene_protection(scene,layer)
     # Native C uses floorf(0.5f + value/gridf). For certified gridf=1
     # verify the actual output with float32 addition, never replace the op.
-    import struct
-    expected=Vector([math.floor(struct.unpack('f',struct.pack('f',float(v)+0.5))[0]) for v in source])
+    expected=native_unit_grid_target(source)
     require(source!=expected,"3D 游标已在单位栅格，未生成存档")
     area,region=view;rv=area.spaces.active.region_3d
     with context.temp_override(area=area,region=region):
@@ -3084,6 +3090,16 @@ def active_snap_eligible(ob,selectable,preview=False,context_available=True):
                 and ob.instance_type=='NONE'
                 and all(math.isfinite(v) for row in ob.matrix_world for v in row))
 
+def object_grid_snap_needs_move(ob,selectable,context_available):
+    if not active_snap_eligible(ob,selectable,context_available=context_available):
+        return None
+    try:
+        source=coords(list(ob.matrix_world.translation));target=native_unit_grid_target(source)
+        coords(list(ob.location));coords(list(ob.location+(target-source)))
+        return tuple(source)!=tuple(target)
+    except ValueError:
+        return None
+
 def snapshot(name=None, preview=False):
     obs = sorted((ob for ob in bpy.context.view_layer.objects if ob.type == 'MESH'), key=lambda ob: ob.name)
     ob = next((x for x in obs if x.name == name), None)
@@ -3098,6 +3114,9 @@ def snapshot(name=None, preview=False):
     selectable_objects = {o.name for o in bpy.context.selectable_objects}
     visible_identities = {o.as_pointer() for o in bpy.context.visible_objects}
     active_snap_context=bool(active_snap_view()) and active_snap_settings()
+    grid_step=native_cursor_grid_step(scene,preview=preview)
+    grid_object_context=grid_step==1 and active_snap_context and all(
+        not o.select_get() or o.name in selectable_objects for o in bpy.context.view_layer.objects)
     cursor_selected_context=native_cursor_selected_context(scene,preview=preview,selectable=selectable_objects)
     view_objects = sorted(bpy.context.view_layer.objects, key=lambda item: item.name)
     # Native OBDATA selection compares Mesh ID pointers. Publish only anonymous
@@ -3152,7 +3171,7 @@ def snapshot(name=None, preview=False):
     result = {"version": bpy.app.version_string, "buildHash": build_hash, "scene": scene.name,
               "timeline":timeline_metadata(scene), "objectSelection":native_selection,
               "cursorOriginSnapAvailable":native_cursor_origin_available(scene,preview=preview),
-              "cursorGridSnapStep":native_cursor_grid_step(scene,preview=preview),
+              "cursorGridSnapStep":grid_step,
               "cursorObjectSelectedAvailable":cursor_selected_context,
               "transformPivot": {"mode": scene.tool_settings.transform_pivot_point,
                                  "cursorWorld": list(scene.cursor.location)},
@@ -3161,6 +3180,7 @@ def snapshot(name=None, preview=False):
                            "selectableInView":x.name in selectable_objects,
                            "visibleInView":x.as_pointer() in visible_identities,
                            "snapToActiveEligible":active_snap_eligible(x,x.name in selectable_objects,preview,active_snap_context),
+                           "gridSnapNeedsMove":object_grid_snap_needs_move(x,x.name in selectable_objects,grid_object_context),
                            "cursorSnapSelectedEligible":object_cursor_selected_eligible(x,x.name in selectable_objects,cursor_selected_context),
                            "meshDataIdentity":mesh_identities.get(x.name),
                            "linkedMaterialIdentity":linked_material_info(x),
@@ -3452,7 +3472,28 @@ def build_primitive(data):
     require(max(sizes(ob.data))<=LIMIT,"几何数据超过编辑上限")
     return ob, {"kind":kind,"params":{**options,"uv":make_uv},"at":list(pos),"rotation":list(rot)}
 
+def validate_top_ortho_edit_cube(ob,data):
+    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
+            data.get('placement')=='TOP_ORTHO_EDIT_CUBE' and data.get('kind')=='cube' and
+            data.get('geometryMode')=='edit',"编辑拖放立方体参数无效")
+    reason=object_grab_block(ob)
+    require(reason is None,reason or "编辑拖放需要普通可写独占网格")
+    require(ob.matrix_world.to_3x3()==Matrix.Identity(3),"编辑拖放立方体仅支持平移对象")
+    params=data.get('params')
+    require(isinstance(params,dict) and set(params)=={'size','uv'} and params.get('uv') is True and
+            data.get('rotation')==[0,0,0],"编辑拖放仅支持固定比例、无旋转立方体")
+    size=numeric(params['size'],.0001,1000)
+    position=coords(data.get('at'))
+    expected_z=Vector((0,0,bpy.context.scene.cursor.location.z+size/2))[2]
+    require(position.z==expected_z,"编辑拖放底面必须位于原生游标 Z")
+    require(all(abs(v)+size/2<=10000 and Vector((v-size/2,0,0)).x!=Vector((v+size/2,0,0)).x for v in position),
+            "编辑拖放立方体超出有效世界范围")
+
 def primitive_into_edit_mesh(ob, data):
+    pointer_placement='placement' in data
+    if pointer_placement:validate_top_ortho_edit_cube(ob,data)
+    original_mesh=ob.data
+    original_counts=tuple(sizes(original_mesh)) if pointer_placement else None
     require(editable(ob) and not ob.hide_get() and not ob.hide_viewport,"此网格处于只读或隐藏状态")
     require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过编辑上限")
     require(abs(ob.matrix_world.to_3x3().determinant())>=1e-12,"对象变换不可逆，不能放置几何体")
@@ -3476,6 +3517,9 @@ def primitive_into_edit_mesh(ob, data):
     require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格结果超过编辑上限")
     selected_seq={'v':ob.data.vertices,'e':ob.data.edges,'f':ob.data.polygons}[mode]
     selection=[el.index for el in selected_seq if el.select and not el.hide]
+    if pointer_placement:
+        require(ob.data==original_mesh and tuple(sizes(ob.data))==tuple(a+b for a,b in zip(original_counts,(8,12,6))) and
+                len(selection)=={'v':8,'e':12,'f':6}[mode],"编辑拖放未生成当前网格中的完整新立方体选区")
     return settings,selection
 
 def snap_edit_vertices(ob,data):
@@ -3515,11 +3559,12 @@ def root_object_snap_plan(data):
     return plan,delta
 
 def native_objects_to_target(data,kind):
-    # Distinct native operations: active, individual cursor, or cursor
-    # with the native scene pivot and a common offset.
-    require(kind in ('ACTIVE','CURSOR','CURSOR_KEEP_OFFSET'), "无效原生吸附目标")
+    # Distinct native operations: active, individual cursor, cursor with
+    # the native scene pivot and common offset, or individual grid rounding.
+    require(kind in ('ACTIVE','CURSOR','CURSOR_KEEP_OFFSET','GRID'), "无效原生吸附目标")
     to_active=kind=='ACTIVE'
     keep_offset=kind=='CURSOR_KEEP_OFFSET'
+    to_grid=kind=='GRID'
     require(isinstance(data,dict) and set(data)=={'objects','active'}, "无效的逐对象吸附请求")
     names=data['objects']; active_name=data['active']
     minimum=2 if to_active else 1
@@ -3540,8 +3585,19 @@ def native_objects_to_target(data,kind):
     selected_before={o:bool(o.select_get()) for o in all_objects}; active_before=layer.objects.active
     layer.update()
     scene=bpy.context.scene
-    target=coords(list(active_ob.matrix_world.translation if to_active else scene.cursor.location))
-    if keep_offset:
+    target=None if to_grid else coords(list(active_ob.matrix_world.translation if to_active else scene.cursor.location))
+    grid_targets={}
+    grid_locations={}
+    grid_original_locations={}
+    if to_grid:
+        require(native_cursor_grid_step(scene,view=view)==1,"仅支持已证实的原生透视1单位栅格")
+        for o in objects:
+            origin=coords(list(o.matrix_world.translation));grid_targets[o]=native_unit_grid_target(origin)
+            grid_original_locations[o]=coords(list(o.location))
+            grid_locations[o]=coords(list(o.location+(grid_targets[o]-origin)))
+        require(any(tuple(o.matrix_world.translation)!=tuple(grid_targets[o]) for o in objects),
+                "全部选中对象已在单位栅格，未生成存档")
+    elif keep_offset:
         require(native_cursor_selected_context(scene,view=view),"当前原生枢轴或存档选区不可用于保留偏移吸附")
     else:
         require(any((o.matrix_world.translation-target).length_squared>1e-12 for o in objects),
@@ -3579,7 +3635,8 @@ def native_objects_to_target(data,kind):
                 "只支持独立普通本地网格：须可见可选、无父子、约束、动画、刚体、位置锁或修改器")
         require(all(not was or o.as_pointer() in selectable for o,was in selected_before.items()),
                 "存档原选区当前无法安全恢复")
-        operator=bpy.ops.view3d.snap_selected_to_active if to_active else bpy.ops.view3d.snap_selected_to_cursor
+        operator=(bpy.ops.view3d.snap_selected_to_grid if to_grid else
+                  bpy.ops.view3d.snap_selected_to_active if to_active else bpy.ops.view3d.snap_selected_to_cursor)
         require(operator.poll(), "对应原生逐对象吸附操作在此视口不可用")
         before_data={o:geometry_signature(o.data) for o in objects}
         before_channels={o:other_channels(o) for o in objects}
@@ -3593,10 +3650,14 @@ def native_objects_to_target(data,kind):
             for o in objects:
                 o.select_set(True)
             layer.objects.active=active_ob
-            if keep_offset:layer.update()
+            if keep_offset or to_grid:layer.update()
             require(bpy.context.active_object==active_ob and
                     {o.as_pointer() for o in bpy.context.selected_editable_objects}=={o.as_pointer() for o in objects},
                     "无法建立精确的原生选择上下文")
+            if to_grid:
+                require(bpy.context.region_data==area.spaces.active.region_3d and native_cursor_grid_step(scene,view=view)==1 and
+                        {o.as_pointer() for o in bpy.context.selected_objects}=={o.as_pointer() for o in objects},
+                        "原生固定栅格视口或实际可见选区无法确认")
             if keep_offset:
                 require({o.as_pointer() for o in bpy.context.selected_objects}=={o.as_pointer() for o in objects},
                         "实际原生可见选区与保留偏移请求不一致")
@@ -3620,7 +3681,7 @@ def native_objects_to_target(data,kind):
                 require(offset.length_squared>1e-12,"原生选区枢轴已在游标处，未生成存档")
                 for o in objects:
                     coords(list(before[o].translation+offset));coords(list(o.location+offset))
-            result=operator() if to_active else operator(use_offset=keep_offset)
+            result=operator() if to_active or to_grid else operator(use_offset=keep_offset)
             require('FINISHED' in result, "原生逐对象吸附未完成")
         finally:
             for o,was in selected_before.items():
@@ -3633,9 +3694,14 @@ def native_objects_to_target(data,kind):
     for o,original in before.items():
         expected=original.copy()
         if o in objects:
-            expected.translation=original.translation+offset if keep_offset else target
+            expected.translation=grid_targets[o] if to_grid else original.translation+offset if keep_offset else target
         require(all(abs(o.matrix_world[r][c]-expected[r][c])<=2e-6 for r in range(4) for c in range(4)),
                 "选中对象未精确对齐吸附目标或影响非选对象，未保存")
+    if to_grid:
+        require(all(tuple(o.location)==tuple(grid_locations[o]) and
+                    (tuple(before[o].translation)!=tuple(grid_targets[o]) or
+                     tuple(o.location)==tuple(grid_original_locations[o])) for o in objects),
+                "原生逐对象栅格位置或原本在栅格的对象改变异常，未保存")
     require((not to_active or active_ob.location==active_location) and scene.cursor.matrix==cursor_before and
             cursor_rotation_signature(scene.cursor)==cursor_rotation_before and
             scene.tool_settings.transform_pivot_point==pivot_before and active_snap_settings() and
@@ -3651,6 +3717,9 @@ def native_objects_to_cursor_individual(data):
 
 def native_objects_to_cursor_keep_offset(data):
     native_objects_to_target(data,'CURSOR_KEEP_OFFSET')
+
+def native_objects_to_grid(data):
+    native_objects_to_target(data,'GRID')
 
 def item_center_move_plan(ob,data):
     require(isinstance(data,dict) and data.get('space') in ('LOCAL','WORLD'),"坐标空间无效")
@@ -5041,6 +5110,11 @@ def execute(p):
         result=snapshot(p.get('object'))
         save(p['output'])
         return result
+    if op=='objects_to_grid':
+        native_objects_to_grid(data)
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
     if op=='objects_to_cursor_keep_offset':
         native_objects_to_cursor_keep_offset(data)
         result=snapshot(p.get('object'))
@@ -5123,6 +5197,9 @@ def execute(p):
         return result
     selected = []
     primitive=None
+    if op in {'cube','primitive','adjust_primitive'} and 'placement' in data:
+        require(op=='primitive' and data.get('placement')=='TOP_ORTHO_EDIT_CUBE' and data.get('geometryMode')=='edit',
+                "编辑拖放参数只可用于原生编辑网格添加")
     if op in {'primitive','adjust_primitive'} and data.get('geometryMode')=='edit':
         ob=obj_named(p.get('object'))
         primitive,selected=primitive_into_edit_mesh(ob,data)

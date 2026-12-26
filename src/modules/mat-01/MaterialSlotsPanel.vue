@@ -265,16 +265,22 @@ const blockerGroups=computed(()=>{
         </details>
         <details v-if="active.material" class="material-disclosure material-viewport">
           <summary>视口显示颜色</summary>
-          <template v-if="active.color">
-            <div class="slot-chip viewport-chip" aria-hidden="true" :style="{'--slot-color':active.color.css}"/>
-            <p><code>diffuse_color</code> · RGBA <code>{{active.color.raw}}</code></p>
-          </template>
+          <div v-if="active.color" class="slot-chip viewport-chip" aria-hidden="true" :style="{'--slot-color':active.color.css}"/>
           <p v-else class="hint material-feedback">此材质的原生颜色无法读取。</p>
-          <p class="hint material-feedback">色块仅示意视口显示颜色，不是着色器、贴图或材质渲染预览。</p>
-          <button type="button" class="wide" :disabled="!colorEnabled"
+          <button type="button" class="wide material-viewport-color-action" :disabled="!colorEnabled"
             :title="colorReason??'修改此纯色材质的视口显示色和 Principled 基础色'"
             @click="colorEnabled&&emit('edit-color')">修改纯色…</button>
           <p v-if="!colorEnabled&&colorReason" class="hint material-feedback">{{colorReason}}</p>
+          <details v-if="active.color" class="material-color-native-values">
+            <summary title="读取未舍入的 Blender diffuse_color 通道">原始线性 RGBA</summary>
+            <dl class="material-color-channels" aria-label="原生 diffuse_color">
+              <template v-for="(channel,index) in ['R','G','B','A']" :key="channel">
+                <dt>{{channel}}</dt>
+                <dd><code :title="String(active.material.diffuseColor[index])">{{active.material.diffuseColor[index]}}</code></dd>
+              </template>
+            </dl>
+          </details>
+          <p class="hint material-feedback">色块仅示意视口显示颜色，不是着色器、贴图或材质渲染预览。</p>
         </details>
       </template>
       <details v-if="blockerGroups.length" class="material-disclosure material-operation-blockers">
@@ -341,6 +347,13 @@ button.slot-row:not([aria-disabled=true]):hover{background:#414851}
 .material-blocker-list{margin:4px 0}
 .material-blocker-list dd{font-size:11px;color:#c6cad0;line-height:1.3;margin-bottom:4px}
 .material-viewport p{margin:5px 0}
+.material-viewport-color-action{margin-top:4px}
+.material-color-native-values{margin:5px 0}
+.material-color-native-values summary{font-size:11px}
+.material-color-channels{display:grid;grid-template-columns:auto minmax(0,1fr);margin:4px 0;gap:3px 6px}
+.material-color-channels dt{color:#c7cbd3}
+.material-color-channels dd{min-width:0;margin:0}
+.material-color-channels code{overflow-wrap:anywhere;white-space:normal}
 .viewport-chip{width:100%;height:14px;margin-top:6px}
 .material-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 /* Keep the native side rail in ordinary Properties widths. At the narrowest
