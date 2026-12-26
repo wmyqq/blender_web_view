@@ -1,6 +1,6 @@
 <script setup>
 import {computed} from 'vue'
-import Icon from './Icon.vue'
+import EditorTypeIcon from './modules/ui-editor-type/EditorTypeIcon.vue'
 const p=defineProps({timeline:Object,shown:Number,pending:Number,previewing:Boolean,disabled:Boolean})
 const emit=defineEmits(['frame','restore'])
 const fileFrame=computed(()=>(p.timeline?.frame??1)+(p.timeline?.subframe??0))
@@ -38,7 +38,7 @@ const fmt=n=>Number(n.toFixed(3)).toString()
 <template>
   <section class="timeline" aria-label="Blender 时间轴">
     <div class="editorbar">
-      <Icon name="time"/><b>时间轴</b>
+      <EditorTypeIcon kind="timeline"/><b>时间轴</b>
       <div class="frame-range" v-if="timeline" title="Blender 场景帧范围（只读）" aria-label="场景帧范围">
         <span><small>起始</small>{{timeline.first}}</span>
         <span><small>结束</small>{{timeline.last}}</span>

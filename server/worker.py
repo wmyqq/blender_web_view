@@ -2703,6 +2703,25 @@ def save_viewport_pose(data):
 
 def ui_layout():
     layouts = []
+    # Select Active Camera uses exactly this VIEW_3D's local camera (even
+    # when unset) or the scene camera, not the preview projection fallback.
+    # Publish only a proven visible/selectable original camera name; native
+    # selection of a hidden/locked object cannot be represented by this web UI.
+    scene = bpy.context.scene
+    scene_ids = {item.as_pointer() for item in scene.objects}
+    selectable_ids = {item.as_pointer() for item in bpy.context.selectable_objects}
+    name_counts = {}
+    for item in bpy.context.view_layer.objects:
+        name_counts[item.name] = name_counts.get(item.name, 0) + 1
+    def selection_camera(sp):
+        local = bool(sp.use_local_camera)
+        camera = sp.camera if local else scene.camera
+        if camera is None or camera.type != 'CAMERA' or sp.local_view:
+            return None
+        identity = camera.as_pointer()
+        if identity not in scene_ids or identity not in selectable_ids or name_counts.get(camera.name) != 1:
+            return None
+        return {"name": camera.name, "source": "LOCAL" if local else "SCENE"}
     for ws in bpy.data.workspaces:
         for sc in list(ws.screens)[:1]:
             areas = [{"kind": a.type, "ui": a.ui_type, "x": a.x, "y": a.y,
@@ -2715,6 +2734,7 @@ def ui_layout():
                 view={"rotation":list(r.view_rotation),"target":list(r.view_location),"distance":r.view_distance,
                       "projection":r.view_perspective,"shading":sp.shading.type,"lens":sp.lens,"clipStart":sp.clip_start,"clipEnd":sp.clip_end,
                       "localCamera":scene_camera(sp.camera) if sp.use_local_camera and sp.camera else None,
+                      "selectionCamera":selection_camera(sp),
                       "regions":{"sidebar":bool(sp.show_region_ui),"toolbar":bool(sp.show_region_toolbar),
                                  "sidebarWidth":next((r.width for r in viewport.regions if r.type=='UI'),None),
                                  "toolbarWidth":next((r.width for r in viewport.regions if r.type=='TOOLS'),None)}}
@@ -2901,6 +2921,7 @@ def snapshot(name=None, preview=False):
                       "selected":[o.name for o in bpy.context.view_layer.objects if o.select_get()]}
     dg=bpy.context.evaluated_depsgraph_get() if preview else None
     selectable_objects = {o.name for o in bpy.context.selectable_objects}
+    visible_identities = {o.as_pointer() for o in bpy.context.visible_objects}
     view_objects = sorted(bpy.context.view_layer.objects, key=lambda item: item.name)
     # Native OBDATA selection compares Mesh ID pointers. Publish only anonymous
     # equivalence groups within this one snapshot, never pointer addresses or
@@ -2958,6 +2979,7 @@ def snapshot(name=None, preview=False):
               "objects": [{"name": x.name, "kind": x.type, "collections": [c.name for c in x.users_collection],
                            "parent": x.parent.name if x.parent else None, "hidden":x.hide_get() or x.hide_viewport,
                            "selectableInView":x.name in selectable_objects,
+                           "visibleInView":x.as_pointer() in visible_identities,
                            "meshDataIdentity":mesh_identities.get(x.name),
                            "linkedMaterialIdentity":linked_material_info(x),
                            "objectBoxEligible":object_box_eligible(x,x.name in selectable_objects,preview),
