@@ -116,6 +116,11 @@ export function viewport(host, handlers){
   // stored in the parent's converted coordinates and uses blender(delta).
   anchor.quaternion.setFromRotationMatrix(convertMatrix)
   g.add(anchor)
+  // The Object Move tool uses the world basis, independent of the object's
+  // own rotation/nonuniform scale. A scene-root anchor avoids inherited TRS.
+  const objectMoveAnchor=new T.Object3D()
+  objectMoveAnchor.quaternion.setFromRotationMatrix(convertMatrix)
+  scene.add(objectMoveAnchor)
   const surroundings=new T.Group();scene.add(surroundings)
   const contextColorSurfaces=new Map()
   let lens=50, clipStart=.01, clipEnd=1000, longSpan=5, viewKey='iso', gizmoKey=''
@@ -447,6 +452,11 @@ export function viewport(host, handlers){
       anchor.position.set(0,0,0);for(const i of ids) anchor.position.add(convert(mesh.vertices[i]))
       anchor.position.multiplyScalar(1/ids.length);g.updateMatrixWorld(true)
       if(!busy&&mesh.editable&&tool==='move') tx.attach(anchor)
+    }else if(objectVisual&&tool==='move'&&!grab&&!busy&&handlers.objectToolMoveScope?.()){
+      g.updateMatrixWorld(true)
+      objectMoveAnchor.position.setFromMatrixPosition(g.matrixWorld)
+      objectMoveAnchor.updateMatrixWorld(true)
+      tx.attach(objectMoveAnchor)
     }
     frame()
   }
@@ -633,7 +643,9 @@ export function viewport(host, handlers){
   }
   function setState(next){const displayChanged=next.display!==display;const leftLoop=tool==='loop'&&next.tool!=='loop';
     if(dragStart&&(next.busy||next.previewing||next.mode!==mode||next.display!==display||next.tool!==tool||
-      next.sel.length!==dragStart.selection.length||!next.sel.every((v,i)=>v===dragStart.selection[i])))cancelTransformDrag()
+      next.sel.length!==dragStart.selection.length||!next.sel.every((v,i)=>v===dragStart.selection[i])||
+      dragStart.objectScope&&(next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
+      next.objectSelection.selected[0]!==mesh?.name)))cancelTransformDrag()
     if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
     grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
     next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;tool=next.tool;wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
@@ -828,11 +840,26 @@ export function viewport(host, handlers){
     points.geometry.attributes.position.needsUpdate=true
   }
   orbit.addEventListener('change',()=>{if(proportionalViewContext)checkProportionalViewGuard();if(knife.isActive())knife.check();lasso?.check();gizmo();frame()})
+  // The viewport renders on demand. Native axis hover changes the gizmo
+  // highlight AND the drag plane; without a render that plane can remain
+  // stale after an axis or camera switch.
+  tx.addEventListener('change',()=>frame())
   tx.addEventListener('dragging-changed',({value})=>{moving=value;orbit.enabled=!value;frame()})
-  tx.addEventListener('mouseDown',()=>{dragStart={position:anchor.position.clone(),selection:[...sel],mode,mesh}})
+  tx.addEventListener('mouseDown',()=>{
+    if(tx.object===objectMoveAnchor){
+      const scope=handlers.objectToolMoveScope?.(),axis=tx.axis
+      if(!scope||!['X','Y','Z','XY','XZ','YZ','XYZ'].includes(axis))return
+      dragStart={objectScope:scope,axis,position:objectMoveAnchor.position.clone(),baseMatrix:g.matrix.clone(),
+        selection:[...sel],mode,mesh,delta:[0,0,0],valid:true}
+      return
+    }
+    if(tx.object===anchor)dragStart={position:anchor.position.clone(),selection:[...sel],mode,mesh}
+  })
   function cancelTransformDrag(){
     if(!dragStart)return false
+    const session=dragStart
     dragStart=null
+    if(session.objectScope){g.matrix.copy(session.baseMatrix);g.updateMatrixWorld(true);axisGuide.hide()}
     // Three's public reset and pointerUp restore/terminate the modal
     // gesture. With the session retired, mouseUp cannot commit a delta.
     if(tx.dragging&&tx.object)tx.reset()
@@ -843,6 +870,26 @@ export function viewport(host, handlers){
   }
   tx.addEventListener('objectChange',()=>{
     if(!dragStart||!geometry)return
+    if(dragStart.objectScope){
+      const session=dragStart
+      // TransformControls constrains the scene-root anchor in Blender's
+      // basis. Remove only the inactive channels of that explicit gizmo
+      // constraint (including floating-point residue after conversion).
+      const delta=blender(objectMoveAnchor.position.clone().sub(session.position))
+        .map((v,i)=>session.axis.includes('XYZ'[i])?v:0)
+      const target=session.position.clone().add(convert(delta))
+      session.valid=delta.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)&&
+        blender(target).every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)
+      session.delta=delta
+      g.matrix.copy(session.baseMatrix)
+      if(session.valid)g.matrix.setPosition(target)
+      g.updateMatrixWorld(true)
+      if(session.valid&&session.axis.length===1)
+        guideConstraint({axis:session.axis.toLowerCase(),space:'GLOBAL',pivot:session.position})
+      else axisGuide.hide()
+      handlers.objectToolMovePreview?.(session.axis==='XYZ'?null:session.axis,delta,session.valid)
+      frame();return
+    }
     const d=anchor.position.clone().sub(dragStart.position)
     const affected=new Set(idsOfSelection())
     for(const i of affected){
@@ -860,8 +907,18 @@ export function viewport(host, handlers){
   })
   tx.addEventListener('mouseUp',()=>{
     if(!dragStart)return
-    const session=dragStart,d=anchor.position.clone().sub(session.position)
-    dragStart=null; draw()
+    const session=dragStart
+    dragStart=null
+    if(session.objectScope){
+      g.matrix.copy(session.baseMatrix);g.updateMatrixWorld(true);axisGuide.hide();draw()
+      if(session.valid&&session.mesh===mesh&&display==='object'&&tool==='move'&&
+         session.delta.some(v=>Math.abs(v)>1e-7))
+        handlers.objectGrabCommit?.(session.objectScope,session.delta,session.axis.length===1?session.axis:null)
+      else handlers.grabCanceled?.()
+      return
+    }
+    const d=anchor.position.clone().sub(session.position)
+    draw()
     if(session.mesh===mesh&&session.mode===mode&&display==='edit'&&tool==='move'&&
        session.selection.length===sel.length&&session.selection.every((v,i)=>v===sel[i])&&
        d.lengthSq()>1e-12) handlers.move(blender(d))
@@ -1036,7 +1093,7 @@ export function viewport(host, handlers){
         const [a,b]=loopRoute.byEdge.get(i)
         return convert(mesh.vertices[a]).lerp(convert(mesh.vertices[b]),t).toArray()
       })))
-      loopLine=new T.LineSegments(geo(ps),new T.LineBasicMaterial({color:0xffd75b,depthWrite:false}))
+      loopLine=new T.LineSegments(geo(ps),new T.LineBasicMaterial({color:0xf5f14d,depthWrite:false}))
       loopLine.renderOrder=4;meshGroup.add(loopLine)
     }
     frame()
@@ -1103,6 +1160,7 @@ export function viewport(host, handlers){
     g.updateMatrixWorld(true)
     const pivot=new T.Vector3().setFromMatrixPosition(g.matrixWorld)
     const plane=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()),pivot)
+    tx.detach()
     grab={objectScope:scope,objectKind:kind,baseMatrix:g.matrix.clone(),p0:{...p},pointer:{...p},pivot,plane,
       axis:null,space:'GLOBAL',digits:'',shift:false,delta:new T.Vector3(),valid:true,
       angle:0,viewBack:camera.getWorldDirection(new T.Vector3()).negate().normalize(),
@@ -1707,6 +1765,18 @@ export function viewport(host, handlers){
       pointer=null
       finishLoop(true)
       return
+    }
+    if(e.button===0&&tool==='move'&&tx.object&&tx.enabled&&!tx.dragging&&!busy){
+      const r=canvas.getBoundingClientRect()
+      if(r.width>0&&r.height>0){
+        // Refresh the Three picker, establish the actual pressed axis, then
+        // refresh its native plane before TransformControls' own pointerDown.
+        // This also covers a press arriving before the next animation frame.
+        const helper=tx.getHelper()
+        helper.updateMatrixWorld(true)
+        tx.pointerHover({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height,button:0})
+        helper.updateMatrixWorld(true)
+      }
     }
     if(display==='edit'&&tool==='select'&&beginLassoPointer(e,'shortcut'))return
     if(display==='edit'&&tool==='lasso'){

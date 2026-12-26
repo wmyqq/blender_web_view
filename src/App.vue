@@ -1669,7 +1669,11 @@ function objectGrabReason(kind){
 function objectGrabEligible(kind='move'){
   return display.value==='object'&&writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&
     objectGrabReason(kind)===null&&
-    !localTarget.value&&!numericTransform.value&&tool.value==='select'
+    !localTarget.value&&!numericTransform.value&&['select','move'].includes(tool.value)
+}
+function objectToolMoveScope(){
+  if(tool.value!=='move'||!objectGrabEligible())return null
+  return {epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,object:name.value,mesh:mesh.value}
 }
 function startObjectGrab(kind='move'){
   if(!objectGrabEligible(kind)){
@@ -1998,7 +2002,7 @@ const viewportRegions=computed(()=>{
 const showViewportSidebar=computed(()=>viewportRegions.value.sidebar&&!inCamera.value&&!previewing.value)
 const canToggleViewportRegions=computed(()=>online.value&&!busy.value&&!inCamera.value&&!previewing.value&&
   !numericTransform.value&&!insetActive.value&&!extrudeActive.value&&!duplicatePlacement.value&&
-  !slideVertexActive.value&&tool.value==='select'&&!vp?.hasGrab())
+  !slideVertexActive.value&&(tool.value==='select'||display.value==='object'&&tool.value==='move')&&!vp?.hasGrab())
 function toggleViewportRegion(key){
   if(!canToggleViewportRegions.value||!['toolbar','sidebar'].includes(key))return false
   const now=!viewportRegions.value[key],id=viewportRegionKey.value
@@ -2021,8 +2025,8 @@ const sidebarTransforms=computed(()=>{
     {key:'rotation',label:'欧拉旋转（度）',values:rot.value,step:1},
     {key:'scale',label:'缩放',values:scale.value,step:.1}]
 })
-// Object transforms already use explicit native RNA writes through the Item panel.
-// These toolbar shortcuts reveal that panel; they are not drag gizmos or new mesh operations.
+// Numeric transforms remain in the Item panel. Rotate and Scale toolbar
+// shortcuts still reveal their numeric controls; Move uses a real gizmo.
 function canOpenObjectToolbarAxis(channel){
   const group=sidebarTransforms.value.find(item=>item.key===channel)
   return canToggleViewportRegions.value&&display.value==='object'&&canWriteObjectTransform.value&&
@@ -6043,6 +6047,10 @@ onMounted(async()=>{
     objectGrabPreview:(axis,d,valid)=>{status.value=valid?'物体移动 '+(axis?'世界 '+axis.toUpperCase():'视平面')+
       ' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
       '移动超出范围，Esc 取消或重新移动'},
+    objectToolMoveScope,
+    objectToolMovePreview:(axis,d,valid)=>{status.value=valid?'物体移动手柄 '+(axis?'世界 '+axis:'视平面')+
+      ' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · 松开鼠标确认，Esc 取消 · 未写入存档':
+      '移动超出范围，Esc 取消或拖回范围内'},
     objectGrabCommit:commitObjectGrab,
     objectRotatePreview:(axis,angle,valid)=>{const direction=axis?'世界 '+axis.toUpperCase():'视角'
       status.value=valid?'物体旋转 '+direction+' · '+angle.toFixed(2)+'° · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
@@ -7080,7 +7088,7 @@ function runEditViewportAux(id){
           <p>网页按所列源码对照开发；实际建模由已安装的无头 Blender 执行。此安装包不含 Blender 二进制，也不从源码编译。</p>
           <select v-model="referenceSpace" aria-label="Blender 原生工作区"><option v-for="l of state?.layout||[]" :key="l.name" :value="l.name">{{l.name}}</option></select>
           <div class="native-areas"><span v-for="(a,i) in nativeLayout?.areas||[]" :key="i">{{areaName(a)}} · {{a.w}} × {{a.h}}</span></div>
-          <p>物体模式 G 移动：X/Y/Z 约束到世界轴，再按同轴解除；左键或 Enter 确认，Esc 取消（仅普通可移动单物体）。物体模式 R 绕自身原点以视角轴旋转，X/Y/Z 可约束世界轴（重复解除）；鼠标或输入角度，左键 / Enter 确认，Esc 取消。物体模式 S 绕自身原点均匀缩放；X/Y/Z 仅接受与局部轴对齐的世界轴，鼠标或正倍数输入，左键 / Enter 确认，Esc 取消。鼠标中键旋转，Shift + 中键平移；滚轮缩放。小键盘 1／3／7 切视角，Ctrl 切反面，2／4／6／8 旋转，5 切透视／正交。聚焦会保留当前视角。视口聚焦后 Tab 切模式，Ctrl+R 环切和滑移。选择工具下 Shift+右键放置 3D 游标。</p>
+          <p>物体模式移动工具：左侧移动图标激活世界 XYZ 手柄，拖动确认；数值位置仍在属性和 N 侧栏。G 移动：X/Y/Z 约束到世界轴，再按同轴解除；左键或 Enter 确认，Esc 取消（仅普通可移动单物体）。物体模式 R 绕自身原点以视角轴旋转，X/Y/Z 可约束世界轴（重复解除）；鼠标或输入角度，左键 / Enter 确认，Esc 取消。物体模式 S 绕自身原点均匀缩放；X/Y/Z 仅接受与局部轴对齐的世界轴，鼠标或正倍数输入，左键 / Enter 确认，Esc 取消。鼠标中键旋转，Shift + 中键平移；滚轮缩放。小键盘 1／3／7 切视角，Ctrl 切反面，2／4／6／8 旋转，5 切透视／正交。聚焦会保留当前视角。视口聚焦后 Tab 切模式，Ctrl+R 环切和滑移。选择工具下 Shift+右键放置 3D 游标。</p>
           <p>当前分栏：{{panels.source?activeLayout.name+' 的 Blender 区域比例':'网页备用布局（这组区域尚不支持）'}}。底部时间轴可查看 Blender 求值后的帧，不保存帧或更改关键帧；编辑历史在「编辑」菜单。可从大纲查看相机、灯光和空对象的只读属性；UV 查看器支持原始图层查看、显式新建、切换活动编辑层、整图打包、统一岛比例与按面原生展开；其它 UV 编辑、雕刻、动画和其它 Blender 编辑器尚未移植。</p>
           <DialogClose class="apply">关闭</DialogClose>
         </DialogContent></DialogPortal>
@@ -8281,7 +8289,8 @@ function runEditViewportAux(id){
                 <button :aria-pressed="tool==='select'" @click="tool='select'" aria-label="选择工具" title="选择"><Icon name="select"/></button>
                 <template v-if="display==='object'">
                   <button type="button" :disabled="!canPlaceCursor||tool!=='select'" @click="editCursorDialog" aria-label="3D 游标坐标工具" title="3D 游标：输入世界坐标（Shift+右键可放置游标）"><Icon name="cursor"/></button>
-                  <button type="button" :disabled="!canOpenObjectToolbarAxis('position')" @click="openObjectToolbarAxis('position')" aria-label="移动对象（数值）" title="移动对象：打开位置数值面板"><Icon name="move"/></button>
+                  <button type="button" :disabled="!objectGrabEligible()" :aria-pressed="tool==='move'" @click="tool='move'"
+                    aria-label="移动对象（世界轴手柄）" :title="mesh?.objectGrabBlock||'移动工具：拖动世界 X/Y/Z 轴手柄，松开确认，Esc 取消；N 侧栏或属性中输入坐标'"><Icon name="move"/></button>
                   <button type="button" :disabled="!canOpenObjectToolbarAxis('rotation')" @click="openObjectToolbarAxis('rotation')" aria-label="旋转对象（数值）" title="旋转对象：打开欧拉旋转数值面板"><Icon name="rotate"/></button>
                   <button type="button" :disabled="!canOpenObjectToolbarAxis('scale')" @click="openObjectToolbarAxis('scale')" aria-label="缩放对象（数值）" title="缩放对象：打开缩放数值面板"><Icon name="scale"/></button>
                 </template>
@@ -8384,7 +8393,27 @@ function runEditViewportAux(id){
               </div>
               <button v-if="(sharpAdjustment||mirrorAdjustment||state?.lastAdd)&&tool==='select'" class="viewcue adjust-last" @click="sharpAdjustment?showSharpAdjustment():mirrorAdjustment?showMirrorAdjustment():configureLastAdd()">调整上一步 <kbd>F9</kbd></button>
               <div v-if="knifeScope||tool==='lasso'" class="viewcue" aria-hidden="true">{{status}}</div>
-              <div v-if="tool==='place'&&display==='edit'" class="viewcue">点画布，在当前视平面创建顶点</div><div v-if="tool==='loop'" class="viewcue">{{slip===null?('环切 '+loopCount+' 刀 · 滚轮或 1–4 调刀数 · '+(loopCount===1?'左键或 Enter 进入滑移':'左键或 Enter 等分确认')+' · 右键／Esc 取消'):(slipInvalid?'无效百分比：'+slipDigits+' · 输入 1–99':'滑移 '+Math.round(slip*100)+'% · '+(slipDigits?'数字锁定 · Backspace 清除':'可键入百分比')+' · Enter 确认 · 右键居中 · Esc 放弃')}}</div>
+              <div v-if="tool==='place'&&display==='edit'" class="viewcue">点画布，在当前视平面创建顶点</div>
+              <div v-if="tool==='loop'" class="viewcue loopcut-hud" :class="{'loopcut-invalid':slipInvalid}" aria-label="环切操作提示">
+                <div class="loopcut-hud-head">
+                  <strong>{{slip===null?'环切预览':'环切滑移'}}</strong>
+                  <span class="loopcut-value">{{slip===null?loopCount+' 刀':slipInvalid?'无效数值':Math.round(slip*100)+'%'}}</span>
+                  <small>未写入存档</small>
+                </div>
+                <div v-if="slip===null" class="loopcut-hud-keys">
+                  <span>悬停四边面环起始边</span>
+                  <span><kbd>滚轮</kbd> / <kbd>PgUp/PgDn</kbd> / <kbd>1–4</kbd> 调刀数</span>
+                  <span><kbd>左键</kbd> / <kbd>Enter</kbd> {{loopCount===1?'进入滑移':'等分确认'}}</span>
+                  <span><kbd>右键</kbd> / <kbd>Esc</kbd> 取消</span>
+                </div>
+                <div v-else class="loopcut-hud-keys">
+                  <span v-if="slipInvalid">无效百分比：{{slipDigits}} · 输入 1–99</span>
+                  <span v-else>{{slipDigits?'数字锁定 · Backspace 清除':'移动鼠标或键入百分比'}}</span>
+                  <span v-if="!slipInvalid"><kbd>左键</kbd> / <kbd>Enter</kbd> 确认</span>
+                  <span><kbd>右键</kbd> 居中确认</span>
+                  <span><kbd>Esc</kbd> 放弃</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

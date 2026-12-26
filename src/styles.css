@@ -749,3 +749,49 @@
   color: #b9c3d5;
 }
 .properties .boolean-operation-choices input:disabled { cursor: not-allowed; }
+
+/* Loop cut: the actual ring picker is a two-stage modal. Match Blender's
+ * gizmo-primary yellow and make stage, number of cuts/slide percentage and
+ * the existing shortcuts visible without implying unsupported controls. */
+.canvasarea .loopcut-hud {
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 8px;
+  border: 1px solid #555;
+  border-left: 2px solid #f5f14d;
+  border-radius: 4px;
+  background: #242424ee;
+  color: #e6e6e6;
+  font-size: 11px;
+  line-height: 1.4;
+  pointer-events: none;
+  z-index: 3;
+}
+.canvasarea.sidebar-visible .loopcut-hud { max-width: calc(100% - var(--model-sidebar-actual) - 24px); }
+.loopcut-hud-head, .loopcut-hud-keys { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 9px; }
+.loopcut-hud-head { margin-bottom: 5px; }
+.loopcut-hud-head strong { color: #fff; }
+.loopcut-hud-head small { color: #aaa; font-size: 10px; }
+.loopcut-hud .loopcut-value {
+  color: #f5f14d;
+  background: #303030;
+  border: 1px solid #646444;
+  border-radius: 3px;
+  padding: 0 5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.loopcut-hud-keys > span { white-space: normal; }
+.loopcut-hud-keys kbd {
+  display: inline-block;
+  padding: 1px 4px;
+  border: 1px solid #555;
+  border-radius: 3px;
+  background: #343434;
+  color: #e6e6e6;
+  font: inherit;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.canvasarea .loopcut-hud.loopcut-invalid { border-left-color: #ffbd86; }
+.loopcut-invalid .loopcut-value { color: #ffbd86; border-color: #a17455; }
