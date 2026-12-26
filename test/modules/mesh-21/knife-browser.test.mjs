@@ -66,6 +66,13 @@ test('Three overlay renders confirmed preview without picking or writes; Esc/vie
   const ui=createKnifeViewport({group,frame(){frames++},feedback:x=>messages.push(x),canceled:x=>cancels.push(x),
     readView:()=>({mesh,camera:cam,sourceTriangles:tri,context:[],rect:size}),commit:x=>writes.push(x)})
   assert.equal(ui.begin(),null)
+  ui.move([200,81],0)
+  const hover=group.children[0].children
+  assert.equal(hover.length,1)
+  assert.equal(hover[0].material.color.getHex(),0x84dac1)
+  assert.equal(hover[0].geometry.getAttribute('position').count,1)
+  ui.move([200,200],1);assert.equal(hover.length,0) // invalid final position, even within old throttle
+  ui.move([200,81],2);ui.leave();assert.equal(hover.length,0);assert.equal(writes.length,0)
   ui.click([200,81]);ui.move([319,200],100);assert.equal(writes.length,0)
   ui.click([319,200]);assert.equal(writes.length,0)
   assert.equal(group.children[0].children.length,2)

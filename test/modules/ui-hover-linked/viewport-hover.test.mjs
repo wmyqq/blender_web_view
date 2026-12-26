@@ -23,7 +23,7 @@ function harness(input=base,domain='v'){
  const solid=new T.Mesh(geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));g.add(solid);g.updateMatrixWorld(true)
  const args={T,mesh,meshBase:mesh,mode:domain,tool:'select',display:'edit',xray:false,sceneView:null,busy:false,moving:false,
   previewing:false,localPose:null,shading:'SOLID',grab:null,boxDrag:null,navGesture:null,pointer:null,modalClick:null,cursorClick:null,lassoPointer:null,loopSlide:null,
-  circle:{isActive:()=>false},knife:{isActive:()=>false},canvas,renderer:{domElement:canvas},camera,ndc:new T.Vector2(),rc:new T.Raycaster(),g,solid,surroundings,
+  circle:{isActive:()=>false},knife:{isActive:()=>false},canvas,renderer:{domElement:canvas},camera,ndc:new T.Vector2(),rc:new T.Raycaster(),g,solid,surroundings,triPicker:mesh.tri,
   hidden:{v:new Set(mesh.hidden?.v),e:new Set(mesh.hidden?.e),f:new Set(mesh.hidden?.f)},seg:new T.Line3(),edgePickPoint:new T.Vector3(),
   cageDepthAt,pickDepthReason,contextDepthSurfaces,apparentSpan:()=>10,sizeRatio:()=>1,
   handlers:{select:(...a)=>calls.push(['select',...a]),edgeSelect:(...a)=>calls.push(['edgeSelect',...a]),object:(...a)=>calls.push(['object',...a]),add:(...a)=>calls.push(['add',...a]),cut:(...a)=>calls.push(['cut',...a])}}
@@ -93,4 +93,20 @@ test('actual accessor requires current source cage, focus, pointer position and 
  assert.deepEqual(h.calls,[])
  for(const key of ['pointerleave','pointercancel','blur','pointerdown'])assert.ok(src.includes("canvas.addEventListener('"+key+"',clearLinkedPointer,true)"))
  for(const key of ['blur','resize'])assert.ok(src.includes("linkedWindow?.addEventListener('"+key+"',clearLinkedPointer)"))
+})
+
+test('actual read-only face ray uses original tri face IDs, one face diagonal is not ambiguity, external or coplanar distinct face refuses',()=>{
+ const m={name:'Faces',editable:true,vertices:[[-2,0,-1],[0,0,-1],[0,0,1],[-2,0,1],[2,0,-1],[2,0,1]],
+  edges:[[0,1],[1,2],[2,3],[3,0],[1,4],[4,5],[5,2]],faces:[[0,1,2,3],[1,4,5,2]],
+  tri:[[0,1,2,0],[0,2,3,0],[1,4,5,1],[1,5,2,1]],hidden:{v:[],e:[],f:[]},modifierInfo:[],seamEdges:[1]}
+ const h=harness(m,'f')
+ assert.equal(h.hover(200,250),0);assert.equal(h.hover(300,250),1)
+ assert.equal(h.hover(250,250),null) // exact shared boundary: distinct equal-depth face IDs
+ const cover=new T.Mesh(new T.PlaneGeometry(.5,.5),new T.MeshBasicMaterial({side:T.DoubleSide}))
+ cover.position.set(-1,0,.5);h.surroundings.add(cover);h.surroundings.updateMatrixWorld(true)
+ assert.equal(h.hover(200,250),null);cover.visible=false;assert.equal(h.hover(200,250),0)
+ h.hidden.f.add(0);assert.equal(h.hover(200,250),null)
+ assert.deepEqual(h.calls,[])
+ const coplanar={...m,tri:[...m.tri,[0,1,2,2],[0,2,3,2]],faces:[...m.faces,[0,1,2,3]]}
+ const p=harness(coplanar,'f');assert.equal(p.hover(200,250),null);assert.deepEqual(p.calls,[])
 })

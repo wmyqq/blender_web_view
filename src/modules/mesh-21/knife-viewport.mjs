@@ -16,11 +16,11 @@ export function createKnifeViewport({group,frame,readView,feedback,canceled,comm
     clearOverlay()
     const candidate=second??hover?.anchor
     const crossings=second?lockedCrossings:hover?.crossings??[]
-    const pts=first?[first.local,...crossings.map(x=>x.local),...(candidate?[candidate.local]:[])]:[]
+    const pts=first?[first.local,...crossings.map(x=>x.local),...(candidate?[candidate.local]:[])]:candidate?[candidate.local]:[]
     if(pts.length){
       const geometry=new T.BufferGeometry().setFromPoints(pts.map(point))
       const dots=new T.Points(geometry,new T.PointsMaterial({
-        color:0xffb84d,size:10,sizeAttenuation:false,depthTest:false,depthWrite:false,toneMapped:false,
+        color:first?0xffb84d:0x84dac1,size:10,sizeAttenuation:false,depthTest:false,depthWrite:false,toneMapped:false,
       }))
       dots.renderOrder=21;dots.raycast=()=>{};overlay.add(dots)
       if(pts.length>=2){
@@ -90,8 +90,8 @@ export function createKnifeViewport({group,frame,readView,feedback,canceled,comm
     pose={mesh,camera,sourceTriangles,width:rect.width,height:rect.height,view:camera.matrixWorldInverse.clone(),
       world:group.matrixWorld.clone(),projection:camera.projectionMatrix.clone(),
       context:context.map(o=>[o,o.matrixWorld.clone()])}
-    tell(canFold?'Knife：同面、连续共面或受限折面；在可见边界点选两端 · Esc 取消。':canPath?'Knife：同一面，或 2–8 个连续共面凸面。靠近可见原始顶点或边点击第一点 · Esc 取消。':
-      '单面切割 Knife：从一个可见凸平面的内侧，靠近顶点或边点击第一点 · Esc 取消。')
+    tell(canFold?'Knife：同面、连续共面或受限折面；靠近可见边界，绿色吸附点出现后点击第一点 · Esc 取消。':canPath?'Knife：同一面，或 2–8 个连续共面凸面。靠近可见原始顶点或边，绿色吸附点出现后点击第一点 · Esc 取消。':
+      '单面切割 Knife：从一个可见凸平面的内侧靠近顶点或边，绿色吸附点出现后点击第一点 · Esc 取消。')
     return null
   }
   function pick(p,locked){
@@ -100,9 +100,19 @@ export function createKnifeViewport({group,frame,readView,feedback,canceled,comm
   }
   function leave(){if(hover){hover=null;draw()}}
   function move(p,now=performance.now()){
-    if(!active||!first||second||now-lastHoverAt<40)return
-    lastHoverAt=now
+    if(!active||second)return
     if(!check())return
+    // The first anchor must follow the exact final mouse position, including
+    // an invalid target or a move directly from one adjacent edge to another.
+    // Like the click below, this uses the original guarded boundary pick.
+    if(!first){
+      const hit=pick(p,null)
+      if(!hit.value){leave();return}
+      hover={anchor:hit.value,crossings:[]};draw()
+      return
+    }
+    if(now-lastHoverAt<40)return
+    lastHoverAt=now
     const hit=pick(p,first.face),candidate=hit.value
     const route=candidate&&foldedRouteIntent(active,first,candidate,canPath,canFold)
     const next=route?.value?{anchor:candidate,crossings:route.crossings}:null
@@ -125,7 +135,7 @@ export function createKnifeViewport({group,frame,readView,feedback,canceled,comm
       tell('已锁定原始面 #'+first.face+(canFold?'；在同面、连续共面或受限折面的另一端点选边界。':canPath?'；在同一面或连续共面路径的另一端点选边界。':
         '；在同一面的其他边或顶点选第二点。'))
     }
-    hover=null;draw()
+    hover=null;lastHoverAt=-Infinity;draw()
   }
   function confirm(){
     if(!check())return false

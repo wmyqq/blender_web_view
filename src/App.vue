@@ -486,7 +486,7 @@ function setMode(m){
   const ids=display.value==='edit'?switchMeshSelection(mesh.value,mode.value,m,sel.value):[]
   mode.value=m
   sel.value=ids
-  if(tool.value==='place'||['extrude','inset'].includes(tool.value)&&m!=='f')tool.value='select'
+  if(tool.value==='place'||['extrude','inset'].includes(tool.value)&&m!=='f'||tool.value==='bevel'&&m!=='e')tool.value='select'
 }
 // Bulk selection and domain changes do not invent a click history.
 const meshPickHistory=shallowRef([])
@@ -521,30 +521,31 @@ function selectLinkedMesh(){
   return true
 }
 // Native L/Shift+L are cursor-pick add/subtract, not the Ctrl+L seed route.
-// This first Web subset intentionally refuses faces, X-Ray, overlapping hits
-// and modifier cages rather than pretending the native GPU picker is identical.
+// Pure face mode uses Blender's fresh default seam delimiter. X-Ray,
+// ambiguous overlapping hits and modifier cages remain outside this subset.
 function selectHoveredLinked(e){
   const canvas=host.value?.querySelector('canvas')
   if(!canvas||e.target!==canvas||canvas.ownerDocument?.activeElement!==canvas||e.code!=='KeyL'||
      e.defaultPrevented||e.isComposing||e.keyCode===229||e.repeat||e.ctrlKey||e.metaKey||e.altKey||
      !canTopologyPreview.value||!mesh.value||mesh.value.objectHidden||localTarget.value||
      pointerMenuConflict('linked')||modePieModalPresent()||vp?.hasGrab())return false
-  if(!['v','e'].includes(mode.value)||xray.value||shading.value!=='SOLID'||mesh.value.modifierInfo?.length||mesh.value.evaluated){
-    status.value='悬停相连选择仅支持实心点/边、原网格（无修改器）；面接缝、X-Ray 与重叠拾取未接入'
+  if(!['v','e','f'].includes(mode.value)||mode.value==='f'&&(!Array.isArray(mesh.value.seamEdges)||!mesh.value.faces?.length)||
+    xray.value||shading.value!=='SOLID'||mesh.value.modifierInfo?.length||mesh.value.evaluated){
+    status.value='悬停相连选择仅支持实心原网格（无修改器）；缺失面缝合线、X-Ray 与重叠拾取未接入'
     return true
   }
   const source=mesh.value,seed=vp?.hoveredLinkedElement?.(source,toRaw(source),mode.value)
   if(!Number.isSafeInteger(seed)){
-    status.value='请悬停一个明确可见的点或边；未改变选区（重叠拾取不支持）'
+    status.value='请悬停一个明确可见的点、边或面；未改变选区（重叠拾取不支持）'
     return true
   }
   const result=linkedPickSelection(source,mode.value,seed,sel.value,meshPickHistory.value,e.shiftKey===true)
-  if(!result){status.value='当前点或边没有可遍历的可见连通分量；未改变选区';return true}
+  if(!result){status.value='当前元素没有可遍历的可见连通分量；未改变选区';return true}
   if(result.selected.length!==sel.value.length||result.selected.some((id,i)=>id!==sel.value[i])){
     sel.value=result.selected
     meshPickHistory.value=result.history
   }
-  status.value=(e.shiftKey?'取消相连选择：':'增加相连选择：')+result.component.length+' '+labels[mode.value]+' · 未写入存档'
+  status.value=(e.shiftKey?'取消相连选择：':'增加相连选择：')+result.component.length+' '+labels[mode.value]+(mode.value==='f'?' · 默认缝合线分隔':'')+' · 未写入存档'
   return true
 }
 const canSelectNonManifold=computed(()=>edgeSelectReady.value&&Array.isArray(mesh.value?.nonManifoldEdges))
@@ -2866,7 +2867,7 @@ const insetToolEnabled=computed(()=>{
   const m=mesh.value,face=sel.value.length===1&&m?.faces?.[sel.value[0]]
   return !!(writable.value&&!modelLocked.value&&display.value==='edit'&&mode.value==='f'&&!m?.objectHidden&&
     !proportionalOn.value&&!numericTransform.value&&!localTarget.value&&!extrudeActive.value&&
-    ['select','move','rotate','scale','extrude','inset'].includes(tool.value)&&!vp?.hasGrab()&&
+    ['select','move','rotate','scale','extrude','inset','bevel'].includes(tool.value)&&!vp?.hasGrab()&&
     objectSelection.value.selected.length===1&&objectSelection.value.active===name.value&&
     Array.isArray(face)&&face.length>=3&&face.length<=128&&new Set(face).size===face.length&&
     !m.hidden?.f?.includes(sel.value[0])&&face.every(i=>m.vertices[i]&&!m.hidden?.v?.includes(i)))
@@ -2875,11 +2876,12 @@ const canInset=computed(()=>(canTopologyPreview.value||tool.value==='inset'&&wri
   !numericTransform.value&&display.value==='edit'&&!vp?.hasGrab())&&mode.value==='f'&&sel.value.length>=1&&sel.value.length<=32)
 function insetToolScope(){
   if(tool.value!=='inset'||!insetToolEnabled.value||insetActive.value)return null
-  return {epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,workspace:workspace.value,
+  return {op:'inset_face',epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,workspace:workspace.value,
     object:name.value,mesh:mesh.value,mode:'f',ids:[...sel.value]}
 }
 function sameInsetToolScope(scope){
-  return !!scope&&insetToolEnabled.value&&tool.value==='inset'&&scope.epoch===vertexGroupDocumentEpoch.value&&
+  return !!scope&&(scope.op==='bevel_edge'?bevelToolEnabled.value&&tool.value==='bevel':insetToolEnabled.value&&tool.value==='inset')&&
+    scope.epoch===vertexGroupDocumentEpoch.value&&
     scope.revision===state.value?.revision&&scope.workspace===workspace.value&&scope.object===name.value&&scope.mesh===mesh.value&&
     scope.ids.length===sel.value.length&&scope.ids.every((id,i)=>id===sel.value[i])
 }
@@ -2888,7 +2890,34 @@ function activateInsetTool(){
   tool.value='inset'
   status.value='面内插工具：单个可见凸平面，拖动黄色环向中心内插；松开确认，Esc取消 · 未写入存档'
 }
-const canBevel=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length===1)
+const bevelToolEnabled=computed(()=>{
+  const m=mesh.value,edge=sel.value.length===1&&m?.edges?.[sel.value[0]]
+  if(!writable.value||modelLocked.value||display.value!=='edit'||mode.value!=='e'||m?.objectHidden||
+    proportionalOn.value||numericTransform.value||localTarget.value||extrudeActive.value||
+    !['select','move','rotate','scale','extrude','inset','bevel'].includes(tool.value)||vp?.hasGrab()||
+    objectSelection.value.selected.length!==1||objectSelection.value.active!==name.value||
+    !Array.isArray(edge)||edge.length!==2||edge[0]===edge[1]||
+    !Array.isArray(m?.count)||m.count[0]>128||m.count[1]>256||m.count[2]<4||m.count[2]>128||
+    ['v','e','f'].some(k=>m.hidden?.[k]?.length)||!Array.isArray(m.edgeFaceCounts)||
+    m.edgeFaceCounts.length!==m.edges.length||m.edgeFaceCounts.some(n=>n!==2)||
+    !Array.isArray(m.nonManifoldEdges)||m.nonManifoldEdges.length)return false
+  // Native diagnostics above certify manifold contiguous edges. Require
+  // the exact two valence-three endpoints of the existing bevel scope.
+  return edge.every(i=>m.vertices[i]&&m.edges.filter(e=>e.includes(i)).length===3&&
+    m.faces.filter(f=>f.includes(i)).length===3)
+})
+const canBevel=computed(()=>(canTopologyPreview.value||tool.value==='bevel'&&writable.value&&!modelLocked.value&&
+  !numericTransform.value&&display.value==='edit'&&!vp?.hasGrab())&&mode.value==='e'&&sel.value.length===1)
+function bevelToolScope(){
+  if(tool.value!=='bevel'||!bevelToolEnabled.value||insetActive.value)return null
+  return {op:'bevel_edge',epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,workspace:workspace.value,
+    object:name.value,mesh:mesh.value,mode:'e',ids:[...sel.value]}
+}
+function activateBevelTool(){
+  if(!bevelToolEnabled.value||insetActive.value)return
+  tool.value='bevel'
+  status.value='倒角工具：小型封闭凸壳的单条三价凸棱；拖动黄色环向外增加偏移量，滚轮改段数1–4 · 未写入存档'
+}
 const bevelDraft=computed(()=>insetDraft.value?.op==='bevel_edge')
 const validSegments=computed(()=>!bevelDraft.value||(String(bevelSegments.value).trim()!==''&&
   Number.isInteger(Number(bevelSegments.value))&&Number(bevelSegments.value)>=1&&Number(bevelSegments.value)<=4))
@@ -2913,9 +2942,9 @@ const insetQueue=latestQueue(()=>state.value?.revision,job=>api(job.bevel?'/api/
   if(insetToolRelease){
     const pending=insetToolRelease
     if(pending.scope!==insetDraft.value?.toolScope||pending.thickness!==Number(insetThickness.value)||
-       !sameInsetToolScope(pending.scope)){cancelInset();return}
+       pending.segments!==Number(bevelSegments.value)||!sameInsetToolScope(pending.scope)){cancelInset();return}
     if(insetApproved.value)applyInset()
-    else cancelInset('内插未确认：'+insetStage.value+' · 未写入存档')
+    else cancelInset((bevelDraft.value?'倒角':'内插')+'未确认：'+insetStage.value+' · 未写入存档')
   }
 })
 watch([insetActive,insetThickness,bevelSegments,matchingInset],()=>{
@@ -2962,17 +2991,17 @@ function insetPointerEvent(action,point){
   if(action==='confirm'){
     const scope=insetDraft.value?.toolScope
     if(!scope)applyInset()
-    else if(!sameInsetToolScope(scope)||!validInset.value)cancelInset('内插释放厚度无效，未写入存档')
+    else if(!sameInsetToolScope(scope)||!validInset.value)cancelInset((bevelDraft.value?'倒角释放偏移量/段数':'内插释放厚度')+'无效，未写入存档')
     else if(insetApproved.value)applyInset()
     else if(insetStage.value==='正在计算预览…'){
-      insetToolRelease={scope,thickness:Number(insetThickness.value)}
-      status.value='等待此厚度的原生预览 · Esc 可以取消 · 未写入存档'
-    }else cancelInset('内插未确认：'+insetStage.value+' · 未写入存档')
+      insetToolRelease={scope,thickness:Number(insetThickness.value),segments:Number(bevelSegments.value)}
+      status.value=(bevelDraft.value?'等待此偏移量与段数':'等待此厚度')+'的原生预览 · Esc 可以取消 · 未写入存档'
+    }else cancelInset((bevelDraft.value?'倒角':'内插')+'未确认：'+insetStage.value+' · 未写入存档')
   }
   return true
 }
 function insetWheel(e){
-  if(!insetGesture.value||!bevelDraft.value||!bevelWheel||e.ctrlKey||e.metaKey||
+  if(!insetGesture.value||insetToolRelease||!bevelDraft.value||!bevelWheel||e.ctrlKey||e.metaKey||
      Math.abs(e.deltaX)>Math.abs(e.deltaY))return
   const step=bevelWheel(e.deltaY,e.deltaMode)
   if(step)bevelSegments.value=String(Math.max(1,Math.min(4,Number(bevelSegments.value)+step)))
@@ -3018,6 +3047,15 @@ function startInsetTool(scope,drag){
   insetDraft.value={object:scope.object,revision:scope.revision,ids:scope.ids,op:'inset_face',toolScope:scope}
   insetGesture.value=drag
   status.value='面内插手柄 · 向中心拖动，松开确认，Esc取消 · 未写入存档'
+  return true
+}
+function startBevelTool(scope,drag){
+  if(!sameInsetToolScope(scope)||!canOpenInset('bevel_edge')||typeof drag!=='function')return false
+  insetTrigger=null;insetTyped=null;insetToolRelease=null;bevelWheel=bevelWheelSteps()
+  bevelSegments.value='1';insetThickness.value='0'
+  insetDraft.value={object:scope.object,revision:scope.revision,ids:scope.ids,op:'bevel_edge',toolScope:scope}
+  insetGesture.value=drag
+  status.value='单边倒角手柄 · 向外拖动，滚轮改段数，松开确认，Esc取消 · 未写入存档'
   return true
 }
 function applyInset(){
@@ -4226,7 +4264,7 @@ const extrudeToolEnabled=computed(()=>{
   const m=mesh.value,face=sel.value.length===1&&m?.faces?.[sel.value[0]]
   return !!(writable.value&&!modelLocked.value&&display.value==='edit'&&mode.value==='f'&&!m?.objectHidden&&
     !proportionalOn.value&&!numericTransform.value&&!localTarget.value&&!insetActive.value&&
-    ['select','move','rotate','scale','extrude','inset'].includes(tool.value)&&!vp?.hasGrab()&&
+    ['select','move','rotate','scale','extrude','inset','bevel'].includes(tool.value)&&!vp?.hasGrab()&&
     objectSelection.value.selected.length===1&&objectSelection.value.active===name.value&&
     Array.isArray(face)&&face.length>=3&&new Set(face).size===face.length&&
     !m.hidden?.f?.includes(sel.value[0])&&face.every(i=>m.vertices[i]&&!m.hidden?.v?.includes(i)))
@@ -4771,7 +4809,7 @@ function choosePivot(event){if(!setPivotMode(event.target.value))event.target.va
 const editLinearToolEnabled=computed(()=>{
   const m=mesh.value,ids=sel.value
   if(!writable.value||modelLocked.value||display.value!=='edit'||m?.objectHidden||proportionalOn.value||
-      numericTransform.value||insetActive.value||localTarget.value||!['select','move','rotate','scale','extrude','inset'].includes(tool.value)||
+      numericTransform.value||insetActive.value||localTarget.value||!['select','move','rotate','scale','extrude','inset','bevel'].includes(tool.value)||
       vp?.hasGrab()||!ids.length||objectSelection.value.selected.length!==1||objectSelection.value.active!==name.value)return false
   const seq=mode.value==='v'?m.vertices:mode.value==='e'?m.edges:mode.value==='f'?m.faces:null
   if(!Array.isArray(seq)||new Set(ids).size!==ids.length||ids.some(i=>!Number.isInteger(i)||i<0||i>=seq.length||
@@ -6374,7 +6412,7 @@ onMounted(async()=>{
     objectScalePreview:(axis,factor,valid,reason)=>{
       status.value=valid?'物体缩放 '+(axis?'世界 '+axis:'均匀')+' · '+factor.toFixed(4)+' 倍 · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
         '物体缩放 '+(axis?'世界 '+axis:'均匀')+' · '+reason+' · 未写入存档'},
-    editLinearToolScope,startEditLinearTool,extrudeToolScope,startExtrudeTool,insetToolScope,startInsetTool,
+    editLinearToolScope,startEditLinearTool,extrudeToolScope,startExtrudeTool,insetToolScope,startInsetTool,bevelToolScope,startBevelTool,
     objectToolScaleScope,
     objectToolScalePreview:(axis,factor,valid)=>{const direction=axis==='XYZ'?'均匀':'世界 '+axis
       status.value=valid?'物体缩放手柄 '+direction+' · '+factor.toFixed(4)+' 倍 · 松开鼠标确认，Esc 取消 · 未写入存档':
@@ -8691,9 +8729,11 @@ function runEditViewportAux(id){
                   aria-label="挤出选面（法线手柄）" title="单个可见有效平面：拖动黄色＋沿法线挤出，松开确认，Esc取消。正对法线请旋转视角；边、顶点、多面使用现有 E 或菜单"><Icon name="extrude"/></button>
                 <button :aria-pressed="tool==='inset'" :disabled="!insetToolEnabled||insetActive" @click="activateInsetTool"
                   aria-label="内插选面（向内手柄）" title="单个可见严格凸平面：拖动黄色环向中心内插，松开确认，Esc取消；多面和数值使用 I 或现有菜单"><Icon name="inset"/></button>
+                <button :aria-pressed="tool==='bevel'" :disabled="!bevelToolEnabled||insetActive" @click="activateBevelTool"
+                  aria-label="边倒角（向外手柄）" title="小型封闭连通凸网格的一条三价凸棱：拖动黄色环向外倒角，滚轮1–4段，松开确认，Esc取消。顶点倒角使用 Ctrl+Shift+B"><Icon name="bevelEdge"/></button>
                 <button :aria-pressed="tool==='place'" :disabled="!writable" @click="setTool('place')" aria-label="放置顶点" title="放置顶点"><Icon name="vertex"/></button>
                 <button :disabled="!writable" @click="quickCut" :aria-pressed="tool==='loop'" aria-label="环切工具" title="环切 Ctrl+R"><Icon name="cut"/></button>
-                <button v-if="mesh?.knifeBlock!==undefined" type="button" :disabled="!knifeCanStart" @click="startKnife"
+                <button v-if="mesh?.knifeBlock!==undefined" type="button" :disabled="!knifeCanStart" :aria-pressed="tool==='knife'" @click="startKnife"
                   :aria-label="mesh.knifeFoldedPathBlock===null||mesh.knifePathBlock===null?'切割 Knife（K）':'单面切割 Knife（K）'"
                   :title="mesh.knifeBlock??(mesh.knifeFoldedPathBlock===null?'Knife：同面、共面或受限折面 · K':mesh.knifePathBlock===null
                     ?'Knife：两个可见边界点，单面或 2–8 个连续共面凸面 · K'

@@ -94,7 +94,7 @@ test('actual App L/Shift+L selection uses hovered source cage, not selected seed
  assert.ok(h.press('KeyL',{shiftKey:true}));assert.deepEqual(h.sel.value,[2]);assert.deepEqual(h.meshPickHistory.value,[2])
  assert.deepEqual(h.calls,[]);assert.deepEqual(h.previews,[])
 })
-test('actual App unsupported face/Xray/modified/camera scopes explicitly refuse without querying an ambiguous or stale seed',t=>{
+test('actual App missing face seam metadata/Xray/modified/camera scopes explicitly refuse without querying an ambiguous or stale seed',t=>{
  const h=runtime(t);h.sel.value=[4];h.meshPickHistory.value=[4];h.flags.seed=0
  for(const [key,val] of [['mode','f'],['xray',true],['shading','WIREFRAME'],['mesh',{...quad,modifierInfo:[{kind:'MIRROR'}]}],
   ['mesh',{...quad,evaluated:{}}]]){
@@ -127,4 +127,17 @@ test('actual App fresh active-main-canvas focus, exact L modifiers, modal/gestur
  h.flags.grab=true;h.press();h.flags.grab=false
  h.flags.circle=true;h.press();h.flags.circle=false
  assert.equal(h.picks.length,0);assert.deepEqual(h.sel.value,[4]);assert.equal(h.calls.filter(c=>c[0]==='edit').length,0)
+})
+
+
+test('actual App face L/Shift+L uses default seam component and retains unrelated manual face history',t=>{
+ const h=runtime(t)
+ h.mesh.value={name:'Cube',editable:true,vertices:[[0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0]],
+  edges:[[0,1],[1,4],[4,3],[3,0],[1,2],[2,5],[5,4]],faces:[[0,1,4,3],[1,2,5,4]],
+  seamEdges:[1],hidden:{v:[],e:[],f:[]},modifierInfo:[]}
+ h.mode.value='f';h.sel.value=[1];h.meshPickHistory.value=[1];h.flags.seed=0
+ assert.ok(h.press());assert.deepEqual(h.sel.value,[1,0]);assert.deepEqual(h.meshPickHistory.value,[1])
+ assert.match(h.status.value,/默认缝合线分隔/)
+ assert.ok(h.press('KeyL',{shiftKey:true}));assert.deepEqual(h.sel.value,[1]);assert.deepEqual(h.meshPickHistory.value,[1])
+ assert.deepEqual(h.calls,[]);assert.deepEqual(h.previews,[])
 })

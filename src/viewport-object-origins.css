@@ -1,0 +1,5 @@
+/* Blender 4.3 factory object-origin marker: 6px theme diameter + 1px outline. */
+.object-origin-overlays{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.object-origin-overlays[hidden]{display:none}
+.object-origin-marker{position:absolute;width:7px;height:7px;box-sizing:border-box;transform:translate(-50%,-50%);border:1px solid rgba(0,0,0,.88);border-radius:50%;background:#ed5700}
+.object-origin-marker[data-active=true]{background:#ffa028}

@@ -1,4 +1,5 @@
 import {viewportGrid,viewportGridAxis} from './viewport-grid.js'
+import {createObjectOriginOverlay} from './viewport-object-origins.js'
 import {createModalAxisGuide} from './modal-axis-guide.mjs'
 import {createSolidMaterialSurface} from './modules/mat-05/solid-material-surface.mjs'
 import {wantsSolidMaterialPreview} from './modules/mat-05/solid-material-layout.mjs'
@@ -66,6 +67,7 @@ export function viewport(host, handlers){
   const cursorMarker=document.createElement('div')
   cursorMarker.className='project-cursor-marker';cursorMarker.hidden=true
   cursorMarker.setAttribute('aria-hidden','true');host.appendChild(cursorMarker)
+  const objectOrigins=createObjectOriginOverlay(host)
   const proportionalCircle=document.createElement('div')
   proportionalCircle.className='proportional-radius-guide'
   proportionalCircle.hidden=true;proportionalCircle.setAttribute('aria-hidden','true')
@@ -256,12 +258,31 @@ export function viewport(host, handlers){
     }
     return result.setAttribute('color',floatAttr(colors))
   }
+  function paintObjectOrigins(){
+    if(display!=='object'||sceneView||previewing){objectOrigins.update([]);return}
+    const active=objectSelection.active,selectedNames=new Set(objectSelection.selected)
+    const viewport={width:host.clientWidth,height:host.clientHeight},entries=[]
+    const add=(name,matrix)=>{
+      if(!name||name!==active&&!selectedNames.has(name))return
+      // World-matrix translation is the native object origin, not its mesh center.
+      const p=screen(new T.Vector3().setFromMatrixPosition(matrix),viewport)
+      if(!p.toArray().every(Number.isFinite)||p.z < -1||p.z > 1||p.x < 0||p.y < 0||p.x > viewport.width||p.y > viewport.height)return
+      entries.push({name,x:p.x,y:p.y,active:name===active})
+    }
+    if(mesh?.matrix&&!mesh.objectHidden)add(mesh.name,g.matrixWorld)
+    if(surroundings.visible)for(const item of surroundings.children){
+      if(item.userData.operandSolid&&(item.visible||item.userData.name===operandWire))
+        add(item.userData.name,item.matrixWorld)
+      else if(item.userData.readonlyName&&item.visible)add(item.userData.readonlyName,item.matrixWorld)
+    }
+    objectOrigins.update(entries)
+  }
   function renderScene(){
     circle?.check();lasso?.check()
     if(proportionalViewContext)checkProportionalViewGuard()
-    if(!sceneView){renderer.render(scene,camera);paintCursor();paintProportionalCircle();paintExtrudeHandle();paintInsetHandle();return}
+    if(!sceneView){renderer.render(scene,camera);paintObjectOrigins();paintCursor();paintProportionalCircle();paintExtrudeHandle();paintInsetHandle();return}
     extrudeHandle.style.display='none';insetHandle.style.display='none'
-    cursorMarker.hidden=true
+    cursorMarker.hidden=true;objectOrigins.update([])
     const w=host.clientWidth||1,h=host.clientHeight||1, r=cameraFrame(w,h,sceneView.aspect,film),clip=filmScissor(r,w,h)
     Object.assign(cameraBorder.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'})
     const oldGrid=grids.visible,oldContext=surroundings.visible
@@ -1234,15 +1255,72 @@ export function viewport(host, handlers){
     if(area<32)return null
     return {...p,radius,scope}
   }
+  // Read-only scope admission for the existing native single-edge bevel.
+  // Native edgeFaceCounts/nonManifoldEdges have already certified closure
+  // and contiguous winding. Check the bounded convex component before
+  // presenting an actionable handle; all width-dependent checks and every
+  // new vertex/edge/face remain exclusively the native preview/commit.
+  function bevelHandleBasis(){
+    if(display!=='edit'||tool!=='bevel'||sceneView||busy||grab||moving||handlers.linearActive?.())return null
+    const scope=handlers.bevelToolScope?.(),edge=scope&&mesh?.edges?.[sel[0]]
+    if(!edge||edge.length!==2)return null
+    const verts=mesh.vertices.map(convert),faces=mesh.faces,normals=[],owners=new Map()
+    const a=verts[edge[0]],b=verts[edge[1]],extent=Math.max(...verts.map(v=>v.distanceTo(a)))
+    const tol=Math.max(1e-7,extent*2e-6),tolerance=tol*4
+    if(!Number.isFinite(extent)||a.distanceTo(b)<=tol)return null
+    const key=(i,j)=>i<j?i+':'+j:j+':'+i
+    const used=new Set()
+    for(let fi=0;fi<faces.length;fi++){
+      const ids=faces[fi]
+      if(ids.length<3||new Set(ids).size!==ids.length)return null
+      const v=ids.map(i=>verts[i]),p=v[0],n=new T.Vector3()
+      for(let i=1;i+1<v.length;i++)n.add(new T.Vector3().crossVectors(v[i].clone().sub(p),v[i+1].clone().sub(p)))
+      if(n.lengthSq()<=tol**4*4)return null
+      n.normalize();normals.push(n)
+      if(v.some(q=>Math.abs(q.clone().sub(p).dot(n))>tolerance)||
+          verts.some(q=>q.clone().sub(p).dot(n)>tolerance))return null
+      for(let i=0;i<v.length;i++){
+        used.add(ids[i])
+        const j=(i+1)%v.length,d=v[j].clone().sub(v[i])
+        if(d.length()<=tol)return null
+        const inward=new T.Vector3().crossVectors(n,d.normalize())
+        if(v.some((q,k)=>k!==i&&k!==j&&q.clone().sub(v[i]).dot(inward)<=tol))return null
+        const e=key(ids[i],ids[j]),group=owners.get(e)||[]
+        group.push(fi);owners.set(e,group)
+      }
+    }
+    if(used.size!==verts.length||owners.size!==mesh.edges.length||[...owners.values()].some(v=>v.length!==2))return null
+    // Native bevel rejects separate closed islands even if both are convex.
+    const links=faces.map(()=>[])
+    for(const [i,j] of owners.values()){links[i].push(j);links[j].push(i)}
+    const seen=new Set([0]),stack=[0]
+    while(stack.length)for(const i of links[stack.pop()])if(!seen.has(i)){seen.add(i);stack.push(i)}
+    if(seen.size!==faces.length)return null
+    const incident=owners.get(key(...edge))
+    if(!incident)return null
+    const dot=normals[incident[0]].dot(normals[incident[1]])
+    if(dot<=-.9999||dot>=.9999)return null
+    const p=insetProjection(true),radius=56
+    if(!p||!Number.isFinite(p.worldPerPixel)||p.worldPerPixel<=0||!Number.isFinite(p.objectScale)||p.objectScale<=0)return null
+    const [x,y]=p.center,margin=radius+10
+    if(x<margin||x>p.r.width-margin||y<margin||y>p.r.height-margin)return null
+    const ends=[a,b].map(q=>screen(q.clone().applyMatrix4(g.matrixWorld),p.r))
+    if(ends.some(q=>!q.toArray().every(Number.isFinite)||Math.abs(q.z)>1)||
+       Math.hypot(ends[1].x-ends[0].x,ends[1].y-ends[0].y)<4)return null
+    return {...p,radius,scope}
+  }
   function paintInsetHandle(){
-    const p=insetHandleBasis()
+    const bevel=tool==='bevel',p=bevel?bevelHandleBasis():insetHandleBasis()
+    insetHandle.classList.toggle('inset-tool-handle',!bevel);insetHandle.classList.toggle('bevel-tool-handle',bevel)
     insetHandle.style.display=p?'block':'none'
     if(!p)return
     const [x,y]=p.center,r=p.radius
     insetHandle.setAttribute('viewBox',`0 0 ${p.r.width} ${p.r.height}`)
     insetCircle.setAttribute('cx',String(x));insetCircle.setAttribute('cy',String(y))
     insetCircle.setAttribute('r',String(r))
-    insetArrows.setAttribute('d',`M${x-5} ${y-r+2}l5 6 5-6M${x-5} ${y+r-2}l5-6 5 6M${x-r+2} ${y-5}l6 5-6 5M${x+r-2} ${y-5}l-6 5 6 5`)
+    insetArrows.setAttribute('d',bevel?
+      `M${x-5} ${y-r+8}l5-6 5 6M${x-5} ${y+r-8}l5 6 5-6M${x-r+8} ${y-5}l-6 5 6 5M${x+r-8} ${y-5}l6 5-6 5`:
+      `M${x-5} ${y-r+2}l5 6 5-6M${x-5} ${y+r-2}l5-6 5 6M${x-r+2} ${y-5}l6 5-6 5M${x+r-2} ${y-5}l-6 5 6 5`)
   }
   function linearPointerBasis(worldPivot=null,space='GLOBAL'){
     const ids=idsOfSelection()
@@ -1752,7 +1830,7 @@ export function viewport(host, handlers){
   function hits(e,preview=false,readOnly=false){
     if(sceneView)return
     if(busy||moving||(!preview&&!readOnly&&e.button!==0))return
-    if(readOnly&&(preview||tool!=='select'||display!=='edit'||xray||!['v','e'].includes(mode)))return null
+    if(readOnly&&(preview||tool!=='select'||display!=='edit'||xray||!['v','e','f'].includes(mode)))return null
     if(tool==='loop'&&loopSlide){if(preview)moveSlide(e);else{moveSlide(e);finishLoop(false)};return}
     const r=renderer.domElement.getBoundingClientRect()
     const x=e.clientX-r.left,y=e.clientY-r.top
@@ -1776,11 +1854,23 @@ export function viewport(host, handlers){
       return
     }
     const loopPicking=tool==='loop',pickMode=loopPicking?'e':mode
-    const hit=pickMode==='f'&&!preview&&!xray?rc.intersectObject(solid,false)[0]:null
+    const faceHits=pickMode==='f'&&!preview&&!xray?rc.intersectObject(solid,false):[]
+    const hit=faceHits[0]
     const occluders=!xray?contextDepthSurfaces(surroundings):[]
     if(pickMode==='f'&&!preview&&!xray){
       const depthAt=cageDepthAt(camera,null,r.width,r.height,occluders)
       const canPick=hit&&pickDepthReason(screen(hit.point,r),{depthAt,slack:2e-7})==='visible'
+      if(readOnly){
+        if(!canPick)return null
+        const seed=triPicker[hit.faceIndex]?.[3],front=screen(hit.point,r).z
+        if(!Number.isSafeInteger(seed)||hidden.f.has(seed)||!mesh.faces[seed]||
+          mesh.faces[seed].some(v=>hidden.v.has(v)))return null
+        // Two triangle hits in the same original face (e.g. its diagonal) are
+        // one candidate. Distinct faces at the same visible depth are an
+        // ambiguous native GPU hit; don't choose an arbitrary one.
+        const overlapping=faceHits.some(h=>Math.abs(screen(h.point,r).z-front)<=2e-7&&triPicker[h.faceIndex]?.[3]!==seed)
+        return overlapping?null:seed
+      }
       handlers.select(canPick?triPicker[hit.faceIndex]?.[3]??null:null,e.shiftKey||e.ctrlKey||e.metaKey)
       return
     }
@@ -1858,7 +1948,8 @@ export function viewport(host, handlers){
   }
   function clearLinkedPointer(){linkedPointer=null}
   function hoveredLinkedElement(source,rawSource,sourceMode){
-    if(mesh!==meshBase||mesh!==source&&mesh!==rawSource||mode!==sourceMode||!['v','e'].includes(mode)||
+    if(mesh!==meshBase||mesh!==source&&mesh!==rawSource||mode!==sourceMode||!['v','e','f'].includes(mode)||
+      mode==='f'&&(!Array.isArray(mesh?.seamEdges)||!mesh.faces?.length)||
       !mesh?.editable||mesh.objectHidden||!mesh.edges?.length||mesh.modifierInfo?.length||mesh.evaluated||
       !solid||display!=='edit'||tool!=='select'||shading!=='SOLID'||xray||previewing||sceneView||localPose||
       moving||busy||grab||boxDrag||navGesture||pointer||modalClick||cursorClick||lassoPointer||
@@ -2162,13 +2253,13 @@ export function viewport(host, handlers){
       finishLoop(true)
       return
     }
-    if(tool==='inset'&&e.button===0&&e.pointerType==='mouse'&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&!e.altKey){
-      const p=insetHandleBasis(),anchor=localPoint(e)
+    if(['inset','bevel'].includes(tool)&&e.button===0&&e.pointerType==='mouse'&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&!e.altKey){
+      const bevel=tool==='bevel',p=bevel?bevelHandleBasis():insetHandleBasis(),anchor=localPoint(e)
       if(p&&Math.abs(Math.hypot(anchor[0]-p.center[0],anchor[1]-p.center[1])-p.radius)<=10){
         e.preventDefault();e.stopImmediatePropagation();pointer=null
         canvas.focus({preventScroll:true})
-        const drag=insetPointer({...p,start:anchor})
-        if(drag&&handlers.startInsetTool?.(p.scope,drag)){
+        const drag=(bevel?bevelPointer:insetPointer)({...p,start:anchor})
+        if(drag&&(bevel?handlers.startBevelTool?.(p.scope,drag):handlers.startInsetTool?.(p.scope,drag))){
           editLinearPointer={id:e.pointerId,view:currentProportionalView()}
           canvas.setPointerCapture(e.pointerId)
         }else modalClick=e.pointerId
@@ -2359,5 +2450,5 @@ export function viewport(host, handlers){
     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
       lens,clipStart,clipEnd,camera.isOrthographicCamera)
   }
-  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,releaseEditLinearPointer,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){canvas.removeEventListener('keydown',boxSpaceDown,true);canvas.removeEventListener('keyup',boxSpaceUp,true);canvas.removeEventListener('blur',boxSpaceBlur);canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('blur',cancelEditLinearPointer);releaseEditLinearPointer();linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();configureObjectScaleAxes({X:0,Y:1,Z:2});configureRotateViewRing(true);tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();extrudeHandle.remove();insetHandle.remove();cancelAnimationFrame(scheduled)}}
+  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,releaseEditLinearPointer,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){canvas.removeEventListener('keydown',boxSpaceDown,true);canvas.removeEventListener('keyup',boxSpaceUp,true);canvas.removeEventListener('blur',boxSpaceBlur);canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('blur',cancelEditLinearPointer);releaseEditLinearPointer();linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();configureObjectScaleAxes({X:0,Y:1,Z:2});configureRotateViewRing(true);tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();objectOrigins.close();proportionalCircle.remove();extrudeHandle.remove();insetHandle.remove();cancelAnimationFrame(scheduled)}}
 }
