@@ -17,7 +17,7 @@ import {latestQueue} from '../../../src/frame-queue.js'
 import {switchMeshSelection} from '../../../src/mesh-selection-domains.mjs'
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=createRequire(import.meta.url)('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview','modePieModalPresent','canSelectBySides','edgeSelectReady']
+const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview','modePieModalPresent','canSelectBySides','edgeSelectReady','canInvertMeshSelection','canSelectNativeTrait','canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','canSelectNativeBySides','selectNativeMeshTrait']
 const selected=appDeclarations(app,names).nodes
 const ranges=[
  appRange(app,app.source.indexOf('const areaDialog='),app.source.indexOf('const canSelectBoundary=')),
@@ -27,7 +27,7 @@ const nodes=app.body.filter(n=>selected.includes(n)||ranges.some(r=>r.nodes.incl
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
 const closedRefs=`wirePreviewOwner faceMenuRequest edgeMenuRequest objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog dimensionDialog duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest weldDialog weldActive mergeMenuRequest addDialog primitiveHeightDraft cubePlacementIntent deleteMenuRequest deleteDialog dissolveDialog dissolveVerticesOpen limitedDissolveOpen collapseOpen deleteLoopBusy vertexMenuRequest objectContextRequest`.split(' ')
-const quad={name:'Cube',editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[2,0,0],[2,1,0]],edges:[[0,1],[1,2],[2,3],[3,0],[1,4],[4,5],[5,2]],faces:[[0,1,2,3],[1,4,5,2]],matrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],edgeFaceCounts:[1,2,1,1,1,1,1],faceMaterialKeys:[0,0],hidden:{v:[],e:[],f:[]}}
+const quad={name:'Cube',editable:true,count:[6,7,2],vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[2,0,0],[2,1,0]],edges:[[0,1],[1,2],[2,3],[3,0],[1,4],[4,5],[5,2]],faces:[[0,1,2,3],[1,4,5,2]],matrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],edgeFaceCounts:[1,2,1,1,1,1,1],faceMaterialKeys:[0,0],hidden:{v:[],e:[],f:[]}}
 function runtime(t){
  const calls=[],previews=[],flags={openPopup:false,lasso:false,circle:false,grab:false,proportional:false,pointerAdd:false}
  const doc={activeElement:null,querySelector:selector=>flags.openPopup&&selector.includes('[role="dialog"]')?{}:null}
@@ -48,7 +48,7 @@ function runtime(t){
   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
   busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),objectPicked:ref(true),modelLocked:ref(false),
   filePicker:ref(null),name:ref('Cube'),state:ref({revision:1}),status:ref(''),menubarValue:ref(''),
-  ref,shallowRef,computed,watch,nextTick,...logic,captureDeleteScope,sameDeleteScope,similarFaceMetric,similarFaceNormals,similarFaceMaterials,similarEdgeLengths,similarEdgeDirections,similarEdgeFaceCounts,latestQueue,localTarget:ref(null),workspace:ref('model'),vertexGroupDocumentEpoch:ref(3),pendingFrame:ref(null),vertexPickOrder:ref([0,1]),auth:'fixture',
+  ref,shallowRef,computed,watch,nextTick,meshPickHistory:shallowRef([]),regionEpoch:1,labels:{v:'点',e:'边',f:'面'},err:ref(''),...logic,captureDeleteScope,sameDeleteScope,similarFaceMetric,similarFaceNormals,similarFaceMaterials,similarEdgeLengths,similarEdgeDirections,similarEdgeFaceCounts,latestQueue,localTarget:ref(null),workspace:ref('model'),vertexGroupDocumentEpoch:ref(3),pendingFrame:ref(null),vertexPickOrder:ref([0,1]),auth:'fixture',
   objectSelection:ref({active:'Cube',selected:['Cube']}),insetActive:ref(false),frameCamera:ref({name:'Camera',projection:'PERSP'}),
   camera:ref('iso'),projection:ref('persp'),snapPointer:{x:431,y:317},
   proportionalConnected:ref(false),proportionalRadius:ref(1),xray:ref(false),shrinkFattenEligible:ref(null),vertexBevelEligible:ref({}),
@@ -109,6 +109,10 @@ test('actual App Shift+G opens current domain menu; only implemented matching me
  assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['EDGE_FACES']);h.menu.close()
  h.mode.value='f';h.mesh.value={...quad,matrix:null,faceMaterialKeys:null}
  assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,[]);h.menu.close()
+ h.mode.value='e';h.mesh.value={...quad,count:[6,8,2]}
+ assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['EDGE_DIR','EDGE_FACES']);h.menu.close()
+ h.mode.value='f';h.mesh.value={...quad,count:[6,7,3]}
+ assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['FACE_MATERIAL','FACE_PERIMETER','FACE_NORMAL']);h.menu.close()
  h.mesh.value=structuredClone(quad)
  h.display.value='object';assert.equal(pressSimilar(h),false)
  h.display.value='edit';h.sel.value=[];assert.equal(pressSimilar(h),false)
@@ -132,6 +136,14 @@ test('actual App routes all seven choices through existing read-only selection f
     assert.equal(h[dialog].value,true);h.unchanged(before)
     if(dialog==='areaDialog')assert.equal(h.faceMetric.value,kind.slice(5))
     h[apply]();assert.equal(h[dialog].value,false)
+    if(kind==='EDGE_LENGTH'||kind==='FACE_AREA'){
+      assert.deepEqual(h.sel.value,[0]);assert.equal(h.previews.length,1)
+      const req=h.previews.pop(),nativeKind=kind==='EDGE_LENGTH'?'SIMILAR_EDGE_LENGTH':'SIMILAR_FACE_AREA',domain=kind==='EDGE_LENGTH'?'e':'f'
+      assert.equal(req.url,'/api/select-region')
+      assert.deepEqual(req.wire,{object:'Cube',revision:1,selection:{kind:nativeKind,mode:domain,ids:[0],history:[],threshold:.01,compare:'EQUAL'}})
+      req.resolve({object:'Cube',revision:1,kind:nativeKind,mode:domain,ids:expected,history:[],threshold:.01,compare:'EQUAL',extend:true})
+      await new Promise(resolve=>setImmediate(resolve))
+    }
   }
   assert.deepEqual(h.sel.value,expected,kind)
   assert.equal(h.calls.length,0);assert.equal(h.previews.length,0)

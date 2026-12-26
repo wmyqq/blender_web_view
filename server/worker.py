@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "ui-edge-measure"))
 try:
     from native_edge_measure import read_edge_measurement
+    from native_face_area import read_face_measurement
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-36"))
@@ -134,7 +135,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-select-nonmanifold"))
 try:
-    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides
+    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
@@ -3734,6 +3735,8 @@ def snapshot(name=None, preview=False):
                     measure_grid = 1.0
                 base["edgeMeasureOverlay"] = read_edge_measurement(target.data, target.matrix_world,
                     units, measure_grid, bpy.utils.units.to_string)
+                base["faceAreaOverlay"] = read_face_measurement(target.data, target.matrix_world,
+                    units, measure_grid, bpy.utils.units.to_string)
             # Map identical resolved materials to the same transient ordinal.
             # Native FACE_MATERIAL reads the mesh material array, not object overrides.
             # No pointer is serialized.
@@ -3839,6 +3842,10 @@ def build_primitive(data):
     # uniform scale; store the explicit physical parameter values in history.
     if kind=='cone' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CONE_PLACEMENT:
         native_options={**options,'radius1':1,'radius2':0,'depth':2,'scale':(options['radius1'],)*3}
+    # Native interactive Ico Sphere uses radius=1 and the placement scale.
+    # The explicit physical radius remains in history.
+    if kind=='ico_sphere' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_ICO_SPHERE_PLACEMENT:
+        native_options={**options,'radius':1,'scale':(options['radius'],)*3}
     status=fn(location=pos,rotation=tuple(math.radians(v) for v in rot),
               **native_options,**{('generate_uvs' if kind=='torus' else 'calc_uvs'):make_uv})
     require('FINISHED' in status,"Blender 未创建几何体")
@@ -4045,6 +4052,54 @@ def verify_cardinal_ortho_object_cone(ob,data):
     sides=[f for f in faces if len(f)==3]
     require(len(faces)==33 and caps==[ring] and len(sides)==32 and
             all(tip<=f and len(f&ring)==2 for f in sides),f"原生{label}圆锥体 NGON 封口或侧面不符合放置")
+
+# Only certified non-top standard cardinal Ico Spheres; the other native
+# primitives and the existing top Ico Sphere retain their own routes.
+CARDINAL_OBJECT_ICO_SPHERE_PLACEMENT={
+    'FRONT_ORTHO_OBJECT_ICO_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
+    'RIGHT_ORTHO_OBJECT_ICO_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
+    'BACK_ORTHO_OBJECT_ICO_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
+    'LEFT_ORTHO_OBJECT_ICO_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
+    'BOTTOM_ORTHO_OBJECT_ICO_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],
+}
+
+def validate_cardinal_ortho_object_ico_sphere(data):
+    label,axis,sign,rotation,_=CARDINAL_OBJECT_ICO_SPHERE_PLACEMENT[data['placement']]
+    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
+            data.get('kind')=='ico_sphere' and data.get('geometryMode')=='object' and data.get('selectMode') in {'v','e','f'} and
+            data.get('rotation')==rotation,f"{label}正交固定棱角球参数无效")
+    params=data.get('params')
+    require(isinstance(params,dict) and set(params)=={'radius','subdivisions','uv'} and
+            type(params['subdivisions']) is int and params['subdivisions']==2 and params.get('uv') is True,
+            f"{label}正交棱角球仅支持细分2和原生 UV")
+    radius=numeric(params['radius'],.0001,1000)
+    position=coords(data.get('at'))
+    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*radius,0,0)).x
+    axis_name='XYZ'[axis]
+    direction=('+' if sign>0 else '−')+axis_name
+    require(position[axis]==expected,f"{label}正交棱角球必须从原生游标 {axis_name} 朝 {direction} 放置")
+    require(all(abs(v)+radius<=10000 and Vector((v-radius,0,0)).x!=Vector((v+radius,0,0)).x for v in position),
+            f"{label}正交棱角球超出有效世界范围")
+
+def verify_cardinal_ortho_object_ico_sphere(ob,data):
+    label,axis,_,_,basis_rows=CARDINAL_OBJECT_ICO_SPHERE_PLACEMENT[data['placement']]
+    require(tuple(sizes(ob.data))==(42,120,80) and ob.data.uv_layers.active is not None and
+            tuple(ob.scale)==(1,1,1) and all(len(f.vertices)==3 for f in ob.data.polygons),
+            f"原生{label}棱角球几何或 UV 无效")
+    bpy.context.view_layer.update()
+    basis=Matrix(basis_rows)
+    require(all(abs(ob.matrix_world[r][c]-basis[r][c])<=2e-6 for r in range(3) for c in range(3)),
+            f"原生{label}棱角球朝向不符合放置")
+    center=coords(data['at'])
+    radius=float(data['params']['radius'])
+    tolerance=min(radius*.01,max(4e-6,radius*4e-6,max(abs(v) for v in center)*4e-6))
+    points=[tuple(ob.matrix_world@v.co) for v in ob.data.vertices]
+    poles=[tuple(float(center[k])+(sign*radius if k==axis else 0) for k in range(3)) for sign in (-1,1)]
+    # Its nominal circumscribed radius is not the faceted XY silhouette.
+    # Native subdivision 2 has two actual depth-axis poles.
+    require(len(set(points))==42 and all(abs(math.dist(p,center)-radius)<=tolerance for p in points) and
+            all(sum(math.dist(p,q)<=tolerance for p in points)==1 for q in poles),
+            f"原生{label}棱角球世界半径或极点不符合放置")
 
 EDIT_POINTER_PRIMITIVES={
     'TOP_ORTHO_EDIT_CUBE':('cube',(8,12,6)),
@@ -4856,6 +4911,10 @@ def execute(p):
     if op == 'select_region':
         ob=obj_named(p.get('object'))
         data=p.get('data')
+        if isinstance(data,dict) and data.get('kind')=='SIMILAR_FACE_AREA':
+            return native_select_similar_area(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        if isinstance(data,dict) and data.get('kind')=='SIMILAR_EDGE_LENGTH':
+            return native_select_similar_length(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='FACES_BY_SIDES':
             return native_select_by_sides(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='INTERIOR_FACES':
@@ -5985,8 +6044,11 @@ def execute(p):
     cardinal_uv_sphere=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_UV_SPHERE_PLACEMENT
     cardinal_cylinder=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CYLINDER_PLACEMENT
     cardinal_cone=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CONE_PLACEMENT
+    cardinal_ico_sphere=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_ICO_SPHERE_PLACEMENT
     if op in {'cube','primitive','adjust_primitive'} and 'placement' in data:
-        if cardinal_cone:
+        if cardinal_ico_sphere:
+            validate_cardinal_ortho_object_ico_sphere(data)
+        elif cardinal_cone:
             validate_cardinal_ortho_object_cone(data)
         elif cardinal_cylinder:
             validate_cardinal_ortho_object_cylinder(data)
@@ -6011,6 +6073,7 @@ def execute(p):
         if cardinal_uv_sphere:verify_cardinal_ortho_object_uv_sphere(ob,data)
         if cardinal_cylinder:verify_cardinal_ortho_object_cylinder(ob,data)
         if cardinal_cone:verify_cardinal_ortho_object_cone(ob,data)
+        if cardinal_ico_sphere:verify_cardinal_ortho_object_ico_sphere(ob,data)
         if current:
             old=current.data
             current.data=ob.data

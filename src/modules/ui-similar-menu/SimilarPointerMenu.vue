@@ -83,7 +83,7 @@ defineExpose({openAt,close})
        <span>{{row.label}} <small v-if="!row.route">未实现</small><small v-else-if="!enabled(row.kind)">不可用</small></span><small>{{row.english}}</small>
      </button>
     </template>
-    <div class="similar-pointer-note">仅扩展当前选择；现有 Web 匹配规则，不写入存档。</div>
+    <div class="similar-pointer-note">仅扩展当前选择，不写入存档。</div>
    </div>
   </div>
  </Teleport>

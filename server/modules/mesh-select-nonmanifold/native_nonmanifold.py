@@ -43,11 +43,21 @@ def native_select_by_sides(ob,data,*,editable,selectable,limit):
     return _native_select_trait(ob,data,editable=editable,selectable=selectable,limit=limit,loose=False,sides=True)
 
 
-def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=False,sides=False):
-    kind='FACES_BY_SIDES' if sides else 'INTERIOR_FACES' if interior else 'LOOSE' if loose else KIND
-    keys={'kind','mode','ids','history'}|({'extend'} if loose or sides else set())|({'number','type'} if sides else set())
+def native_select_similar_length(ob,data,*,editable,selectable,limit):
+    return _native_select_trait(ob,data,editable=editable,selectable=selectable,limit=limit,loose=False,similar_length=True)
+
+
+def native_select_similar_area(ob,data,*,editable,selectable,limit):
+    return _native_select_trait(ob,data,editable=editable,selectable=selectable,limit=limit,loose=False,similar_area=True)
+
+
+def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=False,sides=False,similar_length=False,similar_area=False):
+    similar_metric=similar_length or similar_area
+    metric_label='相似面积' if similar_area else '相似边长'
+    kind='SIMILAR_FACE_AREA' if similar_area else 'SIMILAR_EDGE_LENGTH' if similar_length else 'FACES_BY_SIDES' if sides else 'INTERIOR_FACES' if interior else 'LOOSE' if loose else KIND
+    keys={'kind','mode','ids','history'}|({'extend'} if loose or sides else set())|({'number','type'} if sides else set())|({'threshold','compare'} if similar_metric else set())
     need(isinstance(data,dict) and set(data)==keys and data.get('kind')==kind and
-         data.get('mode') in (('v','e','f') if loose or interior or sides else ('v','e')) and
+         data.get('mode') in (('f',) if similar_area else ('e',) if similar_length else ('v','e','f') if loose or interior or sides else ('v','e')) and
          (not (loose or sides) or type(data.get('extend')) is bool),
          "原生特征选择的域或参数无效")
     extend=data['extend'] if loose or sides else True
@@ -55,6 +65,11 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
         need(type(data.get('number')) is int and 3<=data['number']<=2147483647 and
              data.get('type') in ('LESS','EQUAL','GREATER','NOTEQUAL'),
              "原生按边数选择需要有效整数边数和比较类型")
+
+    if similar_metric:
+        need(type(data.get('threshold')) in (float,int) and 0<=data['threshold']<=1 and
+             data.get('compare') in ('EQUAL','GREATER','LESS'),
+             "原生"+metric_label+"需要有效阈值和比较类型")
 
     need(ob is not None and ob.type=='MESH' and bpy.context.mode=='OBJECT' and ob.mode=='OBJECT' and
          editable(ob) and local_id(ob) and local_id(ob.data) and selectable and ob.visible_get() and
@@ -65,6 +80,13 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
     need(counts[0]>0 and max(counts)<=limit and len(original.loops)<=limit*4,
          "原始点边面网格超出特征选区范围")
     source=original_topology(original)
+    if similar_metric:
+        matrix_rows=lambda matrix:tuple(tuple(row) for row in matrix)
+        source_matrix=ob.matrix_world.copy();source_matrix_rows=matrix_rows(source_matrix)
+        need(all(isfinite(x) and abs(x)<=10000 for row in source_matrix for x in row) and
+             isfinite(source_matrix.to_3x3().determinant()) and abs(source_matrix.to_3x3().determinant())>1e-12 and
+             all(isfinite(x) and abs(x)<=10000 for v in original.vertices for x in v.co),
+             "原生"+metric_label+"需要非退化有限世界变换和几何")
     if interior:
         # Native interior-face grouping scores face areas, adjacent normals
         # and edge lengths. Reject degenerate geometry rather than feed
@@ -83,6 +105,7 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
     need(valid_ids(ids,counts[domain],hidden[domain],limit) and
          valid_ids(history,counts[domain],hidden[domain],limit) and set(history).issubset(ids),
          "原生特征选择的种子或活动历史已失效")
+    if similar_metric:need(bool(ids),"原生"+metric_label+"需要至少一个可见参考元素")
     coordinates=packed_rows(source[0],3)
     context=bpy.context;scene=context.scene;layer=context.view_layer
     selected={item:item.select_get() for item in layer.objects};active=layer.objects.active
@@ -95,6 +118,18 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
         scratch_layer=scratch.view_layers[0]
         scratch_layer.objects.active=probe;probe.select_set(True,view_layer=scratch_layer)
         scratch.tool_settings.mesh_select_mode=(mode=='v',mode=='e',mode=='f')
+        if similar_metric:
+            # Native EDGE_LENGTH / FACE_AREA use the real object 3x3 matrix
+            # for world squared lengths / transformed face areas. Reproduce normal channels exactly; do
+            # not bake coordinates or silently assume identity for scaled objects.
+            if ob.parent is None and not ob.constraints:
+                probe.rotation_mode=ob.rotation_mode
+                for key in ('location','scale','rotation_euler','rotation_quaternion','rotation_axis_angle',
+                            'delta_location','delta_scale','delta_rotation_euler','delta_rotation_quaternion'):
+                    setattr(probe,key,getattr(ob,key))
+            else:probe.matrix_world=source_matrix
+            scratch_layer.update()
+            need(matrix_rows(probe.matrix_world)==source_matrix_rows,"无法准确复现原生"+metric_label+"世界变换")
         names=[]
         for name,attr_domain,count in zip(('Point','Edge','Face'),('POINT','EDGE','FACE'),counts):
             attribute=mesh.attributes.new('Web Non-Manifold Original '+name,'INT',attr_domain)
@@ -121,6 +156,8 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
                          all(tuple(bool(el.hide) for el in group)==expected for group,expected in zip(groups,hidden)),
                          "隔离原生网格的几何、绕向或隐藏状态无法对应")
                 verify()
+                if similar_metric:
+                    need(matrix_rows(probe.matrix_world)==source_matrix_rows,"原生"+metric_label+"编辑世界变换变化")
                 for group in reversed(groups):
                     for element in group:element.select=False
                 bm.select_history.clear()
@@ -133,13 +170,13 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
                 if mode=='f':bm.faces.active=candidates[history[-1]] if history else None
                 bmesh.update_edit_mesh(mesh,loop_triangles=False,destructive=False)
                 with context.temp_override(edit_object=probe):
-                    operator=bpy.ops.mesh.select_face_by_sides if sides else bpy.ops.mesh.select_interior_faces if interior else bpy.ops.mesh.select_loose if loose else bpy.ops.mesh.select_non_manifold
+                    operator=bpy.ops.mesh.select_similar if similar_metric else bpy.ops.mesh.select_face_by_sides if sides else bpy.ops.mesh.select_interior_faces if interior else bpy.ops.mesh.select_loose if loose else bpy.ops.mesh.select_non_manifold
                     need(context.edit_object==probe and len(scratch_layer.objects)==1 and operator.poll(),
                          "无法确认原生特征选择上下文")
                     # Blender4.3.2 editmesh_select.cc: Select Loose default
                     # replaces selection, explicit Extend preserves it.
                     # Non-Manifold defaults to Extend plus all five categories.
-                    result=operator(number=data['number'],type=data['type'],extend=extend) if sides else operator() if interior else operator(extend=extend) if loose else operator(extend=True,use_wire=True,use_boundary=True,
+                    result=operator(type='FACE_AREA' if similar_area else 'EDGE_LENGTH',compare=data['compare'],threshold=data['threshold']) if similar_metric else operator(number=data['number'],type=data['type'],extend=extend) if sides else operator() if interior else operator(extend=extend) if loose else operator(extend=True,use_wire=True,use_boundary=True,
                         use_multi_face=True,use_non_contiguous=True,use_verts=True)
                 need(result=={'FINISHED'},"Blender 未完成原生特征选择")
                 if interior:
@@ -159,7 +196,8 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
                      "原生特征选择未遵循替换/扩展或直接拾取历史")
                 return {'object':ob.name,'kind':kind,'mode':mode,'ids':indices,
                         'history':[el.index for el in native_history],'extend':extend,
-                        **({'number':data['number'],'type':data['type']} if sides else {})}
+                        **({'number':data['number'],'type':data['type']} if sides else {}),
+                        **({'threshold':data['threshold'],'compare':data['compare']} if similar_metric else {})}
             finally:
                 if probe.mode=='EDIT':bpy.ops.object.mode_set(mode='OBJECT')
     finally:
@@ -169,5 +207,6 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
         need(context.scene==scene and context.view_layer==layer and layer.objects.active==active and
              tuple(scene.tool_settings.mesh_select_mode)==select_mode and
              all(item.select_get()==flag for item,flag in selected.items()) and
-             original_topology(original)==source and raw_selection(original)==flags,
+             original_topology(original)==source and raw_selection(original)==flags and
+             (not similar_metric or matrix_rows(ob.matrix_world)==source_matrix_rows),
              "只读特征选区检查改变了原生原始网格或场景选区")

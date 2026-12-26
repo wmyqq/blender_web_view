@@ -54,7 +54,7 @@ export function edgeMeasureEntries(T,mesh,mode,selected,space,matrixWorld,camera
 
 // Native measurement text is projection-only (not a depth-tested picker).
 // DOM text is noninteractive and follows the actual clipped screen anchor.
-export function createEdgeMeasureOverlay(host){
+export function createMeasureTextOverlay(host,kind,labelClass,valueKey,valueField='length'){
   const region=document.createElement('div'),nodes=new Map()
   region.className='edge-measure-overlay';region.setAttribute('aria-hidden','true')
   host.appendChild(region)
@@ -65,15 +65,19 @@ export function createEdgeMeasureOverlay(host){
         present.add(entry.id)
         let node=nodes.get(entry.id)
         if(!node){
-          node=document.createElement('span');node.className='native-edge-length-label'
-          node.dataset.edgeId=String(entry.id);nodes.set(entry.id,node);region.appendChild(node)
+          node=document.createElement('span');node.className=labelClass
+          node.dataset[kind+'Id']=String(entry.id);nodes.set(entry.id,node);region.appendChild(node)
         }
         if(node.textContent!==entry.label)node.textContent=entry.label
-        node.dataset.space=entry.space;node.dataset.nativeLength=String(entry.length)
+        node.dataset.space=entry.space;node.dataset[valueKey]=String(entry[valueField])
         node.style.left=entry.x+'px';node.style.top=entry.y+'px'
       }
       for(const [id,node] of nodes)if(!present.has(id)){node.remove();nodes.delete(id)}
     },
     close(){nodes.clear();region.remove()}
   }
+}
+
+export function createEdgeMeasureOverlay(host){
+  return createMeasureTextOverlay(host,'edge','native-edge-length-label','nativeLength')
 }

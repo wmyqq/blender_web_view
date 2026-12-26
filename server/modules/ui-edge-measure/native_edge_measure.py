@@ -39,13 +39,34 @@ def length_mode(system, length_unit, scale, separate, grid):
     return None
 
 
+def format_none_measure(value, grid):
+    significant = 6 if grid <= f32(.01) else 5 if grid <= f32(.1) else 4 if grid <= 1 else 3 if grid <= 10 else 2
+    return format(value, "." + str(significant) + "g")
+
+
+def format_fixed_measure(physical, scalar, suffix):
+    converted = physical / scalar
+    if not math.isfinite(converted):
+        return None
+    integer_digits = math.floor(math.log10(abs(converted))) + 1 if converted else 0
+    decimals = max(0, min(6, 3 - integer_digits))
+    representation = format(converted, "." + str(decimals) + "f")
+    if decimals:
+        representation = representation.rstrip("0").rstrip(".")
+    return representation + suffix
+
+
+def valid_measure_label(label):
+    # Native overlay has a 32-byte C string; never fake its truncated result.
+    return label if isinstance(label, str) and 0 < len(label.encode("utf-8")) <= 31 else None
+
+
 def format_edge_length(length, system, length_unit, scale, separate, grid, adaptive_formatter):
     if not math.isfinite(length) or length < 0 or length_mode(system, length_unit, scale, separate, grid):
         return None
     length = f32(length)
     if system == "NONE":
-        significant = 6 if grid <= f32(.01) else 5 if grid <= f32(.1) else 4 if grid <= 1 else 3 if grid <= 10 else 2
-        label = format(length, "." + str(significant) + "g")
+        label = format_none_measure(length, grid)
     else:
         physical = f32(length * f32(scale))
         if not math.isfinite(physical):
@@ -57,17 +78,8 @@ def format_edge_length(length, system, length_unit, scale, separate, grid, adapt
                                        split_unit=separate, compatible_unit=False)
         else:
             scalar, suffix = FIXED_UNITS[system][length_unit]
-            converted = physical / scalar
-            if not math.isfinite(converted):
-                return None
-            integer_digits = math.floor(math.log10(abs(converted))) + 1 if converted else 0
-            decimals = max(0, min(6, 3 - integer_digits))
-            representation = format(converted, "." + str(decimals) + "f")
-            if decimals:
-                representation = representation.rstrip("0").rstrip(".")
-            label = representation + suffix
-    # Native overlay has a 32-byte C string; never fake its truncated result.
-    return label if isinstance(label, str) and 0 < len(label.encode("utf-8")) <= 31 else None
+            label = format_fixed_measure(physical, scalar, suffix)
+    return valid_measure_label(label)
 
 
 def read_edge_measurement(me, matrix_world, units, grid, adaptive_formatter):
