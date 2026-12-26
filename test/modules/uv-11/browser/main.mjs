@@ -2,11 +2,10 @@
 if (typeof document !== 'undefined') {
 const {createApp,ref,h}=await import('vue')
 const {default:Dialog}=await import('../../../../src/modules/uv-11/UvSmartProjectDialog.vue')
-const {DEFAULT_SMART_PROJECT,smartProjectCommand}=await import('../../../../src/modules/uv-11/smart-project.mjs')
-const {uvUnwrapEligibility}=await import('../../../../src/modules/uv-02/uv-unwrap.mjs')
-const state={display:'edit',mode:'f',enabled:true,epoch:1,revision:4,object:'Cube',
+const {DEFAULT_SMART_PROJECT,smartProjectEligibility,smartProjectCommand}=await import('../../../../src/modules/uv-11/smart-project.mjs')
+const state={display:'edit',mode:'f',enabled:true,epoch:1,revision:4,object:'Cube',smartProjectBlock:null,smartProjectLimit:30000,
   uvInfo:{block:null,active:'UVMap',maps:['UVMap']},viewerOpen:false,faces:[[0,1,2],[2,3,4]],ids:[0,1]}
-const scope=uvUnwrapEligibility(state).scope
+const scope=smartProjectEligibility(state).scope
 createApp({setup(){
   const open=ref(false),settings=ref({...DEFAULT_SMART_PROJECT}),stale=ref(false),sent=ref([])
   return ()=>h('main',[
