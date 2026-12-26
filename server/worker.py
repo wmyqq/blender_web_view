@@ -2912,6 +2912,39 @@ def snapshot(name=None, preview=False):
             if identity:
                 group = mesh_groups.setdefault(identity, 'mesh-' + str(len(mesh_groups) + 1))
                 mesh_identities[item.name] = group
+    # Native Select Linked Material uses the active effective material of
+    # the seed, and every effective slot (even unused slots) of candidates.
+    # RNA getters on original Objects call BKE_object_material_get directly.
+    # Keep group IDs anonymous and local to one snapshot, as for Mesh IDs.
+    material_groups = {}
+    def material_group(material):
+        if material is None:
+            return None
+        identity = material.as_pointer()
+        if not identity:
+            raise ValueError("Unavailable material identity")
+        return material_groups.setdefault(identity, 'material-' + str(len(material_groups) + 1))
+    def linked_material_info(item):
+        try:
+            slots = item.material_slots
+            data_slots = getattr(item.data, "materials", None)
+            count = len(slots)
+            # BKE's getter can repair stale object/data slot lengths. Avoid
+            # invoking it on an inconsistent slot domain in this read path.
+            if count != (len(data_slots) if data_slots is not None else 0):
+                return None
+            if not count:
+                return {"active": None, "slots": []}
+            index = item.active_material_index
+            if not 0 <= index < count:
+                return None
+            effective = [material_group(slot.material) for slot in slots]
+            active = material_group(item.active_material)
+            if active != effective[index]:
+                return None
+            return {"active": active, "slots": effective}
+        except (AttributeError, ReferenceError, RuntimeError, TypeError, ValueError):
+            return None
     build_hash = bpy.app.build_hash
     if isinstance(build_hash, bytes):
         build_hash = build_hash.decode("ascii", errors="replace")
@@ -2926,6 +2959,7 @@ def snapshot(name=None, preview=False):
                            "parent": x.parent.name if x.parent else None, "hidden":x.hide_get() or x.hide_viewport,
                            "selectableInView":x.name in selectable_objects,
                            "meshDataIdentity":mesh_identities.get(x.name),
+                           "linkedMaterialIdentity":linked_material_info(x),
                            "objectBoxEligible":object_box_eligible(x,x.name in selectable_objects,preview),
                            "viewportHidden":x.hide_get(), "viewportGloballyHidden":x.hide_viewport,
                            "renderHidden":x.hide_render, "renderVisibilityEditable":editable_render_visibility(x),

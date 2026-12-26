@@ -113,6 +113,7 @@ import {objectBoxSurfaceNames,objectBoxSelection} from './object-box-select.mjs'
 import {objectCircleOrigins} from './object-circle-select.mjs'
 import {objectSelectTypeRows,objectSelectTypeSupported,selectObjectsByType} from './object-select-type.mjs'
 import {selectLinkedMeshData} from './object-select-linked-data.mjs'
+import {selectLinkedMaterial} from './object-select-linked-material.mjs'
 import MeshTopbarMenu from './modules/ui-06/MeshTopbarMenu.vue'
 import MeshMenuBranch from './modules/ui-06/MeshMenuBranch.vue'
 import {captureMeshMenuIntent,canDispatchMeshMenuIntent} from './modules/ui-06/mesh-menu-intent.mjs'
@@ -485,7 +486,7 @@ function setMode(m){
   const ids=display.value==='edit'?switchMeshSelection(mesh.value,mode.value,m,sel.value):[]
   mode.value=m
   sel.value=ids
-  if(tool.value==='place'||tool.value==='extrude'&&m!=='f')tool.value='select'
+  if(tool.value==='place'||['extrude','inset'].includes(tool.value)&&m!=='f')tool.value='select'
 }
 // Bulk selection and domain changes do not invent a click history.
 const meshPickHistory=shallowRef([])
@@ -804,6 +805,31 @@ function selectObjectLinkedData(extend=false){
   }
   void applyObjectSelection(result)
   status.value=(extend?'相连选择 · 扩展网格数据':'相连选择 · 网格数据')+' · 已选 '+result.selected.length+' 个对象 · 未写入存档'
+  return true
+}
+function canSelectLinkedMaterial(){
+  return canInvertObjectSelection.value&&!objectDeleteOpen.value&&!duplicatePlacement.value&&!vp?.hasGrab()&&
+    !!selectLinkedMaterial(objectSelection.value,state.value?.objects,true)
+}
+function selectObjectLinkedMaterial(extend=false){
+  if(!canSelectLinkedMaterial())return false
+  const current=objectSelection.value
+  const result=selectLinkedMaterial(current,state.value?.objects,extend)
+  if(!result)return false
+  const {selection,emptySeed}=result
+  if(emptySeed){
+    // Native OBDATA/MATERIAL exec pre-deselects for replacement before it
+    // discovers a null material and returns CANCELLED.
+    if(!extend)void applyObjectSelection(selection)
+    status.value=(extend?'活动对象无材质，保留原选区':'活动对象无材质，清空可见选区')+' · 未写入存档'
+    return true
+  }
+  if(extend&&selection.selected.length===current.selected.length&&selection.selected.every((n,i)=>n===current.selected[i])){
+    status.value='相连选择：没有新增的共享材质对象 · 未写入存档'
+    return true
+  }
+  void applyObjectSelection(selection)
+  status.value=(extend?'相连选择 · 扩展材质':'相连选择 · 活动材质')+' · 已选 '+selection.selected.length+' 个对象 · 未写入存档'
   return true
 }
 function deselectAll(){
@@ -2835,7 +2861,33 @@ function confirmUvUnwrap(){
   uvUnwrapOpen.value=false
   return edit(command.op,command.data,command.object)
 }
-const canInset=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>=1&&sel.value.length<=32)
+let insetToolRelease=null
+const insetToolEnabled=computed(()=>{
+  const m=mesh.value,face=sel.value.length===1&&m?.faces?.[sel.value[0]]
+  return !!(writable.value&&!modelLocked.value&&display.value==='edit'&&mode.value==='f'&&!m?.objectHidden&&
+    !proportionalOn.value&&!numericTransform.value&&!localTarget.value&&!extrudeActive.value&&
+    ['select','move','rotate','scale','extrude','inset'].includes(tool.value)&&!vp?.hasGrab()&&
+    objectSelection.value.selected.length===1&&objectSelection.value.active===name.value&&
+    Array.isArray(face)&&face.length>=3&&face.length<=128&&new Set(face).size===face.length&&
+    !m.hidden?.f?.includes(sel.value[0])&&face.every(i=>m.vertices[i]&&!m.hidden?.v?.includes(i)))
+})
+const canInset=computed(()=>(canTopologyPreview.value||tool.value==='inset'&&writable.value&&!modelLocked.value&&
+  !numericTransform.value&&display.value==='edit'&&!vp?.hasGrab())&&mode.value==='f'&&sel.value.length>=1&&sel.value.length<=32)
+function insetToolScope(){
+  if(tool.value!=='inset'||!insetToolEnabled.value||insetActive.value)return null
+  return {epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,workspace:workspace.value,
+    object:name.value,mesh:mesh.value,mode:'f',ids:[...sel.value]}
+}
+function sameInsetToolScope(scope){
+  return !!scope&&insetToolEnabled.value&&tool.value==='inset'&&scope.epoch===vertexGroupDocumentEpoch.value&&
+    scope.revision===state.value?.revision&&scope.workspace===workspace.value&&scope.object===name.value&&scope.mesh===mesh.value&&
+    scope.ids.length===sel.value.length&&scope.ids.every((id,i)=>id===sel.value[i])
+}
+function activateInsetTool(){
+  if(!insetToolEnabled.value||insetActive.value)return
+  tool.value='inset'
+  status.value='面内插工具：单个可见凸平面，拖动黄色环向中心内插；松开确认，Esc取消 · 未写入存档'
+}
 const canBevel=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length===1)
 const bevelDraft=computed(()=>insetDraft.value?.op==='bevel_edge')
 const validSegments=computed(()=>!bevelDraft.value||(String(bevelSegments.value).trim()!==''&&
@@ -2845,7 +2897,7 @@ const validInset=computed(()=>String(insetThickness.value).trim()!==''&&Number.i
 const insetStage=ref(''),insetApproved=ref(false)
 const matchingInset=computed(()=>{
   const d=insetDraft.value
-  return !!d&&(bevelDraft.value?canBevel.value:canInset.value)&&name.value===d.object&&state.value?.revision===d.revision&&sel.value.length===d.ids.length&&sel.value.every((id,i)=>id===d.ids[i])
+  return !!d&&(bevelDraft.value?canBevel.value:canInset.value)&&(!d.toolScope||sameInsetToolScope(d.toolScope))&&name.value===d.object&&state.value?.revision===d.revision&&sel.value.length===d.ids.length&&sel.value.every((id,i)=>id===d.ids[i])
 })
 const insetQueue=latestQueue(()=>state.value?.revision,job=>api(job.bevel?'/api/preview-bevel':'/api/preview-inset',{
   method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
@@ -2856,6 +2908,15 @@ const insetQueue=latestQueue(()=>state.value?.revision,job=>api(job.bevel?'/api/
   insetStage.value=insetApproved.value
     ? (result.modifiersOmitted?'原网格预览 · 修改器确认后更新 · 未写入':'预览就绪 · 未写入存档')
     : error?.message||'无法预览当前选择'
+  // Drag-release may precede the last native preview. Only that exact,
+  // still-current thickness is allowed to submit, or Esc retires it.
+  if(insetToolRelease){
+    const pending=insetToolRelease
+    if(pending.scope!==insetDraft.value?.toolScope||pending.thickness!==Number(insetThickness.value)||
+       !sameInsetToolScope(pending.scope)){cancelInset();return}
+    if(insetApproved.value)applyInset()
+    else cancelInset('内插未确认：'+insetStage.value+' · 未写入存档')
+  }
 })
 watch([insetActive,insetThickness,bevelSegments,matchingInset],()=>{
   insetQueue.invalidate()
@@ -2879,6 +2940,8 @@ watch([insetActive,insetThickness,bevelSegments,matchingInset],()=>{
 },{flush:'sync'})
 const insetTitle=computed(()=>bevelDraft.value?'单边倒角':(insetDraft.value?.ids.length??0)>1?'相邻面区域内插':'单面内插')
 function cancelInset(message=bevelDraft.value?'倒角已取消，未写入存档':'内插已取消，未写入存档'){
+  if(insetDraft.value?.toolScope)vp?.releaseEditLinearPointer()
+  insetToolRelease=null
   insetDialog.value=false;insetGesture.value=null;insetTyped=null;bevelWheel=null;status.value=message
 }
 function insetBlur(){if(insetGesture.value)cancelInset();if(slideVertexGesture.value)cancelVertexSlide();if(extrudeGesture.value)cancelExtrude();if(duplicatePlacement.value)cancelDuplicatePlacement()}
@@ -2891,11 +2954,21 @@ function insetOuterPointer(e){
 function insetPointerEvent(action,point){
   if(!insetGesture.value)return false
   if(action==='cancel'){cancelInset();return true}
+  if(insetToolRelease)return true
   if(point&&insetTyped===null){
     const thickness=insetGesture.value(point)
     if(thickness!==null)insetThickness.value=String(Math.min(1000,thickness).toFixed(5))
   }
-  if(action==='confirm')applyInset()
+  if(action==='confirm'){
+    const scope=insetDraft.value?.toolScope
+    if(!scope)applyInset()
+    else if(!sameInsetToolScope(scope)||!validInset.value)cancelInset('内插释放厚度无效，未写入存档')
+    else if(insetApproved.value)applyInset()
+    else if(insetStage.value==='正在计算预览…'){
+      insetToolRelease={scope,thickness:Number(insetThickness.value)}
+      status.value='等待此厚度的原生预览 · Esc 可以取消 · 未写入存档'
+    }else cancelInset('内插未确认：'+insetStage.value+' · 未写入存档')
+  }
   return true
 }
 function insetWheel(e){
@@ -2906,7 +2979,14 @@ function insetWheel(e){
 }
 function insetKey(e){
   if(e.code==='Escape'){cancelInset();return}
-  if(e.code==='Enter'||e.code==='NumpadEnter'){if(!e.repeat)applyInset();return}
+  if(insetToolRelease)return
+  if(e.code==='Enter'||e.code==='NumpadEnter'){
+    if(!e.repeat){
+      if(insetDraft.value?.toolScope){vp?.releaseEditLinearPointer();insetPointerEvent('confirm',null)}
+      else applyInset()
+    }
+    return
+  }
   if(e.ctrlKey||e.metaKey||e.altKey)return
   if(e.key==='Backspace')insetTyped=insetTyped?.slice(0,-1)||null
   else if(/^[0-9.]$/.test(e.key)&&((insetTyped||'').length<14)&&/^\d*\.?\d*$/.test((insetTyped||'')+e.key))
@@ -2914,8 +2994,11 @@ function insetKey(e){
   else return
   insetThickness.value=insetTyped||'0'
 }
+function canOpenInset(op='inset_face'){
+  return !(!(op==='bevel_edge'?canBevel.value:canInset.value)||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||insetActive.value||vp?.hasGrab()||cursorDialog.value||snapDialog.value)
+}
 function openInset(trigger,preferPointer=false,op='inset_face'){
-  if(!(op==='bevel_edge'?canBevel.value:canInset.value)||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||insetActive.value||vp?.hasGrab()||cursorDialog.value||snapDialog.value)return false
+  if(!canOpenInset(op))return false
   insetTrigger=trigger
   insetTyped=null
   const basis=preferPointer?vp?.insetBasis(op==='bevel_edge'):null
@@ -2928,6 +3011,15 @@ function openInset(trigger,preferPointer=false,op='inset_face'){
   }else insetDialog.value=true
   return true
 }
+function startInsetTool(scope,drag){
+  if(!sameInsetToolScope(scope)||!canOpenInset('inset_face')||typeof drag!=='function')return false
+  insetTrigger=null;insetTyped=null;insetToolRelease=null;bevelWheel=null
+  bevelSegments.value='1';insetThickness.value='0'
+  insetDraft.value={object:scope.object,revision:scope.revision,ids:scope.ids,op:'inset_face',toolScope:scope}
+  insetGesture.value=drag
+  status.value='面内插手柄 · 向中心拖动，松开确认，Esc取消 · 未写入存档'
+  return true
+}
 function applyInset(){
   const draft=insetDraft.value
   if(!insetActive.value||!draft||!validInset.value||!insetApproved.value)return
@@ -2936,6 +3028,8 @@ function applyInset(){
     return
   }
   const thickness=Number(insetThickness.value),segments=Number(bevelSegments.value)
+  if(draft.toolScope)vp?.releaseEditLinearPointer()
+  insetToolRelease=null
   insetDialog.value=false;insetGesture.value=null;insetTyped=null;bevelWheel=null
   return draft.op==='bevel_edge'
     ? edit('bevel_edge',{mode:'e',ids:draft.ids,width:thickness,segments},draft.object)
@@ -4132,7 +4226,7 @@ const extrudeToolEnabled=computed(()=>{
   const m=mesh.value,face=sel.value.length===1&&m?.faces?.[sel.value[0]]
   return !!(writable.value&&!modelLocked.value&&display.value==='edit'&&mode.value==='f'&&!m?.objectHidden&&
     !proportionalOn.value&&!numericTransform.value&&!localTarget.value&&!insetActive.value&&
-    ['select','move','rotate','scale','extrude'].includes(tool.value)&&!vp?.hasGrab()&&
+    ['select','move','rotate','scale','extrude','inset'].includes(tool.value)&&!vp?.hasGrab()&&
     objectSelection.value.selected.length===1&&objectSelection.value.active===name.value&&
     Array.isArray(face)&&face.length>=3&&new Set(face).size===face.length&&
     !m.hidden?.f?.includes(sel.value[0])&&face.every(i=>m.vertices[i]&&!m.hidden?.v?.includes(i)))
@@ -4677,7 +4771,7 @@ function choosePivot(event){if(!setPivotMode(event.target.value))event.target.va
 const editLinearToolEnabled=computed(()=>{
   const m=mesh.value,ids=sel.value
   if(!writable.value||modelLocked.value||display.value!=='edit'||m?.objectHidden||proportionalOn.value||
-      numericTransform.value||insetActive.value||localTarget.value||!['select','move','rotate','scale'].includes(tool.value)||
+      numericTransform.value||insetActive.value||localTarget.value||!['select','move','rotate','scale','extrude','inset'].includes(tool.value)||
       vp?.hasGrab()||!ids.length||objectSelection.value.selected.length!==1||objectSelection.value.active!==name.value)return false
   const seq=mode.value==='v'?m.vertices:mode.value==='e'?m.edges:mode.value==='f'?m.faces:null
   if(!Array.isArray(seq)||new Set(ids).size!==ids.length||ids.some(i=>!Number.isInteger(i)||i<0||i>=seq.length||
@@ -6280,7 +6374,7 @@ onMounted(async()=>{
     objectScalePreview:(axis,factor,valid,reason)=>{
       status.value=valid?'物体缩放 '+(axis?'世界 '+axis:'均匀')+' · '+factor.toFixed(4)+' 倍 · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
         '物体缩放 '+(axis?'世界 '+axis:'均匀')+' · '+reason+' · 未写入存档'},
-    editLinearToolScope,startEditLinearTool,extrudeToolScope,startExtrudeTool,
+    editLinearToolScope,startEditLinearTool,extrudeToolScope,startExtrudeTool,insetToolScope,startInsetTool,
     objectToolScaleScope,
     objectToolScalePreview:(axis,factor,valid)=>{const direction=axis==='XYZ'?'均匀':'世界 '+axis
       status.value=valid?'物体缩放手柄 '+direction+' · '+factor.toFixed(4)+' 倍 · 松开鼠标确认，Esc 取消 · 未写入存档':
@@ -7154,11 +7248,12 @@ const objectViewportGroups=computed(()=>{
   ]
   const selectLinkedRows=[
     row('select-linked-data','物体数据',canSelectLinkedData(),()=>selectObjectLinkedData()),
-    disabled('select-linked-material','材质'),disabled('select-linked-collection','集合'),
+    row('select-linked-material','材质',canSelectLinkedMaterial(),()=>selectObjectLinkedMaterial()),disabled('select-linked-collection','集合'),
     disabled('select-linked-particle','粒子系统'),disabled('select-linked-library','库'),
     disabled('select-linked-library-data','库（物体数据）'),
     sep('select-linked-extend-divider'),row('select-linked-extend-label','扩展选区（网页附加）',false),
-    row('select-linked-extend-data','扩展 · 物体数据',canSelectLinkedData(),()=>selectObjectLinkedData(true))
+    row('select-linked-extend-data','扩展 · 物体数据',canSelectLinkedData(),()=>selectObjectLinkedData(true)),
+    row('select-linked-extend-material','扩展 · 材质',canSelectLinkedMaterial(),()=>selectObjectLinkedMaterial(true))
   ]
   const selectRows=[
     row('select-all','全选',canInvertObjectSelection.value,selectAll,'A'),
@@ -7481,7 +7576,7 @@ function runEditViewportAux(id){
   <section v-if="insetGesture" class="inset-pointer-hud" :aria-label="bevelDraft?'鼠标倒角':'鼠标内插'">
     <strong>{{insetTitle}} · {{bevelDraft?'偏移量':'厚度'}} {{insetThickness}}<template v-if="bevelDraft"> · {{bevelSegments}} 段</template></strong>
     <span role="status">{{insetStage}}</span>
-    <small>{{bevelDraft?'鼠标或数字调偏移量 · 滚轮改段数':'鼠标或数字调厚度'}} · 左键 / Enter 应用 · 右键 / Esc 取消</small>
+    <small>{{bevelDraft?'鼠标或数字调偏移量 · 滚轮改段数':'鼠标或数字调厚度'}} · {{insetDraft?.toolScope?'松开左键 / Enter 应用':'左键 / Enter 应用'}} · 右键 / Esc 取消</small>
   </section>
   <DialogRoot v-model:open="insetDialog">
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
@@ -8594,6 +8689,8 @@ function runEditViewportAux(id){
                   aria-label="编辑缩放（世界轴手柄）" title="缩放：白色中心均匀缩放，世界 X/Y/Z 手柄可跨过枢轴进行带符号缩放；支持选择中心或3D游标，松开确认。局部轴使用 S 后连续按两次轴键"><Icon name="scale"/></button>
                 <button :aria-pressed="tool==='extrude'" :disabled="!extrudeToolEnabled||extrudeActive" @click="activateExtrudeTool"
                   aria-label="挤出选面（法线手柄）" title="单个可见有效平面：拖动黄色＋沿法线挤出，松开确认，Esc取消。正对法线请旋转视角；边、顶点、多面使用现有 E 或菜单"><Icon name="extrude"/></button>
+                <button :aria-pressed="tool==='inset'" :disabled="!insetToolEnabled||insetActive" @click="activateInsetTool"
+                  aria-label="内插选面（向内手柄）" title="单个可见严格凸平面：拖动黄色环向中心内插，松开确认，Esc取消；多面和数值使用 I 或现有菜单"><Icon name="inset"/></button>
                 <button :aria-pressed="tool==='place'" :disabled="!writable" @click="setTool('place')" aria-label="放置顶点" title="放置顶点"><Icon name="vertex"/></button>
                 <button :disabled="!writable" @click="quickCut" :aria-pressed="tool==='loop'" aria-label="环切工具" title="环切 Ctrl+R"><Icon name="cut"/></button>
                 <button v-if="mesh?.knifeBlock!==undefined" type="button" :disabled="!knifeCanStart" @click="startKnife"

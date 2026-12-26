@@ -11,7 +11,7 @@ const paths={
  perspective:'M3 5l18 3v8L3 19zM9 6v12m6-11v10M3 10l18 1M3 14l18-1',
  vertex:'m12 5 7 7-7 7-7-7z',edge:'M4 19 20 5M2 18h4v4H2zm16-16h4v4h-4z',
  face:'M5 5h14v14H5z',grid:'M3 3h18v18H3zm0 6h18M3 15h18M9 3v18m6-18v18',
- extrude:'M3 15l9 4 9-4-9-4-9 4Zm0 0v4l9 4 9-4v-4M12 11V2m-4 4 4-4 4 4',plus:'M12 4v16M4 12h16',orbit:'M22 12a10 10 0 1 1-4-8m0-3v5h5M9 12h6m-3-3v6',
+ inset:'M3 3h18v18H3zM8 8h8v8H8zM3 3l5 5m13-5-5 5M3 21l5-5m13 5-5-5',extrude:'M3 15l9 4 9-4-9-4-9 4Zm0 0v4l9 4 9-4v-4M12 11V2m-4 4 4-4 4 4',plus:'M12 4v16M4 12h16',orbit:'M22 12a10 10 0 1 1-4-8m0-3v5h5M9 12h6m-3-3v6',
  camera:'M3 7h12v11H3zM15 10l6-3v11l-6-3',
  cameraOff:'M4 4l16 16M9 7h6v4m0 4v3H3V8m15 .5 3-1.5v8',
  eye:'M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12zm13 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0z',

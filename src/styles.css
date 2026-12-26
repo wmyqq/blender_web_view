@@ -25,10 +25,11 @@
 .linear-guide{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:hidden}.linear-guide line{stroke-width:1;stroke-opacity:.7;stroke-dasharray:5 4}
 
 .linear-pivot.cursor-pivot{border-color:#ff8376;box-shadow:0 0 0 1px #202020,0 0 9px #ff83766e}.pivot-menu{display:inline-flex;align-items:center}
-.project-cursor-marker{position:absolute;width:17px;height:17px;transform:translate(-50%,-50%);border:1.5px dashed #fff;border-radius:50%;box-shadow:0 0 0 1px #f17a6d;z-index:5;pointer-events:none}
+/* Blender's 1x cursor overlay: 20px alternating ring, 40px gapped
+   crosshair, one-pixel theme-overlay strokes. Location-only display. */
+.project-cursor-marker{position:absolute;width:42px;height:42px;transform:translate(-50%,-50%);z-index:5;pointer-events:none;
+  background:center/42px 42px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-21 -21 42 42' fill='none' stroke-width='1'%3E%3Cpath stroke='black' d='M-20 0H-5M5 0H20M0 -20V-5M0 5V20'/%3E%3Cpath stroke='red' d='M10,0L9.239,3.827M7.071,7.071L3.827,9.239M0,10L-3.827,9.239M-7.071,7.071L-9.239,3.827M-10,0L-9.239,-3.827M-7.071,-7.071L-3.827,-9.239M-0,-10L3.827,-9.239M7.071,-7.071L9.239,-3.827'/%3E%3Cpath stroke='white' d='M9.239,3.827L7.071,7.071M3.827,9.239L0,10M-3.827,9.239L-7.071,7.071M-9.239,3.827L-10,0M-9.239,-3.827L-7.071,-7.071M-3.827,-9.239L-0,-10M3.827,-9.239L7.071,-7.071M9.239,-3.827L10,0'/%3E%3C/svg%3E")}
 .project-cursor-marker[hidden]{display:none}
-.project-cursor-marker::before,.project-cursor-marker::after{content:"";position:absolute;background:#ff8376;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #242424}
-.project-cursor-marker::before{width:23px;height:1px}.project-cursor-marker::after{width:1px;height:23px}
 .cursor-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:15px 0}.cursor-form label{display:grid;gap:4px}.cursor-form input{min-width:0;width:100%}
 
 .snap-actions{display:grid;gap:7px;margin-top:12px}.snap-actions button{text-align:left;padding:7px 9px}

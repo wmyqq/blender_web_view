@@ -87,6 +87,18 @@ export function viewport(host, handlers){
   extrudeCircle.setAttribute('r','14');extrudeCircle.setAttribute('fill','#343434')
   extrudePlus.setAttribute('fill','none')
   extrudeHandle.append(extrudeGuide,extrudeCircle,extrudePlus);host.appendChild(extrudeHandle)
+  const insetHandle=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  insetHandle.classList.add('inset-tool-handle');insetHandle.style.display='none'
+  insetHandle.setAttribute('aria-hidden','true')
+  Object.assign(insetHandle.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:'4'})
+  const insetCircle=document.createElementNS(insetHandle.namespaceURI,'circle')
+  const insetArrows=document.createElementNS(insetHandle.namespaceURI,'path')
+  for(const el of [insetCircle,insetArrows]){
+    el.setAttribute('stroke','#e9ce68');el.setAttribute('stroke-width','2')
+    el.setAttribute('stroke-linecap','round');el.setAttribute('stroke-linejoin','round');el.setAttribute('fill','none')
+  }
+  insetCircle.setAttribute('r','56')
+  insetHandle.append(insetCircle,insetArrows);host.appendChild(insetHandle)
   let proportionalViewContext=null
   function currentProportionalView(){
     return sceneView?null:proportionalViewStamp(camera,renderer.domElement.getBoundingClientRect())
@@ -247,8 +259,8 @@ export function viewport(host, handlers){
   function renderScene(){
     circle?.check();lasso?.check()
     if(proportionalViewContext)checkProportionalViewGuard()
-    if(!sceneView){renderer.render(scene,camera);paintCursor();paintProportionalCircle();paintExtrudeHandle();return}
-    extrudeHandle.style.display='none'
+    if(!sceneView){renderer.render(scene,camera);paintCursor();paintProportionalCircle();paintExtrudeHandle();paintInsetHandle();return}
+    extrudeHandle.style.display='none';insetHandle.style.display='none'
     cursorMarker.hidden=true
     const w=host.clientWidth||1,h=host.clientHeight||1, r=cameraFrame(w,h,sceneView.aspect,film),clip=filmScissor(r,w,h)
     Object.assign(cameraBorder.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'})
@@ -1167,13 +1179,10 @@ export function viewport(host, handlers){
        d.lengthSq()>1e-12) handlers.move(blender(d))
   })
   const screen=(w,r)=>{const p=w.clone().project(camera);return new T.Vector3((p.x+1)*r.width/2,(1-p.y)*r.height/2,p.z)}
-  function insetBasis(bevel=false){
-    const canvas=renderer.domElement,ids=idsOfSelection(),r=canvas.getBoundingClientRect()
-    if(bevel?(mode!=='e'||sel.length!==1||ids.length!==2||!canvas.matches(':hover')||lastMouse?.kind!=='mouse')
-            :(mode!=='f'||sel.length<1||sel.length>32||!ids.length))return null
-    if(!mesh?.vertices||!lastMouse||r.width<=0||r.height<=0)return null
-    const start=[lastMouse.x-r.left,lastMouse.y-r.top]
-    if(start[0]<0||start[1]<0||start[0]>r.width||start[1]>r.height)return null
+  function insetProjection(bevel=false){
+    const ids=idsOfSelection(),r=canvas.getBoundingClientRect()
+    if(bevel?(mode!=='e'||sel.length!==1||ids.length!==2):(mode!=='f'||sel.length<1||sel.length>32||!ids.length))return null
+    if(!mesh?.vertices||r.width<=0||r.height<=0)return null
     const world=new T.Vector3()
     for(const id of ids)world.add(convert(mesh.vertices[id]))
     g.updateWorldMatrix(true,false);camera.updateMatrixWorld()
@@ -1181,11 +1190,59 @@ export function viewport(host, handlers){
     const projected=screen(world,r)
     if(!projected.toArray().every(Number.isFinite)||Math.abs(projected.z)>1)return null
     const center=[projected.x,projected.y]
-    if(!bevel&&Math.hypot(start[0]-center[0],start[1]-center[1])<4)return null
     const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion)
     const q=screen(world.clone().add(right),r)
-    return (bevel?bevelPointer:insetPointer)({center,start,worldPerPixel:1/Math.abs(q.x-projected.x),
-      objectScale:mesh.matrix?insetScale(mesh.matrix):1})
+    return {center,worldPerPixel:1/Math.abs(q.x-projected.x),objectScale:mesh.matrix?insetScale(mesh.matrix):1,r}
+  }
+  function insetBasis(bevel=false){
+    if(!lastMouse||bevel&&(!canvas.matches(':hover')||lastMouse.kind!=='mouse'))return null
+    const p=insetProjection(bevel)
+    if(!p)return null
+    const start=[lastMouse.x-p.r.left,lastMouse.y-p.r.top]
+    if(start[0]<0||start[1]<0||start[0]>p.r.width||start[1]>p.r.height||
+        !bevel&&Math.hypot(start[0]-p.center[0],start[1]-p.center[1])<4)return null
+    return (bevel?bevelPointer:insetPointer)({...p,start})
+  }
+  // Read-only admission for the narrow single-face native inset contract.
+  // No new offset or topology is generated here: preview_inset is authoritative.
+  function insetHandleBasis(){
+    if(display!=='edit'||tool!=='inset'||sceneView||busy||grab||moving||handlers.linearActive?.())return null
+    const scope=handlers.insetToolScope?.(),face=scope&&mesh?.faces?.[sel[0]]
+    if(!face||face.length<3||face.length>128)return null
+    const v=face.map(i=>convert(mesh.vertices[i])),a=v[0],normal=new T.Vector3()
+    for(let i=1;i+1<v.length;i++)normal.add(new T.Vector3().crossVectors(v[i].clone().sub(a),v[i+1].clone().sub(a)))
+    const extent=Math.max(...v.map(p=>p.distanceTo(a))),tol=Math.max(1e-7,extent*2e-6)
+    if(normal.lengthSq()<1e-16||!Number.isFinite(extent))return null
+    normal.normalize()
+    if(v.some(p=>Math.abs(p.clone().sub(a).dot(normal))>tol))return null
+    for(let i=0;i<v.length;i++){
+      const j=(i+1)%v.length,edge=v[j].clone().sub(v[i])
+      if(edge.length()<=tol)return null
+      const inward=new T.Vector3().crossVectors(normal,edge.normalize())
+      if(v.some((p,k)=>k!==i&&k!==j&&p.clone().sub(v[i]).dot(inward)<=tol))return null
+      if(hidden.e.size&&mesh.edges.some((e,k)=>hidden.e.has(k)&&e.includes(face[i])&&e.includes(face[j])))return null
+    }
+    const p=insetProjection(false),radius=56
+    if(!p||!Number.isFinite(p.worldPerPixel)||p.worldPerPixel<=0||!Number.isFinite(p.objectScale)||p.objectScale<=0)return null
+    const [x,y]=p.center,margin=radius+10
+    if(x<margin||x>p.r.width-margin||y<margin||y>p.r.height-margin)return null
+    // Avoid a ring over an edge-on or off-clip face: the radius mapping
+    // still exists mathematically but the user cannot judge the result.
+    const projected=v.map(q=>screen(q.clone().applyMatrix4(g.matrixWorld),p.r))
+    if(projected.some(q=>!q.toArray().every(Number.isFinite)||Math.abs(q.z)>1))return null
+    const area=Math.abs(projected.reduce((sum,q,i)=>{const t=projected[(i+1)%projected.length];return sum+q.x*t.y-q.y*t.x},0))*.5
+    if(area<32)return null
+    return {...p,radius,scope}
+  }
+  function paintInsetHandle(){
+    const p=insetHandleBasis()
+    insetHandle.style.display=p?'block':'none'
+    if(!p)return
+    const [x,y]=p.center,r=p.radius
+    insetHandle.setAttribute('viewBox',`0 0 ${p.r.width} ${p.r.height}`)
+    insetCircle.setAttribute('cx',String(x));insetCircle.setAttribute('cy',String(y))
+    insetCircle.setAttribute('r',String(r))
+    insetArrows.setAttribute('d',`M${x-5} ${y-r+2}l5 6 5-6M${x-5} ${y+r-2}l5-6 5 6M${x-r+2} ${y-5}l6 5-6 5M${x+r-2} ${y-5}l-6 5 6 5`)
   }
   function linearPointerBasis(worldPivot=null,space='GLOBAL'){
     const ids=idsOfSelection()
@@ -2105,6 +2162,19 @@ export function viewport(host, handlers){
       finishLoop(true)
       return
     }
+    if(tool==='inset'&&e.button===0&&e.pointerType==='mouse'&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&!e.altKey){
+      const p=insetHandleBasis(),anchor=localPoint(e)
+      if(p&&Math.abs(Math.hypot(anchor[0]-p.center[0],anchor[1]-p.center[1])-p.radius)<=10){
+        e.preventDefault();e.stopImmediatePropagation();pointer=null
+        canvas.focus({preventScroll:true})
+        const drag=insetPointer({...p,start:anchor})
+        if(drag&&handlers.startInsetTool?.(p.scope,drag)){
+          editLinearPointer={id:e.pointerId,view:currentProportionalView()}
+          canvas.setPointerCapture(e.pointerId)
+        }else modalClick=e.pointerId
+        return
+      }
+    }
     if(tool==='extrude'&&e.button===0&&e.pointerType==='mouse'&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&!e.altKey){
       const p=extrudeHandleBasis(),anchor=localPoint(e)
       if(p&&Math.hypot(anchor[0]-p.handle[0],anchor[1]-p.handle[1])<=14){
@@ -2289,5 +2359,5 @@ export function viewport(host, handlers){
     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
       lens,clipStart,clipEnd,camera.isOrthographicCamera)
   }
-  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,releaseEditLinearPointer,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){canvas.removeEventListener('keydown',boxSpaceDown,true);canvas.removeEventListener('keyup',boxSpaceUp,true);canvas.removeEventListener('blur',boxSpaceBlur);canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('blur',cancelEditLinearPointer);releaseEditLinearPointer();linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();configureObjectScaleAxes({X:0,Y:1,Z:2});configureRotateViewRing(true);tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();extrudeHandle.remove();cancelAnimationFrame(scheduled)}}
+  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,releaseEditLinearPointer,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){canvas.removeEventListener('keydown',boxSpaceDown,true);canvas.removeEventListener('keyup',boxSpaceUp,true);canvas.removeEventListener('blur',boxSpaceBlur);canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('blur',cancelEditLinearPointer);releaseEditLinearPointer();linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();configureObjectScaleAxes({X:0,Y:1,Z:2});configureRotateViewRing(true);tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();extrudeHandle.remove();insetHandle.remove();cancelAnimationFrame(scheduled)}}
 }
