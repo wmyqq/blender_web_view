@@ -4,6 +4,8 @@ const f=Math.fround,finitePoint=p=>Array.isArray(p)&&p.length===3&&p.every(Numbe
 const samePoint=(a,b)=>finitePoint(a)&&finitePoint(b)&&a.every((v,i)=>v===b[i])
 const sameIds=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===2&&b.length===2&&a.every((v,i)=>v===b[i])
 const formatBuffer=new DataView(new ArrayBuffer(4))
+const metricBuffer=new DataView(new ArrayBuffer(8))
+const metricLengthUnits=Object.freeze({METERS:[1,' m'],CENTIMETERS:[f(.01),' cm'],MILLIMETERS:[f(.001),' mm']})
 const pow10=e=>10n**BigInt(e)
 
 // Native NONE-unit labels are C %.Ng. Round an exact binary32 rational to
@@ -41,6 +43,49 @@ export function formatNativeNoneLength(value,grid){
   return trimmed.slice(0,point)+'.'+trimmed.slice(point)
 }
 
+// BKE_unit_value_as_string (fixed, unsplit METRIC): C edge length32 *
+// scene scale_length32 narrows physical meters to float before promotion.
+// The chosen native scalar is a float literal promoted to double; the
+// division and precision calculation work on that binary64 value.
+function roundFixedBinary64(value,places){
+  if(value===0)return '0'
+  metricBuffer.setFloat64(0,value)
+  const bits=metricBuffer.getBigUint64(0),exp=Number((bits>>52n)&0x7ffn)
+  const mantissa=bits&0xfffffffffffffn
+  const binaryExp=exp===0?-1074:exp-1075
+  let num=exp===0?mantissa:mantissa|0x10000000000000n,den=1n
+  if(binaryExp>=0)num<<=BigInt(binaryExp);else den<<=BigInt(-binaryExp)
+  const n=num*pow10(places)
+  let q=n/den,r=n%den
+  if(2n*r>den||2n*r===den&&q%2n===1n)q++
+  if(!places)return q.toString()
+  const digits=q.toString().padStart(places+1,'0'),point=digits.length-places
+  return (digits.slice(0,point)+'.'+digits.slice(point)).replace(/0+$/,'').replace(/\.$/,'')
+}
+export function formatNativeMetricLength(value,unit,scale,separate){
+  if(!Number.isFinite(value)||value<0||!Number.isFinite(scale)||scale<=0||
+    !Number.isFinite(f(scale))||f(scale)<=0||separate!==false||!Object.hasOwn(metricLengthUnits,unit))return null
+  const physical=f(f(value)*f(scale)),[scalar,suffix]=metricLengthUnits[unit]
+  if(!Number.isFinite(physical))return null
+  const converted=physical/scalar
+  if(!Number.isFinite(converted))return null
+  // Unit source uses integer_digits_d: floor(log10(abs(d)))+1, or 0
+  // exactly for zero, then clamps 3 - integer_digits to [0,6].
+  const integerDigits=converted===0?0:Math.floor(Math.log10(converted))+1
+  const places=Math.max(0,Math.min(6,3-integerDigits))
+  const label=roundFixedBinary64(converted,places)+suffix
+  return label.length<=31?label:null
+}
+function liveFormatSupported(m){
+  return !!m&&!m.block&&(m.system==='NONE'&&Number.isFinite(m.grid)&&m.grid>=0||
+    m.system==='METRIC'&&m.separate===false&&Object.hasOwn(metricLengthUnits,m.lengthUnit)&&
+    Number.isFinite(m.scaleLength)&&Number.isFinite(f(m.scaleLength))&&f(m.scaleLength)>0)
+}
+function formatLiveLength(value,m){
+  return m.system==='NONE'?formatNativeNoneLength(value,m.grid):
+    formatNativeMetricLength(value,m.lengthUnit,m.scaleLength,m.separate)
+}
+
 // C len_v3v3: subtract, dot, sqrtf on original binary32 coordinates.
 export function nativeFloatLength(a,b){
   if(!finitePoint(a)||!finitePoint(b))return NaN
@@ -58,7 +103,7 @@ function scope(mesh,mode,selected,delta,space){
   if(mode!=='v'||selected?.length!==1||!coordBound(delta)||!['LOCAL','GLOBAL'].includes(space)||
     !mesh?.editable||mesh.objectHidden||mesh.meshWriteBlock!==null||
     !Array.isArray(mesh.modifiers)||mesh.modifiers.length||!Array.isArray(mesh.modifierInfo)||mesh.modifierInfo.length||
-    !m||m.block||m.system!=='NONE'||!Number.isFinite(m.grid)||m.grid<0||
+    !liveFormatSupported(m)||
     !Array.isArray(m.edges)||m.edges.length!==mesh.edges?.length||
     !info||info.block||!Array.isArray(info.vertices)||info.vertices.length!==mesh.vertices?.length||
     !Array.isArray(info.edges)||info.edges.length!==mesh.edges?.length||
@@ -98,8 +143,8 @@ export function liveEdgeLengthEntries(T,mesh,mode,selected,space,delta,readDrawn
     // mathutils.Vector.length in the snapshot exposes a double sqrt;
     // the native C overlay and stored label both narrow to float32.
     const invariant=lengthFor(...edge.map(nativePoint))
-    if(!Number.isFinite(prior[col])||invariant!==f(prior[col])||formatNativeNoneLength(invariant,m.grid)!==prior[col+2])continue
-    const length=lengthFor(a,b),label=formatNativeNoneLength(length,m.grid)
+    if(!Number.isFinite(prior[col])||invariant!==f(prior[col])||formatLiveLength(invariant,m)!==prior[col+2])continue
+    const length=lengthFor(a,b),label=formatLiveLength(length,m)
     if(!label||label.length>31)continue
     const anchor=projectEdgeMeasure(T,convert(a).applyMatrix4(matrixWorld),convert(b).applyMatrix4(matrixWorld),camera,width,height)
     if(anchor)result.push({id:i,...anchor,length,label,space,draft:true})

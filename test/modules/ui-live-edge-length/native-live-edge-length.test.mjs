@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {formatNativeNoneLength,nativeFloatLength,liveEdgeLengthEntries} from '../../../src/native-live-edge-length.js'
+import {formatNativeNoneLength,formatNativeMetricLength,nativeFloatLength,liveEdgeLengthEntries} from '../../../src/native-live-edge-length.js'
 const cam=new T.OrthographicCamera(-3,3,3,-3,.1,100);cam.position.set(0,0,10);cam.lookAt(0,0,0);cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
 const I=new T.Matrix4(),cv=p=>new T.Vector3(...p)
 const f=Math.fround,vertices=[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],edges=[[0,1],[1,2],[2,3],[3,0]]
@@ -49,4 +49,35 @@ test('unsupported units, modifiers, multi-point, foreign domain, invalid render 
  assert.equal(entries[0].label,'4')
  // The other edge has 1 world length before G, then sqrt(5) after.
  assert.equal(entries[1].label,'2.236')
+})
+
+test('native fixed unsplit meter/centimeter/millimeter with non-unit scene scale and binary64 ties-even',()=>{
+ const cases=[
+  ['METERS',1,.125,'0.125 m'],['METERS',2,.125,'0.25 m'],['METERS',Math.SQRT2,.125,'0.177 m'],
+  ['CENTIMETERS',1,.125,'12.5 cm'],['CENTIMETERS',2,.125,'25 cm'],['CENTIMETERS',Math.SQRT2,.125,'17.7 cm'],
+  ['MILLIMETERS',1,.125,'125 mm'],['MILLIMETERS',2,.125,'250 mm'],['MILLIMETERS',Math.SQRT2,.125,'177 mm'],
+  ['METERS',1.125,1,'1.12 m'],['METERS',1.375,1,'1.38 m'],['METERS',0,1,'0 m'],
+  ['CENTIMETERS',0,.125,'0 cm'],['MILLIMETERS',0,.125,'0 mm'],
+ ]
+ for(const [unit,value,scale,expected] of cases)assert.equal(formatNativeMetricLength(value,unit,scale,false),expected)
+ for(const unit of ['ADAPTIVE','KILOMETERS','INCHES','MICROMETERS'])assert.equal(formatNativeMetricLength(1,unit,.125,false),null)
+ assert.equal(formatNativeMetricLength(1,'METERS',.125,true),null)
+ assert.equal(formatNativeMetricLength(1,'METERS',0,false),null)
+ assert.equal(formatNativeMetricLength(1,'METERS',NaN,false),null)
+ assert.equal(formatNativeMetricLength(3.4028234663852886e38,'METERS',1,false),null)
+})
+test('live METRIC keeps original source verification and rejects adaptive/split/unsupported data',()=>{
+ for(const [unit,initial,after] of [
+  ['METERS','0.125 m',['0.25 m','0.177 m']],
+  ['CENTIMETERS','12.5 cm',['25 cm','17.7 cm']],
+  ['MILLIMETERS','125 mm',['250 mm','177 mm']],
+ ]){
+  const m={...mesh,edgeMeasureOverlay:{system:'METRIC',lengthUnit:unit,scaleLength:.125,separate:false,block:null,edges:edges.map(()=>[1,1,initial,initial])}}
+  for(const space of ['LOCAL','GLOBAL'])assert.deepEqual(run(m,draft,space).map(r=>r.label),after)
+  assert.deepEqual(run({...m,edgeMeasureOverlay:{...m.edgeMeasureOverlay,separate:true}}),[])
+  assert.deepEqual(run({...m,edgeMeasureOverlay:{...m.edgeMeasureOverlay,lengthUnit:'ADAPTIVE'}}),[])
+  assert.deepEqual(run({...m,edgeMeasureOverlay:{...m.edgeMeasureOverlay,system:'IMPERIAL'}}),[])
+  const bad=structuredClone(m);bad.edgeMeasureOverlay.edges[1][2]='unverified'
+  assert.deepEqual(run(bad).map(r=>r.id),[0])
+ }
 })

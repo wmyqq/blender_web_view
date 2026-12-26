@@ -138,7 +138,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-select-nonmanifold"))
 try:
-    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces, native_select_similar_perimeter, native_select_similar_normal, native_select_similar_material, native_select_similar_face_sides
+    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces, native_select_similar_perimeter, native_select_similar_normal, native_select_similar_material, native_select_similar_face_sides, native_select_similar_vertex_edges, native_select_similar_vertex_faces
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
@@ -3842,7 +3842,7 @@ def build_primitive(data):
     # Native modal fixed cylinder likewise uses radius=1, depth=2 and
     # uniform placement scale=physical radius. Keep the existing history
     # parameters and all legacy primitive calls unchanged.
-    if kind=='cylinder' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CYLINDER_PLACEMENT:
+    if kind=='cylinder' and isinstance(data.get('placement'),str) and (data['placement'] in CARDINAL_OBJECT_CYLINDER_PLACEMENT or data['placement'] in CARDINAL_EDIT_CYLINDER_PLACEMENT):
         native_options={**options,'radius':1,'depth':2,'scale':(options['radius'],)*3}
     # Native interactive cone uses radius1=1, radius2=0, depth=2 and
     # uniform scale; store the explicit physical parameter values in history.
@@ -4135,7 +4135,16 @@ CARDINAL_EDIT_ICO_SPHERE_PLACEMENT={
     'BOTTOM_ORTHO_EDIT_ICO_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],
 }
 
+CARDINAL_EDIT_CYLINDER_PLACEMENT={
+    'FRONT_ORTHO_EDIT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
+    'RIGHT_ORTHO_EDIT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
+    'BACK_ORTHO_EDIT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
+    'LEFT_ORTHO_EDIT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
+    'BOTTOM_ORTHO_EDIT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],
+}
+
 EDIT_POINTER_PRIMITIVES={
+    **{marker:('cylinder',(64,96,34)) for marker in CARDINAL_EDIT_CYLINDER_PLACEMENT},
     **{marker:('ico_sphere',(42,120,80)) for marker in CARDINAL_EDIT_ICO_SPHERE_PLACEMENT},
     **{marker:('uv_sphere',(482,992,512)) for marker in CARDINAL_EDIT_UV_SPHERE_PLACEMENT},
     **{marker:('cube',(8,12,6)) for marker in CARDINAL_EDIT_CUBE_PLACEMENT},
@@ -4209,8 +4218,8 @@ def verify_transformed_edit_ico_sphere(ob,data,original_matrix,axis=2):
     require(all(sum(math.dist(p,pole)<=tolerance for p in selected)==1 for pole in poles),
             "原生编辑棱角球世界极点不符合放置，未写入")
 
-def verify_transformed_edit_cylinder(ob,data,original_matrix):
-    # Native fixed cylinder is world-Z aligned: two 32-vertex radial rings,
+def verify_transformed_edit_cylinder(ob,data,original_matrix,axis=2):
+    # Native fixed cylinder is aligned along its world placement axis: two 32-vertex radial rings,
     # two NGON caps, and 32 quads connecting the rings.
     require(ob.matrix_world==original_matrix,"编辑圆柱体改变了对象变换，未写入")
     center=coords(data['at'])
@@ -4218,10 +4227,11 @@ def verify_transformed_edit_cylinder(ob,data,original_matrix):
     tolerance=min(radius*.01,max(4e-6,radius*4e-6,max(abs(v) for v in (*center,*ob.location))*4e-6))
     selected={v.index:tuple(ob.matrix_world@v.co) for v in ob.data.vertices if v.select and not v.hide}
     require(len(selected)==64 and len(set(selected.values()))==64,"编辑圆柱体新世界顶点选区无效")
-    rings=[{i for i,p in selected.items() if abs(p[2]-(float(center.z)+sign*radius))<=tolerance}
+    rings=[{i for i,p in selected.items() if abs(p[axis]-(float(center[axis])+sign*radius))<=tolerance}
            for sign in (-1,1)]
+    u,v=(axis+1)%3,(axis+2)%3
     require(len(rings[0])==len(rings[1])==32 and rings[0].isdisjoint(rings[1]) and
-            all(abs(math.hypot(p[0]-center.x,p[1]-center.y)-radius)<=tolerance for p in selected.values()),
+            all(abs(math.hypot(p[u]-center[u],p[v]-center[v])-radius)<=tolerance for p in selected.values()),
             "原生编辑圆柱体世界底顶环或半径不符合放置，未写入")
     faces=[set(f.vertices) for f in ob.data.polygons if set(f.vertices)<=selected.keys()]
     caps=[f for f in faces if len(f)==32]
@@ -4387,6 +4397,31 @@ def validate_cardinal_ortho_edit_ico_sphere(ob,data):
             f"{label}正交编辑棱角球超出有效世界范围")
     return EDIT_POINTER_PRIMITIVES[marker][1]
 
+def validate_cardinal_ortho_edit_cylinder(ob,data):
+    marker=data['placement']
+    label,axis,sign,rotation,_=CARDINAL_EDIT_CYLINDER_PLACEMENT[marker]
+    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
+            data.get('kind')=='cylinder' and data.get('geometryMode')=='edit' and data.get('selectMode') in {'v','e','f'} and
+            data.get('rotation')==rotation,f"{label}正交编辑圆柱体参数无效")
+    reason=object_grab_block(ob)
+    require(reason is None,reason or "编辑拖放需要普通可写独占网格")
+    require(ob.matrix_world.to_3x3()==Matrix.Identity(3) or edit_pointer_cube_similarity(ob),
+            f"{label}正交编辑拖放仅支持平移或旋转＋正均匀缩放，不支持非均匀、负缩放或剪切")
+    params=data.get('params')
+    require(isinstance(params,dict) and set(params)=={'radius','depth','vertices','end_fill_type','uv'} and params.get('uv') is True and
+            type(params['vertices']) is int and params['vertices']==32 and params['end_fill_type']=='NGON',
+            f"{label}正交编辑圆柱体仅支持32边、NGON封口和原生 UV")
+    radius=numeric(params['radius'],.0001,500)
+    require(numeric(params['depth'],.0001,1000)==radius*2,f"{label}正交编辑圆柱体高度必须等于直径")
+    position=coords(data.get('at'))
+    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*radius,0,0)).x
+    axis_name='XYZ'[axis]
+    direction=('+' if sign>0 else '−')+axis_name
+    require(position[axis]==expected,f"{label}正交编辑圆柱体必须从原生游标 {axis_name} 朝 {direction} 放置")
+    require(all(abs(v)+radius<=10000 and Vector((v-radius,0,0)).x!=Vector((v+radius,0,0)).x for v in position),
+            f"{label}正交编辑圆柱体超出有效世界范围")
+    return EDIT_POINTER_PRIMITIVES[marker][1]
+
 def edit_cardinal_primitive_prefix(mesh,counts,loop_count,uv_names):
     # Retain every old vertex/edge/face and corner UV, not just counts.
     # Conservatively reject unexpected native reindexing or old UV changes.
@@ -4403,10 +4438,12 @@ def primitive_into_edit_mesh(ob, data):
     cardinal_cube=pointer_placement and data.get('placement') in CARDINAL_EDIT_CUBE_PLACEMENT
     cardinal_uv_sphere=pointer_placement and data.get('placement') in CARDINAL_EDIT_UV_SPHERE_PLACEMENT
     cardinal_ico_sphere=pointer_placement and data.get('placement') in CARDINAL_EDIT_ICO_SPHERE_PLACEMENT
-    cardinal_pointer=cardinal_cube or cardinal_uv_sphere or cardinal_ico_sphere
+    cardinal_cylinder=pointer_placement and data.get('placement') in CARDINAL_EDIT_CYLINDER_PLACEMENT
+    cardinal_pointer=cardinal_cube or cardinal_uv_sphere or cardinal_ico_sphere or cardinal_cylinder
     expected_added=(validate_cardinal_ortho_edit_cube(ob,data) if cardinal_cube else
                     validate_cardinal_ortho_edit_uv_sphere(ob,data) if cardinal_uv_sphere else
                     validate_cardinal_ortho_edit_ico_sphere(ob,data) if cardinal_ico_sphere else
+                    validate_cardinal_ortho_edit_cylinder(ob,data) if cardinal_cylinder else
                     validate_top_ortho_edit_primitive(ob,data) if pointer_placement else None)
     original_matrix=ob.matrix_world.copy() if cardinal_pointer or pointer_placement and data.get('placement') in {'TOP_ORTHO_EDIT_CUBE','TOP_ORTHO_EDIT_UV_SPHERE','TOP_ORTHO_EDIT_ICO_SPHERE','TOP_ORTHO_EDIT_CYLINDER','TOP_ORTHO_EDIT_CONE'} and ob.matrix_world.to_3x3()!=Matrix.Identity(3) else None
     original_mesh=ob.data
@@ -4451,9 +4488,10 @@ def primitive_into_edit_mesh(ob, data):
                     "正交编辑几何体必须仅选择新增元素，未写入")
             if cardinal_cube:verify_transformed_edit_cube(ob,data,original_matrix)
             elif cardinal_uv_sphere:verify_transformed_edit_uv_sphere(ob,data,original_matrix,CARDINAL_EDIT_UV_SPHERE_PLACEMENT[data['placement']][1])
-            else:
+            elif cardinal_ico_sphere:
                 require(all(len(f.vertices)==3 for f in ob.data.polygons[original_counts[2]:]),"原生编辑棱角球必须新增三角面")
                 verify_transformed_edit_ico_sphere(ob,data,original_matrix,CARDINAL_EDIT_ICO_SPHERE_PLACEMENT[data['placement']][1])
+            else:verify_transformed_edit_cylinder(ob,data,original_matrix,CARDINAL_EDIT_CYLINDER_PLACEMENT[data['placement']][1])
         elif original_matrix is not None:
             if data['placement']=='TOP_ORTHO_EDIT_CUBE':verify_transformed_edit_cube(ob,data,original_matrix)
             elif data['placement']=='TOP_ORTHO_EDIT_UV_SPHERE':verify_transformed_edit_uv_sphere(ob,data,original_matrix)
@@ -5054,6 +5092,10 @@ def execute(p):
     if op == 'select_region':
         ob=obj_named(p.get('object'))
         data=p.get('data')
+        if isinstance(data,dict) and data.get('kind')=='SIMILAR_VERT_FACES':
+            return native_select_similar_vertex_faces(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        if isinstance(data,dict) and data.get('kind')=='SIMILAR_VERT_EDGES':
+            return native_select_similar_vertex_edges(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_FACE_SIDES':
             return native_select_similar_face_sides(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_FACE_MATERIAL':

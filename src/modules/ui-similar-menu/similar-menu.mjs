@@ -3,9 +3,9 @@
 // Routes reuse their existing panels; edge length, direction, adjacent face count, face area, sides, perimeter, normal and material query Blender natively.
 export const similarRows=Object.freeze([
  ['VERT_NORMAL','法线','Normal','v',false],
- ['VERT_FACES','相邻面数量','Amount of Adjacent Faces','v',false],
+ ['VERT_FACES','相邻面数量','Amount of Adjacent Faces','v',true],
  ['VERT_GROUPS','顶点组','Vertex Groups','v',false],
- ['VERT_EDGES','相连边数量','Amount of Connecting Edges','v',false],
+ ['VERT_EDGES','相连边数量','Amount of Connecting Edges','v',true],
  ['VERT_CREASE','顶点折痕','Vertex Crease','v',false],
  ['EDGE_LENGTH','边长','Length','e',true],
  ['EDGE_DIR','方向','Direction','e',true],
@@ -27,8 +27,8 @@ export const similarRows=Object.freeze([
  ['FACE_REGIONS','面区域','Face Regions',null,false]
 ].map(([kind,label,english,domain,route])=>Object.freeze({kind,label,english,domain,route})))
 export const similarRowsFor=mode=>['v','e','f'].includes(mode)?similarRows.filter(r=>r.domain===mode||r.domain===null):[]
-export function similarAllowed(scope,{edgeMetric=false,edgeLength=edgeMetric,edgeFaceCount=false,faceMetric=false,faceArea=faceMetric,faceSides=faceMetric,facePerimeter=faceMetric,faceMaterial=false}={}){
- const enabled={EDGE_LENGTH:edgeLength,EDGE_DIR:edgeMetric,EDGE_FACES:edgeFaceCount,
+export function similarAllowed(scope,{vertexFaces=false,vertexEdges=false,edgeMetric=false,edgeLength=edgeMetric,edgeFaceCount=false,faceMetric=false,faceArea=faceMetric,faceSides=faceMetric,facePerimeter=faceMetric,faceMaterial=false}={}){
+ const enabled={VERT_FACES:vertexFaces,VERT_EDGES:vertexEdges,EDGE_LENGTH:edgeLength,EDGE_DIR:edgeMetric,EDGE_FACES:edgeFaceCount,
     FACE_MATERIAL:faceMaterial,FACE_AREA:faceArea,FACE_SIDES:faceSides,FACE_PERIMETER:facePerimeter,FACE_NORMAL:faceMetric}
  return scope?similarRowsFor(scope.mode).filter(r=>r.route&&enabled[r.kind]).map(r=>r.kind):[]
 }
