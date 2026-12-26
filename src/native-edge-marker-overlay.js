@@ -19,6 +19,26 @@ const composeMarker= `
   gl_FragColor = marked;
 `
 
+const edgeKey=(a,b)=>a<b?`${a}:${b}`:`${b}:${a}`
+
+// BMesh face-only selection flush selects actual perimeter edges. Its edit
+// overlay additionally marks every edge of the active face as EDGE_ACTIVE
+// (including a shared edge). A face ID is never an edge ID; polygon
+// boundaries, not tessellation diagonals, provide these read-only flags.
+export function faceEdgeMarkerFlags(faces,selected,active,hiddenFaces){
+  const chosen=new Set(),activeEdges=new Set()
+  for(const id of selected){
+    const face=faces[id]
+    if(hiddenFaces.has(id)||!Array.isArray(face)||face.length<3)continue
+    for(let i=0;i<face.length;i++){
+      const key=edgeKey(face[i],face[(i+1)%face.length])
+      chosen.add(key)
+      if(id===active)activeEdges.add(key)
+    }
+  }
+  return {chosen,activeEdges}
+}
+
 export function createNativeEdgeMarkerOverlay(T,plan,position){
   const items=plan.groups.map(group=>{
     const geometry=new LineSegmentsGeometry()
@@ -40,10 +60,12 @@ export function createNativeEdgeMarkerOverlay(T,plan,position){
   return {
     lines:items.map(item=>item.line),
     markedIds:plan.markedIds,
-    update({domain,selected,active,baseColor,selectedColor,activeColor,vertexSelectedColor,visible,depthTest}){
+    update({domain,selected,active,baseColor,selectedColor,activeColor,vertexSelectedColor,faceFlags,visible,depthTest}){
       const chosen=new Set(selected)
       for(const {line,group} of items){
         line.visible=visible
+        // Native face pass is before the edge pass; keep face dots above it.
+        line.renderOrder=domain==='f'?3.5:2
         line.material.depthTest=depthTest
         const start=line.geometry.attributes.instanceColorStart,end=line.geometry.attributes.instanceColorEnd
         group.ids.forEach((id,i)=>{
@@ -51,8 +73,17 @@ export function createNativeEdgeMarkerOverlay(T,plan,position){
           // Native vertex mode uses the selected endpoint's edge color
           // (including an active vertex); only the point itself is white.
           const [a,b]=group.edges[i]
-          const left=domain==='v'?(chosen.has(a)?vertexSelectedColor:baseColor):color
-          const right=domain==='v'?(chosen.has(b)?vertexSelectedColor:baseColor):color
+          // Face-only active perimeter wins over selected perimeter, per
+          // native edit mesh extraction. Non-active selected edges use
+          // the ordinary selected-edge theme (not edge-mode yellow).
+          let inner=color
+          if(domain==='f'){
+            const key=edgeKey(a,b)
+            inner=faceFlags?.activeEdges.has(key)?activeColor:
+              faceFlags?.chosen.has(key)?vertexSelectedColor:baseColor
+          }
+          const left=domain==='v'?(chosen.has(a)?vertexSelectedColor:baseColor):inner
+          const right=domain==='v'?(chosen.has(b)?vertexSelectedColor:baseColor):inner
           start.setXYZ(i,left.r,left.g,left.b);end.setXYZ(i,right.r,right.g,right.b)
         })
         start.data.needsUpdate=true

@@ -7,7 +7,7 @@ import {wantsSolidMaterialPreview} from './modules/mat-05/solid-material-layout.
 import {acceptsDisplayedColor,contextDepthSurfaces,mountContextSurface,wantsContextColors} from './modules/mat-12/context-surface.mjs'
 import {moveCornerVertex,nativeCornerSurface} from './native-corner-normals.mjs'
 import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS,EDGE_WEIGHT_MARKER_COLORS,nativeEdgeMarkerGroups} from './edge-wire-groups.mjs'
-import {createNativeEdgeMarkerOverlay} from './native-edge-marker-overlay.js'
+import {createNativeEdgeMarkerOverlay,faceEdgeMarkerFlags} from './native-edge-marker-overlay.js'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface,nearestLoopHit} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
@@ -439,9 +439,8 @@ export function viewport(host, handlers){
       triangleIds?.push(i)
       return true
     })
-    // Native-style marked edge rings use edge selection or vertex endpoint
-    // selection. Face mode retains its existing diagnostic wiring.
-    const nativeEdges=nativeEdgeOverlay&&editMask&&(mode==='e'||mode==='v')
+    // Native-style marked edge rings are available in all edit selection domains.
+    const nativeEdges=nativeEdgeOverlay&&editMask
     const markerPlan=nativeEdges?nativeEdgeMarkerGroups(mesh.edges,hidden,mesh.sharpEdges,mesh.seamEdges,mesh.edgeCreases,mesh.edgeBevelWeights):null
     const visualHidden=markerPlan?{...hidden,e:new Set([...hidden.e,...markerPlan.markedIds])}:hidden
     const wire=nativeEdges?edgeWireGroups(mesh.edges,true,visualHidden):
@@ -556,10 +555,11 @@ export function viewport(host, handlers){
     }
     lines.visible=!useSolved&&(wireframe||wire||edit&&(mode==='e'||tool==='loop'))
     const wireColorHex=wireframe?(edit?0xa9adb0:wireColor(mesh.name)):(edit?0x000000:0x202020)
-    const nativeMarkerVisible=edit&&(mode==='e'||mode==='v')&&nativeEdgeOverlay&&lines.visible
+    const nativeMarkerVisible=edit&&nativeEdgeOverlay&&lines.visible
     const nativeVertexMarkers=!!nativeMarkerLayer&&nativeMarkerVisible&&mode==='v'
     nativeMarkerLayer?.update({domain:mode,selected:sel,active:activeElement,baseColor:new T.Color(wireColorHex),
       selectedColor:editColors.edge,activeColor:editColors.active,vertexSelectedColor:editColors.vertexEdge,
+      faceFlags:nativeMarkerLayer&&mode==='f'?faceEdgeMarkerFlags(mesh.faces,sel,activeElement,hidden.f):null,
       visible:nativeMarkerVisible,depthTest:!through&&!wireframe})
     const wireMaterials=Array.isArray(lines.material)?lines.material:[lines.material]
     // Native vertex-select wires interpolate the actual endpoint state.
@@ -863,8 +863,7 @@ export function viewport(host, handlers){
   }
   function setState(next){const displayChanged=next.display!==display;const leftLoop=tool==='loop'&&next.tool!=='loop';
     const nextNativeEdgeOverlay=next.nativeEdgeOverlay!==false
-    const markerStyleChanged=nextNativeEdgeOverlay!==nativeEdgeOverlay||nativeEdgeOverlay&&
-      ((next.mode==='e'||next.mode==='v')!==(mode==='e'||mode==='v'))
+    const markerStyleChanged=nextNativeEdgeOverlay!==nativeEdgeOverlay
     if(dragStart&&(next.busy||next.previewing||next.mode!==mode||next.display!==display||next.tool!==tool||
       next.sel.length!==dragStart.selection.length||!next.sel.every((v,i)=>v===dragStart.selection[i])||
       dragStart.objectScope&&(next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
@@ -2085,15 +2084,33 @@ export function viewport(host, handlers){
     scope:()=>handlers.cubePlacementScope?.(),
     view:()=>{
       // OrbitControls Spherical.makeSafe introduces a 1e-6 radian pole nudge.
-      if(!camera.isOrthographicCamera||viewKey!=='top'||camera.getWorldDirection(new T.Vector3()).distanceTo(new T.Vector3(0,-1,0))>1e-5)return null
+      if(!camera.isOrthographicCamera)return null
+      const placement=handlers.cubePlacementScope?.()
+      if(placement?.frontFixed){
+        // Blender front (-Y camera) maps to Three +Z camera, +X right, +Y up.
+        // Verify the real camera, not just the UI's cardinal label.
+        camera.updateMatrixWorld(true)
+        const m=camera.matrixWorld.elements
+        if(viewKey!=='front'||camera.getWorldDirection(new T.Vector3()).distanceTo(new T.Vector3(0,0,-1))>1e-5||
+          new T.Vector3(m[0],m[1],m[2]).distanceTo(new T.Vector3(1,0,0))>1e-5||
+          new T.Vector3(m[4],m[5],m[6]).distanceTo(new T.Vector3(0,1,0))>1e-5)return null
+      }else if(placement?.rightFixed){
+        // Native right view eye +X, screen +Y right and +Z up.
+        camera.updateMatrixWorld(true)
+        const m=camera.matrixWorld.elements
+        if(viewKey!=='side'||camera.getWorldDirection(new T.Vector3()).distanceTo(new T.Vector3(-1,0,0))>1e-5||
+          new T.Vector3(m[0],m[1],m[2]).distanceTo(new T.Vector3(0,0,-1))>1e-5||
+          new T.Vector3(m[4],m[5],m[6]).distanceTo(new T.Vector3(0,1,0))>1e-5)return null
+      }else if(viewKey!=='top'||camera.getWorldDirection(new T.Vector3()).distanceTo(new T.Vector3(0,-1,0))>1e-5)return null
       return currentProportionalView()
     },
-    worldAt:(e,z)=>{
+    worldAt:(e,plane,placementView='top')=>{
       const r=canvas.getBoundingClientRect()
       if(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom)return null
-      const hit=rayAt({x:e.clientX,y:e.clientY},r).intersectPlane(new T.Plane(new T.Vector3(0,1,0),-z),new T.Vector3())
+      const surface=placementView==='side'?new T.Plane(new T.Vector3(1,0,0),-plane):placementView==='front'?new T.Plane(new T.Vector3(0,0,1),plane):new T.Plane(new T.Vector3(0,1,0),-plane)
+      const hit=rayAt({x:e.clientX,y:e.clientY},r).intersectPlane(surface,new T.Vector3())
       if(!hit)return null
-      const p=blender(hit);return [p[0],p[1],z]
+      const p=blender(hit);return placementView==='side'?[plane,p[1],p[2]]:placementView==='front'?[p[0],plane,p[2]]:[p[0],p[1],plane]
     },
     project:p=>{
       const q=screen(convert(p),canvas.getBoundingClientRect())

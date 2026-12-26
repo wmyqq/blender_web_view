@@ -127,6 +127,11 @@ try:
     from edit_cursor_snap import edit_cursor_snap_block, apply_edit_cursor_snap, cursor_rotation_signature, grid_vertex_witness, protected_signature as origin_mesh_signature
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-select-nonmanifold"))
+try:
+    from native_nonmanifold import native_select_nonmanifold
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
 try:
     from knife_segment import knife_block, apply_knife_request
@@ -3743,6 +3748,48 @@ def build_primitive(data):
     require(max(sizes(ob.data))<=LIMIT,"几何数据超过编辑上限")
     return ob, {"kind":kind,"params":{**options,"uv":make_uv},"at":list(pos),"rotation":list(rot)}
 
+# Native automatic global plane-axis choices and towards-view orientation.
+# Front local axes +Z,-X,-Y; right local axes +Y,+Z,+X. No arbitrary planes.
+CARDINAL_OBJECT_CUBE_PLACEMENT={
+    'FRONT_ORTHO_OBJECT_CUBE':('前视',1,-1,[90,-90,0],((0,-1,0),(0,0,-1),(1,0,0))),
+    'RIGHT_ORTHO_OBJECT_CUBE':('右视',0,1,[90,0,90],((0,0,1),(1,0,0),(0,1,0))),
+}
+
+def validate_cardinal_ortho_object_cube(data):
+    label,axis,sign,rotation,_=CARDINAL_OBJECT_CUBE_PLACEMENT[data['placement']]
+    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
+            data.get('kind')=='cube' and data.get('geometryMode')=='object' and data.get('selectMode') in {'v','e','f'} and
+            data.get('rotation')==rotation,f"{label}正交固定立方体参数无效")
+    params=data.get('params')
+    require(isinstance(params,dict) and set(params)=={'size','uv'} and params.get('uv') is True,
+            f"{label}正交仅支持固定正方体及原生 UV")
+    half=numeric(params['size'],.0001,1000)/2
+    position=coords(data.get('at'))
+    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*half,0,0)).x
+    axis_name='XYZ'[axis]
+    direction=('+' if sign>0 else '−')+axis_name
+    require(position[axis]==expected,f"{label}正交固定立方体必须从原生游标 {axis_name} 朝 {direction} 放置")
+    require(all(abs(v)+half<=10000 and Vector((v-half,0,0)).x!=Vector((v+half,0,0)).x for v in position),
+            f"{label}正交立方体超出有效世界范围")
+
+def verify_cardinal_ortho_object_cube(ob,data):
+    label,_,_,_,basis_rows=CARDINAL_OBJECT_CUBE_PLACEMENT[data['placement']]
+    require(tuple(sizes(ob.data))==(8,12,6) and ob.data.uv_layers.active is not None and
+            tuple(ob.scale)==(1,1,1),f"原生{label}立方体几何或 UV 无效")
+    bpy.context.view_layer.update()
+    basis=Matrix(basis_rows)
+    require(all(abs(ob.matrix_world[r][c]-basis[r][c])<=2e-6 for r in range(3) for c in range(3)),
+            f"原生{label}立方体朝向不符合放置")
+    center=coords(data['at'])
+    size=float(data['params']['size'])
+    tolerance=min(size*.01,max(4e-6,size*4e-6,max(abs(v) for v in center)*4e-6))
+    from itertools import product
+    corners=[tuple(float(center[k])+sign[k]*size/2 for k in range(3)) for sign in product((-1,1),repeat=3)]
+    points=[tuple(ob.matrix_world@v.co) for v in ob.data.vertices]
+    nearest=[min((math.dist(p,q),i) for i,q in enumerate(corners)) for p in points]
+    require(len({i for _,i in nearest})==8 and all(error<=tolerance for error,_ in nearest),
+            f"原生{label}立方体世界角点不符合放置")
+
 EDIT_POINTER_PRIMITIVES={
     'TOP_ORTHO_EDIT_CUBE':('cube',(8,12,6)),
     'TOP_ORTHO_EDIT_UV_SPHERE':('uv_sphere',(482,992,512)),
@@ -4553,6 +4600,8 @@ def execute(p):
     if op == 'select_region':
         ob=obj_named(p.get('object'))
         data=p.get('data')
+        if isinstance(data,dict) and data.get('kind')=='NON_MANIFOLD':
+            return native_select_nonmanifold(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SHORTEST_PATH':
             return native_shortest_path(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects)
         return native_select_region(ob,data)
@@ -5670,9 +5719,13 @@ def execute(p):
         return result
     selected = []
     primitive=None
+    cardinal_cube=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CUBE_PLACEMENT
     if op in {'cube','primitive','adjust_primitive'} and 'placement' in data:
-        require(op=='primitive' and isinstance(data.get('placement'),str) and data.get('placement') in EDIT_POINTER_PRIMITIVES and data.get('geometryMode')=='edit',
-                "编辑拖放参数只可用于原生编辑网格添加")
+        if cardinal_cube:
+            validate_cardinal_ortho_object_cube(data)
+        else:
+            require(op=='primitive' and isinstance(data.get('placement'),str) and data.get('placement') in EDIT_POINTER_PRIMITIVES and data.get('geometryMode')=='edit',
+                    "编辑拖放参数只可用于原生编辑网格添加")
     if op in {'primitive','adjust_primitive'} and data.get('geometryMode')=='edit':
         ob=obj_named(p.get('object'))
         primitive,selected=primitive_into_edit_mesh(ob,data)
@@ -5683,6 +5736,7 @@ def execute(p):
         if current:
             require(editable(current) and not current.modifiers and not current.parent,"已更改对象不能继续调整创建参数")
         ob,primitive=build_primitive({**data,**({'kind':'cube'} if op=='cube' else {})})
+        if cardinal_cube:verify_cardinal_ortho_object_cube(ob,data)
         if current:
             old=current.data
             current.data=ob.data

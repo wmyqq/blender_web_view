@@ -1,0 +1,60 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {createRequire} from 'node:module'
+import {parseVueApp,appDeclarations,runAppExtraction} from '../core-12/app-extraction.mjs'
+import {viewportSelectTree} from '../../../src/viewport-select-menu.mjs'
+const require=createRequire(import.meta.url)
+const {ref,shallowRef,computed,watch}=require('vue')
+const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
+const extraction=appDeclarations(app,['canSelectNonManifold','selectNonManifoldEdges'])
+const source={name:'Mesh',count:[5,3,1],vertices:Array(5).fill([0,0,0]),edges:[[0,1],[1,2],[3,4]],faces:[[0,1,2]],hidden:{v:[4],e:[2],f:[]}}
+function harness(t){
+ const calls=[],flags={grab:false,circle:false,lasso:false}
+ const provided={computed,canInvertMeshSelection:ref(true),mode:ref('v'),regionPending:ref(false),
+   localTarget:ref(null),mesh:shallowRef(source),insetActive:ref(false),slideVertexActive:ref(false),duplicateElementsActive:ref(false),
+   extrudeActive:ref(false),vp:{hasGrab:()=>flags.grab,isCircleSelecting:()=>flags.circle,isLassoSelecting:()=>flags.lasso},
+   state:shallowRef({revision:7}),sel:shallowRef([0]),meshPickHistory:shallowRef([0]),regionEpoch:11,
+   display:ref('edit'),tool:ref('select'),name:ref('Mesh'),auth:'test-token',labels:{v:'点',e:'边'},err:ref(''),status:ref(''),
+   api(route,options){return new Promise((resolve,reject)=>calls.push({route,options,resolve,reject}))}}
+ t.after(watch(provided.sel,()=>{provided.meshPickHistory.value=[]},{flush:'sync'}))
+ const api=runAppExtraction(extraction,provided,['canSelectNonManifold','selectNonManifoldEdges'])
+ return {...provided,...api,flags,calls}
+}
+const settle=()=>new Promise(resolve=>setImmediate(resolve))
+const receipt={object:'Mesh',revision:7,kind:'NON_MANIFOLD',mode:'v',ids:[0,1,2],history:[0],extend:true}
+test('actual UI calls only native read-only selection, preserves live direct history, both domain menu and no archive mutation',async t=>{
+ const h=harness(t),state=h.state.value
+ assert.equal(h.canSelectNonManifold.value,true)
+ assert.ok(h.selectNonManifoldEdges());assert.ok(!h.selectNonManifoldEdges())
+ assert.equal(h.calls.length,1);assert.equal(h.calls[0].route,'/api/select-region')
+ assert.deepEqual(h.calls[0].options.headers,{'Content-Type':'application/json','X-Modeler-Token':'test-token'})
+ assert.deepEqual(JSON.parse(h.calls[0].options.body),{object:'Mesh',revision:7,selection:{kind:'NON_MANIFOLD',mode:'v',ids:[0],history:[0]}})
+ h.calls[0].resolve(receipt);await settle()
+ assert.deepEqual(h.sel.value,[0,1,2]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.equal(h.state.value,state)
+ assert.match(h.status.value,/新增 2 点.*未写入存档/)
+ h.mode.value='e';h.sel.value=[];assert.ok(h.canSelectNonManifold.value)
+ assert.ok(h.selectNonManifoldEdges());assert.deepEqual(JSON.parse(h.calls[1].options.body).selection,{kind:'NON_MANIFOLD',mode:'e',ids:[],history:[]})
+ h.calls[1].resolve({...receipt,mode:'e',ids:[1],history:[]});await settle()
+ assert.deepEqual(h.sel.value,[1]);assert.deepEqual(h.meshPickHistory.value,[])
+ assert.equal(viewportSelectTree([{id:'select-non-manifold',label:'选择非流形',enabled:true,run:h.selectNonManifoldEdges}]).find(x=>x.id==='traits').children[0].run,h.selectNonManifoldEdges)
+})
+test('face domain, local target, evaluated or incomplete topology and active gesture refuse before native request',t=>{
+ const h=harness(t);h.mode.value='f';assert.ok(!h.selectNonManifoldEdges());h.mode.value='v'
+ h.localTarget.value='Mesh';assert.ok(!h.selectNonManifoldEdges());h.localTarget.value=null
+ h.mesh.value={...source,evaluated:true};assert.ok(!h.selectNonManifoldEdges())
+ h.mesh.value={...source,vertices:[]};assert.ok(!h.selectNonManifoldEdges())
+ h.mesh.value=source;h.flags.circle=true;assert.ok(!h.selectNonManifoldEdges());h.flags.circle=false
+ h.flags.grab=true;assert.ok(!h.selectNonManifoldEdges())
+ assert.equal(h.calls.length,0)
+})
+test('stale or unverified native reply preserves current selection and cannot fabricate activity',async t=>{
+ for(const bad of [{...receipt,ids:[1,2]},{...receipt,ids:[0,4]},{...receipt,history:[1]},{...receipt,extend:false}]){
+   const h=harness(t);assert.ok(h.selectNonManifoldEdges());h.calls[0].resolve(bad);await settle()
+   assert.deepEqual(h.sel.value,[0]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.err.value,/无法验证/)
+ }
+ const h=harness(t);assert.ok(h.selectNonManifoldEdges());h.sel.value=[3];h.meshPickHistory.value=[3]
+ h.calls[0].resolve(receipt);await settle();assert.deepEqual(h.sel.value,[3]);assert.deepEqual(h.meshPickHistory.value,[3])
+ const stale=harness(t);assert.ok(stale.selectNonManifoldEdges());stale.state.value={revision:8}
+ stale.calls[0].resolve(receipt);await settle();assert.deepEqual(stale.sel.value,[0])
+})

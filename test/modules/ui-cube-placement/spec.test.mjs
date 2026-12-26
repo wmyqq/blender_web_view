@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {cubePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -95,4 +95,16 @@ test('edit cube proper similarity permits positive equal scale and rotation, ref
   assert.equal(editCubeTranslationMatrix(m),false)
   for(const scale of [[2,1,2],[-2,-2,-2],[0,0,0],[2,2,2.0001]])assert.equal(editCubeSimilarityMatrix(m,scale),false)
   for(const [idx,v] of [[1,m[1]+.1],[10,-2],[12,.1],[15,0],[3,10001]]){const changed=[...m];changed[idx]=v;assert.equal(editCubeSimilarityMatrix(changed,[2,2,2]),false)}
+})
+
+test('front fixed cube uses signed world XZ square, cursor Y and toward-view negative Y depth',()=>{
+  assert.deepEqual(frontCubePlacementSpec([1,-.75,2],[3,-.75,3],-.75),{size:2,at:[2,-1.75,3]})
+  assert.deepEqual(frontCubePlacementSpec([1,2,2],[-2,2,4],2),{size:3,at:[-.5,.5,3.5]})
+  for(const args of [[[0,1,0],[3,2,1],1],[[0,0,0],[0,0,0],0],[[0,-9999,0],[4,-9999,1],-9999],[[0,0,0],[1001,0,1],0]])assert.equal(frontCubePlacementSpec(...args),null)
+})
+
+test('right fixed cube uses signed world YZ square, cursor X and towards-view positive X depth',()=>{
+  assert.deepEqual(rightCubePlacementSpec([.5,1,2],[.5,3,3],.5),{size:2,at:[1.5,2,3]})
+  assert.deepEqual(rightCubePlacementSpec([-2,1,2],[-2,-2,4],-2),{size:3,at:[-.5,-.5,3.5]})
+  for(const args of [[[1,0,0],[2,3,1],1],[[0,0,0],[0,0,0],0],[[9999,0,0],[9999,4,1],9999],[[0,0,0],[0,1001,1],0]])assert.equal(rightCubePlacementSpec(...args),null)
 })

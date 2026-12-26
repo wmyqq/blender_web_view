@@ -30,6 +30,27 @@ function fixedPlacement(start,end,baseZ,minDiameter,maxDiameter){
   return {size,at}
 }
 export const cubePlacementSpec=(start,end,baseZ)=>fixedPlacement(start,end,baseZ,.0001,1000)
+// Standard front view: native automatic plane axes are (Z,X,Y); the
+// toward-view depth is -Y. Keep the existing fixed-aspect corner gesture.
+export function frontCubePlacementSpec(start,end,baseY){
+  if(!coordinate(start)||!coordinate(end)||!Number.isFinite(baseY)||start[1]!==baseY||end[1]!==baseY)return null
+  const x=end[0]-start[0],z=end[2]-start[2],size=Math.fround(Math.max(Math.abs(x),Math.abs(z)))
+  if(size<.0001||size>1000)return null
+  const at=[Math.fround(start[0]+(x<0?-1:1)*size/2),Math.fround(baseY-size/2),Math.fround(start[2]+(z<0?-1:1)*size/2)]
+  if(!coordinate(at)||at.some(v=>Math.abs(v)+size/2>10000||Math.fround(v-size/2)===Math.fround(v+size/2)))return null
+  return {size,at}
+}
+
+// Standard right view: native automatic plane axes are (Y,Z,X), with
+// towards-view depth +X.
+export function rightCubePlacementSpec(start,end,baseX){
+  if(!coordinate(start)||!coordinate(end)||!Number.isFinite(baseX)||start[0]!==baseX||end[0]!==baseX)return null
+  const y=end[1]-start[1],z=end[2]-start[2],size=Math.fround(Math.max(Math.abs(y),Math.abs(z)))
+  if(size<.0001||size>1000)return null
+  const at=[Math.fround(baseX+size/2),Math.fround(start[1]+(y<0?-1:1)*size/2),Math.fround(start[2]+(z<0?-1:1)*size/2)]
+  if(!coordinate(at)||at.some(v=>Math.abs(v)+size/2>10000||Math.fround(v-size/2)===Math.fround(v+size/2)))return null
+  return {size,at}
+}
 // Independent world XY base lengths. The second stage explicitly supplies
 // numeric height; nothing is sent to Blender until that stage is confirmed.
 export function boxFootprintSpec(start,end,baseZ){
@@ -124,7 +145,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
   overlay.append(polygon,coneWire,depthWire,depthTop);host.append(overlay)
   let drag=null,depthStage=null,retired=null
   function hideDepth(){depthTop.removeAttribute('points');depthWire.removeAttribute('d')}
-  function hide(){overlay.style.display='none';delete overlay.dataset.stage;polygon.removeAttribute('points');coneWire.removeAttribute('d');hideDepth()}
+  function hide(){overlay.style.display='none';delete overlay.dataset.stage;delete overlay.dataset.plane;polygon.removeAttribute('points');coneWire.removeAttribute('d');hideDepth()}
   function clear(retire=true){
     const d=drag;drag=null;depthStage=null;hide()
     if(d){if(retire)retired=d.id;if(canvas.hasPointerCapture(d.id))canvas.releasePointerCapture(d.id)}
@@ -135,21 +156,23 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const s=scope()
     return drag&&s===drag.scope&&enabled()&&sameProportionalViewStamp(drag.view,view())
   }
+  const basePlane=s=>s.rightFixed?s.baseX:s.frontFixed?s.baseY:s.baseZ
+  const fixedView=s=>s.rightFixed?'side':s.frontFixed?'front':'top'
   function evaluate(e){
     if(!current())return null
-    const p=worldAt(e,drag.scope.baseZ)
+    const p=worldAt(e,basePlane(drag.scope),fixedView(drag.scope))
     if(!p)return null
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return {small:true}
     const rectangle=drag.scope.kind==='cube'&&drag.scope.rectangle===true
     const circularDepth=(drag.scope.kind==='cylinder'&&drag.scope.independentCylinder===true)||(drag.scope.kind==='cone'&&drag.scope.mouseDepth===true)
     const sphere=drag.scope.kind==='uv_sphere',ico=drag.scope.kind==='ico_sphere',cylinder=drag.scope.kind==='cylinder',cone=drag.scope.kind==='cone',round=sphere||ico||cylinder||cone
-    const spec=rectangle?boxFootprintSpec(drag.start,p,drag.scope.baseZ):circularDepth?cylinderFootprintSpec(drag.start,p,drag.scope.baseZ):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
+    const spec=drag.scope.rightFixed?rightCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.frontFixed?frontCubePlacementSpec(drag.start,p,drag.scope.baseY):rectangle?boxFootprintSpec(drag.start,p,drag.scope.baseZ):circularDepth?cylinderFootprintSpec(drag.start,p,drag.scope.baseZ):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
     if(!spec)return {small:true}
     const [x,y,z]=spec.at,h=round?spec.radius:spec.size/2
     const dx=rectangle?spec.width/2:h,dy=rectangle?spec.depth/2:h,bottom=rectangle||circularDepth?z:z-h
     // This polygon is a placement guide, not generated/blender mesh data.
     // A 32-point world circle represents the nominal radius, not a faceted silhouette.
-    const points=round?Array.from({length:32},(_,i)=>{
+    const points=drag.scope.rightFixed?[[drag.scope.baseX,y-h,z-h],[drag.scope.baseX,y+h,z-h],[drag.scope.baseX,y+h,z+h],[drag.scope.baseX,y-h,z+h]]:drag.scope.frontFixed?[[x-h,drag.scope.baseY,z-h],[x+h,drag.scope.baseY,z-h],[x+h,drag.scope.baseY,z+h],[x-h,drag.scope.baseY,z+h]]:round?Array.from({length:32},(_,i)=>{
       const a=i*Math.PI/16;return [x+h*Math.cos(a),y+h*Math.sin(a),bottom]
     }):[[x-dx,y-dy,bottom],[x+dx,y-dy,bottom],[x+dx,y+dy,bottom],[x-dx,y+dy,bottom]]
     const corners=points.map(project)
@@ -222,7 +245,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     consume(e)
     if(drag||e.pointerType!=='mouse'||e.button!==0||e.ctrlKey||e.altKey||e.shiftKey||e.metaKey){abort('放置已取消');return}
     canvas.focus({preventScroll:true})
-    const s=scope(),stamp=view(),start=s&&worldAt(e,s.baseZ)
+    const s=scope(),stamp=view(),start=s&&worldAt(e,basePlane(s),fixedView(s))
     if(!s||!stamp||!start){abort('当前视角或平面不能放置');return}
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,start,scope:s,view:stamp}
     try{canvas.setPointerCapture(e.pointerId)}catch{abort('无法捕获放置指针')}
@@ -243,6 +266,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     if(!result){abort('放置范围或视角已变化');return}
     if(result.small){hide();preview(null);return}
     overlay.dataset.kind=drag.scope.rectangle===true?'box':drag.scope.kind==='cone'&&drag.scope.mouseDepth?'cone-base':drag.scope.independentCylinder===true?'cylinder-base':drag.scope.kind??'cube'
+    overlay.dataset.plane=drag.scope.rightFixed?'YZ':drag.scope.frontFixed?'XZ':'XY'
     polygon.setAttribute('points',pointsAttr(result.corners));overlay.style.display='block'
     if(result.apex){
       const a=result.apex

@@ -566,12 +566,37 @@ function selectHoveredLinked(e){
   status.value=(e.shiftKey?'取消相连选择：':'增加相连选择：')+result.component.length+' '+labels[mode.value]+(mode.value==='f'?' · 默认缝合线分隔':'')+' · 未写入存档'
   return true
 }
-const canSelectNonManifold=computed(()=>edgeSelectReady.value&&Array.isArray(mesh.value?.nonManifoldEdges))
+const canSelectNonManifold=computed(()=>canInvertMeshSelection.value&&['v','e'].includes(mode.value)&&!regionPending.value&&
+  !localTarget.value&&!mesh.value?.evaluated&&Array.isArray(mesh.value?.count)&&
+  ['vertices','edges','faces'].every((key,i)=>Array.isArray(mesh.value[key])&&mesh.value[key].length===mesh.value.count[i]))
 function selectNonManifoldEdges(){
-  if(!canSelectNonManifold.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||vp?.hasGrab())return false
-  const edges=mesh.value.nonManifoldEdges
-  sel.value=applyEdgeSelection(sel.value,edges,true)
-  status.value='非流形边：'+edges.length+' 条 · 共选 '+sel.value.length+' 条 · 未写入存档'
+  if(!canSelectNonManifold.value||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||
+     extrudeActive.value||vp?.hasGrab()||vp?.isCircleSelecting()||vp?.isLassoSelecting())return false
+  const source=mesh.value,sourceState=state.value,selected=sel.value,historyRef=meshPickHistory.value,
+    epoch=regionEpoch,revision=sourceState.revision,object=name.value,activeMode=mode.value
+  const count=source.count[activeMode==='v'?0:1],hidden=new Set(source.hidden?.[activeMode]||[])
+  const validIds=ids=>Array.isArray(ids)&&new Set(ids).size===ids.length&&
+    ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<count&&!hidden.has(i))
+  const ids=[...selected],history=[...historyRef]
+  if(!validIds(ids)||!validIds(history)||history.some(i=>!ids.includes(i)))return false
+  const selection={kind:'NON_MANIFOLD',mode:activeMode,ids,history}
+  const current=()=>regionEpoch===epoch&&state.value===sourceState&&mesh.value===source&&sel.value===selected&&
+    meshPickHistory.value===historyRef&&display.value==='edit'&&tool.value==='select'&&name.value===object&&
+    mode.value===activeMode&&!localTarget.value&&!vp?.hasGrab()&&!vp?.isCircleSelecting()&&!vp?.isLassoSelecting()
+  regionPending.value=true
+  void api('/api/select-region',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    body:JSON.stringify({object,revision,selection})}).then(reply=>{
+      if(!current())return
+      if(reply?.revision!==revision||reply.object!==object||reply.kind!=='NON_MANIFOLD'||reply.mode!==activeMode||reply.extend!==true||
+        !validIds(reply.ids)||ids.some(i=>!reply.ids.includes(i))||!validIds(reply.history)||
+        reply.history.length!==history.length||reply.history.some((i,k)=>i!==history[k]||!reply.ids.includes(i))){
+        err.value='非流形选择：无法验证原生 Blender 选区回执';return
+      }
+      sel.value=reply.ids;meshPickHistory.value=reply.history
+      err.value=''
+      status.value='原生非流形选择：新增 '+(reply.ids.length-ids.length)+' '+labels[activeMode]+' · 共选 '+reply.ids.length+' '+labels[activeMode]+' · 未写入存档'
+    }).catch(e=>{if(current())err.value='非流形选择失败：'+e.message})
+      .finally(()=>{regionPending.value=false})
   return true
 }
 const canSelectLoose=computed(()=>writable.value&&display.value==='edit'&&tool.value==='select'&&
@@ -2828,7 +2853,7 @@ const primitiveHeightResult=computed(()=>primitiveHeightDraft.value?.scope.indep
   boxPlacementSpec(primitiveHeightDraft.value?.footprint,primitiveHeight.value))
 function changePrimitivePlacementAspect(e,kind){
   const aspect=e.target.value,allowed=kind==='cube'?['FIXED','BOX','MOUSE']:kind==='cylinder'?['FIXED','INDEPENDENT','MOUSE']:kind==='cone'?['FIXED','MOUSE']:[]
-  if(!allowed.includes(aspect)||!cubePlacementScope()||activePrimitivePlacement.value!==kind||primitiveHeightDraft.value)return
+  if(['front','side'].includes(camera.value)||!allowed.includes(aspect)||!cubePlacementScope()||activePrimitivePlacement.value!==kind||primitiveHeightDraft.value)return
   cancelCubePlacement()
   if(kind==='cube')cubePlacementAspect.value=aspect
   else if(kind==='cylinder')cylinderPlacementAspect.value=aspect
@@ -2839,6 +2864,7 @@ function changePrimitivePlacementAspect(e,kind){
 const primitivePlacementTools={cube:'cube-add',uv_sphere:'sphere-add',cylinder:'cylinder-add',cone:'cone-add',ico_sphere:'ico-add'}
 const primitivePlacementLabels={cube:'立方体',uv_sphere:'UV 球体',cylinder:'圆柱体',cone:'圆锥体',ico_sphere:'棱角球'}
 const activePrimitivePlacement=computed(()=>Object.keys(primitivePlacementTools).find(k=>primitivePlacementTools[k]===tool.value)??null)
+const objectPrimitivePlacementKinds=computed(()=>['front','side'].includes(camera.value)?['cube']:camera.value==='top'?Object.keys(primitivePlacementTools):[])
 const editPrimitivePlacementKinds=computed(()=>{
   if(!writable.value||!mesh.value||mesh.value.objectGrabBlock!==null)return []
   if(editCubeTranslationMatrix(mesh.value.matrix))return ['cube','uv_sphere','ico_sphere','cylinder','cone']
@@ -2851,15 +2877,15 @@ const editPrimitivePlacementBlock=computed(()=>{
   return null
 })
 const cubePlacementAvailable=computed(()=>online.value&&!!state.value&&!busy.value&&
-  (display.value==='object'||display.value==='edit'&&editPrimitivePlacementBlock.value===null&&['select','cube-add','sphere-add','ico-add','cylinder-add','cone-add'].includes(tool.value))&&
+  (display.value==='object'&&objectPrimitivePlacementKinds.value.length>0||display.value==='edit'&&editPrimitivePlacementBlock.value===null&&['select','cube-add','sphere-add','ico-add','cylinder-add','cone-add'].includes(tool.value))&&
   !previewing.value&&!inCamera.value&&!localTarget.value&&!readOnlyObject.value&&!modelLocked.value&&
-  !numericTransform.value&&!objectDeleteOpen.value&&shading.value==='SOLID'&&camera.value==='top'&&
+  !numericTransform.value&&!objectDeleteOpen.value&&shading.value==='SOLID'&&(camera.value==='top'||display.value==='object'&&['front','side'].includes(camera.value))&&
   projection.value==='ortho'&&!!cursorWorld.value&&['select','cube-add','sphere-add','cylinder-add','cone-add','ico-add'].includes(tool.value)&&!vp?.hasGrab())
 function cubePlacementScope(){
   const s=cubePlacementIntent.value
   return s&&cubePlacementAvailable.value&&tool.value===primitivePlacementTools[s.kind]&&s.state===state.value&&
     s.workspace===workspace.value&&s.selection===objectSelection.value&&s.host===host.value&&
-    s.cursor===cursorWorld.value&&s.display===display.value&&(s.display!=='edit'||editPrimitivePlacementKinds.value.includes(s.kind)&&s.editMode===mode.value&&s.oldSelection.length===sel.value.length&&s.oldSelection.every((id,i)=>id===sel.value[i])&&s.object===name.value)?s:null
+    s.cursor===cursorWorld.value&&s.display===display.value&&s.view===camera.value&&(s.display!=='object'||objectPrimitivePlacementKinds.value.includes(s.kind))&&(s.display!=='edit'||editPrimitivePlacementKinds.value.includes(s.kind)&&s.editMode===mode.value&&s.oldSelection.length===sel.value.length&&s.oldSelection.every((id,i)=>id===sel.value[i])&&s.object===name.value)?s:null
 }
 function cancelCubePlacement(message='几何体放置已取消'){
   if(!cubePlacementIntent.value)return
@@ -2868,20 +2894,22 @@ function cancelCubePlacement(message='几何体放置已取消'){
   status.value=message+' · 未写入存档'
 }
 function activateCubePlacement(kind='cube',toggle=true){
-  if(!Object.hasOwn(primitivePlacementTools,kind)||!cubePlacementAvailable.value||modePieModalPresent()||!vp||display.value==='edit'&&!editPrimitivePlacementKinds.value.includes(kind))return
+  if(!Object.hasOwn(primitivePlacementTools,kind)||!cubePlacementAvailable.value||modePieModalPresent()||!vp||display.value==='edit'&&!editPrimitivePlacementKinds.value.includes(kind)||display.value==='object'&&!objectPrimitivePlacementKinds.value.includes(kind))return
   if(activePrimitivePlacement.value===kind){
     if(toggle)cancelCubePlacement()
     else host.value?.querySelector('canvas')?.focus({preventScroll:true})
     return
   }
   if(activePrimitivePlacement.value)cancelCubePlacement()
+  const frontFixed=display.value==='object'&&camera.value==='front'&&kind==='cube'
+  const rightFixed=display.value==='object'&&camera.value==='side'&&kind==='cube'
   cubePlacementIntent.value=Object.freeze({state:state.value,workspace:workspace.value,selection:objectSelection.value,
-    host:host.value,cursor:cursorWorld.value,baseZ:cursorWorld.value[2],kind,display:display.value,editMode:mode.value,oldSelection:Object.freeze([...sel.value]),object:name.value,
-    rectangle:display.value==='object'&&kind==='cube'&&cubePlacementAspect.value!=='FIXED',
+    host:host.value,cursor:cursorWorld.value,baseX:cursorWorld.value[0],baseZ:cursorWorld.value[2],baseY:cursorWorld.value[1],view:camera.value,frontFixed,rightFixed,kind,display:display.value,editMode:mode.value,oldSelection:Object.freeze([...sel.value]),object:name.value,
+    rectangle:!frontFixed&&!rightFixed&&display.value==='object'&&kind==='cube'&&cubePlacementAspect.value!=='FIXED',
     independentCylinder:display.value==='object'&&kind==='cylinder'&&cylinderPlacementAspect.value!=='FIXED',
-    mouseDepth:display.value==='object'&&((kind==='cube'&&cubePlacementAspect.value==='MOUSE')||(kind==='cylinder'&&cylinderPlacementAspect.value==='MOUSE')||(kind==='cone'&&conePlacementAspect.value==='MOUSE'))})
+    mouseDepth:!frontFixed&&!rightFixed&&display.value==='object'&&((kind==='cube'&&cubePlacementAspect.value==='MOUSE')||(kind==='cylinder'&&cylinderPlacementAspect.value==='MOUSE')||(kind==='cone'&&conePlacementAspect.value==='MOUSE'))})
   tool.value=primitivePlacementTools[kind]
-  status.value=display.value==='edit'?'编辑网格固定'+primitivePlacementLabels[kind]+'：顶视正交游标 Z 平面拖动，松开原生追加到当前网格并选择新元素，Esc取消 · 未写入存档':cubePlacementIntent.value.mouseDepth?'顶视正交'+(kind==='cube'?'长方体':primitivePlacementLabels[kind])+'：拖底面，释放锁定，向屏幕右上移动鼠标定正 Z 高，再次按左键确认；Esc取消 · 未写入存档':cubePlacementIntent.value.rectangle?'顶视正交长方体：拖出独立宽度 X 与深度 Y，松开后输入高度 Z 并确认 · 未写入存档':cubePlacementIntent.value.independentCylinder?'顶视正交圆柱体：拖出圆形底面半径，松开后输入独立高度 Z 并确认 · 未写入存档':'顶视正交固定比例'+primitivePlacementLabels[kind]+(kind==='cylinder'?'（高=直径）':kind==='cone'?'（高=底直径，顶半径0）':kind==='ico_sphere'?'（细分2，名义直径引导）':'')+'：在游标 Z 平面拖动对角，松开原生创建，Esc取消 · 未写入存档'
+  status.value=rightFixed?'标准右视正交固定立方体：游标 X 平面拖 YZ 方形，朝视图（+X）延伸同长度；松开原生创建，Esc取消 · 未写入存档':frontFixed?'标准前视正交固定立方体：游标 Y 平面拖 XZ 方形，朝视图（−Y）延伸同长度；松开原生创建，Esc取消 · 未写入存档':display.value==='edit'?'编辑网格固定'+primitivePlacementLabels[kind]+'：顶视正交游标 Z 平面拖动，松开原生追加到当前网格并选择新元素，Esc取消 · 未写入存档':cubePlacementIntent.value.mouseDepth?'顶视正交'+(kind==='cube'?'长方体':primitivePlacementLabels[kind])+'：拖底面，释放锁定，向屏幕右上移动鼠标定正 Z 高，再次按左键确认；Esc取消 · 未写入存档':cubePlacementIntent.value.rectangle?'顶视正交长方体：拖出独立宽度 X 与深度 Y，松开后输入高度 Z 并确认 · 未写入存档':cubePlacementIntent.value.independentCylinder?'顶视正交圆柱体：拖出圆形底面半径，松开后输入独立高度 Z 并确认 · 未写入存档':'顶视正交固定比例'+primitivePlacementLabels[kind]+(kind==='cylinder'?'（高=直径）':kind==='cone'?'（高=底直径，顶半径0）':kind==='ico_sphere'?'（细分2，名义直径引导）':'')+'：在游标 Z 平面拖动对角，松开原生创建，Esc取消 · 未写入存档'
   host.value?.querySelector('canvas')?.focus({preventScroll:true})
 }
 function cubePlacementPreview(spec){
@@ -2923,6 +2951,28 @@ function confirmPrimitiveHeight(){
     params,at:result.at,rotation:[0,0,0]})
 }
 function commitCubePlacement(scope,spec){
+  if(scope?.rightFixed){
+    const size=spec?.size
+    const valid=scope===cubePlacementScope()&&scope.kind==='cube'&&scope.display==='object'&&camera.value==='side'&&
+      Number.isFinite(size)&&size>=.0001&&size<=1000&&Array.isArray(spec.at)&&spec.at.length===3&&
+      spec.at.every(n=>Number.isFinite(n)&&Math.abs(n)+size/2<=10000)&&spec.at[0]===Math.fround(scope.baseX+size/2)&&!modePieModalPresent()
+    if(!valid){cancelCubePlacement('右视正交立方体放置已失效');return}
+    cubePlacementIntent.value=null;tool.value='select'
+    void edit('primitive',{kind:'cube',geometryMode:'object',selectMode:mode.value,placement:'RIGHT_ORTHO_OBJECT_CUBE',
+      params:{size,uv:true},at:spec.at,rotation:[90,0,90]})
+    return
+  }
+  if(scope?.frontFixed){
+    const size=spec?.size
+    const valid=scope===cubePlacementScope()&&scope.kind==='cube'&&scope.display==='object'&&camera.value==='front'&&
+      Number.isFinite(size)&&size>=.0001&&size<=1000&&Array.isArray(spec.at)&&spec.at.length===3&&
+      spec.at.every(n=>Number.isFinite(n)&&Math.abs(n)+size/2<=10000)&&spec.at[1]===Math.fround(scope.baseY-size/2)&&!modePieModalPresent()
+    if(!valid){cancelCubePlacement('前视正交立方体放置已失效');return}
+    cubePlacementIntent.value=null;tool.value='select'
+    void edit('primitive',{kind:'cube',geometryMode:'object',selectMode:mode.value,placement:'FRONT_ORTHO_OBJECT_CUBE',
+      params:{size,uv:true},at:spec.at,rotation:[90,-90,0]})
+    return
+  }
   if(scope?.display==='edit'){
     const sphere=scope.kind==='uv_sphere',ico=scope.kind==='ico_sphere',cylinder=scope.kind==='cylinder',cone=scope.kind==='cone',round=sphere||ico||cylinder||cone,amount=round?spec?.radius:spec?.size
     const valid=scope===cubePlacementScope()&&editPrimitivePlacementKinds.value.includes(scope.kind)&&editPrimitivePlacementBlock.value===null&&
@@ -2970,7 +3020,7 @@ function commitCubePlacement(scope,spec){
   cubePlacementIntent.value=null;tool.value='select'
   void edit('primitive',{kind:scope.kind,geometryMode:'object',selectMode:mode.value,params,at:spec.at,rotation:[0,0,0]})
 }
-watch([cubePlacementAvailable,state,workspace,objectSelection,host,cursorWorld,tool,display,mode,sel],()=>{
+watch([cubePlacementAvailable,camera,state,workspace,objectSelection,host,cursorWorld,tool,display,mode,sel],()=>{
   if(cubePlacementIntent.value&&!cubePlacementScope())cancelCubePlacement('放置视图或对象已变化')
 },{flush:'post'})
 const cursorDialog=ref(false),cursorDraft=ref(['','',''])
@@ -5837,7 +5887,7 @@ const opCatalog=computed(()=>{
   add('select-similar-perimeter','按相似周长选面',['Select Similar Perimeter','Face Perimeter'],'选择 › 选择相似',canSelectArea.value,()=>openSimilarFaceMetric('PERIMETER'))
   add('select-faces-by-sides','按边数选面',['Select Faces by Sides','Select by Face Sides'],'选择 › 按特征全选',canSelectBySides.value,openBySides)
   add('select-loose','选择松散几何',['Select Loose Geometry','Select Loose'],'选择 › 按特征全选',canSelectLoose.value,selectLooseGeometry)
-  add('select-non-manifold','选择非流形边',['Select Non-Manifold','Non Manifold'],'选择 › 按特征全选',canSelectNonManifold.value,selectNonManifoldEdges)
+  add('select-non-manifold','选择非流形',['Select Non-Manifold','Non Manifold'],'选择 › 按特征全选',canSelectNonManifold.value,selectNonManifoldEdges)
   add('select-boundary','扩展到闭合边界环',['Select Boundary Loops','Expand Boundary'],'选择 › 边界',canSelectBoundary.value,selectBoundaryLoops)
   add('select-loop-region','边界环选内部区域',['Loop to Region','Select Loop Inner-Region'],'选择 › 选择循环',canSelectLoopRegion.value,()=>selectLoopRegion())
   add('select-loop-region-larger','边界环选择较大区域',['Select Bigger Loop Region'],'选择 › 选择循环',canSelectLoopRegion.value,()=>selectLoopRegion(true))
@@ -9434,7 +9484,7 @@ function runEditViewportAux(id){
               </label>
               <button :disabled="!canPlaceCursor" aria-label="编辑 3D 游标坐标" title="编辑世界坐标；Shift+右键表面放置，Shift+S 吸附（选择工具）" @click="editCursorDialog">3D 游标</button>
               <label v-if="display==='object'&&activePrimitivePlacement==='cube'" class="pivot-menu" title="固定正方体、独立矩形底面＋数值高，或标准顶视正交下沿屏幕右上对角鼠标定正 Z 高（不支持负高、滚转或吸附）">
-                <select aria-label="立方体放置比例" :value="cubePlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cube')" :disabled="!!primitiveHeightDraft">
+                <select aria-label="立方体放置比例" :value="['front','side'].includes(camera)?'FIXED':cubePlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cube')" :disabled="['front','side'].includes(camera)||!!primitiveHeightDraft">
                   <option value="FIXED">固定比例</option><option value="BOX">独立宽深高（数值）</option><option value="MOUSE">独立宽深高（鼠标）</option>
                 </select>
               </label>
@@ -9459,10 +9509,10 @@ function runEditViewportAux(id){
                 <button :aria-pressed="faceOrientation&&canShowFaceOrientation" :disabled="!canShowFaceOrientation"
                   @click="toggleFaceOrientation" title="仅检查当前网格：蓝色正面、红色背面" aria-label="面朝向检查"><Icon name="faceOrientation"/></button>
                 <button :aria-pressed="grid" @click="grid=!grid" title="网格" aria-label="网格覆盖"><Icon name="grid"/></button>
-                <button :aria-pressed="wire" @click="wire=!wire" :title="display==='edit'&&(mode==='e'||mode==='v')&&nativeEdgeOverlay?'几何布线覆盖；边标记采用原生外圈，接缝＞倒角权重＞折痕＞锐边':'几何布线覆盖；旧诊断色：青色锐边、红色UV接缝、紫色锐边＋接缝；未标锐边/接缝的边品红折痕、蓝色倒角权重。'" aria-label="线框"><Icon name="stack"/></button>
-                <button v-if="display==='edit'&&(mode==='e'||mode==='v')" type="button" class="viewport-native-edge-toggle" :aria-pressed="nativeEdgeOverlay"
+                <button :aria-pressed="wire" @click="wire=!wire" :title="display==='edit'&&nativeEdgeOverlay?'几何布线覆盖；边标记采用原生外圈，接缝＞倒角权重＞折痕＞锐边':'几何布线覆盖；旧诊断色：青色锐边、红色UV接缝、紫色锐边＋接缝；未标锐边/接缝的边品红折痕、蓝色倒角权重。'" aria-label="线框"><Icon name="stack"/></button>
+                <button v-if="display==='edit'" type="button" class="viewport-native-edge-toggle" :aria-pressed="nativeEdgeOverlay"
                   aria-label="原生边标记外圈" :disabled="busy||previewing||!!numericTransform"
-                  title="原生边标记外圈（边选择内线、顶点端点渐变）；关闭可恢复旧复合紫诊断。只改变当前网页显示，不写入存档。"
+                  title="原生边标记外圈（边选择、顶点端点渐变、活动/选中面的周边内线）；关闭可恢复旧复合紫诊断。只改变当前网页显示，不写入存档。"
                   @click="!vp?.hasGrab()&&(nativeEdgeOverlay=!nativeEdgeOverlay)">边标记</button>
               </div>
               <button v-if="display==='edit'" class="viewport-xray-toggle" :aria-pressed="xray" aria-label="穿透选择" title="穿透选择 Alt+Z" @click="xray=!xray"><Icon name="xray"/></button>
@@ -9530,7 +9580,7 @@ function runEditViewportAux(id){
                     aria-label="旋转对象（世界轴圆环）" :title="mesh?.objectRotateBlock||'旋转工具：拖动世界 X/Y/Z 或外侧视向圆环，绕物体原点，松开确认，Esc 取消；N 侧栏或属性中输入角度'"><Icon name="rotate"/></button>
                   <button type="button" :disabled="!objectGrabEligible('scale')" :aria-pressed="tool==='scale'" @click="activateObjectScaleTool"
                     aria-label="缩放对象（世界轴手柄）" :title="objectScaleToolTip"><Icon name="scale"/></button>
-                  <PrimitivePlacementToolGroup :enabled="cubePlacementAvailable" :active="activePrimitivePlacement" @run="activateCubePlacement"/>
+                  <PrimitivePlacementToolGroup :enabled="cubePlacementAvailable" :active="activePrimitivePlacement" :front-view="camera==='front'" :right-view="camera==='side'" :object-kinds="objectPrimitivePlacementKinds" @run="activateCubePlacement"/>
                 </template>
                 <template v-else>
                 <button class="toolbar-group-start" :aria-pressed="tool==='move'" :disabled="!writable" @click="setTool('move')" aria-label="移动手柄" title="移动 G"><Icon name="move"/></button>
@@ -9721,7 +9771,7 @@ function runEditViewportAux(id){
                   <button v-if="mode==='f'" class="wide" :disabled="!canSelectMaterial" @click="selectBySimilarMaterial">按相同材质选面</button>
                   <button v-if="mode==='f'" class="wide" :disabled="!canSelectBySides" @click="openBySides">按边数选面…</button>
                   <button class="wide" :disabled="!canSelectLoose" @click="selectLooseGeometry">选择松散几何</button>
-                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectNonManifold" @click="selectNonManifoldEdges">选择非流形边</button>
+                  <button v-if="mode==='v'||mode==='e'" class="wide" :disabled="!canSelectNonManifold" @click="selectNonManifoldEdges">选择非流形</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectBoundary" @click="selectBoundaryLoops">扩展到闭合边界环</button>
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectLoopRegion" @click="selectLoopRegion()">边界环选内部区域</button>
                   <button v-if="mode==='f'" class="wide" :disabled="!canConvertFaceRegion" @click="selectFaceRegionBoundary">面选区转边界边</button>
