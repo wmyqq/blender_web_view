@@ -3564,7 +3564,7 @@ def execute(p):
         require(isinstance(data,dict) and set(data)=={'seed','type','extend'}, "成组选择请求无效")
         seed_name=data['seed']; kind=data['type']
         require(isinstance(seed_name,str) and seed_name and len(seed_name)<=256 and '\x00' not in seed_name and
-                kind in ('CHILDREN_RECURSIVE','CHILDREN','PARENT','SIBLINGS') and type(data['extend']) is bool,
+                kind in ('CHILDREN_RECURSIVE','CHILDREN','PARENT','SIBLINGS','COLLECTION') and type(data['extend']) is bool,
                 "成组选择参数无效")
         require(bpy.context.mode=='OBJECT', "成组选择只支持物体模式")
         view=list(bpy.context.view_layer.objects)
@@ -3577,6 +3577,31 @@ def execute(p):
         seed=next((item for item in visible if item.name==seed_name),None)
         supported={'MESH','CAMERA','LIGHT','EMPTY'}
         require(seed is not None and seed.type in supported, "活动对象不在当前支持的可见物体范围")
+        if kind=='COLLECTION':
+            # Native select_grouped_collection iterates Main.collections, not
+            # the scene master collection or an Outliner active collection.
+            # BKE_collection_has_object tests direct ID membership, not nested
+            # children or instances. Keep all actual choices, never infer one.
+            collections=list(bpy.data.collections)
+            name_counts={}
+            for collection in collections:
+                name_counts[collection.name]=name_counts.get(collection.name,0)+1
+            seed_id=pointer(seed)
+            choices=[]
+            for collection in collections:
+                members={pointer(item) for item in collection.objects}
+                if seed_id not in members:
+                    continue
+                require(len(choices)<24, "活动物体属于超过24个集合，未改变选区")
+                require(name_counts[collection.name]==1, "集合名称存在歧义，未改变选区")
+                found=[item for item in selectable if pointer(item) in members]
+                supported_match=all(item.type in supported for item in found)
+                # Snapshot-local ordinal only. No pointer values or native
+                # selection operators/archives are exposed by this query.
+                choices.append({"id":len(choices)+1,"name":collection.name,
+                                "matches":sorted(item.name for item in found) if supported_match else None})
+            return {"seed":seed_name,"type":kind,"extend":data['extend'],"active":seed.name,
+                    "visible":sorted(item.name for item in visible),"collectionChoices":choices}
         matches=[]; active_name=seed.name
         if kind=='PARENT':
             parent=by_pointer.get(pointer(seed.parent))

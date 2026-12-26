@@ -6,8 +6,8 @@ const objects=[row('Root'),row('Child'),row('Hidden','MESH',true,false),row('Loc
 const current={active:'Child',selected:['Child','Hidden']}
 const draft={revision:1,seed:'Child',type:'PARENT',extend:false}
 const result={...draft,active:'Root',visible:['Root','Child','Locked','Curve'],matches:['Root']}
-test('only real native hierarchy enums are supported',()=>{
-  assert.deepEqual(groupedRows.filter(r=>groupedTypeSupported(r[0])).map(r=>r[0]),['CHILDREN_RECURSIVE','CHILDREN','PARENT','SIBLINGS'])
+test('only real native hierarchy and direct collection enums are supported',()=>{
+  assert.deepEqual(groupedRows.filter(r=>groupedTypeSupported(r[0])).map(r=>r[0]),['CHILDREN_RECURSIVE','CHILDREN','PARENT','SIBLINGS','COLLECTION'])
 })
 test('Parent alone activates matched parent, replacement and extend exact',()=>{
   assert.deepEqual(applyGroupedQuery(current,objects,draft,result),{active:'Root',selected:['Hidden','Root']})

@@ -6,6 +6,7 @@ import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
 import SelectionDomainIcon from './modules/ui-domain-icons/SelectionDomainIcon.vue'
 import ViewportInfo from './modules/ui-viewport-info/ViewportInfo.vue'
 import EditorTypeIcon from './modules/ui-editor-type/EditorTypeIcon.vue'
+import PropertyContextIcon from './modules/ui-property-context/PropertyContextIcon.vue'
 import {routeShortcut} from './modules/ui-03/shortcut-router.mjs'
 import GridFillDialog from './modules/mesh-25/GridFillDialog.vue'
 import VertexBevelDialog from './modules/mesh-26/VertexBevelDialog.vue'
@@ -118,7 +119,7 @@ import {objectSelectTypeRows,objectSelectTypeSupported,selectObjectsByType} from
 import {selectLinkedMeshData} from './object-select-linked-data.mjs'
 import {selectLinkedMaterial} from './object-select-linked-material.mjs'
 import {validObjectPattern,applyPatternQuery} from './object-select-pattern.mjs'
-import {groupedRows,groupedTypeSupported,applyGroupedQuery} from './object-select-grouped.mjs'
+import {groupedRows,groupedTypeSupported,applyGroupedQuery,groupedCollectionPlan} from './object-select-grouped.mjs'
 import {activeCameraTarget,selectActiveCamera} from './object-select-active-camera.mjs'
 import MeshTopbarMenu from './modules/ui-06/MeshTopbarMenu.vue'
 import MeshMenuBranch from './modules/ui-06/MeshMenuBranch.vue'
@@ -203,7 +204,7 @@ const extrudeVertexDraft=shallowRef(null)
 const wirePreviewOwner=computed(()=>subdivideWireState.value.phase!=='idle'?'subdivide-wire':
   extrudeVertexDraft.value||extrudeVertexState.value.phase!=='idle'?'extrude-vertex':null)
 const importNotice=ref(''), vertexGroupDocumentEpoch=ref(0)
-const online=ref(false), mode=ref('v'), tool=ref('select'), sel=ref([]), multi=ref(false)
+const online=ref(false), mode=ref('v'), tool=ref('select'), sel=ref([]), multi=ref(false), selectBoxTool=ref(false)
 const xray=ref(false),wire=ref(true), mirror=ref(true), camera=ref('iso'), axis=ref('Z'), amount=ref(.5)
 const coord=ref([0,0,0]), name=ref(''), menu=ref(false), objectSelection=shallowRef(emptySelection())
 const activeName=computed(()=>objectSelection.value.active)
@@ -486,7 +487,7 @@ const faceOrientation=ref(false),solidColorType=ref('SINGLE'),solidColorOpen=ref
 const canShowFaceOrientation=computed(()=>objectPicked.value&&!mesh.value?.objectHidden&&!!mesh.value?.tri?.length&&
   orientationAvailable(mesh.value?.matrix,{shading:shading.value,camera:inCamera.value,timeline:previewing.value,xray:display.value==='edit'&&xray.value}))
 function toggleFaceOrientation(){if(canShowFaceOrientation.value)faceOrientation.value=!faceOrientation.value}
-function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,activeElement:activeMeshElement.value,tool:tool.value,wire:wire.value,shading:shading.value,materialType:solidColorType.value,previewing:previewing.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||objectDeleteOpen.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
+function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,activeElement:activeMeshElement.value,tool:tool.value,selectBoxTool:selectBoxTool.value,wire:wire.value,shading:shading.value,materialType:solidColorType.value,previewing:previewing.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||objectDeleteOpen.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
 function setMode(m){
   if(numericTransform.value||mode.value===m)return
   const ids=display.value==='edit'?switchMeshSelection(mesh.value,mode.value,m,sel.value):[]
@@ -497,7 +498,7 @@ function setMode(m){
 // Bulk selection and domain changes do not invent a click history.
 const meshPickHistory=shallowRef([])
 const activeMeshElement=computed(()=>meshPickHistory.value.at(-1)??null)
-watch([mode,sel,activeMeshElement,tool,wire,shading,solidColorType,objectPicked,faceOrientation,canShowFaceOrientation,mirror,busy,objectDeleteOpen,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
+watch([mode,sel,activeMeshElement,tool,selectBoxTool,wire,shading,solidColorType,objectPicked,faceOrientation,canShowFaceOrientation,mirror,busy,objectDeleteOpen,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
 const vertexPickOrder=computed(()=>mode.value==='v'&&meshPickHistory.value.length===sel.value.length?meshPickHistory.value:null)
 watch([sel,mode,display],()=>{meshPickHistory.value=[]},{flush:'sync'})
 function choose(id,extend){
@@ -850,13 +851,65 @@ async function selectObjectPattern(){
     if(objectPatternScope.value===scope)objectPatternPending.value=false
   }
 }
-const objectGroupedPending=ref(false)
+const objectGroupedPending=ref(false),collectionChoiceOpen=ref(false),collectionChoiceScope=shallowRef(null)
+function collectionScopeCurrent(scope){
+  return !!scope&&scope.state===state.value&&scope.selection===objectSelection.value&&scope.host===host.value&&
+    scope.workspace===workspace.value&&groupedScopeAvailable('COLLECTION')
+}
+watch(collectionChoiceOpen,open=>{
+  if(open)return
+  if(collectionChoiceScope.value){
+    status.value=collectionChoiceScope.value.extend?'已取消集合选择，保留原选区 · 未写入存档':
+      '已取消集合选择，可见选区已按原生替换规则清空 · 未写入存档'
+    collectionChoiceScope.value=null
+  }
+},{flush:'sync'})
+const collectionChoiceValid=computed(()=>collectionScopeCurrent(collectionChoiceScope.value))
+function chooseGroupedCollection(id){
+  const scope=collectionChoiceScope.value
+  if(!collectionChoiceOpen.value||!collectionScopeCurrent(scope))return false
+  const choice=scope.choices.find(item=>item.id===id)
+  if(!choice?.selection)return false
+  collectionChoiceScope.value=null;collectionChoiceOpen.value=false
+  void applyObjectSelection(choice.selection)
+  status.value='成组选择 · 集合 '+choice.name+'：匹配 '+choice.count+' 个对象 · 已选 '+choice.selection.selected.length+' 个对象 · 未写入存档'
+  return true
+}
+async function applyGroupedCollection(scope,draft,result){
+  const plan=groupedCollectionPlan(scope.selection,scope.state.objects,draft,result)
+  if(!plan){status.value='当前快照与原生集合范围不同，选区未改变';return false}
+  const {base,choices}=plan
+  if(!choices.length){
+    await applyObjectSelection(base)
+    status.value=(draft.extend?'活动对象不属于普通集合，保留原选区':'活动对象不属于普通集合，清空可见选区')+' · 未写入存档'
+    return true
+  }
+  if(!choices.some(choice=>choice.selection)){
+    status.value='集合匹配到网页尚不支持选择的对象类型，选区未改变';return false
+  }
+  if(choices.length===1){
+    const choice=choices[0]
+    await applyObjectSelection(choice.selection)
+    if(objectSelection.value===choice.selection)
+      status.value='成组选择 · 集合 '+choice.name+'：匹配 '+choice.count+' 个对象 · 已选 '+choice.selection.selected.length+' 个对象 · 未写入存档'
+    return true
+  }
+  // Native default replacement clears the visible selection before the
+  // collection popup. The follow-on collection operation adds its members.
+  if(!draft.extend)await applyObjectSelection(base)
+  if(scope.state!==state.value||scope.host!==host.value||scope.workspace!==workspace.value||
+     objectSelection.value!==(draft.extend?scope.selection:base)||!groupedScopeAvailable('COLLECTION'))return false
+  collectionChoiceScope.value={...scope,selection:objectSelection.value,choices,extend:draft.extend}
+  collectionChoiceOpen.value=true
+  return true
+}
+
 function groupedScopeAvailable(kind){
   return groupedTypeSupported(kind)&&canInvertObjectSelection.value&&!objectDeleteOpen.value&&
     !duplicatePlacement.value&&!vp?.hasGrab()&&
     state.value?.objects?.some(o=>o.name===objectSelection.value.active&&isVisibleSupportedObject(o))
 }
-function canSelectObjectGrouped(kind){return !objectGroupedPending.value&&groupedScopeAvailable(kind)}
+function canSelectObjectGrouped(kind){return !objectGroupedPending.value&&!collectionChoiceOpen.value&&groupedScopeAvailable(kind)}
 async function selectObjectGrouped(kind,extend=false){
   if(!canSelectObjectGrouped(kind))return false
   const scope={state:state.value,selection:objectSelection.value,host:host.value,workspace:workspace.value}
@@ -866,6 +919,7 @@ async function selectObjectGrouped(kind,extend=false){
     const result=await api('/api/select-grouped',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(draft)})
     if(scope.state!==state.value||scope.selection!==objectSelection.value||scope.host!==host.value||
        scope.workspace!==workspace.value||!groupedScopeAvailable(kind))return false
+    if(kind==='COLLECTION')return await applyGroupedCollection(scope,draft,result)
     const selection=applyGroupedQuery(scope.selection,scope.state.objects,draft,result)
     if(!selection){status.value='当前快照与原生层级范围不同，选区未改变';return false}
     await applyObjectSelection(selection)
@@ -2320,9 +2374,9 @@ function objectBoxScope(){
     s.names===objectBoxNames.value&&s.workspace===workspace.value&&s.camera===camera.value&&s.projection===projection.value&&
     s.host===host.value&&s.xray===xray.value?s:null
 }
-function objectBoxApply(scope,hits,subtract){
+function objectBoxApply(scope,hits,subtract,operation=null){
   if(scope!==objectBoxScope()||!Array.isArray(hits)||hits.some(n=>!scope.names.includes(n))){cancelBox();return false}
-  const selection=objectBoxSelection(scope.selection,hits,subtract)
+  const selection=operation==='SET'?{active:scope.selection.active,selected:[...new Set(hits)]}:objectBoxSelection(scope.selection,hits,subtract)
   objectBoxIntent=null;tool.value='select'
   if(selection)void applyObjectSelection(selection)
   return !!selection
@@ -2345,14 +2399,44 @@ function boxTool(){
   tool.value=tool.value==='box'?'select':'box'
   if(tool.value==='box')status.value='框选：左键拖选，中键或 Ctrl 左键拖减，按住 Space 平移选框，Esc 取消'
 }
-function boxSelection(ids,subtract){
+function boxSelection(ids,subtract,operation=null){
   if(!writable.value||tool.value!=='box')return
   const filtered=new Set(ids)
-  sel.value=subtract?sel.value.filter(i=>!filtered.has(i)):[...new Set([...sel.value,...ids])]
+  sel.value=operation==='SET'?[...filtered]:subtract?sel.value.filter(i=>!filtered.has(i)):[...new Set([...sel.value,...ids])]
   status.value='已选择 '+sel.value.length+' '+labels[mode.value]+(xray.value?' · 穿透':'')
   tool.value='select'
 }
 function cancelBox(){objectBoxIntent=null;tool.value='select';status.value='框选已取消'}
+// A persistent toolbar choice is separate from B's one-shot modal tool.
+// Each pointer gesture still enters the existing guarded Box transaction.
+const canSelectBoxTool=computed(()=>display.value==='object'?canObjectBox.value:
+  writable.value&&display.value==='edit'&&!modelLocked.value&&!mesh.value?.objectHidden&&
+  !numericTransform.value&&!insetActive.value&&!extrudeActive.value&&!vp?.hasGrab()&&
+  ['select','move','rotate','scale','extrude','inset','bevel','box'].includes(tool.value))
+function activateSelectBox(){
+  if(!canSelectBoxTool.value)return
+  if(tool.value==='box')cancelBox()
+  tool.value='select';selectBoxTool.value=true
+  status.value='持续框选：左键点击普通选择，拖框替换，Shift 加选，Ctrl 减选；松开后保留工具 · 未写入存档'
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+}
+function activateSelectionTool(){selectBoxTool.value=false;if(tool.value==='box')cancelBox();else tool.value='select'}
+watch(tool,value=>{if(value!=='select'&&value!=='box')selectBoxTool.value=false},{flush:'sync'})
+watch([display,workspace],()=>{selectBoxTool.value=false},{flush:'sync'})
+function beginPersistentBox(){
+  if(!selectBoxTool.value||tool.value!=='select'||!canSelectBoxTool.value)return false
+  boxTool()
+  if(tool.value!=='box')return false
+  status.value='持续框选：左键拖框，Shift 加选，Ctrl 减选；按住 Space 平移选框 · 未写入存档'
+  return true
+}
+function finishPersistentBoxClick(scope){
+  if(!selectBoxTool.value||tool.value!=='box'||!canSelectBoxTool.value||
+     (display.value==='object'&&scope!==objectBoxScope())){cancelBox();return false}
+  objectBoxIntent=null;tool.value='select'
+  status.value='持续框选：点击选择或拖框 · 未写入存档'
+  return true
+}
 // Loop picking uses a temporary edge hit-test in viewport.js. Keep the user's
 // domain, selection and pick history untouched until a native cut is accepted.
 const loopSession=shallowRef(null)
@@ -6545,7 +6629,7 @@ onMounted(async()=>{
     proportionalReady:()=>proportionalSession.value?.phase==='READY',
     proportionalWheel,proportionalCancel:reason=>proportionalController.cancel(reason||'escape'),
     proportionalDelta:d=>proportionalController.move(d),proportionalCommit:()=>void proportionalController.confirm(),
-    knifeFeedback:text=>{status.value=text},knifeCanceled:stopKnife,knifeCommit:writeKnife,contextMenu:openMeshContext,objectContextMenu:openObjectContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,objectBoxScope,objectBoxApply,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
+    knifeFeedback:text=>{status.value=text},knifeCanceled:stopKnife,knifeCommit:writeKnife,contextMenu:openMeshContext,objectContextMenu:openObjectContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,objectBoxScope,objectBoxApply,beginPersistentBox,finishPersistentBoxClick,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
   try{await refresh();status.value='Blender 已连接'}catch(e){err.value=e.message}
   window.addEventListener('keydown',keyboard)
   window.addEventListener('blur',objectDeleteInterrupt);window.addEventListener('resize',objectDeleteInterrupt)
@@ -8059,6 +8143,21 @@ function runEditViewportAux(id){
     </DialogPortal>
   </DialogRoot>
 
+  <DialogRoot v-model:open="collectionChoiceOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>选择集合</DialogTitle>
+        <DialogDescription>{{collectionChoiceScope?.extend?'保留原选区，选择一个实际集合并增选其直接成员。':'按 Blender 默认替换规则已清空可见选区。选择一个实际集合；取消保持清空。'}}</DialogDescription>
+        <button v-for="choice in collectionChoiceScope?.choices||[]" :key="choice.id" class="wide"
+          type="button" :disabled="!collectionChoiceValid||!choice.selection" @click="chooseGroupedCollection(choice.id)"
+          :title="choice.selection?'该集合的可见、可选直接成员':'此集合含网页尚不支持选择的对象类型'">
+          {{choice.name}} · {{choice.selection?choice.count+' 个对象':'暂不支持'}}
+        </button>
+        <div class="dialog-actions"><DialogClose as-child><button type="button">取消</button></DialogClose></div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
   <DialogRoot v-model:open="objectPatternOpen">
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
       <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
@@ -8859,7 +8958,9 @@ function runEditViewportAux(id){
                 <button aria-label="重置画框" @click="vp?.filmAction('reset')">适应</button>
               </div>
               <div class="toolsdock" v-if="viewportRegions.toolbar&&!inCamera&&!previewing" aria-label="视口工具栏">
-                <button :aria-pressed="tool==='select'" @click="tool='select'" aria-label="选择工具" title="选择"><Icon name="select"/></button>
+                <button :aria-pressed="tool==='select'&&!selectBoxTool" @click="activateSelectionTool" aria-label="选择工具" title="单击选择"><Icon name="select"/></button>
+                <button :aria-pressed="selectBoxTool&&['select','box'].includes(tool)" :disabled="!canSelectBoxTool" @click="activateSelectBox"
+                  aria-label="持续框选工具" title="框选工具：单击普通选取，左键拖框替换，Shift 加选、Ctrl 减选；B 仍为单次框选"><Icon name="selectBox"/></button>
                 <template v-if="display==='object'">
                   <button type="button" :disabled="!canPlaceCursor||tool!=='select'" @click="editCursorDialog" aria-label="3D 游标坐标工具" title="3D 游标：输入世界坐标（Shift+右键可放置游标）"><Icon name="cursor"/></button>
                   <button type="button" :disabled="!objectGrabEligible()" :aria-pressed="tool==='move'" @click="tool='move'"
@@ -9037,7 +9138,7 @@ function runEditViewportAux(id){
             <MeshWriteNotice :notice="meshReadonlyNotice"/>
             <ReadOnlyObject v-if="readOnlyObject" :object="readOnlyObject"/>
             <TabsRoot v-else class="inspector" v-model="propTab" orientation="vertical">
-              <TabsList class="inspector-tabs" aria-label="属性分类"><TabsTrigger v-for="[key,icon,label] in contextTabs" :key="key" :value="key" :data-context="key" :title="label" :aria-label="label"><Icon :name="icon"/></TabsTrigger></TabsList>
+              <TabsList class="inspector-tabs" aria-label="属性分类"><TabsTrigger v-for="[key,icon,label] in contextTabs" :key="key" :value="key" :data-context="key" :title="label" :aria-label="label"><PropertyContextIcon :context="key"/></TabsTrigger></TabsList>
               <TabsContent value="tool" class="content">
                 <h3>网格编辑 <span>{{sel.length}} {{labels[mode]}}</span></h3>
                 <p v-if="display!=='edit'" class="hint">切到编辑模式使用点、边、面工具。</p>

@@ -280,10 +280,12 @@
   border-color: var(--chrome-outline);
   color: #eee;
 }
-.properties .inspector-tabs button[data-context=object] { color: #ffaf62; }
-.properties .inspector-tabs button[data-context=mesh] { color: #86c883; }
-.properties .inspector-tabs button[data-context=mods] { color: #83b7f0; }
-.properties .inspector-tabs button[data-context=material] { color: #ee817d; }
+/* Blender 4.3 factory icon categories in the Properties navigation region. */
+.properties .inspector-tabs button[data-context=tool] { color: #ccc; }
+.properties .inspector-tabs button[data-context=object] { color: #e19658; }
+.properties .inspector-tabs button[data-context=mesh] { color: #00d4a3; }
+.properties .inspector-tabs button[data-context=mods] { color: #74a2ff; }
+.properties .inspector-tabs button[data-context=material] { color: #cc6670; }
 .properties .content h3 { color: #e6e6e6; border-color: #484848; }
 .properties .content .row:not(.triple) > button { white-space: normal; text-align: center; }
 .properties .object-axis-stack { display: grid; gap: 1px; margin-block: 5px 9px; }

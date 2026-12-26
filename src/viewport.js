@@ -237,7 +237,7 @@ export function viewport(host, handlers){
   const key=new T.DirectionalLight(0xffffff,1.6);key.position.set(5,8,6);scene.add(key)
   const rc=new T.Raycaster()
   const ndc = new T.Vector2()
-  let mesh=null, meshBase=null, sel=[], activeElement=null, mode='v', wire=true, shading='SOLID', mirror=true, tool='select', moving=false, busy=false
+  let mesh=null, meshBase=null, sel=[], activeElement=null, mode='v', wire=true, shading='SOLID', mirror=true, tool='select', selectBoxTool=false, moving=false, busy=false
   let span=5, geometry, solid, lines, points, selected, evaluated, solved, display='edit', loopLine=null, loopIndex=null, loopRoute=null, loopSlide=null, navGesture=null, rightModalUntil=0, dragStart, scheduled=0, pointer=null
   let faceOrientation=false,materialType='SINGLE',previewing=false,solidMaterial=null,solvedMaterial
   let forbiddenObjectPicks=new Set()
@@ -813,6 +813,7 @@ export function viewport(host, handlers){
     frame()
   }
   function setMesh(next,fit=false,entries=[]){
+    if(boxDrag?.persistent){clearBox();handlers.cancelBox?.()}
     cancelTransformDrag()
     circle?.finish('scope-changed');lasso?.cancel()
     knife.cancel('原始网格已刷新，Knife 切割已取消。')
@@ -838,7 +839,7 @@ export function viewport(host, handlers){
       next.objectSelection.selected[0]!==mesh?.name)))cancelTransformDrag()
     if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
     grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
-    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
+    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
   function project(type){
     const next=type==='ortho'?orthographic:perspective
     if(next===camera)return
@@ -1975,6 +1976,10 @@ export function viewport(host, handlers){
   function snapshotBox(e){
     if(!boxDrag)return
     const r=rectFor(e)
+    if(boxDrag.persistent&&!boxDrag.swept){
+      boxDrag.swept=Math.hypot(boxDrag.endX-boxDrag.originX,boxDrag.endY-boxDrag.originY)>=5
+      if(!boxDrag.swept)return
+    }
     marquee.hidden=false
     marquee.style.left=r.l+'px';marquee.style.top=r.t+'px'
     marquee.style.width=(r.r-r.l)+'px';marquee.style.height=(r.b-r.t)+'px'
@@ -1989,8 +1994,21 @@ export function viewport(host, handlers){
     return JSON.stringify([camera.matrixWorld.elements,camera.projectionMatrix.elements,rect.width,rect.height,rect.left,rect.top])
   }
   function endBox(e){
-    const start=boxDrag,rect=rectFor(e)
+    const rect=rectFor(e),start=boxDrag
     clearBox()
+    if(start.persistent){
+      if(start.viewKey!==objectBoxViewKey()||start.display!==display||start.mesh!==meshBase||
+         start.mode!==mode||start.xray!==xray||start.selection.length!==sel.length||
+         !start.selection.every((v,i)=>v===sel[i])||!selectBoxTool||busy||moving||sceneView){
+        handlers.cancelBox?.();return
+      }
+      // A simple click is not a tiny rectangle. Reuse the exact ordinary
+      // click picker, with its original modifier and depth semantics.
+      if(!start.swept&&Math.hypot(start.endX-start.originX,start.endY-start.originY)<5){
+        if(handlers.finishPersistentBoxClick?.(start.objectScope)){hits(e);pointer=null}
+        return
+      }
+    }
     if(display==='object'){
       const scope=handlers.objectBoxScope?.()
       if(!scope||scope!==start.objectScope||start.viewKey!==objectBoxViewKey()||
@@ -2004,7 +2022,7 @@ export function viewport(host, handlers){
       let hits=null
       try{hits=objectBoxRaster(T,renderer,camera,candidates,rect,renderer.domElement.getBoundingClientRect())}catch(_error){/* fail closed */}
       if(!hits){handlers.cancelBox?.();return}
-      handlers.objectBoxApply?.(scope,hits,start.button===1||e.shiftKey)
+      handlers.objectBoxApply?.(scope,hits,start.persistent?start.subtract:start.button===1||e.shiftKey,start.operation)
       return
     }
     if(!mesh?.vertices||mesh.objectHidden||rect.r-rect.l<2||rect.b-rect.t<2){handlers.cancelBox?.();return}
@@ -2013,8 +2031,8 @@ export function viewport(host, handlers){
     const points=mesh.vertices.map(coord=>screen(convert(coord).applyMatrix4(g.matrixWorld),r))
     const already=new Set(sel)
     const ids=pickBox(mesh,points,rect,mode,xray,(apparentSpan()*sizeRatio())*.005/(camera.far-camera.near),
-      id=>start.subtract?already.has(id):!already.has(id))
-    handlers.box?.(ids,start.subtract)
+      id=>start.operation==='SET'||(start.subtract?already.has(id):!already.has(id)))
+    handlers.box?.(ids,start.subtract,start.operation)
   }
   const canvas=renderer.domElement
   // Blender's Gesture Box MOVE toggles on Space press/release. A browser
@@ -2172,7 +2190,7 @@ export function viewport(host, handlers){
   canvas.addEventListener('blur',cancelTransformDrag)
   canvas.addEventListener('blur',clearLinkedPointer,true)
   function interruptObjectBox(){
-    if(display==='object'&&tool==='box'){clearBox();handlers.cancelBox?.()}
+    if(display==='object'&&tool==='box'||boxDrag?.persistent){clearBox();handlers.cancelBox?.()}
   }
   canvas.addEventListener('blur',interruptObjectBox)
   const linkedWindow=canvas.ownerDocument?.defaultView
@@ -2235,16 +2253,21 @@ export function viewport(host, handlers){
       if(e.button===0){grab.pointer={x:e.clientX,y:e.clientY};ctxGrab();endGrab(true)}
       return
     }
-    if(tool==='box'&&[0,1,2].includes(e.button)){
-      e.preventDefault();e.stopImmediatePropagation();canvas.focus({preventScroll:true})
+    const persistentBox=tool==='select'&&selectBoxTool&&e.button===0&&e.pointerType==='mouse'&&
+      !e.altKey&&!e.metaKey&&!(e.ctrlKey&&e.shiftKey)&&!busy&&!moving&&handlers.beginPersistentBox?.()
+    if((tool==='box'||persistentBox)&&[0,1,2].includes(e.button)){
+      e.preventDefault();e.stopImmediatePropagation();canvas.focus({preventScroll:true});pointer=null
       if(e.button===2){rightModalUntil=performance.now()+900;clearBox();handlers.cancelBox?.();return}
       if(!busy){
         const r=canvas.getBoundingClientRect()
         const objectScope=display==='object'?handlers.objectBoxScope?.():null
         if(display==='object'&&!objectScope){handlers.cancelBox?.();return}
-        boxDrag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top,endX:e.clientX-r.left,endY:e.clientY-r.top,button:e.button,
-          subtract:e.button===1||(display==='object'?e.shiftKey:e.ctrlKey),
-          objectScope,viewKey:objectScope?objectBoxViewKey():null}
+        const x=e.clientX-r.left,y=e.clientY-r.top
+        const operation=persistentBox?(e.ctrlKey?'SUB':e.shiftKey?'ADD':'SET'):null
+        boxDrag={id:e.pointerId,x,y,endX:x,endY:y,originX:x,originY:y,button:e.button,
+          subtract:persistentBox?operation==='SUB':e.button===1||(display==='object'?e.shiftKey:e.ctrlKey),
+          persistent:!!persistentBox,operation,swept:false,display,mesh:meshBase,mode,xray,selection:[...sel],
+          objectScope,viewKey:objectScope||persistentBox?objectBoxViewKey():null}
         canvas.setPointerCapture(e.pointerId);snapshotBox(e)
       }
       return
@@ -2443,7 +2466,7 @@ export function viewport(host, handlers){
   canvas.addEventListener('pointercancel',()=>{cancelEditLinearPointer();cancelTransformDrag();lasso.cancel();releaseLassoPointer();circle.leave();knife.cancel();modalClick=null;cursorClick=null;if(handlers.linearActive?.())handlers.linearPointer?.('cancel');endFilmDrag();navGesture=null;pointer=null;if(grab)endGrab(false);if(boxDrag){clearBox();handlers.cancelBox?.()}if(tool==='loop'){resetLoop();handlers.cancelCut?.()}})
   canvas.addEventListener('pointermove',e=>{if(tool==='loop'&&!e.buttons) hits(e,true)})
   canvas.addEventListener('lostpointercapture',e=>{if(editLinearPointer?.id===e.pointerId)cancelEditLinearPointer();if(lassoPointer?.id===e.pointerId){lasso.cancel();releaseLassoPointer()}if(cursorClick?.id===e.pointerId)cursorClick=null
-    if(boxDrag?.id===e.pointerId&&boxDrag.objectScope){clearBox();handlers.cancelBox?.()}})
+    if(boxDrag?.id===e.pointerId&&(boxDrag.objectScope||boxDrag.persistent)){clearBox();handlers.cancelBox?.()}})
   canvas.addEventListener('blur',()=>{lasso.cancel();releaseLassoPointer()})
   canvas.addEventListener('pointerleave',()=>{lasso.cancel();circle.leave();knife.leave();if(tool==='loop'&&!loopSlide)ringPreview(null)})
   const size=new ResizeObserver(aspect);size.observe(host);aspect();view('iso',true)

@@ -2,7 +2,7 @@
 defineProps({name:String,size:{type:Number,default:15}})
 const paths={
  logo:'M12 2 22 8v8l-10 6L2 16V8z M2 8l10 6 10-6m-10 6v8m-5-10 10-6',
- select:'m5 3 14 9-7 1-3 7z',move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3',
+ select:'m5 3 14 9-7 1-3 7z',selectBox:'M3 8V3h5m3 0h2m3 0h5v5m0 3v2m0 3v5h-5m-3 0h-2m-3 0H3v-5m0-3v-2',move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3',
  cursor:'M12 2v5m0 10v5M2 12h5m10 0h5M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
  rotate:'M19.3 8a8 8 0 1 0 .5 7M19.3 3v5h-5M12 9v6m-3-3h6',
  scale:'M4 4h8v8H4zM12 12l8 8m0-7v7h-7',
