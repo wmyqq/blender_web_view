@@ -39,7 +39,7 @@ function originalSignature(mesh){
     hidden:{v:hidden.v.slice(),e:hidden.e.slice(),f:hidden.f.slice()},matrix:mesh.matrix.slice()}
 }
 function editContext(live){
-  return !!live&&live.display==='edit'&&['v','e'].includes(live.mode)&&!live.previewing&&!live.inCamera&&
+  return !!live&&live.display==='edit'&&['v','e','f'].includes(live.mode)&&!live.previewing&&!live.inCamera&&
     typeof live.object==='string'&&!!live.object&&live.mesh?.name===live.object&&
     live.activeObject===live.object&&sameList(live.objectIds,[live.object])&&
     Number.isSafeInteger(live.epoch)&&Number.isSafeInteger(live.revision)&&live.revision>=0
@@ -57,8 +57,9 @@ export function captureGMoveHistory(live,origin,data){
   if(!source)return null
   const hidden=new Set(source.hidden[live.mode])
   const validV=i=>Number.isInteger(i)&&i>=0&&i<source.vertices.length&&source.vertices[i]!==null
-  if(live.ids.some(i=>hidden.has(i)||(live.mode==='v'?!validV(i):!Array.isArray(source.edges[i])||!source.edges[i].every(validV))))return null
-  const affected=[...new Set(live.mode==='v'?live.ids:live.ids.flatMap(i=>source.edges[i]))]
+  const domain=live.mode==='e'?source.edges:source.faces
+  if(live.ids.some(i=>hidden.has(i)||(live.mode==='v'?!validV(i):!Array.isArray(domain[i])||!domain[i].every(validV))))return null
+  const affected=[...new Set(live.mode==='v'?live.ids:live.ids.flatMap(i=>domain[i]))]
   if(!uniqueIds(origin.vertices)||origin.vertices.length!==affected.length||!affected.every(i=>origin.vertices.includes(i)))return null
   return {epoch:live.epoch,workspace:live.workspace,object:live.object,mode:live.mode,localTarget:live.localTarget,revision:live.revision,
     mesh,ids:live.ids.slice(),history:live.history.slice(),affected,delta:data.delta.slice(),source}

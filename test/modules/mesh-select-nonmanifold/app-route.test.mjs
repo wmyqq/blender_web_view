@@ -407,3 +407,24 @@ test('native coplanar refuses invalid bounds, non-EQUAL, stale intent and wrong 
  h.calls[0].resolve({...receipt,kind:'SIMILAR_FACE_COPLANAR',mode:'f',ids:[0],threshold:.125,compare:'EQUAL',extend:true});await settle()
  assert.match(h.err.value,/无法验证/)
 })
+
+test('native edge face angle uses raw radians 0–1 (not normalized direction), exact history and response',async t=>{
+ for(const threshold of [0,.01,.125,1]){
+  const h=harness(t);h.mode.value='e';assert.ok(h.openSimilarFaceMetric('EDGE_FACE_ANGLE'))
+  assert.equal(h.areaThreshold.value,.01);assert.equal(h.calls.length,0)
+  h.areaThreshold.value=threshold;assert.ok(h.applySimilarArea())
+  const selection={kind:'SIMILAR_EDGE_FACE_ANGLE',mode:'e',ids:[0],history:[0],threshold,compare:'EQUAL'}
+  assert.deepEqual(JSON.parse(h.calls[0].options.body).selection,selection)
+  h.calls[0].resolve({...receipt,...selection,ids:[0,1],extend:true});await settle()
+  assert.deepEqual(h.sel.value,[0,1]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.status.value,/原生相邻面夹角.*未写入存档/)
+ }
+})
+test('edge face angle rejects non-edge domain, invalid raw threshold or compare, stale intent and mismatched receipt',async t=>{
+ const h=harness(t);assert.ok(!h.openSimilarFaceMetric('EDGE_FACE_ANGLE'));h.mode.value='e';assert.ok(h.openSimilarFaceMetric('EDGE_FACE_ANGLE'))
+ for(const n of [-1,1.01,'0.1',NaN]){h.areaThreshold.value=n;assert.ok(!h.applySimilarArea())}
+ h.areaThreshold.value=.125;h.areaCompare.value='LESS';assert.ok(!h.applySimilarArea());h.areaCompare.value='EQUAL'
+ h.sel.value=[];assert.ok(!h.applySimilarArea());assert.equal(h.calls.length,0)
+ h.areaDialog.value=false;h.sel.value=[0];h.meshPickHistory.value=[0];assert.ok(h.openSimilarFaceMetric('EDGE_FACE_ANGLE'));assert.ok(h.applySimilarArea())
+ h.calls[0].resolve({...receipt,kind:'SIMILAR_EDGE_FACE_ANGLE',mode:'e',ids:[0],threshold:.125,compare:'EQUAL',extend:true});await settle()
+ assert.match(h.err.value,/无法验证/)
+})

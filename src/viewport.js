@@ -17,7 +17,7 @@ import {createEdgeAngleOverlay,edgeAngleEntries,edgeMeasureOffsets} from './nati
 import {createFaceAngleOverlay,faceAngleEntries} from './native-face-angle-overlay.js'
 import {createElementIndexOverlay,elementIndexEntries} from './native-element-index-overlay.js'
 import {liveEdgeLengthEntries} from './native-live-edge-length.js'
-import {certifiedGMarkerPositions} from './native-g-draft-markers.js'
+import {certifiedGMarkerPositions,certifiedGFaceDotPositions} from './native-g-draft-markers.js'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface,nearestLoopHit} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
@@ -722,6 +722,7 @@ export function viewport(host, handlers){
         const tris=mesh.tri.filter(t=>active.has(t[3]))
         selected=new T.Mesh(selectionGeometry(vertices(tris.flatMap(t=>t.slice(0,3))),tris.map(t=>t[3]),3,editColors.face,editActiveFace),
           new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,opacity:wireframe?.12:.2,transparent:true,side:T.DoubleSide,depthWrite:false}))
+        selected.userData.gMarker={mode:'f',elementIds:tris.map(t=>t[3]),vertexIds:tris.flatMap(t=>t.slice(0,3))}
       }
       selected.renderOrder=pointsAfterNormals?4:3;meshGroup.add(selected)
       anchor.position.set(0,0,0);for(const i of ids) anchor.position.add(convert(mesh.vertices[i]))
@@ -1854,6 +1855,20 @@ export function viewport(host, handlers){
         target.needsUpdate=true
         if(target.count)selected.geometry.computeBoundingSphere()
       }
+      if(mode==='f'&&facePoints){
+        // Only update the pre-existing Xray/Wire dot overlay; never add
+        // dots in a visibility mode where the static source hides them.
+        const dots=ordinary&&markerPositions&&xray?
+          certifiedGFaceDotPositions(mesh,sel,g1.ids,blender(d),readDrawn):null
+        const targetDots=facePoints.geometry.attributes.position
+        facePoints.visible=!!dots&&dots.length===targetDots.count
+        if(facePoints.visible){
+          for(let i=0;i<dots.length;i++)if(dots[i]){
+            const p=convert(dots[i]);targetDots.setXYZ(i,p.x,p.y,p.z)
+          }
+          targetDots.needsUpdate=true;facePoints.geometry.computeBoundingSphere()
+        }
+      }
     }
     if(evaluated)evaluated.visible=false
     g1.affected=affected
@@ -1867,7 +1882,7 @@ export function viewport(host, handlers){
     const d=grab.delta.clone(),proportional=grab.proportional
     // Local UI provenance only; ordinary G can retain a witnessed direct
     // click history after the unchanged native move request succeeds.
-    const gOrigin=!proportional&&!grab.objectScope&&mesh===meshBase&&['v','e'].includes(mode)?
+    const gOrigin=!proportional&&!grab.objectScope&&mesh===meshBase&&['v','e','f'].includes(mode)?
       {kind:'EDIT_G',mesh,mode,ids:sel.slice(),vertices:[...grab.ids]}:null
     if(grab.objectScope){
       if(commit&&!grab.valid)return

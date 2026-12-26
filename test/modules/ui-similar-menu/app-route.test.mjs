@@ -91,7 +91,7 @@ function runtime(t){
  return {...args,...api,flags,calls,previews,press,snapshot,unchanged,canvas,otherCanvas,sidebar,outliner,input,button,contenteditable,popupChild,uv,doc,menu,options:()=>popupOptions}
 }
 
-const edgeActions=['EDGE_LENGTH','EDGE_DIR','EDGE_FACES','EDGE_SEAM','EDGE_SHARP']
+const edgeActions=['EDGE_LENGTH','EDGE_DIR','EDGE_FACES','EDGE_FACE_ANGLE','EDGE_SEAM','EDGE_SHARP']
 const faceActions=['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL','FACE_COPLANAR','FACE_SMOOTH']
 const pressSimilar=(h,options={})=>h.press('KeyG',{shiftKey:true,...options})
 test('actual App Shift+G opens current domain menu; only implemented matching metrics available, no selection/write on open or cancel',async t=>{
@@ -127,6 +127,7 @@ test('actual App routes all twelve choices through existing read-only selection 
   ['EDGE_LENGTH','edgeLengthDialog','applySimilarEdgeLength',[0,1,2,3,4,5,6]],
   ['EDGE_DIR','edgeDirectionDialog','applySimilarEdgeDirection',[0,2,4,6]],
   ['EDGE_FACES','edgeFaceCountDialog','applySimilarEdgeFaceCount',[0,2,3,4,5,6]],
+  ['EDGE_FACE_ANGLE','areaDialog','applySimilarArea',[0,1]],
   ['EDGE_SEAM',null,null,[0,1]],
   ['EDGE_SHARP',null,null,[0,1]],
   ['FACE_AREA','areaDialog','applySimilarArea',[0,1]],
@@ -142,11 +143,11 @@ test('actual App routes all twelve choices through existing read-only selection 
   assert.equal(await h.acceptSimilarMenu(kind,h.options().request),true)
   if(dialog){
     assert.equal(h[dialog].value,true);h.unchanged(before)
-    if(dialog==='areaDialog')assert.equal(h.faceMetric.value,kind.startsWith('VERT')?kind:kind.slice(5))
+    if(dialog==='areaDialog')assert.equal(h.faceMetric.value,kind.startsWith('VERT')||kind==='EDGE_FACE_ANGLE'?kind:kind.slice(5))
     h[apply]();assert.equal(h[dialog].value,false)
-    if(kind==='VERT_NORMAL'||kind==='VERT_FACES'||kind==='VERT_EDGES'||kind==='EDGE_LENGTH'||kind==='EDGE_DIR'||kind==='EDGE_FACES'||kind==='FACE_AREA'||kind==='FACE_PERIMETER'||kind==='FACE_NORMAL'||kind==='FACE_COPLANAR'||kind==='FACE_SIDES'){
+    if(kind==='VERT_NORMAL'||kind==='VERT_FACES'||kind==='VERT_EDGES'||kind==='EDGE_LENGTH'||kind==='EDGE_DIR'||kind==='EDGE_FACES'||kind==='EDGE_FACE_ANGLE'||kind==='FACE_AREA'||kind==='FACE_PERIMETER'||kind==='FACE_NORMAL'||kind==='FACE_COPLANAR'||kind==='FACE_SIDES'){
       assert.deepEqual(h.sel.value,[0]);assert.equal(h.previews.length,1)
-      const req=h.previews.pop(),nativeKind=kind==='VERT_NORMAL'?'SIMILAR_VERT_NORMAL':kind==='VERT_FACES'?'SIMILAR_VERT_FACES':kind==='VERT_EDGES'?'SIMILAR_VERT_EDGES':kind==='FACE_SIDES'?'SIMILAR_FACE_SIDES':kind==='FACE_COPLANAR'?'SIMILAR_FACE_COPLANAR':kind==='FACE_NORMAL'?'SIMILAR_FACE_NORMAL':kind==='FACE_PERIMETER'?'SIMILAR_FACE_PERIMETER':kind==='EDGE_FACES'?'SIMILAR_EDGE_FACES':kind==='EDGE_DIR'?'SIMILAR_EDGE_DIRECTION':kind==='EDGE_LENGTH'?'SIMILAR_EDGE_LENGTH':'SIMILAR_FACE_AREA',domain=kind.startsWith('VERT')?'v':kind.startsWith('EDGE')?'e':'f'
+      const req=h.previews.pop(),nativeKind=kind==='VERT_NORMAL'?'SIMILAR_VERT_NORMAL':kind==='VERT_FACES'?'SIMILAR_VERT_FACES':kind==='VERT_EDGES'?'SIMILAR_VERT_EDGES':kind==='FACE_SIDES'?'SIMILAR_FACE_SIDES':kind==='FACE_COPLANAR'?'SIMILAR_FACE_COPLANAR':kind==='FACE_NORMAL'?'SIMILAR_FACE_NORMAL':kind==='FACE_PERIMETER'?'SIMILAR_FACE_PERIMETER':kind==='EDGE_FACE_ANGLE'?'SIMILAR_EDGE_FACE_ANGLE':kind==='EDGE_FACES'?'SIMILAR_EDGE_FACES':kind==='EDGE_DIR'?'SIMILAR_EDGE_DIRECTION':kind==='EDGE_LENGTH'?'SIMILAR_EDGE_LENGTH':'SIMILAR_FACE_AREA',domain=kind.startsWith('VERT')?'v':kind.startsWith('EDGE')?'e':'f'
       assert.equal(req.url,'/api/select-region')
       assert.deepEqual(req.wire,{object:'Cube',revision:1,selection:{kind:nativeKind,mode:domain,ids:[0],history:[],...(kind==='VERT_FACES'||kind==='VERT_EDGES'||kind==='EDGE_FACES'||kind==='FACE_SIDES'?{}:{threshold:.01}),compare:'EQUAL'}})
       req.resolve({object:'Cube',revision:1,kind:nativeKind,mode:domain,ids:expected,history:[],...(kind==='VERT_FACES'||kind==='VERT_EDGES'||kind==='EDGE_FACES'||kind==='FACE_SIDES'?{}:{threshold:.01}),compare:'EQUAL',extend:true})

@@ -138,7 +138,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-select-nonmanifold"))
 try:
-    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces, native_select_similar_perimeter, native_select_similar_normal, native_select_similar_material, native_select_similar_face_sides, native_select_similar_vertex_edges, native_select_similar_vertex_faces, native_select_similar_vertex_normal, native_select_similar_edge_seam, native_select_similar_edge_sharpness, native_select_similar_face_smooth, native_select_similar_coplanar
+    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces, native_select_similar_perimeter, native_select_similar_normal, native_select_similar_material, native_select_similar_face_sides, native_select_similar_vertex_edges, native_select_similar_vertex_faces, native_select_similar_vertex_normal, native_select_similar_edge_seam, native_select_similar_edge_sharpness, native_select_similar_face_smooth, native_select_similar_coplanar, native_select_similar_edge_angle
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
@@ -3851,6 +3851,9 @@ def build_primitive(data):
     # uniform scale; store the explicit physical parameter values in history.
     if kind=='cone' and isinstance(data.get('placement'),str) and (data['placement'] in CARDINAL_OBJECT_CONE_PLACEMENT or data['placement'] in CARDINAL_EDIT_CONE_PLACEMENT):
         native_options={**options,'radius1':1,'radius2':0,'depth':2,'scale':(options['radius1'],)*3}
+    if kind=='cone' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT:
+        native_options={**options,'radius1':1,'radius2':0,'depth':2,'scale':(options['radius1'],options['radius1'],options['depth']/2)}
+
     # Native interactive Ico Sphere uses radius=1 and the placement scale.
     # The explicit physical radius remains in history.
     if kind=='ico_sphere' and isinstance(data.get('placement'),str) and (data['placement'] in CARDINAL_OBJECT_ICO_SPHERE_PLACEMENT or data['placement'] in CARDINAL_EDIT_ICO_SPHERE_PLACEMENT):
@@ -4073,28 +4076,36 @@ CARDINAL_OBJECT_CONE_PLACEMENT={
     'BOTTOM_ORTHO_OBJECT_CONE':CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],
 }
 
+# Separate free-depth marker keeps all existing fixed Cone dimensions strict.
+CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT={k+'_DEPTH':v for k,v in CARDINAL_OBJECT_CONE_PLACEMENT.items()}
+
 def validate_cardinal_ortho_object_cone(data):
-    label,axis,sign,rotation,_=CARDINAL_OBJECT_CONE_PLACEMENT[data['placement']]
+    independent=data['placement'] in CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT
+    label,axis,sign,rotation,_=(CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT if independent else CARDINAL_OBJECT_CONE_PLACEMENT)[data['placement']]
     require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
             data.get('kind')=='cone' and data.get('geometryMode')=='object' and data.get('selectMode') in {'v','e','f'} and
-            data.get('rotation')==rotation,f"{label}正交固定圆锥体参数无效")
+            data.get('rotation')==rotation,f"{label}正交圆锥体参数无效")
     params=data.get('params')
     require(isinstance(params,dict) and set(params)=={'radius1','radius2','depth','vertices','end_fill_type','uv'} and
             type(params['vertices']) is int and params['vertices']==32 and params['end_fill_type']=='NGON' and
             params.get('uv') is True and numeric(params['radius2'],0,0)==0,
             f"{label}正交圆锥体仅支持顶半径0、32边、NGON 封口及原生 UV")
-    radius=numeric(params['radius1'],.0001,500)
-    require(numeric(params['depth'],.0001,1000)==radius*2,f"{label}正交圆锥体高度必须等于底直径")
+    radius=numeric(params['radius1'],.0001,1000 if independent else 500)
+    depth=numeric(params['depth'],.0001,1000)
+    require(independent or depth==radius*2,f"{label}正交圆锥体高度必须等于底直径")
+    half=depth/2
     position=coords(data.get('at'))
-    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*radius,0,0)).x
+    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*half,0,0)).x
     axis_name='XYZ'[axis]
     direction=('+' if sign>0 else '−')+axis_name
     require(position[axis]==expected,f"{label}正交圆锥体必须从原生游标 {axis_name} 朝 {direction} 放置")
-    require(all(abs(v)+radius<=10000 and Vector((v-radius,0,0)).x!=Vector((v+radius,0,0)).x for v in position),
+    extents=[half if i==axis else radius for i in range(3)]
+    require(all(abs(v)+h<=10000 and Vector((v-h,0,0)).x!=Vector((v+h,0,0)).x for v,h in zip(position,extents)),
             f"{label}正交圆锥体超出有效世界范围")
 
 def verify_cardinal_ortho_object_cone(ob,data):
-    label,axis,sign,_,basis_rows=CARDINAL_OBJECT_CONE_PLACEMENT[data['placement']]
+    independent=data['placement'] in CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT
+    label,axis,sign,_,basis_rows=(CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT if independent else CARDINAL_OBJECT_CONE_PLACEMENT)[data['placement']]
     require(tuple(sizes(ob.data))==(33,64,33) and ob.data.uv_layers.active is not None and
             tuple(ob.scale)==(1,1,1),f"原生{label}圆锥体几何或 UV 无效")
     bpy.context.view_layer.update()
@@ -4103,10 +4114,11 @@ def verify_cardinal_ortho_object_cone(ob,data):
             f"原生{label}圆锥体朝向不符合放置")
     center=coords(data['at'])
     radius=float(data['params']['radius1'])
-    tolerance=min(radius*.01,max(4e-6,radius*4e-6,max(abs(v) for v in center)*4e-6))
+    half=float(data['params']['depth'])/2
+    tolerance=min(min(radius,half)*.01,max(4e-6,max(radius,half)*4e-6,max(abs(v) for v in center)*4e-6))
     points={v.index:tuple(ob.matrix_world@v.co) for v in ob.data.vertices}
-    ring={i for i,p in points.items() if abs(p[axis]-(float(center[axis])-sign*radius))<=tolerance}
-    apex=tuple(float(center[k])+(sign*radius if k==axis else 0) for k in range(3))
+    ring={i for i,p in points.items() if abs(p[axis]-(float(center[axis])-sign*half))<=tolerance}
+    apex=tuple(float(center[k])+(sign*half if k==axis else 0) for k in range(3))
     tip={i for i,p in points.items() if math.dist(p,apex)<=tolerance}
     u,v=(axis+1)%3,(axis+2)%3
     require(len(set(points.values()))==33 and len(ring)==32 and len(tip)==1 and ring.isdisjoint(tip) and
@@ -5185,6 +5197,8 @@ def execute(p):
     if op == 'select_region':
         ob=obj_named(p.get('object'))
         data=p.get('data')
+        if isinstance(data,dict) and data.get('kind')=='SIMILAR_EDGE_FACE_ANGLE':
+            return native_select_similar_edge_angle(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_FACE_COPLANAR':
             return native_select_similar_coplanar(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_FACE_SMOOTH':
@@ -6344,7 +6358,7 @@ def execute(p):
     cardinal_cube=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CUBE_PLACEMENT
     cardinal_uv_sphere=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_UV_SPHERE_PLACEMENT
     cardinal_cylinder=op=='primitive' and isinstance(data.get('placement'),str) and (data['placement'] in CARDINAL_OBJECT_CYLINDER_PLACEMENT or data['placement'] in CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT)
-    cardinal_cone=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CONE_PLACEMENT
+    cardinal_cone=op=='primitive' and isinstance(data.get('placement'),str) and (data['placement'] in CARDINAL_OBJECT_CONE_PLACEMENT or data['placement'] in CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT)
     cardinal_ico_sphere=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_ICO_SPHERE_PLACEMENT
     if op in {'cube','primitive','adjust_primitive'} and 'placement' in data:
         if cardinal_box:

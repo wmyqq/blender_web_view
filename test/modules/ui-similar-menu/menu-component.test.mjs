@@ -56,16 +56,16 @@ function mount(t,{width=600,height=500}={}){
  }
  return {a:api,events,doc,canvas,other,body,rows,press,flush,listeners,mask,open,resizeObservers}
 }
-const edge=['EDGE_LENGTH','EDGE_DIR','EDGE_FACES','EDGE_SEAM','EDGE_SHARP']
+const edge=['EDGE_LENGTH','EDGE_DIR','EDGE_FACES','EDGE_FACE_ANGLE','EDGE_SEAM','EDGE_SHARP']
 const face=['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL','FACE_COPLANAR','FACE_SMOOTH']
 const kind=r=>r.props['data-similar-pointer-kind']
 test('compiled Vue exact contextual native enum order, disabled choices, one focus-safe dispatch',async t=>{
  const h=mount(t),req={key:'doc'}
- assert.ok(h.open(req,[...edge,'EDGE_FACE_ANGLE','FACE_AREA','FACE_REGIONS']));await h.flush()
+ assert.ok(h.open(req,[...edge,'EDGE_CREASE','FACE_AREA','FACE_REGIONS']));await h.flush()
  const rows=h.rows()
  assert.deepEqual(rows.map(kind),['EDGE_LENGTH','EDGE_DIR','EDGE_FACES','EDGE_FACE_ANGLE','EDGE_CREASE','EDGE_BEVEL','EDGE_SEAM','EDGE_SHARP','EDGE_FREESTYLE','FACE_REGIONS'])
  for(const row of rows)assert.equal(row.props.disabled,!edge.includes(kind(row)))
- assert.equal(h.a.choose('EDGE_FACE_ANGLE'),false)
+ assert.equal(h.a.choose('EDGE_CREASE'),false)
  assert.equal(h.doc.activeElement.props['data-similar-pointer-kind'],'EDGE_LENGTH')
  assert.ok(h.doc.activeElement.scrolled)
  h.press('ArrowDown');assert.equal(h.doc.activeElement.props['data-similar-pointer-kind'],'EDGE_DIR')

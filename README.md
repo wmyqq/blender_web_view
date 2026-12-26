@@ -225,3 +225,7 @@ MESH-45/46：受证书约束的独立裸边等分（边选择域，边菜单 Sub
 - Ordinary direct Edit G point/edge moves preserve already-known active selection history only when the original identity and exact native coordinates are verified; unrelated operations and Undo/Redo retain existing behavior.
 
 - Object Cylinder independently sets radius and second mouse depth in all six standard orthographic views; fixed ratio markers and Edit mode remain separate, with native 32-sided caps and unchanged older behavior.
+
+- Object Cone independently sets radius and second mouse depth in all six standard orthographic views, using the original native cone with one tip; fixed-ratio and Edit paths remain separate.
+- Native Select Similar Edge Face Angle uses native world-space two-face angle, radian threshold, and original non-manifold fallback; initial unmatched wire/boundary and hidden-selection semantics follow Blender.
+- Ordinary Edit G also keeps verified original face fills and face-dot markers aligned with the draft, including shared unselected neighbor face centers, and restores known face active history only after a matching native move.

@@ -13,6 +13,7 @@ test('native mesh Select menu preserves group order, callbacks and disabled capa
     {id:'select-similar-vert-normal',label:'Vertex Normal',enabled:true,run},
     {id:'select-similar-vert-faces',label:'Vertex Faces',enabled:true,run},
     {id:'select-similar-vert-edges',label:'Vertex Edges',enabled:true,run},
+    {id:'select-similar-edge-angle',label:'Face Angle',enabled:true,run},
     {id:'select-similar-edge-seam',label:'Seam',enabled:true,run},
     {id:'select-similar-edge-sharpness',label:'Sharpness',enabled:true,run},
     {id:'select-similar-area',label:'Area',enabled:false,run},
@@ -27,7 +28,7 @@ test('native mesh Select menu preserves group order, callbacks and disabled capa
   assert.deepEqual(tree.slice(0,3).map(x=>x.id),['select-all-mesh','select-none-mesh','invert-mesh-selection'])
   assert.deepEqual(tree.filter(x=>x.children).map(x=>x.id),['more-less','similar','traits','linked','loops'])
   assert.equal(tree.find(x=>x.id==='more-less').children[0].run,run)
-  assert.deepEqual(tree.find(x=>x.id==='similar').children.map(x=>[x.id,x.enabled]),[['select-similar-vert-normal',true],['select-similar-vert-faces',true],['select-similar-vert-edges',true],['select-similar-edge-seam',true],['select-similar-edge-sharpness',true],['select-similar-area',false],['select-similar-face-sides',true],['select-similar-coplanar',true],['select-similar-face-smooth',true]])
+  assert.deepEqual(tree.find(x=>x.id==='similar').children.map(x=>[x.id,x.enabled]),[['select-similar-vert-normal',true],['select-similar-vert-faces',true],['select-similar-vert-edges',true],['select-similar-edge-angle',true],['select-similar-edge-seam',true],['select-similar-edge-sharpness',true],['select-similar-area',false],['select-similar-face-sides',true],['select-similar-coplanar',true],['select-similar-face-smooth',true]])
   assert.equal(tree.find(x=>x.id==='more-less').children[1].enabled,false)
   assert.deepEqual(tree.find(x=>x.id==='loops').children.map(x=>[x.id,x.enabled]),[['select-edge-loop',true],['select-edge-ring',false]])
   assert.ok(tree.every(n=>!n.unimplemented||n.enabled===false&&!n.run))

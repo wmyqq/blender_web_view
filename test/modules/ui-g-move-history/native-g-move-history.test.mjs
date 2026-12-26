@@ -61,3 +61,14 @@ test('stale document/revision/object/domain/selection/history, changed topology 
  assert.equal(canApplyGMoveHistory(receipt,{...before,mesh:good.mesh,revision:3,history:[1]},good,[0,1]),false)
  assert.equal(canApplyGMoveHistory(receipt,{...before,mesh:good.mesh,revision:3,history:[],ids:[1]},good,[0,1]),false)
 })
+
+test('ordinary face G restores only witnessed existing face history after same original polygon and moved vertex union',()=>{
+ const before=context(meshOf(),'f',[0],[0]),d=data(before,[0,0,.25])
+ const receipt=captureGMoveHistory(before,origin(before,[0,1,2,3]),d)
+ assert.ok(receipt);const result=resultFor(before,d,[0,1,2,3])
+ assert.deepEqual(verifiedGMoveHistory(receipt,before,result,d),[0])
+ assert.ok(canApplyGMoveHistory(receipt,{...before,mesh:result.mesh,revision:3,history:[]},result,[0]))
+ assert.equal(captureGMoveHistory(before,origin(before,[0,1]),d),null)
+ const changed=structuredClone(result);changed.mesh.faces[0]=[0,3,2,1];changed.mesh.elementIndexOverlay.faces[0][0]=[0,3,2,1]
+ assert.equal(verifiedGMoveHistory(receipt,before,changed,d),null)
+})
