@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -143,4 +143,23 @@ test('back, left and bottom UV spheres preserve signed cardinal-plane radius and
   assert.equal(backSpherePlacementSpec([0,0,0],[2001,0,0],0),null)
   assert.equal(leftSpherePlacementSpec([0,0,0],[1,2,3],0),null)
   assert.equal(bottomSpherePlacementSpec([0,0,0],[.00001,0,0],0),null)
+})
+
+test('front and right fixed cylinders use cardinal circle, towards-view depth=diameter and native limits',()=>{
+  assert.deepEqual(frontCylinderPlacementSpec([1,-.75,2],[3,-.75,3],-.75),{radius:1,depth:2,at:[2,-1.75,3]})
+  assert.deepEqual(rightCylinderPlacementSpec([.5,1,2],[.5,3,3],.5),{radius:1,depth:2,at:[1.5,2,3]})
+  assert.deepEqual(frontCylinderPlacementSpec([0,0,0],[1000,0,10],0),{radius:500,depth:1000,at:[500,-500,500]})
+  assert.equal(frontCylinderPlacementSpec([0,0,0],[1001,0,0],0),null)
+  assert.equal(rightCylinderPlacementSpec([0,0,0],[1,2,3],0),null)
+  assert.equal(rightCylinderPlacementSpec([0,0,0],[0,.00001,.00001],0),null)
+})
+
+test('back, left and bottom fixed cylinders keep signed native depth equal to diameter',()=>{
+  assert.deepEqual(backCylinderPlacementSpec([1,-.75,2],[-2,-.75,3],-.75),{radius:1.5,depth:3,at:[-.5,.75,3.5]})
+  assert.deepEqual(leftCylinderPlacementSpec([.5,1,2],[.5,-2,3],.5),{radius:1.5,depth:3,at:[-1,-.5,3.5]})
+  assert.deepEqual(bottomCylinderPlacementSpec([1,2,1.5],[3,1,1.5],1.5),{radius:1,depth:2,at:[2,1,.5]})
+  assert.deepEqual(bottomCylinderPlacementSpec([0,0,0],[1000,10,0],0),{radius:500,depth:1000,at:[500,500,-500]})
+  assert.equal(backCylinderPlacementSpec([0,0,0],[1001,0,0],0),null)
+  assert.equal(leftCylinderPlacementSpec([0,0,0],[1,2,3],0),null)
+  assert.equal(bottomCylinderPlacementSpec([0,0,0],[.00001,0,0],0),null)
 })

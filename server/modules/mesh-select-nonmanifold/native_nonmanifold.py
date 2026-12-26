@@ -1,6 +1,7 @@
 """Blender-native Select by Trait queries, on disposable original-mesh copies."""
 import bpy
 import bmesh
+from math import isfinite
 
 from proportional_move import original_topology, packed_rows
 from edit_cursor_snap import raw_selection
@@ -34,11 +35,15 @@ def native_select_loose(ob,data,*,editable,selectable,limit):
     return _native_select_trait(ob,data,editable=editable,selectable=selectable,limit=limit,loose=True)
 
 
-def _native_select_trait(ob,data,*,editable,selectable,limit,loose):
-    kind='LOOSE' if loose else KIND
+def native_select_interior(ob,data,*,editable,selectable,limit):
+    return _native_select_trait(ob,data,editable=editable,selectable=selectable,limit=limit,loose=False,interior=True)
+
+
+def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=False):
+    kind='INTERIOR_FACES' if interior else 'LOOSE' if loose else KIND
     keys={'kind','mode','ids','history','extend'} if loose else {'kind','mode','ids','history'}
     need(isinstance(data,dict) and set(data)==keys and data.get('kind')==kind and
-         data.get('mode') in (('v','e','f') if loose else ('v','e')) and
+         data.get('mode') in (('v','e','f') if loose or interior else ('v','e')) and
          (not loose or type(data.get('extend')) is bool),
          "原生特征选择的域或参数无效")
     extend=data['extend'] if loose else True
@@ -51,6 +56,17 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose):
     need(counts[0]>0 and max(counts)<=limit and len(original.loops)<=limit*4,
          "原始点边面网格超出特征选区范围")
     source=original_topology(original)
+    if interior:
+        # Native interior-face grouping scores face areas, adjacent normals
+        # and edge lengths. Reject degenerate geometry rather than feed
+        # undefined costs to Blender. Do not calculate substitute candidates.
+        lengths=[(original.vertices[e.vertices[0]].co-original.vertices[e.vertices[1]].co).length
+                 for e in original.edges]
+        need(all(isfinite(v) and abs(v)<=10000 for point in original.vertices for v in point.co) and
+             all(isfinite(length) and length>1e-8 for length in lengths) and
+             all(isfinite(f.area) and f.area>1e-8 and abs(f.normal.length-1)<1e-5
+                 for f in original.polygons),
+             "内部面原生选择需要非退化有限几何")
     flags=raw_selection(original)
     hidden=tuple(tuple(row[1] for row in group) for group in flags)
     mode=data['mode'];domain='vef'.index(mode)
@@ -108,15 +124,20 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose):
                 if mode=='f':bm.faces.active=candidates[history[-1]] if history else None
                 bmesh.update_edit_mesh(mesh,loop_triangles=False,destructive=False)
                 with context.temp_override(edit_object=probe):
-                    operator=bpy.ops.mesh.select_loose if loose else bpy.ops.mesh.select_non_manifold
+                    operator=bpy.ops.mesh.select_interior_faces if interior else bpy.ops.mesh.select_loose if loose else bpy.ops.mesh.select_non_manifold
                     need(context.edit_object==probe and len(scratch_layer.objects)==1 and operator.poll(),
                          "无法确认原生特征选择上下文")
                     # Blender4.3.2 editmesh_select.cc: Select Loose default
                     # replaces selection, explicit Extend preserves it.
                     # Non-Manifold defaults to Extend plus all five categories.
-                    result=operator(extend=extend) if loose else operator(extend=True,use_wire=True,use_boundary=True,
+                    result=operator() if interior else operator(extend=extend) if loose else operator(extend=True,use_wire=True,use_boundary=True,
                         use_multi_face=True,use_non_contiguous=True,use_verts=True)
                 need(result=={'FINISHED'},"Blender 未完成原生特征选择")
+                if interior:
+                    # Native EDBM_select_interior_faces temporarily uses
+                    # face indices for group IDs. Restore indices to the
+                    # actual unchanged BMesh topology, then prove markers.
+                    for group in groups:group.ensure_lookup_table();group.index_update()
                 verify()
                 indices=sorted(el.index for el in candidates if el.select and not el.hide)
                 native_history=list(bm.select_history)

@@ -7,7 +7,7 @@ import {viewportSelectTree} from '../../../src/viewport-select-menu.mjs'
 const require=createRequire(import.meta.url)
 const {ref,shallowRef,computed,watch}=require('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const extraction=appDeclarations(app,['canSelectNativeTrait','canSelectNonManifold','canSelectLoose','selectNonManifoldEdges','selectLooseGeometry','extendLooseGeometry','selectNativeMeshTrait'])
+const extraction=appDeclarations(app,['canSelectNativeTrait','canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry','selectNativeMeshTrait'])
 const source={name:'Mesh',count:[5,3,1],vertices:Array(5).fill([0,0,0]),edges:[[0,1],[1,2],[3,4]],faces:[[0,1,2]],hidden:{v:[4],e:[2],f:[]}}
 function harness(t){
  const calls=[],flags={grab:false,circle:false,lasso:false}
@@ -18,7 +18,7 @@ function harness(t){
    display:ref('edit'),tool:ref('select'),name:ref('Mesh'),auth:'test-token',labels:{v:'点',e:'边'},err:ref(''),status:ref(''),
    api(route,options){return new Promise((resolve,reject)=>calls.push({route,options,resolve,reject}))}}
  t.after(watch(provided.sel,()=>{provided.meshPickHistory.value=[]},{flush:'sync'}))
- const api=runAppExtraction(extraction,provided,['canSelectNonManifold','canSelectLoose','selectNonManifoldEdges','selectLooseGeometry','extendLooseGeometry'])
+ const api=runAppExtraction(extraction,provided,['canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry'])
  return {...provided,...api,flags,calls}
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve))
@@ -85,4 +85,19 @@ test('Loose never invents activity on replacement or returns a stale/forged nati
  const stale=harness(t);assert.ok(stale.selectLooseGeometry());stale.meshPickHistory.value=[]
  stale.calls[0].resolve({...receipt,kind:'LOOSE',ids:[2],history:[],extend:false});await settle()
  assert.deepEqual(stale.sel.value,[0])
+})
+
+test('Interior Faces routes the true native operator in all three original domains and retains direct history',async t=>{
+ for(const [mode,ids] of [['v',[0,1]],['e',[0,1]],['f',[0]]]){
+  const h=harness(t);h.mode.value=mode
+  assert.ok(h.canSelectInteriorFaces.value);assert.ok(h.selectInteriorFaces())
+  assert.deepEqual(JSON.parse(h.calls[0].options.body),{object:'Mesh',revision:7,selection:{kind:'INTERIOR_FACES',mode,ids:[0],history:[0]}})
+  h.calls[0].resolve({...receipt,kind:'INTERIOR_FACES',mode,ids,history:[0],extend:true});await settle()
+  assert.deepEqual(h.sel.value,ids);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.status.value,/原生内部面选择.*未写入存档/)
+ }
+ const h=harness(t);assert.ok(h.selectInteriorFaces())
+ h.calls[0].resolve({...receipt,kind:'INTERIOR_FACES',ids:[1,2],history:[1],extend:true});await settle()
+ assert.deepEqual(h.sel.value,[0]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.err.value,/无法验证/)
+ const trait=viewportSelectTree(['select-non-manifold','select-loose','select-interior-faces','select-faces-by-sides'].map(id=>({id,label:id,enabled:true,run:h.selectInteriorFaces}))).find(x=>x.id==='traits')
+ assert.deepEqual(trait.children.map(x=>x.id),['select-non-manifold','select-loose','select-interior-faces','select-faces-by-sides'])
 })

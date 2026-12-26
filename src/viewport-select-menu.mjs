@@ -7,7 +7,7 @@ export const selectionMenuOrder=[
   group('more-less','扩大／缩小选区',['select-more','select-less']),'|',
   group('similar','选择相似',['select-similar-edge-length','select-similar-edge-direction','select-similar-edge-face-count',
     'select-similar-material','select-similar-area','select-similar-perimeter','select-similar-normal']),
-  group('traits','按特征选择',['select-non-manifold','select-loose','select-faces-by-sides']),
+  group('traits','按特征选择',['select-non-manifold','select-loose','select-interior-faces','select-faces-by-sides']),
   group('linked','选择相连',['select-linked','select-shortest-path']),
   group('loops','选择循环',['select-edge-loop','select-edge-ring','select-loop-region','select-loop-region-larger','select-face-region-boundary','select-boundary']),'|',
   'select-sharp-mesh','select-axis-mesh','|','select-by-attribute'

@@ -595,12 +595,14 @@ const canSelectNativeTrait=computed(()=>canInvertMeshSelection.value&&['v','e','
   ['vertices','edges','faces'].every((key,i)=>Array.isArray(mesh.value[key])&&mesh.value[key].length===mesh.value.count[i]))
 const canSelectNonManifold=computed(()=>canSelectNativeTrait.value&&['v','e'].includes(mode.value))
 const canSelectLoose=computed(()=>canSelectNativeTrait.value)
+const canSelectInteriorFaces=computed(()=>canSelectNativeTrait.value)
 function selectNonManifoldEdges(){return selectNativeMeshTrait('NON_MANIFOLD',true)}
 function selectLooseGeometry(){return selectNativeMeshTrait('LOOSE',false)}
+function selectInteriorFaces(){return selectNativeMeshTrait('INTERIOR_FACES',true)}
 function extendLooseGeometry(){return selectNativeMeshTrait('LOOSE',true)}
 function selectNativeMeshTrait(kind,extend){
-  const loose=kind==='LOOSE',label=loose?'松散几何':'非流形选择'
-  if(!(loose?canSelectLoose.value:canSelectNonManifold.value)||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||
+  const loose=kind==='LOOSE',interior=kind==='INTERIOR_FACES',label=loose?'松散几何':interior?'内部面选择':'非流形选择'
+  if(!(loose?canSelectLoose.value:interior?canSelectInteriorFaces.value:canSelectNonManifold.value)||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||
      extrudeActive.value||vp?.hasGrab()||vp?.isCircleSelecting()||vp?.isLassoSelecting())return false
   const source=mesh.value,sourceState=state.value,selected=sel.value,historyRef=meshPickHistory.value,
     epoch=regionEpoch,revision=sourceState.revision,object=name.value,activeMode=mode.value
@@ -2894,7 +2896,14 @@ const cardinalObjectSpherePlacement={
   left:{label:'左视',plane:'YZ',axis:0,sign:-1,marker:'LEFT_ORTHO_OBJECT_UV_SPHERE',rotation:[-90,0,90]},
   bottom:{label:'底视',plane:'XY',axis:2,sign:-1,marker:'BOTTOM_ORTHO_OBJECT_UV_SPHERE',rotation:[180,0,0]}
 }
-const objectPrimitivePlacementKinds=computed(()=>Object.hasOwn(cardinalObjectSpherePlacement,camera.value)?['cube','uv_sphere']:camera.value==='top'?Object.keys(primitivePlacementTools):[])
+const cardinalObjectCylinderPlacement={
+  front:{...cardinalObjectSpherePlacement.front,marker:'FRONT_ORTHO_OBJECT_CYLINDER'},
+  side:{...cardinalObjectSpherePlacement.side,marker:'RIGHT_ORTHO_OBJECT_CYLINDER'},
+  back:{...cardinalObjectSpherePlacement.back,marker:'BACK_ORTHO_OBJECT_CYLINDER'},
+  left:{...cardinalObjectSpherePlacement.left,marker:'LEFT_ORTHO_OBJECT_CYLINDER'},
+  bottom:{...cardinalObjectSpherePlacement.bottom,marker:'BOTTOM_ORTHO_OBJECT_CYLINDER'}
+}
+const objectPrimitivePlacementKinds=computed(()=>Object.hasOwn(cardinalObjectCylinderPlacement,camera.value)?['cube','uv_sphere','cylinder']:Object.hasOwn(cardinalObjectSpherePlacement,camera.value)?['cube','uv_sphere']:camera.value==='top'?Object.keys(primitivePlacementTools):[])
 const editPrimitivePlacementKinds=computed(()=>{
   if(!writable.value||!mesh.value||mesh.value.objectGrabBlock!==null)return []
   if(editCubeTranslationMatrix(mesh.value.matrix))return ['cube','uv_sphere','ico_sphere','cylinder','cone']
@@ -2931,20 +2940,21 @@ function activateCubePlacement(kind='cube',toggle=true){
     return
   }
   if(activePrimitivePlacement.value)cancelCubePlacement()
-  const frontFixed=display.value==='object'&&camera.value==='front'&&['cube','uv_sphere'].includes(kind)
-  const rightFixed=display.value==='object'&&camera.value==='side'&&['cube','uv_sphere'].includes(kind)
-  const backFixed=display.value==='object'&&camera.value==='back'&&['cube','uv_sphere'].includes(kind)
-  const leftFixed=display.value==='object'&&camera.value==='left'&&['cube','uv_sphere'].includes(kind)
-  const bottomFixed=display.value==='object'&&camera.value==='bottom'&&['cube','uv_sphere'].includes(kind)
+  const frontFixed=display.value==='object'&&camera.value==='front'&&['cube','uv_sphere','cylinder'].includes(kind)
+  const rightFixed=display.value==='object'&&camera.value==='side'&&['cube','uv_sphere','cylinder'].includes(kind)
+  const backFixed=display.value==='object'&&camera.value==='back'&&['cube','uv_sphere','cylinder'].includes(kind)
+  const leftFixed=display.value==='object'&&camera.value==='left'&&['cube','uv_sphere','cylinder'].includes(kind)
+  const bottomFixed=display.value==='object'&&camera.value==='bottom'&&['cube','uv_sphere','cylinder'].includes(kind)
   cubePlacementIntent.value=Object.freeze({state:state.value,workspace:workspace.value,selection:objectSelection.value,
     host:host.value,cursor:cursorWorld.value,baseX:cursorWorld.value[0],baseZ:cursorWorld.value[2],baseY:cursorWorld.value[1],view:camera.value,frontFixed,rightFixed,backFixed,leftFixed,bottomFixed,kind,display:display.value,editMode:mode.value,oldSelection:Object.freeze([...sel.value]),object:name.value,
     rectangle:!frontFixed&&!rightFixed&&!backFixed&&!leftFixed&&!bottomFixed&&display.value==='object'&&kind==='cube'&&cubePlacementAspect.value!=='FIXED',
-    independentCylinder:display.value==='object'&&kind==='cylinder'&&cylinderPlacementAspect.value!=='FIXED',
+    independentCylinder:!frontFixed&&!rightFixed&&!backFixed&&!leftFixed&&!bottomFixed&&display.value==='object'&&kind==='cylinder'&&cylinderPlacementAspect.value!=='FIXED',
     mouseDepth:!frontFixed&&!rightFixed&&!backFixed&&!leftFixed&&!bottomFixed&&display.value==='object'&&((kind==='cube'&&cubePlacementAspect.value==='MOUSE')||(kind==='cylinder'&&cylinderPlacementAspect.value==='MOUSE')||(kind==='cone'&&conePlacementAspect.value==='MOUSE'))})
   tool.value=primitivePlacementTools[kind]
   const sphereCardinal=display.value==='object'&&kind==='uv_sphere'?cardinalObjectSpherePlacement[camera.value]:null
   const cardinalAxis=sphereCardinal?'XYZ'[sphereCardinal.axis]:''
-  status.value=sphereCardinal?'标准'+sphereCardinal.label+'正交 UV 球体：游标 '+cardinalAxis+' 平面拖 '+sphereCardinal.plane+' 圆形，朝 '+(sphereCardinal.sign>0?'+':'−')+cardinalAxis+' 偏移半径，固定32×16；松开原生创建，Esc取消 · 未写入存档':bottomFixed?'标准底视正交固定立方体：游标 Z 平面拖 XY 方形，朝视图（−Z）延伸同长度；松开原生创建，Esc取消 · 未写入存档':leftFixed?'标准左视正交固定立方体：游标 X 平面拖 YZ 方形，朝视图（−X）延伸同长度；松开原生创建，Esc取消 · 未写入存档':backFixed?'标准后视正交固定立方体：游标 Y 平面拖 XZ 方形，朝视图（+Y）延伸同长度；松开原生创建，Esc取消 · 未写入存档':rightFixed?'标准右视正交固定立方体：游标 X 平面拖 YZ 方形，朝视图（+X）延伸同长度；松开原生创建，Esc取消 · 未写入存档':frontFixed?'标准前视正交固定立方体：游标 Y 平面拖 XZ 方形，朝视图（−Y）延伸同长度；松开原生创建，Esc取消 · 未写入存档':display.value==='edit'?'编辑网格固定'+primitivePlacementLabels[kind]+'：顶视正交游标 Z 平面拖动，松开原生追加到当前网格并选择新元素，Esc取消 · 未写入存档':cubePlacementIntent.value.mouseDepth?'顶视正交'+(kind==='cube'?'长方体':primitivePlacementLabels[kind])+'：拖底面，释放锁定，向屏幕右上移动鼠标定正 Z 高，再次按左键确认；Esc取消 · 未写入存档':cubePlacementIntent.value.rectangle?'顶视正交长方体：拖出独立宽度 X 与深度 Y，松开后输入高度 Z 并确认 · 未写入存档':cubePlacementIntent.value.independentCylinder?'顶视正交圆柱体：拖出圆形底面半径，松开后输入独立高度 Z 并确认 · 未写入存档':'顶视正交固定比例'+primitivePlacementLabels[kind]+(kind==='cylinder'?'（高=直径）':kind==='cone'?'（高=底直径，顶半径0）':kind==='ico_sphere'?'（细分2，名义直径引导）':'')+'：在游标 Z 平面拖动对角，松开原生创建，Esc取消 · 未写入存档'
+  const cylinderCardinal=display.value==='object'&&kind==='cylinder'?cardinalObjectCylinderPlacement[camera.value]:null
+  status.value=cylinderCardinal?'标准'+cylinderCardinal.label+'正交固定圆柱体：游标 '+'XYZ'[cylinderCardinal.axis]+' 平面拖 '+cylinderCardinal.plane+' 圆形底，朝 '+(cylinderCardinal.sign>0?'+':'−')+'XYZ'[cylinderCardinal.axis]+' 延伸直径长度；32边、NGON、松开原生创建，Esc取消 · 未写入存档':sphereCardinal?'标准'+sphereCardinal.label+'正交 UV 球体：游标 '+cardinalAxis+' 平面拖 '+sphereCardinal.plane+' 圆形，朝 '+(sphereCardinal.sign>0?'+':'−')+cardinalAxis+' 偏移半径，固定32×16；松开原生创建，Esc取消 · 未写入存档':bottomFixed?'标准底视正交固定立方体：游标 Z 平面拖 XY 方形，朝视图（−Z）延伸同长度；松开原生创建，Esc取消 · 未写入存档':leftFixed?'标准左视正交固定立方体：游标 X 平面拖 YZ 方形，朝视图（−X）延伸同长度；松开原生创建，Esc取消 · 未写入存档':backFixed?'标准后视正交固定立方体：游标 Y 平面拖 XZ 方形，朝视图（+Y）延伸同长度；松开原生创建，Esc取消 · 未写入存档':rightFixed?'标准右视正交固定立方体：游标 X 平面拖 YZ 方形，朝视图（+X）延伸同长度；松开原生创建，Esc取消 · 未写入存档':frontFixed?'标准前视正交固定立方体：游标 Y 平面拖 XZ 方形，朝视图（−Y）延伸同长度；松开原生创建，Esc取消 · 未写入存档':display.value==='edit'?'编辑网格固定'+primitivePlacementLabels[kind]+'：顶视正交游标 Z 平面拖动，松开原生追加到当前网格并选择新元素，Esc取消 · 未写入存档':cubePlacementIntent.value.mouseDepth?'顶视正交'+(kind==='cube'?'长方体':primitivePlacementLabels[kind])+'：拖底面，释放锁定，向屏幕右上移动鼠标定正 Z 高，再次按左键确认；Esc取消 · 未写入存档':cubePlacementIntent.value.rectangle?'顶视正交长方体：拖出独立宽度 X 与深度 Y，松开后输入高度 Z 并确认 · 未写入存档':cubePlacementIntent.value.independentCylinder?'顶视正交圆柱体：拖出圆形底面半径，松开后输入独立高度 Z 并确认 · 未写入存档':'顶视正交固定比例'+primitivePlacementLabels[kind]+(kind==='cylinder'?'（高=直径）':kind==='cone'?'（高=底直径，顶半径0）':kind==='ico_sphere'?'（细分2，名义直径引导）':'')+'：在游标 Z 平面拖动对角，松开原生创建，Esc取消 · 未写入存档'
   host.value?.querySelector('canvas')?.focus({preventScroll:true})
 }
 function cubePlacementPreview(spec){
@@ -2986,6 +2996,19 @@ function confirmPrimitiveHeight(){
     params,at:result.at,rotation:[0,0,0]})
 }
 function commitCubePlacement(scope,spec){
+  const cylinderCardinal=scope?.kind==='cylinder'&&scope.display==='object'?cardinalObjectCylinderPlacement[scope.view]:null
+  if(cylinderCardinal){
+    const radius=spec?.radius,{axis,sign,marker,rotation}=cylinderCardinal
+    const valid=scope===cubePlacementScope()&&camera.value===scope.view&&
+      Number.isFinite(radius)&&radius>=.0001&&radius<=500&&spec.depth===radius*2&&
+      Array.isArray(spec.at)&&spec.at.length===3&&spec.at.every(n=>Number.isFinite(n)&&Math.abs(n)+radius<=10000)&&
+      spec.at[axis]===Math.fround(scope.cursor[axis]+sign*radius)&&!modePieModalPresent()
+    if(!valid){cancelCubePlacement('正交固定圆柱体放置已失效');return}
+    cubePlacementIntent.value=null;tool.value='select'
+    void edit('primitive',{kind:'cylinder',geometryMode:'object',selectMode:mode.value,placement:marker,
+      params:{radius,depth:spec.depth,vertices:32,end_fill_type:'NGON',uv:true},at:spec.at,rotation})
+    return
+  }
   const sphereCardinal=scope?.kind==='uv_sphere'&&scope.display==='object'?cardinalObjectSpherePlacement[scope.view]:null
   if(sphereCardinal){
     const radius=spec?.radius,{axis,sign,marker,rotation}=sphereCardinal
@@ -5967,6 +5990,7 @@ const opCatalog=computed(()=>{
   add('select-similar-normal','按相似法线方向选面',['Select Similar Normal','Face Normals'],'选择 › 选择相似',canSelectArea.value,()=>openSimilarFaceMetric('NORMAL'))
   add('select-similar-perimeter','按相似周长选面',['Select Similar Perimeter','Face Perimeter'],'选择 › 选择相似',canSelectArea.value,()=>openSimilarFaceMetric('PERIMETER'))
   add('select-faces-by-sides','按边数选面',['Select Faces by Sides','Select by Face Sides'],'选择 › 按特征全选',canSelectBySides.value,openBySides)
+  add('select-interior-faces','选择内部面',['Select Interior Faces','Interior Faces'],'选择 › 按特征全选',canSelectInteriorFaces.value,selectInteriorFaces)
   add('select-loose-extend','扩展 · 松散几何（网页附加）',['Select Loose Geometry Extend','Select Loose Extend'],'选择 › 按特征全选',canSelectLoose.value,extendLooseGeometry)
   add('select-loose','选择松散几何',['Select Loose Geometry','Select Loose'],'选择 › 按特征全选',canSelectLoose.value,selectLooseGeometry)
   add('select-non-manifold','选择非流形',['Select Non-Manifold','Non Manifold'],'选择 › 按特征全选',canSelectNonManifold.value,selectNonManifoldEdges)
@@ -9571,7 +9595,7 @@ function runEditViewportAux(id){
                 </select>
               </label>
               <label v-if="display==='object'&&activePrimitivePlacement==='cylinder'" class="pivot-menu" title="固定高、数值高，或标准顶视正交下沿屏幕右上对角鼠标定正 Z 高（不支持负高、滚转或吸附）">
-                <select aria-label="圆柱体放置比例" :value="cylinderPlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cylinder')" :disabled="!!primitiveHeightDraft">
+                <select aria-label="圆柱体放置比例" :value="camera==='top'?cylinderPlacementAspect:'FIXED'" @change="e=>changePrimitivePlacementAspect(e,'cylinder')" :disabled="camera!=='top'||!!primitiveHeightDraft">
                   <option value="FIXED">高=直径</option><option value="INDEPENDENT">独立半径高（数值）</option><option value="MOUSE">独立半径高（鼠标）</option>
                 </select>
               </label>

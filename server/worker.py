@@ -129,7 +129,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-select-nonmanifold"))
 try:
-    from native_nonmanifold import native_select_nonmanifold, native_select_loose
+    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
@@ -3818,6 +3818,11 @@ def build_primitive(data):
     # the new certified cardinal markers, without changing legacy Add.
     if kind=='uv_sphere' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_UV_SPHERE_PLACEMENT:
         native_options={**options,'radius':1,'scale':(options['radius'],)*3}
+    # Native modal fixed cylinder likewise uses radius=1, depth=2 and
+    # uniform placement scale=physical radius. Keep the existing history
+    # parameters and all legacy primitive calls unchanged.
+    if kind=='cylinder' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CYLINDER_PLACEMENT:
+        native_options={**options,'radius':1,'depth':2,'scale':(options['radius'],)*3}
     status=fn(location=pos,rotation=tuple(math.radians(v) for v in rot),
               **native_options,**{('generate_uvs' if kind=='torus' else 'calc_uvs'):make_uv})
     require('FINISHED' in status,"Blender 未创建几何体")
@@ -3916,6 +3921,59 @@ def verify_cardinal_ortho_object_uv_sphere(ob,data):
             all(abs(min(p[k] for p in points)-(float(center[k])-radius))<=tolerance and
                 abs(max(p[k] for p in points)-(float(center[k])+radius))<=tolerance for k in range(3)),
             f"原生{label} UV 球体世界半径、极点或范围不符合放置")
+
+# Only the certified non-top standard fixed-cylinder pointer placements.
+CARDINAL_OBJECT_CYLINDER_PLACEMENT={
+    'FRONT_ORTHO_OBJECT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
+    'RIGHT_ORTHO_OBJECT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
+    'BACK_ORTHO_OBJECT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
+    'LEFT_ORTHO_OBJECT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
+    'BOTTOM_ORTHO_OBJECT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],
+}
+
+def validate_cardinal_ortho_object_cylinder(data):
+    label,axis,sign,rotation,_=CARDINAL_OBJECT_CYLINDER_PLACEMENT[data['placement']]
+    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
+            data.get('kind')=='cylinder' and data.get('geometryMode')=='object' and data.get('selectMode') in {'v','e','f'} and
+            data.get('rotation')==rotation,f"{label}正交固定圆柱体参数无效")
+    params=data.get('params')
+    require(isinstance(params,dict) and set(params)=={'radius','depth','vertices','end_fill_type','uv'} and
+            type(params['vertices']) is int and params['vertices']==32 and params['end_fill_type']=='NGON' and
+            params.get('uv') is True,f"{label}正交圆柱体仅支持 32 边、NGON 封口及原生 UV")
+    radius=numeric(params['radius'],.0001,500)
+    require(numeric(params['depth'],.0001,1000)==radius*2,f"{label}正交圆柱体高度必须等于直径")
+    position=coords(data.get('at'))
+    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*radius,0,0)).x
+    axis_name='XYZ'[axis]
+    direction=('+' if sign>0 else '−')+axis_name
+    require(position[axis]==expected,f"{label}正交圆柱体必须从原生游标 {axis_name} 朝 {direction} 放置")
+    require(all(abs(v)+radius<=10000 and Vector((v-radius,0,0)).x!=Vector((v+radius,0,0)).x for v in position),
+            f"{label}正交圆柱体超出有效世界范围")
+
+def verify_cardinal_ortho_object_cylinder(ob,data):
+    label,axis,_,_,basis_rows=CARDINAL_OBJECT_CYLINDER_PLACEMENT[data['placement']]
+    require(tuple(sizes(ob.data))==(64,96,34) and ob.data.uv_layers.active is not None and
+            tuple(ob.scale)==(1,1,1),f"原生{label}圆柱体几何或 UV 无效")
+    bpy.context.view_layer.update()
+    basis=Matrix(basis_rows)
+    require(all(abs(ob.matrix_world[r][c]-basis[r][c])<=2e-6 for r in range(3) for c in range(3)),
+            f"原生{label}圆柱体朝向不符合放置")
+    center=coords(data['at'])
+    radius=float(data['params']['radius'])
+    tolerance=min(radius*.01,max(4e-6,radius*4e-6,max(abs(v) for v in center)*4e-6))
+    points={v.index:tuple(ob.matrix_world@v.co) for v in ob.data.vertices}
+    rings=[{i for i,p in points.items() if abs(p[axis]-(float(center[axis])+sign*radius))<=tolerance}
+           for sign in (-1,1)]
+    u,v=(axis+1)%3,(axis+2)%3
+    require(len(set(points.values()))==64 and len(rings[0])==len(rings[1])==32 and rings[0].isdisjoint(rings[1]) and
+            all(abs(math.hypot(p[u]-center[u],p[v]-center[v])-radius)<=tolerance for p in points.values()),
+            f"原生{label}圆柱体世界底顶环或半径不符合放置")
+    faces=[set(f.vertices) for f in ob.data.polygons]
+    caps=[f for f in faces if len(f)==32]
+    sides=[f for f in faces if len(f)==4]
+    require(len(faces)==34 and len(caps)==2 and all(ring in caps for ring in rings) and
+            len(sides)==32 and all(all(len(f&ring)==2 for ring in rings) for f in sides),
+            f"原生{label}圆柱体 NGON 封口或侧面不符合放置")
 
 EDIT_POINTER_PRIMITIVES={
     'TOP_ORTHO_EDIT_CUBE':('cube',(8,12,6)),
@@ -4727,6 +4785,8 @@ def execute(p):
     if op == 'select_region':
         ob=obj_named(p.get('object'))
         data=p.get('data')
+        if isinstance(data,dict) and data.get('kind')=='INTERIOR_FACES':
+            return native_select_interior(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='LOOSE':
             return native_select_loose(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='NON_MANIFOLD':
@@ -5850,8 +5910,11 @@ def execute(p):
     primitive=None
     cardinal_cube=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CUBE_PLACEMENT
     cardinal_uv_sphere=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_UV_SPHERE_PLACEMENT
+    cardinal_cylinder=op=='primitive' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_OBJECT_CYLINDER_PLACEMENT
     if op in {'cube','primitive','adjust_primitive'} and 'placement' in data:
-        if cardinal_uv_sphere:
+        if cardinal_cylinder:
+            validate_cardinal_ortho_object_cylinder(data)
+        elif cardinal_uv_sphere:
             validate_cardinal_ortho_object_uv_sphere(data)
         elif cardinal_cube:
             validate_cardinal_ortho_object_cube(data)
@@ -5870,6 +5933,7 @@ def execute(p):
         ob,primitive=build_primitive({**data,**({'kind':'cube'} if op=='cube' else {})})
         if cardinal_cube:verify_cardinal_ortho_object_cube(ob,data)
         if cardinal_uv_sphere:verify_cardinal_ortho_object_uv_sphere(ob,data)
+        if cardinal_cylinder:verify_cardinal_ortho_object_cylinder(ob,data)
         if current:
             old=current.data
             current.data=ob.data
