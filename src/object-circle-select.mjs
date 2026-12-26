@@ -24,7 +24,7 @@ export function objectCircleOrigins(state){
 // Mirrors ED_view3d_project_float_global: CLIP_WIN | CLIP_NEAR (local
 // clipping planes aren't exposed by this viewport). The native default does
 // not test CLIP_FAR; w is absolute in view3d_project.cc.
-export function createObjectCirclePicker(origins,camera,width,height){
+export function projectObjectOrigins(origins,camera,width,height){
   if(!Array.isArray(origins)||![width,height].every(n=>Number.isFinite(n)&&n>0))return null
   camera.updateMatrixWorld(true)
   const points=[]
@@ -38,6 +38,11 @@ export function createObjectCirclePicker(origins,camera,width,height){
     if(sx<=0||sx>=width||sy<=0||sy>=height)continue
     points.push({name,x:sx,y:sy})
   }
+  return points
+}
+export function createObjectCirclePicker(origins,camera,width,height){
+  const points=projectObjectOrigins(origins,camera,width,height)
+  if(!points)return null
   return {pick(c,radius,eligible=()=>true){
     return points.filter(p=>eligible(p.name)&&(p.x-c.x)**2+(p.y-c.y)**2<=radius**2).map(p=>p.name)
   }}

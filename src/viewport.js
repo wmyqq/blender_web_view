@@ -30,6 +30,7 @@ import {cursorPlacement,visibleObjectHit} from './object-pick.js'
 import {pickBox} from './select.js'
 import {objectBoxRaster} from './object-box-select.mjs'
 import {createObjectCirclePicker} from './object-circle-select.mjs'
+import {createObjectLassoProjection} from './object-lasso-select.mjs'
 import {buildEdgePickIndex,edgePickCandidates} from './edge-pick-index.mjs'
 import {cutFractions,buildEdgeRingIndex,edgeRingFromIndex,slideFraction,typedSlidePercent} from './loopcut.js'
 import {bevelWheelSteps} from './bevel-wheel.mjs'
@@ -118,7 +119,7 @@ export function viewport(host, handlers){
   // stored in the parent's converted coordinates and uses blender(delta).
   anchor.quaternion.setFromRotationMatrix(convertMatrix)
   g.add(anchor)
-  // Object Move and Rotate use the world basis, independent of the object's
+  // Object Move, Rotate and Scale use the world basis, independent of the object's
   // own rotation/nonuniform scale. A scene-root anchor avoids inherited TRS.
   const objectToolAnchor=new T.Object3D()
   objectToolAnchor.quaternion.setFromRotationMatrix(convertMatrix)
@@ -152,6 +153,32 @@ export function viewport(host, handlers){
     if(o.name==='E'&&ring.radius===.75){o.material.color.setHex(0xe5e5e5);o.material.opacity=.8}
   })
   for(const o of unsupportedRings){o.removeFromParent();o.geometry?.dispose()}
+  // Identify the scale gizmo and its picker by the central BoxGeometry
+  // (Move uses an octahedron). Keep their axis handles paired. Uniform
+  // scaling remains available independently of the native alignment map.
+  const scaleGroups=[],scaleAxisHandles=[]
+  transformHelper.traverse(group=>{
+    if(group.children.some(o=>o.name==='XYZ'&&o.geometry?.type==='BoxGeometry'))scaleGroups.push(group)
+  })
+  for(const group of scaleGroups){
+    for(const o of [...group.children]){
+      if(['XY','XZ','YZ'].includes(o.name)){o.removeFromParent();o.geometry?.dispose()}
+      else if(['X','Y','Z'].includes(o.name))scaleAxisHandles.push({o,group})
+      else if(o.name==='XYZ'&&o.geometry.parameters.width===.1){
+        // Match the existing central picker box and make the uniform
+        // handle white and sufficiently wide for a nonzero grab radius.
+        o.geometry.dispose();o.geometry=new T.BoxGeometry(.2,.2,.2)
+        o.material=o.material.clone();o.material.opacity=.8
+      }
+    }
+  }
+  function configureObjectScaleAxes(axes){
+    for(const {o,group} of scaleAxisHandles){
+      const allowed=Number.isInteger(axes?.[o.name])
+      if(allowed&&o.parent!==group)group.add(o)
+      if(!allowed&&o.parent===group)o.removeFromParent()
+    }
+  }
   scene.add(transformHelper)
   const axisGuide=createModalAxisGuide(T,scene)
   const grids=new T.Group();scene.add(grids)
@@ -172,13 +199,27 @@ export function viewport(host, handlers){
   const key=new T.DirectionalLight(0xffffff,1.6);key.position.set(5,8,6);scene.add(key)
   const rc=new T.Raycaster()
   const ndc = new T.Vector2()
-  let mesh=null, meshBase=null, sel=[], mode='v', wire=true, shading='SOLID', mirror=true, tool='select', moving=false, busy=false
+  let mesh=null, meshBase=null, sel=[], activeElement=null, mode='v', wire=true, shading='SOLID', mirror=true, tool='select', moving=false, busy=false
   let span=5, geometry, solid, lines, points, selected, evaluated, solved, display='edit', loopLine=null, loopIndex=null, loopRoute=null, loopSlide=null, navGesture=null, rightModalUntil=0, dragStart, scheduled=0, pointer=null
   let faceOrientation=false,materialType='SINGLE',previewing=false,solidMaterial=null,solvedMaterial
   let forbiddenObjectPicks=new Set()
   let operandWire='',activeOutline=null,solvedOutline=null,objectSelection={selected:[],active:null}
   const floatAttr = arr=>new T.Float32BufferAttribute(arr,3)
   const geo=arr=>new T.BufferGeometry().setAttribute('position',floatAttr(arr))
+  // Blender 4.3 factory theme and overlay shader: normal/selected/active edit
+  // elements are separate states; active comes only from the existing pick history.
+  const editColors={base:new T.Color(0x000000),vertex:new T.Color(0xff7a00),edge:new T.Color(0xffd800),
+    face:new T.Color(0xffb700),faceDot:new T.Color(0xff8a00),active:new T.Color(0xffffff)}
+  const editActiveFace=editColors.face.clone().lerp(editColors.active,.5)
+  function selectionGeometry(positions,elementIds,copies,color,activeColor=editColors.active){
+    const result=geo(positions),colors=new Float32Array(elementIds.length*copies*3)
+    let offset=0
+    for(const id of elementIds){
+      const tint=id===activeElement?activeColor:color
+      for(let i=0;i<copies;i++){colors[offset++]=tint.r;colors[offset++]=tint.g;colors[offset++]=tint.b}
+    }
+    return result.setAttribute('color',floatAttr(colors))
+  }
   function renderScene(){
     circle?.check();lasso?.check()
     if(proportionalViewContext)checkProportionalViewGuard()
@@ -353,13 +394,15 @@ export function viewport(host, handlers){
     })
     lines=new T.LineSegments(wireGeometry,wireMaterials.length>1?wireMaterials:
       wireMaterials[0]??new T.LineBasicMaterial({color:0x202020}))
-    points=new T.Points(geo(vertices(mesh.vertices.map((_,i)=>i))),new T.PointsMaterial({color:0xffa34f,size:4,sizeAttenuation:false}))
+    points=new T.Points(geo(vertices(mesh.vertices.map((_,i)=>i))),new T.PointsMaterial({color:0x000000,size:6,sizeAttenuation:false}))
     const faceCenters=mesh.faces.flatMap(ids=>{
       const c=new T.Vector3()
       for(const i of ids)c.add(convert(mesh.vertices[i]))
       return c.multiplyScalar(1/ids.length).toArray()
     })
-    facePoints=new T.Points(geo(faceCenters),new T.PointsMaterial({color:0xffa34f,size:5,sizeAttenuation:false,depthTest:false}))
+    facePoints=new T.Points(geo(faceCenters).setAttribute('color',floatAttr(new Float32Array(faceCenters.length))),
+      new T.PointsMaterial({color:0xffffff,vertexColors:true,size:3,sizeAttenuation:false,transparent:true,depthTest:false,depthWrite:false}))
+    facePoints.renderOrder=4
     points.geometry.setIndex(mesh.vertices.map((_,i)=>i).filter(i=>!hidden.v.has(i)))
     facePoints.geometry.setIndex(mesh.faces.map((_,i)=>i).filter(i=>!hidden.f.has(i)))
     meshGroup.add(solid,lines,points,facePoints,activeOutline)
@@ -436,7 +479,7 @@ export function viewport(host, handlers){
       else solved.material.visible=!wireframe
     }
     lines.visible=!useSolved&&(wireframe||wire||edit&&(mode==='e'||tool==='loop'))
-    const wireColorHex=wireframe?(edit?0xa9adb0:wireColor(mesh.name)):0x202020
+    const wireColorHex=wireframe?(edit?0xa9adb0:wireColor(mesh.name)):(edit?0x000000:0x202020)
     const wireMaterials=Array.isArray(lines.material)?lines.material:[lines.material]
     for(const material of wireMaterials)material.color.setHex(edit?(material.userData.markerColor??wireColorHex):wireColorHex)
     points.visible=edit&&mode==='v'
@@ -449,6 +492,14 @@ export function viewport(host, handlers){
     if(solidMaterial)solidMaterial.apply(wantsMaterial,!wireframe)
     else solid.material.visible=!wireframe
     facePoints.visible=through&&mode==='f'
+    if(facePoints.visible){
+      const faces=new Set(sel),colors=facePoints.geometry.attributes.color
+      for(let i=0;i<mesh.faces.length;i++){
+        const tint=i===activeElement?editColors.active:faces.has(i)?editColors.faceDot:editColors.base
+        colors.setXYZ(i,tint.r,tint.g,tint.b)
+      }
+      colors.needsUpdate=true
+    }
     if(solid.material.transparent!==through){solid.material.transparent=through;solid.material.needsUpdate=true}
     solid.material.opacity=through?.23:1
     solid.material.depthWrite=!through
@@ -462,12 +513,15 @@ export function viewport(host, handlers){
     }
     const ids=edit?idsOfSelection():[]
     if(ids.length){
-      if(mode==='v') selected=new T.Points(geo(vertices(ids)),new T.PointsMaterial({color:0xffbd6d,size:9,sizeAttenuation:false, depthTest:false}))
-      else if(mode==='e')selected=new T.LineSegments(geo(vertices(sel.flatMap(i=>mesh.edges[i]||[]))),new T.LineBasicMaterial({color:0xffb260,depthTest:false}))
+      if(mode==='v') selected=new T.Points(selectionGeometry(vertices(ids),ids,1,editColors.vertex),
+        new T.PointsMaterial({color:0xffffff,vertexColors:true,size:6,sizeAttenuation:false,depthTest:!through&&!wireframe,depthWrite:false}))
+      else if(mode==='e')selected=new T.LineSegments(selectionGeometry(vertices(sel.flatMap(i=>mesh.edges[i]||[])),sel,2,editColors.edge),
+        new T.LineBasicMaterial({color:0xffffff,vertexColors:true,depthTest:!through&&!wireframe,depthWrite:false}))
       else{
         const active=new Set(sel)
-        selected=new T.Mesh(geo(vertices(mesh.tri.filter(t=>active.has(t[3])).flatMap(t=>t.slice(0,3)))),
-          new T.MeshBasicMaterial({color:0xffb060,opacity:.45,transparent:true,side:T.DoubleSide,depthWrite:false}))
+        const tris=mesh.tri.filter(t=>active.has(t[3]))
+        selected=new T.Mesh(selectionGeometry(vertices(tris.flatMap(t=>t.slice(0,3))),tris.map(t=>t[3]),3,editColors.face,editActiveFace),
+          new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,opacity:wireframe?.12:.2,transparent:true,side:T.DoubleSide,depthWrite:false}))
       }
       selected.renderOrder=3;meshGroup.add(selected)
       anchor.position.set(0,0,0);for(const i of ids) anchor.position.add(convert(mesh.vertices[i]))
@@ -476,11 +530,13 @@ export function viewport(host, handlers){
         tx.setMode('translate');tx.setSize(.72);tx.attach(anchor)
       }
     }else if(objectVisual&&!grab&&!busy&&
-      (tool==='move'&&handlers.objectToolMoveScope?.()||tool==='rotate'&&handlers.objectToolRotateScope?.())){
+      (tool==='move'&&handlers.objectToolMoveScope?.()||tool==='rotate'&&handlers.objectToolRotateScope?.()||tool==='scale'&&handlers.objectToolScaleScope?.())){
       g.updateMatrixWorld(true)
       objectToolAnchor.position.setFromMatrixPosition(g.matrixWorld)
       objectToolAnchor.quaternion.setFromRotationMatrix(convertMatrix)
-      tx.setMode(tool==='rotate'?'rotate':'translate');tx.setSize(.72)
+      objectToolAnchor.scale.set(1,1,1)
+      if(tool==='scale')configureObjectScaleAxes(mesh.objectScaleAxes)
+      tx.setMode(tool==='move'?'translate':tool);tx.setSize(.72)
       objectToolAnchor.updateMatrixWorld(true)
       tx.attach(objectToolAnchor)
     }
@@ -674,7 +730,7 @@ export function viewport(host, handlers){
       next.objectSelection.selected[0]!==mesh?.name)))cancelTransformDrag()
     if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
     grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
-    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;tool=next.tool;wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
+    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
   function project(type){
     const next=type==='ortho'?orthographic:perspective
     if(next===camera)return
@@ -873,14 +929,16 @@ export function viewport(host, handlers){
   tx.addEventListener('dragging-changed',({value})=>{moving=value;orbit.enabled=!value;frame()})
   tx.addEventListener('mouseDown',()=>{
     if(tx.object===objectToolAnchor){
-      const kind=tool==='rotate'?'rotate':'move',axis=tx.axis
-      const scope=kind==='rotate'?handlers.objectToolRotateScope?.():handlers.objectToolMoveScope?.()
-      const supported=kind==='rotate'?['X','Y','Z','E']:['X','Y','Z','XY','XZ','YZ','XYZ']
+      const kind=tool,axis=tx.axis
+      const scope=kind==='scale'?handlers.objectToolScaleScope?.():kind==='rotate'?handlers.objectToolRotateScope?.():handlers.objectToolMoveScope?.()
+      const supported=kind==='scale'?['XYZ',...[...'XYZ'].filter(a=>Number.isInteger(mesh.objectScaleAxes?.[a]))]:
+        kind==='rotate'?['X','Y','Z','E']:['X','Y','Z','XY','XZ','YZ','XYZ']
       if(!scope||!supported.includes(axis))return
       dragStart={objectScope:scope,kind,axis,position:objectToolAnchor.position.clone(),baseMatrix:g.matrix.clone(),
         selection:[...sel],mode,mesh,delta:[0,0,0],valid:true,angle:0,
-        viewBack:kind==='rotate'?tx.eye.clone().normalize():null,start:kind==='rotate'?{...lastMouse}:null,
-        viewStamp:kind==='rotate'?currentProportionalView():null}
+        viewBack:kind==='rotate'?tx.eye.clone().normalize():null,start:kind!=='move'?{...lastMouse}:null,
+        viewStamp:kind!=='move'?currentProportionalView():null,
+        factor:1,scaleAxes:kind==='scale'?{...mesh.objectScaleAxes}:null,initialScale:kind==='scale'?[...mesh.scale]:null}
       return
     }
     if(tx.object===anchor)dragStart={position:anchor.position.clone(),selection:[...sel],mode,mesh}
@@ -896,6 +954,7 @@ export function viewport(host, handlers){
     tx.pointerUp(null)
     draw()
     if(session.kind==='rotate')handlers.objectRotateCanceled?.()
+    else if(session.kind==='scale')handlers.objectScaleCanceled?.()
     else handlers.grabCanceled?.()
     return true
   }
@@ -926,11 +985,46 @@ export function viewport(host, handlers){
     handlers.objectToolRotatePreview?.(axis,session.angle,session.valid)
     frame()
   }
+  function previewObjectToolScale(session){
+    if(!sameProportionalViewStamp(session.viewStamp,currentProportionalView())){cancelTransformDrag();return}
+    const axis=session.axis==='XYZ'?null:session.axis,localIndex=axis?session.scaleAxes[axis]:null
+    const aligned=!axis||Number.isInteger(localIndex)&&localIndex>=0&&localIndex<3
+    const r=canvas.getBoundingClientRect(),p=screen(session.position,r),pivot=[p.x,p.y]
+    const local=point=>[point.x-r.left,point.y-r.top]
+    const pointer=local(lastMouse)
+    let factor
+    if(aligned&&axis){
+      const q=screen(session.position.clone().add(worldAxes[axis.toLowerCase()]),r)
+      factor=axisScaleProjection(pivot,[q.x-p.x,q.y-p.y],local(session.start),pointer)
+    }else if(aligned){
+      // A press at the exact center establishes its radial reference on
+      // the first move out of the dead zone, just as keyboard S does.
+      if(Math.hypot(local(session.start)[0]-p.x,local(session.start)[1]-p.y)<8&&
+          Math.hypot(pointer[0]-p.x,pointer[1]-p.y)>=8)session.start={...lastMouse}
+      factor=pointerTransform('scale',pivot,local(session.start),pointer)
+    }
+    session.valid=aligned&&Number.isFinite(factor)&&factor>=.0001&&factor<=1000&&session.initialScale.length===3&&
+      session.initialScale.every((v,i)=>{const n=v*(!axis||i===localIndex?factor:1);return Number.isFinite(n)&&n>=1e-5&&n<=10000})
+    session.factor=session.valid?factor:1
+    const f=session.factor
+    // The anchor only handles input; neither its TRS nor a rounded UI
+    // field becomes the committed native factor. Keep the gizmo fixed.
+    objectToolAnchor.scale.set(1,1,1)
+    objectToolAnchor.updateMatrixWorld(true)
+    g.matrix.copy(session.baseMatrix)
+    if(session.valid)g.matrix.premultiply(new T.Matrix4().makeScale(!axis||axis==='X'?f:1,!axis||axis==='Z'?f:1,!axis||axis==='Y'?f:1))
+    g.matrix.setPosition(session.position);g.updateMatrixWorld(true)
+    if(session.valid&&axis)guideConstraint({axis:axis.toLowerCase(),space:'GLOBAL',pivot:session.position})
+    else axisGuide.hide()
+    handlers.objectToolScalePreview?.(session.axis,f,session.valid)
+    frame()
+  }
   tx.addEventListener('objectChange',()=>{
     if(!dragStart||!geometry)return
     if(dragStart.objectScope){
       const session=dragStart
       if(session.kind==='rotate'){previewObjectToolRotate(session);return}
+      if(session.kind==='scale'){previewObjectToolScale(session);return}
       // TransformControls constrains the scene-root anchor in Blender's
       // basis. Remove only the inactive channels of that explicit gizmo
       // constraint (including floating-point residue after conversion).
@@ -976,6 +1070,13 @@ export function viewport(host, handlers){
           handlers.objectRotateCommit?.(session.objectScope,{axis:session.axis==='E'?'VIEW':session.axis,
             angle:session.angle,view:session.axis==='E'?blender(session.viewBack):null})
         else handlers.objectRotateCanceled?.()
+        return
+      }
+      if(session.kind==='scale'){
+        if(session.valid&&session.mesh===mesh&&display==='object'&&tool==='scale'&&
+          sameProportionalViewStamp(session.viewStamp,currentProportionalView())&&Math.abs(session.factor-1)>1e-7)
+          handlers.objectScaleCommit?.(session.objectScope,{axis:session.axis==='XYZ'?'UNIFORM':session.axis,factor:session.factor})
+        else handlers.objectScaleCanceled?.()
         return
       }
       if(session.valid&&session.mesh===mesh&&display==='object'&&tool==='move'&&
@@ -1719,8 +1820,9 @@ export function viewport(host, handlers){
       return view?{...source,viewKey:JSON.stringify(view)}:null
     },
     makeProjection(scope){
-      if(!mesh||!solid||!geometry||display!=='edit'||mesh.modifierInfo?.length)return null
       const r=canvas.getBoundingClientRect()
+      if(scope.mode==='object'&&display==='object')return createObjectLassoProjection(scope.origins,camera,r.width,r.height)
+      if(!mesh||!solid||!geometry||display!=='edit'||mesh.modifierInfo?.length)return null
       if(r.width>8192||r.height>8192)return null
       g.updateWorldMatrix(true,false);camera.updateMatrixWorld()
       const occluders=contextDepthSurfaces(surroundings)
@@ -1746,7 +1848,7 @@ export function viewport(host, handlers){
     if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
   }
   function beginLassoPointer(e,entry){
-    const action=lassoMode(e,entry)
+    const action=lassoMode(e,entry,display==='object')
     if(!action)return false
     e.preventDefault();e.stopImmediatePropagation();pointer=null;canvas.focus({preventScroll:true})
     lassoPointer={id:e.pointerId,button:e.button}
@@ -1755,7 +1857,7 @@ export function viewport(host, handlers){
       lassoPointer=null;handlers.lassoFinish?.({reason:'capture',message:'无法捕获套索指针，未改变选区。'});return true
     }
     if(!lasso.start(e,entry,localCirclePoint(e)))
-      handlers.lassoFinish?.({reason:'unsupported',message:'当前网格或视角不支持套索，未改变选区。实心模式仅 Ctrl+右键加选／Ctrl+Shift+右键减选。'})
+      handlers.lassoFinish?.({reason:'unsupported',message:display==='object'?'当前对象或视角不支持原点套索，未改变选区。':'当前网格或视角不支持套索，未改变选区。实心模式仅 Ctrl+右键加选／Ctrl+Shift+右键减选。'})
     return true
   }
   const knife=createKnifeViewport({group:g,frame,readView(){
@@ -1865,7 +1967,7 @@ export function viewport(host, handlers){
       finishLoop(true)
       return
     }
-    if(e.button===0&&['move','rotate'].includes(tool)&&tx.object&&tx.enabled&&!tx.dragging&&!busy){
+    if(e.button===0&&['move','rotate','scale'].includes(tool)&&tx.object&&tx.enabled&&!tx.dragging&&!busy){
       lastMouse={x:e.clientX,y:e.clientY,kind:e.pointerType}
       const r=canvas.getBoundingClientRect()
       if(r.width>0&&r.height>0){
@@ -1878,12 +1980,12 @@ export function viewport(host, handlers){
         helper.updateMatrixWorld(true)
       }
     }
-    if(display==='edit'&&tool==='select'&&beginLassoPointer(e,'shortcut'))return
-    if(display==='edit'&&tool==='lasso'){
+    if(['object','edit'].includes(display)&&tool==='select'&&beginLassoPointer(e,'shortcut'))return
+    if(['object','edit'].includes(display)&&tool==='lasso'){
       if(!beginLassoPointer(e,'tool')){
         e.preventDefault();e.stopImmediatePropagation();pointer=null
         if(e.button===2)lassoRightUntil=performance.now()+900
-        modalClick=e.pointerId;handlers.lassoFinish?.({reason:'cancel',message:'穿透套索仅支持左键替换，已取消。'})
+        modalClick=e.pointerId;handlers.lassoFinish?.({reason:'cancel',message:display==='object'?'物体套索已取消。':'穿透套索仅支持左键替换，已取消。'})
       }
       return
     }
@@ -2008,5 +2110,5 @@ export function viewport(host, handlers){
     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
       lens,clipStart,clipEnd,camera.isOrthographicCamera)
   }
-  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
+  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();configureObjectScaleAxes({X:0,Y:1,Z:2});tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
 }

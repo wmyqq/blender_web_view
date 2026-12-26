@@ -477,8 +477,7 @@ const faceOrientation=ref(false),solidColorType=ref('SINGLE'),solidColorOpen=ref
 const canShowFaceOrientation=computed(()=>objectPicked.value&&!mesh.value?.objectHidden&&!!mesh.value?.tri?.length&&
   orientationAvailable(mesh.value?.matrix,{shading:shading.value,camera:inCamera.value,timeline:previewing.value,xray:display.value==='edit'&&xray.value}))
 function toggleFaceOrientation(){if(canShowFaceOrientation.value)faceOrientation.value=!faceOrientation.value}
-function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,tool:tool.value,wire:wire.value,shading:shading.value,materialType:solidColorType.value,previewing:previewing.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||objectDeleteOpen.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
-watch([mode,sel,tool,wire,shading,solidColorType,objectPicked,faceOrientation,canShowFaceOrientation,mirror,busy,objectDeleteOpen,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
+function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,activeElement:activeMeshElement.value,tool:tool.value,wire:wire.value,shading:shading.value,materialType:solidColorType.value,previewing:previewing.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||objectDeleteOpen.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
 function setMode(m){
   if(numericTransform.value||mode.value===m)return
   const ids=display.value==='edit'?switchMeshSelection(mesh.value,mode.value,m,sel.value):[]
@@ -489,6 +488,7 @@ function setMode(m){
 // Bulk selection and domain changes do not invent a click history.
 const meshPickHistory=shallowRef([])
 const activeMeshElement=computed(()=>meshPickHistory.value.at(-1)??null)
+watch([mode,sel,activeMeshElement,tool,wire,shading,solidColorType,objectPicked,faceOrientation,canShowFaceOrientation,mirror,busy,objectDeleteOpen,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
 const vertexPickOrder=computed(()=>mode.value==='v'&&meshPickHistory.value.length===sel.value.length?meshPickHistory.value:null)
 watch([sel,mode,display],()=>{meshPickHistory.value=[]},{flush:'sync'})
 function choose(id,extend){
@@ -1671,7 +1671,7 @@ function objectGrabReason(kind){
 function objectGrabEligible(kind='move'){
   return display.value==='object'&&writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&
     objectGrabReason(kind)===null&&
-    !localTarget.value&&!numericTransform.value&&['select','move','rotate'].includes(tool.value)
+    !localTarget.value&&!numericTransform.value&&['select','move','rotate','scale'].includes(tool.value)
 }
 function objectToolMoveScope(){
   if(tool.value!=='move'||!objectGrabEligible())return null
@@ -1680,6 +1680,20 @@ function objectToolMoveScope(){
 function objectToolRotateScope(){
   if(tool.value!=='rotate'||!objectGrabEligible('rotate'))return null
   return {epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,object:name.value,mesh:mesh.value}
+}
+function objectToolScaleScope(){
+  if(tool.value!=='scale'||!objectGrabEligible('scale'))return null
+  return {epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,object:name.value,mesh:mesh.value}
+}
+const objectScaleToolAxes=computed(()=>[...'XYZ'].filter(a=>Number.isInteger(mesh.value?.objectScaleAxes?.[a])))
+const objectScaleToolTip=computed(()=>mesh.value?.objectScaleBlock||
+  '缩放工具：白色中心均匀缩放'+(objectScaleToolAxes.value.length?'；对齐的世界轴 '+objectScaleToolAxes.value.join('/'):
+    '；世界轴未与局部轴对齐，仅支持均匀缩放，避免剪切')+
+  '；松开确认，Esc 取消；N 侧栏或属性中输入缩放值')
+function activateObjectScaleTool(){
+  if(!objectGrabEligible('scale'))return
+  tool.value='scale'
+  status.value='缩放手柄：白色中心均匀缩放'+(objectScaleToolAxes.value.length?'；世界 '+objectScaleToolAxes.value.join('/')+' 可用':'；非对齐单轴已隐藏，避免剪切')+' · 未写入存档'
 }
 function startObjectGrab(kind='move'){
   if(!objectGrabEligible(kind)){
@@ -2008,7 +2022,7 @@ const viewportRegions=computed(()=>{
 const showViewportSidebar=computed(()=>viewportRegions.value.sidebar&&!inCamera.value&&!previewing.value)
 const canToggleViewportRegions=computed(()=>online.value&&!busy.value&&!inCamera.value&&!previewing.value&&
   !numericTransform.value&&!insetActive.value&&!extrudeActive.value&&!duplicatePlacement.value&&
-  !slideVertexActive.value&&(tool.value==='select'||display.value==='object'&&['move','rotate'].includes(tool.value))&&!vp?.hasGrab())
+  !slideVertexActive.value&&(tool.value==='select'||display.value==='object'&&['move','rotate','scale'].includes(tool.value))&&!vp?.hasGrab())
 function toggleViewportRegion(key){
   if(!canToggleViewportRegions.value||!['toolbar','sidebar'].includes(key))return false
   const now=!viewportRegions.value[key],id=viewportRegionKey.value
@@ -2031,19 +2045,7 @@ const sidebarTransforms=computed(()=>{
     {key:'rotation',label:'欧拉旋转（度）',values:rot.value,step:1},
     {key:'scale',label:'缩放',values:scale.value,step:.1}]
 })
-// Numeric transforms remain in the Item panel. Scale's toolbar shortcut
-// still reveals its numeric controls; Move and Rotate use real gizmos.
-function canOpenObjectToolbarAxis(channel){
-  const group=sidebarTransforms.value.find(item=>item.key===channel)
-  return canToggleViewportRegions.value&&display.value==='object'&&canWriteObjectTransform.value&&
-    !!group?.values&&group.values.some((_,i)=>!axisLocked(channel,i))
-}
-async function openObjectToolbarAxis(channel){
-  if(!canOpenObjectToolbarAxis(channel))return
-  if(!showViewportSidebar.value&&!toggleViewportRegion('sidebar'))return
-  await nextTick()
-  host.value?.parentElement?.querySelector(`.native-viewport-sidebar [data-transform-group="${channel}"] input:not(:disabled)`)?.focus()
-}
+// Numeric transforms remain in the Item panel and N sidebar.
 const itemDimensions=computed(()=>display.value==='object'&&objectPicked.value&&!readOnlyObject.value?
   nativeDimensions(mesh.value?.dimensions):null)
 const dimensionDialog=ref(false),dimensionDraft=shallowRef(null),dimensionValues=ref([])
@@ -6120,10 +6122,14 @@ onMounted(async()=>{
     objectScalePreview:(axis,factor,valid,reason)=>{
       status.value=valid?'物体缩放 '+(axis?'世界 '+axis:'均匀')+' · '+factor.toFixed(4)+' 倍 · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
         '物体缩放 '+(axis?'世界 '+axis:'均匀')+' · '+reason+' · 未写入存档'},
+    objectToolScaleScope,
+    objectToolScalePreview:(axis,factor,valid)=>{const direction=axis==='XYZ'?'均匀':'世界 '+axis
+      status.value=valid?'物体缩放手柄 '+direction+' · '+factor.toFixed(4)+' 倍 · 松开鼠标确认，Esc 取消 · 未写入存档':
+        '物体缩放手柄 '+direction+' · 请从中心外侧拖动，保持正倍数（0.0001–1000） · 未写入存档'},
     objectScaleCommit:commitObjectScale,
     objectScaleCanceled:()=>{status.value='缩放已取消或倍数为 1 · 未写入存档'},
     lassoScope:()=>!knifeModalPresent()?lassoSelectionState():null,
-    lassoSelection:()=>({selected:sel.value,history:meshPickHistory.value}),
+    lassoSelection:()=>display.value==='object'?{selected:objectSelection.value.selected,history:[]}:{selected:sel.value,history:meshPickHistory.value},
     lassoApply:acceptLassoSelection,lassoFinish:finishLassoSelection,
     circleScope:()=>tool.value==='circle'?circleSelectionState():null,circleSelection:()=>display.value==='object'?{selected:objectSelection.value.selected,history:[]}:{selected:sel.value,history:meshPickHistory.value},
     circleApply:acceptCircleSelection,circleFinish:finishCircleSelection,circleBudget:message=>{status.value=message},
@@ -6715,6 +6721,14 @@ onUnmounted(()=>{
 })
 
 function lassoSelectionState({menu=false}={}){
+  if(display.value==='object'){
+    if(!online.value||busy.value||previewing.value||inCamera.value||localTarget.value||numericTransform.value||
+      objectDeleteOpen.value||!['select','lasso'].includes(tool.value)||shading.value!=='SOLID'||vp?.hasGrab()||
+      vp?.isCircleSelecting()||(!menu&&(opSearchOpen.value||menubarValue.value))||shadeMenu.value||
+      snapDialog.value||cursorDialog.value||!objectCircleRows.value)return null
+    return {epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,mode:'object',
+      xray:xray.value,workspace:workspace.value,tool:tool.value,active:objectSelection.value.active,origins:objectCircleRows.value}
+  }
   if(!writable.value||modelLocked.value||display.value!=='edit'||!['v','e','f'].includes(mode.value)||
     !['select','lasso'].includes(tool.value)||shading.value!=='SOLID'||inCamera.value||previewing.value||localTarget.value||
     numericTransform.value||insetActive.value||extrudeActive.value||duplicateElementsActive.value||slideVertexActive.value||
@@ -6727,16 +6741,25 @@ function lassoSelectionState({menu=false}={}){
   return {epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,mode:mode.value,
     xray:xray.value,workspace:workspace.value,tool:tool.value}
 }
-function canLassoTool(){return xray.value&&tool.value==='select'&&!!lassoSelectionState({menu:true})}
+function canLassoTool(){return (display.value==='object'||xray.value)&&tool.value==='select'&&!!lassoSelectionState({menu:true})}
 function startLassoTool(){
   if(!canLassoTool())return false
   tool.value='lasso'
   host.value?.querySelector('canvas')?.focus({preventScroll:true})
-  status.value='穿透套索替换：左键拖出简单闭合路径，松开确认，Esc 取消 · 未写入存档'
+  status.value=(display.value==='object'?'物体原点套索：左键替换，Shift左键加，Ctrl左键减':'穿透套索替换：左键拖出简单闭合路径')+'，松开确认，Esc 取消 · 未写入存档'
   return true
 }
 function acceptLassoSelection(result,detail){
-  if(!lassoSelectionState()||knifeModalPresent())return
+  const scope=lassoSelectionState()
+  if(!scope||knifeModalPresent())return
+  if(scope.mode==='object'){
+    const current=objectSelection.value,allowed=new Set([...scope.origins.map(o=>o.name),...current.selected])
+    if(!Array.isArray(result?.selected)||new Set(result.selected).size!==result.selected.length||
+      !result.selected.every(n=>allowed.has(n)))return
+    void applyObjectSelection({active:current.active,selected:result.selected})
+    status.value='物体套索 · 已选 '+result.selected.length+' 个对象 · 未写入存档'
+    return
+  }
   const count=mode.value==='v'?mesh.value.vertices.length:mode.value==='e'?mesh.value.edges.length:mesh.value.faces.length
   const hidden=new Set(mesh.value.hidden?.[mode.value]||[])
   if(!Array.isArray(result?.selected)||!Array.isArray(result?.history)||new Set(result.selected).size!==result.selected.length||
@@ -6758,7 +6781,7 @@ function lassoOutside(e){
   if(e.target!==host.value?.querySelector('canvas')&&(vp?.isLassoSelecting()||tool.value==='lasso'))cancelLassoTool()
 }
 function lassoBlur(){cancelLassoTool();vp?.releaseLassoPointer?.()}
-watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value]],()=>{
+watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value],objectSelection.value],()=>{
   vp?.checkLassoSelect()
   if(tool.value==='lasso'&&!lassoSelectionState())cancelLassoTool()
 },{flush:'sync'})
@@ -6965,7 +6988,7 @@ const objectViewportGroups=computed(()=>{
     row('select-all','全选',canInvertObjectSelection.value,selectAll,'A'),
     row('select-none','取消全选',canInvertObjectSelection.value,deselectAll,'Alt+A'),
     row('select-invert','反选',canInvertObjectSelection.value,invertCurrentObjectSelection,'Ctrl+I'),
-    sep('select-sep-1'),row('select-box','框选',canObjectBox.value,boxTool,'B'),row('select-circle','刷选',canCircleSelect(),startCircleSelect,'C'),disabled('select-lasso','套索选择'),
+    sep('select-sep-1'),row('select-box','框选',canObjectBox.value,boxTool,'B'),row('select-circle','刷选',canCircleSelect(),startCircleSelect,'C'),row('select-lasso','套索选择',canLassoTool(),startLassoTool,'Ctrl+右键'),
     sep('select-sep-2'),disabled('select-camera','选择活动相机'),disabled('select-mirror','镜像选择'),disabled('select-random','随机选择'),
     sep('select-sep-3'),disabled('select-more-less','扩大／缩小选择'),sep('select-sep-4'),
     disabled('select-type','按类型全选'),disabled('select-grouped','成组选择'),disabled('select-linked','相连选择'),disabled('select-pattern','按模式选择…')
@@ -8384,7 +8407,8 @@ function runEditViewportAux(id){
                     aria-label="移动对象（世界轴手柄）" :title="mesh?.objectGrabBlock||'移动工具：拖动世界 X/Y/Z 轴手柄，松开确认，Esc 取消；N 侧栏或属性中输入坐标'"><Icon name="move"/></button>
                   <button type="button" :disabled="!objectGrabEligible('rotate')" :aria-pressed="tool==='rotate'" @click="tool='rotate'"
                     aria-label="旋转对象（世界轴圆环）" :title="mesh?.objectRotateBlock||'旋转工具：拖动世界 X/Y/Z 或外侧视向圆环，绕物体原点，松开确认，Esc 取消；N 侧栏或属性中输入角度'"><Icon name="rotate"/></button>
-                  <button type="button" :disabled="!canOpenObjectToolbarAxis('scale')" @click="openObjectToolbarAxis('scale')" aria-label="缩放对象（数值）" title="缩放对象：打开缩放数值面板"><Icon name="scale"/></button>
+                  <button type="button" :disabled="!objectGrabEligible('scale')" :aria-pressed="tool==='scale'" @click="activateObjectScaleTool"
+                    aria-label="缩放对象（世界轴手柄）" :title="objectScaleToolTip"><Icon name="scale"/></button>
                 </template>
                 <template v-else>
                 <button :aria-pressed="tool==='move'" :disabled="!writable" @click="setTool('move')" aria-label="移动手柄" title="移动 G"><Icon name="move"/></button>

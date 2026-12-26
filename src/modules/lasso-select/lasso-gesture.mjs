@@ -1,10 +1,14 @@
 import {LASSO_MAX_POINTS,selectLasso,updateLassoSelection} from './lasso-select.mjs'
+import {OBJECT_LASSO_MAX_POINTS,selectObjectLasso} from '../../object-lasso-select.mjs'
 const sameArray=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i])
-const sameScope=(a,b)=>!!a&&!!b&&['epoch','revision','object','mode','xray','viewKey','workspace','tool'].every(k=>a[k]===b[k])
-export function lassoMode(event,entry){
+const sameScope=(a,b)=>!!a&&!!b&&['epoch','revision','object','mode','xray','viewKey','workspace','tool','origins','active'].every(k=>a[k]===b[k])
+export function lassoMode(event,entry,object=false){
   if(event?.pointerType!=='mouse'||event.altKey||event.metaKey)return null
   if(entry==='shortcut')return event.button===2&&event.ctrlKey?(event.shiftKey?'SUB':'ADD'):null
-  if(entry==='tool'&&event.button===0&&!event.shiftKey&&!event.ctrlKey)return 'SET'
+  if(entry==='tool'&&event.button===0){
+    if(!event.shiftKey&&!event.ctrlKey)return 'SET'
+    if(object&&event.shiftKey!==event.ctrlKey)return event.shiftKey?'ADD':'SUB'
+  }
   return null
 }
 export function createLassoGesture({getScope,makeProjection,getSelection,onPath=()=>{},onResult=()=>{},onFinish=()=>{}}){
@@ -25,9 +29,9 @@ export function createLassoGesture({getScope,makeProjection,getSelection,onPath=
     p.x>=0&&p.y>=0&&p.x<projection.width&&p.y<projection.height
   function start(event,entry,p){
     if(session)return false
-    const mode=lassoMode(event,entry),scope=getScope()
+    const scope=getScope(),mode=lassoMode(event,entry,scope?.mode==='object')
     if(!mode||!scope)return false
-    if(mode==='SET'&&!scope.xray){
+    if(mode==='SET'&&!scope.xray&&scope.mode!=='object'){
       onFinish({reason:'unsupported-set',message:'实心模式仅支持加选/减选；穿透模式才支持替换。'});return false
     }
     const projection=makeProjection(scope)
@@ -40,8 +44,9 @@ export function createLassoGesture({getScope,makeProjection,getSelection,onPath=
   function append(p,force=false){
     if(!inBounds(session.projection,p)){finish('outside','套索已离开视口，未改变选区。');return false}
     const prev=session.path.at(-1)
-    if((p.x-prev.x)**2+(p.y-prev.y)**2<(force?1e-12:4))return true
-    if(session.path.length>=LASSO_MAX_POINTS){finish('path-limit','套索路径过长，未改变选区；请分成较短路径。');return false}
+    const dist=(p.x-prev.x)**2+(p.y-prev.y)**2,object=session.scope.mode==='object'
+    if(object?dist<=4:dist<(force?1e-12:4))return true
+    if(session.path.length>=(object?OBJECT_LASSO_MAX_POINTS:LASSO_MAX_POINTS)){finish('path-limit','套索路径过长，未改变选区；请分成较短路径。');return false}
     session.path.push({x:p.x,y:p.y});onPath([...session.path],session.mode);return true
   }
   function move(event,p){
@@ -51,9 +56,15 @@ export function createLassoGesture({getScope,makeProjection,getSelection,onPath=
   }
   function release(event,p){
     if(!check()||event.pointerId!==session.pointerId||event.button!==session.button)return false
-    if(!append(p,true)||!check())return false
+    // Native click-drag Object Lasso submits accumulated mouse-move points;
+    // the mouse-release itself is not an extra polygon vertex.
+    if(session.scope.mode==='object'){
+      if(!inBounds(session.projection,p)){finish('outside','套索已离开视口，未改变选区。');return false}
+    }else if(!append(p,true))return false
+    if(!check())return false
     const current=session
-    const result=selectLasso(current.projection,current.path,{mode:current.mode,selected:current.selected})
+    const choose=current.scope.mode==='object'?selectObjectLasso:selectLasso
+    const result=choose(current.projection,current.path,{mode:current.mode,selected:current.selected})
     if(!result.ok){finish(result.reason,result.message);return false}
     const next=updateLassoSelection(current.selected,current.history,result,current.mode)
     // Detach before updating Vue selection: a synchronous scope watcher
