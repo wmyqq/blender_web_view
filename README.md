@@ -229,3 +229,7 @@ MESH-45/46：受证书约束的独立裸边等分（边选择域，边菜单 Sub
 - Object Cone independently sets radius and second mouse depth in all six standard orthographic views, using the original native cone with one tip; fixed-ratio and Edit paths remain separate.
 - Native Select Similar Edge Face Angle uses native world-space two-face angle, radian threshold, and original non-manifold fallback; initial unmatched wire/boundary and hidden-selection semantics follow Blender.
 - Ordinary Edit G also keeps verified original face fills and face-dot markers aligned with the draft, including shared unselected neighbor face centers, and restores known face active history only after a matching native move.
+
+- Edit Cube supports independent rectangular base and second mouse depth in all six standard orthographic views; supported translated and rotated positive-uniform objects retain the original mesh, existing UV layers and matrix. New independent Edit Box does not reuse the older fixed-ratio F9 path.
+- Native Select Similar Edge Crease and Edge Bevel Weight use separate FLOAT/EDGE attributes, including native missing-layer zero behavior, raw scalar comparisons and original selection history.
+- Unconstrained keyboard Edit R typed angle now maps the native view-relative input sign to the existing mathematical solver. Explicit world/local axes, mouse and gizmo gestures, scale and backend geometry solver are unchanged.

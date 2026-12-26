@@ -158,3 +158,24 @@ test('actual App modal/gesture/IME focus priority, epoch, mode, cursor and compe
  assert.equal(a.press('Period'),true);assert.equal(a.acceptPivotPie('CURSOR',req),false);assert.ok(a.pivotPieRequest.value)
  a.menu.close();assert.equal(a.pivotOverride.value,null);assert.deepEqual(a.calls,[])
 })
+
+test('unconstrained typed Edit R maps native clockwise-screen sign only, keeping mathematical pointer and constrained R/S payloads',t=>{
+ const a=runtime(t)
+ assert.equal(a.startNumericTransform('rotate'),true)
+ const base=a.numericTransform.value
+ assert.deepEqual(base.view,[0,0,1])
+ const typed={...base,typed:true,text:'30'}
+ assert.equal(a.numericPayload(typed).value,-30)
+ assert.deepEqual(a.numericPayload(typed).axis,[0,0,1])
+ assert.equal(a.numericPayload({...typed,text:'-30'}).value,30)
+ for(const space of ['GLOBAL','LOCAL'])for(const axis of ['X','Y','Z']){
+   const job={...typed,space,axis}
+   assert.equal(a.numericPayload(job).value,30)
+   assert.equal(a.numericPayload(job).axis,axis)
+ }
+ assert.equal(a.numericPayload({...base,text:'',typed:false,mouse:30}).value,30)
+ assert.equal(a.numericPayload({...typed,toolGesture:{kind:'rotate'}}).value,30)
+ assert.equal(a.numericPayload({...typed,kind:'scale'}).value,30)
+ assert.equal(a.numericPayload({...typed,text:'-'}),null)
+ assert.equal(base.text,'')
+})

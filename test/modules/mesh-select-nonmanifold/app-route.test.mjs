@@ -428,3 +428,43 @@ test('edge face angle rejects non-edge domain, invalid raw threshold or compare,
  h.calls[0].resolve({...receipt,kind:'SIMILAR_EDGE_FACE_ANGLE',mode:'e',ids:[0],threshold:.125,compare:'EQUAL',extend:true});await settle()
  assert.match(h.err.value,/无法验证/)
 })
+
+test('native edge crease selects original weights without requiring transforms or writing, all native compare types',async t=>{
+ for(const compare of ['EQUAL','GREATER','LESS']){
+  const h=harness(t);h.mode.value='e';h.mesh.value={...source,matrix:null};assert.ok(h.openSimilarFaceMetric('EDGE_CREASE'))
+  assert.equal(h.areaThreshold.value,.01);assert.equal(h.calls.length,0);h.areaThreshold.value=.125;h.areaCompare.value=compare;assert.ok(h.applySimilarArea())
+  const selection={kind:'SIMILAR_EDGE_CREASE',mode:'e',ids:[0],history:[0],threshold:.125,compare}
+  assert.deepEqual(JSON.parse(h.calls[0].options.body).selection,selection)
+  h.calls[0].resolve({...receipt,...selection,ids:[0,1],extend:true});await settle()
+  assert.deepEqual(h.sel.value,[0,1]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.status.value,/原生相似折痕权重.*未写入存档/)
+ }
+})
+test('edge crease refuses invalid threshold, stale direct reference or wrong receipt, no attribute mutation',async t=>{
+ const h=harness(t);assert.ok(!h.openSimilarFaceMetric('EDGE_CREASE'));h.mode.value='e';assert.ok(h.openSimilarFaceMetric('EDGE_CREASE'))
+ for(const n of [-1,1.01,'0.1',NaN]){h.areaThreshold.value=n;assert.ok(!h.applySimilarArea())}
+ h.areaThreshold.value=.125;h.areaCompare.value='NOTEQUAL';assert.ok(!h.applySimilarArea());h.areaCompare.value='EQUAL'
+ h.meshPickHistory.value=[];assert.ok(!h.applySimilarArea());assert.equal(h.calls.length,0)
+ h.areaDialog.value=false;h.meshPickHistory.value=[0];assert.ok(h.openSimilarFaceMetric('EDGE_CREASE'));assert.ok(h.applySimilarArea())
+ h.calls[0].resolve({...receipt,kind:'SIMILAR_EDGE_CREASE',mode:'e',ids:[0],threshold:.125,compare:'EQUAL',extend:true});await settle()
+ assert.match(h.err.value,/无法验证/)
+})
+
+test('native edge bevel selects original weights without requiring transforms or writing, all native compare types',async t=>{
+ for(const compare of ['EQUAL','GREATER','LESS']){
+  const h=harness(t);h.mode.value='e';h.mesh.value={...source,matrix:null};assert.ok(h.openSimilarFaceMetric('EDGE_BEVEL'))
+  assert.equal(h.areaThreshold.value,.01);assert.equal(h.calls.length,0);h.areaThreshold.value=.125;h.areaCompare.value=compare;assert.ok(h.applySimilarArea())
+  const selection={kind:'SIMILAR_EDGE_BEVEL',mode:'e',ids:[0],history:[0],threshold:.125,compare}
+  assert.deepEqual(JSON.parse(h.calls[0].options.body).selection,selection)
+  h.calls[0].resolve({...receipt,...selection,ids:[0,1],extend:true});await settle()
+  assert.deepEqual(h.sel.value,[0,1]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.status.value,/原生相似倒角权重.*未写入存档/)
+ }
+})
+test('edge bevel refuses invalid threshold, stale direct reference or wrong receipt, no attribute mutation',async t=>{
+ const h=harness(t);assert.ok(!h.openSimilarFaceMetric('EDGE_BEVEL'));h.mode.value='e';assert.ok(h.openSimilarFaceMetric('EDGE_BEVEL'))
+ for(const n of [-1,1.01,'0.1',NaN]){h.areaThreshold.value=n;assert.ok(!h.applySimilarArea())}
+ h.areaThreshold.value=.125;h.areaCompare.value='NOTEQUAL';assert.ok(!h.applySimilarArea());h.areaCompare.value='EQUAL'
+ h.meshPickHistory.value=[];assert.ok(!h.applySimilarArea());assert.equal(h.calls.length,0)
+ h.areaDialog.value=false;h.meshPickHistory.value=[0];assert.ok(h.openSimilarFaceMetric('EDGE_BEVEL'));assert.ok(h.applySimilarArea())
+ h.calls[0].resolve({...receipt,kind:'SIMILAR_EDGE_BEVEL',mode:'e',ids:[0],threshold:.125,compare:'EQUAL',extend:true});await settle()
+ assert.match(h.err.value,/无法验证/)
+})

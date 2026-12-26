@@ -138,7 +138,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-select-nonmanifold"))
 try:
-    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces, native_select_similar_perimeter, native_select_similar_normal, native_select_similar_material, native_select_similar_face_sides, native_select_similar_vertex_edges, native_select_similar_vertex_faces, native_select_similar_vertex_normal, native_select_similar_edge_seam, native_select_similar_edge_sharpness, native_select_similar_face_smooth, native_select_similar_coplanar, native_select_similar_edge_angle
+    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces, native_select_similar_perimeter, native_select_similar_normal, native_select_similar_material, native_select_similar_face_sides, native_select_similar_vertex_edges, native_select_similar_vertex_faces, native_select_similar_vertex_normal, native_select_similar_edge_seam, native_select_similar_edge_sharpness, native_select_similar_face_smooth, native_select_similar_coplanar, native_select_similar_edge_angle, native_select_similar_edge_crease, native_select_similar_edge_bevel
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
@@ -3813,7 +3813,8 @@ def build_primitive(data):
     require(isinstance(raw,dict),"几何参数名无效")
     box=kind=='cube' and bool(set(raw)&{'width','depth','height'})
     if box:
-        require(data.get('geometryMode','object')=='object',"独立宽深高仅支持物体模式")
+        require(data.get('geometryMode','object')=='object' or data.get('geometryMode')=='edit' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_EDIT_BOX_PLACEMENT,
+                "独立宽深高需要物体模式或已验证的编辑拖放")
         schema={axis:(2,.0001,1000) for axis in ('width','depth','height')}
         require(set(schema)<=set(raw),"独立宽深高必须同时提供")
     require(set(raw)<=set(schema)|{'uv'},"几何参数名无效")
@@ -4218,7 +4219,19 @@ CARDINAL_EDIT_CONE_PLACEMENT={
     'BOTTOM_ORTHO_EDIT_CONE':CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],
 }
 
+# Explicitly certified six canonical Edit rectangular placements.
+# Native mesh dimensions are specified in the signed local placement basis.
+CARDINAL_EDIT_BOX_PLACEMENT={
+    'TOP_ORTHO_EDIT_BOX':(('顶视',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),('width','depth','height')),
+    'FRONT_ORTHO_EDIT_BOX':CARDINAL_OBJECT_BOX_PLACEMENT['FRONT_ORTHO_OBJECT_BOX'],
+    'RIGHT_ORTHO_EDIT_BOX':CARDINAL_OBJECT_BOX_PLACEMENT['RIGHT_ORTHO_OBJECT_BOX'],
+    'BACK_ORTHO_EDIT_BOX':CARDINAL_OBJECT_BOX_PLACEMENT['BACK_ORTHO_OBJECT_BOX'],
+    'LEFT_ORTHO_EDIT_BOX':CARDINAL_OBJECT_BOX_PLACEMENT['LEFT_ORTHO_OBJECT_BOX'],
+    'BOTTOM_ORTHO_EDIT_BOX':CARDINAL_OBJECT_BOX_PLACEMENT['BOTTOM_ORTHO_OBJECT_BOX'],
+}
+
 EDIT_POINTER_PRIMITIVES={
+    **{marker:('cube',(8,12,6)) for marker in CARDINAL_EDIT_BOX_PLACEMENT},
     **{marker:('cone',(33,64,33)) for marker in CARDINAL_EDIT_CONE_PLACEMENT},
     **{marker:('cylinder',(64,96,34)) for marker in CARDINAL_EDIT_CYLINDER_PLACEMENT},
     **{marker:('ico_sphere',(42,120,80)) for marker in CARDINAL_EDIT_ICO_SPHERE_PLACEMENT},
@@ -4261,6 +4274,21 @@ def verify_transformed_edit_cube(ob,data,original_matrix):
     nearest=[min((math.dist(p,q),i) for i,q in enumerate(corners)) for p in selected]
     require(len({i for _,i in nearest})==8 and all(error<=tolerance for error,_ in nearest),
             "原生编辑立方体世界角点不符合放置范围，未写入")
+
+def verify_transformed_edit_box(ob,data,original_matrix):
+    require(ob.matrix_world==original_matrix,"编辑长方体改变了对象变换，未写入")
+    _,world_keys=CARDINAL_EDIT_BOX_PLACEMENT[data['placement']]
+    center=coords(data['at']);params=data['params'];dims=[float(params[k]) for k in world_keys]
+    tolerance=min(min(dims)*.01,max(4e-6,max(dims)*4e-6,max(abs(v) for v in (*center,*ob.location))*4e-6))
+    from itertools import product
+    corners=[tuple(float(center[k])+sign[k]*dims[k]/2 for k in range(3)) for sign in product((-1,1),repeat=3)]
+    selected={v.index:tuple(ob.matrix_world@v.co) for v in ob.data.vertices if v.select and not v.hide}
+    require(len(selected)==8,"编辑长方体新世界顶点选区无效")
+    nearest=[min((math.dist(p,q),i) for i,q in enumerate(corners)) for p in selected.values()]
+    require(len({i for _,i in nearest})==8 and all(error<=tolerance for error,_ in nearest),
+            "原生编辑长方体世界角点不符合放置范围，未写入")
+    faces=[f for f in ob.data.polygons if set(f.vertices)<=selected.keys()]
+    require(len(faces)==6 and all(len(f.vertices)==4 for f in faces),"原生编辑长方体必须新增六个四边面")
 
 def verify_transformed_edit_uv_sphere(ob,data,original_matrix,axis=2):
     # Native UV-sphere vertices must occupy the requested world sphere, with
@@ -4403,6 +4431,27 @@ def validate_top_ortho_edit_primitive(ob,data):
             "编辑拖放几何体超出有效世界范围")
     return EDIT_POINTER_PRIMITIVES[marker][1]
 
+def validate_cardinal_ortho_edit_box(ob,data):
+    marker=data['placement']
+    (label,axis,sign,rotation,_),world_keys=CARDINAL_EDIT_BOX_PLACEMENT[marker]
+    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
+            data.get('kind')=='cube' and data.get('geometryMode')=='edit' and data.get('selectMode') in {'v','e','f'} and
+            data.get('rotation')==rotation,f"{label}正交编辑长方体参数无效")
+    reason=object_grab_block(ob)
+    require(reason is None,reason or "编辑拖放需要普通可写独占网格")
+    require(ob.matrix_world.to_3x3()==Matrix.Identity(3) or edit_pointer_cube_similarity(ob),
+            f"{label}正交编辑长方体仅支持平移或旋转＋正均匀缩放")
+    params=data.get('params')
+    require(isinstance(params,dict) and set(params)=={'width','depth','height','uv'} and params.get('uv') is True,
+            f"{label}正交编辑长方体需要独立局部 XYZ 尺寸和原生 UV")
+    half=[numeric(params[k],.0001,1000)/2 for k in world_keys]
+    position=coords(data.get('at'))
+    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*half[axis],0,0)).x
+    require(position[axis]==expected,f"{label}正交编辑长方体必须从游标朝视图放置")
+    require(all(abs(v)+h<=10000 and Vector((v-h,0,0)).x!=Vector((v+h,0,0)).x for v,h in zip(position,half)),
+            f"{label}正交编辑长方体超出有效世界范围")
+    return EDIT_POINTER_PRIMITIVES[marker][1]
+
 def validate_cardinal_ortho_edit_cube(ob,data):
     marker=data['placement']
     label,axis,sign,rotation,_=CARDINAL_EDIT_CUBE_PLACEMENT[marker]
@@ -4537,13 +4586,15 @@ def edit_cardinal_primitive_prefix(mesh,counts,loop_count,uv_names):
 
 def primitive_into_edit_mesh(ob, data):
     pointer_placement='placement' in data
+    cardinal_box=pointer_placement and data.get('placement') in CARDINAL_EDIT_BOX_PLACEMENT
     cardinal_cube=pointer_placement and data.get('placement') in CARDINAL_EDIT_CUBE_PLACEMENT
     cardinal_uv_sphere=pointer_placement and data.get('placement') in CARDINAL_EDIT_UV_SPHERE_PLACEMENT
     cardinal_ico_sphere=pointer_placement and data.get('placement') in CARDINAL_EDIT_ICO_SPHERE_PLACEMENT
     cardinal_cylinder=pointer_placement and data.get('placement') in CARDINAL_EDIT_CYLINDER_PLACEMENT
     cardinal_cone=pointer_placement and data.get('placement') in CARDINAL_EDIT_CONE_PLACEMENT
-    cardinal_pointer=cardinal_cube or cardinal_uv_sphere or cardinal_ico_sphere or cardinal_cylinder or cardinal_cone
-    expected_added=(validate_cardinal_ortho_edit_cube(ob,data) if cardinal_cube else
+    cardinal_pointer=cardinal_box or cardinal_cube or cardinal_uv_sphere or cardinal_ico_sphere or cardinal_cylinder or cardinal_cone
+    expected_added=(validate_cardinal_ortho_edit_box(ob,data) if cardinal_box else
+                    validate_cardinal_ortho_edit_cube(ob,data) if cardinal_cube else
                     validate_cardinal_ortho_edit_uv_sphere(ob,data) if cardinal_uv_sphere else
                     validate_cardinal_ortho_edit_ico_sphere(ob,data) if cardinal_ico_sphere else
                     validate_cardinal_ortho_edit_cylinder(ob,data) if cardinal_cylinder else
@@ -4590,7 +4641,8 @@ def primitive_into_edit_mesh(ob, data):
             require(selection==list(range(start,start+expected_added['vef'.index(mode)])) and
                     [v.index for v in ob.data.vertices if v.select and not v.hide]==list(range(original_counts[0],original_counts[0]+expected_added[0])),
                     "正交编辑几何体必须仅选择新增元素，未写入")
-            if cardinal_cube:verify_transformed_edit_cube(ob,data,original_matrix)
+            if cardinal_box:verify_transformed_edit_box(ob,data,original_matrix)
+            elif cardinal_cube:verify_transformed_edit_cube(ob,data,original_matrix)
             elif cardinal_uv_sphere:verify_transformed_edit_uv_sphere(ob,data,original_matrix,CARDINAL_EDIT_UV_SPHERE_PLACEMENT[data['placement']][1])
             elif cardinal_ico_sphere:
                 require(all(len(f.vertices)==3 for f in ob.data.polygons[original_counts[2]:]),"原生编辑棱角球必须新增三角面")
@@ -5197,6 +5249,10 @@ def execute(p):
     if op == 'select_region':
         ob=obj_named(p.get('object'))
         data=p.get('data')
+        if isinstance(data,dict) and data.get('kind')=='SIMILAR_EDGE_BEVEL':
+            return native_select_similar_edge_bevel(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        if isinstance(data,dict) and data.get('kind')=='SIMILAR_EDGE_CREASE':
+            return native_select_similar_edge_crease(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_EDGE_FACE_ANGLE':
             return native_select_similar_edge_angle(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_FACE_COPLANAR':

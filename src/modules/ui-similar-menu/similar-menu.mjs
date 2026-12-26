@@ -11,8 +11,8 @@ export const similarRows=Object.freeze([
  ['EDGE_DIR','方向','Direction','e',true],
  ['EDGE_FACES','相邻面数量','Amount of Faces Around an Edge','e',true],
  ['EDGE_FACE_ANGLE','相邻面夹角','Face Angles','e',true],
- ['EDGE_CREASE','折痕','Crease','e',false],
- ['EDGE_BEVEL','倒角权重','Bevel','e',false],
+ ['EDGE_CREASE','折痕','Crease','e',true],
+ ['EDGE_BEVEL','倒角权重','Bevel','e',true],
  ['EDGE_SEAM','接缝','Seam','e',true],
  ['EDGE_SHARP','锐边','Sharpness','e',true],
  ['EDGE_FREESTYLE','Freestyle 边标记','Freestyle Edge Marks','e',false],
@@ -27,8 +27,8 @@ export const similarRows=Object.freeze([
  ['FACE_REGIONS','面区域','Face Regions',null,false]
 ].map(([kind,label,english,domain,route])=>Object.freeze({kind,label,english,domain,route})))
 export const similarRowsFor=mode=>['v','e','f'].includes(mode)?similarRows.filter(r=>r.domain===mode||r.domain===null):[]
-export function similarAllowed(scope,{vertexNormal=false,vertexFaces=false,vertexEdges=false,edgeMetric=false,edgeLength=edgeMetric,edgeFaceCount=false,edgeFaceAngle=false,edgeSeam=false,edgeSharp=false,faceMetric=false,faceArea=faceMetric,faceSides=faceMetric,facePerimeter=faceMetric,faceMaterial=false,faceSmooth=false,faceCoplanar=false}={}){
- const enabled={VERT_NORMAL:vertexNormal,VERT_FACES:vertexFaces,VERT_EDGES:vertexEdges,EDGE_LENGTH:edgeLength,EDGE_DIR:edgeMetric,EDGE_FACES:edgeFaceCount,EDGE_FACE_ANGLE:edgeFaceAngle,EDGE_SEAM:edgeSeam,EDGE_SHARP:edgeSharp,
+export function similarAllowed(scope,{vertexNormal=false,vertexFaces=false,vertexEdges=false,edgeMetric=false,edgeLength=edgeMetric,edgeFaceCount=false,edgeFaceAngle=false,edgeCrease=false,edgeBevel=false,edgeSeam=false,edgeSharp=false,faceMetric=false,faceArea=faceMetric,faceSides=faceMetric,facePerimeter=faceMetric,faceMaterial=false,faceSmooth=false,faceCoplanar=false}={}){
+ const enabled={VERT_NORMAL:vertexNormal,VERT_FACES:vertexFaces,VERT_EDGES:vertexEdges,EDGE_LENGTH:edgeLength,EDGE_DIR:edgeMetric,EDGE_FACES:edgeFaceCount,EDGE_FACE_ANGLE:edgeFaceAngle,EDGE_CREASE:edgeCrease,EDGE_BEVEL:edgeBevel,EDGE_SEAM:edgeSeam,EDGE_SHARP:edgeSharp,
     FACE_MATERIAL:faceMaterial,FACE_AREA:faceArea,FACE_SIDES:faceSides,FACE_PERIMETER:facePerimeter,FACE_NORMAL:faceMetric,FACE_SMOOTH:faceSmooth,FACE_COPLANAR:faceCoplanar}
  return scope?similarRowsFor(scope.mode).filter(r=>r.route&&enabled[r.kind]).map(r=>r.kind):[]
 }
