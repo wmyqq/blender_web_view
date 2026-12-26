@@ -13,6 +13,7 @@ import {createVertexNormalOverlay} from './native-vertex-normal-overlay.js'
 import {createSplitNormalOverlay} from './native-split-normal-overlay.js'
 import {createEdgeMeasureOverlay,edgeMeasureEntries} from './native-edge-measure-overlay.js'
 import {createFaceAreaOverlay,faceAreaEntries} from './native-face-area-overlay.js'
+import {createEdgeAngleOverlay,edgeAngleEntries,edgeMeasureOffsets} from './native-edge-angle-overlay.js'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface,nearestLoopHit} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
@@ -78,6 +79,7 @@ export function viewport(host, handlers){
   const objectOrigins=createObjectOriginOverlay(host)
   const edgeMeasurements=createEdgeMeasureOverlay(host)
   const faceMeasurements=createFaceAreaOverlay(host)
+  const edgeAngles=createEdgeAngleOverlay(host)
   const proportionalCircle=document.createElement('div')
   proportionalCircle.className='proportional-radius-guide'
   proportionalCircle.hidden=true;proportionalCircle.setAttribute('aria-hidden','true')
@@ -254,7 +256,7 @@ export function viewport(host, handlers){
   let faceNormalsOn=false,faceNormalLength=FACE_NORMAL_LENGTH_DEFAULT,faceNormalLayer=null,faceNormalLayerLength=null
   let vertexNormalsOn=false,vertexNormalLayer=null,vertexNormalLayerLength=null
   let splitNormalsOn=false,splitNormalLayer=null,splitNormalLayerLength=null
-  let edgeMeasureOn=false,faceAreaOn=false,edgeMeasureSpace='LOCAL'
+  let edgeMeasureOn=false,faceAreaOn=false,edgeAngleOn=false,edgeMeasureSpace='LOCAL'
   let forbiddenObjectPicks=new Set()
   let operandWire='',activeOutline=null,solvedOutline=null,objectSelection={selected:[],active:null}
   const floatAttr = arr=>new T.Float32BufferAttribute(arr,3)
@@ -303,13 +305,20 @@ export function viewport(host, handlers){
     if(splitNormalLayer)splitNormalLayer.visible=splitNormalsOn&&nativeSourceOverlayVisible
     if(!sceneView){
       renderer.render(scene,camera)
-      edgeMeasurements.update(edgeMeasureOn&&nativeSourceOverlayVisible?
-        edgeMeasureEntries(T,mesh,mode,sel,edgeMeasureSpace,g.matrixWorld,camera,host.clientWidth,host.clientHeight,convert):[])
+      const lengthVisible=edgeMeasureOn&&nativeSourceOverlayVisible
+      const angleVisible=edgeAngleOn&&nativeSourceOverlayVisible
+      const offsets=edgeMeasureOffsets(lengthVisible,angleVisible)
+      edgeMeasurements.update(lengthVisible?
+        edgeMeasureEntries(T,mesh,mode,sel,edgeMeasureSpace,g.matrixWorld,camera,host.clientWidth,host.clientHeight,convert)
+          .map(entry=>({...entry,y:entry.y+offsets.length})):[])
+      edgeAngles.update(angleVisible?
+        edgeAngleEntries(T,mesh,mode,sel,edgeMeasureSpace,g.matrixWorld,camera,host.clientWidth,host.clientHeight,convert)
+          .map(entry=>({...entry,y:entry.y+offsets.angle})):[])
       faceMeasurements.update(faceAreaOn&&nativeSourceOverlayVisible?
         faceAreaEntries(T,mesh,mode,sel,edgeMeasureSpace,g.matrixWorld,camera,host.clientWidth,host.clientHeight,convert):[])
       paintObjectOrigins();paintCursor();paintProportionalCircle();paintExtrudeHandle();paintInsetHandle();return
     }
-    edgeMeasurements.update([]);faceMeasurements.update([])
+    edgeMeasurements.update([]);faceMeasurements.update([]);edgeAngles.update([])
     extrudeHandle.style.display='none';insetHandle.style.display='none'
     cursorMarker.hidden=true;objectOrigins.update([])
     const w=host.clientWidth||1,h=host.clientHeight||1, r=cameraFrame(w,h,sceneView.aspect,film),clip=filmScissor(r,w,h)
@@ -927,7 +936,7 @@ export function viewport(host, handlers){
       next.objectSelection.selected[0]!==mesh?.name)))cancelTransformDrag()
     if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
     grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
-    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;nativeEdgeOverlay=nextNativeEdgeOverlay;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;faceNormalsOn=!!next.faceNormalsOn;vertexNormalsOn=!!next.vertexNormalsOn;splitNormalsOn=!!next.splitNormalsOn;edgeMeasureOn=!!next.edgeMeasureOn;faceAreaOn=!!next.faceAreaOn;edgeMeasureSpace=next.edgeMeasureSpace??'LOCAL';faceNormalLength=next.faceNormalLength??FACE_NORMAL_LENGTH_DEFAULT;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged||markerStyleChanged)draw();else choose()}}
+    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;nativeEdgeOverlay=nextNativeEdgeOverlay;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;faceNormalsOn=!!next.faceNormalsOn;vertexNormalsOn=!!next.vertexNormalsOn;splitNormalsOn=!!next.splitNormalsOn;edgeMeasureOn=!!next.edgeMeasureOn;faceAreaOn=!!next.faceAreaOn;edgeAngleOn=!!next.edgeAngleOn;edgeMeasureSpace=next.edgeMeasureSpace??'LOCAL';faceNormalLength=next.faceNormalLength??FACE_NORMAL_LENGTH_DEFAULT;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged||markerStyleChanged)draw();else choose()}}
   function project(type){
     const next=type==='ortho'?orthographic:perspective
     if(next===camera)return
@@ -2671,5 +2680,5 @@ export function viewport(host, handlers){
     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
       lens,clipStart,clipEnd,camera.isOrthographicCamera)
   }
-  return {setMesh,setState,clearCubePlacement:cubePlacement.clear,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,releaseEditLinearPointer,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){cubePlacement.close();canvas.removeEventListener('keydown',boxSpaceDown,true);canvas.removeEventListener('keyup',boxSpaceUp,true);canvas.removeEventListener('blur',boxSpaceBlur);canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('blur',cancelEditLinearPointer);releaseEditLinearPointer();linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();configureObjectScaleAxes({X:0,Y:1,Z:2});configureRotateViewRing(true);tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();objectOrigins.close();edgeMeasurements.close();faceMeasurements.close();proportionalCircle.remove();extrudeHandle.remove();insetHandle.remove();cancelAnimationFrame(scheduled)}}
+  return {setMesh,setState,clearCubePlacement:cubePlacement.clear,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,releaseEditLinearPointer,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){cubePlacement.close();canvas.removeEventListener('keydown',boxSpaceDown,true);canvas.removeEventListener('keyup',boxSpaceUp,true);canvas.removeEventListener('blur',boxSpaceBlur);canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('blur',cancelEditLinearPointer);releaseEditLinearPointer();linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();configureObjectScaleAxes({X:0,Y:1,Z:2});configureRotateViewRing(true);tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();objectOrigins.close();edgeMeasurements.close();faceMeasurements.close();edgeAngles.close();proportionalCircle.remove();extrudeHandle.remove();insetHandle.remove();cancelAnimationFrame(scheduled)}}
 }

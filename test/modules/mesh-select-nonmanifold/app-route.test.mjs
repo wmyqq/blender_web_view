@@ -9,7 +9,7 @@ import {similarFaceMetric} from '../../../src/face-by-area.mjs'
 const require=createRequire(import.meta.url)
 const {ref,shallowRef,computed,watch}=require('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const extraction=appDeclarations(app,['canSelectNativeTrait','canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','canSelectNativeBySides','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry','selectNativeMeshTrait','bySidesDialog','sideDraftValid','sameSideIntent','sideReady','openBySides','applyBySides','canSelectBySides','canSelectEdgeLength','canSelectNativeEdgeLength','edgeLengthDialog','edgeLengthDraftValid','edgeLengthReady','openSimilarEdgeLength','applySimilarEdgeLength','areaDialog','metricLabel','canSelectArea','canSelectNativeArea','areaDraftValid','areaMatches','areaReady','openSimilarFaceMetric','applySimilarArea'],{watchTargets:['bySidesDialog','edgeLengthDialog','areaDialog']})
+const extraction=appDeclarations(app,['canSelectNativeTrait','canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','canSelectNativeBySides','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry','selectNativeMeshTrait','bySidesDialog','sideDraftValid','sameSideIntent','sideReady','openBySides','applyBySides','canSelectBySides','canSelectEdgeLength','canSelectNativeEdgeLength','edgeLengthDialog','edgeLengthDraftValid','edgeLengthReady','openSimilarEdgeLength','applySimilarEdgeLength','areaDialog','metricLabel','canSelectArea','canSelectNativeArea','areaDraftValid','areaMatches','areaReady','openSimilarFaceMetric','applySimilarArea','edgeDirectionDialog','edgeDirectionDraftValid','edgeDirectionReady','openSimilarEdgeDirection','applySimilarEdgeDirection','canSelectNativeEdgeFaceCount','edgeFaceCountDialog','edgeFaceCountDraftValid','edgeFaceCountReady','openSimilarEdgeFaceCount','applySimilarEdgeFaceCount'],{watchTargets:['bySidesDialog','edgeLengthDialog','areaDialog','edgeDirectionDialog','edgeFaceCountDialog']})
 const source={matrix:Array(16).fill(0),name:'Mesh',count:[5,3,1],vertices:Array(5).fill([0,0,0]),edges:[[0,1],[1,2],[3,4]],faces:[[0,1,2]],hidden:{v:[4],e:[2],f:[]}}
 function harness(t){
  const calls=[],flags={grab:false,circle:false,lasso:false}
@@ -20,7 +20,7 @@ function harness(t){
    display:ref('edit'),tool:ref('select'),name:ref('Mesh'),auth:'test-token',labels:{v:'点',e:'边',f:'面'},err:ref(''),status:ref(''),
    api(route,options){return new Promise((resolve,reject)=>calls.push({route,options,resolve,reject}))}}
  t.after(watch(provided.sel,()=>{provided.meshPickHistory.value=[]},{flush:'sync'}))
- const api=runAppExtraction(extraction,provided,['canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','canSelectNativeBySides','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry','bySidesDialog','sideCount','sideCompare','sideExtend','sideReady','openBySides','applyBySides','canSelectBySides','canSelectNativeEdgeLength','edgeLengthDialog','edgeLengthTolerance','edgeLengthCompare','edgeLengthReady','openSimilarEdgeLength','applySimilarEdgeLength','canSelectNativeArea','areaDialog','areaThreshold','areaCompare','areaReady','openSimilarFaceMetric','applySimilarArea'])
+ const api=runAppExtraction(extraction,provided,['canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','canSelectNativeBySides','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry','bySidesDialog','sideCount','sideCompare','sideExtend','sideReady','openBySides','applyBySides','canSelectBySides','canSelectNativeEdgeLength','edgeLengthDialog','edgeLengthTolerance','edgeLengthCompare','edgeLengthReady','openSimilarEdgeLength','applySimilarEdgeLength','canSelectNativeArea','areaDialog','areaThreshold','areaCompare','areaReady','openSimilarFaceMetric','applySimilarArea','edgeDirectionDialog','edgeDirectionDegrees','edgeDirectionReady','openSimilarEdgeDirection','applySimilarEdgeDirection','canSelectNativeEdgeFaceCount','edgeFaceCountDialog','edgeFaceCountCompare','edgeFaceCountReady','openSimilarEdgeFaceCount','applySimilarEdgeFaceCount'])
  return {...provided,...api,flags,calls}
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve))
@@ -165,5 +165,44 @@ test('similar face area rejects stale modal and invalid threshold/receipt withou
  h.areaThreshold.value=1;h.sel.value=[];assert.ok(!h.areaReady.value);assert.ok(!h.applySimilarArea());assert.equal(h.calls.length,0)
  h.areaDialog.value=false;h.sel.value=[0];h.meshPickHistory.value=[0];assert.ok(h.openSimilarFaceMetric('AREA'));assert.ok(h.applySimilarArea())
  h.calls[0].resolve({...receipt,kind:'SIMILAR_FACE_AREA',mode:'f',ids:[0],threshold:.02,compare:'EQUAL'});await settle()
+ assert.deepEqual(h.sel.value,[0]);assert.match(h.err.value,/无法验证/)
+})
+
+test('similar edge direction converts degrees to native fraction of pi, always appends and preserves active seed',async t=>{
+ for(const degrees of [0,1.8,30,90]){
+  const h=harness(t);h.mode.value='e';assert.ok(h.openSimilarEdgeDirection())
+  assert.equal(h.edgeDirectionDegrees.value,1.8);assert.equal(h.calls.length,0)
+  h.edgeDirectionDegrees.value=degrees;assert.ok(h.applySimilarEdgeDirection())
+  const selection={kind:'SIMILAR_EDGE_DIRECTION',mode:'e',ids:[0],history:[0],threshold:degrees/180,compare:'EQUAL'}
+  assert.deepEqual(JSON.parse(h.calls[0].options.body).selection,selection)
+  h.calls[0].resolve({...receipt,...selection,ids:[0,1],extend:true});await settle()
+  assert.deepEqual(h.sel.value,[0,1]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.status.value,/原生相似边方向.*未写入存档/)
+ }
+})
+test('similar direction rejects invalid angles, stale seed and forged normalized reply',async t=>{
+ const h=harness(t);h.mode.value='e';assert.ok(h.openSimilarEdgeDirection())
+ for(const n of [-1,90.01,'1.8',Infinity,NaN]){h.edgeDirectionDegrees.value=n;assert.ok(!h.edgeDirectionReady.value);assert.ok(!h.applySimilarEdgeDirection())}
+ h.edgeDirectionDegrees.value=30;h.sel.value=[];assert.ok(!h.edgeDirectionReady.value);assert.ok(!h.applySimilarEdgeDirection());assert.equal(h.calls.length,0)
+ h.edgeDirectionDialog.value=false;h.sel.value=[0];h.meshPickHistory.value=[0];assert.ok(h.openSimilarEdgeDirection());assert.ok(h.applySimilarEdgeDirection())
+ h.calls[0].resolve({...receipt,kind:'SIMILAR_EDGE_DIRECTION',mode:'e',ids:[0,1],threshold:1.8,compare:'EQUAL'});await settle()
+ assert.deepEqual(h.sel.value,[0]);assert.match(h.err.value,/无法验证/)
+})
+
+test('edge adjacent-face count calls native exact comparison without approximate snapshot metadata, preserves direct history',async t=>{
+ for(const compare of ['EQUAL','GREATER','LESS']){
+  const h=harness(t);h.mode.value='e';assert.ok(h.canSelectNativeEdgeFaceCount.value);assert.ok(h.openSimilarEdgeFaceCount())
+  assert.equal(h.edgeFaceCountCompare.value,'EQUAL');assert.equal(h.calls.length,0)
+  h.edgeFaceCountCompare.value=compare;assert.ok(h.applySimilarEdgeFaceCount())
+  const selection={kind:'SIMILAR_EDGE_FACES',mode:'e',ids:[0],history:[0],compare}
+  assert.deepEqual(JSON.parse(h.calls[0].options.body).selection,selection)
+  h.calls[0].resolve({...receipt,...selection,ids:[0,1],extend:true});await settle()
+  assert.deepEqual(h.sel.value,[0,1]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.status.value,/原生相邻面数量.*未写入存档/)
+ }
+})
+test('edge adjacent-face count modal rejects invalid comparison, stale seed and unverified receipt',async t=>{
+ const h=harness(t);h.mode.value='e';assert.ok(h.openSimilarEdgeFaceCount());h.edgeFaceCountCompare.value='BAD';assert.ok(!h.edgeFaceCountReady.value);assert.ok(!h.applySimilarEdgeFaceCount())
+ h.edgeFaceCountCompare.value='LESS';h.sel.value=[];assert.ok(!h.edgeFaceCountReady.value);assert.ok(!h.applySimilarEdgeFaceCount());assert.equal(h.calls.length,0)
+ h.edgeFaceCountDialog.value=false;h.sel.value=[0];h.meshPickHistory.value=[0];assert.ok(h.openSimilarEdgeFaceCount());assert.ok(h.applySimilarEdgeFaceCount())
+ h.calls[0].resolve({...receipt,kind:'SIMILAR_EDGE_FACES',mode:'e',ids:[0,1],compare:'LESS'});await settle()
  assert.deepEqual(h.sel.value,[0]);assert.match(h.err.value,/无法验证/)
 })

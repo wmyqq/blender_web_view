@@ -1150,9 +1150,12 @@
 /* Projection-only edge measure text. Native factory theme text color with
    a small contrasting outline for readable labels against a web viewport. */
 .edge-measure-overlay{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
-.native-edge-length-label,.native-face-area-label{position:absolute;transform:translateY(-100%);white-space:nowrap;pointer-events:none;
+.native-edge-length-label,.native-face-area-label,.native-edge-angle-label{position:absolute;transform:translateY(-100%);white-space:nowrap;pointer-events:none;
   font:12px/14px 'Segoe UI','Microsoft YaHei',sans-serif;color:#150806;
   text-shadow:-1px 0 rgba(255,255,255,.85),1px 0 rgba(255,255,255,.85),0 -1px rgba(255,255,255,.85),0 1px rgba(255,255,255,.85)}
 
 /* Native 4.3.2 Face Area text theme, with the same web contrast outline. */
 .native-face-area-label{color:#004d00}
+
+/* Native factory Edge Angle text theme, with common DOM contrast outline. */
+.native-edge-angle-label{color:#4d4d00}
