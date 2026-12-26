@@ -72,10 +72,15 @@ export function canonicalTopDepthProjection(anchor,project){
   const epsilon=Math.max(dx,dy)*1e-5
   return Math.abs(dx-dy)<=epsilon&&Math.abs(u.y-a.y)<=epsilon&&Math.abs(v.x-a.x)<=epsilon
 }
-export function cylinderMouseHeightSpec(footprint,anchor,cursor){
+function mouseHeight(footprint,anchor,cursor){
   if(!coordinate(anchor)||!coordinate(cursor)||!footprint||anchor[2]!==footprint.at?.[2]||cursor[2]!==anchor[2])return null
-  const depth=Math.fround(((cursor[0]-anchor[0])+(cursor[1]-anchor[1]))*topDiagonal)
-  return cylinderHeightSpec(footprint,depth)
+  return Math.fround(((cursor[0]-anchor[0])+(cursor[1]-anchor[1]))*topDiagonal)
+}
+export function circularMouseHeightSpec(footprint,anchor,cursor){
+  return cylinderHeightSpec(footprint,mouseHeight(footprint,anchor,cursor))
+}
+export function boxMouseHeightSpec(footprint,anchor,cursor){
+  return boxPlacementSpec(footprint,mouseHeight(footprint,anchor,cursor))
 }
 // Cone's bottom diameter and fixed height are identical to Cylinder's
 // placement envelope; its native top radius is a separate fixed zero.
@@ -117,12 +122,12 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     if(!p)return null
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return {small:true}
     const rectangle=drag.scope.kind==='cube'&&drag.scope.rectangle===true
-    const cylinderHeight=drag.scope.kind==='cylinder'&&drag.scope.independentCylinder===true
+    const circularDepth=(drag.scope.kind==='cylinder'&&drag.scope.independentCylinder===true)||(drag.scope.kind==='cone'&&drag.scope.mouseDepth===true)
     const sphere=drag.scope.kind==='uv_sphere',ico=drag.scope.kind==='ico_sphere',cylinder=drag.scope.kind==='cylinder',cone=drag.scope.kind==='cone',round=sphere||ico||cylinder||cone
-    const spec=rectangle?boxFootprintSpec(drag.start,p,drag.scope.baseZ):cylinderHeight?cylinderFootprintSpec(drag.start,p,drag.scope.baseZ):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
+    const spec=rectangle?boxFootprintSpec(drag.start,p,drag.scope.baseZ):circularDepth?cylinderFootprintSpec(drag.start,p,drag.scope.baseZ):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
     if(!spec)return {small:true}
     const [x,y,z]=spec.at,h=round?spec.radius:spec.size/2
-    const dx=rectangle?spec.width/2:h,dy=rectangle?spec.depth/2:h,bottom=rectangle||cylinderHeight?z:z-h
+    const dx=rectangle?spec.width/2:h,dy=rectangle?spec.depth/2:h,bottom=rectangle||circularDepth?z:z-h
     // This polygon is a placement guide, not generated/blender mesh data.
     // A 32-point world circle represents the nominal radius, not a faceted silhouette.
     const points=round?Array.from({length:32},(_,i)=>{
@@ -130,8 +135,8 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     }):[[x-dx,y-dy,bottom],[x+dx,y-dy,bottom],[x+dx,y+dy,bottom],[x-dx,y+dy,bottom]]
     const corners=points.map(project)
     if(corners.some(p=>!p))return {small:true}
-    const apex=cone?project([x,y,z+h]):null
-    if(cone&&!apex)return {small:true}
+    const apex=cone&&!circularDepth?project([x,y,z+h]):null
+    if(cone&&!circularDepth&&!apex)return {small:true}
     return {spec,corners,apex,anchor:p}
   }
   const pointsAttr=points=>points.map(p=>p.x+','+p.y).join(' ')
@@ -140,27 +145,44 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     if(!depthCurrent())return null
     const p=worldAt(e,depthStage.scope.baseZ)
     if(!p)return null
-    const spec=cylinderMouseHeightSpec(depthStage.footprint,depthStage.anchor,p)
+    const box=depthStage.scope.kind==='cube'
+    const spec=(box?boxMouseHeightSpec:circularMouseHeightSpec)(depthStage.footprint,depthStage.anchor,p)
     if(!spec)return {small:true}
     // For top orthographic view, flatten the upper rim into the base plane
     // then offset its display by depth along the native chosen diagonal.
-    const [x,y,z]=depthStage.footprint.at,shift=spec.depth*topDiagonal
+    const height=box?spec.height:spec.depth
+    const [x,y,z]=depthStage.footprint.at,shift=height*topDiagonal
     const base=project([x,y,z]),top=project([x+shift,y+shift,z])
     if(!base||!top)return {small:true}
     const corners=depthStage.corners.map(q=>({x:q.x+top.x-base.x,y:q.y+top.y-base.y}))
-    return {spec,corners}
+    return {spec,corners,apex:top,height}
   }
   function drawDepth(result){
-    overlay.dataset.kind='cylinder-base';overlay.dataset.stage='depth';overlay.style.display='block'
+    const cone=depthStage.scope.kind==='cone',box=depthStage.scope.kind==='cube'
+    depthTop.setAttribute('class',box?'box-depth-top':'cylinder-depth-top')
+    depthWire.setAttribute('class',box?'box-depth-wire':'cylinder-depth-wire')
+    overlay.dataset.kind=box?'box':cone?'cone-base':'cylinder-base';overlay.dataset.stage='depth';overlay.style.display='block'
     polygon.setAttribute('points',pointsAttr(depthStage.corners))
     if(!result?.spec){
-      hideDepth();preview({stage:'depth',radius:depthStage.footprint.radius,depth:null});return
+      hideDepth();coneWire.removeAttribute('d')
+      preview({stage:'depth',height:null});return
     }
-    depthTop.setAttribute('points',pointsAttr([...result.corners,result.corners[0]]))
-    depthWire.setAttribute('d',[0,8,16,24].map(i=>{
-      const a=depthStage.corners[i],b=result.corners[i];return `M${a.x} ${a.y}L${b.x} ${b.y}`
-    }).join(' '))
-    preview({stage:'depth',...result.spec})
+    // Same native fallback diagonal as Cylinder. A cone has a single top
+    // point, not an upper ring; show the four base-to-apex generators.
+    if(cone){
+      hideDepth()
+      const a=result.apex
+      coneWire.setAttribute('d',[0,8,16,24].map(i=>{
+        const b=depthStage.corners[i];return `M${a.x} ${a.y}L${b.x} ${b.y}`
+      }).join(' '))
+    }else{
+      coneWire.removeAttribute('d')
+      depthTop.setAttribute('points',pointsAttr([...result.corners,result.corners[0]]))
+      depthWire.setAttribute('d',(box?[0,1,2,3]:[0,8,16,24]).map(i=>{
+        const a=depthStage.corners[i],b=result.corners[i];return `M${a.x} ${a.y}L${b.x} ${b.y}`
+      }).join(' '))
+    }
+    preview({stage:'depth',height:result.height})
   }
   function beginDepth(s,result,stamp,id){
     if(!canonicalTopDepthProjection(result.anchor,project)){cancel(s,'鼠标定高需要未滚转的标准顶视正交（+Z）');return}
@@ -201,7 +223,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const result=evaluate(e)
     if(!result){abort('放置范围或视角已变化');return}
     if(result.small){hide();preview(null);return}
-    overlay.dataset.kind=drag.scope.rectangle===true?'box':drag.scope.independentCylinder===true?'cylinder-base':drag.scope.kind??'cube'
+    overlay.dataset.kind=drag.scope.rectangle===true?'box':drag.scope.kind==='cone'&&drag.scope.mouseDepth?'cone-base':drag.scope.independentCylinder===true?'cylinder-base':drag.scope.kind??'cube'
     polygon.setAttribute('points',pointsAttr(result.corners));overlay.style.display='block'
     if(result.apex){
       const a=result.apex
@@ -216,7 +238,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const s=drag.scope,stamp=drag.view,id=drag.id,result=e.button===0?evaluate(e):null
     clear(false)
     if(!result?.spec){cancel(s,'未形成有效的拖动几何体');return}
-    if(s.mouseCylinder){beginDepth(s,result,stamp,id);return}
+    if(s.mouseDepth){beginDepth(s,result,stamp,id);return}
     commit(s,result.spec)
   }
   function lost(e){if(drag?.id===e.pointerId)abort('放置指针已中断')}

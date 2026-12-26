@@ -189,6 +189,22 @@ const blockerGroups=computed(()=>{
       <p v-else-if="pendingIndex!==null" class="hint material-feedback" role="status">正在设置活动材质槽 #{{pendingIndex}}…</p>
       <p v-else-if="visible.length&&activation?.reason" class="hint material-feedback">{{activation.reason}}</p>
 
+      <div v-if="active&&(assignment||selection)" class="material-edit-tools" role="group" aria-label="活动槽的面编辑操作">
+        <div class="material-edit-actionbar">
+          <button v-if="assignment" type="button" class="material-assign-button" :disabled="!canAssign"
+            aria-label="分配给所选面" :title="assignment.reason??'分配给所选面'" @click="assign">分配</button>
+          <MaterialSlotSelectionControls v-if="selection" :availability="selection" :active-index="active.index"
+            class="material-edit-slot-selection" :pending="selectionPending" @pick="emit('slot-selection',$event)"/>
+        </div>
+        <template v-if="assignment">
+          <p v-if="assignPending" class="hint material-feedback" role="status">正在分配面材质…</p>
+          <p v-else-if="canAssign" class="hint material-feedback">将给 {{assignedFaceCount}} 个所选面分配原生活动{{active.material?'槽':'空槽'}} #{{active.index}}。<span v-if="!active.material">该槽没有材质，不会新建材质。</span></p>
+          <p v-else-if="assignment.reason" class="hint material-feedback">{{assignment.reason}}</p>
+          <p v-if="canAssign&&assignment.scope.edgeCheckDeferred" class="hint material-feedback">Blender 会检查所选面关联的隐藏边；发现隐藏边时整次不写入。</p>
+          <p v-if="visible.length>1&&activation?.scope?.geometryMode==='edit'" class="hint material-feedback">点击另一槽可切换分配目标，不会改变当前选面。</p>
+          <p v-else-if="visible.length>1" class="hint material-feedback">当前不能在编辑模式切槽；也可在物体模式切换活动槽后再选面。</p>
+        </template>
+      </div>
       <div class="material-id-section" role="group" aria-label="活动材质数据块">
         <div v-if="active" class="material-idbar">
           <div class="material-id-name">
@@ -233,22 +249,6 @@ const blockerGroups=computed(()=>{
       </div>
 
       <template v-if="active">
-        <div v-if="assignment||selection" class="material-edit-tools" role="group" aria-label="活动槽的面编辑操作">
-          <div class="material-edit-actionbar">
-            <button v-if="assignment" type="button" class="material-assign-button" :disabled="!canAssign"
-              aria-label="分配给所选面" :title="assignment.reason??'分配给所选面'" @click="assign">分配</button>
-            <MaterialSlotSelectionControls v-if="selection" :availability="selection" :active-index="active.index"
-              class="material-edit-slot-selection" :pending="selectionPending" @pick="emit('slot-selection',$event)"/>
-          </div>
-          <template v-if="assignment">
-            <p v-if="assignPending" class="hint material-feedback" role="status">正在分配面材质…</p>
-            <p v-else-if="canAssign" class="hint material-feedback">将给 {{assignedFaceCount}} 个所选面分配原生活动{{active.material?'槽':'空槽'}} #{{active.index}}。<span v-if="!active.material">该槽没有材质，不会新建材质。</span></p>
-            <p v-else-if="assignment.reason" class="hint material-feedback">{{assignment.reason}}</p>
-            <p v-if="canAssign&&assignment.scope.edgeCheckDeferred" class="hint material-feedback">Blender 会检查所选面关联的隐藏边；发现隐藏边时整次不写入。</p>
-            <p v-if="visible.length>1&&activation?.scope?.geometryMode==='edit'" class="hint material-feedback">点击另一槽可切换分配目标，不会改变当前选面。</p>
-            <p v-else-if="visible.length>1" class="hint material-feedback">当前不能在编辑模式切槽；也可在物体模式切换活动槽后再选面。</p>
-          </template>
-        </div>
         <details v-if="active.link==='OBJECT'||active.material" class="material-disclosure material-datablock-details">
           <summary>材质数据</summary>
           <dl class="material-details">
@@ -290,7 +290,7 @@ const blockerGroups=computed(()=>{
 </template>
 
 <style scoped>
-.material-slots{min-width:0;overflow-wrap:anywhere;--slot-height:24px}
+.material-slots{min-width:0;overflow-wrap:anywhere;--slot-height:24px;container-type:inline-size;container-name:materialSlots}
 .material-list-title{margin:8px 0 4px}
 .material-slot-listbox{display:grid;grid-template-columns:minmax(0,1fr) 25px;grid-template-rows:auto;gap:3px;min-width:0;--visible-rows:3}
 .material-slot-listbox[data-rows="5"]{--visible-rows:5}
@@ -343,4 +343,14 @@ button.slot-row:not([aria-disabled=true]):hover{background:#414851}
 .material-viewport p{margin:5px 0}
 .viewport-chip{width:100%;height:14px;margin-top:6px}
 .material-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* Keep the native side rail in ordinary Properties widths. At the narrowest
+   dock widths the rail consumes enough space to obscure even short names.
+   The same controls remain in their original order below the full-width list. */
+@container materialSlots (max-width:160px){
+  .material-slot-listbox{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+  .material-slot-actions{grid-column:1;grid-row:2;flex-flow:row wrap;align-items:center}
+  .material-slot-actions button{flex:1 0 24px}
+  .material-slot-rail-separator{block-size:18px;inline-size:4px;flex:none}
+  .material-edit-actionbar :deep(.material-slot-selection-buttons button){padding-inline:1px}
+}
 </style>

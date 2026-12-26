@@ -13,7 +13,7 @@ const require=createRequire(import.meta.url),Vue=require('vue')
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
 const names=['keyboard','objectDeleteOpen','objectContextRequest','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
- 'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','originAvailable','pivotOverride','nativePivot','pivotMode']
+ 'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','originAvailable','cursorGridAvailable','pivotOverride','nativePivot','pivotMode']
 const selected=appDeclarations(app,names).nodes
 const core=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
 const block=appRange(app,app.source.indexOf('// UI21: source-aligned Object context menu'),app.source.length)
@@ -48,7 +48,7 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
   name:ref(object),display:ref('object'),mode:ref('v'),sel:ref([]),tool:ref('select'),workspace:ref('layout'),
   objectSelection:shallowRef({active:object,selected:[object]}),readOnlyObject:ref(null),numericTransform:shallowRef(null),
   online:ref(true),busy:ref(false),previewing:ref(false),inCamera:ref(false),localTarget:ref(null),pendingFrame:ref(null),
-  camera:ref('iso'),projection:ref('persp'),vertexGroupDocumentEpoch:ref(1),menubarValue:ref(''),
+  camera:ref('iso'),projection:ref('persp'),grid:ref(true),VIEWPORT_GRID_UNIT:1,vertexGroupDocumentEpoch:ref(1),menubarValue:ref(''),
   pointerAddMenu:ref({isOpen:()=>false}),host:shallowRef({querySelector:()=>canvas}),globalThis:{document:doc},
   status:ref(''),err:ref(''),auth:'fixture',joinDraft:shallowRef(null),duplicateDraft:shallowRef(null),
   duplicateName:ref(''),duplicateOffsets:ref([]),duplicateLinked:ref(false),originDraft:shallowRef(null),renameDraft:shallowRef(null),renameText:ref(''),
@@ -555,4 +555,19 @@ test('native Keep Offset dispatches distinct command with actual selected active
  assert.ok(!h.topSnapAllowed.value.includes('SNAP_SELECTION_CURSOR_OFFSET'))
  assert.equal(h.chooseTopSnap('SNAP_SELECTION_CURSOR_OFFSET'),false)
  assert.equal(h.commits.length,2)
+})
+
+test('native one-unit Cursor to Grid requires perspective and visible matching grid; no selection needed',async t=>{
+ const h=runtime(t),original=h.state.value
+ h.state.value={...original,cursorGridSnapStep:1,transformPivot:{...original.transformPivot,cursorWorld:[.49,-1.5,.49]}}
+ h.objectSelection.value={active:null,selected:[]}
+ assert.ok(h.open());assert.deepEqual(context.objectContextSnapAllowed(h.options().scope),['SNAP_CURSOR_GRID'])
+ assert.equal(await h.choose('SNAP_CURSOR_GRID'),true)
+ assert.deepEqual(h.commits,[['cursor_to_grid',{}]])
+ h.projection.value='ortho';assert.ok(h.open());assert.equal(await h.choose('SNAP_CURSOR_GRID'),false)
+ h.projection.value='persp';h.grid.value=false;assert.ok(h.open());assert.equal(await h.choose('SNAP_CURSOR_GRID'),false)
+ h.grid.value=true;h.state.value={...h.state.value,cursorGridSnapStep:2};assert.ok(h.open());assert.equal(await h.choose('SNAP_CURSOR_GRID'),false)
+ h.state.value={...original,cursorGridSnapStep:1,transformPivot:{...original.transformPivot,cursorWorld:[0,-1,0]}}
+ assert.ok(h.open());assert.equal(await h.choose('SNAP_CURSOR_GRID'),false)
+ assert.equal(h.commits.length,1)
 })

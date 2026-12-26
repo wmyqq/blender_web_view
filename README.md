@@ -132,3 +132,7 @@ MESH-45/46：受证书约束的独立裸边等分（边选择域，边菜单 Sub
 - Cylinder placement: optional native-style second mouse depth phase for standard unrolled top orthographic +Z, using the source-derived diagonal fallback. First release locks base, positive depth preview follows mouse, second left press commits once; fixed and numeric modes remain.
 - Native Object/Edit Selection to Cursor (Keep Offset): preserve common relative position using native bounds, median and admissible active pivots. Edit active pivot requires actual complete pick history; unsupported scopes remain unavailable.
 - Object transform precision: preserve native unchanged values and original degree precision across Properties and N sidebar, including locked and delta transforms; no relaxation of backend axis guards.
+
+- Native-style positive mouse depth placement extends to cone (apex and four side guides) and independent cuboid (rectangular footprint, top rectangle and four linking edges). First release only locks the footprint; second left press writes once. Existing fixed/aspect and numeric modes remain.
+- Cursor to Grid connects the native unit-grid operator in verified matching perspective scopes (Blender 4.3.2, perspective and visible grid of 1 unit, compatible metric/NONE units). Orthographic, mismatched or hidden grid stays unavailable.
+- Material slots: narrow controls wrap below the list; Assign/Select/Deselect sit immediately below active material slots like Blender, with actual face-only material assignment preserving UV and mesh data.

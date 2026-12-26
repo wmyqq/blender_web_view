@@ -41,7 +41,8 @@ function perspectiveGridMaterial() {
   material.customProgramCacheKey = () => 'link_grid_perspective_angle_v1'
   return material
 }
-export function viewportGrid(half = 100, unit = 1) {
+export const VIEWPORT_GRID_UNIT = 1
+export function viewportGrid(half = 100, unit = VIEWPORT_GRID_UNIT) {
   const positions = [], colors = []
   const minor = new Color(0x414141), major = new Color(0x555555)
   for (let k = -half; k <= half; k += unit) {

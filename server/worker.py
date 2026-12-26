@@ -2964,6 +2964,50 @@ def native_cursor_to_world_origin(data):
             cursor.matrix==Matrix.Identity(4) and cursor.rotation_mode==rotation_mode,
             "原生游标位置、旋转或受保护场景异常，未保存")
 
+def native_cursor_grid_step(scene,preview=False,view=None):
+    # Blender 4.3.2 view3d_draw.cc ED_view3d_grid_view_scale:
+    # raw is_persp must be true (axis orthographic uses zoom/winmat).
+    # RNA rna_space.cc binds is_perspective to is_persp and
+    # overlay.grid_scale to v3d.grid. ED_scene_grid_scale returns 1
+    # for NONE; unit.cc metric length base is meter (scalar 1),
+    # so METRIC / scale_length=1 is also exactly one world unit.
+    # Do not extrapolate to other releases or native orthographic views.
+    if (preview or tuple(bpy.app.version)!=(4,3,2) or scene is None or
+            scene.library or scene.override_library or bpy.context.mode!='OBJECT'):
+        return None
+    if view is None:view=active_snap_view()
+    if not view:return None
+    area,region=view;space=area.spaces.active;rv=space.region_3d
+    unit=scene.unit_settings
+    if (rv.view_perspective!='PERSP' or rv.is_perspective is not True or
+            rv.is_orthographic_side_view or space.overlay.grid_scale!=1.0 or
+            not (unit.system=='NONE' or unit.system=='METRIC' and unit.scale_length==1.0)):
+        return None
+    return 1
+
+def native_cursor_to_grid(data):
+    require(type(data) is dict and not data,"无效原生栅格游标吸附请求")
+    context=bpy.context;scene=context.scene;layer=context.view_layer;view=active_snap_view()
+    require(native_cursor_grid_step(scene,view=view)==1,
+            "仅支持原生4.3.2非轴透视、固定1单位步长；正交动态栅格尚未对齐")
+    cursor=scene.cursor;before=cursor.matrix.copy();rotation=cursor_rotation_signature(cursor)
+    source=coords(list(cursor.location));protected=cursor_scene_protection(scene,layer)
+    # Native C uses floorf(0.5f + value/gridf). For certified gridf=1
+    # verify the actual output with float32 addition, never replace the op.
+    import struct
+    expected=Vector([math.floor(struct.unpack('f',struct.pack('f',float(v)+0.5))[0]) for v in source])
+    require(source!=expected,"3D 游标已在单位栅格，未生成存档")
+    area,region=view;rv=area.spaces.active.region_3d
+    with context.temp_override(area=area,region=region):
+        require(context.scene==scene and context.view_layer==layer and context.region_data==rv and
+                native_cursor_grid_step(scene,view=view)==1 and bpy.ops.view3d.snap_cursor_to_grid.poll(),
+                "原生透视栅格上下文无法确认")
+        require('FINISHED' in bpy.ops.view3d.snap_cursor_to_grid(),"原生 Cursor to Grid 未完成")
+    target=before.copy();target.translation=expected
+    require(context.scene==scene and context.view_layer==layer and cursor.matrix==target and
+            cursor_rotation_signature(cursor)==rotation and cursor_scene_protection(scene,layer)==protected,
+            "原生单位栅格结果、旋转或受保护场景异常，未保存")
+
 CURSOR_SELECTED_PIVOTS={'BOUNDING_BOX_CENTER','MEDIAN_POINT','INDIVIDUAL_ORIGINS','ACTIVE_ELEMENT','CURSOR'}
 
 def native_cursor_selected_context(scene,preview=False,view=None,selectable=None):
@@ -3108,6 +3152,7 @@ def snapshot(name=None, preview=False):
     result = {"version": bpy.app.version_string, "buildHash": build_hash, "scene": scene.name,
               "timeline":timeline_metadata(scene), "objectSelection":native_selection,
               "cursorOriginSnapAvailable":native_cursor_origin_available(scene,preview=preview),
+              "cursorGridSnapStep":native_cursor_grid_step(scene,preview=preview),
               "cursorObjectSelectedAvailable":cursor_selected_context,
               "transformPivot": {"mode": scene.tool_settings.transform_pivot_point,
                                  "cursorWorld": list(scene.cursor.location)},
@@ -4968,6 +5013,11 @@ def execute(p):
         return result
     if op=='cursor_to_objects_selected':
         native_cursor_to_objects_selected(data)
+        result=snapshot(p.get('object'))
+        save(p['output'])
+        return result
+    if op=='cursor_to_grid':
+        native_cursor_to_grid(data)
         result=snapshot(p.get('object'))
         save(p['output'])
         return result
