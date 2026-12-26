@@ -1367,7 +1367,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_unwrap:'展开所选面 UV',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null){
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
@@ -1661,25 +1661,27 @@ async function edit(op,data={},objectName=name.value,knifeSource=null){
 }
 function add(at){if(writable.value){mode.value='v';return edit('add',{at})}}
 function shift(delta){if(writable.value&&sel.value.length)return edit('move',{mode:mode.value,ids:sel.value,delta})}
-function objectGrabEligible(){
+function objectGrabEligible(kind='move'){
   return display.value==='object'&&writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&
-    mesh.value?.objectGrabBlock===null&&!localTarget.value&&!numericTransform.value&&tool.value==='select'
+    (kind==='rotate'?mesh.value?.objectRotateBlock:mesh.value?.objectGrabBlock)===null&&
+    !localTarget.value&&!numericTransform.value&&tool.value==='select'
 }
-function startObjectGrab(){
-  if(!objectGrabEligible()){
-    status.value=mesh.value?.objectGrabBlock||'物体 G 仅支持单个可见、可编辑的普通物体；先结束其他操作'
+function startObjectGrab(kind='move'){
+  if(!objectGrabEligible(kind)){
+    status.value=(kind==='rotate'?mesh.value?.objectRotateBlock:mesh.value?.objectGrabBlock)||
+      '物体 G/R 仅支持单个可见、可编辑的普通物体；先结束其他操作'
     return false
   }
-  return vp?.beginObjectGrab({epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,object:name.value,mesh:mesh.value})
+  return vp?.beginObjectGrab({epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,object:name.value,mesh:mesh.value},kind)
 }
-function launchObjectGrabFromMenu(){
-  if(!objectGrabEligible())return
+function launchObjectGrabFromMenu(kind='move'){
+  if(!objectGrabEligible(kind))return
   returnViewportFocus=true;menubarValue.value=''
   nextTick(()=>{
     const canvas=host.value?.querySelector('canvas')
-    if(!canvas?.isConnected||!objectGrabEligible())return
+    if(!canvas?.isConnected||!objectGrabEligible(kind))return
     canvas.focus({preventScroll:true})
-    startObjectGrab()
+    startObjectGrab(kind)
   })
 }
 function commitObjectGrab(scope,delta,axis){
@@ -1688,6 +1690,13 @@ function commitObjectGrab(scope,delta,axis){
     status.value='物体移动已失效，未写入存档';return
   }
   void edit('object_grab_move',{delta,axis},scope.object)
+}
+function commitObjectRotate(scope,data){
+  if(!objectGrabEligible('rotate')||scope.epoch!==vertexGroupDocumentEpoch.value||scope.revision!==state.value?.revision||
+     scope.object!==name.value||scope.mesh!==mesh.value){
+    status.value='物体旋转已失效，未写入存档';return
+  }
+  void edit('object_grab_rotate',data,scope.object)
 }
 function step(op){
   const d=[0,0,0];d['XYZ'.indexOf(axis.value)]=Number(amount.value)
@@ -4786,8 +4795,12 @@ const opCatalog=computed(()=>{
     rows.push({id,label,aliases,path,enabled,run,shortcut,help})
   }
   const editMesh=canTopologyPreview.value
-  if(display.value==='object')add('move-object','移动物体',['Move Object','Translate Object'],'物体 › 变换',objectGrabEligible(),startObjectGrab,'G',
-    mesh.value?.objectGrabBlock||'鼠标预览，X/Y/Z 世界轴约束，确认后由 Blender 原生移动。')
+  if(display.value==='object'){
+    add('move-object','移动物体',['Move Object','Translate Object'],'物体 › 变换',objectGrabEligible(),startObjectGrab,'G',
+      mesh.value?.objectGrabBlock||'鼠标预览，X/Y/Z 世界轴约束，确认后由 Blender 原生移动。')
+    add('rotate-object','旋转物体',['Rotate Object'],'物体 › 变换',objectGrabEligible('rotate'),()=>startObjectGrab('rotate'),'R',
+      mesh.value?.objectRotateBlock||'绕物体原点，视角轴或世界 X/Y/Z，鼠标或角度预览，确认后 Blender 原生旋转。')
+  }
   add('uv-view','查看 UV',['UV Editor','UV Viewer','UV 图层'],'UV',canOpenUv.value,openUv,'','只读查看原始 UV 图层，3D 面选高亮；不写入存档。')
   add('uv-reset','重置所选面 UV…',['Reset UV','UV Reset'],'UV',canUvReset.value,openUvReset,'','以每个面默认原生UV覆盖明确所选面，可能重叠；不重新展开、打包，不移动真固定点。')
   add('uv-pin','固定所选面 UV…',['Pin UV','Pin UV Corners'],'UV',canUvPin.value,()=>openUvPin(true),'','仅设置明确3D选面的全部活动UV角点固定标记，不移动UV。')
@@ -5615,6 +5628,10 @@ function keyboard(e){
     return
   }
   if(e.shiftKey&&k==='s'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSnap()){e.preventDefault();return}
+  if(e.code==='KeyR'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&display.value==='object'&&
+      e.target===host.value?.querySelector('canvas')&&e.target.ownerDocument?.activeElement===e.target){
+    e.preventDefault();startObjectGrab('rotate');return
+  }
   if((k==='r'||k==='s')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&startNumericTransform(k==='r'?'rotate':'scale')){e.preventDefault();return}
   if(e.code==='F9'&&sharpAdjustment.value){e.preventDefault();showSharpAdjustment();return}
   if(e.code==='F9'&&mirrorAdjustment.value){e.preventDefault();showMirrorAdjustment();return}
@@ -6008,6 +6025,11 @@ onMounted(async()=>{
       ' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
       '移动超出范围，Esc 取消或重新移动'},
     objectGrabCommit:commitObjectGrab,
+    objectRotatePreview:(axis,angle,valid)=>{const direction=axis?'世界 '+axis.toUpperCase():'视角'
+      status.value=valid?'物体旋转 '+direction+' · '+angle.toFixed(2)+'° · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
+      '物体旋转 '+direction+' · 移动鼠标离开原点或输入角度（轴接近平行视线平面时请直接输入） · 未写入存档'},
+    objectRotateCommit:commitObjectRotate,
+    objectRotateCanceled:()=>{status.value='旋转已取消或角度为零 · 未写入存档'},
     lassoScope:()=>!knifeModalPresent()?lassoSelectionState():null,
     lassoSelection:()=>({selected:sel.value,history:meshPickHistory.value}),
     lassoApply:acceptLassoSelection,lassoFinish:finishLassoSelection,
@@ -6859,7 +6881,8 @@ function chooseTopSnap(kind){
       <MenubarMenu v-if="display==='object'" value="object"><MenubarTrigger>物体</MenubarTrigger><MenubarPortal><MenubarContent class="pop object-menubar-menu" :side-offset="2" @close-auto-focus="e=>{returnTopSnapFocus(e);if(!e.defaultPrevented)restoreViewportFocusOnClose(e)}">
         <MenubarSub><MenubarSubTrigger>变换 <kbd>›</kbd></MenubarSubTrigger>
           <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
-            <MenubarItem :disabled="!objectGrabEligible()" @select="launchObjectGrabFromMenu">移动 <kbd>G</kbd></MenubarItem>
+            <MenubarItem :disabled="!objectGrabEligible()" @select="launchObjectGrabFromMenu('move')">移动 <kbd>G</kbd></MenubarItem>
+            <MenubarItem :disabled="!objectGrabEligible('rotate')" @select="launchObjectGrabFromMenu('rotate')">旋转 <kbd>R</kbd></MenubarItem>
           </MenubarSubContent></MenubarPortal>
         </MenubarSub>
         <MenubarSeparator class="sep"/>
@@ -6930,7 +6953,7 @@ function chooseTopSnap(kind){
           <p>网页按所列源码对照开发；实际建模由已安装的无头 Blender 执行。此安装包不含 Blender 二进制，也不从源码编译。</p>
           <select v-model="referenceSpace" aria-label="Blender 原生工作区"><option v-for="l of state?.layout||[]" :key="l.name" :value="l.name">{{l.name}}</option></select>
           <div class="native-areas"><span v-for="(a,i) in nativeLayout?.areas||[]" :key="i">{{areaName(a)}} · {{a.w}} × {{a.h}}</span></div>
-          <p>物体模式 G 移动：X/Y/Z 约束到世界轴，再按同轴解除；左键或 Enter 确认，Esc 取消（仅普通可移动单物体）。鼠标中键旋转，Shift + 中键平移；滚轮缩放。小键盘 1／3／7 切视角，Ctrl 切反面，2／4／6／8 旋转，5 切透视／正交。聚焦会保留当前视角。视口聚焦后 Tab 切模式，Ctrl+R 环切和滑移。选择工具下 Shift+右键放置 3D 游标。</p>
+          <p>物体模式 G 移动：X/Y/Z 约束到世界轴，再按同轴解除；左键或 Enter 确认，Esc 取消（仅普通可移动单物体）。物体模式 R 绕自身原点以视角轴旋转，X/Y/Z 可约束世界轴（重复解除）；鼠标或输入角度，左键 / Enter 确认，Esc 取消。鼠标中键旋转，Shift + 中键平移；滚轮缩放。小键盘 1／3／7 切视角，Ctrl 切反面，2／4／6／8 旋转，5 切透视／正交。聚焦会保留当前视角。视口聚焦后 Tab 切模式，Ctrl+R 环切和滑移。选择工具下 Shift+右键放置 3D 游标。</p>
           <p>当前分栏：{{panels.source?activeLayout.name+' 的 Blender 区域比例':'网页备用布局（这组区域尚不支持）'}}。底部时间轴可查看 Blender 求值后的帧，不保存帧或更改关键帧；编辑历史在「编辑」菜单。可从大纲查看相机、灯光和空对象的只读属性；UV 查看器支持原始图层查看、显式新建、切换活动编辑层、整图打包、统一岛比例与按面原生展开；其它 UV 编辑、雕刻、动画和其它 Blender 编辑器尚未移植。</p>
           <DialogClose class="apply">关闭</DialogClose>
         </DialogContent></DialogPortal>

@@ -1060,11 +1060,12 @@ export function viewport(host, handlers){
     ctxGrab()
     return true
   }
-  // Object G shares the existing pointer/modal loop, but never deforms the
-  // mesh. The temporary group matrix is reset before committing native G.
-  function beginObjectGrab(scope){
+  // Object G/R share the existing pointer/modal loop without deforming the
+  // mesh. Restore the temporary group matrix before committing to Blender.
+  function beginObjectGrab(scope,kind='move'){
     if(!scope||grab||sceneView||busy||moving||display!=='object'||previewing||
-       !mesh?.editable||mesh.objectHidden||!geometry||mesh.objectGrabBlock!==null||
+       !mesh?.editable||mesh.objectHidden||!geometry||!['move','rotate'].includes(kind)||
+       (kind==='rotate'?mesh.objectRotateBlock:mesh.objectGrabBlock)!==null||
        objectSelection.active!==mesh.name||objectSelection.selected.length!==1||
        objectSelection.selected[0]!==mesh.name)return false
     const r=canvas.getBoundingClientRect()
@@ -1074,14 +1075,42 @@ export function viewport(host, handlers){
     g.updateMatrixWorld(true)
     const pivot=new T.Vector3().setFromMatrixPosition(g.matrixWorld)
     const plane=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()),pivot)
-    grab={objectScope:scope,baseMatrix:g.matrix.clone(),p0:{...p},pointer:{...p},pivot,plane,
-      axis:null,space:'GLOBAL',digits:'',shift:false,delta:new T.Vector3(),valid:true}
+    grab={objectScope:scope,objectKind:kind,baseMatrix:g.matrix.clone(),p0:{...p},pointer:{...p},pivot,plane,
+      axis:null,space:'GLOBAL',digits:'',shift:false,delta:new T.Vector3(),valid:true,
+      angle:0,viewBack:camera.getWorldDirection(new T.Vector3()).negate().normalize()}
     ctxGrab()
     return true
+  }
+  function objectRotatePreview(job,r){
+    const direction=job.axis?worldAxes[job.axis]:job.viewBack
+    let angle
+    if(job.digits!=='')angle=Number(job.digits)
+    else{
+      const p=screen(job.pivot,r),cx=r.left+p.x,cy=r.top+p.y
+      const radius=point=>Math.hypot(point.x-cx,point.y-cy)
+      if(radius(job.p0)<8&&radius(job.pointer)>=8)job.p0={...job.pointer}
+      if(radius(job.p0)>=8&&radius(job.pointer)>=8){
+        const handle=point=>{
+          const ray=rayAt(point,r)
+          return planeHandle(ray.origin.toArray(),ray.direction.toArray(),job.pivot.toArray(),direction.toArray())
+        }
+        angle=signedPlaneAngle(direction.toArray(),handle(job.p0),handle(job.pointer))
+        if(angle!==null&&job.shift)angle*=.1
+      }
+    }
+    job.valid=Number.isFinite(angle)&&Math.abs(angle)<=36000
+    job.angle=job.valid?angle:0
+    g.matrix.copy(job.baseMatrix)
+    if(job.valid)g.matrix.premultiply(new T.Matrix4().makeRotationAxis(direction,job.angle*Math.PI/180))
+    g.matrix.setPosition(job.pivot)
+    g.updateMatrixWorld(true)
+    handlers.objectRotatePreview?.(job.axis,job.angle,job.valid)
+    frame()
   }
   function ctxGrab(){
     if(!grab||grab.proportional&&!checkProportionalViewGuard())return
     const r=renderer.domElement.getBoundingClientRect(), g1=grab
+    if(g1.objectKind==='rotate'){objectRotatePreview(g1,r);return}
     const w=new T.Vector3()
     const basis=g1.axis?worldAxes[g1.axis]:null
     const axis=basis&&g1.space==='LOCAL'?localAxisDirection(g.matrixWorld,basis):basis
@@ -1144,7 +1173,12 @@ export function viewport(host, handlers){
       const session=grab
       grab=null
       g.matrix.copy(session.baseMatrix);g.updateMatrixWorld(true);draw()
-      if(commit&&d.lengthSq()>1e-14)handlers.objectGrabCommit?.(session.objectScope,blender(d),session.axis?.toUpperCase()??null)
+      if(session.objectKind==='rotate'){
+        if(commit&&session.angle%360!==0)handlers.objectRotateCommit?.(session.objectScope,{
+          axis:session.axis?.toUpperCase()??'VIEW',angle:session.angle,
+          view:session.axis?null:blender(session.viewBack)})
+        else handlers.objectRotateCanceled?.()
+      }else if(commit&&d.lengthSq()>1e-14)handlers.objectGrabCommit?.(session.objectScope,blender(d),session.axis?.toUpperCase()??null)
       else handlers.grabCanceled?.()
       return
     }
@@ -1176,7 +1210,7 @@ export function viewport(host, handlers){
       const constraint=grab.objectScope?{axis:grab.axis===k?null:k,space:'GLOBAL'}:cycleTransformAxis(grab.axis,grab.space,k)
       Object.assign(grab,constraint,{digits:''});ctxGrab();return true
     }
-    if(grab.axis){
+    if(grab.axis||grab.objectKind==='rotate'){
       if(/^[0-9.-]$/.test(k)&&grab.digits.length<15&&/^-?\d*\.?\d*$/.test(grab.digits+k)){grab.digits+=k;ctxGrab()}
       if(k==='backspace'){grab.digits=grab.digits.slice(0,-1);ctxGrab()}
     }

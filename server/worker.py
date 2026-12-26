@@ -2166,6 +2166,60 @@ def apply_object_grab(ob, data):
         for other in others: other.select_set(True)
 
 
+def object_rotate_block(ob):
+    try:
+        protect_direct_mesh_transform(ob)
+        require(not any(ob.lock_rotation), "物体旋转通道已锁定")
+        coords(list(ob.location))
+        require(bpy.context.scene.tool_settings.transform_pivot_point in
+            ('MEDIAN_POINT','INDIVIDUAL_ORIGINS','ACTIVE_ELEMENT','BOUNDING_BOX_CENTER'),
+            "物体 R 首版仅绕物体原点旋转，不支持游标枢轴")
+    except ValueError as e:
+        return str(e)
+    return None
+
+
+def apply_object_rotate(ob,data):
+    reason=object_rotate_block(ob)
+    require(reason is None,reason or "物体不支持 R 旋转")
+    require(isinstance(data,dict) and set(data)=={'axis','angle','view'} and
+            data['axis'] in ('X','Y','Z','VIEW'),"物体旋转参数无效")
+    angle=data['angle'];axis=data['axis']
+    require(type(angle) in (int,float) and math.isfinite(angle) and abs(angle)<=36000 and
+        math.fmod(angle,360)!=0,"旋转角度无效或没有变化")
+    if axis=='VIEW':
+        n=coords(data['view'])
+        require(math.isclose(n.length,1,rel_tol=1e-6,abs_tol=1e-6),"视角轴无效")
+        n.normalize()
+        up=Vector((0,0,1)) if abs(n.z)<.9 else Vector((0,1,0))
+        x=up.cross(n).normalized();y=n.cross(x).normalized()
+        orientation={'orient_axis':'Z','orient_type':'VIEW','orient_matrix_type':'VIEW',
+            'orient_matrix':Matrix((x,y,n)).transposed(),'constraint_axis':(False,False,True)}
+    else:
+        require(data['view'] is None,"世界轴不需要视角轴")
+        n=Vector(tuple(int(axis==a) for a in 'XYZ'))
+        orientation={'orient_axis':axis,'orient_type':'GLOBAL','orient_matrix_type':'GLOBAL',
+            'constraint_axis':tuple(axis==a for a in 'XYZ')}
+    before=ob.rotation_euler.copy();loc=ob.location.copy();scale=ob.scale.copy()
+    bpy.context.view_layer.update()
+    expected=Matrix.Rotation(math.radians(angle),3,n)@ob.matrix_world.to_3x3()
+    others=[o for o in bpy.context.selected_objects if o!=ob]
+    try:
+        for other in others:other.select_set(False)
+        active(ob)
+        require(list(bpy.context.selected_editable_objects)==[ob],"无法隔离当前对象，未旋转")
+        result=bpy.ops.transform.rotate('EXEC_DEFAULT',value=math.radians(angle),center_override=loc,
+            use_proportional_edit=False,snap=False,release_confirm=False,**orientation)
+        bpy.context.view_layer.update()
+        actual=ob.matrix_world.to_3x3()
+        tolerance=2e-6*max(1,max(abs(v) for row in expected for v in row))
+        require(result=={'FINISHED'} and ob.rotation_euler!=before and ob.location==loc and ob.scale==scale and
+            all(abs(actual[i][j]-expected[i][j])<=tolerance for i in range(3) for j in range(3)),
+            "Blender 未完成指定旋转，未保存")
+    finally:
+        for other in others:other.select_set(True)
+
+
 def dimensions_edit_block(ob, display):
     try:
         protect_direct_mesh_transform(ob)
@@ -2879,6 +2933,7 @@ def snapshot(name=None, preview=False):
         "transformLocks":{"position":list(ob.lock_location),"rotation":list(ob.lock_rotation),"scale":list(ob.lock_scale)},
         "objectHidden":ob.hide_get(),
         "objectGrabBlock":object_grab_block(ob) if not preview else "预览状态下不能移动物体",
+        "objectRotateBlock":object_rotate_block(ob) if not preview else "预览状态下不能旋转物体",
         "rotation": [math.degrees(x) for x in ob.rotation_euler]
                     if ob.rotation_mode not in {'QUATERNION','AXIS_ANGLE'} else None,
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
@@ -4435,6 +4490,8 @@ def execute(p):
             apply_object_dimensions(ob,data)
         elif op == 'object_grab_move':
             apply_object_grab(ob,data)
+        elif op == 'object_grab_rotate':
+            apply_object_rotate(ob,data)
         elif op == 'object_transform':
             pos, scale = coords(data.get('position')), coords(data.get('scale'))
             require(all(abs(v) >= 0.0001 for v in scale), "缩放不能为零")
