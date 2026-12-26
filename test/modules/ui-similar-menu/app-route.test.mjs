@@ -108,11 +108,11 @@ test('actual App Shift+G opens current domain menu; only implemented matching me
  h.mode.value='e';h.sel.value=[0];h.mesh.value={...quad,matrix:null}
  assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['EDGE_FACES']);h.menu.close()
  h.mode.value='f';h.mesh.value={...quad,matrix:null,faceMaterialKeys:null}
- assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,[]);h.menu.close()
+ assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['FACE_MATERIAL']);h.menu.close()
  h.mode.value='e';h.mesh.value={...quad,count:[6,8,2]}
  assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,[]);h.menu.close()
  h.mode.value='f';h.mesh.value={...quad,count:[6,7,3]}
- assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['FACE_MATERIAL','FACE_NORMAL']);h.menu.close()
+ assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,[]);h.menu.close()
  h.mesh.value=structuredClone(quad)
  h.display.value='object';assert.equal(pressSimilar(h),false)
  h.display.value='edit';h.sel.value=[];assert.equal(pressSimilar(h),false)
@@ -136,14 +136,21 @@ test('actual App routes all seven choices through existing read-only selection f
     assert.equal(h[dialog].value,true);h.unchanged(before)
     if(dialog==='areaDialog')assert.equal(h.faceMetric.value,kind.slice(5))
     h[apply]();assert.equal(h[dialog].value,false)
-    if(kind==='EDGE_LENGTH'||kind==='EDGE_DIR'||kind==='EDGE_FACES'||kind==='FACE_AREA'||kind==='FACE_PERIMETER'){
+    if(kind==='EDGE_LENGTH'||kind==='EDGE_DIR'||kind==='EDGE_FACES'||kind==='FACE_AREA'||kind==='FACE_PERIMETER'||kind==='FACE_NORMAL'){
       assert.deepEqual(h.sel.value,[0]);assert.equal(h.previews.length,1)
-      const req=h.previews.pop(),nativeKind=kind==='FACE_PERIMETER'?'SIMILAR_FACE_PERIMETER':kind==='EDGE_FACES'?'SIMILAR_EDGE_FACES':kind==='EDGE_DIR'?'SIMILAR_EDGE_DIRECTION':kind==='EDGE_LENGTH'?'SIMILAR_EDGE_LENGTH':'SIMILAR_FACE_AREA',domain=kind.startsWith('EDGE')?'e':'f'
+      const req=h.previews.pop(),nativeKind=kind==='FACE_NORMAL'?'SIMILAR_FACE_NORMAL':kind==='FACE_PERIMETER'?'SIMILAR_FACE_PERIMETER':kind==='EDGE_FACES'?'SIMILAR_EDGE_FACES':kind==='EDGE_DIR'?'SIMILAR_EDGE_DIRECTION':kind==='EDGE_LENGTH'?'SIMILAR_EDGE_LENGTH':'SIMILAR_FACE_AREA',domain=kind.startsWith('EDGE')?'e':'f'
       assert.equal(req.url,'/api/select-region')
       assert.deepEqual(req.wire,{object:'Cube',revision:1,selection:{kind:nativeKind,mode:domain,ids:[0],history:[],...(kind==='EDGE_FACES'?{}:{threshold:.01}),compare:'EQUAL'}})
       req.resolve({object:'Cube',revision:1,kind:nativeKind,mode:domain,ids:expected,history:[],...(kind==='EDGE_FACES'?{}:{threshold:.01}),compare:'EQUAL',extend:true})
       await new Promise(resolve=>setImmediate(resolve))
     }
+  }
+  if(kind==='FACE_MATERIAL'){
+    assert.deepEqual(h.sel.value,[0]);assert.equal(h.previews.length,1)
+    const req=h.previews.pop();assert.equal(req.url,'/api/select-region')
+    assert.deepEqual(req.wire,{object:'Cube',revision:1,selection:{kind:'SIMILAR_FACE_MATERIAL',mode:'f',ids:[0],history:[]}})
+    req.resolve({object:'Cube',revision:1,kind:'SIMILAR_FACE_MATERIAL',mode:'f',ids:expected,history:[],extend:true})
+    await new Promise(resolve=>setImmediate(resolve))
   }
   assert.deepEqual(h.sel.value,expected,kind)
   assert.equal(h.calls.length,0);assert.equal(h.previews.length,0)
@@ -153,7 +160,10 @@ test('actual App routes all seven choices through existing read-only selection f
  h.edgeLengthDialog.value=false;assert.ok(h.openSimilarEdgeDirection());h.edgeDirectionDialog.value=false
  assert.ok(h.openSimilarEdgeFaceCount());h.edgeFaceCountDialog.value=false
  h.mode.value='f';assert.ok(h.openSimilarFaceMetric('AREA'));h.areaDialog.value=false
- assert.ok(h.selectBySimilarMaterial());assert.deepEqual(h.sel.value,[0,1])
+ assert.ok(h.selectBySimilarMaterial())
+ const matRequest=h.previews.pop();assert.equal(matRequest.wire.selection.kind,'SIMILAR_FACE_MATERIAL')
+ matRequest.resolve({object:'Cube',revision:1,kind:'SIMILAR_FACE_MATERIAL',mode:'f',ids:[0,1],history:[],extend:true})
+ await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(h.sel.value,[0,1])
  assert.equal(h.calls.length,0)
 })
 test('actual App strict main-canvas focus, modifier/IME, pre-DOM competing pointer and selection dialogs, stale scope/cancel refuse dispatch',async t=>{

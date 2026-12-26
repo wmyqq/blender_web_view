@@ -21,6 +21,7 @@ const paths={
  meshData:'M12 3 3 20h18zM12 3v9m-9 8 9-8 9 8M7.5 12h9',
  edgeAngle:'M3 21 12 5l9 16M8 14a6 6 0 0 0 8 0',
  faceAngle:'M3 4h18l-4 16H3zM3 10a6 6 0 0 0 6-6',
+ elementIndex:'M9 3 7 21M17 3l-2 18M4 9h16M3 15h16',
  faceArea:'M4 5h16v14H4zM8 15l2-6 2 6m-3-2h2m6-3h1v2h-2v2h2',
  edgeMeasure:'M3 17 17 3l4 4L7 21zM7 13l3 3m1-7 2 2m2-6 3 3',
  splitNormal:'M3 15 12 12l9 3M12 12V21m-9-6 9 6 9-6M12 12 7 3m-1 4 1-4 4 1m1 8 5-9m-4 1 4-1 1 4',

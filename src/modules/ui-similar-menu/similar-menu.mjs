@@ -1,6 +1,6 @@
 // Blender 5.3.1 contextual select_similar enum order, then Face Regions.
 // Freestyle is conditional in native builds; the Web does not support it.
-// Routes reuse their existing panels; edge length, direction, adjacent face count, face area and perimeter query Blender natively.
+// Routes reuse their existing panels; edge length, direction, adjacent face count, face area, perimeter, normal and material query Blender natively.
 export const similarRows=Object.freeze([
  ['VERT_NORMAL','法线','Normal','v',false],
  ['VERT_FACES','相邻面数量','Amount of Adjacent Faces','v',false],

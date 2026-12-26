@@ -35,10 +35,14 @@ export function edgeAngleEntries(T,mesh,mode,selected,space,matrixWorld,camera,w
   }
   return result
 }
-export function edgeMeasureOffsets(lengthOn,angleOn){
-  // Native two edge text flags: ±5 logical pixels at 1x UI scale,
-  // opposite signs after converting from bottom-left to top-left.
-  return lengthOn&&angleOn?{length:-5,angle:5}:{length:0,angle:0}
+export function edgeMeasureOffsets(lengthOn,angleOn,indexOn=false){
+  // Native edge_tex_count includes index text only in edge domain; the
+  // count yields 0, ±5, or ±10 logical px at 1x. Index text occupies the
+  // opposite baseline when exactly two options are active, middle for 3.
+  const count=Number(!!lengthOn)+Number(!!angleOn)+Number(!!indexOn)
+  const sep=Math.max(0,count-1)*5
+  return {length:lengthOn&&sep?-sep:0,angle:angleOn?sep:0,
+    index:indexOn&&count===2?(lengthOn?sep:-sep):0}
 }
 export function createEdgeAngleOverlay(host){
   return createMeasureTextOverlay(host,'edge','native-edge-angle-label','nativeAngle','angle')

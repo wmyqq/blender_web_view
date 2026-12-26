@@ -11,6 +11,7 @@ try:
     from native_face_area import read_face_measurement
     from native_edge_angle import read_edge_angle_measurement
     from native_face_angle import read_face_angle_measurement
+    from native_element_indices import native_element_indices
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-36"))
@@ -137,7 +138,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-select-nonmanifold"))
 try:
-    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces, native_select_similar_perimeter
+    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces, native_select_similar_perimeter, native_select_similar_normal, native_select_similar_material
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
@@ -3741,6 +3742,7 @@ def snapshot(name=None, preview=False):
                     units, measure_grid, bpy.utils.units.to_string)
                 base["edgeAngleOverlay"] = read_edge_angle_measurement(target.data, target.matrix_world, units)
                 base["faceAngleOverlay"] = read_face_angle_measurement(target.data, target.matrix_world, units)
+                base["elementIndexOverlay"] = native_element_indices(target.data)
             # Map identical resolved materials to the same transient ordinal.
             # Native FACE_MATERIAL reads the mesh material array, not object overrides.
             # No pointer is serialized.
@@ -4120,6 +4122,9 @@ CARDINAL_EDIT_CUBE_PLACEMENT={
 CARDINAL_EDIT_UV_SPHERE_PLACEMENT={
     'FRONT_ORTHO_EDIT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
     'RIGHT_ORTHO_EDIT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
+    'BACK_ORTHO_EDIT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
+    'LEFT_ORTHO_EDIT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
+    'BOTTOM_ORTHO_EDIT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],
 }
 
 EDIT_POINTER_PRIMITIVES={
@@ -5011,6 +5016,10 @@ def execute(p):
     if op == 'select_region':
         ob=obj_named(p.get('object'))
         data=p.get('data')
+        if isinstance(data,dict) and data.get('kind')=='SIMILAR_FACE_MATERIAL':
+            return native_select_similar_material(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        if isinstance(data,dict) and data.get('kind')=='SIMILAR_FACE_NORMAL':
+            return native_select_similar_normal(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_FACE_PERIMETER':
             return native_select_similar_perimeter(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_EDGE_FACES':

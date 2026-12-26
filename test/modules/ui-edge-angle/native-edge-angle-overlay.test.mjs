@@ -19,7 +19,7 @@ test('only native distinct two-face records, visible shared edge and actual sele
  assert.deepEqual(run('e',[0],'LOCAL',{...mesh,edgeAngleOverlay:{block:'unknown',edges:mesh.edgeAngleOverlay.edges}}),[])
 })
 test('two enabled native edge overlays shift their baselines by opposite five pixels, single overlay centered',()=>{
- assert.deepEqual(edgeMeasureOffsets(true,true),{length:-5,angle:5})
- assert.deepEqual(edgeMeasureOffsets(true,false),{length:0,angle:0})
- assert.deepEqual(edgeMeasureOffsets(false,true),{length:0,angle:0})
+ assert.deepEqual(edgeMeasureOffsets(true,true),{length:-5,angle:5,index:0})
+ assert.deepEqual(edgeMeasureOffsets(true,false),{length:0,angle:0,index:0})
+ assert.deepEqual(edgeMeasureOffsets(false,true),{length:0,angle:0,index:0})
 })
