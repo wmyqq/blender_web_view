@@ -2128,6 +2128,44 @@ def protect_direct_mesh_transform(ob):
             "负缩放或不可逆变换未应用")
 
 
+def object_grab_block(ob):
+    try:
+        protect_direct_mesh_transform(ob)
+        require(not any(ob.lock_location), "物体位置通道已锁定")
+        coords(list(ob.location))
+    except ValueError as e:
+        return str(e)
+    return None
+
+
+def apply_object_grab(ob, data):
+    reason=object_grab_block(ob)
+    require(reason is None, reason or "物体不支持 G 移动")
+    require(isinstance(data,dict) and set(data)=={'axis','delta'} and
+            data['axis'] in (None,'X','Y','Z'), "物体移动参数无效")
+    axis=data['axis']
+    delta=coords(data['delta'])
+    require(axis is None or all(axis==a or v==0 for a,v in zip('XYZ',delta)), "轴约束与移动值不一致")
+    before=ob.location.copy()
+    expected=before+delta
+    coords(list(expected))
+    require(expected!=before, "位置没有变化，未写入")
+    rotation=ob.rotation_euler.copy()
+    scale=ob.scale.copy()
+    others=[o for o in bpy.context.selected_objects if o!=ob]
+    try:
+        for other in others: other.select_set(False)
+        active(ob)
+        require(list(bpy.context.selected_editable_objects)==[ob], "无法隔离当前对象，未移动")
+        result=bpy.ops.transform.translate('EXEC_DEFAULT',value=delta,orient_type='GLOBAL',
+            orient_matrix_type='GLOBAL',constraint_axis=tuple(axis==a for a in 'XYZ'),
+            use_proportional_edit=False,snap=False,release_confirm=False)
+        require(result=={'FINISHED'} and ob.location==expected and ob.rotation_euler==rotation and
+                ob.scale==scale, "Blender 未完成指定移动，未保存")
+    finally:
+        for other in others: other.select_set(True)
+
+
 def dimensions_edit_block(ob, display):
     try:
         protect_direct_mesh_transform(ob)
@@ -2840,6 +2878,7 @@ def snapshot(name=None, preview=False):
         "dimensionsEditBlock": dimensions_edit_block(ob,dimension_display) if not preview else "预览状态下不能写入尺寸",
         "transformLocks":{"position":list(ob.lock_location),"rotation":list(ob.lock_rotation),"scale":list(ob.lock_scale)},
         "objectHidden":ob.hide_get(),
+        "objectGrabBlock":object_grab_block(ob) if not preview else "预览状态下不能移动物体",
         "rotation": [math.degrees(x) for x in ob.rotation_euler]
                     if ob.rotation_mode not in {'QUATERNION','AXIS_ANGLE'} else None,
         "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
@@ -4394,6 +4433,8 @@ def execute(p):
                 "共享网格、链接及库覆盖几何、形态键暂时只读")
         if op == 'object_dimensions':
             apply_object_dimensions(ob,data)
+        elif op == 'object_grab_move':
+            apply_object_grab(ob,data)
         elif op == 'object_transform':
             pos, scale = coords(data.get('position')), coords(data.get('scale'))
             require(all(abs(v) >= 0.0001 for v in scale), "缩放不能为零")

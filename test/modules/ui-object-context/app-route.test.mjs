@@ -62,7 +62,7 @@ function runtime(t,{enabled=true,preserve=false,materialBearing=preserve,unsuppo
  const owner=effectScope();t.after(()=>owner.stop())
  const exposed=['keyboard','objectContextMenu','objectContextScope','objectContextRequest','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteOpen','objectDeleteScope','objectDeleteSession','objectDeleteProof','objectDeleteStage','objectDeleteSequence','openObjectDelete','closeObjectDelete','confirmObjectDelete',
-  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode']
+  'pointerMenuConflict','pointerAddModalPresent','pivotOverride','pivotMode','topSnapIntent','topSnapAllowed','updateTopSnap','chooseTopSnap','returnTopSnapFocus']
  const api=owner.run(()=>runAppExtraction(extraction,args,exposed,{auditNames:[
   'objectContextBlocked','objectContextRoutePredicates','captureObjectContextScope','objectContextScope','sameObjectContextIntent','cancelObjectContext','openObjectContext','acceptObjectContext',
   'objectDeleteCompeting','objectDeleteLiveState','objectDeleteScope','canObjectDeleteFromSearch','closeObjectDelete','cancelObjectDeletePreserveProof','returnObjectDeleteFocus','checkObjectDelete','openObjectDelete','launchObjectDeleteFromMenu','confirmObjectDelete','objectDeleteInterrupt',
@@ -463,4 +463,21 @@ test('mounted UI22 Snap + CORE14 default-on share modal ownership: late preserve
  assert.deepEqual(h.commitOwners,[null,null])
  assert.equal(h.requests.filter(x=>x.url==='/api/preflight-material-preserve-delete').length,2)
  assert.equal(h.commits.some(x=>x[0].includes('delete')),false)
+})
+
+test('top Object Snap uses the same scoped commands; stale or unsupported choices never write',t=>{
+ const h=runtime(t)
+ h.menubarValue.value='object';h.updateTopSnap(true)
+ assert.deepEqual(h.topSnapAllowed.value,['SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
+ assert.equal(h.chooseTopSnap('SNAP_CURSOR_GRID'),false);h.noMutation()
+ h.updateTopSnap(true);h.objectSelection.value={active:object,selected:[object,'Survivor']}
+ assert.equal(h.topSnapIntent.value,null);assert.equal(h.chooseTopSnap('SNAP_CURSOR_SELECTED'),false);h.noMutation()
+ h.updateTopSnap(true);assert.equal(h.chooseTopSnap('SNAP_CURSOR_SELECTED'),true)
+ assert.deepEqual(h.commits,[['cursor_place',{target:'OBJECT_SELECTION',objects:[object,'Survivor']}]]);assert.equal(h.menubarValue.value,'')
+ let prevented=false;h.returnTopSnapFocus({preventDefault(){prevented=true}})
+ assert.equal(prevented,true);assert.equal(h.doc.activeElement,h.canvas)
+ h.state.value={...h.state.value,transformPivot:{...h.state.value.transformPivot,mode:'BOUNDING_BOX_CENTER'}}
+ h.menubarValue.value='object';h.updateTopSnap(true)
+ assert.deepEqual(h.topSnapAllowed.value,['SNAP_CURSOR_ACTIVE']);assert.equal(h.chooseTopSnap('SNAP_CURSOR_ACTIVE'),true)
+ assert.deepEqual(h.commits.at(-1),['cursor_place',{target:'OBJECT_ACTIVE',active:object,objects:[object,'Survivor']}])
 })

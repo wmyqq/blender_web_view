@@ -324,3 +324,139 @@
   .topbar .workspaces button { padding-inline: 6px; }
   .outliner .treerow-wrap .treerow { padding-left: 25px; }
 }
+
+/* Native-style editor hierarchy. Blender 4.3's factory theme uses #3d3d3d
+ * for Properties panel header/back, and #545454 for numeric widgets. Cards
+ * and their existing buttons remain explicit; no decorative click targets. */
+.outliner .treegroup > svg:first-child { width: 12px; height: 12px; color: #bcbcbc; }
+.outliner .treegroup > svg:nth-child(2) { color: #c2c2c2; }
+.outliner .treehead > svg { color: #ccc; }
+.outliner .treerow-wrap { position: relative; }
+.outliner .treerow-wrap::before,
+.outliner .treerow-wrap::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background: #ffffff18;
+}
+.outliner .treerow-wrap::before { left: 25px; top: 0; bottom: 0; width: 1px; }
+.outliner .treerow-wrap:last-child::before { bottom: 50%; }
+.outliner .treerow-wrap::after { left: 25px; top: 50%; width: 7px; height: 1px; }
+.outliner .treerow-wrap .treerow { position: relative; }
+.outliner .eye { flex: 0 0 24px; color: #c3c3c3; }
+.outliner .eye:first-of-type { box-shadow: inset 1px 0 #0002; }
+.outliner .eye.render-off { color: #f0ae7c; }
+.outliner .treerow-wrap:has(.treerow.selected) .eye:not(:disabled) { color: #e6e6e6; }
+.outliner .treerow-wrap:has(.treerow.selected) .eye.render-off { color: #f0ae7c; }
+.properties .inspector-tabs button svg { width: 16px; height: 16px; }
+.properties .inspector-tabs button[data-state=active] { box-shadow: inset 0 1px #ffffff07; }
+
+.properties .modifier-add-button {
+  justify-content: center;
+  padding: 5px 7px;
+  background: var(--chrome-control);
+  border-color: var(--chrome-outline);
+}
+.properties .modifier-stack {
+  margin: 7px 0 10px;
+  padding: 4px 7px 7px;
+  border: 1px solid #222;
+  border-radius: 4px;
+  background: #282828;
+}
+.properties .modifier-stack > h4 { margin: 1px 0 4px; color: #e6e6e6; }
+.properties .modifier-stack-list { gap: 1px; margin: 4px 0 5px; }
+.properties .modifier-stack-row {
+  padding: 3px 6px;
+  min-height: 32px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: #303030;
+  align-items: center;
+}
+.properties .modifier-stack-row:not(.selected):hover { background: #404040; }
+.properties .modifier-stack-row.selected {
+  border-color: #3e6097;
+  background: var(--chrome-row-active);
+  color: #fff;
+}
+.properties .modifier-stack-row input { margin: 0; accent-color: #80a6dd; }
+.properties .modifier-stack-row:focus-within { outline: 2px solid #73a8df; outline-offset: -2px; }
+.properties .modifier-stack-number { color: #c1c1c1; font-variant-numeric: tabular-nums; }
+.properties .modifier-stack-kind { color: #d6d6d6; }
+.properties .modifier-stack-actions { gap: 2px; }
+.properties .modifier-stack-actions button { justify-content: center; background: var(--chrome-control); }
+
+.properties .modifier-control-layout {
+  --number-border: #353535;
+  --number-background: #545454;
+  --number-color: #e6e6e6;
+  --number-edit: #222;
+  --number-accent: #73a8df;
+}
+.properties .modifier-control-layout :is(.modifier-present,.modifier-more) > fieldset {
+  margin: 7px 0 10px;
+  padding: 0 7px 7px;
+  border: 1px solid #242424;
+  border-radius: 5px;
+  background: #3d3d3d;
+  box-shadow: 0 1px 1px #15151555;
+}
+.properties .modifier-control-layout :is(.modifier-present,.modifier-more) > fieldset > h4:first-child {
+  margin: 0 -7px 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid #262626;
+  border-radius: 4px 4px 0 0;
+  color: #eee;
+  background: #3d3d3d;
+  box-shadow: inset 0 1px #ffffff08;
+}
+.properties .modifier-control-layout fieldset > :is(select,button):not(.apply) {
+  background-color: var(--chrome-control);
+  border-color: var(--chrome-outline);
+}
+.properties .modifier-control-layout .number-field + .number-field { margin-top: 1px; }
+.properties .modifier-control-layout label { accent-color: #6291d5; }
+.properties .modifier-control-layout label:has(> input[type=checkbox]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 0;
+  margin-right: 6px;
+  white-space: normal;
+}
+.properties .modifier-control-layout .mirror-row label { margin-right: 0; }
+.properties .modifier-control-layout .modifier-more {
+  padding-left: 0;
+  border-left: 0;
+}
+.properties .modifier-more-toggle { background: #3d3d3d; border-color: #4d4d4d; }
+
+/* ModifierAddMenu is teleported; scope the palette to its real popup. */
+.modifier-add-popup.modifier-add-popup {
+  background: #282828;
+  border-color: #555;
+  color: #e6e6e6;
+  font-family: inherit;
+  font-size: 12px;
+}
+.modifier-add-popup.modifier-add-popup header { min-height: 25px; padding-inline: 4px; }
+.modifier-add-popup.modifier-add-popup input { background: #1d1d1d; border-color: #484848; }
+.modifier-add-popup.modifier-add-popup nav { gap: 2px; }
+.modifier-add-popup.modifier-add-popup nav button { background: #3d3d3d; border-color: #303030; }
+.modifier-add-popup.modifier-add-popup .modifier-results button {
+  padding: 4px 6px;
+  background: transparent;
+}
+.modifier-add-popup.modifier-add-popup button[aria-pressed=true],
+.modifier-add-popup.modifier-add-popup .modifier-results button[data-active=true] { background: #4772b3; }
+.modifier-add-popup.modifier-add-popup .modifier-results button[aria-disabled=true] { color: #aaa; }
+.modifier-add-popup.modifier-add-popup .glyph { color: #91bdf1; }
+.modifier-add-popup.modifier-add-popup footer { padding: 3px 5px 1px; border-top: 1px solid #444; }
+@media (max-width:750px) {
+  .outliner .treerow-wrap::before,
+  .outliner .treerow-wrap::after { left: 17px; }
+  .outliner .treerow-wrap::after { width: 5px; }
+  .properties .modifier-control-layout :is(.modifier-present,.modifier-more) > fieldset { padding-inline: 4px; }
+  .properties .modifier-control-layout :is(.modifier-present,.modifier-more) > fieldset > h4:first-child { margin-inline: -4px; }
+}

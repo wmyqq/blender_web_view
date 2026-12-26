@@ -619,7 +619,9 @@ export function viewport(host, handlers){
     mesh={...meshBase,vertices:positions,triNormals:null,evaluated:null}
     draw()
   }
-  function setState(next){const displayChanged=next.display!==display;const leftLoop=tool==='loop'&&next.tool!=='loop';if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool))endGrab(false);mode=next.mode;sel=next.sel;tool=next.tool;wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
+  function setState(next){const displayChanged=next.display!==display;const leftLoop=tool==='loop'&&next.tool!=='loop';if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
+    grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
+    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;tool=next.tool;wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
   function project(type){
     const next=type==='ortho'?orthographic:perspective
     if(next===camera)return
@@ -1058,6 +1060,25 @@ export function viewport(host, handlers){
     ctxGrab()
     return true
   }
+  // Object G shares the existing pointer/modal loop, but never deforms the
+  // mesh. The temporary group matrix is reset before committing native G.
+  function beginObjectGrab(scope){
+    if(!scope||grab||sceneView||busy||moving||display!=='object'||previewing||
+       !mesh?.editable||mesh.objectHidden||!geometry||mesh.objectGrabBlock!==null||
+       objectSelection.active!==mesh.name||objectSelection.selected.length!==1||
+       objectSelection.selected[0]!==mesh.name)return false
+    const r=canvas.getBoundingClientRect()
+    if(!r.width||!r.height)return false
+    const p=lastMouse&&lastMouse.x>=r.left&&lastMouse.x<=r.right&&lastMouse.y>=r.top&&lastMouse.y<=r.bottom
+      ?lastMouse:{x:r.left+r.width/2,y:r.top+r.height/2}
+    g.updateMatrixWorld(true)
+    const pivot=new T.Vector3().setFromMatrixPosition(g.matrixWorld)
+    const plane=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()),pivot)
+    grab={objectScope:scope,baseMatrix:g.matrix.clone(),p0:{...p},pointer:{...p},pivot,plane,
+      axis:null,space:'GLOBAL',digits:'',shift:false,delta:new T.Vector3(),valid:true}
+    ctxGrab()
+    return true
+  }
   function ctxGrab(){
     if(!grab||grab.proportional&&!checkProportionalViewGuard())return
     const r=renderer.domElement.getBoundingClientRect(), g1=grab
@@ -1076,6 +1097,18 @@ export function viewport(host, handlers){
       const a=rayAt(g1.p0,r).intersectPlane(g1.plane,new T.Vector3())
       const b=rayAt(g1.pointer,r).intersectPlane(g1.plane,new T.Vector3())
       if(a&&b)w.copy(b).sub(a).multiplyScalar(precision)
+    }
+    if(g1.objectScope){
+      const delta=blender(w)
+      const position=blender(g1.pivot.clone().add(w))
+      g1.valid=!unavailable&&delta.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)&&
+        position.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)
+      g1.delta.copy(g1.valid?w:new T.Vector3())
+      g.matrix.copy(g1.baseMatrix)
+      g.matrix.setPosition(g1.pivot.clone().add(g1.delta))
+      g.updateMatrixWorld(true)
+      handlers.objectGrabPreview?.(g1.axis,delta,g1.valid);frame()
+      return
     }
     const base=g.worldToLocal(g1.pivot.clone())
     const d=g.worldToLocal(g1.pivot.clone().add(w)).sub(base)
@@ -1106,6 +1139,15 @@ export function viewport(host, handlers){
     if(commit&&grab.axis&&grab.digits&&!Number.isFinite(Number(grab.digits)))return
     if(grab.proportional&&commit&&(!checkProportionalViewGuard()||!handlers.proportionalReady?.()))return
     const d=grab.delta.clone(),proportional=grab.proportional
+    if(grab.objectScope){
+      if(commit&&!grab.valid)return
+      const session=grab
+      grab=null
+      g.matrix.copy(session.baseMatrix);g.updateMatrixWorld(true);draw()
+      if(commit&&d.lengthSq()>1e-14)handlers.objectGrabCommit?.(session.objectScope,blender(d),session.axis?.toUpperCase()??null)
+      else handlers.grabCanceled?.()
+      return
+    }
     grab=null;proportionalCircle.hidden=true;draw()
     if(proportional){
       if(commit&&d.lengthSq()>1e-14)handlers.proportionalCommit?.()
@@ -1131,7 +1173,8 @@ export function viewport(host, handlers){
     if(k==='escape'){endGrab(false);return true}
     if(k==='enter'){endGrab(true);return true}
     if(['x','y','z'].includes(k)&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
-      Object.assign(grab,cycleTransformAxis(grab.axis,grab.space,k),{digits:''});ctxGrab();return true
+      const constraint=grab.objectScope?{axis:grab.axis===k?null:k,space:'GLOBAL'}:cycleTransformAxis(grab.axis,grab.space,k)
+      Object.assign(grab,constraint,{digits:''});ctxGrab();return true
     }
     if(grab.axis){
       if(/^[0-9.-]$/.test(k)&&grab.digits.length<15&&/^-?\d*\.?\d*$/.test(grab.digits+k)){grab.digits+=k;ctxGrab()}
@@ -1480,9 +1523,12 @@ export function viewport(host, handlers){
   canvas.addEventListener('pointerdown',clearLinkedPointer,true)
   canvas.addEventListener('pointerleave',clearLinkedPointer,true)
   canvas.addEventListener('pointercancel',clearLinkedPointer,true)
+  function cancelObjectGrab(){if(grab?.objectScope)endGrab(false)}
+  canvas.addEventListener('blur',cancelObjectGrab)
   canvas.addEventListener('blur',clearLinkedPointer,true)
   const linkedWindow=canvas.ownerDocument?.defaultView
   linkedWindow?.addEventListener('blur',clearLinkedPointer)
+  linkedWindow?.addEventListener('blur',cancelObjectGrab)
   linkedWindow?.addEventListener('resize',clearLinkedPointer)
   const downCapture=e=>{
     modalClick=null
@@ -1672,5 +1718,5 @@ export function viewport(host, handlers){
     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
       lens,clipStart,clipEnd,camera.isOrthographicCamera)
   }
-  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();tx.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
+  return {setMesh,setState,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();tx.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();proportionalCircle.remove();cancelAnimationFrame(scheduled)}}
 }
