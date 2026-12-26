@@ -29,6 +29,7 @@ import {pointerTransform,axisScaleProjection} from './pointer-transform.js'
 import {cursorPlacement,visibleObjectHit} from './object-pick.js'
 import {pickBox} from './select.js'
 import {objectBoxRaster} from './object-box-select.mjs'
+import {createObjectCirclePicker} from './object-circle-select.mjs'
 import {buildEdgePickIndex,edgePickCandidates} from './edge-pick-index.mjs'
 import {cutFractions,buildEdgeRingIndex,edgeRingFromIndex,slideFraction,typedSlidePercent} from './loopcut.js'
 import {bevelWheelSteps} from './bevel-wheel.mjs'
@@ -117,11 +118,11 @@ export function viewport(host, handlers){
   // stored in the parent's converted coordinates and uses blender(delta).
   anchor.quaternion.setFromRotationMatrix(convertMatrix)
   g.add(anchor)
-  // The Object Move tool uses the world basis, independent of the object's
+  // Object Move and Rotate use the world basis, independent of the object's
   // own rotation/nonuniform scale. A scene-root anchor avoids inherited TRS.
-  const objectMoveAnchor=new T.Object3D()
-  objectMoveAnchor.quaternion.setFromRotationMatrix(convertMatrix)
-  scene.add(objectMoveAnchor)
+  const objectToolAnchor=new T.Object3D()
+  objectToolAnchor.quaternion.setFromRotationMatrix(convertMatrix)
+  scene.add(objectToolAnchor)
   const surroundings=new T.Group();scene.add(surroundings)
   const contextColorSurfaces=new Map()
   let lens=50, clipStart=.01, clipEnd=1000, longSpan=5, viewKey='iso', gizmoKey=''
@@ -132,7 +133,26 @@ export function viewport(host, handlers){
   orbit.zoomToCursor=true
   const tx=new TransformControls(camera,renderer.domElement)
   tx.setMode('translate');tx.setSize(.72);tx.setSpace('local')
-  scene.add(tx.getHelper())
+  const transformHelper=tx.getHelper()
+  // The free trackball rotation has no corresponding native operation yet.
+  // Remove its visual and picker together; the three axis rings and E remain.
+  const unsupportedRings=[]
+  transformHelper.traverse(o=>{
+    if(o.name==='XYZE')unsupportedRings.push(o)
+    const ring=o.geometry?.parameters
+    if(o.geometry?.type!=='TorusGeometry'||ring.tube!==.0075)return
+    // Three ships half-circle visuals but full-torus pickers. Use full
+    // axis rings at the exact same radius so every pickable arc is visible.
+    if(['X','Y','Z'].includes(o.name)&&ring.radius===.5&&ring.arc===Math.PI){
+      const full=new T.TorusGeometry(.5,.0075,4,64)
+      if(o.name==='X')full.rotateY(Math.PI/2)
+      if(o.name==='Y')full.rotateX(Math.PI/2)
+      o.geometry.dispose();o.geometry=full
+    }
+    if(o.name==='E'&&ring.radius===.75){o.material.color.setHex(0xe5e5e5);o.material.opacity=.8}
+  })
+  for(const o of unsupportedRings){o.removeFromParent();o.geometry?.dispose()}
+  scene.add(transformHelper)
   const axisGuide=createModalAxisGuide(T,scene)
   const grids=new T.Group();scene.add(grids)
   const floor=viewportGrid();floor.position.y=-.002
@@ -452,12 +472,17 @@ export function viewport(host, handlers){
       selected.renderOrder=3;meshGroup.add(selected)
       anchor.position.set(0,0,0);for(const i of ids) anchor.position.add(convert(mesh.vertices[i]))
       anchor.position.multiplyScalar(1/ids.length);g.updateMatrixWorld(true)
-      if(!busy&&mesh.editable&&tool==='move') tx.attach(anchor)
-    }else if(objectVisual&&tool==='move'&&!grab&&!busy&&handlers.objectToolMoveScope?.()){
+      if(!busy&&mesh.editable&&tool==='move'){
+        tx.setMode('translate');tx.setSize(.72);tx.attach(anchor)
+      }
+    }else if(objectVisual&&!grab&&!busy&&
+      (tool==='move'&&handlers.objectToolMoveScope?.()||tool==='rotate'&&handlers.objectToolRotateScope?.())){
       g.updateMatrixWorld(true)
-      objectMoveAnchor.position.setFromMatrixPosition(g.matrixWorld)
-      objectMoveAnchor.updateMatrixWorld(true)
-      tx.attach(objectMoveAnchor)
+      objectToolAnchor.position.setFromMatrixPosition(g.matrixWorld)
+      objectToolAnchor.quaternion.setFromRotationMatrix(convertMatrix)
+      tx.setMode(tool==='rotate'?'rotate':'translate');tx.setSize(.72)
+      objectToolAnchor.updateMatrixWorld(true)
+      tx.attach(objectToolAnchor)
     }
     frame()
   }
@@ -847,11 +872,15 @@ export function viewport(host, handlers){
   tx.addEventListener('change',()=>frame())
   tx.addEventListener('dragging-changed',({value})=>{moving=value;orbit.enabled=!value;frame()})
   tx.addEventListener('mouseDown',()=>{
-    if(tx.object===objectMoveAnchor){
-      const scope=handlers.objectToolMoveScope?.(),axis=tx.axis
-      if(!scope||!['X','Y','Z','XY','XZ','YZ','XYZ'].includes(axis))return
-      dragStart={objectScope:scope,axis,position:objectMoveAnchor.position.clone(),baseMatrix:g.matrix.clone(),
-        selection:[...sel],mode,mesh,delta:[0,0,0],valid:true}
+    if(tx.object===objectToolAnchor){
+      const kind=tool==='rotate'?'rotate':'move',axis=tx.axis
+      const scope=kind==='rotate'?handlers.objectToolRotateScope?.():handlers.objectToolMoveScope?.()
+      const supported=kind==='rotate'?['X','Y','Z','E']:['X','Y','Z','XY','XZ','YZ','XYZ']
+      if(!scope||!supported.includes(axis))return
+      dragStart={objectScope:scope,kind,axis,position:objectToolAnchor.position.clone(),baseMatrix:g.matrix.clone(),
+        selection:[...sel],mode,mesh,delta:[0,0,0],valid:true,angle:0,
+        viewBack:kind==='rotate'?tx.eye.clone().normalize():null,start:kind==='rotate'?{...lastMouse}:null,
+        viewStamp:kind==='rotate'?currentProportionalView():null}
       return
     }
     if(tx.object===anchor)dragStart={position:anchor.position.clone(),selection:[...sel],mode,mesh}
@@ -866,17 +895,46 @@ export function viewport(host, handlers){
     if(tx.dragging&&tx.object)tx.reset()
     tx.pointerUp(null)
     draw()
-    handlers.grabCanceled?.()
+    if(session.kind==='rotate')handlers.objectRotateCanceled?.()
+    else handlers.grabCanceled?.()
     return true
+  }
+  function previewObjectToolRotate(session){
+    if(!sameProportionalViewStamp(session.viewStamp,currentProportionalView())){cancelTransformDrag();return}
+    const axis=session.axis,direction=axis==='E'?session.viewBack:worldAxes[axis.toLowerCase()]
+    const r=canvas.getBoundingClientRect(),pivot=session.position
+    const handle=point=>{
+      const ray=rayAt(point,r)
+      return planeHandle(ray.origin.toArray(),ray.direction.toArray(),pivot.toArray(),direction.toArray())
+    }
+    let angle=signedPlaneAngle(direction.toArray(),handle(session.start),handle(lastMouse))
+    // An edge-on world ring has no useful ray-plane intersection. Use
+    // Three's constrained tangent drag angle only in that orientation.
+    if(angle===null&&axis!=='E'&&Math.abs(direction.dot(session.viewBack))<.15)
+      angle=T.MathUtils.radToDeg(tx.rotationAngle)
+    session.valid=Number.isFinite(angle)&&Math.abs(angle)<=36000
+    session.angle=session.valid?angle:0
+    // The control's anchor is only a picker. Keep the rings in the world
+    // basis while previewing the same world rotation Blender will execute.
+    objectToolAnchor.quaternion.setFromRotationMatrix(convertMatrix)
+    objectToolAnchor.updateMatrixWorld(true)
+    g.matrix.copy(session.baseMatrix)
+    if(session.valid)g.matrix.premultiply(new T.Matrix4().makeRotationAxis(direction,T.MathUtils.degToRad(angle)))
+    g.matrix.setPosition(pivot);g.updateMatrixWorld(true)
+    if(session.valid&&axis!=='E')guideConstraint({axis:axis.toLowerCase(),space:'GLOBAL',pivot})
+    else axisGuide.hide()
+    handlers.objectToolRotatePreview?.(axis,session.angle,session.valid)
+    frame()
   }
   tx.addEventListener('objectChange',()=>{
     if(!dragStart||!geometry)return
     if(dragStart.objectScope){
       const session=dragStart
+      if(session.kind==='rotate'){previewObjectToolRotate(session);return}
       // TransformControls constrains the scene-root anchor in Blender's
       // basis. Remove only the inactive channels of that explicit gizmo
       // constraint (including floating-point residue after conversion).
-      const delta=blender(objectMoveAnchor.position.clone().sub(session.position))
+      const delta=blender(objectToolAnchor.position.clone().sub(session.position))
         .map((v,i)=>session.axis.includes('XYZ'[i])?v:0)
       const target=session.position.clone().add(convert(delta))
       session.valid=delta.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)&&
@@ -912,6 +970,14 @@ export function viewport(host, handlers){
     dragStart=null
     if(session.objectScope){
       g.matrix.copy(session.baseMatrix);g.updateMatrixWorld(true);axisGuide.hide();draw()
+      if(session.kind==='rotate'){
+        if(session.valid&&session.mesh===mesh&&display==='object'&&tool==='rotate'&&
+          sameProportionalViewStamp(session.viewStamp,currentProportionalView())&&Math.abs(session.angle%360)>1e-7)
+          handlers.objectRotateCommit?.(session.objectScope,{axis:session.axis==='E'?'VIEW':session.axis,
+            angle:session.angle,view:session.axis==='E'?blender(session.viewBack):null})
+        else handlers.objectRotateCanceled?.()
+        return
+      }
       if(session.valid&&session.mesh===mesh&&display==='object'&&tool==='move'&&
          session.delta.some(v=>Math.abs(v)>1e-7))
         handlers.objectGrabCommit?.(session.objectScope,session.delta,session.axis.length===1?session.axis:null)
@@ -1600,8 +1666,9 @@ export function viewport(host, handlers){
       return view?{...source,viewKey:JSON.stringify(view)}:null
     },
     makePicker(scope){
-      if(!mesh||!solid||!geometry||display!=='edit'||mesh.modifierInfo?.length)return null
       const r=canvas.getBoundingClientRect()
+      if(scope.mode==='object'&&display==='object')return createObjectCirclePicker(scope.origins,camera,r.width,r.height)
+      if(!mesh||!solid||!geometry||display!=='edit'||mesh.modifierInfo?.length)return null
       g.updateWorldMatrix(true,false);camera.updateMatrixWorld()
       const occluders=contextDepthSurfaces(surroundings)
       for(const o of occluders)o.updateWorldMatrix(true,false)
@@ -1798,7 +1865,8 @@ export function viewport(host, handlers){
       finishLoop(true)
       return
     }
-    if(e.button===0&&tool==='move'&&tx.object&&tx.enabled&&!tx.dragging&&!busy){
+    if(e.button===0&&['move','rotate'].includes(tool)&&tx.object&&tx.enabled&&!tx.dragging&&!busy){
+      lastMouse={x:e.clientX,y:e.clientY,kind:e.pointerType}
       const r=canvas.getBoundingClientRect()
       if(r.width>0&&r.height>0){
         // Refresh the Three picker, establish the actual pressed axis, then

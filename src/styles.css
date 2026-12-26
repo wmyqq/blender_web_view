@@ -905,3 +905,79 @@
 }
 .add-dialog .dialog-actions button { justify-content: center; }
 .add-dialog .dialog-actions button.apply:not(:disabled) { background: #4772b3; border-color: #527eae; }
+
+/* Blender 4.3 shading header: separate real overlays, existing edit-only
+ * X-ray, the four RNA shading modes and the attached settings caret.
+ * Material Preview and Rendered are deliberately unavailable. */
+.viewport-panel > .editorbar .viewport-overlay-controls,
+.viewport-panel > .editorbar .viewport-shading-strip {
+  display: inline-flex;
+  align-items: center;
+  min-width: max-content;
+  flex: 0 0 auto;
+  gap: 1px;
+}
+.viewport-panel > .editorbar .viewport-overlay-controls > button,
+.viewport-panel > .editorbar .viewport-xray-toggle,
+.viewport-panel > .editorbar .shade-menu-trigger,
+.viewport-panel > .editorbar .viewport-shading-strip > button {
+  min-width: 24px;
+  width: 24px;
+  height: 23px;
+  padding: 0;
+  justify-content: center;
+  background: #545454;
+  border-color: #3d3d3d;
+}
+.viewport-panel > .editorbar .viewport-overlay-controls > button svg,
+.viewport-panel > .editorbar .viewport-xray-toggle svg,
+.viewport-panel > .editorbar .shade-mode svg { width: 16px; height: 16px; }
+.viewport-panel > .editorbar .viewport-shading-strip { gap: 0; border-radius: 4px; }
+.viewport-panel > .editorbar .viewport-shading-strip > button { border-radius: 0; }
+.viewport-panel > .editorbar .viewport-shading-strip > button:first-child { border-radius: 4px 0 0 4px; }
+.viewport-panel > .editorbar .viewport-shading-strip > button:last-child { border-radius: 0 4px 4px 0; }
+.viewport-panel > .editorbar .viewport-shading-strip > button + button { border-left: 0; }
+.viewport-panel > .editorbar .viewport-shading-strip > .shade-settings-trigger {
+  width: 20px;
+  min-width: 20px;
+}
+.viewport-panel > .editorbar .shade-menu-trigger {
+  width: 21px;
+  min-width: 21px;
+  font: 11px ui-monospace,monospace;
+  background: #303030;
+}
+.viewport-panel > .editorbar .viewport-overlay-controls button:hover:not(:disabled),
+.viewport-panel > .editorbar .viewport-shading-strip button:hover:not(:disabled) { background: #646464; }
+.viewport-panel > .editorbar .viewport-overlay-controls button[aria-pressed=true],
+.viewport-panel > .editorbar .viewport-shading-strip button[aria-pressed=true],
+.viewport-panel > .editorbar .viewport-xray-toggle[aria-pressed=true] {
+  background: #4772b3;
+  color: #fff;
+}
+.viewport-panel > .editorbar .shade-mode-solid svg path { fill: currentColor; stroke-width: 1.2; }
+.viewport-panel > .editorbar .viewport-shading-strip > .shade-mode:disabled {
+  background: #353535;
+  color: #a1a1a1;
+  opacity: .55;
+}
+.viewport-panel > .editorbar .viewport-shading-strip > .shade-mode[aria-pressed=true]:disabled {
+  background: #354768;
+  color: #b8c5dc;
+}
+.viewport-panel > .editorbar .viewport-shading-strip > button:focus-visible {
+  outline-offset: -1px;
+  z-index: 1;
+}
+.veil.solid-color-veil { background: #14141435; }
+.help.solid-color-dialog { padding: 11px; border-color: #676767; background: #303030; }
+.solid-color-dialog > h2 { font-size: 14px; padding-bottom: 5px; border-bottom: 1px solid #494949; }
+.solid-color-dialog .solid-color-row label {
+  display: grid;
+  grid-template-columns: minmax(76px,1fr) minmax(0,1.3fr);
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+}
+.solid-color-dialog .solid-color-row select { background: #545454; border-color: #3d3d3d; width: 100%; }
+.solid-color-dialog .hint { background: #282828; border: 1px solid #222; padding: 6px; border-radius: 3px; }

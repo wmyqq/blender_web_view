@@ -1,5 +1,5 @@
 import {CIRCLE_RADIUS_DEFAULT,resizeCircleRadius,circleWheelDirection,circleStrokeCenters,updateCircleSelection} from './circle-select.mjs'
-const sameScope=(a,b)=>!!a&&!!b&&['epoch','revision','object','mode','xray','viewKey'].every(k=>a[k]===b[k])
+const sameScope=(a,b)=>!!a&&!!b&&['epoch','revision','object','mode','xray','viewKey','origins','active','workspace'].every(k=>a[k]===b[k])
 export function createCircleGesture({getScope,makePicker,getSelection,onSelection,onIndicator=()=>{},onFinish=()=>{},onBudgetExceeded=()=>{}}){
   let session=null,radius=CIRCLE_RADIUS_DEFAULT
   function finish(reason='finish'){
@@ -19,7 +19,7 @@ export function createCircleGesture({getScope,makePicker,getSelection,onSelectio
   function start(center){
     if(session)return false
     const scope=getScope(),picker=scope&&makePicker(scope)
-    if(!picker||!['v','e','f'].includes(scope.mode)||typeof scope.xray!=='boolean')return false
+    if(!picker||!['v','e','f','object'].includes(scope.mode)||typeof scope.xray!=='boolean')return false
     session={scope:{...scope},picker,center:point(center),stroke:null}
     show();return true
   }
@@ -27,8 +27,10 @@ export function createCircleGesture({getScope,makePicker,getSelection,onSelectio
     const active=session?.stroke
     if(!active)return false
     const {selected,history}=getSelection(),selection=new Set(selected),hits=new Set()
-    const budget={remaining:120000,deadline:performance.now()+16}
-    for(const center of circleStrokeCenters(active.last,p,radius)){
+    // Native Object C applies at actual mouse events, not interpolated surface samples.
+    const object=session.scope.mode==='object'
+    const budget=object?null:{remaining:120000,deadline:performance.now()+16}
+    for(const center of object?[p]:circleStrokeCenters(active.last,p,radius)){
       const ids=session.picker.pick(center,radius,id=>!hits.has(id)&&(active.subtract?selection.has(id):!selection.has(id)),budget)
       if(ids===null){
         // Never apply a partial brush event when its full visibility proof

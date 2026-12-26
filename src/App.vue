@@ -110,6 +110,7 @@ import ViewportMenuBranch from './ViewportMenuBranch.vue'
 import ObjectViewportMenus from './ObjectViewportMenus.vue'
 import ViewportActionBranch from './ObjectViewportBranch.vue'
 import {objectBoxSurfaceNames,objectBoxSelection} from './object-box-select.mjs'
+import {objectCircleOrigins} from './object-circle-select.mjs'
 import MeshTopbarMenu from './modules/ui-06/MeshTopbarMenu.vue'
 import MeshMenuBranch from './modules/ui-06/MeshMenuBranch.vue'
 import {captureMeshMenuIntent,canDispatchMeshMenuIntent} from './modules/ui-06/mesh-menu-intent.mjs'
@@ -1670,10 +1671,14 @@ function objectGrabReason(kind){
 function objectGrabEligible(kind='move'){
   return display.value==='object'&&writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&
     objectGrabReason(kind)===null&&
-    !localTarget.value&&!numericTransform.value&&['select','move'].includes(tool.value)
+    !localTarget.value&&!numericTransform.value&&['select','move','rotate'].includes(tool.value)
 }
 function objectToolMoveScope(){
   if(tool.value!=='move'||!objectGrabEligible())return null
+  return {epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,object:name.value,mesh:mesh.value}
+}
+function objectToolRotateScope(){
+  if(tool.value!=='rotate'||!objectGrabEligible('rotate'))return null
   return {epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,object:name.value,mesh:mesh.value}
 }
 function startObjectGrab(kind='move'){
@@ -2003,7 +2008,7 @@ const viewportRegions=computed(()=>{
 const showViewportSidebar=computed(()=>viewportRegions.value.sidebar&&!inCamera.value&&!previewing.value)
 const canToggleViewportRegions=computed(()=>online.value&&!busy.value&&!inCamera.value&&!previewing.value&&
   !numericTransform.value&&!insetActive.value&&!extrudeActive.value&&!duplicatePlacement.value&&
-  !slideVertexActive.value&&(tool.value==='select'||display.value==='object'&&tool.value==='move')&&!vp?.hasGrab())
+  !slideVertexActive.value&&(tool.value==='select'||display.value==='object'&&['move','rotate'].includes(tool.value))&&!vp?.hasGrab())
 function toggleViewportRegion(key){
   if(!canToggleViewportRegions.value||!['toolbar','sidebar'].includes(key))return false
   const now=!viewportRegions.value[key],id=viewportRegionKey.value
@@ -2026,8 +2031,8 @@ const sidebarTransforms=computed(()=>{
     {key:'rotation',label:'欧拉旋转（度）',values:rot.value,step:1},
     {key:'scale',label:'缩放',values:scale.value,step:.1}]
 })
-// Numeric transforms remain in the Item panel. Rotate and Scale toolbar
-// shortcuts still reveal their numeric controls; Move uses a real gizmo.
+// Numeric transforms remain in the Item panel. Scale's toolbar shortcut
+// still reveals its numeric controls; Move and Rotate use real gizmos.
 function canOpenObjectToolbarAxis(channel){
   const group=sidebarTransforms.value.find(item=>item.key===channel)
   return canToggleViewportRegions.value&&display.value==='object'&&canWriteObjectTransform.value&&
@@ -5744,7 +5749,7 @@ function keyboard(e){
   }
   if(k==='z'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openShadeMenu(e.target)){e.preventDefault();return}
   if(e.altKey&&k==='z'&&e.target.matches('canvas')){e.preventDefault();xray.value=!xray.value;return}
-  if(e.code==='KeyC'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.target.matches('canvas')&&display.value==='edit'){e.preventDefault();if(!startCircleSelect())status.value='刷选 C 仅支持普通单网格编辑、实心视图、无修改器';return}
+  if(e.code==='KeyC'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.target.matches('canvas')){e.preventDefault();if(!startCircleSelect())status.value='刷选 C 仅支持普通网格、实心视图和完整场景范围';return}
   if(k==='b'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.matches('canvas')){e.preventDefault();boxTool();return}
   if(e.code==='KeyR'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
       e.target===host.value?.querySelector('canvas')&&e.target.ownerDocument?.activeElement===e.target){
@@ -6036,7 +6041,15 @@ function proportionalOutside(e){if(proportionalSession.value&&e.target!==host.va
 function proportionalBlur(){proportionalController.cancel('blur')}
 function proportionalWindowResize(){proportionalController.cancel('viewport-resize')}
 
+const objectCircleRows=computed(()=>objectCircleOrigins(state.value))
 function circleSelectionState(){
+  if(display.value==='object'){
+    if(!online.value||busy.value||previewing.value||inCamera.value||localTarget.value||numericTransform.value||
+      objectDeleteOpen.value||!['select','circle'].includes(tool.value)||shading.value!=='SOLID'||vp?.hasGrab()||
+      !objectCircleRows.value)return null
+    return {epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,mode:'object',
+      xray:xray.value,active:objectSelection.value.active,workspace:workspace.value,origins:objectCircleRows.value}
+  }
   if(!writable.value||modelLocked.value||display.value!=='edit'||!['v','e','f'].includes(mode.value)||
     !['select','circle'].includes(tool.value)||shading.value!=='SOLID'||inCamera.value||previewing.value||localTarget.value||
     numericTransform.value||insetActive.value||extrudeActive.value||duplicateElementsActive.value||slideVertexActive.value||
@@ -6051,11 +6064,22 @@ function startCircleSelect(){
   if(!canCircleSelect())return false
   tool.value='circle'
   if(!vp?.beginCircleSelect()){tool.value='select';status.value='当前网格或视角不能开始刷选 C';return false}
-  status.value='刷选 C：左键加，Shift 左键或中键减，滚轮调半径，Esc/右键/Enter结束 · 未写入存档'
+  status.value=(display.value==='object'?'物体刷选 C（原点）：':'刷选 C：')+'左键加，Shift 左键或中键减，滚轮调半径，Esc/右键/Enter结束 · 未写入存档'
   return true
 }
 function acceptCircleSelection(result){
-  if(tool.value!=='circle'||!circleSelectionState())return
+  const scope=circleSelectionState()
+  if(tool.value!=='circle'||!scope)return
+  if(scope.mode==='object'){
+    const current=objectSelection.value
+    const allowed=new Set([...scope.origins.map(o=>o.name),...current.selected])
+    if(!Array.isArray(result?.selected)||new Set(result.selected).size!==result.selected.length||
+      !result.selected.every(n=>allowed.has(n)))return
+    // Native C does not change the active object; no native archive write.
+    void applyObjectSelection({active:current.active,selected:result.selected})
+    status.value='物体刷选 · 已选 '+result.selected.length+' 个对象 · 未写入存档'
+    return
+  }
   const count=mode.value==='v'?mesh.value.vertices.length:mode.value==='e'?mesh.value.edges.length:mesh.value.faces.length
   if(!Array.isArray(result?.selected)||!Array.isArray(result?.history)||new Set(result.selected).size!==result.selected.length||
     !result.selected.every(id=>Number.isSafeInteger(id)&&id>=0&&id<count))return
@@ -6087,6 +6111,10 @@ onMounted(async()=>{
     objectRotatePreview:(axis,angle,valid)=>{const direction=axis?'世界 '+axis.toUpperCase():'视角'
       status.value=valid?'物体旋转 '+direction+' · '+angle.toFixed(2)+'° · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
       '物体旋转 '+direction+' · 移动鼠标离开原点或输入角度（轴接近平行视线平面时请直接输入） · 未写入存档'},
+    objectToolRotateScope,
+    objectToolRotatePreview:(axis,angle,valid)=>{const direction=axis==='E'?'视向':'世界 '+axis
+      status.value=valid?'物体旋转手柄 '+direction+' · '+angle.toFixed(2)+'° · 松开鼠标确认，Esc 取消 · 未写入存档':
+      '物体旋转手柄 '+direction+' · 当前角度无效，拖回或 Esc 取消 · 未写入存档'},
     objectRotateCommit:commitObjectRotate,
     objectRotateCanceled:()=>{status.value='旋转已取消或角度为零 · 未写入存档'},
     objectScalePreview:(axis,factor,valid,reason)=>{
@@ -6097,7 +6125,7 @@ onMounted(async()=>{
     lassoScope:()=>!knifeModalPresent()?lassoSelectionState():null,
     lassoSelection:()=>({selected:sel.value,history:meshPickHistory.value}),
     lassoApply:acceptLassoSelection,lassoFinish:finishLassoSelection,
-    circleScope:()=>tool.value==='circle'?circleSelectionState():null,circleSelection:()=>({selected:sel.value,history:meshPickHistory.value}),
+    circleScope:()=>tool.value==='circle'?circleSelectionState():null,circleSelection:()=>display.value==='object'?{selected:objectSelection.value.selected,history:[]}:{selected:sel.value,history:meshPickHistory.value},
     circleApply:acceptCircleSelection,circleFinish:finishCircleSelection,circleBudget:message=>{status.value=message},
     proportionalActive:()=>!!proportionalSession.value,
     proportionalReady:()=>proportionalSession.value?.phase==='READY',
@@ -6937,7 +6965,7 @@ const objectViewportGroups=computed(()=>{
     row('select-all','全选',canInvertObjectSelection.value,selectAll,'A'),
     row('select-none','取消全选',canInvertObjectSelection.value,deselectAll,'Alt+A'),
     row('select-invert','反选',canInvertObjectSelection.value,invertCurrentObjectSelection,'Ctrl+I'),
-    sep('select-sep-1'),row('select-box','框选',canObjectBox.value,boxTool,'B'),disabled('select-circle','刷选'),disabled('select-lasso','套索选择'),
+    sep('select-sep-1'),row('select-box','框选',canObjectBox.value,boxTool,'B'),row('select-circle','刷选',canCircleSelect(),startCircleSelect,'C'),disabled('select-lasso','套索选择'),
     sep('select-sep-2'),disabled('select-camera','选择活动相机'),disabled('select-mirror','镜像选择'),disabled('select-random','随机选择'),
     sep('select-sep-3'),disabled('select-more-less','扩大／缩小选择'),sep('select-sep-4'),
     disabled('select-type','按类型全选'),disabled('select-grouped','成组选择'),disabled('select-linked','相连选择'),disabled('select-pattern','按模式选择…')
@@ -8291,18 +8319,29 @@ function runEditViewportAux(id){
               </label>
               <button :disabled="!canPlaceCursor" aria-label="编辑 3D 游标坐标" title="编辑世界坐标；Shift+右键表面放置，Shift+S 吸附（选择工具）" @click="editCursorDialog">3D 游标</button>
               <div class="space"></div>
-              <button :aria-pressed="faceOrientation&&canShowFaceOrientation" :disabled="!canShowFaceOrientation"
-                @click="toggleFaceOrientation" title="仅检查当前网格：蓝色正面、红色背面" aria-label="面朝向检查">面向</button>
-              <button :aria-pressed="grid" @click="grid=!grid" title="网格"><Icon name="grid"/></button>
-              <button :aria-pressed="wire" @click="wire=!wire" title="几何布线覆盖；青色：锐边，红色：UV 接缝，紫色：锐边＋接缝" aria-label="线框"><Icon name="stack"/></button>
-              <button @click="openShadeMenu($event.currentTarget)" :disabled="inCamera||previewing" aria-label="视口着色" title="视口着色 Z">{{shading==='WIREFRAME'?'线框':solidColorType==='MATERIAL'?'实心·材质':'实心'}}</button>
+              <div class="viewport-overlay-controls" role="group" aria-label="视口覆盖">
+                <button :aria-pressed="faceOrientation&&canShowFaceOrientation" :disabled="!canShowFaceOrientation"
+                  @click="toggleFaceOrientation" title="仅检查当前网格：蓝色正面、红色背面" aria-label="面朝向检查"><Icon name="faceOrientation"/></button>
+                <button :aria-pressed="grid" @click="grid=!grid" title="网格" aria-label="网格覆盖"><Icon name="grid"/></button>
+                <button :aria-pressed="wire" @click="wire=!wire" title="几何布线覆盖；青色：锐边，红色：UV 接缝，紫色：锐边＋接缝" aria-label="线框"><Icon name="stack"/></button>
+              </div>
+              <button v-if="display==='edit'" class="viewport-xray-toggle" :aria-pressed="xray" aria-label="穿透选择" title="穿透选择 Alt+Z" @click="xray=!xray"><Icon name="xray"/></button>
+              <button class="shade-menu-trigger" @click="openShadeMenu($event.currentTarget)" :disabled="inCamera||previewing" aria-label="视口着色" title="视口着色饼菜单 Z">Z</button>
+              <div class="viewport-shading-strip" role="group" aria-label="视口着色模式">
+                <button v-for="slot in shadeSlots" :key="slot.value" type="button" class="shade-mode" :class="'shade-mode-'+slot.value.toLowerCase()"
+                  :aria-label="slot.label" :aria-pressed="slot.enabled?shading===slot.value:undefined"
+                  :title="slot.label+(slot.enabled?'':'（未实现）')"
+                  :disabled="!slot.enabled||inCamera||previewing||busy||!!numericTransform||tool==='box'||tool==='loop'||!!vp?.hasGrab()"
+                  @click="slot.enabled&&!inCamera&&!previewing&&!busy&&!numericTransform&&tool!=='box'&&tool!=='loop'&&!vp?.hasGrab()&&setShading(slot.value)">
+                  <Icon :name="{WIREFRAME:'shadeWire',SOLID:'shadeSolid',MATERIAL:'shadeMaterial',RENDERED:'shadeRendered'}[slot.value]"/>
+                </button>
               <DialogRoot :open="solidColorOpen" @update:open="setSolidColorOpen">
-                <DialogTrigger class="square" :disabled="!canOpenSolidColorSettings" aria-label="实心颜色设置" title="实心颜色设置（非材质渲染）"><Icon name="chevron" :size="12"/></DialogTrigger>
-                <DialogPortal><DialogOverlay class="veil"/>
-                  <DialogContent class="help shade-list">
+                <DialogTrigger class="square shade-settings-trigger" :disabled="!canOpenSolidColorSettings" aria-label="实心颜色设置" title="实心颜色设置（非材质渲染）"><Icon name="chevron" :size="12"/></DialogTrigger>
+                <DialogPortal><DialogOverlay class="veil solid-color-veil"/>
+                  <DialogContent class="help shade-list solid-color-dialog">
                     <DialogTitle>实心颜色设置</DialogTitle>
                     <DialogDescription>仅改变网页实心视口，不写入 Blender 存档。</DialogDescription>
-                    <p><label>实心颜色类型
+                    <p class="solid-color-row"><label>实心颜色类型
                       <select aria-label="实心颜色类型" :value="solidColorType" @change="setSolidColorType">
                         <option value="SINGLE">单色（灰色）</option>
                         <option value="MATERIAL">材质显示色</option>
@@ -8313,7 +8352,7 @@ function runEditViewportAux(id){
                   </DialogContent>
                 </DialogPortal>
               </DialogRoot>
-              <button v-if="display==='edit'" :aria-pressed="xray" aria-label="穿透选择" title="穿透选择 Alt+Z" @click="xray=!xray"><Icon name="bool"/></button>
+              </div>
               <button @click="toggleProjection" title="透视／正交">{{projection==='persp'?'透视':'正交'}}</button>
             </div>
             <div class="canvasarea" :class="{'sidebar-visible':showViewportSidebar}" :style="{'--model-sidebar-size':viewportRegions.width+'px'}">
@@ -8343,7 +8382,8 @@ function runEditViewportAux(id){
                   <button type="button" :disabled="!canPlaceCursor||tool!=='select'" @click="editCursorDialog" aria-label="3D 游标坐标工具" title="3D 游标：输入世界坐标（Shift+右键可放置游标）"><Icon name="cursor"/></button>
                   <button type="button" :disabled="!objectGrabEligible()" :aria-pressed="tool==='move'" @click="tool='move'"
                     aria-label="移动对象（世界轴手柄）" :title="mesh?.objectGrabBlock||'移动工具：拖动世界 X/Y/Z 轴手柄，松开确认，Esc 取消；N 侧栏或属性中输入坐标'"><Icon name="move"/></button>
-                  <button type="button" :disabled="!canOpenObjectToolbarAxis('rotation')" @click="openObjectToolbarAxis('rotation')" aria-label="旋转对象（数值）" title="旋转对象：打开欧拉旋转数值面板"><Icon name="rotate"/></button>
+                  <button type="button" :disabled="!objectGrabEligible('rotate')" :aria-pressed="tool==='rotate'" @click="tool='rotate'"
+                    aria-label="旋转对象（世界轴圆环）" :title="mesh?.objectRotateBlock||'旋转工具：拖动世界 X/Y/Z 或外侧视向圆环，绕物体原点，松开确认，Esc 取消；N 侧栏或属性中输入角度'"><Icon name="rotate"/></button>
                   <button type="button" :disabled="!canOpenObjectToolbarAxis('scale')" @click="openObjectToolbarAxis('scale')" aria-label="缩放对象（数值）" title="缩放对象：打开缩放数值面板"><Icon name="scale"/></button>
                 </template>
                 <template v-else>
