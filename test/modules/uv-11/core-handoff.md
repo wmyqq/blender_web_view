@@ -32,3 +32,8 @@ node uv11-probe-browser.mjs --app "$PWD" --source /tmp/uv11-cube.blend --chrome 
 - 真实 HTTP 三组（含未选隐藏面、禁用 Mirror、形态键）均成功，下载重开、原始拓扑/属性/选择/其他 UV 保留，Undo 字节一致；尝试选隐藏面 422 无写入。网页全局形态键编辑限制仍存在，不宣称 KEY 卡已完成。
 - 运行：`blender -b --factory-startup --python-exit-code 1 --python test/modules/uv-11/test_smart_project_scope.py`；Node 5/5，Chrome 叶对话框 1/1。
 - 追加 HTTP 验证：`cp test/modules/uv-11/probe-http-scope.mjs.txt ./uv11-probe-http-scope.mjs; node ./uv11-probe-http-scope.mjs`（先接线）。
+
+## 03:07 最后一轮独立验收
+- 真实 Chromium 1000×720 紧凑菜单：F3 搜索 Esc 不写入；建模菜单 > UV > 智能 UV 投影实点，六面唯一确认，R0→R1；Ctrl+Z R2 原档 SHA 恢复。复验脚本新增 `--layout compact`（默认 wide）。第一次 CDP 事件与文件轮询竞争，修正验证脚本等待事件后通过；无需改产品入口。
+- 实际打包 3 张 PNG（128×128、512×128、128×512）及 OBJECT 材质覆盖：真实 HTTP 投影，下载的 .blend 独立重开，对照直接 Blender operator UV 坐标误差 0，开启/关闭比例校正实际差 0.4583333；3 张打包图像 SHA、有效材质、拓扑、活动面、其他 UV 都保持，Undo 字节相同。可运行 `cp test/modules/uv-11/probe-http-packed.mjs.txt ./uv11-probe-http-packed.mjs; node ./uv11-probe-http-packed.mjs`（先接线）。
+- **请 CORE 接线**：本叶模块、临时接线及上述功能验收已完成；公共入口依然未合入，U 快捷键与当前网页的形态键可编辑状态仍需 CORE。请在 main 集成独立叶模块和补丁、复验并反馈；不要提前把 UV-11 标记为网页全功能已完成。

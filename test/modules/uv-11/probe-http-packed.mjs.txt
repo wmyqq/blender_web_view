@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict'
+import {spawn,execFileSync} from 'node:child_process'
+import {once} from 'node:events'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import {tmpdir} from 'node:os'
+const root=process.cwd(),dir=await fs.mkdtemp(path.join(tmpdir(),'uv11-http-'))
+const source=path.join(dir,'base.blend'),inspection=path.join(dir,'result.blend'),work=path.join(dir,'work')
+let object='Packed cube';const map='UVMap'
+const env={...process.env,MODELER_DATA:work,BLEND_SOURCE:source,BLENDER_BIN:'blender',PORT:'0',XDG_CONFIG_HOME:path.join(dir,'xdg')}
+const fixture=path.join(root,'test/modules/uv-11/packed_fixture.py')
+const native=(load,args)=>execFileSync('blender',['--factory-startup','-b','-Y','-t','2',...load,'--python-exit-code','13','--python',fixture,'--',...args],{env,encoding:'utf8',timeout:25000})
+const inspect=(f,mode='inspect')=>JSON.parse(native([f],[mode]).split('\n').find(x=>x.startsWith('PACKED ')).slice(7))
+native([],['create',source])
+const sourceBytes=await fs.readFile(source)
+const srv=spawn(process.execPath,['server/index.mjs'],{env,stdio:['ignore','pipe','pipe']})
+let log=''
+srv.stderr.on('data',x=>log+=x)
+try{
+ const origin=await new Promise((res,rej)=>{let out='';const t=setTimeout(()=>rej(Error(log)),30000);srv.stdout.on('data',x=>{out+=x;const m=out.match(/MODELER_READY (http:\/\/[^\s]+)\s/);if(m){clearTimeout(t);res(m[1])}});srv.once('exit',()=>{clearTimeout(t);rej(Error(log))})})
+ const get=async route=>await fetch(origin+route,{signal:AbortSignal.timeout(20000),headers:{Connection:'close'}})
+ const state=await (await get('/api/state')).json()
+ const archive=async()=>Buffer.from(await (await get('/api/download')).arrayBuffer())
+ const before=await archive(),rev=state.revision
+ const headers={Connection:'close',origin,'content-type':'application/json','x-modeler-token':state.token}
+ const args={mode:'f',ids:[0,1,2,3,4,5],uvMap:map,angleLimit:66,islandMargin:0,areaWeight:0,marginMethod:'SCALED',rotateMethod:'AXIS_ALIGNED_Y',correctAspect:true,scaleToBounds:false}
+ const edit=async(op,data,revision)=>{const r=await fetch(origin+'/api/edit',{method:'POST',headers,body:JSON.stringify({op,object,data,revision}),signal:AbortSignal.timeout(30000)});return [r.status,await r.json()]}
+ let revision=rev
+ const initial=inspect(source),expected=inspect(source,'oracle-aspect'),without=inspect(source,'oracle-no-aspect')
+ const err=(a,b)=>Math.max(...a.flat().map((x,i)=>Math.abs(x-b.flat()[i])))
+ assert.equal(initial.images.length,3);assert.ok(err(expected.uv[map],without.uv[map])>.1)
+ console.log('fixture packed',initial.images.map(x=>x.slice(0,2)));const [status,body]=await edit('uv_smart_project',args,revision)
+ assert.equal(status,200,JSON.stringify(body).slice(0,500));assert.equal(body.revision,++revision)
+ console.log('committed',body.revision);await fs.writeFile(inspection,await archive());const actual=inspect(inspection)
+ assert.ok(err(actual.uv[map],expected.uv[map])<1e-6,JSON.stringify({actual:actual.uv[map],expected:expected.uv[map]}))
+ for(const k of ['mesh','materials','images','active','face_active'])assert.deepEqual(actual[k],initial[k],k)
+ assert.deepEqual(actual.uv.Other,initial.uv.Other)
+ const [u,undo]=await edit('undo',{},revision);assert.equal(u,200);assert.equal(undo.revision,++revision);assert.deepEqual(await archive(),before)
+ console.log('PASS packed non-square image HTTP/native reopen/undo, aspect delta',err(expected.uv[map],without.uv[map]),'native error',err(actual.uv[map],expected.uv[map]),'packed image count',initial.images.length)
+ assert.deepEqual(await fs.readFile(source),sourceBytes)
+}catch(e){console.error(log.slice(-3000));throw e}finally{srv.kill();await once(srv,'exit').catch(()=>{});await fs.rm(dir,{recursive:true,force:true})}

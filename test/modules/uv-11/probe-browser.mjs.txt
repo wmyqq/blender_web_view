@@ -10,11 +10,11 @@ import {parseArgs} from 'node:util'
 const scratch=import.meta.dirname
 const {values: cli}=parseArgs({options:{
   leaf:{type:'string',default:'pending'},app:{type:'string',default:join(scratch,'repo')}, chrome:{type:'string',default:'/tmp/blender-chrome/chrome-headless-shell-linux64/chrome-headless-shell'},
-  blender:{type:'string',default:'blender'}, layout:{type:'string',default:'both'},
+  blender:{type:'string',default:'blender'}, layout:{type:'string',default:'wide'},
   source:{type:'string'},
 }})
-assert.ok(['wide','compact','both'].includes(cli.layout))
-const command='uv-smart-project';const root=resolve(cli.app),source=resolve(cli.source??join(scratch,'box-source.blend'))
+assert.ok(['wide','compact'].includes(cli.layout))
+const compact=cli.layout==='compact';const command='uv-smart-project';const root=resolve(cli.app),source=resolve(cli.source??join(scratch,'box-source.blend'))
 const work=await mkdtemp(join(tmpdir(),'ui06-focus-race-browser-'))
 const out=join(work,'evidence')
 await mkdir(out)
@@ -166,7 +166,7 @@ const dragMove=(x,y)=>client.call('Input.dispatchMouseEvent',{type:'mouseMoved',
 try{
  client=await chrome();const app=await backend('smart')
  const writes=[];client.on('Network.requestWillBeSent',({request})=>{if(request.method==='POST'&&request.url===app.url+'/api/edit'&&request.postData)writes.push(JSON.parse(request.postData))})
- await client.call('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false})
+ await client.call('Emulation.setDeviceMetricsOverride',{width:compact?1000:1440,height:compact?720:900,deviceScaleFactor:1,mobile:false})
  await client.call('Page.navigate',{url:app.url})
  await wait('canvas ready',async()=>{const s=await ui();return s.canvas&&s.footer.includes('R0')&&s})
  await clickNode(()=>find('select[aria-label="编辑器模式"]'));await key('ArrowDown');await key('Enter');await wait('edit mode',async()=>(await ui()).mode==='edit')
@@ -180,15 +180,15 @@ try{
  const before=await journal(app);assert.equal(writes.length,0)
  await key('Escape');await wait('cancel',async()=>!(await find('.uv-smart-dialog')));assert.deepEqual(await journal(app),before);assert.equal(writes.length,0)
  await click(x+w*.45,y+h*.45);await key('a')
- await clickNode(()=>find('.modeling-menubar button','UV'))
- const submenu=await wait('UV unwrap submenu',()=>find('[role=menuitem]','展开'))
- await move(submenu.x,submenu.y);await sleep(250)
+ await clickNode(()=>find('.modeling-menubar button',compact?'建模菜单':'UV'))
+ const submenu=await wait('UV unwrap submenu',()=>find('[role=menuitem]',compact?'UV':'展开'))
+ await move(submenu.x,submenu.y);await sleep(compact?400:250)
  const smart=await wait('Smart Project menu item',()=>find('[role=menuitem]','智能 UV 投影'))
  assert.ok(!smart.disabled);await click(smart.x,smart.y)
  await wait('smart dialog',()=>find('.uv-smart-dialog'))
  await clickNode(()=>find('.uv-smart-dialog button.apply'))
  await wait('commit',async()=>(await journal(app)).revision===1,20000)
- assert.equal(writes.length,1);assert.equal(writes[0].op,'uv_smart_project');assert.equal(writes[0].data.ids.length,6)
+ await wait('edit network event',()=>writes.length===1,5000);assert.equal(writes.length,1);assert.equal(writes[0].op,'uv_smart_project');assert.equal(writes[0].data.ids.length,6)
  await snapshot('uv-smart-committed')
  await key('z',{mods:2});await wait('undo',async()=>(await journal(app)).revision===2)
  assert.equal((await journal(app)).confirmedSha,before.confirmedSha)
