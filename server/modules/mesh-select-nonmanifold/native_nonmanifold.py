@@ -39,14 +39,23 @@ def native_select_interior(ob,data,*,editable,selectable,limit):
     return _native_select_trait(ob,data,editable=editable,selectable=selectable,limit=limit,loose=False,interior=True)
 
 
-def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=False):
-    kind='INTERIOR_FACES' if interior else 'LOOSE' if loose else KIND
-    keys={'kind','mode','ids','history','extend'} if loose else {'kind','mode','ids','history'}
+def native_select_by_sides(ob,data,*,editable,selectable,limit):
+    return _native_select_trait(ob,data,editable=editable,selectable=selectable,limit=limit,loose=False,sides=True)
+
+
+def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=False,sides=False):
+    kind='FACES_BY_SIDES' if sides else 'INTERIOR_FACES' if interior else 'LOOSE' if loose else KIND
+    keys={'kind','mode','ids','history'}|({'extend'} if loose or sides else set())|({'number','type'} if sides else set())
     need(isinstance(data,dict) and set(data)==keys and data.get('kind')==kind and
-         data.get('mode') in (('v','e','f') if loose or interior else ('v','e')) and
-         (not loose or type(data.get('extend')) is bool),
+         data.get('mode') in (('v','e','f') if loose or interior or sides else ('v','e')) and
+         (not (loose or sides) or type(data.get('extend')) is bool),
          "原生特征选择的域或参数无效")
-    extend=data['extend'] if loose else True
+    extend=data['extend'] if loose or sides else True
+    if sides:
+        need(type(data.get('number')) is int and 3<=data['number']<=2147483647 and
+             data.get('type') in ('LESS','EQUAL','GREATER','NOTEQUAL'),
+             "原生按边数选择需要有效整数边数和比较类型")
+
     need(ob is not None and ob.type=='MESH' and bpy.context.mode=='OBJECT' and ob.mode=='OBJECT' and
          editable(ob) and local_id(ob) and local_id(ob.data) and selectable and ob.visible_get() and
          not ob.hide_select and not ob.data.is_editmode,
@@ -124,13 +133,13 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
                 if mode=='f':bm.faces.active=candidates[history[-1]] if history else None
                 bmesh.update_edit_mesh(mesh,loop_triangles=False,destructive=False)
                 with context.temp_override(edit_object=probe):
-                    operator=bpy.ops.mesh.select_interior_faces if interior else bpy.ops.mesh.select_loose if loose else bpy.ops.mesh.select_non_manifold
+                    operator=bpy.ops.mesh.select_face_by_sides if sides else bpy.ops.mesh.select_interior_faces if interior else bpy.ops.mesh.select_loose if loose else bpy.ops.mesh.select_non_manifold
                     need(context.edit_object==probe and len(scratch_layer.objects)==1 and operator.poll(),
                          "无法确认原生特征选择上下文")
                     # Blender4.3.2 editmesh_select.cc: Select Loose default
                     # replaces selection, explicit Extend preserves it.
                     # Non-Manifold defaults to Extend plus all five categories.
-                    result=operator() if interior else operator(extend=extend) if loose else operator(extend=True,use_wire=True,use_boundary=True,
+                    result=operator(number=data['number'],type=data['type'],extend=extend) if sides else operator() if interior else operator(extend=extend) if loose else operator(extend=True,use_wire=True,use_boundary=True,
                         use_multi_face=True,use_non_contiguous=True,use_verts=True)
                 need(result=={'FINISHED'},"Blender 未完成原生特征选择")
                 if interior:
@@ -149,7 +158,8 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
                      [el.index for el in native_history]==(history if extend else []),
                      "原生特征选择未遵循替换/扩展或直接拾取历史")
                 return {'object':ob.name,'kind':kind,'mode':mode,'ids':indices,
-                        'history':[el.index for el in native_history],'extend':extend}
+                        'history':[el.index for el in native_history],'extend':extend,
+                        **({'number':data['number'],'type':data['type']} if sides else {})}
             finally:
                 if probe.mode=='EDIT':bpy.ops.object.mode_set(mode='OBJECT')
     finally:

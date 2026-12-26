@@ -19,6 +19,7 @@ const paths={
  toolSettings:'M5 3v4m0 5v9m7-18v10m0 5v3m7-18v1m0 5v12M2 7h6v5H2zm7 6h6v5H9zm7-9h6v5h-6z',
  objectProperties:'M4 4h16v16H4zM7 7h10v10H7z',
  meshData:'M12 3 3 20h18zM12 3v9m-9 8 9-8 9 8M7.5 12h9',
+ edgeMeasure:'M3 17 17 3l4 4L7 21zM7 13l3 3m1-7 2 2m2-6 3 3',
  splitNormal:'M3 15 12 12l9 3M12 12V21m-9-6 9 6 9-6M12 12 7 3m-1 4 1-4 4 1m1 8 5-9m-4 1 4-1 1 4',
  vertexNormal:'M4 19 9 10l11 8M8 10a1 1 0 1 0 2 0 1 1 0 1 0-2 0M9 8 15 3m-5 1 5-1-1 5',
  faceNormal:'M3 16 9 9l12 4-6 7zM12 14V3m-3 4 3-4 3 4',

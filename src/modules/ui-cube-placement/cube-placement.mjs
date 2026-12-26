@@ -179,6 +179,11 @@ export function boxMouseHeightSpec(footprint,anchor,cursor){
 export function conePlacementSpec(start,end,baseZ){
   return cylinderPlacementSpec(start,end,baseZ)
 }
+// Placement apex follows the certified native local +Z axis for each view.
+export function conePlacementApex(spec,view){
+  const [x,y,z]=spec.at,h=spec.radius
+  return view==='front'?[x,y-h,z]:view==='side'?[x+h,y,z]:view==='back'?[x,y+h,z]:view==='left'?[x-h,y,z]:view==='bottom'?[x,y,z-h]:[x,y,z+h]
+}
 const ns='http://www.w3.org/2000/svg'
 export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,project,preview,commit,cancel}){
   const doc=canvas.ownerDocument,win=doc.defaultView
@@ -218,20 +223,20 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const rectangle=drag.scope.kind==='cube'&&drag.scope.rectangle===true
     const circularDepth=(drag.scope.kind==='cylinder'&&drag.scope.independentCylinder===true)||(drag.scope.kind==='cone'&&drag.scope.mouseDepth===true)
     const sphere=drag.scope.kind==='uv_sphere',ico=drag.scope.kind==='ico_sphere',cylinder=drag.scope.kind==='cylinder',cone=drag.scope.kind==='cone',round=sphere||ico||cylinder||cone
-    const spec=cylinder&&drag.scope.frontFixed?frontCylinderPlacementSpec(drag.start,p,drag.scope.baseY):cylinder&&drag.scope.rightFixed?rightCylinderPlacementSpec(drag.start,p,drag.scope.baseX):cylinder&&drag.scope.backFixed?backCylinderPlacementSpec(drag.start,p,drag.scope.baseY):cylinder&&drag.scope.leftFixed?leftCylinderPlacementSpec(drag.start,p,drag.scope.baseX):cylinder&&drag.scope.bottomFixed?bottomCylinderPlacementSpec(drag.start,p,drag.scope.baseZ):sphere&&drag.scope.frontFixed?frontSpherePlacementSpec(drag.start,p,drag.scope.baseY):sphere&&drag.scope.rightFixed?rightSpherePlacementSpec(drag.start,p,drag.scope.baseX):sphere&&drag.scope.backFixed?backSpherePlacementSpec(drag.start,p,drag.scope.baseY):sphere&&drag.scope.leftFixed?leftSpherePlacementSpec(drag.start,p,drag.scope.baseX):sphere&&drag.scope.bottomFixed?bottomSpherePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.bottomFixed?bottomCubePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.rightFixed?rightCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.leftFixed?leftCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.frontFixed?frontCubePlacementSpec(drag.start,p,drag.scope.baseY):drag.scope.backFixed?backCubePlacementSpec(drag.start,p,drag.scope.baseY):rectangle?boxFootprintSpec(drag.start,p,drag.scope.baseZ):circularDepth?cylinderFootprintSpec(drag.start,p,drag.scope.baseZ):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
+    const spec=(cone||cylinder)&&drag.scope.frontFixed?frontCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.rightFixed?rightCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.backFixed?backCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.leftFixed?leftCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.bottomFixed?bottomCylinderPlacementSpec(drag.start,p,drag.scope.baseZ):sphere&&drag.scope.frontFixed?frontSpherePlacementSpec(drag.start,p,drag.scope.baseY):sphere&&drag.scope.rightFixed?rightSpherePlacementSpec(drag.start,p,drag.scope.baseX):sphere&&drag.scope.backFixed?backSpherePlacementSpec(drag.start,p,drag.scope.baseY):sphere&&drag.scope.leftFixed?leftSpherePlacementSpec(drag.start,p,drag.scope.baseX):sphere&&drag.scope.bottomFixed?bottomSpherePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.bottomFixed?bottomCubePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.rightFixed?rightCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.leftFixed?leftCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.frontFixed?frontCubePlacementSpec(drag.start,p,drag.scope.baseY):drag.scope.backFixed?backCubePlacementSpec(drag.start,p,drag.scope.baseY):rectangle?boxFootprintSpec(drag.start,p,drag.scope.baseZ):circularDepth?cylinderFootprintSpec(drag.start,p,drag.scope.baseZ):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
     if(!spec)return {small:true}
     const [x,y,z]=spec.at,h=round?spec.radius:spec.size/2
     const dx=rectangle?spec.width/2:h,dy=rectangle?spec.depth/2:h,bottom=drag.scope.bottomFixed?drag.scope.baseZ:rectangle||circularDepth?z:z-h
     // This polygon is a placement guide, not generated/blender mesh data.
     // A 32-point world circle represents the nominal radius, not a faceted silhouette.
-    const points=(sphere||cylinder)&&(drag.scope.frontFixed||drag.scope.rightFixed||drag.scope.backFixed||drag.scope.leftFixed)?Array.from({length:32},(_,i)=>{
+    const points=(sphere||cylinder||cone)&&(drag.scope.frontFixed||drag.scope.rightFixed||drag.scope.backFixed||drag.scope.leftFixed)?Array.from({length:32},(_,i)=>{
       const a=i*Math.PI/16;return drag.scope.frontFixed||drag.scope.backFixed?[x+h*Math.cos(a),drag.scope.baseY,z+h*Math.sin(a)]:[drag.scope.baseX,y+h*Math.cos(a),z+h*Math.sin(a)]
     }):drag.scope.rightFixed||drag.scope.leftFixed?[[drag.scope.baseX,y-h,z-h],[drag.scope.baseX,y+h,z-h],[drag.scope.baseX,y+h,z+h],[drag.scope.baseX,y-h,z+h]]:drag.scope.frontFixed||drag.scope.backFixed?[[x-h,drag.scope.baseY,z-h],[x+h,drag.scope.baseY,z-h],[x+h,drag.scope.baseY,z+h],[x-h,drag.scope.baseY,z+h]]:round?Array.from({length:32},(_,i)=>{
       const a=i*Math.PI/16;return [x+h*Math.cos(a),y+h*Math.sin(a),bottom]
     }):[[x-dx,y-dy,bottom],[x+dx,y-dy,bottom],[x+dx,y+dy,bottom],[x-dx,y+dy,bottom]]
     const corners=points.map(project)
     if(corners.some(p=>!p))return {small:true}
-    const apex=cone&&!circularDepth?project([x,y,z+h]):null
+    const apex=cone&&!circularDepth?project(conePlacementApex(spec,fixedView(drag.scope))):null
     if(cone&&!circularDepth&&!apex)return {small:true}
     return {spec,corners,apex,anchor:p}
   }

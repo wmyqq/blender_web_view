@@ -715,7 +715,7 @@ async function handle(req,res){
        req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'选区请求未获本机授权');
     const data=await payload(req);
     if(!data||typeof data.object!=='string'||!data.object||data.object.length>256||
-       !data.selection||typeof data.selection!=='object'||(['NON_MANIFOLD','LOOSE','INTERIOR_FACES'].includes(data.selection.kind)&&Object.keys(data).sort().join(',')!=='object,revision,selection'))throw fail(400,'选区扩展参数无效');
+       !data.selection||typeof data.selection!=='object'||(['NON_MANIFOLD','LOOSE','INTERIOR_FACES','FACES_BY_SIDES'].includes(data.selection.kind)&&Object.keys(data).sort().join(',')!=='object,revision,selection'))throw fail(400,'选区扩展参数无效');
     const result=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'select_region',object:data.object,data:data.selection});

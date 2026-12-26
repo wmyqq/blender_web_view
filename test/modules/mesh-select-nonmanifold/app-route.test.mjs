@@ -7,18 +7,18 @@ import {viewportSelectTree} from '../../../src/viewport-select-menu.mjs'
 const require=createRequire(import.meta.url)
 const {ref,shallowRef,computed,watch}=require('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const extraction=appDeclarations(app,['canSelectNativeTrait','canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry','selectNativeMeshTrait'])
+const extraction=appDeclarations(app,['canSelectNativeTrait','canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','canSelectNativeBySides','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry','selectNativeMeshTrait','bySidesDialog','sideDraftValid','sameSideIntent','sideReady','openBySides','applyBySides','canSelectBySides'],{watchTargets:['bySidesDialog']})
 const source={name:'Mesh',count:[5,3,1],vertices:Array(5).fill([0,0,0]),edges:[[0,1],[1,2],[3,4]],faces:[[0,1,2]],hidden:{v:[4],e:[2],f:[]}}
 function harness(t){
  const calls=[],flags={grab:false,circle:false,lasso:false}
- const provided={computed,canInvertMeshSelection:ref(true),mode:ref('v'),regionPending:ref(false),
+ const provided={computed,ref,shallowRef,watch,writable:ref(true),numericTransform:ref(false),canInvertMeshSelection:ref(true),mode:ref('v'),regionPending:ref(false),
    localTarget:ref(null),mesh:shallowRef(source),insetActive:ref(false),slideVertexActive:ref(false),duplicateElementsActive:ref(false),
    extrudeActive:ref(false),vp:{hasGrab:()=>flags.grab,isCircleSelecting:()=>flags.circle,isLassoSelecting:()=>flags.lasso},
    state:shallowRef({revision:7}),sel:shallowRef([0]),meshPickHistory:shallowRef([0]),regionEpoch:11,
-   display:ref('edit'),tool:ref('select'),name:ref('Mesh'),auth:'test-token',labels:{v:'点',e:'边'},err:ref(''),status:ref(''),
+   display:ref('edit'),tool:ref('select'),name:ref('Mesh'),auth:'test-token',labels:{v:'点',e:'边',f:'面'},err:ref(''),status:ref(''),
    api(route,options){return new Promise((resolve,reject)=>calls.push({route,options,resolve,reject}))}}
  t.after(watch(provided.sel,()=>{provided.meshPickHistory.value=[]},{flush:'sync'}))
- const api=runAppExtraction(extraction,provided,['canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry'])
+ const api=runAppExtraction(extraction,provided,['canSelectNonManifold','canSelectLoose','canSelectInteriorFaces','canSelectNativeBySides','selectNonManifoldEdges','selectLooseGeometry','selectInteriorFaces','extendLooseGeometry','bySidesDialog','sideCount','sideCompare','sideExtend','sideReady','openBySides','applyBySides','canSelectBySides'])
  return {...provided,...api,flags,calls}
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve))
@@ -100,4 +100,28 @@ test('Interior Faces routes the true native operator in all three original domai
  assert.deepEqual(h.sel.value,[0]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.err.value,/无法验证/)
  const trait=viewportSelectTree(['select-non-manifold','select-loose','select-interior-faces','select-faces-by-sides'].map(id=>({id,label:id,enabled:true,run:h.selectInteriorFaces}))).find(x=>x.id==='traits')
  assert.deepEqual(trait.children.map(x=>x.id),['select-non-manifold','select-loose','select-interior-faces','select-faces-by-sides'])
+})
+
+test('Faces by Sides opens native default parameters in three domains, validates exact receipt and preserves Extend history',async t=>{
+ for(const mode of ['v','e','f']){
+  const h=harness(t);h.mode.value=mode
+  assert.equal(h.canSelectBySides.value,mode==='f');assert.ok(h.canSelectNativeBySides.value)
+  assert.ok(h.openBySides());assert.ok(h.sideReady.value);assert.equal(h.sideCount.value,4);assert.equal(h.sideCompare.value,'EQUAL');assert.equal(h.sideExtend.value,true);assert.equal(h.calls.length,0)
+  assert.ok(h.applyBySides());assert.equal(h.calls.length,1)
+  const selection={kind:'FACES_BY_SIDES',mode,ids:[0],history:[0],number:4,type:'EQUAL',extend:true}
+  assert.deepEqual(JSON.parse(h.calls[0].options.body).selection,selection)
+  h.calls[0].resolve({...receipt,...selection,ids:[0]});await settle()
+  assert.deepEqual(h.sel.value,[0]);assert.deepEqual(h.meshPickHistory.value,[0]);assert.match(h.status.value,/原生按边数选面.*未写入存档/)
+ }
+})
+test('Faces by Sides validates modal parameters, rejects stale scope and forged reply, native replace clears history',async t=>{
+ const h=harness(t);assert.ok(h.openBySides())
+ for(const n of [2,3.5,2147483648,'4',true]){h.sideCount.value=n;assert.ok(!h.sideReady.value);assert.ok(!h.applyBySides())}
+ h.sideCount.value=5;h.sideCompare.value='NOTEQUAL';h.sideExtend.value=false;assert.ok(h.applyBySides())
+ h.calls[0].resolve({...receipt,kind:'FACES_BY_SIDES',number:5,type:'NOTEQUAL',extend:false,ids:[1],history:[]});await settle()
+ assert.deepEqual(h.sel.value,[1]);assert.deepEqual(h.meshPickHistory.value,[])
+ assert.ok(h.openBySides());h.state.value={revision:8};assert.ok(!h.sideReady.value);assert.ok(!h.applyBySides());assert.equal(h.calls.length,1)
+ h.bySidesDialog.value=false;assert.ok(h.openBySides());assert.ok(h.applyBySides())
+ h.calls[1].resolve({...receipt,revision:8,kind:'FACES_BY_SIDES',number:6,type:'EQUAL',extend:true,ids:[1,2],history:[]});await settle()
+ assert.deepEqual(h.sel.value,[1]);assert.match(h.err.value,/无法验证/)
 })

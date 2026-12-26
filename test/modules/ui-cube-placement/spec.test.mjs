@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,conePlacementApex,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -162,4 +162,21 @@ test('back, left and bottom fixed cylinders keep signed native depth equal to di
   assert.equal(backCylinderPlacementSpec([0,0,0],[1001,0,0],0),null)
   assert.equal(leftCylinderPlacementSpec([0,0,0],[1,2,3],0),null)
   assert.equal(bottomCylinderPlacementSpec([0,0,0],[.00001,0,0],0),null)
+})
+
+test('fixed cone envelope uses the same signed diameter/depth, with apex towards the view',()=>{
+  const front=frontCylinderPlacementSpec([1,-.75,2],[3,-.75,3],-.75)
+  assert.deepEqual(conePlacementApex(front,'front'),[2,-2.75,3])
+  const right=rightCylinderPlacementSpec([.5,1,2],[.5,3,3],.5)
+  assert.deepEqual(conePlacementApex(right,'side'),[2.5,2,3])
+  assert.deepEqual(conePlacementApex(conePlacementSpec([1,2,1.5],[3,3,1.5],1.5),'top'),[2,3,3.5])
+})
+
+test('fixed back, left and bottom cone tips point towards the signed orthographic viewer',()=>{
+  const back=backCylinderPlacementSpec([1,-.75,2],[-2,-.75,3],-.75)
+  assert.deepEqual(conePlacementApex(back,'back'),[-.5,2.25,3.5])
+  const left=leftCylinderPlacementSpec([.5,1,2],[.5,-2,3],.5)
+  assert.deepEqual(conePlacementApex(left,'left'),[-2.5,-.5,3.5])
+  const bottom=bottomCylinderPlacementSpec([1,2,1.5],[3,1,1.5],1.5)
+  assert.deepEqual(conePlacementApex(bottom,'bottom'),[2,1,-.5])
 })

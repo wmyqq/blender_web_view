@@ -1146,3 +1146,10 @@
 
 /* Select All by Type keeps native ordering and scrolls long enum lists. */
 .object-select-type-menu{max-height:min(80vh,var(--reka-menubar-content-available-height,80vh));overflow-y:auto}
+
+/* Projection-only edge measure text. Native factory theme text color with
+   a small contrasting outline for readable labels against a web viewport. */
+.edge-measure-overlay{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.native-edge-length-label{position:absolute;transform:translateY(-100%);white-space:nowrap;pointer-events:none;
+  font:12px/14px 'Segoe UI','Microsoft YaHei',sans-serif;color:#150806;
+  text-shadow:-1px 0 rgba(255,255,255,.85),1px 0 rgba(255,255,255,.85),0 -1px rgba(255,255,255,.85),0 1px rgba(255,255,255,.85)}
