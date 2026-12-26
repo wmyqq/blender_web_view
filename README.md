@@ -144,3 +144,7 @@ MESH-45/46：受证书约束的独立裸边等分（边选择域，边菜单 Sub
 - Edit-mode fixed UV Sphere and Icosphere drag use the same strict translation-only single local mesh scope as edit cube, appending native geometry and selecting only new elements. Existing mesh/UV and other objects remain unchanged. Icosphere uses a nominal circular diameter guide, not the exact faceted outline.
 - Vertex Groups narrow panel displays complete group-name and precise weight entry fields, preserving native lock restrictions and original group/mesh data; list no longer horizontally overflows.
 - Edit-mode Selection to Grid uses the native per-vertex grid operator for real point, edge or face selections in the same certified perspective unit-grid scope; no welding, unchanged unselected coordinates, topology, attributes and original active history.
+
+- Edit-mode cylinder and cone drag complete all five fixed stock shapes within the certified translation-only single local mesh scope. Existing object-mode mouse/numeric depth preferences are isolated; original mesh/UV unchanged and new geometry selection is native.
+- Face Orientation overlay uses Blender 4.3.2 default theme opacity 179/255 and linear alpha-over in the existing shaded surface path; preserves front/back diagnosis, base lighting, selection, and no-write display semantics.
+- Edit mesh normals actions form a separate full-width group independent of delete controls. Native recalculation preview/confirmation remains explicit, with orientation legend visible when the diagnostic is active.

@@ -3492,6 +3492,8 @@ EDIT_POINTER_PRIMITIVES={
     'TOP_ORTHO_EDIT_CUBE':('cube',(8,12,6)),
     'TOP_ORTHO_EDIT_UV_SPHERE':('uv_sphere',(482,992,512)),
     'TOP_ORTHO_EDIT_ICO_SPHERE':('ico_sphere',(42,120,80)),
+    'TOP_ORTHO_EDIT_CYLINDER':('cylinder',(64,96,34)),
+    'TOP_ORTHO_EDIT_CONE':('cone',(33,64,33)),
 }
 
 def validate_top_ortho_edit_primitive(ob,data):
@@ -3515,11 +3517,27 @@ def validate_top_ortho_edit_primitive(ob,data):
                 type(params['ring_count']) is int and params['ring_count']==16,
                 "编辑拖放 UV 球体仅支持固定 32×16 分段")
         half=numeric(params['radius'],.0001,1000)
-    else:
+    elif marker=='TOP_ORTHO_EDIT_ICO_SPHERE':
         require(set(params)=={'radius','subdivisions','uv'} and
                 type(params['subdivisions']) is int and params['subdivisions']==2,
                 "编辑拖放棱角球仅支持固定细分 2")
         half=numeric(params['radius'],.0001,1000)
+    elif marker=='TOP_ORTHO_EDIT_CYLINDER':
+        require(set(params)=={'radius','depth','vertices','end_fill_type','uv'} and
+                type(params['vertices']) is int and params['vertices']==32 and params['end_fill_type']=='NGON',
+                "编辑拖放圆柱体仅支持 32 边和 NGON 封口")
+        half=numeric(params['radius'],.0001,500)
+        require(numeric(params['depth'],.0001,1000)==2*half,
+                "编辑拖放圆柱体高度必须等于直径")
+    else:
+        require(set(params)=={'radius1','radius2','depth','vertices','end_fill_type','uv'} and
+                type(params['vertices']) is int and params['vertices']==32 and params['end_fill_type']=='NGON',
+                "编辑拖放圆锥体仅支持 32 边和 NGON 封口")
+        half=numeric(params['radius1'],.0001,500)
+        require(type(params['radius2']) in (int,float) and params['radius2']==0,
+                "编辑拖放圆锥体顶半径必须为 0")
+        require(numeric(params['depth'],.0001,1000)==2*half,
+                "编辑拖放圆锥体高度必须等于底直径")
     position=coords(data.get('at'))
     expected_z=Vector((0,0,bpy.context.scene.cursor.location.z+half))[2]
     require(position.z==expected_z,"编辑拖放底面必须位于原生游标 Z")

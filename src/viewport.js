@@ -399,13 +399,15 @@ export function viewport(host, handlers){
   function bindFaceOrientation(material){
     const toggle={value:0}
     material.userData.faceOrientation=toggle
-    material.customProgramCacheKey=()=>'link_face_orientation_v1'
+    material.customProgramCacheKey=()=>'link_face_orientation_v2'
     material.onBeforeCompile=shader=>{
       shader.uniforms.linkFaceOrientation=toggle
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>',
         '#include <common>\nuniform float linkFaceOrientation;')
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
-        'if (linkFaceOrientation > 0.5) outgoingLight = gl_FrontFacing ? vec3(0.035,0.19,0.84) : vec3(0.83,0.024,0.031);\n#include <opaque_fragment>')
+        // Blender 4.3.2 facing overlay uses theme blue/red with alpha 179/255,
+        // composited over the existing SDR surface in linear RGB before display encoding.
+        'if (linkFaceOrientation > 0.5) outgoingLight = mix(clamp(outgoingLight,0.0,1.0), gl_FrontFacing ? vec3(0.0,0.0,1.0) : vec3(1.0,0.0,0.0), 179.0/255.0);\n#include <opaque_fragment>')
     }
   }
   function selectionOutline(source){
@@ -2049,7 +2051,7 @@ export function viewport(host, handlers){
   }
   const canvas=renderer.domElement
   const cubePlacement=mountCubePlacement({canvas,host,
-    enabled:()=>((display==='object'&&['cube-add','sphere-add','cylinder-add','cone-add','ico-add'].includes(tool))||(display==='edit'&&['cube-add','sphere-add','ico-add'].includes(tool)))&&!busy&&!moving&&!sceneView,
+    enabled:()=>((display==='object'&&['cube-add','sphere-add','cylinder-add','cone-add','ico-add'].includes(tool))||(display==='edit'&&['cube-add','sphere-add','ico-add','cylinder-add','cone-add'].includes(tool)))&&!busy&&!moving&&!sceneView,
     scope:()=>handlers.cubePlacementScope?.(),
     view:()=>{
       // OrbitControls Spherical.makeSafe introduces a 1e-6 radian pole nudge.

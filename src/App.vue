@@ -2846,7 +2846,7 @@ const editPrimitivePlacementBlock=computed(()=>{
   return null
 })
 const cubePlacementAvailable=computed(()=>online.value&&!!state.value&&!busy.value&&
-  (display.value==='object'||display.value==='edit'&&editPrimitivePlacementBlock.value===null&&['select','cube-add','sphere-add','ico-add'].includes(tool.value))&&
+  (display.value==='object'||display.value==='edit'&&editPrimitivePlacementBlock.value===null&&['select','cube-add','sphere-add','ico-add','cylinder-add','cone-add'].includes(tool.value))&&
   !previewing.value&&!inCamera.value&&!localTarget.value&&!readOnlyObject.value&&!modelLocked.value&&
   !numericTransform.value&&!objectDeleteOpen.value&&shading.value==='SOLID'&&camera.value==='top'&&
   projection.value==='ortho'&&!!cursorWorld.value&&['select','cube-add','sphere-add','cylinder-add','cone-add','ico-add'].includes(tool.value)&&!vp?.hasGrab())
@@ -2863,7 +2863,7 @@ function cancelCubePlacement(message='几何体放置已取消'){
   status.value=message+' · 未写入存档'
 }
 function activateCubePlacement(kind='cube',toggle=true){
-  if(!Object.hasOwn(primitivePlacementTools,kind)||!cubePlacementAvailable.value||modePieModalPresent()||!vp||display.value==='edit'&&!['cube','uv_sphere','ico_sphere'].includes(kind))return
+  if(!Object.hasOwn(primitivePlacementTools,kind)||!cubePlacementAvailable.value||modePieModalPresent()||!vp||display.value==='edit'&&!['cube','uv_sphere','ico_sphere','cylinder','cone'].includes(kind))return
   if(activePrimitivePlacement.value===kind){
     if(toggle)cancelCubePlacement()
     else host.value?.querySelector('canvas')?.focus({preventScroll:true})
@@ -2873,7 +2873,7 @@ function activateCubePlacement(kind='cube',toggle=true){
   cubePlacementIntent.value=Object.freeze({state:state.value,workspace:workspace.value,selection:objectSelection.value,
     host:host.value,cursor:cursorWorld.value,baseZ:cursorWorld.value[2],kind,display:display.value,editMode:mode.value,oldSelection:Object.freeze([...sel.value]),object:name.value,
     rectangle:display.value==='object'&&kind==='cube'&&cubePlacementAspect.value!=='FIXED',
-    independentCylinder:kind==='cylinder'&&cylinderPlacementAspect.value!=='FIXED',
+    independentCylinder:display.value==='object'&&kind==='cylinder'&&cylinderPlacementAspect.value!=='FIXED',
     mouseDepth:display.value==='object'&&((kind==='cube'&&cubePlacementAspect.value==='MOUSE')||(kind==='cylinder'&&cylinderPlacementAspect.value==='MOUSE')||(kind==='cone'&&conePlacementAspect.value==='MOUSE'))})
   tool.value=primitivePlacementTools[kind]
   status.value=display.value==='edit'?'编辑网格固定'+primitivePlacementLabels[kind]+'：顶视正交游标 Z 平面拖动，松开原生追加到当前网格并选择新元素，Esc取消 · 未写入存档':cubePlacementIntent.value.mouseDepth?'顶视正交'+(kind==='cube'?'长方体':primitivePlacementLabels[kind])+'：拖底面，释放锁定，向屏幕右上移动鼠标定正 Z 高，再次按左键确认；Esc取消 · 未写入存档':cubePlacementIntent.value.rectangle?'顶视正交长方体：拖出独立宽度 X 与深度 Y，松开后输入高度 Z 并确认 · 未写入存档':cubePlacementIntent.value.independentCylinder?'顶视正交圆柱体：拖出圆形底面半径，松开后输入独立高度 Z 并确认 · 未写入存档':'顶视正交固定比例'+primitivePlacementLabels[kind]+(kind==='cylinder'?'（高=直径）':kind==='cone'?'（高=底直径，顶半径0）':kind==='ico_sphere'?'（细分2，名义直径引导）':'')+'：在游标 Z 平面拖动对角，松开原生创建，Esc取消 · 未写入存档'
@@ -2919,15 +2919,15 @@ function confirmPrimitiveHeight(){
 }
 function commitCubePlacement(scope,spec){
   if(scope?.display==='edit'){
-    const sphere=scope.kind==='uv_sphere',ico=scope.kind==='ico_sphere',round=sphere||ico,amount=round?spec?.radius:spec?.size
-    const valid=scope===cubePlacementScope()&&['cube','uv_sphere','ico_sphere'].includes(scope.kind)&&editPrimitivePlacementBlock.value===null&&
-      Number.isFinite(amount)&&amount>=.0001&&amount<=1000&&Array.isArray(spec.at)&&spec.at.length===3&&
+    const sphere=scope.kind==='uv_sphere',ico=scope.kind==='ico_sphere',cylinder=scope.kind==='cylinder',cone=scope.kind==='cone',round=sphere||ico||cylinder||cone,amount=round?spec?.radius:spec?.size
+    const valid=scope===cubePlacementScope()&&['cube','uv_sphere','ico_sphere','cylinder','cone'].includes(scope.kind)&&editPrimitivePlacementBlock.value===null&&
+      Number.isFinite(amount)&&amount>=.0001&&amount<=1000&&(!(cylinder||cone)||spec.depth===amount*2&&spec.depth<=1000)&&Array.isArray(spec.at)&&spec.at.length===3&&
       spec.at.every(n=>Number.isFinite(n)&&Math.abs(n)<=10000)&&spec.at[2]===Math.fround(scope.baseZ+(round?amount:amount/2))&&!modePieModalPresent()
     if(!valid){cancelCubePlacement('编辑网格几何体放置已失效');return}
     cubePlacementIntent.value=null;tool.value='select'
-    const params=sphere?{radius:amount,segments:32,ring_count:16,uv:true}:ico?{radius:amount,subdivisions:2,uv:true}:{size:amount,uv:true}
+    const params=sphere?{radius:amount,segments:32,ring_count:16,uv:true}:ico?{radius:amount,subdivisions:2,uv:true}:cylinder?{radius:amount,depth:spec.depth,vertices:32,end_fill_type:'NGON',uv:true}:cone?{radius1:amount,radius2:0,depth:spec.depth,vertices:32,end_fill_type:'NGON',uv:true}:{size:amount,uv:true}
     void edit('primitive',{kind:scope.kind,geometryMode:'edit',selectMode:scope.editMode,
-      placement:sphere?'TOP_ORTHO_EDIT_UV_SPHERE':ico?'TOP_ORTHO_EDIT_ICO_SPHERE':'TOP_ORTHO_EDIT_CUBE',params,at:spec.at,rotation:[0,0,0]},scope.object)
+      placement:sphere?'TOP_ORTHO_EDIT_UV_SPHERE':ico?'TOP_ORTHO_EDIT_ICO_SPHERE':cylinder?'TOP_ORTHO_EDIT_CYLINDER':cone?'TOP_ORTHO_EDIT_CONE':'TOP_ORTHO_EDIT_CUBE',params,at:spec.at,rotation:[0,0,0]},scope.object)
     return
   }
   if(scope?.mouseDepth){
@@ -9405,12 +9405,12 @@ function runEditViewportAux(id){
                   <option value="FIXED">固定比例</option><option value="BOX">独立宽深高（数值）</option><option value="MOUSE">独立宽深高（鼠标）</option>
                 </select>
               </label>
-              <label v-if="activePrimitivePlacement==='cylinder'" class="pivot-menu" title="固定高、数值高，或标准顶视正交下沿屏幕右上对角鼠标定正 Z 高（不支持负高、滚转或吸附）">
+              <label v-if="display==='object'&&activePrimitivePlacement==='cylinder'" class="pivot-menu" title="固定高、数值高，或标准顶视正交下沿屏幕右上对角鼠标定正 Z 高（不支持负高、滚转或吸附）">
                 <select aria-label="圆柱体放置比例" :value="cylinderPlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cylinder')" :disabled="!!primitiveHeightDraft">
                   <option value="FIXED">高=直径</option><option value="INDEPENDENT">独立半径高（数值）</option><option value="MOUSE">独立半径高（鼠标）</option>
                 </select>
               </label>
-              <label v-if="activePrimitivePlacement==='cone'" class="pivot-menu" title="固定高，或标准顶视正交下沿屏幕右上对角鼠标定正 Z 高；顶半径0（不支持负高、滚转或吸附）">
+              <label v-if="display==='object'&&activePrimitivePlacement==='cone'" class="pivot-menu" title="固定高，或标准顶视正交下沿屏幕右上对角鼠标定正 Z 高；顶半径0（不支持负高、滚转或吸附）">
                 <select aria-label="圆锥体放置比例" :value="conePlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cone')">
                   <option value="FIXED">高=底直径</option><option value="MOUSE">独立高（鼠标）</option>
                 </select>
@@ -9720,8 +9720,13 @@ function runEditViewportAux(id){
                   <button v-if="mode==='v'" class="wide" :disabled="!canSlideVertex" @click="openSlideVertex">顶点滑移 Shift+V</button>
                   <div class="row"><button :disabled="!canWeld" @click="openWeld(true)">按距离合并</button></div>
                   <div class="row"><button :disabled="mode!=='v'||sel.length<2" @click="selectedOp('make')">建边／面 F</button><button @click="quickCut">环切</button></div>
-                  <div class="row"><button :disabled="!canDelete" @click="openDelete">删除 X</button><button :disabled="!canRecalcNormals" @click="openRecalcNormals">重算外侧法线 ⇧N</button></div>
-                  <button v-if="mode==='f'" class="wide" :disabled="!canFlipNormals" @click="openRecalcNormals(true)">翻转所选面法线</button>
+                  <button class="wide" :disabled="!canDelete" @click="openDelete">删除 X</button>
+                  <section class="mesh-normal-actions" role="group" aria-label="法线操作">
+                    <h4>法线</h4>
+                    <button class="wide" :disabled="!canRecalcNormals" title="仅重算完整闭合选壳的外侧法线，先预览确认（Shift+N）" @click="openRecalcNormals()">重算外侧法线 ⇧N</button>
+                    <button v-if="mode==='f'" class="wide" :disabled="!canFlipNormals" title="反转所选面的顶点绕序，先预览确认" @click="openRecalcNormals(true)">翻转所选面法线</button>
+                    <p v-if="faceOrientation&&canShowFaceOrientation" class="hint">面朝向检查：蓝色正面 · 红色背面</p>
+                  </section>
                   <h4>加点（本地坐标）</h4>
                   <div class="object-axis-stack">
                     <label v-for="(_,i) in coord" :key="i" class="object-axis-field">
