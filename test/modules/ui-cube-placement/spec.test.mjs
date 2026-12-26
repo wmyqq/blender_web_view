@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {cubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -87,4 +87,12 @@ test('edit cube pointer lane permits translation-only affine matrices',()=>{
   for(const [i,v] of [[0,2],[1,.1],[10,-1],[12,.1],[15,0],[3,10001],[7,NaN]]){
     const changed=[...matrix];changed[i]=v;assert.equal(editCubeTranslationMatrix(changed),false)
   }
+})
+
+test('edit cube proper similarity permits positive equal scale and rotation, refuses shear and reflection',()=>{
+  const a=.7,c=Math.cos(a)*2,s=Math.sin(a)*2,m=[c,-s,0,3,s,c,0,-2,0,0,2,1,0,0,0,1]
+  assert.equal(editCubeSimilarityMatrix(m,[2,2,2]),true)
+  assert.equal(editCubeTranslationMatrix(m),false)
+  for(const scale of [[2,1,2],[-2,-2,-2],[0,0,0],[2,2,2.0001]])assert.equal(editCubeSimilarityMatrix(m,scale),false)
+  for(const [idx,v] of [[1,m[1]+.1],[10,-2],[12,.1],[15,0],[3,10001]]){const changed=[...m];changed[idx]=v;assert.equal(editCubeSimilarityMatrix(changed,[2,2,2]),false)}
 })

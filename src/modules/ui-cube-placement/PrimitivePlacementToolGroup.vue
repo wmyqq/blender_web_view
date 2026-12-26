@@ -1,7 +1,7 @@
 <script setup>
 import {computed,onBeforeUnmount,ref,watch} from 'vue'
 import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuContent,DropdownMenuItem} from 'reka-ui'
-const props=defineProps({active:{type:String,default:null},enabled:Boolean,editPlacement:Boolean,blockedReason:{type:String,default:''}})
+const props=defineProps({active:{type:String,default:null},enabled:Boolean,editPlacement:Boolean,editKinds:{type:Array,default:()=>[]},blockedReason:{type:String,default:''}})
 const emit=defineEmits(['run'])
 // Original Blender _tools_view3d_add order. Only actual adapted pointer
 // tools are enabled here; existing Add menus retain all primitive commands.
@@ -12,8 +12,8 @@ const tools=[
   {id:'uv_sphere',name:'拖放 UV 球体（顶视正交）',menu:'添加 UV 球体',supported:true,hint:'固定比例 · 32×16',path:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zm0 0c-7 6-7 14 0 20m0-20c7 6 7 14 0 20M2 12h20M4 6c5 4 11 4 16 0M4 18c5-4 11-4 16 0'},
   {id:'ico_sphere',name:'拖放棱角球（顶视正交）',menu:'添加棱角球',supported:true,hint:'名义直径 · 细分2',path:'M12 2 3 7 3 17 12 22 21 17 21 7 12 2zM3 7l9 3 9-3M3 17l9-3 9 3M12 2v8l-9 7m9-7 9 7M12 14v8'},
 ]
-const supported=item=>item.supported&&(!props.editPlacement||['cube','uv_sphere','ico_sphere','cylinder','cone'].includes(item.id))
-const itemHint=item=>props.editPlacement?(supported(item)?(item.id==='uv_sphere'?'编辑网格 · 固定32×16':item.id==='ico_sphere'?'编辑网格 · 名义直径／细分2':item.id==='cylinder'?'编辑网格 · 高=直径／32边':item.id==='cone'?'编辑网格 · 高=底直径／32边':'编辑网格 · 固定比例'):'编辑鼠标放置尚未接入'):item.hint
+const supported=item=>item.supported&&(!props.editPlacement||props.editKinds.includes(item.id))
+const itemHint=item=>props.editPlacement?(supported(item)?(item.id==='uv_sphere'?'编辑网格 · 固定32×16':item.id==='ico_sphere'?'编辑网格 · 名义直径／细分2':item.id==='cylinder'?'编辑网格 · 高=直径／32边':item.id==='cone'?'编辑网格 · 高=底直径／32边':'编辑网格 · 固定比例'):'当前对象变换不支持此拖放'):item.hint
 const last=ref('cube')
 watch(()=>props.active,id=>{if(tools.some(t=>t.id===id&&supported(t)))last.value=id},{immediate:true})
 const current=computed(()=>tools.find(t=>t.id===(props.active??last.value)&&supported(t))??tools[0])
@@ -29,7 +29,7 @@ onBeforeUnmount(clearHold)
 <template>
   <div class="primitive-placement-group" role="group" aria-label="添加基本几何体工具组">
     <button type="button" class="primitive-placement-main" :disabled="!enabled" :aria-pressed="active===current.id"
-      :aria-label="editPlacement?'编辑网格'+current.name:current.name" :title="editPlacement?(blockedReason||('编辑网格'+(current.id==='uv_sphere'?'固定 UV 球体32×16':current.id==='ico_sphere'?'固定棱角球细分2（名义直径）':current.id==='cylinder'?'固定圆柱体高=直径／32边':current.id==='cone'?'固定圆锥体高=底直径／顶半径0／32边':'固定正方体')+'：仅单个可写平移对象、Num7、游标 Z 平面；松开原生追加，Esc取消。')):current.name+'：Num7，游标 Z 平面，'+(current.id==='cylinder'?'固定／数值／鼠标高（顶栏切换），':current.id==='cone'?'固定／鼠标高（顶栏切换），顶半径0，':current.id==='ico_sphere'?'名义直径引导，细分2，':'比例可在顶栏切换，')+(current.id==='cube'||current.id==='cylinder'||current.id==='cone'?'拖动，按顶栏比例模式松开创建或继续定高；':'拖动，松开原生创建；')+'Esc取消；长按或点击右下角切换工具。暂不支持任意表面'"
+      :aria-label="editPlacement?'编辑网格'+current.name:current.name" :title="editPlacement?(blockedReason||('编辑网格'+(current.id==='uv_sphere'?'固定 UV 球体32×16':current.id==='ico_sphere'?'固定棱角球细分2（名义直径）':current.id==='cylinder'?'固定圆柱体高=直径／32边':current.id==='cone'?'固定圆锥体高=底直径／顶半径0／32边':'固定正方体')+(['cube','uv_sphere'].includes(current.id)?'：单个可写平移或旋转＋正均匀缩放对象':'：仅单个可写平移对象')+'、Num7、游标 Z 平面；松开原生追加，Esc取消。')):current.name+'：Num7，游标 Z 平面，'+(current.id==='cylinder'?'固定／数值／鼠标高（顶栏切换），':current.id==='cone'?'固定／鼠标高（顶栏切换），顶半径0，':current.id==='ico_sphere'?'名义直径引导，细分2，':'比例可在顶栏切换，')+(current.id==='cube'||current.id==='cylinder'||current.id==='cone'?'拖动，按顶栏比例模式松开创建或继续定高；':'拖动，松开原生创建；')+'Esc取消；长按或点击右下角切换工具。暂不支持任意表面'"
       @pointerdown="beginHold" @pointerup="clearHold" @pointercancel="clearHold" @pointerleave="clearHold" @click="currentClick"
       @keydown.down.prevent.stop="open=enabled" @contextmenu.prevent.stop="open=enabled">
       <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path :d="current.path"/></svg>

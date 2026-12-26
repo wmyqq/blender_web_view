@@ -13,7 +13,7 @@ const require=createRequire(import.meta.url),Vue=require('vue')
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
 const names=['keyboard','objectDeleteOpen','objectContextRequest','pointerAddModalPresent','pointerMenuConflict','modePieModalPresent',
- 'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','cursorWorld','canPlaceCursor','originAvailable','unitGridScopeAvailable','cursorGridAvailable','pivotOverride','nativePivot','pivotMode']
+ 'joinPair','canDuplicate','canApplyTransform','canRename','openJoin','openDuplicate','openRename','openOriginToCursor','openOriginToGeometry','openOrigin','canOriginToGeometry','cursorWorld','canPlaceCursor','originAvailable','unitGridScopeAvailable','cursorGridAvailable','pivotOverride','nativePivot','pivotMode']
 const selected=appDeclarations(app,names).nodes
 const core=appRange(app,app.source.indexOf('// CORE13 explicit object-delete confirmation'),app.source.indexOf('// Lasso is a one-shot browser-only selection.'))
 const block=appRange(app,app.source.indexOf('// UI21: source-aligned Object context menu'),app.source.length)
@@ -93,7 +93,7 @@ test('actual App plain main-canvas RMB is read-only, exact allowed routes and ge
  const h=runtime(t),scope=h.objectSelection.value
  for(const extra of [{target:h.input},{target:h.foreign},{activeElement:h.input},{button:0},{type:'pointerdown'},{shiftKey:true},{ctrlKey:true},{altKey:true},{metaKey:true},{isComposing:true},{repeat:true},{pointerType:'touch'}])
   assert.equal(h.open(extra),false)
- assert.ok(h.open());assert.deepEqual(h.options().scope.routes,['DUPLICATE','DUPLICATE_LINKED','RENAME','ORIGIN_CURSOR','DELETE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
+ assert.ok(h.open());assert.deepEqual(h.options().scope.routes,['DUPLICATE','DUPLICATE_LINKED','RENAME','ORIGIN_GEOMETRY','ORIGIN_CURSOR','DELETE','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE'])
  assert.equal(h.options().clientX,250);assert.equal(h.objectSelection.value,scope)
  assert.equal(h.requests.length,0);h.noMutation()
  const key={target:h.canvas,code:'KeyX',key:'x',preventDefault(){this.defaultPrevented=true}}
@@ -101,11 +101,11 @@ test('actual App plain main-canvas RMB is read-only, exact allowed routes and ge
  assert.equal(h.openObjectDelete(),false);assert.ok(h.pointerMenuConflict('edge'));assert.ok(h.pointerMenuConflict('subdivide-wire'))
  const intent=h.options().request
  assert.equal(await h.choose('COPY_OBJECTS',intent),false)
- for(const [id,dialog] of [['DUPLICATE','duplicateDialog'],['DUPLICATE_LINKED','duplicateDialog'],['RENAME','renameDialog'],['ORIGIN_CURSOR','originDialog']]){
+ for(const [id,dialog] of [['DUPLICATE','duplicateDialog'],['DUPLICATE_LINKED','duplicateDialog'],['RENAME','renameDialog'],['ORIGIN_CURSOR','originDialog'],['ORIGIN_GEOMETRY','originDialog']]){
   assert.ok(h.open());const req=h.options().request;assert.equal(await h.choose(id,req),true);assert.equal(h[dialog].value,true)
   if(id.startsWith('DUPLICATE')){assert.equal(h.duplicateLinked.value,id==='DUPLICATE_LINKED');assert.deepEqual(h.duplicateOffsets.value,[1,0,0])}
   if(id==='RENAME')assert.equal(h.renameText.value,object)
-  if(id==='ORIGIN_CURSOR')assert.deepEqual(h.originDraft.value,{object,revision:7})
+  if(id.startsWith('ORIGIN_'))assert.deepEqual(h.originDraft.value,{object,revision:7,kind:id==='ORIGIN_CURSOR'?'cursor':'geometry'})
   assert.equal(await h.choose(id,req),false);h.resetDialog();h.noMutation()
  }
  h.objectSelection.value={active:object,selected:[object,'Survivor']}

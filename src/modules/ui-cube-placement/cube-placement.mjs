@@ -1,11 +1,23 @@
 import {sameProportionalViewStamp} from '../mesh-23/proportional-view-guard.mjs'
 const coordinate=p=>Array.isArray(p)&&p.length===3&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=10000)
-// First edit-mode native placement accepts translation only: no rotated,
-// scaled, sheared or projective object matrix. The worker also checks this.
+// Translation remains the common gate for edit-mode pointer primitives.
+// Verified shape-specific similarity extensions are validated separately by the worker.
 export function editCubeTranslationMatrix(matrix){
   return Array.isArray(matrix)&&matrix.length===16&&matrix.every(Number.isFinite)&&
     [0,1,2,4,5,6,8,9,10,12,13,14,15].every(i=>matrix[i]===([0,5,10,15].includes(i)?1:0))&&
     [3,7,11].every(i=>Math.abs(matrix[i])<=10000)
+}
+// Native Cube and UV Sphere add can compensate a proper rotation with positive uniform
+// object scale. Scale channels must agree exactly; normalized matrix columns
+// also witness an orthogonal right-handed rotation (float32 RNA tolerance).
+export function editCubeSimilarityMatrix(matrix,scale){
+  if(!Array.isArray(matrix)||matrix.length!==16||!matrix.every(Number.isFinite)||
+    [12,13,14,15].some(i=>matrix[i]!== (i===15?1:0))||[3,7,11].some(i=>Math.abs(matrix[i])>10000)||
+    !Array.isArray(scale)||scale.length!==3||!scale.every(n=>Number.isFinite(n)&&n===scale[0]&&n>=1e-5&&n<=10000))return false
+  const cols=[0,1,2].map(i=>[matrix[i]/scale[0],matrix[4+i]/scale[0],matrix[8+i]/scale[0]])
+  const dot=(a,b)=>a.reduce((sum,n,i)=>sum+n*b[i],0)
+  const [a,b,c]=cols,det=a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0])
+  return cols.every((v,i)=>cols.every((w,j)=>Math.abs(dot(v,w)-(i===j?1:0))<=2e-6))&&Math.abs(det-1)<=2e-6
 }
 // Fixed-aspect cube from a corner drag on the world XY plane at cursor Z.
 // Native primitive_cube_add takes a single size and center, not a box scale.

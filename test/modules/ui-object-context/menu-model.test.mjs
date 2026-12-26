@@ -24,11 +24,14 @@ test('native mesh rows and separators, Join only drawn over one selected object;
  assert.deepEqual(ids(scope({localTarget:'A'})),top.map(k=>k==='MOVE_TO_COLLECTION'?'REMOVE_LOCAL_VIEW':k))
  assert.equal(scope({selection:{selected:['Camera'],active:'Camera'}}),null)
 })
-test('existing safe routes only, origin enum exact with single supported item; no generic operation or unsupported injection',()=>{
+test('existing safe routes only, origin enum exact with independently allowed items; no generic operation or unsupported injection',()=>{
  assert.deepEqual(objectContextAllowed(scope()),route)
  assert.deepEqual(objectContextOriginRows.map(r=>r.kind),['GEOMETRY_ORIGIN','ORIGIN_GEOMETRY','ORIGIN_CURSOR','ORIGIN_CENTER_OF_MASS','ORIGIN_CENTER_OF_VOLUME'])
  assert.deepEqual(objectContextOriginRows.map(r=>r.english),['Geometry to Origin','Origin to Geometry','Origin to 3D Cursor','Origin to Center of Mass (Surface)','Origin to Center of Mass (Volume)'])
  assert.deepEqual(objectContextOriginAllowed(scope()),['ORIGIN_CURSOR'])
+ assert.deepEqual(objectContextOriginAllowed(scope({allowed:{ORIGIN_GEOMETRY:true}})),['ORIGIN_GEOMETRY'])
+ assert.deepEqual(objectContextOriginAllowed(scope({allowed:{ORIGIN_GEOMETRY:true,ORIGIN_CURSOR:true}})),['ORIGIN_GEOMETRY','ORIGIN_CURSOR'])
+ assert.deepEqual(objectContextOriginAllowed(scope({allowed:{GEOMETRY_ORIGIN:true,ORIGIN_CENTER_OF_MASS:true}})),[])
  const onlyDelete=scope({allowed:{DELETE:true,ORIGIN_CURSOR:false,CONVERT:true}})
  assert.deepEqual(objectContextAllowed(onlyDelete),['DELETE']);assert.deepEqual(objectContextOriginAllowed(onlyDelete),[])
  assert.deepEqual(objectContextAllowed(scope({selection:{selected:['A','B'],active:'A'}})),['JOIN'])
