@@ -52,3 +52,27 @@ export function edgeWireGroups(edges,edit,hidden,sharpIds,seamIds,creaseValues,b
   for(const bucket of weighted.values())add(bucket.edges,bucket.kind,bucket.opacity)
   return {edges:[...buckets.flat(),...[...weighted.values()].flatMap(bucket=>bucket.edges)],groups}
 }
+
+// Native 4.3.2 outer marker theme and priority. Freestyle has no native
+// snapshot in this editor; do not invent it. A legacy diagnostic renderer
+// is still available separately from this rule.
+export const NATIVE_EDGE_MARKER_COLORS=Object.freeze({
+  seam:0xdb2512,bevel:0x00a5ff,crease:0xcc0099,sharp:0x00ffff
+})
+export function nativeEdgeMarkerGroups(edges,hidden,sharpIds,seamIds,creaseValues,bevelValues){
+  const sharp=new Set(sharpIds),seams=new Set(seamIds)
+  const crease=markerStrengths(creaseValues,edges.length,15,Math.ceil)
+  const bevel=markerStrengths(bevelValues,edges.length,255,Math.trunc)
+  const groups=new Map(),markedIds=new Set()
+  edges.forEach((edge,id)=>{
+    if(hidden.e.has(id)||edge.some(v=>hidden.v.has(v)))return
+    const weight=bevel.get(id)||0,fold=crease.get(id)||0
+    const kind=seams.has(id)?'seam':weight>0?'bevel':fold>0?'crease':sharp.has(id)?'sharp':null
+    if(!kind)return
+    const strength=kind==='bevel'?weight:kind==='crease'?fold:1,key=kind+':'+strength
+    let group=groups.get(key)
+    if(!group){group={kind,color:NATIVE_EDGE_MARKER_COLORS[kind],strength,ids:[],edges:[]};groups.set(key,group)}
+    group.ids.push(id);group.edges.push(edge);markedIds.add(id)
+  })
+  return {groups:[...groups.values()],markedIds}
+}

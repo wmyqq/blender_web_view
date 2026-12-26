@@ -156,3 +156,7 @@ MESH-45/46：受证书约束的独立裸边等分（边选择域，边菜单 Sub
 - Set Origin → Geometry to Origin keeps the object's original matrix while moving its mesh as a whole via the native Bounds/Median operator. Preview explicitly explains the world-position change before confirmation; topology, UV and original object selection are preserved.
 - Native crease and bevel-weight edge attributes are displayed using distinct value-dependent theme colors when valid, with existing seam/sharp diagnostics retained; malformed edge attributes are withheld rather than misrepresented.
 - Certified positive uniform-scale/rotation Edit Icosphere uses the native 42/120/80 topology, radius and Z pole checks; the circular placement guide is nominal and the actual faceted outline is retained.
+
+- Certified uniform-scale/rotation edit cylinder preserves original mesh/UV and object transform while native output checks the two 32-point rings, axial height, radius, side connectivity and caps.
+- Set Origin → Center of Mass (Surface) uses the actual native surface-area weighted origin, not vertex average; verified valid faces only, with explicit preview and world geometry retained.
+- Edge selection mode defaults to source-aligned marked outer stroke + selected/active inner stroke, with seam > bevel weight > crease > sharp priority and an explicit legacy diagnostic toggle. Existing selection, move draft, X-ray/Wire behavior and no-write display semantics are retained; other selection domains remain on the legacy display until verified.

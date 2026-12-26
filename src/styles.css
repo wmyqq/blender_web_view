@@ -1084,6 +1084,13 @@
   background: #545454;
   border-color: #3d3d3d;
 }
+/* The explicit native/legacy edge-mode switch is a text control, not a
+ * fixed-width icon; let the existing wrapped header fit its full label. */
+.viewport-panel > .editorbar .viewport-overlay-controls > .viewport-native-edge-toggle {
+  width: auto;
+  min-width: max-content;
+  padding-inline: 4px;
+}
 .viewport-panel > .editorbar .viewport-overlay-controls > button svg,
 .viewport-panel > .editorbar .viewport-xray-toggle svg,
 .viewport-panel > .editorbar .shade-mode svg { width: 16px; height: 16px; }

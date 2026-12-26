@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS} from '../../../src/edge-wire-groups.mjs'
+import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS,nativeEdgeMarkerGroups,NATIVE_EDGE_MARKER_COLORS} from '../../../src/edge-wire-groups.mjs'
 
 test('edit wire distinguishes seam, sharp and both without duplicating segments',()=>{
   const edges=[[0,1],[1,2],[2,3],[3,4],[4,5],[3,0],[7,8]]
@@ -40,4 +40,20 @@ test('unknown, duplicate, malformed or out-of-range native marker channels do no
   }
   assert.deepEqual(edgeWireGroups(edges,true,hidden,[],[],[[0,.75]],[[0,.001]]),
     {edges:[edges[1],edges[0]],groups:[{start:0,count:2,kind:0},{start:2,count:2,kind:4,opacity:12/15}]})
+})
+
+test('native outer grouping follows seam > bevel > crease > sharp without changing edge IDs',()=>{
+  const edges=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[7,8]]
+  const hidden={v:new Set([6]),e:new Set([6])}
+  const plan=nativeEdgeMarkerGroups(edges,hidden,[0,1,3,4,5,6],[0,5],
+    [[0,.8],[1,.75],[2,.5],[4,.5],[5,.75]],[[0,1],[2,.625],[4,.001],[5,1]])
+  assert.deepEqual([...plan.markedIds],[0,1,2,3,4])
+  assert.deepEqual(plan.groups.map(({kind,color,strength,ids,edges:groupEdges})=>({kind,color,strength,ids,groupEdges})),[
+    {kind:'seam',color:NATIVE_EDGE_MARKER_COLORS.seam,strength:1,ids:[0],groupEdges:[edges[0]]},
+    {kind:'crease',color:NATIVE_EDGE_MARKER_COLORS.crease,strength:12/15,ids:[1],groupEdges:[edges[1]]},
+    {kind:'bevel',color:NATIVE_EDGE_MARKER_COLORS.bevel,strength:159/255,ids:[2],groupEdges:[edges[2]]},
+    {kind:'sharp',color:NATIVE_EDGE_MARKER_COLORS.sharp,strength:1,ids:[3],groupEdges:[edges[3]]},
+    {kind:'crease',color:NATIVE_EDGE_MARKER_COLORS.crease,strength:8/15,ids:[4],groupEdges:[edges[4]]},
+  ])
+  assert.equal(nativeEdgeMarkerGroups(edges,hidden,[],[],null,[[2,NaN]]).groups.length,0)
 })

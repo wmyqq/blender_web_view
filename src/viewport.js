@@ -6,7 +6,8 @@ import {createSolidMaterialSurface} from './modules/mat-05/solid-material-surfac
 import {wantsSolidMaterialPreview} from './modules/mat-05/solid-material-layout.mjs'
 import {acceptsDisplayedColor,contextDepthSurfaces,mountContextSurface,wantsContextColors} from './modules/mat-12/context-surface.mjs'
 import {moveCornerVertex,nativeCornerSurface} from './native-corner-normals.mjs'
-import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS,EDGE_WEIGHT_MARKER_COLORS} from './edge-wire-groups.mjs'
+import {edgeWireGroups,EDGE_WIRE_MARKER_COLORS,EDGE_WEIGHT_MARKER_COLORS,nativeEdgeMarkerGroups} from './edge-wire-groups.mjs'
+import {createNativeEdgeMarkerOverlay} from './native-edge-marker-overlay.js'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface,nearestLoopHit} from './loop-depth-pick.mjs'
 import {cageDepthAt,pickDepthReason} from './edit-pick-depth.mjs'
@@ -242,6 +243,7 @@ export function viewport(host, handlers){
   let mesh=null, meshBase=null, sel=[], activeElement=null, mode='v', wire=true, shading='SOLID', mirror=true, tool='select', selectBoxTool=false, selectCircleTool=false, selectLassoTool=false, moving=false, busy=false
   let span=5, geometry, solid, lines, points, selected, evaluated, solved, display='edit', loopLine=null, loopIndex=null, loopRoute=null, loopSlide=null, navGesture=null, rightModalUntil=0, dragStart, scheduled=0, pointer=null
   let faceOrientation=false,materialType='SINGLE',previewing=false,solidMaterial=null,solvedMaterial
+  let nativeEdgeOverlay=true,nativeMarkerLayer=null
   let forbiddenObjectPicks=new Set()
   let operandWire='',activeOutline=null,solvedOutline=null,objectSelection={selected:[],active:null}
   const floatAttr = arr=>new T.Float32BufferAttribute(arr,3)
@@ -393,7 +395,7 @@ export function viewport(host, handlers){
       meshGroup.remove(o);o.geometry.dispose()
       for(const material of [].concat(o.material))material.dispose()
     }
-    solidMaterial=null
+    solidMaterial=null;nativeMarkerLayer=null
     geometry=solid=lines=points=facePoints=selected=evaluated=solved=activeOutline=solvedOutline=loopLine=null;loopIndex=null;loopRoute=null;loopSlide=null
   }
   function bindFaceOrientation(material){
@@ -437,7 +439,14 @@ export function viewport(host, handlers){
       triangleIds?.push(i)
       return true
     })
-    const wire=edgeWireGroups(mesh.edges,editMask,hidden,mesh.sharpEdges,mesh.seamEdges,mesh.edgeCreases,mesh.edgeBevelWeights)
+    // Native-style marked edge rings are opt-in/legacy-switchable in
+    // edge selection mode. Other selection domains retain their existing
+    // diagnostic wiring, so no unrelated selection visuals change.
+    const nativeEdges=nativeEdgeOverlay&&editMask&&mode==='e'
+    const markerPlan=nativeEdges?nativeEdgeMarkerGroups(mesh.edges,hidden,mesh.sharpEdges,mesh.seamEdges,mesh.edgeCreases,mesh.edgeBevelWeights):null
+    const visualHidden=markerPlan?{...hidden,e:new Set([...hidden.e,...markerPlan.markedIds])}:hidden
+    const wire=nativeEdges?edgeWireGroups(mesh.edges,true,visualHidden):
+      edgeWireGroups(mesh.edges,editMask,hidden,mesh.sharpEdges,mesh.seamEdges,mesh.edgeCreases,mesh.edgeBevelWeights)
     // A single position buffer serves every line style and all live moves.
     visibleEdges=wire.edges
     geometry=surfaceGeometry(mesh,triPicker,triangleIds)
@@ -470,6 +479,10 @@ export function viewport(host, handlers){
     points.geometry.setIndex(mesh.vertices.map((_,i)=>i).filter(i=>!hidden.v.has(i)))
     facePoints.geometry.setIndex(mesh.faces.map((_,i)=>i).filter(i=>!hidden.f.has(i)))
     meshGroup.add(solid,lines,points,facePoints,activeOutline)
+    if(markerPlan?.groups.length){
+      nativeMarkerLayer=createNativeEdgeMarkerOverlay(T,markerPlan,id=>convert(mesh.vertices[id]))
+      meshGroup.add(...nativeMarkerLayer.lines)
+    }
     if(mesh.evaluated){
       const ev=mesh.evaluated
       evaluated=new T.LineSegments(geo(ev.edges.flatMap(e=>e.flatMap(i=>convert(ev.vertices[i]).toArray()))),
@@ -544,6 +557,9 @@ export function viewport(host, handlers){
     }
     lines.visible=!useSolved&&(wireframe||wire||edit&&(mode==='e'||tool==='loop'))
     const wireColorHex=wireframe?(edit?0xa9adb0:wireColor(mesh.name)):(edit?0x000000:0x202020)
+    nativeMarkerLayer?.update({selected:sel,active:activeElement,baseColor:new T.Color(wireColorHex),
+      selectedColor:editColors.edge,activeColor:editColors.active,
+      visible:edit&&mode==='e'&&nativeEdgeOverlay&&lines.visible,depthTest:!through&&!wireframe})
     const wireMaterials=Array.isArray(lines.material)?lines.material:[lines.material]
     // Native vertex-select wires interpolate the actual endpoint state.
     // Marker groups retain their existing seam/sharp colors separately.
@@ -600,9 +616,11 @@ export function viewport(host, handlers){
     if(ids.length){
       if(mode==='v') selected=new T.Points(selectionGeometry(vertices(ids),ids,1,editColors.vertex),
         new T.PointsMaterial({color:0xffffff,vertexColors:true,size:6,sizeAttenuation:false,depthTest:!through&&!wireframe,depthWrite:false}))
-      else if(mode==='e')selected=new T.LineSegments(selectionGeometry(vertices(sel.flatMap(i=>mesh.edges[i]||[])),sel,2,editColors.edge),
-        new T.LineBasicMaterial({color:0xffffff,vertexColors:true,depthTest:!through&&!wireframe,depthWrite:false,transparent:wireMaterials.some(m=>m.transparent)}))
-      else{
+      else if(mode==='e'){
+        const innerIds=nativeMarkerLayer?sel.filter(id=>!nativeMarkerLayer.markedIds.has(id)):sel
+        selected=new T.LineSegments(selectionGeometry(vertices(innerIds.flatMap(i=>mesh.edges[i]||[])),innerIds,2,editColors.edge),
+          new T.LineBasicMaterial({color:0xffffff,vertexColors:true,depthTest:!through&&!wireframe,depthWrite:false,transparent:wireMaterials.some(m=>m.transparent)}))
+      }else{
         const active=new Set(sel)
         const tris=mesh.tri.filter(t=>active.has(t[3]))
         selected=new T.Mesh(selectionGeometry(vertices(tris.flatMap(t=>t.slice(0,3))),tris.map(t=>t[3]),3,editColors.face,editActiveFace),
@@ -837,13 +855,15 @@ export function viewport(host, handlers){
     draw()
   }
   function setState(next){const displayChanged=next.display!==display;const leftLoop=tool==='loop'&&next.tool!=='loop';
+    const nextNativeEdgeOverlay=next.nativeEdgeOverlay!==false
+    const markerStyleChanged=nextNativeEdgeOverlay!==nativeEdgeOverlay||nativeEdgeOverlay&&(next.mode==='e')!==(mode==='e')
     if(dragStart&&(next.busy||next.previewing||next.mode!==mode||next.display!==display||next.tool!==tool||
       next.sel.length!==dragStart.selection.length||!next.sel.every((v,i)=>v===dragStart.selection[i])||
       dragStart.objectScope&&(next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
       next.objectSelection.selected[0]!==mesh?.name)))cancelTransformDrag()
     if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
     grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
-    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged)draw();else choose()}}
+    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;nativeEdgeOverlay=nextNativeEdgeOverlay;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged||markerStyleChanged)draw();else choose()}}
   function project(type){
     const next=type==='ortho'?orthographic:perspective
     if(next===camera)return
@@ -1170,6 +1190,7 @@ export function viewport(host, handlers){
     const l=lines.geometry.attributes.position
     visibleEdges.forEach((e,k)=>e.forEach((id,j)=>{if(affected.has(id)){const v=translated(id,d);l.setXYZ(k*2+j,v.x,v.y,v.z)}}))
     l.needsUpdate=true
+    nativeMarkerLayer?.move(affected,id=>translated(id,d))
     if(selected)selected.visible=false
     if(evaluated)evaluated.visible=false
     frame()
@@ -1717,6 +1738,7 @@ export function viewport(host, handlers){
       if(dirty.has(id)){const p=moved(id);lines.geometry.attributes.position.setXYZ(i*2+j,p.x,p.y,p.z)}
     }))
     lines.geometry.attributes.position.needsUpdate=true
+    nativeMarkerLayer?.move(dirty,moved)
     if(selected)selected.visible=false
     if(evaluated)evaluated.visible=false
     g1.affected=affected
