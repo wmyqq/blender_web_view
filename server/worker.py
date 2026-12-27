@@ -66,6 +66,11 @@ try:
     from native_subdivide_wire import subdivide_wire_state, apply_subdivide_wire, preview_subdivide_wire
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-47"))
+try:
+    from native_subdivide_mesh import subdivide_mesh_state, apply_subdivide_mesh, preview_subdivide_mesh
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-46"))
 try:
     from native_extrude_vertex import extrude_vertex_state, apply_extrude_vertex, preview_extrude_vertex
@@ -3643,6 +3648,8 @@ def snapshot(name=None, preview=False):
     delete_loop_reason,delete_loop_candidates=loop_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     subdivide_wire_enabled=os.environ.get("MODELER_DISABLE_SUBDIVIDE_WIRE")!="1"
     subdivide_wire_reason,subdivide_wire_candidates=subdivide_wire_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if subdivide_wire_enabled else (None,[])
+    subdivide_mesh_enabled=os.environ.get("MODELER_DISABLE_SUBDIVIDE_MESH")!="1"
+    subdivide_mesh_reason=subdivide_mesh_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if subdivide_mesh_enabled else None
     extrude_vertex_enabled=os.environ.get("MODELER_DISABLE_EXTRUDE_VERTEX")!="1"
     extrude_vertex_reason,extrude_vertex_candidates=extrude_vertex_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if extrude_vertex_enabled else (None,[])
     mesh_too_large = max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4
@@ -3670,6 +3677,7 @@ def snapshot(name=None, preview=False):
         "collapseWireBlock":collapse_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "deleteEdgeLoopBlock":delete_loop_reason, "deleteEdgeLoopCandidates":delete_loop_candidates,
         **({"subdivideWireBlock":subdivide_wire_reason,"subdivideWireCandidates":subdivide_wire_candidates} if subdivide_wire_enabled else {}),
+        **({"subdivideMeshBlock":subdivide_mesh_reason} if subdivide_mesh_enabled else {}),
         **({"extrudeVertexBlock":extrude_vertex_reason,"extrudeVertexCandidates":extrude_vertex_candidates} if extrude_vertex_enabled else {}),
         "proportionalMoveBlock":proportional_move_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "editSnapCursorBlock":edit_snap_block,
@@ -5204,6 +5212,11 @@ def execute(p):
         ob=obj_named(p.get('object'))
         require(ob.name==p.get('object'),"找不到指定网格")
         return preview_subdivide_wire(ob,p.get('data'),editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+    if op == 'preview_subdivide_mesh':
+        require(os.environ.get('MODELER_DISABLE_SUBDIVIDE_MESH')!='1',"原生网格细分已禁用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        return preview_subdivide_mesh(ob,p.get('data'),editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
     if op == 'preview_extrude_vertex':
         require(os.environ.get('MODELER_DISABLE_EXTRUDE_VERTEX')!='1',"挤出独立顶点已禁用")
         ob=obj_named(p.get('object'))
@@ -6259,6 +6272,17 @@ def execute(p):
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
         result["subdivideWire"]=receipt
+        result["selected"]=receipt["selected"]
+        save(p['output'])
+        return result
+    if op=='subdivide_mesh':
+        require(os.environ.get('MODELER_DISABLE_SUBDIVIDE_MESH')!='1',"原生网格细分已禁用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        receipt=apply_subdivide_mesh(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["subdivideMesh"]=receipt
         result["selected"]=receipt["selected"]
         save(p['output'])
         return result
