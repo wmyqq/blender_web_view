@@ -1,5 +1,5 @@
 <script setup>
-import {computed,onBeforeUnmount,onMounted,ref,watch} from 'vue'
+import {computed,onBeforeUnmount,onMounted,ref,shallowRef,watch} from 'vue'
 import {fitUv,panUv,projectUv,zoomUv} from './uv-view.mjs'
 import {collectUvPinCorners,UV_PIN_DOT_RADIUS} from './uv-pins.mjs'
 import {screenUvPinDotsOptimized} from '../uv-10/uv-pin-project.mjs'
@@ -12,6 +12,7 @@ const props=defineProps({
   selectedFaceIds:{type:Array,default:()=>[]},
   viewKey:{type:[String,Number],default:''},
   loading:Boolean,
+  editableSurface:Boolean,
   block:{type:String,default:null},
   error:{type:String,default:null},
   renderMap:{type:String,default:null},
@@ -35,6 +36,7 @@ const props=defineProps({
 })
 const emit=defineEmits(['map','close','unwrap','create','activate','pack','average','rename','pin','reset'])
 const surface=ref(null), backdrop=ref(null), selection=ref(null)
+const surfaceView=shallowRef(null)
 const selectedCount=ref(0), pinnedCount=ref(0), hasView=ref(false)
 const canUnwrap=computed(()=>props.unwrapEnabled&&!props.unwrapReason&&!props.block&&!props.error&&!props.loading&&
   !!props.map&&props.map===props.activeMap&&!!props.geometry&&selectedCount.value>0)
@@ -94,6 +96,7 @@ function buildSelection(){
   redraw(OVERLAY)
 }
 function redraw(layers=BOTH){
+  surfaceView.value=view
   dirty|=layers
   if(animation||!surface.value)return
   animation=requestAnimationFrame(()=>{
@@ -304,6 +307,7 @@ onBeforeUnmount(()=>{
       @pointercancel="pointerEnd" @lostpointercapture="pointerEnd">
       <canvas ref="backdrop" aria-hidden="true"/>
       <canvas ref="selection" aria-hidden="true"/>
+      <slot name="surface-overlay" :view="surfaceView"/>
       <p v-if="block" class="uv-viewer-status" role="status">{{block}}</p>
       <p v-else-if="error" class="uv-viewer-status" role="status">无法读取 UV：{{error}}</p>
       <p v-else-if="loading" class="uv-viewer-status" role="status">正在读取 UV 图层…</p>
@@ -313,7 +317,7 @@ onBeforeUnmount(()=>{
       <p v-else-if="geometry&&!geometry.visible.length" class="uv-viewer-status" role="status">此 UV 图层没有可查看的面。</p>
       <span class="uv-viewer-axes" aria-hidden="true">U →　V ↑</span>
     </div>
-    <footer class="uv-viewer-footer">浏览不写入 · {{selectedCount}} 个选面 <span v-if="pinnedCount" class="uv-pin-legend" title="原生 UV 固定角点；同位置的标记可能重合"><i aria-hidden="true"/> {{pinnedCount}} 个固定角点</span> <span v-if="activeMap!==null">· 活动：<code>{{activeMap}}</code></span><p v-if="geometry?.pinWarning" class="uv-pin-warning" role="status">{{geometry.pinWarning}}</p></footer>
+    <footer class="uv-viewer-footer">{{editableSurface?"选择/预览不写入，确认后编辑":"浏览不写入"}} · {{selectedCount}} 个选面 <span v-if="pinnedCount" class="uv-pin-legend" title="原生 UV 固定角点；同位置的标记可能重合"><i aria-hidden="true"/> {{pinnedCount}} 个固定角点</span> <span v-if="activeMap!==null">· 活动：<code>{{activeMap}}</code></span><p v-if="geometry?.pinWarning" class="uv-pin-warning" role="status">{{geometry.pinWarning}}</p></footer>
   </section>
 </template>
 
