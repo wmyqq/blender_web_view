@@ -15,10 +15,16 @@ def need(ok,message):
     if not ok:raise ValueError(message)
 
 
-def valid_ids(ids,size,hidden,limit):
+def valid_ids(ids,size,hidden,limit,allow_hidden=False):
     return (type(ids) is list and len(ids)<=limit and
-            all(type(i) is int and 0<=i<size and not hidden[i] for i in ids) and
+            all(type(i) is int and 0<=i<size and (allow_hidden or not hidden[i]) for i in ids) and
             len(set(ids))==len(ids))
+
+
+def visible_ids(ids,size,hidden,limit):
+    """Validate an incoming selection list and drop hidden references."""
+    need(valid_ids(ids,size,hidden,limit,allow_hidden=True), "原生特征选择的种子或活动历史已失效")
+    return [i for i in ids if not hidden[i]]
 
 
 def same_cycle(a,b):
@@ -296,10 +302,21 @@ def _native_select_trait(ob,data,*,editable,selectable,limit,loose,interior=Fals
                  for f in original.polygons if not hidden[2][f.index]),
              "原生"+metric_label+"需要非退化可见面")
     mode=data['mode'];domain='vef'.index(mode)
-    ids=data['ids'];history=data['history']
-    need(valid_ids(ids,counts[domain],hidden[domain],limit) and
-         valid_ids(history,counts[domain],hidden[domain],limit) and set(history).issubset(ids),
-         "原生特征选择的种子或活动历史已失效")
+    similar_query=(similar_numeric or similar_edge_faces or similar_material or
+                   similar_face_sides or similar_vertex_edges or similar_vertex_faces or
+                   similar_edge_seam or similar_edge_sharpness or similar_face_smooth or
+                   similar_vertex_groups or similar_edge_freestyle or similar_face_freestyle or
+                   similar_regions)
+    if similar_query:
+        ids=visible_ids(data['ids'],counts[domain],hidden[domain],limit)
+        history=visible_ids(data['history'],counts[domain],hidden[domain],limit)
+    else:
+        ids=data['ids'];history=data['history']
+        need(valid_ids(ids,counts[domain],hidden[domain],limit) and
+             valid_ids(history,counts[domain],hidden[domain],limit) and
+             set(history).issubset(ids),
+             "原生特征选择的种子或活动历史已失效")
+    need(set(history).issubset(ids), "原生特征选择的种子或活动历史已失效")
     if similar_numeric or similar_edge_faces or similar_material or similar_face_sides or similar_vertex_edges or similar_vertex_faces or similar_edge_seam or similar_edge_sharpness or similar_face_smooth or similar_vertex_groups or similar_edge_freestyle or similar_face_freestyle:need(bool(ids),"原生"+metric_label+"需要至少一个可见参考元素")
     if similar_regions:
         need(len(ids)>=2,"原生面区域选择需要至少两个可见面")
