@@ -279,6 +279,22 @@ finally:
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-02"))
 try:
     from uv_unwrap import uv_unwrap_block, unwrap_selected_faces
+    import uv_unwrap as uv_tools
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-11"))
+try:
+    from smart_project import smart_project, smart_project_block
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-12"))
+try:
+    from native_projections import native_projection, native_projection_block
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-13"))
+try:
+    from lightmap_pack import lightmap_pack, lightmap_pack_block
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-01"))
@@ -3684,7 +3700,13 @@ def snapshot(name=None, preview=False):
         "uvActivateBlock": ("预览帧不可切换活动 UV" if preview else uv_activate_block(ob,LIMIT,uv_metadata=uv_metadata)),
         "uvRoleInfo": ({"render":None,"clone":None} if preview else uv_layer_roles(ob,LIMIT,uv_metadata=uv_metadata)),
         "uvCreateBlock": ("预览帧不可新建 UV 图层" if preview else uv_create_block(ob,LIMIT,uv_metadata=uv_metadata)),
+        "uvSmartProjectBlock": ("预览帧不可智能投影" if preview else smart_project_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
+        "uvSmartProjectLimit": LIMIT,
         "uvUnwrapBlock": ("预览帧不可展开 UV" if preview else uv_unwrap_block(ob,LIMIT,uv_metadata=uv_metadata)),
+        "nativeProjectionBlock": ("预览帧不可原生投影 UV" if preview else native_projection_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
+        "nativeProjectionLimit": LIMIT,
+        "lightmapPackBlock": ("预览帧不可光照贴图打包" if preview else lightmap_pack_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
+        "lightmapPackLimit": LIMIT,
         "modifierStackOrderBlock": ("预览状态下不能调整修改器" if preview else modifier_reorder_block(
             ob, LIMIT, max_count=ARRAY_MAX_COUNT, max_levels=SUBDIVISION_MAX_LEVELS,
             subdivide=subdivided_upper_bound)),
@@ -6009,6 +6031,42 @@ def execute(p):
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
         result["uvCreate"]=summary
+        save(p['output'])
+        return result
+    if op=='uv_smart_project':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        block=smart_project_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
+        require(block is None,block or "当前 UV 不可写")
+        summary=smart_project(ob,data,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["uvSmartProject"]=summary
+        result["selected"]=sorted(data["ids"])
+        save(p['output'])
+        return result
+    if op=='uv_native_projection':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        block=native_projection_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
+        require(block is None, block or "原生 UV 投影不可用")
+        summary=native_projection(ob,data,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["uvNativeProjection"]=summary
+        result["selected"]=sorted(data["ids"])
+        save(p['output'])
+        return result
+    if op=='uv_lightmap_pack':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        block=lightmap_pack_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
+        require(block is None, block or "原生光照贴图打包不可用")
+        summary=lightmap_pack(ob,data,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["uvLightmapPack"]=summary
+        result["selected"]=sorted(data["ids"])
         save(p['output'])
         return result
     if op=='uv_unwrap':
