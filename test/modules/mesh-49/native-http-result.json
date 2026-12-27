@@ -1,0 +1,346 @@
+{
+  "cases": [
+    {
+      "object": "01 equal closed edge rings",
+      "mode": "e",
+      "options": {
+        "type": "SINGLE",
+        "useMerge": false,
+        "mergeFactor": 0.5,
+        "twistOffset": 0,
+        "numberCuts": 0,
+        "interpolation": "PATH",
+        "smoothness": 1,
+        "profileShapeFactor": 0,
+        "profileShape": "SMOOTH"
+      },
+      "before": [
+        17,
+        16,
+        2
+      ],
+      "after": [
+        17,
+        20,
+        6
+      ],
+      "maxPositionDelta": 0,
+      "confirmMaxDelta": 0,
+      "reopenMaxDelta": 0
+    },
+    {
+      "object": "02 unequal closed vertex rims with twist",
+      "mode": "v",
+      "options": {
+        "type": "SINGLE",
+        "useMerge": false,
+        "mergeFactor": 0.5,
+        "twistOffset": 2,
+        "numberCuts": 0,
+        "interpolation": "PATH",
+        "smoothness": 1,
+        "profileShapeFactor": 0,
+        "profileShape": "SMOOTH"
+      },
+      "before": [
+        21,
+        20,
+        2
+      ],
+      "after": [
+        21,
+        32,
+        14
+      ],
+      "maxPositionDelta": 0,
+      "confirmMaxDelta": 0,
+      "reopenMaxDelta": 0
+    },
+    {
+      "object": "03 unequal open curved edge paths",
+      "mode": "e",
+      "options": {
+        "type": "SINGLE",
+        "useMerge": false,
+        "mergeFactor": 0.5,
+        "twistOffset": 0,
+        "numberCuts": 2,
+        "interpolation": "LINEAR",
+        "smoothness": 1,
+        "profileShapeFactor": 0,
+        "profileShape": "LINEAR"
+      },
+      "before": [
+        19,
+        16,
+        2
+      ],
+      "after": [
+        37,
+        59,
+        26
+      ],
+      "maxPositionDelta": 0,
+      "confirmMaxDelta": 0,
+      "reopenMaxDelta": 0
+    },
+    {
+      "object": "04 closed type joins three ordered rims",
+      "mode": "e",
+      "options": {
+        "type": "CLOSED",
+        "useMerge": false,
+        "mergeFactor": 0.5,
+        "twistOffset": 0,
+        "numberCuts": 1,
+        "interpolation": "PATH",
+        "smoothness": 1,
+        "profileShapeFactor": 0.55,
+        "profileShape": "SPHERE"
+      },
+      "before": [
+        24,
+        23,
+        2
+      ],
+      "after": [
+        39,
+        68,
+        32
+      ],
+      "maxPositionDelta": 9.5367431640625e-7,
+      "confirmMaxDelta": 7.152557373046875e-7,
+      "reopenMaxDelta": 7.152557373046875e-7
+    },
+    {
+      "object": "05 pairs type joins four ordered rims",
+      "mode": "e",
+      "options": {
+        "type": "PAIRS",
+        "useMerge": false,
+        "mergeFactor": 0.5,
+        "twistOffset": -2,
+        "numberCuts": 2,
+        "interpolation": "PATH",
+        "smoothness": 1,
+        "profileShapeFactor": -0.42,
+        "profileShape": "ROOT"
+      },
+      "before": [
+        29,
+        28,
+        2
+      ],
+      "after": [
+        49,
+        78,
+        32
+      ],
+      "maxPositionDelta": 9.5367431640625e-7,
+      "confirmMaxDelta": 0.0000019073486328125,
+      "reopenMaxDelta": 0.0000019073486328125
+    },
+    {
+      "object": "06 face patches consume internal diagonals",
+      "mode": "f",
+      "options": {
+        "type": "SINGLE",
+        "useMerge": false,
+        "mergeFactor": 0.5,
+        "twistOffset": 0,
+        "numberCuts": 2,
+        "interpolation": "SURFACE",
+        "smoothness": 0.72,
+        "profileShapeFactor": 0.43,
+        "profileShape": "INVERSE_SQUARE"
+      },
+      "before": [
+        19,
+        24,
+        10
+      ],
+      "after": [
+        25,
+        36,
+        14
+      ],
+      "maxPositionDelta": 0,
+      "confirmMaxDelta": 0,
+      "reopenMaxDelta": 0
+    },
+    {
+      "object": "07 unequal selected polygon caps",
+      "mode": "f",
+      "options": {
+        "type": "SINGLE",
+        "useMerge": false,
+        "mergeFactor": 0.5,
+        "twistOffset": 1,
+        "numberCuts": 1,
+        "interpolation": "PATH",
+        "smoothness": 1,
+        "profileShapeFactor": -0.3,
+        "profileShape": "SHARP"
+      },
+      "before": [
+        21,
+        20,
+        4
+      ],
+      "after": [
+        33,
+        56,
+        28
+      ],
+      "maxPositionDelta": 0,
+      "confirmMaxDelta": 0,
+      "reopenMaxDelta": 0
+    },
+    {
+      "object": "08 merge weighted bare-edge rings",
+      "mode": "e",
+      "options": {
+        "type": "SINGLE",
+        "useMerge": true,
+        "mergeFactor": 0.27,
+        "twistOffset": -1,
+        "numberCuts": 0,
+        "interpolation": "PATH",
+        "smoothness": 1,
+        "profileShapeFactor": 0,
+        "profileShape": "SMOOTH"
+      },
+      "before": [
+        19,
+        18,
+        2
+      ],
+      "after": [
+        14,
+        13,
+        2
+      ],
+      "maxPositionDelta": 0,
+      "confirmMaxDelta": 0,
+      "reopenMaxDelta": 0
+    },
+    {
+      "object": "09 merge boundary vertices of unselected faces",
+      "mode": "v",
+      "options": {
+        "type": "SINGLE",
+        "useMerge": true,
+        "mergeFactor": 0.69,
+        "twistOffset": 0,
+        "numberCuts": 2,
+        "interpolation": "SURFACE",
+        "smoothness": 1,
+        "profileShapeFactor": 0,
+        "profileShape": "SMOOTH"
+      },
+      "before": [
+        25,
+        32,
+        10
+      ],
+      "after": [
+        21,
+        28,
+        10
+      ],
+      "maxPositionDelta": 0,
+      "confirmMaxDelta": 0,
+      "reopenMaxDelta": 0
+    },
+    {
+      "object": "10 surface interpolation on adjacent unselected collars",
+      "mode": "e",
+      "options": {
+        "type": "SINGLE",
+        "useMerge": false,
+        "mergeFactor": 0.5,
+        "twistOffset": 0,
+        "numberCuts": 3,
+        "interpolation": "SURFACE",
+        "smoothness": 0.53,
+        "profileShapeFactor": 0.85,
+        "profileShape": "SMOOTH"
+      },
+      "before": [
+        33,
+        44,
+        14
+      ],
+      "after": [
+        51,
+        86,
+        38
+      ],
+      "maxPositionDelta": 0,
+      "confirmMaxDelta": 0,
+      "reopenMaxDelta": 0
+    },
+    {
+      "object": "11 minimum line pair accepts maximum cuts",
+      "mode": "e",
+      "options": {
+        "type": "SINGLE",
+        "useMerge": false,
+        "mergeFactor": 0.5,
+        "twistOffset": 0,
+        "numberCuts": 1000,
+        "interpolation": "LINEAR",
+        "smoothness": 1,
+        "profileShapeFactor": 0,
+        "profileShape": "SMOOTH"
+      },
+      "before": [
+        13,
+        10,
+        2
+      ],
+      "after": [
+        2013,
+        3012,
+        1003
+      ],
+      "maxPositionDelta": 0,
+      "confirmMaxDelta": 0,
+      "reopenMaxDelta": 0
+    }
+  ],
+  "zeroWriteChecks": 73,
+  "blender": "4.3.2",
+  "nativeRejected": [
+    {
+      "object": "12 invalid one connected rim",
+      "before": [
+        14,
+        13,
+        2
+      ],
+      "nativeAfter": [
+        14,
+        13,
+        2
+      ]
+    },
+    {
+      "object": "13 face patch with a single outline",
+      "before": [
+        15,
+        18,
+        7
+      ],
+      "nativeAfter": [
+        14,
+        13,
+        2
+      ]
+    }
+  ],
+  "redo": 11,
+  "undo": 11,
+  "disabled": true,
+  "workerRestart": true
+}

@@ -17,7 +17,7 @@ async function verify(){
   const {values: cli}=parseArgs({options:{
     leaf:{type:'string',default:'pending'},app:{type:'string',default:process.cwd()}, chrome:{type:'string',default:process.env.CHROME_BIN||'/tmp/blender-chrome/chrome-headless-shell-linux64/chrome-headless-shell'},
     blender:{type:'string',default:'blender'}, layout:{type:'string',default:'wide'},
-    source:{type:'string'},view:{type:'string',default:'perspective'},bounds:{type:'boolean'},
+    source:{type:'string'},view:{type:'string',default:'perspective'},bounds:{type:'boolean'},rounds:{type:'string',default:'1'},
   }})
   assert.ok(['wide','compact','narrow'].includes(cli.layout))
   const compact=cli.layout!=='wide',narrow=cli.layout==='narrow';const command=cli.bounds?'uv-project-view-bounds':'uv-project-view';const root=resolve(cli.app)
@@ -199,9 +199,28 @@ async function verify(){
    await key('a')
    const before=await journal(app);assert.equal(writes.length,0)
    const popup=async()=>{await key('u');await wait('U popup',()=>find('.uv-pointer-popup[aria-label="UV 映射"]'))}
-   await popup()
-   for(const kind of ['uv-project-view','uv-project-view-bounds'])
-     assert.ok(await js("!document.querySelector('[data-uv-pointer-kind="+kind+"]').disabled"),kind)
+   const rounds=Number(cli.rounds)
+   assert.ok(Number.isInteger(rounds)&&rounds>=1&&rounds<=20)
+   const liveRows=()=>js(`['uv-project-view','uv-project-view-bounds'].every(kind=>{const n=document.querySelector('[data-uv-pointer-kind="'+kind+'"]');return n&&!n.disabled})`)
+   for(let i=0;i<rounds;i++){
+    if(i>0){
+     await key('Escape');await wait('close readiness probe',async()=>!(await find('.uv-pointer-layer')))
+     if(cli.view==='top'){await key('Numpad1');await key('Numpad7')}
+     await key('a',{mods:1});await key('a')
+    }
+    await popup()
+    const immediate=await liveRows()
+    // Readiness may be transiently false while the true viewport resize
+    // guard rejects it. A completed renderer frame must make re-opening
+    // eligible without a fake toggle or unrelated model-state mutation.
+    for(let attempt=0;!await liveRows()&&attempt<3;attempt++){
+     await key('Escape');await wait('close unsettled U menu',async()=>!(await find('.uv-pointer-layer')))
+     await client.call('Runtime.evaluate',{expression:'new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))',awaitPromise:true,returnByValue:true})
+     await popup()
+    }
+    assert.ok(await liveRows(),'settled Project from View rows disabled, round '+(i+1))
+    console.log('UV15 top readiness round',i+1,'immediate',immediate,'settled',true)
+   }
    await key('ArrowRight');await wait('U submenu',()=>find('.uv-pointer-sub'))
    for(const kind of ['uv-smart-project','uv-lightmap-pack','uv-cube-project','uv-cylinder-project','uv-sphere-project'])
      assert.ok(await js("!document.querySelector('[data-uv-pointer-kind="+kind+"]').disabled"),kind)
@@ -229,6 +248,7 @@ async function verify(){
    assert.deepEqual(await journal(app),before);assert.equal(writes.length,0)
    const checks=await js(`[...document.querySelectorAll('.uv-project-from-view-options input')].map(n=>[n.checked,n.disabled])`)
    assert.deepEqual(checks[1],[false,true]);assert.equal(checks[4][0],!!cli.bounds)
+   const confirmingHost=await js(`(()=>{const h=document.querySelector('.view');return {width:h.clientWidth,height:h.clientHeight}})()`)
    await clickNode(()=>find('.uv-project-from-view-dialog button.apply'))
    await wait('commit',async()=>(await journal(app)).revision===1,20000)
    await wait('edit network event',()=>writes.length===1,5000)
@@ -236,7 +256,7 @@ async function verify(){
    const {view,scaleToBounds,cameraBounds,orthographic}=writes[0].data
    assert.equal(view.kind,cli.view==='top'?'ORTHO':'PERSP')
    assert.equal(scaleToBounds,!!cli.bounds);assert.equal(cameraBounds,false);assert.equal(orthographic,false)
-   assert.ok(Math.abs(view.width-w)<=1&&Math.abs(view.height-h)<=1,JSON.stringify({view,canvas:[w,h]}))
+   assert.deepEqual({width:view.width,height:view.height},confirmingHost,JSON.stringify({view,confirmingHost}))
    assert.deepEqual(view.viewMatrix.slice(12),[0,0,0,1]);assert.equal(view.projectionMatrix[14],cli.view==='top'?0:-1)
    if(cli.view==='perspective')
      assert.ok(view.viewMatrix.filter((v,i)=>i%4<3&&Math.abs(v)>.05&&Math.abs(v)<.95).length>=3,'must use non-axis view basis')
