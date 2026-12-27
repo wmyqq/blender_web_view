@@ -153,7 +153,7 @@ export function cylinderHeightSpec(footprint,height){
 // Blender 4.3.2's top-orthographic depth fallback maps the chosen
 // view diagonal to the normal and draws the depth in cavalier projection.
 // Only canonical +Z top (screen right=+X, screen up=+Y) is adapted here.
-// The native negative-depth/rotation case remains unsupported.
+// Signed depth is enabled only for the explicitly opted-in Object Top tools.
 const topDiagonal=Math.SQRT1_2
 export function canonicalTopDepthProjection(anchor,project){
   if(!coordinate(anchor)||typeof project!=='function')return false
@@ -173,6 +173,26 @@ export function circularMouseHeightSpec(footprint,anchor,cursor){
 }
 export function boxMouseHeightSpec(footprint,anchor,cursor){
   return boxPlacementSpec(footprint,mouseHeight(footprint,anchor,cursor))
+}
+// Native top-view free-depth can move away from the viewer as well.
+// Keep dimensions positive: native confirmation flips local Y and Z on
+// negative depth. Only the certified Object Top lane consumes this helper.
+function topSignedMouseHeightSpec(footprint,anchor,cursor,placementSpec){
+  const signed=mouseHeight(footprint,anchor,cursor)
+  if(!Number.isFinite(signed)||signed===0)return null
+  const depthSign=Math.sign(signed)
+  const input=depthSign<0?{...footprint,at:[footprint.at[0],footprint.at[1],-footprint.at[2]]}:footprint
+  const spec=placementSpec(input,Math.abs(signed))
+  return spec?{...spec,at:depthSign<0?[spec.at[0],spec.at[1],-spec.at[2]]:spec.at,depthSign}:null
+}
+export const topBoxSignedMouseHeightSpec=(f,a,c)=>topSignedMouseHeightSpec(f,a,c,boxPlacementSpec)
+export const topCylinderSignedMouseHeightSpec=(f,a,c)=>topSignedMouseHeightSpec(f,a,c,cylinderHeightSpec)
+// Sharing a circular footprint does not share a preview: Cone draws a single
+// signed apex and four generators, whereas Cylinder draws a parallel upper ring.
+export function topObjectSignedDepthSpec(kind,footprint,anchor,cursor){
+  if(kind==='cube')return topBoxSignedMouseHeightSpec(footprint,anchor,cursor)
+  if(kind==='cylinder'||kind==='cone')return topCylinderSignedMouseHeightSpec(footprint,anchor,cursor)
+  return null
 }
 // Canonical camera frame is screen right, screen up, towards viewer.
 // The native cardinal local box basis differs by in-plane signed permutation;
@@ -197,6 +217,12 @@ export function cardinalBoxMouseHeightSpec(footprint,anchor,cursor,view){
     depthPlaneFrame(anchor,view),depthPlaneFrame(cursor,view))
   return b?{...localBoxDimensions(b,view),height:b.height,at:depthPlaneWorld(b.at,view)}:null
 }
+export function cardinalBoxSignedMouseHeightSpec(footprint,anchor,cursor,view){
+  if(!Object.hasOwn(boxFrames,view)||!footprint||!coordinate(footprint.at)||!coordinate(anchor)||!coordinate(cursor))return null
+  const b=topBoxSignedMouseHeightSpec({...localBoxDimensions(footprint,view),at:depthPlaneFrame(footprint.at,view)},
+    depthPlaneFrame(anchor,view),depthPlaneFrame(cursor,view))
+  return b?{...localBoxDimensions(b,view),height:b.height,at:depthPlaneWorld(b.at,view),depthSign:b.depthSign}:null
+}
 export function canonicalCardinalDepthProjection(anchor,project,view){
   return Object.hasOwn(boxFrames,view)&&coordinate(anchor)&&canonicalTopDepthProjection(depthPlaneFrame(anchor,view),p=>project(depthPlaneWorld(p,view)))
 }
@@ -212,6 +238,12 @@ export function cardinalCircularMouseHeightSpec(footprint,anchor,cursor,view){
   const d=circularMouseHeightSpec({...footprint,at:depthPlaneFrame(footprint.at,view)},
     depthPlaneFrame(anchor,view),depthPlaneFrame(cursor,view))
   return d?{radius:d.radius,depth:d.depth,at:depthPlaneWorld(d.at,view)}:null
+}
+export function cardinalCircularSignedMouseHeightSpec(footprint,anchor,cursor,view){
+  if(!Object.hasOwn(boxFrames,view)||!footprint||!coordinate(footprint.at)||!coordinate(anchor)||!coordinate(cursor))return null
+  const d=topCylinderSignedMouseHeightSpec({...footprint,at:depthPlaneFrame(footprint.at,view)},
+    depthPlaneFrame(anchor,view),depthPlaneFrame(cursor,view))
+  return d?{radius:d.radius,depth:d.depth,at:depthPlaneWorld(d.at,view),depthSign:d.depthSign}:null
 }
 export const frontBoxFootprintSpec=(a,b,y)=>cardinalBoxFootprintSpec(a,b,y,'front')
 export const frontBoxMouseHeightSpec=(f,a,b)=>cardinalBoxMouseHeightSpec(f,a,b,'front')
@@ -297,11 +329,13 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const p=worldAt(e,basePlane(depthStage.scope),axisView)
     if(!p)return null
     const box=depthStage.scope.kind==='cube'
-    const spec=box?cardinalBoxMouseHeightSpec(depthStage.footprint,depthStage.anchor,p,axisView):cardinalCircularMouseHeightSpec(depthStage.footprint,depthStage.anchor,p,axisView)
+    const bidirectional=axisView==='top'&&depthStage.scope.display==='object'
+    const spec=bidirectional?topObjectSignedDepthSpec(depthStage.scope.kind,depthStage.footprint,depthStage.anchor,p):
+      (box?(depthStage.scope.display==='object'?cardinalBoxSignedMouseHeightSpec:cardinalBoxMouseHeightSpec):(depthStage.scope.display==='object'?cardinalCircularSignedMouseHeightSpec:cardinalCircularMouseHeightSpec))(depthStage.footprint,depthStage.anchor,p,axisView)
     if(!spec)return {small:true}
     // For top orthographic view, flatten the upper rim into the base plane
     // then offset its display by depth along the native chosen diagonal.
-    const height=box?spec.height:spec.depth
+    const height=(box?spec.height:spec.depth)*(spec.depthSign??1)
     const [x,y,z]=depthPlaneFrame(depthStage.footprint.at,axisView),shift=height*topDiagonal
     const base=project(depthPlaneWorld([x,y,z],axisView)),top=project(depthPlaneWorld([x+shift,y+shift,z],axisView))
     if(!base||!top)return {small:true}

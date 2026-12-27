@@ -90,7 +90,7 @@ test('compiled Vue face contextual order, narrow viewport, pointer/IME/focus can
  assert.deepEqual(h.rows().map(kind),['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL','FACE_COPLANAR','FACE_SMOOTH','FACE_FREESTYLE','FACE_REGIONS'])
  assert.ok(h.a.position.value.width<=182&&h.a.position.value.maxHeight<=162)
  assert.equal(h.doc.activeElement.props['data-similar-pointer-kind'],'FACE_MATERIAL')
- h.press('ArrowUp');assert.equal(h.doc.activeElement.props['data-similar-pointer-kind'],'FACE_FREESTYLE')
+ h.press('ArrowUp');assert.equal(h.doc.activeElement.props['data-similar-pointer-kind'],'FACE_REGIONS')
  h.press('Enter',{isComposing:true});assert.equal(h.events.length,0)
  h.mask().props.onClick({preventDefault(){},stopPropagation(){}});await h.flush();assert.deepEqual(h.events,[['cancel',req]])
  for(const id of face){

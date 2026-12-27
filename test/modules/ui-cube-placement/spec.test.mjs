@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cardinalCircularFootprintSpec,cardinalCircularMouseHeightSpec,cardinalBoxFootprintSpec,cardinalBoxMouseHeightSpec,canonicalCardinalDepthProjection,rightBoxFootprintSpec,rightBoxMouseHeightSpec,canonicalRightDepthProjection,frontBoxFootprintSpec,frontBoxMouseHeightSpec,canonicalFrontDepthProjection,cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,conePlacementApex,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {cardinalCircularSignedMouseHeightSpec,cardinalBoxSignedMouseHeightSpec,topObjectSignedDepthSpec,topCylinderSignedMouseHeightSpec,topBoxSignedMouseHeightSpec,cardinalCircularFootprintSpec,cardinalCircularMouseHeightSpec,cardinalBoxFootprintSpec,cardinalBoxMouseHeightSpec,canonicalCardinalDepthProjection,rightBoxFootprintSpec,rightBoxMouseHeightSpec,canonicalRightDepthProjection,frontBoxFootprintSpec,frontBoxMouseHeightSpec,canonicalFrontDepthProjection,cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,conePlacementApex,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -237,5 +237,58 @@ test('cardinal independent circular base retains radius and positive projected d
    assert.equal(f.radius,1.5)
    assert.deepEqual(cardinalCircularMouseHeightSpec(f,end,move,view),{radius:1.5,depth:h,at:expect})
    assert.equal(cardinalCircularMouseHeightSpec(f,end,start,view),null)
+ }
+})
+
+test('Object Top independent box permits signed depth but always emits positive physical dimensions',()=>{
+ const f=boxFootprintSpec([1,2,1.5],[4,4,1.5],1.5),a=[4,4,1.5],h=Math.fround(Math.SQRT2)
+ assert.deepEqual(topBoxSignedMouseHeightSpec(f,a,[5,5,1.5]),{width:3,depth:2,height:h,at:[2.5,3,Math.fround(1.5+h/2)],depthSign:1})
+ const away={width:3,depth:2,height:h,at:[2.5,3,Math.fround(1.5-h/2)],depthSign:-1}
+ assert.deepEqual(topBoxSignedMouseHeightSpec(f,a,[3,3,1.5]),away)
+ assert.deepEqual(topBoxSignedMouseHeightSpec(f,a,[2,4,1.5]),away)
+ assert.equal(topBoxSignedMouseHeightSpec(f,a,a),null)
+ assert.equal(topBoxSignedMouseHeightSpec(f,a,[3,3,1.4]),null)
+ assert.equal(boxMouseHeightSpec(f,a,[3,3,1.5]),null)
+ assert.equal(topBoxSignedMouseHeightSpec({width:3,depth:2,at:[2.5,3,-9999]},[4,4,-9999],[2,2,-9999]),null)
+})
+
+test('Object Top Cylinder signed depth preserves radius and base and legacy positive-only canonical paths',()=>{
+ const a=[2,3,1.5],f=cylinderFootprintSpec([0,1,1.5],a,1.5),h=Math.fround(Math.SQRT2)
+ assert.deepEqual(topCylinderSignedMouseHeightSpec(f,a,[3,4,1.5]),{radius:1,depth:h,at:[1,2,Math.fround(1.5+h/2)],depthSign:1})
+ assert.deepEqual(topCylinderSignedMouseHeightSpec(f,a,[1,2,1.5]),{radius:1,depth:h,at:[1,2,Math.fround(1.5-h/2)],depthSign:-1})
+ assert.deepEqual(topCylinderSignedMouseHeightSpec(f,a,[0,3,1.5]),topCylinderSignedMouseHeightSpec(f,a,[1,2,1.5]))
+ assert.equal(topCylinderSignedMouseHeightSpec(f,a,a),null)
+ assert.equal(topCylinderSignedMouseHeightSpec(f,a,[1,2,0]),null)
+ assert.equal(topCylinderSignedMouseHeightSpec({radius:1,at:[1,2,-9999]},[2,3,-9999],[0,1,-9999]),null)
+ assert.equal(cardinalCircularMouseHeightSpec(f,a,[1,2,1.5],'top'),null)
+})
+
+test('Top Object cone tip is one full signed depth from the original plane; unsupported kinds stay closed',()=>{
+ const a=[3,3,2.75],f=cylinderFootprintSpec([1,1,2.75],a,2.75),h=Math.fround(Math.SQRT2)
+ const down=topObjectSignedDepthSpec('cone',f,a,[2,2,2.75]),up=topObjectSignedDepthSpec('cone',f,a,[4,4,2.75])
+ assert.equal(down.radius,1);assert.equal(down.depthSign,-1);assert.equal(up.depthSign,1)
+ assert.equal(down.at[2],Math.fround(2.75-h/2));assert.equal(up.at[2],Math.fround(2.75+h/2))
+ assert.ok(Math.abs(down.at[2]-down.depth/2-(2.75-h))<1e-6)
+ assert.equal(topObjectSignedDepthSpec('uv_sphere',f,a,[2,2,2.75]),null)
+ assert.equal(topObjectSignedDepthSpec('cone',f,a,a),null)
+})
+
+test('all opposite cardinal Object Box depths retain local sizes and source plane',()=>{
+ const cases=[['front',[1,-.75,2],[4,-.75,4],[3,-.75,3],1,-1],['back',[4,-.75,2],[1,-.75,4],[2,-.75,3],1,1],['side',[.5,1,2],[.5,4,4],[.5,3,3],0,1],['left',[.5,4,2],[.5,1,4],[.5,2,3],0,-1],['bottom',[1,4,1.5],[4,2,1.5],[3,3,1.5],2,-1]]
+ for(const [view,start,end,away,axis,towards] of cases){
+   const f=cardinalBoxFootprintSpec(start,end,start[axis],view)
+   const b=cardinalBoxSignedMouseHeightSpec(f,end,away,view)
+   assert.equal(b.depthSign,-1);assert.equal(b.at[axis],Math.fround(start[axis]-towards*b.height/2))
+   assert.deepEqual([b.width,b.depth],[f.width,f.depth]);assert.equal(cardinalBoxMouseHeightSpec(f,end,away,view),null)
+ }
+})
+
+test('signed circular depth relative to each view preserves dimensions; legacy edit helper refuses away',()=>{
+ const cases=[['front',[1,-.75,2],[4,-.75,4],[3,-.75,3],1,-1],['back',[4,-.75,2],[1,-.75,4],[2,-.75,3],1,1],['side',[.5,1,2],[.5,4,4],[.5,3,3],0,1],['left',[.5,4,2],[.5,1,4],[.5,2,3],0,-1],['bottom',[1,4,1.5],[4,2,1.5],[3,3,1.5],2,-1]]
+ for(const [view,start,end,away,axis,towards] of cases){
+  const f=cardinalCircularFootprintSpec(start,end,start[axis],view)
+  const d=cardinalCircularSignedMouseHeightSpec(f,end,away,view)
+  assert.equal(d.depthSign,-1);assert.equal(d.at[axis],Math.fround(start[axis]-towards*d.depth/2))
+  assert.equal(d.radius,f.radius);assert.equal(cardinalCircularMouseHeightSpec(f,end,away,view),null)
  }
 })

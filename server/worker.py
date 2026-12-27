@@ -138,7 +138,7 @@ finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-select-nonmanifold"))
 try:
-    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces, native_select_similar_perimeter, native_select_similar_normal, native_select_similar_material, native_select_similar_face_sides, native_select_similar_vertex_edges, native_select_similar_vertex_faces, native_select_similar_vertex_normal, native_select_similar_edge_seam, native_select_similar_edge_sharpness, native_select_similar_face_smooth, native_select_similar_coplanar, native_select_similar_edge_angle, native_select_similar_edge_crease, native_select_similar_edge_bevel, native_select_similar_vertex_crease, native_select_similar_vertex_groups, native_select_similar_edge_freestyle, native_select_similar_face_freestyle, native_freestyle_available
+    from native_nonmanifold import native_select_nonmanifold, native_select_loose, native_select_interior, native_select_by_sides, native_select_similar_length, native_select_similar_area, native_select_similar_direction, native_select_similar_edge_faces, native_select_similar_perimeter, native_select_similar_normal, native_select_similar_material, native_select_similar_face_sides, native_select_similar_vertex_edges, native_select_similar_vertex_faces, native_select_similar_vertex_normal, native_select_similar_edge_seam, native_select_similar_edge_sharpness, native_select_similar_face_smooth, native_select_similar_coplanar, native_select_similar_edge_angle, native_select_similar_edge_crease, native_select_similar_edge_bevel, native_select_similar_vertex_crease, native_select_similar_vertex_groups, native_select_similar_edge_freestyle, native_select_similar_face_freestyle, native_select_similar_face_regions, native_freestyle_available
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-21"))
@@ -3938,6 +3938,8 @@ def verify_cardinal_ortho_object_cube(ob,data):
 # Independent rectangular placements use the authenticated cardinal
 # basis; dimensions are native local X,Y,Z and reordered to world axes.
 CARDINAL_OBJECT_BOX_PLACEMENT={
+    # Top-view away-depth uses flipped native local Y/Z, not negative size.
+    'TOP_ORTHO_OBJECT_BOX_AWAY':(('顶视远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),('width','depth','height')),
     'FRONT_ORTHO_OBJECT_BOX':(CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],('depth','height','width')),
     'RIGHT_ORTHO_OBJECT_BOX':(CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],('height','width','depth')),
     'BACK_ORTHO_OBJECT_BOX':(CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],('depth','height','width')),
@@ -3945,6 +3947,14 @@ CARDINAL_OBJECT_BOX_PLACEMENT={
     'BOTTOM_ORTHO_OBJECT_BOX':(CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],('width','depth','height')),
 }
 
+# Opposite-view basis implements the native local Y/Z flip.
+CARDINAL_OBJECT_BOX_PLACEMENT.update({
+    'FRONT_ORTHO_OBJECT_BOX_AWAY':(CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],('depth','height','width')),
+    'RIGHT_ORTHO_OBJECT_BOX_AWAY':(CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],('height','width','depth')),
+    'BACK_ORTHO_OBJECT_BOX_AWAY':(CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],('depth','height','width')),
+    'LEFT_ORTHO_OBJECT_BOX_AWAY':(CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],('height','width','depth')),
+    'BOTTOM_ORTHO_OBJECT_BOX_AWAY':(('底视远向',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),('width','depth','height')),
+})
 def validate_cardinal_ortho_object_box(data):
     (label,axis,sign,rotation,_),world_keys=CARDINAL_OBJECT_BOX_PLACEMENT[data['placement']]
     require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
@@ -4035,7 +4045,15 @@ CARDINAL_OBJECT_CYLINDER_PLACEMENT={
 }
 
 # Separately marked free-depth circular base placements.
-CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT={k+'_DEPTH':v for k,v in CARDINAL_OBJECT_CYLINDER_PLACEMENT.items()}
+CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT={
+    **{k+'_DEPTH':v for k,v in CARDINAL_OBJECT_CYLINDER_PLACEMENT.items()},
+    'TOP_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':('顶视远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
+    'FRONT_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
+    'BACK_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
+    'RIGHT_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
+    'LEFT_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
+    'BOTTOM_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':('底视远向',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
+}
 
 def validate_cardinal_ortho_object_cylinder(data):
     independent=data['placement'] in CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT
@@ -4098,7 +4116,15 @@ CARDINAL_OBJECT_CONE_PLACEMENT={
 }
 
 # Separate free-depth marker keeps all existing fixed Cone dimensions strict.
-CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT={k+'_DEPTH':v for k,v in CARDINAL_OBJECT_CONE_PLACEMENT.items()}
+CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT={
+    **{k+'_DEPTH':v for k,v in CARDINAL_OBJECT_CONE_PLACEMENT.items()},
+    'TOP_ORTHO_OBJECT_CONE_AWAY_DEPTH':('顶视远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
+    'FRONT_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
+    'BACK_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
+    'RIGHT_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
+    'LEFT_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
+    'BOTTOM_ORTHO_OBJECT_CONE_AWAY_DEPTH':('底视远向',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
+}
 
 def validate_cardinal_ortho_object_cone(data):
     independent=data['placement'] in CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT
@@ -5306,6 +5332,8 @@ def execute(p):
     if op == 'select_region':
         ob=obj_named(p.get('object'))
         data=p.get('data')
+        if isinstance(data,dict) and data.get('kind')=='SIMILAR_FACE_REGIONS':
+            return native_select_similar_face_regions(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_FACE_FREESTYLE':
             return native_select_similar_face_freestyle(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         if isinstance(data,dict) and data.get('kind')=='SIMILAR_EDGE_FREESTYLE':
