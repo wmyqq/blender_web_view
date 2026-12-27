@@ -297,6 +297,16 @@ try:
     from lightmap_pack import lightmap_pack, lightmap_pack_block
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-14"))
+try:
+    from follow_active_quads import follow_active_quads, follow_active_quads_block
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-15"))
+try:
+    from project_from_view import project_from_view, project_from_view_block
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-01"))
 try:
     from uv_read import uv_metadata, read_uv_layout
@@ -3707,6 +3717,10 @@ def snapshot(name=None, preview=False):
         "nativeProjectionLimit": LIMIT,
         "lightmapPackBlock": ("预览帧不可光照贴图打包" if preview else lightmap_pack_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
         "lightmapPackLimit": LIMIT,
+        "followActiveQuadsBlock": ("预览帧不可沿活动四边面展开" if preview else follow_active_quads_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
+        "followActiveQuadsLimit": LIMIT,
+        "projectFromViewBlock": ("预览帧不可从视角投影 UV" if preview else project_from_view_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
+        "projectFromViewLimit": LIMIT,
         "modifierStackOrderBlock": ("预览状态下不能调整修改器" if preview else modifier_reorder_block(
             ob, LIMIT, max_count=ARRAY_MAX_COUNT, max_levels=SUBDIVISION_MAX_LEVELS,
             subdivide=subdivided_upper_bound)),
@@ -6072,6 +6086,30 @@ def execute(p):
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
         result["uvLightmapPack"]=summary
+        result["selected"]=sorted(data["ids"])
+        save(p['output'])
+        return result
+    if op=='uv_follow_active_quads':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        block=follow_active_quads_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
+        require(block is None, block or "原生沿活动四边面展开不可用")
+        summary=follow_active_quads(ob,data,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["uvFollowActiveQuads"]=summary
+        result["selected"]=sorted(data["ids"])
+        save(p['output'])
+        return result
+    if op=='uv_project_from_view':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        block=project_from_view_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
+        require(block is None, block or "原生从视角投影不可用")
+        summary=project_from_view(ob,data,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["uvProjectFromView"]=summary
         result["selected"]=sorted(data["ids"])
         save(p['output'])
         return result
