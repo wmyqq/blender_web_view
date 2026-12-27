@@ -4291,11 +4291,17 @@ CARDINAL_EDIT_CONE_PLACEMENT={
 # Native mesh dimensions are specified in the signed local placement basis.
 CARDINAL_EDIT_BOX_PLACEMENT={
     'TOP_ORTHO_EDIT_BOX':(('顶视',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),('width','depth','height')),
+    'TOP_ORTHO_EDIT_BOX_AWAY':CARDINAL_OBJECT_BOX_PLACEMENT['TOP_ORTHO_OBJECT_BOX_AWAY'],
     'FRONT_ORTHO_EDIT_BOX':CARDINAL_OBJECT_BOX_PLACEMENT['FRONT_ORTHO_OBJECT_BOX'],
     'RIGHT_ORTHO_EDIT_BOX':CARDINAL_OBJECT_BOX_PLACEMENT['RIGHT_ORTHO_OBJECT_BOX'],
     'BACK_ORTHO_EDIT_BOX':CARDINAL_OBJECT_BOX_PLACEMENT['BACK_ORTHO_OBJECT_BOX'],
     'LEFT_ORTHO_EDIT_BOX':CARDINAL_OBJECT_BOX_PLACEMENT['LEFT_ORTHO_OBJECT_BOX'],
     'BOTTOM_ORTHO_EDIT_BOX':CARDINAL_OBJECT_BOX_PLACEMENT['BOTTOM_ORTHO_OBJECT_BOX'],
+    'FRONT_ORTHO_EDIT_BOX_AWAY':CARDINAL_OBJECT_BOX_PLACEMENT['FRONT_ORTHO_OBJECT_BOX_AWAY'],
+    'RIGHT_ORTHO_EDIT_BOX_AWAY':CARDINAL_OBJECT_BOX_PLACEMENT['RIGHT_ORTHO_OBJECT_BOX_AWAY'],
+    'BACK_ORTHO_EDIT_BOX_AWAY':CARDINAL_OBJECT_BOX_PLACEMENT['BACK_ORTHO_OBJECT_BOX_AWAY'],
+    'LEFT_ORTHO_EDIT_BOX_AWAY':CARDINAL_OBJECT_BOX_PLACEMENT['LEFT_ORTHO_OBJECT_BOX_AWAY'],
+    'BOTTOM_ORTHO_EDIT_BOX_AWAY':CARDINAL_OBJECT_BOX_PLACEMENT['BOTTOM_ORTHO_OBJECT_BOX_AWAY'],
 }
 
 # Only independently certified free-depth Edit cylinder markers.
@@ -4539,7 +4545,7 @@ def validate_cardinal_ortho_edit_box(ob,data):
     half=[numeric(params[k],.0001,1000)/2 for k in world_keys]
     position=coords(data.get('at'))
     expected=Vector((bpy.context.scene.cursor.location[axis]+sign*half[axis],0,0)).x
-    require(position[axis]==expected,f"{label}正交编辑长方体必须从游标朝视图放置")
+    require(position[axis]==expected,f"{label}正交编辑长方体必须从游标朝 {('+' if sign>0 else '−')+'XYZ'[axis]} 放置")
     require(all(abs(v)+h<=10000 and Vector((v-h,0,0)).x!=Vector((v+h,0,0)).x for v,h in zip(position,half)),
             f"{label}正交编辑长方体超出有效世界范围")
     return EDIT_POINTER_PRIMITIVES[marker][1]
