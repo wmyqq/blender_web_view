@@ -21,10 +21,6 @@ def _near(a, b, *, normal=False):
                for x, y in zip(a, b))
 
 
-def _edge(a, b):
-    return (a, b) if a < b else (b, a)
-
-
 def _vertex_info(result, records):
     neighbors = [{} for _ in result["vertices"]]
     for (a, b), data in zip(result["edges"], records["e"]):
