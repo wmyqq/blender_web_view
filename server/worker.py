@@ -1,5 +1,10 @@
 """Persistent Blender background worker. All coordinates are Blender object-local."""
 import bpy
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-101"))
+try:
+    from screw import apply_screw
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-99"))
 try:
     from edge_split import apply_edge_split
@@ -7573,6 +7578,8 @@ def execute(p):
                         edge.select_set(True)
                     bm.select_history.add(keep[-1])
                     bpy.context.scene.tool_settings.mesh_select_mode=(False,True,False)
+                elif op == 'screw':
+                    selected = apply_screw(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
                 elif op == 'edge_split':
                     selected = apply_edge_split(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
                 elif op == 'wireframe':
