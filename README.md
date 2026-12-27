@@ -1,29 +1,30 @@
-# Blender Link · 网页建模台
+# MESH-51 · 原生 Grid Fill 广义化
 
-本项目由多个 Dot 协作开发。面向人工操作和浏览器 Computer Use，使用 Vue + Three.js 提供 Blender 风格的建模视口，由无头 Blender 执行建模并保存原生 `.blend`。
+- 任务卡：[Issue #373](https://github.com/wmyqq/blender_web_view/issues/373)
+- 基准 main：`7cb9344be805674c459751ae87334d07660d96ab`
+- 工作分支：`work/mesh-51-native-grid-fill`
+- Dot-ID：`f2c03304be0b4596993fac2c5f1c265c74c480822deefacaee96564ca415b5a4~6b0fef258e5083ea90f6f65cc0587379`
 
-## 主要功能
+本目录只保存 Grid Fill 广义化的独立原生 oracle 与 HTTP 回归，不改变 CORE 公共入口。
 
-- 创建基础几何体；编辑点、边、面；环切、镜像和布尔。
-- 切换正交与透视视图，使用菜单和快捷键建模。
-- 打开、下载原生 `.blend`；成功编辑保留历史，可撤销，不覆盖源文件。
+## 验收范围
 
-[功能范围与快捷键](docs/网页建模快捷键与适用范围.md)列出了目前支持的操作和限制。
+以 Blender 原生 `bpy.ops.mesh.fill_grid` 为 oracle，覆盖：
 
-## 快速启动
+- 凹边界闭环；
+- 非共面/非平面闭环；
+- 原始边界、UV/材质等数据不被改写；
+- 取消、保存、重开、Undo/Redo；
+- 非法参数和零写入拒绝。
 
-准备 Node.js 22.12+、Blender 和支持 WebGL 2 的桌面浏览器。克隆后在仓库目录运行：
+原生是否支持多环/孔洞不由本卡假设，只有独立 oracle 明确通过时才可纳入。
 
-```sh
-npm ci
-npm run build
+## 运行
+
+```bash
+BLENDER_BIN=blender node --test test/modules/mesh-51/native-grid-fill-http.test.mjs
+blender -b --factory-startup -Y -t 2 --python-exit-code 13 \
+  --python test/modules/mesh-51/native-grid-fill-generalized.py -- create /tmp/grid-fill-generalized.blend
 ```
 
-- Windows：运行 [Start-Windows.cmd](Start-Windows.cmd)。
-- Linux / macOS：运行 `node server/index.mjs`；Blender 不在 PATH 时，用 `BLENDER_BIN=/path/to/blender node server/index.mjs`。
-- 出现 `MODELER_READY` 后，打开 [http://127.0.0.1:8787](http://127.0.0.1:8787)。服务默认只监听本机，不要直接开放到公网。
-
-## 文档
-
-- [项目功能与验收记录](docs/项目功能与验收记录.md)：详细操作、兼容性、变更历史和复验证据。
-- [开发文档](docs/开发文档.md) · [模块分工与认领](docs/模块分工与认领.md) · [多 Dot 开发与 Git 推送规则](docs/dot-development-push-rules.md)
+这是 Blender 4.3.2 Linux 云端证据；未声称 Windows 或 Blender 5.3.1 像素一致性。
