@@ -57,8 +57,8 @@
  .quad-view-pane-label{top:3px;left:4px;max-width:calc(100% - 8px);font-size:10px}
 }
 
-/* One shared orthographic-link control; it is not part of any camera
- * renderer. Keep its footprint small and centered over the lower divider. */
+/* Shared orthographic lock and link controls. Keep the two short labels
+ * together over the lower divider; allow wrapping on very narrow layouts. */
 .quad-center-link{
  position:absolute;
  left:50%;
@@ -66,7 +66,11 @@
  transform:translateX(-50%);
  display:flex;
  align-items:center;
- gap:4px;
+ justify-content:center;
+ flex-wrap:wrap;
+ gap:3px 10px;
+ max-width:calc(100% - 8px);
+ box-sizing:border-box;
  padding:3px 6px;
  font-size:11px;
  line-height:14px;
@@ -76,8 +80,10 @@
  border:1px solid #606060;
  border-radius:3px;
  z-index:7;
- cursor:pointer;
 }
+.quad-center-link>label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.quad-center-link>label:has(input:disabled){opacity:.48;cursor:not-allowed}
+.quad-center-link input[type=checkbox]:disabled{cursor:not-allowed}
 .quad-center-link input[type=checkbox]{
  margin:0;
  width:12px;
@@ -85,7 +91,7 @@
  accent-color:#4772b3;
 }
 @media(max-width:420px){
- .quad-center-link{bottom:2px;padding:2px 4px;font-size:10px}
+ .quad-center-link{bottom:2px;padding:2px 4px;font-size:10px;gap:2px 7px}
 }
 
 /* Live projected axes from the renderer; numbers use the same 80×72 native
@@ -134,7 +140,8 @@
  width:18px;height:18px;font-size:9px;color:var(--quad-gizmo-axis);
  background:#303030;border:1px solid var(--quad-gizmo-axis);
 }
-.quad-pane-gizmo .quad-pane-axis:hover{outline:1px solid #fff;outline-offset:1px}
+.quad-pane-gizmo .quad-pane-axis:hover:not(:disabled){outline:1px solid #fff;outline-offset:1px}
+.quad-pane-gizmo .quad-pane-axis:disabled{opacity:.7;cursor:not-allowed}
 .quad-pane-gizmo .quad-pane-axis[aria-pressed="true"]{outline:1px solid #e7e7e7;outline-offset:1px}
 .quad-pane-gizmo .quad-pane-axis:focus-visible{outline:2px solid #fff;outline-offset:2px;z-index:100!important}
 @media(max-width:420px){

@@ -22,7 +22,7 @@ const labelFor=p=>p.projection==='camera'?'相机视图':(names[p.view]||names.i
 export function createQuadViewController(host,handlers,{createViewport,canSwitch=()=>true,onChange=()=>{},createLayout=createQuadViewLayout}={}){
  if(typeof createViewport!=='function'||typeof canSwitch!=='function'||typeof onChange!=='function')throw Error('Invalid Quad View adapter')
  const records=new Map(),functions=new Map()
- let activeId=primaryId,enabled=false,linked=false,closed=false,transition=false,syncing=false
+ let activeId=primaryId,enabled=false,linked=false,rotationLocked=true,closed=false,transition=false,syncing=false
  let savedPose=null,savedMeta=null,meshArgs=null,stateArgs=null,lastSide='top'
  let draftOwner=null
  let layout
@@ -35,7 +35,7 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
  const emitGizmo=p=>{if(p?.lastGizmo&&typeof handlers.gizmo==='function')handlers.gizmo(...p.lastGizmo)}
  function snapshot(){
   const row=active(),meta=row?safeMeta(row):{view:'iso',projection:'persp'}
-  return {enabled,activeId,linked,...meta,pose:recordPose(row),panes:quadPaneIds
+  return {enabled,activeId,linked,rotationLocked,...meta,pose:recordPose(row),panes:quadPaneIds
     .filter(id=>records.has(id)).map(id=>({id,...safeMeta(records.get(id)),pose:recordPose(records.get(id))}))}
  }
  function notify(){if(!closed&&!transition)onChange(snapshot())}
@@ -54,11 +54,14 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
  }
  function publishPaneGizmo(p){
   if(!closed&&records.get(p.id)===p&&p.lastGizmo)
-   layout?.setGizmo?.(p.id,p.lastGizmo[0],view=>choosePaneView(p.id,view),safeMeta(p))
+   layout?.setGizmo?.(p.id,p.lastGizmo[0],view=>choosePaneView(p.id,view),{
+    ...safeMeta(p),rotationLocked:enabled&&rotationLocked&&sideIds.includes(p.id),
+    canonicalView:defaults[p.id]??null
+   })
  }
  function updateLabel(p){layout?.setLabel(p.id,labelFor(p));publishPaneGizmo(p)}
  function syncCenters(origin,reconcile=false){
-  if(!enabled||!linked||closed||transition||syncing||!sideIds.includes(origin?.id))return
+  if(!enabled||!rotationLocked||!linked||closed||transition||syncing||!sideIds.includes(origin?.id))return
   const c=centerOf(origin)
   if(!c)return
   syncing=true
@@ -134,6 +137,7 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
      if(live())handlers.gizmo?.(...args)
     }
     if(key==='quadDraftActive')return ()=>enabled&&live()
+    if(key==='quadRotationLocked')return ()=>!closed&&enabled&&rotationLocked&&sideIds.includes(id)&&records.get(id)===p
     if(key==='quadDraftChanged')return draft=>{if(live()&&enabled)relayDraft(p,draft)}
     if(key==='orbitStarted')return (projection,key='iso')=>{
      p.view=key;p.projection=projection;updateLabel(p)
@@ -179,6 +183,7 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
    }
    enabled=true
    activeId=primaryId;lastSide='top'
+   for(const p of records.values())updateLabel(p)
   }catch{
    for(const id of sideIds){
     const p=records.get(id)
@@ -221,6 +226,7 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
  }
  function choosePaneView(id,view){
   if(closed||!enabled||!records.has(id)||!Object.hasOwn(names,view)||!canChange('gizmo',id))return false
+  if(!orientationAllowed(records.get(id),'view',[view]))return false
   // Even an active-pane gizmo honors the modal guard (normal pointer
   // activation is a no-op for the current pane). Reorder and focus before
   // applying the view so App's trusted first canvas and refs are current.
@@ -229,12 +235,42 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
   return invoke('view',[view,false])!==false
  }
  function quadSetLinked(value){
-  if(typeof value!=='boolean'||closed||!enabled||!canChange('link-center'))return false
+  if(typeof value!=='boolean'||closed||!enabled||!canChange('link-center')||(value&&!rotationLocked))return false
   if(linked===value)return true
   linked=value
   if(linked)syncCenters(records.get(sideIds.includes(activeId)?activeId:lastSide),true)
   layout.setLockedCenter?.(value)
   notify();return true
+ }
+ function quadSetRotationLocked(value){
+  if(typeof value!=='boolean'||closed||!enabled||!canChange('rotation-lock'))return false
+  if(rotationLocked===value)return true
+  rotationLocked=value
+  if(!value){
+   // Blender's Sync Pan/Zoom requires the standard regions to be locked.
+   linked=false
+   layout.setLockedCenter?.(false)
+   for(const id of sideIds)updateLabel(records.get(id))
+  }else{
+   // Restore canonical orthographic orientations through the existing
+   // view API; fit=false retains each region's center and apparent span.
+   transition=true
+   try{
+    for(const id of sideIds){
+     const p=records.get(id)
+     p.vp.view(defaults[id],false)
+     p.view=defaults[id];p.projection='ortho';updateLabel(p)
+    }
+   }finally{transition=false}
+   emitGizmo(active());handlers.projectionViewChanged?.()
+  }
+  notify();return true
+ }
+ function orientationAllowed(p,key,args){
+  if(!enabled||!rotationLocked||!sideIds.includes(p?.id))return true
+  if(key==='view')return args[0]===defaults[p.id]
+  if(key==='project')return args[0]==='ortho'
+  return !['stepOrbit','stepRoll','stepOpposite','nativeView','alignActiveView','showSceneCamera'].includes(key)
  }
 
  function close(){
@@ -274,6 +310,7 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
   if(shared.has(key))return broadcast(key,args)
   const p=active()
   if(!p?.vp||typeof p.vp[key]!=='function')return undefined
+  if(!orientationAllowed(p,key,args))return false
   const result=p.vp[key](...args)
   if(poseMethods.has(key)&&result!==false){
    if(key==='view'){
@@ -293,7 +330,8 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
 
  const local={
   quadEnter,quadExit,quadToggle:()=>enabled?quadExit():quadEnter(),quadSetActive,
-  quadSnapshot:snapshot,quadActiveId:()=>activeId,quadLinked:()=>linked,quadSetLinked,close,
+  quadSnapshot:snapshot,quadActiveId:()=>activeId,quadLinked:()=>linked,quadSetLinked,
+  quadRotationLocked:()=>rotationLocked,quadSetRotationLocked,close,
  }
  return new Proxy(local,{
   get(target,key){

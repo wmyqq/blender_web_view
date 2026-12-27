@@ -32,14 +32,20 @@ export function createQuadViewLayout(host,{primary='perspective',onActivate=()=>
   const focused=doc.activeElement
   // moveBefore preserves focus and pointer state when a focused canvas is
   // reordered. Older browsers need to restore focus after the synchronous move.
-  if(typeof host.moveBefore==='function')host.moveBefore(node,host.firstChild)
-  else{
-   moving=true
-   try{
-    host.insertBefore(node,host.firstChild)
-    if(focused&&node.contains(focused)&&doc.activeElement!==focused)focused.focus({preventScroll:true})
-   }finally{moving=false}
-  }
+  moving=true
+  try{
+   if(typeof host.moveBefore==='function')host.moveBefore(node,host.firstChild)
+   else host.insertBefore(node,host.firstChild)
+   if(focused&&node.contains(focused)&&doc.activeElement!==focused)focused.focus({preventScroll:true})
+  }finally{moving=false}
+  // Some browsers finish a focus transition after moving a region inside
+  // its focusin dispatch. Recover focus only if it fell back to the document.
+  if(focused&&node.contains(focused))queueMicrotask(()=>{
+   if(!closed&&pane(active)===node&&node.contains(focused)&&doc.activeElement===doc.body){
+    moving=true
+    try{focused.focus({preventScroll:true})}finally{moving=false}
+   }
+  })
  }
  function focusPane(id){
   const node=pane(id),canvas=node?.querySelector('canvas')
@@ -132,7 +138,7 @@ export function createQuadViewLayout(host,{primary='perspective',onActivate=()=>
    button.addEventListener('click',event=>{
     event.preventDefault();event.stopPropagation()
     const data=entry.gizmo
-    if(!quad||data?.group.hidden||!data?.onView||closed||!nodes.has(id))return
+    if(button.disabled||!quad||data?.group.hidden||!data?.onView||closed||!nodes.has(id))return
     if(!activateInternal(id,{reason:'gizmo',event})||active!==id)return
     try{data.onView(e.view)}finally{focusPane(active)}
    })
@@ -142,11 +148,14 @@ export function createQuadViewLayout(host,{primary='perspective',onActivate=()=>
   entry.gizmo={group,endpoints,onView:null}
   return entry.gizmo
  }
- function setGizmoView(id,view,projection){
+ function setGizmoView(id,view,projection,rotationLocked=false){
   const data=nodes.get(id)?.gizmo
   if(!data)return false
   for(const {button,endpoint} of data.endpoints.values()){
+   const disabled=rotationLocked===true&&view!==endpoint.view
    button.setAttribute('aria-pressed',String(projection==='ortho'&&view===endpoint.view))
+   button.disabled=disabled
+   button.title=endpoint.label+' '+endpoint.shortcut+(disabled?'（三视图旋转已锁定）':'')
   }
   return true
  }
@@ -165,7 +174,7 @@ export function createQuadViewLayout(host,{primary='perspective',onActivate=()=>
    button.style.left=x+'px';button.style.top=y+'px'
    button.style.zIndex=String(Math.round(depth))
   }
-  setGizmoView(id,meta?.view,meta?.projection)
+  setGizmoView(id,meta?.rotationLocked===true?(meta?.canonicalView||meta?.view):meta?.view,meta?.projection,meta?.rotationLocked===true)
   return true
  }
  function remove(id){
