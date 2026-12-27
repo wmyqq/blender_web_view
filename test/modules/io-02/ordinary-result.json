@@ -1,0 +1,88 @@
+{
+  "blender": "4.3.2",
+  "exported": [
+    {
+      "label": "selected OBJ raw",
+      "format": "OBJ",
+      "faces": 1,
+      "meshes": [
+        "选择纹理_Child"
+      ],
+      "bytes": 944,
+      "files": [
+        "scene.mtl",
+        "scene.obj",
+        "tex-0000-Packed-Source-Texture.png"
+      ],
+      "oracleMatch": true
+    },
+    {
+      "label": "selected OBJ Mirror/nondefault axes and scale",
+      "format": "OBJ",
+      "faces": 2,
+      "meshes": [
+        "选择纹理_Child"
+      ],
+      "bytes": 1024,
+      "files": [
+        "scene.mtl",
+        "scene.obj",
+        "tex-0000-Packed-Source-Texture.png"
+      ],
+      "oracleMatch": true
+    },
+    {
+      "label": "whole scene OBJ without materials",
+      "format": "OBJ",
+      "faces": 1,
+      "meshes": [
+        "SavedSelectionDecoy",
+        "选择纹理_Child"
+      ],
+      "bytes": 388,
+      "files": [
+        "scene.obj"
+      ],
+      "oracleMatch": true
+    },
+    {
+      "label": "selected FBX raw",
+      "format": "FBX",
+      "faces": 1,
+      "meshes": [
+        "选择纹理 Child"
+      ],
+      "bytes": 19036,
+      "files": null,
+      "oracleMatch": true
+    },
+    {
+      "label": "selected FBX Mirror/scale/axes",
+      "format": "FBX",
+      "faces": 2,
+      "meshes": [
+        "选择纹理 Child"
+      ],
+      "bytes": 19116,
+      "files": null,
+      "oracleMatch": true
+    },
+    {
+      "label": "whole scene FBX without materials",
+      "format": "FBX",
+      "faces": 1,
+      "meshes": [
+        "SavedSelectionDecoy",
+        "选择纹理 Child"
+      ],
+      "bytes": 26044,
+      "files": null,
+      "oracleMatch": true
+    }
+  ],
+  "unchangedChecks": 37,
+  "realRevisionFence": true,
+  "byteExactUndo": true,
+  "r2ArchiveSha256": "46b211a6432109d46d320c6d76b9070a278688b7cbab8279e3d133a3672bb8f9",
+  "phase": "Six oracle cases and revision tests completed before concurrent Vite dist disappearance at server restart. Fault checks run separately; report rechecks captured direct/oracle reports and the R2 archive."
+}

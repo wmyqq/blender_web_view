@@ -1,0 +1,109 @@
+{
+  "blender": "4.3.2",
+  "exported": [
+    {
+      "format": "OBJ",
+      "scope": "scene",
+      "names": [
+        "Active_Cross-Scene_Child",
+        "SavedSelectionDecoy",
+        "Unselectable_Active_Mesh",
+        "选择纹理_Child"
+      ],
+      "childWorld": [
+        [
+          9.5,
+          -2,
+          -1
+        ],
+        [
+          11,
+          -2,
+          -1
+        ],
+        [
+          9.5,
+          -1.25,
+          -1
+        ]
+      ]
+    },
+    {
+      "format": "OBJ",
+      "scope": "selected",
+      "names": [
+        "Active_Cross-Scene_Child"
+      ],
+      "childWorld": [
+        [
+          9.5,
+          -2,
+          -1
+        ],
+        [
+          11,
+          -2,
+          -1
+        ],
+        [
+          9.5,
+          -1.25,
+          -1
+        ]
+      ]
+    },
+    {
+      "format": "FBX",
+      "scope": "scene",
+      "names": [
+        "Active Cross-Scene Child",
+        "选择纹理 Child",
+        "Hidden Active Mesh",
+        "SavedSelectionDecoy",
+        "Unselectable Active Mesh"
+      ],
+      "childWorld": [
+        [
+          9.5,
+          -2,
+          -1
+        ],
+        [
+          11,
+          -2,
+          -1
+        ],
+        [
+          9.5,
+          -1.25,
+          -1
+        ]
+      ]
+    },
+    {
+      "format": "FBX",
+      "scope": "selected",
+      "names": [
+        "Active Cross-Scene Child"
+      ],
+      "childWorld": [
+        [
+          9.5,
+          -2,
+          -1
+        ],
+        [
+          11,
+          -2,
+          -1
+        ],
+        [
+          9.5,
+          -1.25,
+          -1
+        ]
+      ]
+    }
+  ],
+  "unchangedChecks": 12
+}

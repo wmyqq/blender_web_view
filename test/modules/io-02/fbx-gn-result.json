@@ -1,0 +1,45 @@
+{
+  "blender": "4.3.2",
+  "exported": [],
+  "unchangedChecks": 2,
+  "gnOnFace": [
+    [
+      3,
+      0,
+      0
+    ],
+    [
+      4,
+      0,
+      0
+    ],
+    [
+      3,
+      1,
+      0
+    ]
+  ],
+  "gnOffFace": [
+    [
+      3,
+      0,
+      0
+    ],
+    [
+      4,
+      0,
+      0
+    ],
+    [
+      3,
+      1,
+      0
+    ]
+  ],
+  "materialsOn": [
+    "Fixture Unselected Material",
+    "Fixture Textured Material"
+  ],
+  "materialsOff": 0,
+  "nativeOracleMatch": true
+}
