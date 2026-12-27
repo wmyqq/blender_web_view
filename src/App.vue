@@ -3417,7 +3417,7 @@ function cubePlacementPreview(spec){
   if(boxCardinal){
     const direction=(boxCardinal.sign*(spec?.height<0?-1:1)>0?'+':'−')+'XYZ'[boxCardinal.axis]
     const farDirection=(boxCardinal.sign>0?'−':'+')+'XYZ'[boxCardinal.axis]
-    status.value=spec?.stage==='depth'?(spec.height===null?'底面已锁定 · 向屏幕右上定 '+direction+(scope.display==='object'||scope.display==='edit'?'／左下定 '+farDirection:'')+' 深度'+(scope.display==='object'?' · Alt居中／Shift定比（可组合）':'')+' · Esc取消 · 未写入存档':'斜投影定深 '+direction+' '+Math.abs(spec.height).toFixed(4)+(spec.centered?(spec.fixedAspect?' · 居中固定比例深度':' · 居中定深（总高）'):spec.fixedAspect?' · 固定比例深度':'')+' · 再次按左键原生创建，Esc取消 · 未写入存档'):(spec?'长方体底面 '+[0,1,2].filter(i=>i!==boxCardinal.axis).map(i=>'XYZ'[i]+' '+spec[boxCardinal.worldKeys[i]].toFixed(4)).join(' × ')+(spec.baseCentered?(spec.baseFixed?' · 起点居中正方形':' · 起点居中'):spec.baseFixed?' · 固定正方形底面':'')+' · 松开锁定，鼠标定深 · 未写入存档':'拖出有效矩形底面 · 未写入存档')
+    status.value=spec?.stage==='depth'?(spec.height===null?'底面已锁定 · 向屏幕右上定 '+direction+(scope.display==='object'||scope.display==='edit'?'／左下定 '+farDirection:'')+' 深度'+(scope.display==='object'||scope.display==='edit'?' · Alt居中／Shift定比（可组合）':'')+' · Esc取消 · 未写入存档':'斜投影定深 '+direction+' '+Math.abs(spec.height).toFixed(4)+(spec.centered?(spec.fixedAspect?' · 居中固定比例深度':' · 居中定深（总高）'):spec.fixedAspect?' · 固定比例深度':'')+' · 再次按左键原生创建，Esc取消 · 未写入存档'):(spec?'长方体底面 '+[0,1,2].filter(i=>i!==boxCardinal.axis).map(i=>'XYZ'[i]+' '+spec[boxCardinal.worldKeys[i]].toFixed(4)).join(' × ')+(spec.baseCentered?(spec.baseFixed?' · 起点居中正方形':' · 起点居中'):spec.baseFixed?' · 固定正方形底面':'')+' · 松开锁定，鼠标定深 · 未写入存档':'拖出有效矩形底面 · 未写入存档')
     return
   }
   if(scope.mouseDepth&&(scope.rectangle||scope.kind==='cylinder'||scope.kind==='cone')&&scope.display==='object'&&scope.view==='top'&&spec?.stage==='depth'){
@@ -3544,15 +3544,16 @@ function commitCubePlacement(scope,spec){
   const editBoxCardinal=scope?.kind==='cube'&&scope.display==='edit'&&scope.mouseDepth?cardinalEditBoxPlacement[scope.view]:null
   if(editBoxCardinal){
     const {axis,sign,marker,rotation,worldKeys}=editBoxCardinal
-    const depthSign=spec?.depthSign??1,away=depthSign===-1
+    const depthSign=spec?.depthSign??1,away=depthSign===-1,centered=spec?.centerDepth===true,fixed=spec?.fixedDepth===true
+    const placement=marker+(centered&&fixed?(away?'_FIXED_CENTER_AWAY':'_FIXED_CENTER_DEPTH'):centered?(away?'_CENTER_AWAY':'_CENTER_DEPTH'):fixed?(away?'_FIXED_AWAY':'_FIXED_DEPTH'):away?'_AWAY':'')
     const valid=scope===cubePlacementScope()&&scope.rectangle&&editPrimitivePlacementBlock.value===null&&
       (editCubeTranslationMatrix(mesh.value.matrix)||editCubeSimilarityMatrix(mesh.value.matrix,mesh.value.scale))&&camera.value===scope.view&&
       ['width','depth','height'].every(k=>Number.isFinite(spec?.[k])&&spec[k]>=.0001&&spec[k]<=1000)&&Array.isArray(spec.at)&&spec.at.length===3&&
       spec.at.every((n,i)=>Number.isFinite(n)&&Math.abs(n)+spec[worldKeys[i]]/2<=10000)&&
-      (depthSign===1||away)&&spec.at[axis]===Math.fround(scope.cursor[axis]+sign*depthSign*spec.height/2)&&!modePieModalPresent()
+      (depthSign===1||away)&&(!fixed||spec.height===Math.max(spec.width,spec.depth))&&spec.at[axis]===Math.fround(scope.cursor[axis]+(centered?0:sign*depthSign*spec.height/2))&&!modePieModalPresent()
     if(!valid){cancelCubePlacement(editBoxCardinal.label+'正交编辑长方体放置已失效');return}
     cubePlacementIntent.value=null;tool.value='select'
-    void edit('primitive',{kind:'cube',geometryMode:'edit',selectMode:scope.editMode,placement:away?marker+'_AWAY':marker,
+    void edit('primitive',{kind:'cube',geometryMode:'edit',selectMode:scope.editMode,placement,
       params:{width:spec.width,depth:spec.depth,height:spec.height,uv:true},at:spec.at,rotation:away?awayPlacementRotation(scope.view,cardinalEditBoxPlacement):rotation},scope.object)
     return
   }

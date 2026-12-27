@@ -347,7 +347,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     return drag&&s===drag.scope&&enabled()&&sameProportionalViewStamp(drag.view,view())
   }
   const basePlane=s=>s.rightFixed||s.leftFixed?s.baseX:s.frontFixed||s.backFixed?s.baseY:s.baseZ
-  const centerScope=s=>s?.display==='object'&&s.kind==='cube'&&s.rectangle&&s.mouseDepth&&Object.hasOwn(boxFrames,s.view)
+  const centerScope=s=>(s?.display==='object'||s?.display==='edit')&&s.kind==='cube'&&s.rectangle&&s.mouseDepth&&Object.hasOwn(boxFrames,s.view)
   const fixedView=s=>s.rightFixed?'side':s.leftFixed?'left':s.frontFixed?'front':s.backFixed?'back':s.bottomFixed?'bottom':'top'
   function evaluate(e){
     if(!current())return null
