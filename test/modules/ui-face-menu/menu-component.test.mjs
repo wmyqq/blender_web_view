@@ -91,3 +91,15 @@ test('compiled Vue face popup rejects non-face scope, clips narrow viewport, Esc
  assert.ok(h.open(req,['INSET']));await h.flush();h.listeners.get('doc:pointerdown')({target:h.other});await h.flush()
  assert.deepEqual(h.events,[['cancel',req],['cancel',req],['cancel',req]])
 })
+
+test('Beautify Faces remains disabled without strict preflight and emits one bounded intent when enabled',async t=>{
+ const h=mount(t),req={key:'beautify'}
+ assert.ok(h.open(req,['POKE']));await h.flush()
+ const row=()=>h.rows().find(r=>kind(r)==='BEAUTIFY_FILL')
+ assert.equal(row().props.disabled,true)
+ h.press('Escape');await h.flush()
+ assert.ok(h.open(req,['BEAUTIFY_FILL']));await h.flush()
+ assert.equal(row().props.disabled,false);row().props.onClick();await h.flush()
+ assert.deepEqual(h.events.at(-1),['choose','BEAUTIFY_FILL',req])
+ assert.equal(h.events.filter(x=>x[0]==='choose').length,1)
+})

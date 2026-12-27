@@ -236,7 +236,7 @@ import {useVertexCrease} from './modules/mesh-82/vertex-crease.mjs'
 import VertexCreaseDialog from './modules/mesh-82/VertexCreaseDialog.vue'
 import {vertexMenuAllowed,connectVertexPairsPreflight,canOpenVertexMenu} from './modules/ui-vertex-menu/vertex-menu.mjs'
 import FacePointerMenu from './modules/ui-face-menu/FacePointerMenu.vue'
-import {faceMenuAllowed,canOpenFaceMenu} from './modules/ui-face-menu/face-menu.mjs'
+import {faceMenuAllowed,beautifyFacesPreflight,canOpenFaceMenu} from './modules/ui-face-menu/face-menu.mjs'
 import DeletePointerMenu from './modules/ui-delete-menu/DeletePointerMenu.vue'
 import {captureDeleteScope,sameDeleteScope,deleteAllowed,canOpenDeleteMenu} from './modules/ui-delete-menu/delete-menu.mjs'
 import {captureMergeScope,sameMergeScope,mergeAllowed,canOpenMergeMenu} from './modules/ui-merge-menu/merge-menu.mjs'
@@ -7061,6 +7061,7 @@ const opCatalog=computed(()=>{
     '全部选中 3–64 顶点的凸平面或闭合凸壳，使用当前中点／游标枢轴。')
   add('loop','环切',['Loop Cut','Ctrl+R'],'网格 › 边',editMesh,quickCut,'Ctrl+R')
   add('edge-bevel-weight','边倒角权重…',['Edge Bevel Weight','Bevel Weight','设置边倒角权重'],'网格 › 边',canEdgeCrease.value,openEdgeBevelWeight,'','Edge Bevel Weight：设置绝对边权重，供权重限制的倒角修改器使用，不直接倒角。')
+  add('beautify-faces','优化填充面…',['Beautify Faces','优化填充'],'网格 › 面',canBeautifyFaces.value,runBeautifyFaces,'','仅支持两个共享一条边的可见三角面，先通过原生预检。')
   add('connect-vertex-pairs','连接顶点对…',['Connect Vertex Pairs','连接顶点对'],'网格 › 顶点',canConnectVertexPairs.value,runConnectVertexPairs,'','仅支持 2–8 组互不相交、可见凸四边面对角；先通过原生预检。')
   add('vertex-crease','顶点折痕…',['Vertex Crease','设置顶点折痕'],'网格 › 顶点',canVertexCrease.value,openVertexCrease,'','设置所选原始顶点绝对折痕，不改变边折痕。')
   add('edge-crease','边折痕…',['Edge Crease','设置边折痕'],'网格 › 边',canEdgeCrease.value,openEdgeCrease)
@@ -8810,13 +8811,23 @@ const faceMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.
   !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,mesh:mesh.value,object:name.value,
   revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const canBeautifyFaces=computed(()=>state.value?.beautifyFacesEnabled===true&&
+  canTopologyPreview.value&&mode.value==='f'&&!localTarget.value&&pendingFrame.value===null&&
+  beautifyFacesPreflight(mesh.value,sel.value))
+function runBeautifyFaces(){
+  const scope=faceMenuScope.value
+  if(!canBeautifyFaces.value||!scope)return false
+  nextTick(()=>{if(sameDeleteScope(scope,faceMenuScope.value)&&canBeautifyFaces.value)
+    edit('beautify_faces',{mode:'f',ids:[...scope.ids]},scope.object)})
+  return true
+}
 const faceMenuActions=computed(()=>faceMenuAllowed(faceMenuScope.value,{extrude:canExtrude.value,
   extrudeNormals:!!extrudeNormalsEligible.value.scope,individualExtrude:!!individualExtrudeEligible.value.scope,
-  inset:canInset.value,poke:canPokeFaces.value,triangulate:canTriangulateFaces.value,triPair:canJoinTriPair.value,
+  inset:canInset.value,poke:canPokeFaces.value,triangulate:canTriangulateFaces.value,triPair:canJoinTriPair.value,beautify:canBeautifyFaces.value,
   solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value}))
 function faceMenuModalPresent(){return modePieModalPresent(false,'face')||vp?.hasGrab()}
 function cancelFaceMenu(intent){if(faceMenuRequest.value===intent)faceMenuRequest.value=null}
-watch([faceMenuScope,faceMenuActions,faceMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
+watch([faceMenuScope,faceMenuActions,canBeautifyFaces,faceMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
   const intent=faceMenuRequest.value
   if(intent&&(blocked||view!==intent.view||proj!==intent.projection||!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
     faceMenuRequest.value=null;faceMenu.value?.close({restoreFocus:false})
@@ -8856,6 +8867,7 @@ async function acceptFaceMenu(kind,intent){
   if(kind==='EXTRUDE_INDIVIDUAL')return openIndividualExtrude()
   if(kind==='INSET')return openInset(host.value?.querySelector('canvas'),false)
   if(kind==='POKE')return runPokeFaces()
+  if(kind==='BEAUTIFY_FILL')return runBeautifyFaces()
   if(kind==='TRIANGULATE')return openTriangulateFaces()
   if(kind==='TRIS_TO_QUADS')return openJoinTriPair()
   if(kind==='SOLIDIFY')return openSolidifyFaces()

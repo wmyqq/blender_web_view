@@ -13,7 +13,7 @@ export const faceRows=Object.freeze([
  ['WIREFRAME','线框化','Wireframe',false],
  ['FILL','填充','Fill',false,true],
  ['FILL_GRID','网格填充','Grid Fill',false],
- ['BEAUTIFY_FILL','优化填充','Beautify Faces',false],
+ ['BEAUTIFY_FILL','优化填充','Beautify Faces',true],
  ['INTERSECT','相交（刀切）','Intersect (Knife)',false,true],
  ['INTERSECT_BOOLEAN','相交（布尔）','Intersect (Boolean)',false],
  ['FACE_SPLIT_BY_EDGES','按边拆分面','Split Faces by Edges',false,true],
@@ -21,10 +21,29 @@ export const faceRows=Object.freeze([
  ['SHADE_FLAT','平直着色','Shade Flat',true],
  ['FACE_DATA','面数据 ▸','Face Data',false,true]
 ].map(([kind,label,english,route,separator=false])=>Object.freeze({kind,label,english,route,separator})))
+// MESH84 strict subset: exactly two visible selected triangles sharing one edge,
+ // with no UV layers exposed in the current mesh snapshot.
+export function beautifyFacesPreflight(mesh,ids){
+ if(!mesh||!Array.isArray(ids)||ids.length!==2||new Set(ids).size!==2||
+    !Array.isArray(mesh.faces)||!Array.isArray(mesh.edges))return false
+ if(mesh.uvInfo?.maps?.length)return false
+ const hiddenF=new Set(mesh.hidden?.f??[]),hiddenV=new Set(mesh.hidden?.v??[]),hiddenE=new Set(mesh.hidden?.e??[])
+ const faces=ids.map(i=>mesh.faces[i])
+ if(faces.some((f,i)=>!Array.isArray(f)||f.length!==3||hiddenF.has(ids[i])||f.some(v=>hiddenV.has(v))))return false
+ const edgeMap=new Map(mesh.edges.map(([a,b],i)=>[[Math.min(a,b),Math.max(a,b)].join(':'),i]))
+ const a=new Set(faces[0]),b=new Set(faces[1])
+ const shared=[...a].filter(v=>b.has(v))
+ if(shared.length!==2)return false
+ const edge=edgeMap.get([...shared].sort((x,y)=>x-y).join(':'))
+ if(edge===undefined||hiddenE.has(edge))return false
+ const all=[...new Set([...faces[0],...faces[1]])]
+ return all.length===4&&faces[0].every(v=>Number.isSafeInteger(v))&&faces[1].every(v=>Number.isSafeInteger(v))
+}
+
 export function faceMenuAllowed(scope,{extrude=false,extrudeNormals=false,individualExtrude=false,inset=false,poke=false,
- triangulate=false,triPair=false,solidify=false,shade=false}={}){
+ triangulate=false,triPair=false,solidify=false,shade=false,beautify=false}={}){
  const enabled={EXTRUDE:extrude,EXTRUDE_NORMALS:extrudeNormals,EXTRUDE_INDIVIDUAL:individualExtrude,INSET:inset,
-   POKE:poke,TRIANGULATE:triangulate,TRIS_TO_QUADS:triPair,SOLIDIFY:solidify,SHADE_SMOOTH:shade,SHADE_FLAT:shade}
+   POKE:poke,BEAUTIFY_FILL:beautify,TRIANGULATE:triangulate,TRIS_TO_QUADS:triPair,SOLIDIFY:solidify,SHADE_SMOOTH:shade,SHADE_FLAT:shade}
  return scope?.mode==='f'?faceRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind):[]
 }
 export function canOpenFaceMenu(event,canvas){

@@ -18,7 +18,7 @@ import {switchMeshSelection} from '../../../src/mesh-selection-domains.mjs'
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=createRequire(import.meta.url)('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
 const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview',
- 'modePieModalPresent','faceMenuRequest','canExtrude','canInset','canPokeFaces','runPokeFaces','canFaceShading','runFaceShading']
+ 'modePieModalPresent','faceMenuRequest','canBeautifyFaces','runBeautifyFaces','canExtrude','canInset','canPokeFaces','runPokeFaces','canFaceShading','runFaceShading']
 const selected=appDeclarations(app,names).nodes
 const ranges=[
  appRange(app,app.source.indexOf('const triPairDialog='),app.source.indexOf('const knifeScope=')),
@@ -79,7 +79,7 @@ function runtime(t){
  args.writable=computed(()=>args.mesh.value.editable&&args.online.value&&!args.busy.value&&!args.previewing.value&&!args.inCamera.value&&args.objectPicked.value)
  const scope=effectScope();t.after(()=>scope.stop())
  const api=scope.run(()=>runAppExtraction(extraction,args,
-  ['keyboard','pointerMenuConflict','faceMenu','faceMenuRequest','cancelFaceMenu','acceptFaceMenu','openFaceMenu','faceMenuScope','faceMenuActions','faceMenuButton','faceMenuButtonDisabled','openFaceMenuFromButton',
+  ['keyboard','pointerMenuConflict','faceMenu','faceMenuRequest','cancelFaceMenu','acceptFaceMenu','openFaceMenu','faceMenuScope','faceMenuActions','faceMenuButton','faceMenuButtonDisabled','openFaceMenuFromButton','canBeautifyFaces','runBeautifyFaces',
    'triPairDialog','triPairResult','applyJoinTriPair','triangulateDialog','triangulateResult','applyTriangulateFaces']))
  let popupOptions=null
  const menu={openAt(o){popupOptions=o;return !flags.refuseOpen},close(){if(popupOptions)api.cancelFaceMenu(popupOptions.request)}}
@@ -196,4 +196,15 @@ test('actual App visible face-only Ctrl+F fallback uses same popup and clamped a
  h.mode.value='f';h.sel.value=[];assert.equal(click(),false);h.sel.value=[1]
  assert.ok(click(h.faceButton,{detail:1,clientX:800,clientY:200}));assert.deepEqual([h.options().clientX,h.options().clientY],[690,200]);h.menu.close()
  assert.equal(h.calls.length,1)
+})
+
+test('MESH84 App face route dispatches one guarded operation and retires stale selection before edit',async t=>{
+ const h=runtime(t)
+ h.mesh.value={...quad,faces:[[0,1,2],[0,2,3]],edges:[[0,1],[1,2],[2,3],[3,0],[0,2]],uvInfo:{maps:[]}}
+ h.sel.value=[0,1];h.state.value={revision:1,beautifyFacesEnabled:true}
+ assert.equal(h.canBeautifyFaces.value,true)
+ assert.equal(h.runBeautifyFaces(),true);h.sel.value=[1,0]
+ await flush();assert.equal(h.calls.length,0)
+ h.sel.value=[0,1];assert.equal(h.runBeautifyFaces(),true);await flush()
+ assert.deepEqual(h.calls,[['edit','beautify_faces',{mode:'f',ids:[0,1]},'Cube']])
 })
