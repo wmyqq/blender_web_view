@@ -5982,6 +5982,8 @@ const canWireframe=computed(()=>state.value?.wireframeEnabled===true&&canTopolog
 function runWireframe(){if(!canWireframe.value||vp?.hasGrab())return false;void edit('wireframe',{mode:'f',ids:[...sel.value],use_boundary:true,use_even_offset:true,use_relative_offset:false,use_replace:false,thickness:.1,offset:0,use_crease:false,crease_weight:0});return true}
 const canScrew=computed(()=>state.value?.screwEnabled===true&&canTopologyPreview.value&&mode.value==='e'&&sel.value.length===mesh.value?.edges?.length&&sel.value.length>0)
 function runScrew(){if(!canScrew.value||vp?.hasGrab())return false;void edit('screw',{mode:'e',ids:[...sel.value],steps:16,turns:1,center:[0,0,0],axis:[0,0,1]});return true}
+const canBlendShape=computed(()=>state.value?.blendShapeEnabled===true&&canTopologyPreview.value&&mode.value==='v'&&sel.value.length===mesh.value?.vertices?.length&&sel.value.length>0&&mesh.value?.shapeKeysEnabled===true)
+function runBlendShape(){if(!canBlendShape.value||vp?.hasGrab())return false;void edit('blend_shape',{mode:'v',ids:[...sel.value],shape:'Smile',blend:.5,add:false});return true}
 const canEdgeSplit=computed(()=>state.value?.edgeSplitEnabled===true&&canTopologyPreview.value&&mode.value==='e'&&sel.value.length===mesh.value?.edges?.length&&sel.value.length>0)
 function runEdgeSplit(){if(!canEdgeSplit.value||vp?.hasGrab())return false;void edit('edge_split',{mode:'e',ids:[...sel.value],type:'EDGE'});return true}
 
@@ -7077,6 +7079,7 @@ const opCatalog=computed(()=>{
   add('unsubdivide-edges','反细分边…',['Un-Subdivide','反细分'],'网格 › 边',canUnsubdivide.value,openUnsubdivide,'','仅支持全选、封闭、完全可见的四边面网格；确认时选择 1 或 2 次迭代。')
   add('edge-bevel-weight','边倒角权重…',['Edge Bevel Weight','Bevel Weight','设置边倒角权重'],'网格 › 边',canEdgeCrease.value,openEdgeBevelWeight,'','Edge Bevel Weight：设置绝对边权重，供权重限制的倒角修改器使用，不直接倒角。')
   add('convex-hull','凸包…',['Convex Hull','凸包'],'网格 › 顶点',canConvexHull.value,runConvexHull,'','仅支持全部可见顶点、无活动修改器、自定义法线或形态键。')
+  add('blend-shape','从形态混合',['Blend from Shape','从形态混合'],'网格 › 顶点',canBlendShape.value,runBlendShape)
   add('screw','螺旋',['Screw','螺旋'],'网格 › 边',canScrew.value,runScrew)
   add('edge-split','拆边',['Edge Split','拆边'],'网格 › 边',canEdgeSplit.value,runEdgeSplit)
   add('wireframe','线框化',['Wireframe','线框化'],'网格 › 面',canWireframe.value,runWireframe)
@@ -8764,6 +8767,7 @@ async function acceptVertexMenu(kind,intent){
   if(kind==='NEW_EDGE_FACE'){selectedOp('make');return true}
   if(kind==='CONNECT_PATH')return runConnectVertexPath()
   if(kind==='SLIDE')return openSlideVertex()
+  if(kind==='BLEND_SHAPE')return runBlendShape()
   if(kind==='SCREW')return runScrew()
   if(kind==='EDGE_SPLIT')return runEdgeSplit()
   if(kind==='WIREFRAME')return runWireframe()
