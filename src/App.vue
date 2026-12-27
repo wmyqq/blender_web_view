@@ -366,8 +366,8 @@ const axisViewGroups=[
   [['side','右视',['Right View','侧视'],'Num3'],['left','左视',['Left View'],'Ctrl Num3']],
 ]
 const mesh=computed(()=>state.value?.mesh)
-// Native Creases is on by default. Only original, verified EDGE/FLOAT
-// snapshots expose this independent native overlay control.
+// Native edge Creases is on by default. The vertex pass uses a separate
+// all-ones mask, independent of this edge-channel toggle.
 const canShowNativeEdgeCrease=computed(()=>nativeEdgeOverlay.value&&Array.isArray(mesh.value?.edgeCreases))
 const canShowNativeEdgeBevelWeight=computed(()=>nativeEdgeOverlay.value&&Array.isArray(mesh.value?.edgeBevelWeights))
 const canShowNativeEdgeSharp=computed(()=>nativeEdgeOverlay.value&&Array.isArray(mesh.value?.sharpEdges))
@@ -504,6 +504,10 @@ const labels={v:'点',e:'边',f:'面'}
 let vp, auth, ticker
 const faceOrientation=ref(false),solidColorType=ref('SINGLE'),solidColorOpen=ref(false)
 const faceNormalsOn=ref(false),vertexNormalsOn=ref(false),splitNormalsOn=ref(false),faceNormalLength=ref(FACE_NORMAL_LENGTH_DEFAULT)
+const faceCenterOn=ref(false)
+const canShowFaceCenter=computed(()=>display.value==='edit'&&mode.value==='f'&&objectPicked.value&&
+  !!mesh.value?.editable&&!mesh.value.objectHidden&&!mesh.value.elementIndexOverlay?.block&&
+  Array.isArray(mesh.value.elementIndexOverlay?.faces)&&mesh.value.elementIndexOverlay.faces.some(record=>Array.isArray(record)))
 const canShowFaceNormals=computed(()=>display.value==='edit'&&objectPicked.value&&mesh.value?.editable&&
   !mesh.value?.objectHidden&&!inCamera.value&&!previewing.value&&faceNormalsAvailable(mesh.value))
 const canShowVertexNormals=computed(()=>display.value==='edit'&&objectPicked.value&&mesh.value?.editable&&
@@ -545,7 +549,7 @@ function changeFaceNormalLength(event){
 const canShowFaceOrientation=computed(()=>objectPicked.value&&!mesh.value?.objectHidden&&!!mesh.value?.tri?.length&&
   orientationAvailable(mesh.value?.matrix,{shading:shading.value,camera:inCamera.value,timeline:previewing.value,xray:display.value==='edit'&&xray.value}))
 function toggleFaceOrientation(){if(canShowFaceOrientation.value)faceOrientation.value=!faceOrientation.value}
-function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,activeElement:activeMeshElement.value,tool:tool.value,selectBoxTool:selectBoxTool.value,selectCircleTool:selectCircleTool.value,selectLassoTool:selectLassoTool.value,wire:wire.value,nativeEdgeOverlay:nativeEdgeOverlay.value,nativeEdgeCrease:nativeEdgeCrease.value,nativeEdgeBevelWeight:nativeEdgeBevelWeight.value,nativeEdgeSharp:nativeEdgeSharp.value,nativeEdgeSeam:nativeEdgeSeam.value,shading:shading.value,materialType:solidColorType.value,previewing:previewing.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,faceNormalsOn:showFaceNormalLength.value,vertexNormalsOn:showVertexNormalLength.value,splitNormalsOn:showSplitNormalLength.value,edgeMeasureOn:edgeMeasureOn.value&&canShowEdgeMeasure.value,faceAreaOn:faceAreaOn.value&&canShowFaceArea.value,edgeAngleOn:edgeAngleOn.value&&canShowEdgeAngle.value,faceAngleOn:faceAngleOn.value&&canShowFaceAngle.value,elementIndexOn:elementIndexOn.value&&canShowElementIndex.value,edgeMeasureSpace:edgeMeasureSpace.value,faceNormalLength:faceNormalLength.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||objectDeleteOpen.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
+function syncViewport(){vp?.setState({mode:mode.value,sel:sel.value,activeElement:activeMeshElement.value,tool:tool.value,selectBoxTool:selectBoxTool.value,selectCircleTool:selectCircleTool.value,selectLassoTool:selectLassoTool.value,wire:wire.value,nativeEdgeOverlay:nativeEdgeOverlay.value,nativeEdgeCrease:nativeEdgeCrease.value,nativeEdgeBevelWeight:nativeEdgeBevelWeight.value,nativeEdgeSharp:nativeEdgeSharp.value,nativeEdgeSeam:nativeEdgeSeam.value,shading:shading.value,materialType:solidColorType.value,previewing:previewing.value,faceOrientation:faceOrientation.value&&canShowFaceOrientation.value,faceCenterOn:faceCenterOn.value&&canShowFaceCenter.value,faceNormalsOn:showFaceNormalLength.value,vertexNormalsOn:showVertexNormalLength.value,splitNormalsOn:showSplitNormalLength.value,edgeMeasureOn:edgeMeasureOn.value&&canShowEdgeMeasure.value,faceAreaOn:faceAreaOn.value&&canShowFaceArea.value,edgeAngleOn:edgeAngleOn.value&&canShowEdgeAngle.value,faceAngleOn:faceAngleOn.value&&canShowFaceAngle.value,elementIndexOn:elementIndexOn.value&&canShowElementIndex.value,edgeMeasureSpace:edgeMeasureSpace.value,faceNormalLength:faceNormalLength.value,mirror:mirror.value,cursor:!numericTransform.value&&!previewing.value?cursorWorld.value:null,objectSelection:previewing.value?emptySelection():objectSelection.value,busy:busy.value||objectDeleteOpen.value||!!numericTransform.value,display:previewing.value?'object':display.value,grid:grid.value,xray:xray.value,operandWire:operandWire.value,forbiddenObjectPicks:forbiddenObjectPicks.value})}
 function setMode(m){
   if(numericTransform.value||mode.value===m)return
   const ids=display.value==='edit'?switchMeshSelection(mesh.value,mode.value,m,sel.value):[]
@@ -556,7 +560,7 @@ function setMode(m){
 // Bulk selection and domain changes do not invent a click history.
 const meshPickHistory=shallowRef([])
 const activeMeshElement=computed(()=>meshPickHistory.value.at(-1)??null)
-watch([mode,sel,activeMeshElement,tool,selectBoxTool,selectCircleTool,selectLassoTool,wire,nativeEdgeOverlay,nativeEdgeCrease,nativeEdgeBevelWeight,nativeEdgeSharp,nativeEdgeSeam,shading,solidColorType,objectPicked,faceOrientation,canShowFaceOrientation,faceNormalsOn,canShowFaceNormals,vertexNormalsOn,canShowVertexNormals,splitNormalsOn,canShowSplitNormals,edgeMeasureOn,canShowEdgeMeasure,faceAreaOn,canShowFaceArea,edgeAngleOn,canShowEdgeAngle,faceAngleOn,canShowFaceAngle,elementIndexOn,canShowElementIndex,edgeMeasureSpace,faceNormalLength,mirror,busy,objectDeleteOpen,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
+watch([mode,sel,activeMeshElement,tool,selectBoxTool,selectCircleTool,selectLassoTool,wire,nativeEdgeOverlay,nativeEdgeCrease,nativeEdgeBevelWeight,nativeEdgeSharp,nativeEdgeSeam,shading,solidColorType,objectPicked,faceOrientation,canShowFaceOrientation,faceCenterOn,canShowFaceCenter,faceNormalsOn,canShowFaceNormals,vertexNormalsOn,canShowVertexNormals,splitNormalsOn,canShowSplitNormals,edgeMeasureOn,canShowEdgeMeasure,faceAreaOn,canShowFaceArea,edgeAngleOn,canShowEdgeAngle,faceAngleOn,canShowFaceAngle,elementIndexOn,canShowElementIndex,edgeMeasureSpace,faceNormalLength,mirror,busy,objectDeleteOpen,display,grid,xray,operandWire,previewing,objectSelection,()=>!!numericTransform.value],syncViewport,{flush:'post'})
 const vertexPickOrder=computed(()=>mode.value==='v'&&meshPickHistory.value.length===sel.value.length?meshPickHistory.value:null)
 watch([sel,mode,display],()=>{meshPickHistory.value=[]},{flush:'sync'})
 function choose(id,extend){
@@ -625,8 +629,8 @@ function selectLooseGeometry(){return selectNativeMeshTrait('LOOSE',false)}
 function selectInteriorFaces(){return selectNativeMeshTrait('INTERIOR_FACES',true)}
 function extendLooseGeometry(){return selectNativeMeshTrait('LOOSE',true)}
 function selectNativeMeshTrait(kind,extend,parameters={}){
-  const loose=kind==='LOOSE',interior=kind==='INTERIOR_FACES',sides=kind==='FACES_BY_SIDES',length=kind==='SIMILAR_EDGE_LENGTH',area=kind==='SIMILAR_FACE_AREA',direction=kind==='SIMILAR_EDGE_DIRECTION',edgeFaces=kind==='SIMILAR_EDGE_FACES',perimeter=kind==='SIMILAR_FACE_PERIMETER',normal=kind==='SIMILAR_FACE_NORMAL',material=kind==='SIMILAR_FACE_MATERIAL',faceSides=kind==='SIMILAR_FACE_SIDES',vertexEdges=kind==='SIMILAR_VERT_EDGES',vertexFaces=kind==='SIMILAR_VERT_FACES',vertexNormal=kind==='SIMILAR_VERT_NORMAL',edgeSeam=kind==='SIMILAR_EDGE_SEAM',edgeSharp=kind==='SIMILAR_EDGE_SHARPNESS',faceSmooth=kind==='SIMILAR_FACE_SMOOTH',coplanar=kind==='SIMILAR_FACE_COPLANAR',edgeAngle=kind==='SIMILAR_EDGE_FACE_ANGLE',edgeCrease=kind==='SIMILAR_EDGE_CREASE',edgeBevel=kind==='SIMILAR_EDGE_BEVEL',vertexCrease=kind==='SIMILAR_VERT_CREASE',vertexGroups=kind==='SIMILAR_VERT_GROUPS',label=vertexGroups?'相同正权重顶点组':vertexCrease?'相似点折痕权重':edgeBevel?'相似倒角权重':edgeCrease?'相似折痕权重':edgeAngle?'相邻面夹角':coplanar?'相似共面':faceSmooth?'相同平直/平滑状态':edgeSharp?'相同锐边状态':edgeSeam?'相同接缝状态':vertexNormal?'相似点法线':vertexFaces?'相邻面数量':vertexEdges?'相连边数量':faceSides?'相似多边形边数':material?'相同材质（原生 DATA 槽）':normal?'相似法线方向':perimeter?'相似周长':edgeFaces?'相邻面数量':direction?'相似边方向':area?'相似面积':length?'相似边长':sides?'按边数选面':loose?'松散几何':interior?'内部面选择':'非流形选择'
-  if(!(faceSmooth?canSelectNativeFaceSmooth.value:edgeSharp||edgeSeam||edgeCrease||edgeBevel?canSelectNativeEdgeAttribute.value:vertexNormal?canSelectNativeVertexNormal.value:vertexEdges||vertexFaces||vertexCrease||vertexGroups?canSelectNativeVertexCount.value:faceSides?canSelectNativeFaceSides.value:material?canSelectMaterial.value:edgeFaces?canSelectNativeEdgeFaceCount.value:direction||edgeAngle?canSelectNativeEdgeLength.value:area||perimeter||normal||coplanar?canSelectNativeArea.value:length?canSelectNativeEdgeLength.value:sides?canSelectNativeBySides.value:loose?canSelectLoose.value:interior?canSelectInteriorFaces.value:canSelectNonManifold.value)||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||
+  const loose=kind==='LOOSE',interior=kind==='INTERIOR_FACES',sides=kind==='FACES_BY_SIDES',length=kind==='SIMILAR_EDGE_LENGTH',area=kind==='SIMILAR_FACE_AREA',direction=kind==='SIMILAR_EDGE_DIRECTION',edgeFaces=kind==='SIMILAR_EDGE_FACES',perimeter=kind==='SIMILAR_FACE_PERIMETER',normal=kind==='SIMILAR_FACE_NORMAL',material=kind==='SIMILAR_FACE_MATERIAL',faceSides=kind==='SIMILAR_FACE_SIDES',vertexEdges=kind==='SIMILAR_VERT_EDGES',vertexFaces=kind==='SIMILAR_VERT_FACES',vertexNormal=kind==='SIMILAR_VERT_NORMAL',edgeSeam=kind==='SIMILAR_EDGE_SEAM',edgeSharp=kind==='SIMILAR_EDGE_SHARPNESS',faceSmooth=kind==='SIMILAR_FACE_SMOOTH',coplanar=kind==='SIMILAR_FACE_COPLANAR',edgeAngle=kind==='SIMILAR_EDGE_FACE_ANGLE',edgeCrease=kind==='SIMILAR_EDGE_CREASE',edgeBevel=kind==='SIMILAR_EDGE_BEVEL',vertexCrease=kind==='SIMILAR_VERT_CREASE',vertexGroups=kind==='SIMILAR_VERT_GROUPS',edgeFreestyle=kind==='SIMILAR_EDGE_FREESTYLE',faceFreestyle=kind==='SIMILAR_FACE_FREESTYLE',label=faceFreestyle?'相同Freestyle面标记':edgeFreestyle?'相同Freestyle边标记':vertexGroups?'相同正权重顶点组':vertexCrease?'相似点折痕权重':edgeBevel?'相似倒角权重':edgeCrease?'相似折痕权重':edgeAngle?'相邻面夹角':coplanar?'相似共面':faceSmooth?'相同平直/平滑状态':edgeSharp?'相同锐边状态':edgeSeam?'相同接缝状态':vertexNormal?'相似点法线':vertexFaces?'相邻面数量':vertexEdges?'相连边数量':faceSides?'相似多边形边数':material?'相同材质（原生 DATA 槽）':normal?'相似法线方向':perimeter?'相似周长':edgeFaces?'相邻面数量':direction?'相似边方向':area?'相似面积':length?'相似边长':sides?'按边数选面':loose?'松散几何':interior?'内部面选择':'非流形选择'
+  if(!(faceFreestyle?canSelectNativeFaceFreestyle.value:edgeFreestyle?canSelectNativeEdgeFreestyle.value:faceSmooth?canSelectNativeFaceSmooth.value:edgeSharp||edgeSeam||edgeCrease||edgeBevel?canSelectNativeEdgeAttribute.value:vertexNormal?canSelectNativeVertexNormal.value:vertexEdges||vertexFaces||vertexCrease||vertexGroups?canSelectNativeVertexCount.value:faceSides?canSelectNativeFaceSides.value:material?canSelectMaterial.value:edgeFaces?canSelectNativeEdgeFaceCount.value:direction||edgeAngle?canSelectNativeEdgeLength.value:area||perimeter||normal||coplanar?canSelectNativeArea.value:length?canSelectNativeEdgeLength.value:sides?canSelectNativeBySides.value:loose?canSelectLoose.value:interior?canSelectInteriorFaces.value:canSelectNonManifold.value)||insetActive.value||slideVertexActive.value||duplicateElementsActive.value||
      extrudeActive.value||vp?.hasGrab()||vp?.isCircleSelecting()||vp?.isLassoSelecting())return false
   const source=mesh.value,sourceState=state.value,selected=sel.value,historyRef=meshPickHistory.value,
     epoch=regionEpoch,revision=sourceState.revision,object=name.value,activeMode=mode.value
@@ -783,10 +787,14 @@ function applySimilarEdgeFaceCount(){
   return selectNativeMeshTrait('SIMILAR_EDGE_FACES',true,{compare})
 }
 const canSelectNativeEdgeAttribute=computed(()=>edgeSelectReady.value&&sel.value.length>0&&canSelectNativeTrait.value)
+const canSelectNativeEdgeFreestyle=computed(()=>canSelectNativeEdgeAttribute.value&&state.value?.nativeFreestyleEdgeAvailable===true)
+function selectSimilarEdgeFreestyle(){return selectNativeMeshTrait('SIMILAR_EDGE_FREESTYLE',true)}
 function selectSimilarVertexGroups(){return selectNativeMeshTrait('SIMILAR_VERT_GROUPS',true)}
 function selectSimilarEdgeSeam(){return selectNativeMeshTrait('SIMILAR_EDGE_SEAM',true)}
 function selectSimilarEdgeSharpness(){return selectNativeMeshTrait('SIMILAR_EDGE_SHARPNESS',true)}
 const canSelectNativeFaceSmooth=computed(()=>canSelectBySides.value&&sel.value.length>0&&canSelectNativeTrait.value)
+const canSelectNativeFaceFreestyle=computed(()=>canSelectNativeFaceSmooth.value&&state.value?.nativeFreestyleFaceAvailable===true)
+function selectSimilarFaceFreestyle(){return selectNativeMeshTrait('SIMILAR_FACE_FREESTYLE',true)}
 function selectSimilarFaceSmooth(){return selectNativeMeshTrait('SIMILAR_FACE_SMOOTH',true)}
 const canSelectMaterial=computed(()=>canSelectBySides.value&&sel.value.length>0&&canSelectNativeTrait.value)
 function selectBySimilarMaterial(){
@@ -2959,7 +2967,7 @@ const cursorWorld=computed(()=>{
 // Initial interactive primitives are fixed-aspect placements in actual
 // top orthographic view, on the world XY plane at cursor Z.
 const cubePlacementIntent=shallowRef(null)
-const cubePlacementAspect=ref('FIXED'),editCubePlacementAspect=ref('FIXED'),editCylinderPlacementAspect=ref('FIXED'),cylinderPlacementAspect=ref('FIXED'),conePlacementAspect=ref('FIXED'),primitiveHeightDraft=shallowRef(null),primitiveHeight=ref(1)
+const cubePlacementAspect=ref('FIXED'),editCubePlacementAspect=ref('FIXED'),editCylinderPlacementAspect=ref('FIXED'),editConePlacementAspect=ref('FIXED'),cylinderPlacementAspect=ref('FIXED'),conePlacementAspect=ref('FIXED'),primitiveHeightDraft=shallowRef(null),primitiveHeight=ref(1)
 const primitiveHeightName=computed(()=>(primitiveHeightDraft.value?.scope??cubePlacementIntent.value)?.independentCylinder?'圆柱体':'长方体')
 const primitiveHeightResult=computed(()=>primitiveHeightDraft.value?.scope.independentCylinder?
   cylinderHeightSpec(primitiveHeightDraft.value.footprint,primitiveHeight.value):
@@ -2967,9 +2975,9 @@ const primitiveHeightResult=computed(()=>primitiveHeightDraft.value?.scope.indep
 function changePrimitivePlacementAspect(e,kind){
   if(display.value==='edit'){
     const aspect=e.target.value
-    const supported=kind==='cube'&&Object.hasOwn(cardinalEditBoxPlacement,camera.value)||kind==='cylinder'&&Object.hasOwn(cardinalEditCylinderDepthPlacement,camera.value)
+    const supported=kind==='cube'&&Object.hasOwn(cardinalEditBoxPlacement,camera.value)||kind==='cylinder'&&Object.hasOwn(cardinalEditCylinderDepthPlacement,camera.value)||kind==='cone'&&Object.hasOwn(cardinalEditConeDepthPlacement,camera.value)
     if(!supported||!['FIXED','MOUSE'].includes(aspect)||!cubePlacementScope()||activePrimitivePlacement.value!==kind)return
-    cancelCubePlacement();if(kind==='cube')editCubePlacementAspect.value=aspect;else editCylinderPlacementAspect.value=aspect;activateCubePlacement(kind,false);return
+    cancelCubePlacement();if(kind==='cube')editCubePlacementAspect.value=aspect;else if(kind==='cylinder')editCylinderPlacementAspect.value=aspect;else editConePlacementAspect.value=aspect;activateCubePlacement(kind,false);return
   }
   const aspect=e.target.value,allowed=kind==='cube'?['FIXED','BOX','MOUSE']:kind==='cylinder'?['FIXED','INDEPENDENT','MOUSE']:kind==='cone'?['FIXED','MOUSE']:[]
   if((camera.value!=='top'&&!(Object.hasOwn(cardinalObjectBoxPlacement,camera.value)&&(kind==='cube'&&aspect!=='BOX'||kind==='cylinder'&&aspect!=='INDEPENDENT'||kind==='cone')))||!allowed.includes(aspect)||!cubePlacementScope()||activePrimitivePlacement.value!==kind||primitiveHeightDraft.value)return
@@ -3070,6 +3078,14 @@ const cardinalEditConePlacement={
   left:{...cardinalObjectSpherePlacement.left,marker:'LEFT_ORTHO_EDIT_CONE'},
   bottom:{...cardinalObjectSpherePlacement.bottom,marker:'BOTTOM_ORTHO_EDIT_CONE'}
 }
+const cardinalEditConeDepthPlacement={
+  top:{label:'顶视',plane:'XY',axis:2,sign:1,marker:'TOP_ORTHO_EDIT_CONE_DEPTH',rotation:[0,0,0]},
+  front:{...cardinalEditConePlacement.front,marker:'FRONT_ORTHO_EDIT_CONE_DEPTH'},
+  side:{...cardinalEditConePlacement.side,marker:'RIGHT_ORTHO_EDIT_CONE_DEPTH'},
+  back:{...cardinalEditConePlacement.back,marker:'BACK_ORTHO_EDIT_CONE_DEPTH'},
+  left:{...cardinalEditConePlacement.left,marker:'LEFT_ORTHO_EDIT_CONE_DEPTH'},
+  bottom:{...cardinalEditConePlacement.bottom,marker:'BOTTOM_ORTHO_EDIT_CONE_DEPTH'}
+}
 const editPrimitivePlacementKinds=computed(()=>{
   if(!writable.value||!mesh.value||mesh.value.objectGrabBlock!==null)return []
   if(Object.hasOwn(cardinalEditCubePlacement,camera.value))return editCubeTranslationMatrix(mesh.value.matrix)||editCubeSimilarityMatrix(mesh.value.matrix,mesh.value.scale)?(Object.hasOwn(cardinalEditConePlacement,camera.value)?['cube','uv_sphere','ico_sphere','cylinder','cone']:['cube','uv_sphere','ico_sphere','cylinder']):[]
@@ -3118,7 +3134,7 @@ function activateCubePlacement(kind='cube',toggle=true){
     host:host.value,cursor:cursorWorld.value,baseX:cursorWorld.value[0],baseZ:cursorWorld.value[2],baseY:cursorWorld.value[1],view:camera.value,frontFixed,rightFixed,backFixed,leftFixed,bottomFixed,kind,display:display.value,editMode:mode.value,oldSelection:Object.freeze([...sel.value]),object:name.value,
     rectangle:kind==='cube'&&(display.value==='object'&&(camera.value==='top'&&cubePlacementAspect.value!=='FIXED'||Object.hasOwn(cardinalObjectBoxPlacement,camera.value)&&cubePlacementAspect.value==='MOUSE')||display.value==='edit'&&Object.hasOwn(cardinalEditBoxPlacement,camera.value)&&editCubePlacementAspect.value==='MOUSE'),
     independentCylinder:kind==='cylinder'&&(display.value==='object'&&(camera.value==='top'&&cylinderPlacementAspect.value!=='FIXED'||Object.hasOwn(cardinalObjectCylinderPlacement,camera.value)&&cylinderPlacementAspect.value==='MOUSE')||display.value==='edit'&&Object.hasOwn(cardinalEditCylinderDepthPlacement,camera.value)&&editCylinderPlacementAspect.value==='MOUSE'),
-    mouseDepth:display.value==='object'&&(kind==='cube'&&cubePlacementAspect.value==='MOUSE'&&(camera.value==='top'||Object.hasOwn(cardinalObjectBoxPlacement,camera.value))||kind==='cylinder'&&cylinderPlacementAspect.value==='MOUSE'&&(camera.value==='top'||Object.hasOwn(cardinalObjectCylinderPlacement,camera.value))||kind==='cone'&&conePlacementAspect.value==='MOUSE'&&(camera.value==='top'||Object.hasOwn(cardinalObjectConePlacement,camera.value)))||display.value==='edit'&&(kind==='cube'&&Object.hasOwn(cardinalEditBoxPlacement,camera.value)&&editCubePlacementAspect.value==='MOUSE'||kind==='cylinder'&&Object.hasOwn(cardinalEditCylinderDepthPlacement,camera.value)&&editCylinderPlacementAspect.value==='MOUSE')})
+    mouseDepth:display.value==='object'&&(kind==='cube'&&cubePlacementAspect.value==='MOUSE'&&(camera.value==='top'||Object.hasOwn(cardinalObjectBoxPlacement,camera.value))||kind==='cylinder'&&cylinderPlacementAspect.value==='MOUSE'&&(camera.value==='top'||Object.hasOwn(cardinalObjectCylinderPlacement,camera.value))||kind==='cone'&&conePlacementAspect.value==='MOUSE'&&(camera.value==='top'||Object.hasOwn(cardinalObjectConePlacement,camera.value)))||display.value==='edit'&&(kind==='cube'&&Object.hasOwn(cardinalEditBoxPlacement,camera.value)&&editCubePlacementAspect.value==='MOUSE'||kind==='cylinder'&&Object.hasOwn(cardinalEditCylinderDepthPlacement,camera.value)&&editCylinderPlacementAspect.value==='MOUSE'||kind==='cone'&&Object.hasOwn(cardinalEditConeDepthPlacement,camera.value)&&editConePlacementAspect.value==='MOUSE')})
   tool.value=primitivePlacementTools[kind]
   const sphereCardinal=display.value==='object'&&kind==='uv_sphere'?cardinalObjectSpherePlacement[camera.value]:null
   const cardinalAxis=sphereCardinal?'XYZ'[sphereCardinal.axis]:''
@@ -3133,13 +3149,14 @@ function activateCubePlacement(kind='cube',toggle=true){
   const boxCardinal=kind==='cube'&&display.value==='object'&&cubePlacementIntent.value.mouseDepth?cardinalObjectBoxPlacement[camera.value]:null
   const editBoxCardinal=kind==='cube'&&display.value==='edit'&&cubePlacementIntent.value.mouseDepth?cardinalEditBoxPlacement[camera.value]:null
   const editCylinderDepth=kind==='cylinder'&&display.value==='edit'&&cubePlacementIntent.value.mouseDepth?cardinalEditCylinderDepthPlacement[camera.value]:null
-  status.value=editCylinderDepth?'标准'+editCylinderDepth.label+'正交编辑圆柱体：游标 '+'XYZ'[editCylinderDepth.axis]+' 平面拖圆形底，释放锁定，向屏幕右上定朝 '+(editCylinderDepth.sign>0?'+':'−')+'XYZ'[editCylinderDepth.axis]+' 深度；再次按左键原生追加并选择新元素，Esc取消 · 未写入存档':editBoxCardinal?'标准'+editBoxCardinal.label+'正交编辑长方体：游标 '+'XYZ'[editBoxCardinal.axis]+' 平面拖独立 '+editBoxCardinal.plane+' 矩形，释放锁定，向屏幕右上定朝 '+(editBoxCardinal.sign>0?'+':'−')+'XYZ'[editBoxCardinal.axis]+' 深度；再次按左键原生追加并选择新元素，Esc取消 · 未写入存档':coneCardinal&&cubePlacementIntent.value.mouseDepth?'标准'+coneCardinal.label+'正交圆锥体：在游标 '+'XYZ'[coneCardinal.axis]+' 平面拖圆形底，释放锁定，再向屏幕右上移动鼠标定顶尖朝 '+(coneCardinal.sign>0?'+':'−')+'XYZ'[coneCardinal.axis]+' 深度；再次按左键原生创建，Esc取消 · 未写入存档':cylinderCardinal&&cubePlacementIntent.value.mouseDepth?'标准'+cylinderCardinal.label+'正交圆柱体：在游标 '+'XYZ'[cylinderCardinal.axis]+' 平面拖圆形底，释放锁定，再向屏幕右上移动鼠标定 '+(cylinderCardinal.sign>0?'+':'−')+'XYZ'[cylinderCardinal.axis]+' 深度；再次按左键原生创建，Esc取消 · 未写入存档':boxCardinal?'标准'+boxCardinal.label+'正交长方体：在游标 '+'XYZ'[boxCardinal.axis]+' 平面拖独立 '+boxCardinal.plane+' 矩形，释放锁定，再向屏幕右上移动鼠标定 '+(boxCardinal.sign>0?'+':'−')+'XYZ'[boxCardinal.axis]+' 深度；再次按左键原生创建，Esc取消 · 未写入存档':editConeCardinal?'标准'+editConeCardinal.label+'正交编辑网格圆锥体：游标 '+'XYZ'[editConeCardinal.axis]+' 平面拖 '+editConeCardinal.plane+' 圆形底，顶尖朝 '+(editConeCardinal.sign>0?'+':'−')+'XYZ'[editConeCardinal.axis]+' 延伸底直径；顶半径0、32边、NGON，松开原生追加并选择新元素，Esc取消 · 未写入存档':editCylinderCardinal?'标准'+editCylinderCardinal.label+'正交编辑网格圆柱体：游标 '+'XYZ'[editCylinderCardinal.axis]+' 平面拖 '+editCylinderCardinal.plane+' 圆形底，朝 '+(editCylinderCardinal.sign>0?'+':'−')+'XYZ'[editCylinderCardinal.axis]+' 延伸直径；32边、NGON，松开原生追加并选择新元素，Esc取消 · 未写入存档':editIcoCardinal?'标准'+editIcoCardinal.label+'正交编辑网格棱角球：游标 '+'XYZ'[editIcoCardinal.axis]+' 平面拖 '+editIcoCardinal.plane+' 名义圆形，朝 '+(editIcoCardinal.sign>0?'+':'−')+'XYZ'[editIcoCardinal.axis]+' 偏移半径；细分2，非实际多边形轮廓，松开原生追加并选择新元素，Esc取消 · 未写入存档':editSphereCardinal?'标准'+editSphereCardinal.label+'正交编辑网格 UV 球体：游标 '+'XYZ'[editSphereCardinal.axis]+' 平面拖 '+editSphereCardinal.plane+' 圆形，朝 '+(editSphereCardinal.sign>0?'+':'−')+'XYZ'[editSphereCardinal.axis]+' 偏移半径，固定32×16；松开原生追加并选择新元素，Esc取消 · 未写入存档':editCardinal?'标准'+editCardinal.label+'正交编辑网格固定立方体：游标 '+'XYZ'[editCardinal.axis]+' 平面拖 '+editCardinal.plane+' 方形，朝 '+(editCardinal.sign>0?'+':'−')+'XYZ'[editCardinal.axis]+' 延伸同长度；松开原生追加并选择新元素，Esc取消 · 未写入存档':icoCardinal?'标准'+icoCardinal.label+'正交棱角球：游标 '+'XYZ'[icoCardinal.axis]+' 平面拖 '+icoCardinal.plane+' 名义圆形，朝 '+(icoCardinal.sign>0?'+':'−')+'XYZ'[icoCardinal.axis]+' 偏移半径；细分2，非实际多边形轮廓，松开原生创建，Esc取消 · 未写入存档':coneCardinal?'标准'+coneCardinal.label+'正交固定圆锥体：游标 '+'XYZ'[coneCardinal.axis]+' 平面拖 '+coneCardinal.plane+' 圆形底，顶尖朝 '+(coneCardinal.sign>0?'+':'−')+'XYZ'[coneCardinal.axis]+' 延伸底直径；顶半径0、32边、NGON，松开原生创建，Esc取消 · 未写入存档':cylinderCardinal?'标准'+cylinderCardinal.label+'正交固定圆柱体：游标 '+'XYZ'[cylinderCardinal.axis]+' 平面拖 '+cylinderCardinal.plane+' 圆形底，朝 '+(cylinderCardinal.sign>0?'+':'−')+'XYZ'[cylinderCardinal.axis]+' 延伸直径长度；32边、NGON、松开原生创建，Esc取消 · 未写入存档':sphereCardinal?'标准'+sphereCardinal.label+'正交 UV 球体：游标 '+cardinalAxis+' 平面拖 '+sphereCardinal.plane+' 圆形，朝 '+(sphereCardinal.sign>0?'+':'−')+cardinalAxis+' 偏移半径，固定32×16；松开原生创建，Esc取消 · 未写入存档':bottomFixed?'标准底视正交固定立方体：游标 Z 平面拖 XY 方形，朝视图（−Z）延伸同长度；松开原生创建，Esc取消 · 未写入存档':leftFixed?'标准左视正交固定立方体：游标 X 平面拖 YZ 方形，朝视图（−X）延伸同长度；松开原生创建，Esc取消 · 未写入存档':backFixed?'标准后视正交固定立方体：游标 Y 平面拖 XZ 方形，朝视图（+Y）延伸同长度；松开原生创建，Esc取消 · 未写入存档':rightFixed?'标准右视正交固定立方体：游标 X 平面拖 YZ 方形，朝视图（+X）延伸同长度；松开原生创建，Esc取消 · 未写入存档':frontFixed?'标准前视正交固定立方体：游标 Y 平面拖 XZ 方形，朝视图（−Y）延伸同长度；松开原生创建，Esc取消 · 未写入存档':display.value==='edit'?'编辑网格固定'+primitivePlacementLabels[kind]+'：顶视正交游标 Z 平面拖动，松开原生追加到当前网格并选择新元素，Esc取消 · 未写入存档':cubePlacementIntent.value.mouseDepth?'顶视正交'+(kind==='cube'?'长方体':primitivePlacementLabels[kind])+'：拖底面，释放锁定，向屏幕右上移动鼠标定正 Z 高，再次按左键确认；Esc取消 · 未写入存档':cubePlacementIntent.value.rectangle?'顶视正交长方体：拖出独立宽度 X 与深度 Y，松开后输入高度 Z 并确认 · 未写入存档':cubePlacementIntent.value.independentCylinder?'顶视正交圆柱体：拖出圆形底面半径，松开后输入独立高度 Z 并确认 · 未写入存档':'顶视正交固定比例'+primitivePlacementLabels[kind]+(kind==='cylinder'?'（高=直径）':kind==='cone'?'（高=底直径，顶半径0）':kind==='ico_sphere'?'（细分2，名义直径引导）':'')+'：在游标 Z 平面拖动对角，松开原生创建，Esc取消 · 未写入存档'
+  const editConeDepth=kind==='cone'&&display.value==='edit'&&cubePlacementIntent.value.mouseDepth?cardinalEditConeDepthPlacement[camera.value]:null
+  status.value=editConeDepth?'标准'+editConeDepth.label+'正交编辑圆锥体：游标 '+'XYZ'[editConeDepth.axis]+' 平面拖圆形底，释放锁定，向屏幕右上定顶尖朝 '+(editConeDepth.sign>0?'+':'−')+'XYZ'[editConeDepth.axis]+' 深度；再次按左键原生追加并选择新元素，Esc取消 · 未写入存档':editCylinderDepth?'标准'+editCylinderDepth.label+'正交编辑圆柱体：游标 '+'XYZ'[editCylinderDepth.axis]+' 平面拖圆形底，释放锁定，向屏幕右上定朝 '+(editCylinderDepth.sign>0?'+':'−')+'XYZ'[editCylinderDepth.axis]+' 深度；再次按左键原生追加并选择新元素，Esc取消 · 未写入存档':editBoxCardinal?'标准'+editBoxCardinal.label+'正交编辑长方体：游标 '+'XYZ'[editBoxCardinal.axis]+' 平面拖独立 '+editBoxCardinal.plane+' 矩形，释放锁定，向屏幕右上定朝 '+(editBoxCardinal.sign>0?'+':'−')+'XYZ'[editBoxCardinal.axis]+' 深度；再次按左键原生追加并选择新元素，Esc取消 · 未写入存档':coneCardinal&&cubePlacementIntent.value.mouseDepth?'标准'+coneCardinal.label+'正交圆锥体：在游标 '+'XYZ'[coneCardinal.axis]+' 平面拖圆形底，释放锁定，再向屏幕右上移动鼠标定顶尖朝 '+(coneCardinal.sign>0?'+':'−')+'XYZ'[coneCardinal.axis]+' 深度；再次按左键原生创建，Esc取消 · 未写入存档':cylinderCardinal&&cubePlacementIntent.value.mouseDepth?'标准'+cylinderCardinal.label+'正交圆柱体：在游标 '+'XYZ'[cylinderCardinal.axis]+' 平面拖圆形底，释放锁定，再向屏幕右上移动鼠标定 '+(cylinderCardinal.sign>0?'+':'−')+'XYZ'[cylinderCardinal.axis]+' 深度；再次按左键原生创建，Esc取消 · 未写入存档':boxCardinal?'标准'+boxCardinal.label+'正交长方体：在游标 '+'XYZ'[boxCardinal.axis]+' 平面拖独立 '+boxCardinal.plane+' 矩形，释放锁定，再向屏幕右上移动鼠标定 '+(boxCardinal.sign>0?'+':'−')+'XYZ'[boxCardinal.axis]+' 深度；再次按左键原生创建，Esc取消 · 未写入存档':editConeCardinal?'标准'+editConeCardinal.label+'正交编辑网格圆锥体：游标 '+'XYZ'[editConeCardinal.axis]+' 平面拖 '+editConeCardinal.plane+' 圆形底，顶尖朝 '+(editConeCardinal.sign>0?'+':'−')+'XYZ'[editConeCardinal.axis]+' 延伸底直径；顶半径0、32边、NGON，松开原生追加并选择新元素，Esc取消 · 未写入存档':editCylinderCardinal?'标准'+editCylinderCardinal.label+'正交编辑网格圆柱体：游标 '+'XYZ'[editCylinderCardinal.axis]+' 平面拖 '+editCylinderCardinal.plane+' 圆形底，朝 '+(editCylinderCardinal.sign>0?'+':'−')+'XYZ'[editCylinderCardinal.axis]+' 延伸直径；32边、NGON，松开原生追加并选择新元素，Esc取消 · 未写入存档':editIcoCardinal?'标准'+editIcoCardinal.label+'正交编辑网格棱角球：游标 '+'XYZ'[editIcoCardinal.axis]+' 平面拖 '+editIcoCardinal.plane+' 名义圆形，朝 '+(editIcoCardinal.sign>0?'+':'−')+'XYZ'[editIcoCardinal.axis]+' 偏移半径；细分2，非实际多边形轮廓，松开原生追加并选择新元素，Esc取消 · 未写入存档':editSphereCardinal?'标准'+editSphereCardinal.label+'正交编辑网格 UV 球体：游标 '+'XYZ'[editSphereCardinal.axis]+' 平面拖 '+editSphereCardinal.plane+' 圆形，朝 '+(editSphereCardinal.sign>0?'+':'−')+'XYZ'[editSphereCardinal.axis]+' 偏移半径，固定32×16；松开原生追加并选择新元素，Esc取消 · 未写入存档':editCardinal?'标准'+editCardinal.label+'正交编辑网格固定立方体：游标 '+'XYZ'[editCardinal.axis]+' 平面拖 '+editCardinal.plane+' 方形，朝 '+(editCardinal.sign>0?'+':'−')+'XYZ'[editCardinal.axis]+' 延伸同长度；松开原生追加并选择新元素，Esc取消 · 未写入存档':icoCardinal?'标准'+icoCardinal.label+'正交棱角球：游标 '+'XYZ'[icoCardinal.axis]+' 平面拖 '+icoCardinal.plane+' 名义圆形，朝 '+(icoCardinal.sign>0?'+':'−')+'XYZ'[icoCardinal.axis]+' 偏移半径；细分2，非实际多边形轮廓，松开原生创建，Esc取消 · 未写入存档':coneCardinal?'标准'+coneCardinal.label+'正交固定圆锥体：游标 '+'XYZ'[coneCardinal.axis]+' 平面拖 '+coneCardinal.plane+' 圆形底，顶尖朝 '+(coneCardinal.sign>0?'+':'−')+'XYZ'[coneCardinal.axis]+' 延伸底直径；顶半径0、32边、NGON，松开原生创建，Esc取消 · 未写入存档':cylinderCardinal?'标准'+cylinderCardinal.label+'正交固定圆柱体：游标 '+'XYZ'[cylinderCardinal.axis]+' 平面拖 '+cylinderCardinal.plane+' 圆形底，朝 '+(cylinderCardinal.sign>0?'+':'−')+'XYZ'[cylinderCardinal.axis]+' 延伸直径长度；32边、NGON、松开原生创建，Esc取消 · 未写入存档':sphereCardinal?'标准'+sphereCardinal.label+'正交 UV 球体：游标 '+cardinalAxis+' 平面拖 '+sphereCardinal.plane+' 圆形，朝 '+(sphereCardinal.sign>0?'+':'−')+cardinalAxis+' 偏移半径，固定32×16；松开原生创建，Esc取消 · 未写入存档':bottomFixed?'标准底视正交固定立方体：游标 Z 平面拖 XY 方形，朝视图（−Z）延伸同长度；松开原生创建，Esc取消 · 未写入存档':leftFixed?'标准左视正交固定立方体：游标 X 平面拖 YZ 方形，朝视图（−X）延伸同长度；松开原生创建，Esc取消 · 未写入存档':backFixed?'标准后视正交固定立方体：游标 Y 平面拖 XZ 方形，朝视图（+Y）延伸同长度；松开原生创建，Esc取消 · 未写入存档':rightFixed?'标准右视正交固定立方体：游标 X 平面拖 YZ 方形，朝视图（+X）延伸同长度；松开原生创建，Esc取消 · 未写入存档':frontFixed?'标准前视正交固定立方体：游标 Y 平面拖 XZ 方形，朝视图（−Y）延伸同长度；松开原生创建，Esc取消 · 未写入存档':display.value==='edit'?'编辑网格固定'+primitivePlacementLabels[kind]+'：顶视正交游标 Z 平面拖动，松开原生追加到当前网格并选择新元素，Esc取消 · 未写入存档':cubePlacementIntent.value.mouseDepth?'顶视正交'+(kind==='cube'?'长方体':primitivePlacementLabels[kind])+'：拖底面，释放锁定，向屏幕右上移动鼠标定正 Z 高，再次按左键确认；Esc取消 · 未写入存档':cubePlacementIntent.value.rectangle?'顶视正交长方体：拖出独立宽度 X 与深度 Y，松开后输入高度 Z 并确认 · 未写入存档':cubePlacementIntent.value.independentCylinder?'顶视正交圆柱体：拖出圆形底面半径，松开后输入独立高度 Z 并确认 · 未写入存档':'顶视正交固定比例'+primitivePlacementLabels[kind]+(kind==='cylinder'?'（高=直径）':kind==='cone'?'（高=底直径，顶半径0）':kind==='ico_sphere'?'（细分2，名义直径引导）':'')+'：在游标 Z 平面拖动对角，松开原生创建，Esc取消 · 未写入存档'
   host.value?.querySelector('canvas')?.focus({preventScroll:true})
 }
 function cubePlacementPreview(spec){
   const scope=cubePlacementScope()
   if(!scope)return
-  const circularCardinal=scope.mouseDepth?(scope.kind==='cylinder'?(scope.display==='edit'?cardinalEditCylinderDepthPlacement:cardinalObjectCylinderPlacement)[scope.view]:scope.kind==='cone'?cardinalObjectConePlacement[scope.view]:null):null
+  const circularCardinal=scope.mouseDepth?(scope.kind==='cylinder'?(scope.display==='edit'?cardinalEditCylinderDepthPlacement:cardinalObjectCylinderPlacement)[scope.view]:scope.kind==='cone'?(scope.display==='edit'?cardinalEditConeDepthPlacement:cardinalObjectConePlacement)[scope.view]:null):null
   if(circularCardinal){
     const direction=(circularCardinal.sign>0?'+':'−')+'XYZ'[circularCardinal.axis]
     status.value=spec?.stage==='depth'?(spec.height===null?'圆形底面已锁定 · 向屏幕右上移动鼠标定 '+direction+' 深度 · Esc取消 · 未写入存档':'斜投影定深 '+direction+' '+spec.height.toFixed(4)+' · 再次按左键原生创建，Esc取消 · 未写入存档'):(spec?primitivePlacementLabels[scope.kind]+'底面半径 '+spec.radius.toFixed(4)+' · 松开锁定，鼠标定深 · 未写入存档':'拖出有效圆形底面 · 未写入存档')
@@ -3187,6 +3204,20 @@ function confirmPrimitiveHeight(){
     params,at:result.at,rotation:[0,0,0]})
 }
 function commitCubePlacement(scope,spec){
+  const editConeDepth=scope?.kind==='cone'&&scope.display==='edit'&&scope.mouseDepth?cardinalEditConeDepthPlacement[scope.view]:null
+  if(editConeDepth){
+    const radius=spec?.radius,depth=spec?.depth,{axis,sign,marker,rotation}=editConeDepth,half=depth/2
+    const valid=scope===cubePlacementScope()&&editPrimitivePlacementBlock.value===null&&
+      (editCubeTranslationMatrix(mesh.value.matrix)||editCubeSimilarityMatrix(mesh.value.matrix,mesh.value.scale))&&camera.value===scope.view&&
+      Number.isFinite(radius)&&radius>=.0001&&radius<=1000&&Number.isFinite(depth)&&depth>=.0001&&depth<=1000&&Array.isArray(spec.at)&&spec.at.length===3&&
+      spec.at.every((n,i)=>Number.isFinite(n)&&Math.abs(n)+(i===axis?half:radius)<=10000)&&
+      spec.at[axis]===Math.fround(scope.cursor[axis]+sign*half)&&!modePieModalPresent()
+    if(!valid){cancelCubePlacement(editConeDepth.label+'正交编辑圆锥体放置已失效');return}
+    cubePlacementIntent.value=null;tool.value='select'
+    void edit('primitive',{kind:'cone',geometryMode:'edit',selectMode:scope.editMode,placement:marker,
+      params:{radius1:radius,radius2:0,depth,vertices:32,end_fill_type:'NGON',uv:true},at:spec.at,rotation},scope.object)
+    return
+  }
   const editConeCardinal=scope?.kind==='cone'&&scope.display==='edit'?cardinalEditConePlacement[scope.view]:null
   if(editConeCardinal){
     const radius=spec?.radius,{axis,sign,marker,rotation}=editConeCardinal
@@ -6322,12 +6353,14 @@ const opCatalog=computed(()=>{
   add('select-similar-area','按相似面积选面',['Select Similar Area','Face Area'],'选择 › 选择相似',canSelectNativeArea.value,()=>openSimilarFaceMetric('AREA'))
   add('select-similar-edge-length','按相似边长选边',['Select Similar Edge Length','Edge Length'],'选择 › 选择相似',canSelectNativeEdgeLength.value,openSimilarEdgeLength)
   add('select-similar-edge-direction','按相似方向选边',['Select Similar Edge Direction','Edge Direction'],'选择 › 选择相似',canSelectNativeEdgeLength.value,openSimilarEdgeDirection)
+  add('select-similar-edge-freestyle','按相同Freestyle边标记选边',['Select Similar Freestyle Edge Marks'],'选择 › 选择相似',canSelectNativeEdgeFreestyle.value,selectSimilarEdgeFreestyle)
   add('select-similar-edge-sharpness','按相同锐边状态选边',['Select Similar Sharpness','Edge Sharpness'],'选择 › 选择相似',canSelectNativeEdgeAttribute.value,selectSimilarEdgeSharpness)
   add('select-similar-edge-seam','按相同接缝状态选边',['Select Similar Seam','Edge Seam'],'选择 › 选择相似',canSelectNativeEdgeAttribute.value,selectSimilarEdgeSeam)
   add('select-similar-edge-bevel','按相似倒角权重选边',['Select Similar Bevel Weight','Edge Bevel Similar'],'选择 › 选择相似',canSelectNativeEdgeAttribute.value,()=>openSimilarFaceMetric('EDGE_BEVEL'))
   add('select-similar-edge-crease','按相似折痕权重选边',['Select Similar Crease','Edge Crease Similar'],'选择 › 选择相似',canSelectNativeEdgeAttribute.value,()=>openSimilarFaceMetric('EDGE_CREASE'))
   add('select-similar-edge-angle','按相似相邻面夹角选边',['Select Similar Face Angles','Edge Face Angle'],'选择 › 选择相似',canSelectNativeEdgeLength.value,()=>openSimilarFaceMetric('EDGE_FACE_ANGLE'))
   add('select-similar-edge-face-count','按相邻面数量选边',['Select Similar Edge Face Count','Amount of Faces Around an Edge'],'选择 › 选择相似',canSelectNativeEdgeFaceCount.value,openSimilarEdgeFaceCount)
+  add('select-similar-face-freestyle','按相同Freestyle面标记选面',['Select Similar Freestyle Face Marks'],'选择 › 选择相似',canSelectNativeFaceFreestyle.value,selectSimilarFaceFreestyle)
   add('select-similar-face-smooth','按相同平直/平滑状态选面',['Select Similar Flat Smooth','Face Smooth'],'选择 › 选择相似',canSelectNativeFaceSmooth.value,selectSimilarFaceSmooth)
   add('select-similar-material','按相同材质选面',['Select Similar Material','Face Material'],'选择 › 选择相似',canSelectMaterial.value,selectBySimilarMaterial)
   add('select-similar-coplanar','按相似共面选面',['Select Similar Coplanar','Face Coplanar'],'选择 › 选择相似',canSelectNativeArea.value,()=>openSimilarFaceMetric('COPLANAR'))
@@ -6788,7 +6821,7 @@ const similarScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.v
   mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
   workspace:workspace.value,localTarget:localTarget.value,objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
 const similarMenuAllowed=computed(()=>similarAllowed(similarScope.value,{vertexNormal:canSelectNativeVertexNormal.value,vertexFaces:canSelectNativeVertexCount.value,vertexEdges:canSelectNativeVertexCount.value,vertexCrease:canSelectNativeVertexCount.value,vertexGroups:canSelectNativeVertexCount.value,edgeMetric:canSelectNativeEdgeLength.value,edgeLength:canSelectNativeEdgeLength.value,
-  edgeFaceCount:canSelectNativeEdgeFaceCount.value,edgeFaceAngle:canSelectNativeEdgeLength.value,edgeCrease:canSelectNativeEdgeAttribute.value,edgeBevel:canSelectNativeEdgeAttribute.value,edgeSeam:canSelectNativeEdgeAttribute.value,edgeSharp:canSelectNativeEdgeAttribute.value,faceMetric:canSelectNativeArea.value,faceArea:canSelectNativeArea.value,faceSides:canSelectNativeFaceSides.value,facePerimeter:canSelectNativeArea.value,faceMaterial:canSelectMaterial.value,faceSmooth:canSelectNativeFaceSmooth.value,faceCoplanar:canSelectNativeArea.value}))
+  edgeFaceCount:canSelectNativeEdgeFaceCount.value,edgeFaceAngle:canSelectNativeEdgeLength.value,edgeCrease:canSelectNativeEdgeAttribute.value,edgeBevel:canSelectNativeEdgeAttribute.value,edgeSeam:canSelectNativeEdgeAttribute.value,edgeSharp:canSelectNativeEdgeAttribute.value,edgeFreestyle:canSelectNativeEdgeFreestyle.value,faceMetric:canSelectNativeArea.value,faceArea:canSelectNativeArea.value,faceSides:canSelectNativeFaceSides.value,facePerimeter:canSelectNativeArea.value,faceMaterial:canSelectMaterial.value,faceSmooth:canSelectNativeFaceSmooth.value,faceFreestyle:canSelectNativeFaceFreestyle.value,faceCoplanar:canSelectNativeArea.value}))
 function cancelSimilarMenu(intent){if(similarMenuRequest.value===intent)similarMenuRequest.value=null}
 watch([similarScope,similarMenuAllowed],([scope,allowed])=>{
   const intent=similarMenuRequest.value
@@ -6823,6 +6856,7 @@ async function acceptSimilarMenu(kind,intent){
   if(kind==='EDGE_BEVEL')return openSimilarFaceMetric('EDGE_BEVEL')
   if(kind==='EDGE_SEAM')return selectSimilarEdgeSeam()
   if(kind==='EDGE_SHARP')return selectSimilarEdgeSharpness()
+  if(kind==='EDGE_FREESTYLE')return selectSimilarEdgeFreestyle()
   if(kind==='VERT_NORMAL')return openSimilarFaceMetric('VERT_NORMAL')
   if(kind==='VERT_FACES')return openSimilarFaceMetric('VERT_FACES')
   if(kind==='VERT_EDGES')return openSimilarFaceMetric('VERT_EDGES')
@@ -6830,6 +6864,7 @@ async function acceptSimilarMenu(kind,intent){
   if(kind==='VERT_GROUPS')return selectSimilarVertexGroups()
   if(kind==='FACE_MATERIAL')return selectBySimilarMaterial()
   if(kind==='FACE_SMOOTH')return selectSimilarFaceSmooth()
+  if(kind==='FACE_FREESTYLE')return selectSimilarFaceFreestyle()
   if(kind==='FACE_AREA')return openSimilarFaceMetric('AREA')
   if(kind==='FACE_SIDES')return openSimilarFaceMetric('SIDES')
   if(kind==='FACE_PERIMETER')return openSimilarFaceMetric('PERIMETER')
@@ -9953,6 +9988,11 @@ function runEditViewportAux(id){
                   <option value="FIXED">固定比例</option><option value="BOX" :disabled="camera!=='top'">独立宽深高（数值）</option><option value="MOUSE">独立宽深高（鼠标）</option>
                 </select>
               </label>
+              <label v-if="display==='edit'&&activePrimitivePlacement==='cone'&&Object.hasOwn(cardinalEditConeDepthPlacement,camera)" class="pivot-menu" title="编辑网格固定高或独立圆形底鼠标定深，六向标准正交，顶半径0；仅平移或旋转＋正均匀缩放">
+                <select aria-label="编辑圆锥体放置比例" :value="editConePlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cone')">
+                  <option value="FIXED">高=底直径</option><option value="MOUSE">独立高（鼠标）</option>
+                </select>
+              </label>
               <label v-if="display==='edit'&&activePrimitivePlacement==='cylinder'&&Object.hasOwn(cardinalEditCylinderDepthPlacement,camera)" class="pivot-menu" title="编辑网格固定高或独立圆形底鼠标定深，六向标准正交；仅平移或旋转＋正均匀缩放">
                 <select aria-label="编辑圆柱体放置比例" :value="editCylinderPlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cylinder')">
                   <option value="FIXED">高=直径</option><option value="MOUSE">独立半径高（鼠标）</option>
@@ -10015,6 +10055,12 @@ function runEditViewportAux(id){
                   :disabled="!canShowFaceNormals||busy||!!numericTransform"
                   @click="!vp?.hasGrab()&&(faceNormalsOn=!faceNormalsOn)"
                   aria-label="显示面法线" title="显示原始网格的原生面法线向量（世界长度，几何草稿期间暂停，不写入存档）"><Icon name="faceNormal"/></button>
+                <button v-if="display==='edit'&&mode==='f'" type="button" class="viewport-native-edge-toggle"
+                  :aria-pressed="faceCenterOn"
+                  :disabled="!canShowFaceCenter||xray||shading!=='SOLID'||busy||previewing||!!numericTransform"
+                  aria-label="显示面中心（实心）"
+                  :title="xray?'穿透选择强制显示可核实的原始面中心；保持实心中心设置':shading!=='SOLID'?'实心模式支持独立面中心设置':!canShowFaceCenter?'原始面中心数据未核实':'显示原始面中心（Blender Center；实心遮挡生效；仅网页显示，不写入存档）'"
+                  @click="canShowFaceCenter&&!vp?.hasGrab()&&(faceCenterOn=!faceCenterOn)">中心</button>
                 <button :aria-pressed="grid" @click="grid=!grid" title="网格" aria-label="网格覆盖"><Icon name="grid"/></button>
                 <button :aria-pressed="wire" @click="wire=!wire" :title="display==='edit'&&nativeEdgeOverlay?'几何布线覆盖；边标记采用原生外圈，接缝＞倒角权重＞折痕＞锐边':'几何布线覆盖；旧诊断色：青色锐边、红色UV接缝、紫色锐边＋接缝；未标锐边/接缝的边品红折痕、蓝色倒角权重。'" aria-label="线框"><Icon name="stack"/></button>
                 <button v-if="display==='edit'" type="button" class="viewport-native-edge-toggle" :aria-pressed="nativeEdgeOverlay"
@@ -10025,7 +10071,7 @@ function runEditViewportAux(id){
                   :aria-pressed="nativeEdgeCrease&&canShowNativeEdgeCrease"
                   :disabled="!canShowNativeEdgeCrease||busy||previewing||!!numericTransform"
                   aria-label="显示边折痕"
-                  :title="!nativeEdgeOverlay?'仅原生边标记模式支持独立折痕显示':!canShowNativeEdgeCrease?'原始边折痕数据未核实':'显示原始边折痕（Blender Creases；不影响倒角权重、锐边、接缝或选区；仅网页显示，不写入存档）'"
+                  :title="!nativeEdgeOverlay?'仅原生边标记模式支持独立折痕显示':!canShowNativeEdgeCrease?'原始边折痕数据未核实':'显示原始边折痕（Blender Creases；顶点折痕由独立原生点覆盖显示，不受此开关影响；不写入存档）'"
                   @click="canShowNativeEdgeCrease&&!vp?.hasGrab()&&(nativeEdgeCrease=!nativeEdgeCrease)">折痕</button>
                 <button v-if="display==='edit'" type="button" class="viewport-native-edge-toggle"
                   :aria-pressed="nativeEdgeSharp&&canShowNativeEdgeSharp"
@@ -10317,6 +10363,7 @@ function runEditViewportAux(id){
                   <button v-if="mode==='e'" class="wide" :disabled="!canSelectNativeEdgeAttribute" @click="openSimilarFaceMetric('EDGE_BEVEL')">按相似倒角权重选边…</button>
                   <button v-if="mode==='e'" class="wide" title="匹配原始边的接缝标记状态，不是UV岛" :disabled="!canSelectNativeEdgeAttribute" @click="selectSimilarEdgeSeam">按相同接缝状态选边</button>
                   <button v-if="mode==='e'" class="wide" title="匹配原始边的锐边标记，不是面平直/平滑或夹角阈值" :disabled="!canSelectNativeEdgeAttribute" @click="selectSimilarEdgeSharpness">按相同锐边状态选边</button>
+                  <button v-if="mode==='e'" class="wide" title="匹配原始Freestyle边标记状态；需要支持Freestyle的Blender构建" :disabled="!canSelectNativeEdgeFreestyle" @click="selectSimilarEdgeFreestyle">按相同Freestyle边标记选边</button>
                   <button v-if="mode==='f'" class="wide" :disabled="!canSelectNativeArea" @click="openSimilarFaceMetric('AREA')">按相似面积选面…</button>
                   <button v-if="mode==='f'" class="wide" :disabled="!canSelectNativeFaceSides" @click="openSimilarFaceMetric('SIDES')">按相似多边形边数选面…</button>
                   <button v-if="mode==='f'" class="wide" :disabled="!canSelectNativeArea" @click="openSimilarFaceMetric('PERIMETER')">按相似周长选面…</button>
@@ -10324,6 +10371,7 @@ function runEditViewportAux(id){
                   <button v-if="mode==='f'" class="wide" :disabled="!canSelectNativeArea" @click="openSimilarFaceMetric('COPLANAR')">按相似共面选面…</button>
                   <button v-if="mode==='f'" class="wide" title="Blender 原生按网格 DATA 槽材质身份匹配，不按显示颜色或 OBJECT 覆盖" :disabled="!canSelectMaterial" @click="selectBySimilarMaterial">按相同材质选面</button>
                   <button v-if="mode==='f'" class="wide" title="匹配原始面的平直/平滑标记，独立于锐边和显示法线" :disabled="!canSelectNativeFaceSmooth" @click="selectSimilarFaceSmooth">按相同平直/平滑状态选面</button>
+                  <button v-if="mode==='f'" class="wide" title="匹配原始Freestyle面标记状态；需要支持Freestyle的Blender构建" :disabled="!canSelectNativeFaceFreestyle" @click="selectSimilarFaceFreestyle">按相同Freestyle面标记选面</button>
                   <button class="wide" :disabled="!canSelectNativeBySides" @click="openBySides">按边数选面…</button>
                   <button class="wide" :disabled="!canSelectLoose" @click="selectLooseGeometry">选择松散几何</button>
                   <button v-if="mode==='v'||mode==='e'" class="wide" :disabled="!canSelectNonManifold" @click="selectNonManifoldEdges">选择非流形</button>

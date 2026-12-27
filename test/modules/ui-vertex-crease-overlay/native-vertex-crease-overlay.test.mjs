@@ -1,0 +1,36 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import {nativeVertexCreaseStrengths,bindNativeVertexCrease} from '../../../src/native-vertex-crease-overlay.js'
+test('native original POINT crease quantizes high nibble ceil(*15) and rejects unknown or malformed whole channel',()=>{
+ const vals=[[0,.25],[1,.75],[2,1],[4,.625]],copy=structuredClone(vals)
+ const out=nativeVertexCreaseStrengths(vals,5)
+ assert.deepEqual([...out],[4/15,12/15,1,0,10/15].map(Math.fround))
+ assert.deepEqual(vals,copy)
+ assert.deepEqual([...nativeVertexCreaseStrengths([],2)],[0,0])
+ for(const bad of [null,[[0,.5],[0,.7]],[[5,.5]],[[0,NaN]],[[0,-.01]],[[1,1.01]],[[0,'0.5']],[[0]],[[1.2,.2]]])
+   assert.equal(nativeVertexCreaseStrengths(bad,5),null)
+})
+test('uses existing point attributes, native 9/6 ratio and crease circular ring, no uncreased shader change or ID reordering',()=>{
+ const values=nativeVertexCreaseStrengths([[0,.25],[1,.75],[2,1]],4)
+ const geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3))
+ const material=new T.PointsMaterial({size:6,sizeAttenuation:false,color:0x000000})
+ assert.ok(bindNativeVertexCrease(T,geometry,material,values,[1,3,0],true,new T.Color(0xcc0099)))
+ assert.deepEqual([...geometry.attributes.nativeVertexCrease.array],[Math.fround(.8),0,Math.fround(4/15)])
+ assert.equal(geometry.attributes.position.count,3)
+ const makeShader=()=>({uniforms:{},vertexShader:T.ShaderLib.points.vertexShader,fragmentShader:T.ShaderLib.points.fragmentShader})
+ const base=makeShader();material.onBeforeCompile(base)
+ assert.match(base.vertexShader,/nativeVertexCrease > 0.0 \? 1.5 : 1.0/)
+ assert.match(base.fragmentShader,/if \(d2 > 0.25\) discard/)
+ assert.match(base.fragmentShader,/if \(d2 > 0.125\) diffuseColor.rgb = mix/)
+ assert.equal((base.fragmentShader.match(/mix\(diffuseColor.rgb, nativeCreaseColor/g)||[]).length,2)
+ const selected=new T.PointsMaterial({size:6,vertexColors:true})
+ assert.ok(bindNativeVertexCrease(T,geometry,selected,values,[1,3,0],false,new T.Color(0xcc0099)))
+ const selectedShader=makeShader();selected.onBeforeCompile(selectedShader)
+ assert.equal((selectedShader.fragmentShader.match(/mix\(diffuseColor.rgb, nativeCreaseColor/g)||[]).length,1)
+ assert.notEqual(selected.customProgramCacheKey(),material.customProgramCacheKey())
+ const normal=new T.PointsMaterial({size:6}),plain=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([0,0,0],3))
+ assert.equal(bindNativeVertexCrease(T,plain,normal,values,[3],true,new T.Color(0xcc0099)),false)
+ assert.equal(plain.attributes.nativeVertexCrease,undefined);assert.equal(normal.size,6)
+ assert.equal(bindNativeVertexCrease(T,plain,normal,values,[4],true,new T.Color(0xcc0099)),false)
+})
