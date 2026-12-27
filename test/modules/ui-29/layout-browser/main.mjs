@@ -2,7 +2,7 @@
 // independent App tests exercise all four actual WebGL viewport instances.
 if(typeof document!=='undefined'){
  const {createQuadViewLayout,quadPaneIds}=await import('../../../../src/modules/ui-29/quad-view-layout.mjs')
- await import('../../../../src/modules/ui-29/quad-view.css')
+ await import('../../../../src/modules/ui-29/quad-view-controller.css')
  const {gizmoProjection,gizmoEndpoints}=await import('../../../../src/view-camera.js')
  const T=await import('three')
  const host=document.querySelector('#host'),controls=document.querySelector('#shared-controls'),records=[]
