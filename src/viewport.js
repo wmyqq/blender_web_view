@@ -1,3 +1,5 @@
+import {createReferenceImageLayer} from './modules/ref-02/reference-image-layer.mjs'
+import {createReferenceImagePicker} from './modules/ref-03/reference-image-pick.mjs'
 import {mountCubePlacement} from './modules/ui-cube-placement/cube-placement.mjs'
 import {viewportGrid,viewportGridAxis} from './viewport-grid.js'
 import {createObjectOriginOverlay} from './viewport-object-origins.js'
@@ -313,6 +315,7 @@ export function viewport(host, handlers){
     if(vertexNormalLayer)vertexNormalLayer.visible=vertexNormalsOn&&nativeSourceOverlayVisible
     if(splitNormalLayer)splitNormalLayer.visible=splitNormalsOn&&nativeSourceOverlayVisible
     if(!sceneView){
+      referenceImages.prepare(camera,{enabled:!localPose,selected:objectSelection.selected,active:objectSelection.active})
       renderer.render(scene,camera)
       const lengthVisible=edgeMeasureOn&&nativeSourceOverlayVisible
       const angleVisible=edgeAngleOn&&nativeSourceOverlayVisible
@@ -354,6 +357,7 @@ export function viewport(host, handlers){
     try{
       renderer.setClearColor(0x1b1b1b,1);renderer.clear()
       renderer.setViewport(r.x,h-r.y-r.h,r.w,r.h);renderer.setScissor(clip.x,clip.y,clip.w,clip.h);renderer.setScissorTest(true)
+      referenceImages.prepare(authoredCamera,{enabled:false})
       renderer.render(scene,authoredCamera)
     } finally {
       renderer.setScissorTest(false);renderer.setViewport(0,0,w,h)
@@ -362,6 +366,15 @@ export function viewport(host, handlers){
   }
   const projectionViewObserver=createProjectionViewObserver(handlers.projectionViewChanged)
   const frame=()=>{if(!scheduled) scheduled=requestAnimationFrame(()=>{scheduled=0;renderScene();projectionViewObserver.render(captureCurrentProjectionView())})}
+  const referenceImages=createReferenceImageLayer({scene,loadImage:handlers.loadReferenceImage,onChange:frame})
+  const referencePicker=createReferenceImagePicker()
+  let referencePickEntries=[],referencePickEnabled=false
+  function setReferenceImages(entries,revision,document,managementEnabled=false){
+    referencePickEntries=Array.isArray(entries)?entries:[]
+    referencePickEnabled=managementEnabled===true
+    referenceImages.sync(entries,{revision,document})
+    frame()
+  }
   function showSceneCamera(data){
     if(!data){
       endFilmDrag();sceneView=null;cameraBorder.hidden=true;host.classList.remove('show-film');orbit.enabled=!moving;choose();gizmo();frame();return true
@@ -789,6 +802,7 @@ export function viewport(host, handlers){
   function setContext(entries){
     clearContext()
     for(const d of entries){
+      if(d.referenceViewportImage===true)continue
       let item
       if(d.kind==='MESH'){
         const geometry=surfaceGeometry(d)
@@ -2023,7 +2037,9 @@ export function viewport(host, handlers){
       if(preview)return
       const candidates=localPose?[]:surroundings.children.filter(o=>o.isMesh&&o.visible)
       if(solid&&!mesh?.objectHidden)candidates.push(solved?.visible?solved:solid)
-      handlers.object?.(visibleObjectHit(rc.intersectObjects(candidates,false),camera,forbiddenObjectPicks),e.shiftKey?'viewport-xor':'replace')
+      const objectHits=rc.intersectObjects(candidates,false)
+      const picked=referencePickEnabled?referencePicker.pick({layer:referenceImages,references:referencePickEntries,raycaster:rc,camera,objectHits,ignoredNames:forbiddenObjectPicks,enabled:!localPose&&!sceneView}):visibleObjectHit(objectHits,camera,forbiddenObjectPicks)
+      handlers.object?.(picked,e.shiftKey?'viewport-xor':'replace')
       return
     }
     if(!mesh?.vertices||mesh.objectHidden)return
@@ -2761,5 +2777,5 @@ export function viewport(host, handlers){
     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
       lens,clipStart,clipEnd,camera.isOrthographicCamera)
   }
-  return {setMesh,setState,clearCubePlacement:cubePlacement.clear,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,currentProjectionView:()=>projectionViewObserver.read(captureCurrentProjectionView()),changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,releaseEditLinearPointer,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){cubePlacement.close();canvas.removeEventListener('keydown',boxSpaceDown,true);canvas.removeEventListener('keyup',boxSpaceUp,true);canvas.removeEventListener('blur',boxSpaceBlur);canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('blur',cancelEditLinearPointer);releaseEditLinearPointer();linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();configureObjectScaleAxes({X:0,Y:1,Z:2});configureRotateViewRing(true);tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();objectOrigins.close();edgeMeasurements.close();faceMeasurements.close();edgeAngles.close();faceAngles.close();elementIndices.close();proportionalCircle.remove();extrudeHandle.remove();insetHandle.remove();cancelAnimationFrame(scheduled)}}
+  return {setReferenceImages,setMesh,setState,clearCubePlacement:cubePlacement.clear,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,currentProjectionView:()=>projectionViewObserver.read(captureCurrentProjectionView()),changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,releaseEditLinearPointer,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){referenceImages.dispose();cubePlacement.close();canvas.removeEventListener('keydown',boxSpaceDown,true);canvas.removeEventListener('keyup',boxSpaceUp,true);canvas.removeEventListener('blur',boxSpaceBlur);canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('blur',cancelEditLinearPointer);releaseEditLinearPointer();linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();configureObjectScaleAxes({X:0,Y:1,Z:2});configureRotateViewRing(true);tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();objectOrigins.close();edgeMeasurements.close();faceMeasurements.close();edgeAngles.close();faceAngles.close();elementIndices.close();proportionalCircle.remove();extrudeHandle.remove();insetHandle.remove();cancelAnimationFrame(scheduled)}}
 }

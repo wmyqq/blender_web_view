@@ -4,7 +4,7 @@ import Icon from '../../Icon.vue'
 import {stepMenuSelection} from '../../menu-search.mjs'
 import {MESH_PRIMITIVES, EDIT_MESH_PRIMITIVES, searchObjectAdd, searchEditMeshAdd, visibleViewport, fitPopup, fitMenuPair} from './add-menu.mjs'
 
-const props = defineProps({enabled:{type:Boolean, default:true}})
+const props = defineProps({enabled:{type:Boolean, default:true},referenceEnabled:{type:Boolean,default:false}})
 const emit = defineEmits(['add','cancel'])
 const width = 192
 const meshPairWidth = width * 2 + 8
@@ -14,6 +14,8 @@ const open = ref(false), stage = ref('root'), active = ref(1), rootActive = ref(
 const shell = ref(null), main = ref(null), sub = ref(null), meshButton = ref(null), search = ref(null)
 const bounds = shallowRef(null), mainPosition = shallowRef(null), subPosition = shallowRef(null)
 const editOnly = ref(false)
+const imageEntries=Object.freeze([{kind:'reference-image',label:'参考 · Reference'},{kind:'background-image',label:'背景 · Background'}])
+const imageAvailable=computed(()=>!editOnly.value&&props.referenceEnabled)
 const entries = computed(() => editOnly.value ? EDIT_MESH_PRIMITIVES : MESH_PRIMITIVES)
 const results = computed(() => editOnly.value ? searchEditMeshAdd(query.value) : searchObjectAdd(query.value))
 const narrow = computed(() => (bounds.value?.width ?? 0) < meshPairWidth)
@@ -149,6 +151,10 @@ function highlightSearch() {
   if (stage.value === 'mesh') enter('root', 0)
   else if (stage.value === 'root') rootActive.value = active.value = 0
 }
+function openImage(){
+  if(!imageAvailable.value)return
+  rootActive.value=2;enter('image',0)
+}
 function openMesh(focus = true) {
   if (stage.value !== 'mesh') {
     rootActive.value = 1
@@ -167,7 +173,7 @@ watch(query, () => {
 watch(() => props.enabled, enabled => { if (!enabled) close() }, {flush:'sync'})
 
 function add(kind) {
-  if (!props.enabled || !open.value || !entries.value.some(row => row.kind === kind)) return
+  if (!props.enabled || !open.value || !entries.value.some(row => row.kind === kind)&&!(imageAvailable.value&&imageEntries.some(row=>row.kind===kind))) return
   // Native button activation or a second event cannot dispatch the same menu twice.
   const captured = intent
   close({commit:true})
@@ -184,19 +190,21 @@ function onKey(event) {
   const mode = stage.value
   if (key === 'ArrowDown' || key === 'ArrowUp') {
     prevent()
-    const count = mode === 'root' ? 2 : ['mesh','edit'].includes(mode) ? entries.value.length : results.value.length
+    const count = mode === 'root' ? (imageAvailable.value?3:2) : mode==='image'?imageEntries.length:['mesh','edit'].includes(mode) ? entries.value.length : results.value.length
     active.value = stepMenuSelection(active.value, count, key === 'ArrowDown' ? 1 : -1)
     if (mode === 'root') rootActive.value = active.value
     void focusRow({scrollIntoView:true})
     return
   }
   if (key === 'ArrowRight' && mode === 'root' && active.value === 1) { prevent(); openMesh(); return }
+  if(key==='ArrowRight'&&mode==='root'&&active.value===2){prevent();openImage();return}
+  if(key==='ArrowLeft'&&mode==='image'){prevent();enter('root',2);return}
   if (key === 'ArrowLeft' && mode === 'mesh') { prevent(); enter('root', 1); return }
   if (key === 'Enter' || (key === ' ' && mode !== 'search')) {
     prevent()
     if (event.repeat) return
-    if (mode === 'root') active.value === 0 ? openSearch() : openMesh()
-    else add((mode === 'search' ? results.value : entries.value)[active.value]?.kind)
+    if (mode === 'root') active.value === 0 ? openSearch() : active.value===2?openImage():openMesh()
+    else add((mode==='image'?imageEntries:mode === 'search' ? results.value : entries.value)[active.value]?.kind)
     return
   }
   if (mode !== 'search' && key?.length === 1 && !event.repeat) {
@@ -226,6 +234,17 @@ defineExpose({openAt, close, isOpen})
               <Icon :name="row.icon" /><span>{{row.label}}</span><small>网格</small>
             </button>
             <div v-if="!results.length" role="status" class="no-result">没有可添加的项目</div>
+          </div>
+        </template>
+        <template v-else-if="stage==='image'">
+          <button class="add-row" type="button" tabindex="-1" @click="enter('root',2)">‹ 返回添加</button>
+          <div class="divider"/>
+          <div role="menu" aria-label="图像">
+            <button v-for="(row,i) in imageEntries" :key="row.kind" type="button" role="menuitem" tabindex="-1"
+              class="add-row" :class="{active:i===active}" :data-row-index="i" :data-kind="row.kind"
+              @pointerenter="active=i" @click="add(row.kind)">
+              <Icon name="face"/><span>{{row.label}}</span>
+            </button>
           </div>
         </template>
         <template v-else-if="stage==='edit'">
@@ -262,10 +281,15 @@ defineExpose({openAt, close, isOpen})
               @pointerenter="!narrow && openMesh(false)" @click="openMesh()">
               <Icon name="logo" /><span>网格</span><small>▸</small>
             </button>
-            <button v-for="label in categories" :key="label" type="button" role="menuitem" tabindex="-1"
-              class="add-row unsupported" disabled title="此类别暂未接入">
-              <Icon :name="label==='灯光'?'light':label==='摄像机'?'camera':'face'" /><span>{{label}}</span><small>▸</small>
-            </button>
+            <template v-for="label in categories" :key="label">
+              <button v-if="label==='图像'&&imageAvailable" type="button" role="menuitem" tabindex="-1" data-row-index="2"
+                class="add-row" :class="{active:rootActive===2}" aria-haspopup="menu" @pointerenter="rootActive=2" @click="openImage">
+                <Icon name="face"/><span>图像</span><small>▸</small>
+              </button>
+              <button v-else type="button" role="menuitem" tabindex="-1" class="add-row unsupported" disabled title="此类别暂未接入">
+                <Icon :name="label==='灯光'?'light':label==='摄像机'?'camera':'face'" /><span>{{label}}</span><small>▸</small>
+              </button>
+            </template>
           </div>
         </template>
       </div>

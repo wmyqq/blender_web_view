@@ -9,6 +9,12 @@ import {faceAngleAvailable} from './native-face-angle-overlay.js'
 import {elementIndexAvailable} from './native-element-index-overlay.js'
 import {createProportionalSession,proportionalScope,nextProportionalRadius,proportionalWheelSteps} from './modules/mesh-23/proportional-session.mjs' 
 import ImportImageNotice from './modules/core-07/ImportImageNotice.vue'
+import ReferenceImageDialog from './modules/ref-01/ReferenceImageDialog.vue'
+import ReferenceImageProperties from './modules/ref-01/ReferenceImageProperties.vue'
+import ReferenceViewportProperties from './modules/ref-02/ReferenceViewportProperties.vue'
+import ReferenceManagementPanel from './modules/ref-03/ReferenceManagementPanel.vue'
+import {createReferenceImageController} from './modules/ref-01/reference-image-controller.mjs'
+import {captureReferenceScope,referenceState,referenceUploadRequest,referenceContentRequest} from './modules/ref-01/reference-image-ui.mjs'
 import {importImageWarning} from './modules/core-07/import-diagnostics.mjs'
 import {getKeyboardContext} from './modules/ui-03/keyboard-context.mjs'
 import SelectionDomainIcon from './modules/ui-domain-icons/SelectionDomainIcon.vue'
@@ -223,6 +229,8 @@ import {DropdownMenuRoot,DropdownMenuTrigger,DropdownMenuPortal,DropdownMenuCont
   CollapsibleRoot,CollapsibleTrigger,CollapsibleContent} from 'reka-ui'
 const filePicker=ref(null),host=ref(null), state=shallowRef(null), busy=ref(false), status=ref('正在连接 Blender…'), err=ref('')
 const objectDeleteOpen=ref(false)
+const referenceManagementOpen=ref(false)
+const refImageDialog=shallowRef(Object.freeze({open:false,phase:'closed',scope:null,draft:null,descriptor:null,message:''}))
 const uvPointerMenu=ref(null),uvPointerRequest=shallowRef(null)
 const edgeMenuRequest=shallowRef(null)
 const faceMenuRequest=shallowRef(null)
@@ -6489,6 +6497,111 @@ function interruptSubdivideMesh(){
 }
 function interruptWirePreviews(){interruptSubdivideWire();interruptExtrudeVertex();interruptSubdivideMesh()}
 
+// REF01: original image data is uploaded only on explicit confirm and packed by Blender.
+function referenceImageLive(skipBlock=false){
+  return {enabled:state.value?.referenceImageEnabled===true&&online.value&&!busy.value&&!previewing.value&&!inCamera.value&&
+    !numericTransform.value&&!localTarget.value&&pendingFrame.value===null&&tool.value==='select',
+    blocked:!skipBlock&&(!!modePieModalPresent(false,'reference-image',true)||!!vp?.hasGrab()),
+    display:display.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,
+    active:objectSelection.value.active,selected:[...objectSelection.value.selected],target:readOnlyObject.value}
+}
+const referenceImageAddAvailable=computed(()=>!!captureReferenceScope(referenceImageLive(true),'add')&&!refImageDialog.value.open)
+const referenceImageEditAvailable=computed(()=>!!captureReferenceScope(referenceImageLive(true),'edit')&&!refImageDialog.value.open)
+const activeReferenceImage=computed(()=>state.value?.referenceImageEnabled===true?referenceState(readOnlyObject.value):null)
+const refImageController=createReferenceImageController({
+  getLive:referenceImageLive,onState:value=>{refImageDialog.value=value},
+  async commit(intent){
+    const request=intent.action==='add'?referenceUploadRequest(intent,auth):{url:'/api/edit',init:{method:'POST',
+      headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(intent.request)}}
+    if(!request)throw Error('无效参考图像参数')
+    busy.value=true;err.value='';status.value='Blender 正在写入参考图像…'
+    try{return await api(request.url,request.init)}finally{busy.value=false}
+  },
+  onReceipt(reply,intent){
+    accept(reply,false,[])
+    if(intent.action==='add'){
+      const n=reply.referenceImage.name
+      objectSelection.value={active:n,selected:[n]};outlinerAnchor.value=null;syncViewport()
+    }
+    status.value=intent.action==='add'?'已创建原生参考图像并打包':'参考图像属性已保存'
+  },
+  onError(e){err.value=e?.message||'参考图像回执无法核验，请同步并检查存档，不要重复提交';status.value='参考图像提交需核验'}
+})
+function openReferenceImage(action='add',kind='REFERENCE'){
+  if(refImageDialog.value.open||referenceImageLive().blocked)return false
+  menubarValue.value=''
+  if(!refImageController.open(action))return false
+  if(action==='add'&&kind==='BACKGROUND')refImageController.configure({...refImageDialog.value.draft,kind})
+  return true
+}
+function closeReferenceImage(){return refImageController.close()}
+function applyReferenceImage(captured){return refImageController.apply(captured,true)}
+function loadPackedReferenceImage(reference,revision,signal){
+  const request=referenceContentRequest(reference,revision,auth,signal)
+  if(!request)return Promise.reject(Error('无效参考图像'))
+  return api(request.url,request.init)
+}
+const referenceImageCanApply=computed(()=>{void refImageDialog.value;return refImageController.canApply()})
+
+// REF02 reads actual packed native Image Empties. No arbitrary image URL enters
+// the Three scene. Native archive revision and document epoch fence async loads.
+function syncReferenceImages(){
+  const source=framePreview.value||state.value
+  const entries=state.value?.referenceViewportEnabled===true?(source?.objects||[]).flatMap(o=>{
+    const viewport=o.inspection?.referenceViewport
+    if(!viewport)return []
+    return [{...viewport,hideSelect:o.inspection?.referenceManagement?.hideSelect??o.selectableInView===false,
+      selectable:o.selectableInView!==false,hidden:!!o.hidden}]
+  }):[]
+  vp?.setReferenceImages(entries,state.value?.revision,vertexGroupDocumentEpoch.value,state.value?.referenceManagementEnabled===true)
+}
+watch([state,framePreview,vertexGroupDocumentEpoch],syncReferenceImages,{flush:'post'})
+const referenceViewportLive=computed(()=>{
+  const original=referenceImageLive(true)
+  return {...original,enabled:original.enabled&&state.value?.referenceViewportEnabled===true,
+    blocked:refImageDialog.value.open||!!modePieModalPresent(false,'reference-viewport',true)||!!vp?.hasGrab()}
+})
+async function commitReferenceViewport(request){
+  if(!request||request.op!=='reference_viewport_update'||request.revision!==state.value?.revision)
+    throw Object.assign(new Error('参考图视口版本或操作失效'),{code:409})
+  busy.value=true;err.value='';status.value='Blender 正在写入参考图视口属性…'
+  try{return await api('/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(request)})}
+  finally{busy.value=false}
+}
+function acceptReferenceViewport(reply,request){accept(reply,false,[]);status.value='参考图视口属性已保存'}
+function referenceViewportError(e){err.value=e?.message||'参考图视口回执无法核验，请同步并检查存档';status.value='参考图视口提交需核验'}
+
+// REF03 management target is independent of object-mode selection: locked and
+// hidden reference images must remain recoverable by exact name.
+const referenceManagementVisible=computed(()=>referenceManagementOpen.value&&state.value?.referenceManagementEnabled===true)
+const referenceManagementLive=computed(()=>{
+  const original=referenceImageLive(true)
+  return {...original,enabled:original.enabled&&referenceManagementVisible.value,
+    blocked:refImageDialog.value.open||!!modePieModalPresent(false,'reference-management',true)||!!vp?.hasGrab(),
+    objects:state.value?.objects||[],target:readOnlyObject.value}
+})
+async function commitReferenceManagement(request){
+  if(!request||request.op!=='reference_manage'||request.revision!==state.value?.revision||
+     !state.value?.objects?.some(o=>o.name===request.object&&o.inspection?.referenceManagement))
+    throw Object.assign(new Error('参考图管理目标或版本失效'),{code:409})
+  busy.value=true;err.value='';status.value='Blender 正在管理参考图对象…'
+  try{return await api('/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(request)})}
+  finally{busy.value=false}
+}
+function acceptReferenceManagement(reply,request){
+  accept(reply,false,[])
+  const eligible=new Set((reply.objects||[]).filter(canSelectObject).map(o=>o.name))
+  const selected=objectSelection.value.selected.filter(n=>eligible.has(n))
+  const active=eligible.has(objectSelection.value.active)?objectSelection.value.active:null
+  objectSelection.value={active,selected};outlinerAnchor.value=null
+  syncViewport();status.value='参考图管理属性已保存'
+}
+function referenceManagementError(e){err.value=e?.message||'参考图管理回执无法核验，请同步并检查存档';status.value='参考图管理提交需核验'}
+function toggleReferenceManagement(){
+  if(state.value?.referenceManagementEnabled!==true||busy.value||refImageDialog.value.open)return false
+  referenceManagementOpen.value=!referenceManagementOpen.value;return true
+}
+
 const opCatalog=computed(()=>{
   const rows=[]
   function add(id,label,aliases,path,enabled,run,shortcut='',help=''){
@@ -6669,6 +6782,12 @@ const opCatalog=computed(()=>{
   add('bake-mirror','应用镜像至原网格',['Apply Mirror','Bake Mirror Modifier'],'属性 › 修改器',canBakeMirror.value,()=>{propTab.value='mods';mirrorDetails.value=true;openBakeMirror()})
   add('mirror','镜像参数',['Mirror','Mirror Modifier'],'属性 › 修改器',writable.value,
     ()=>{setDisplay('object');propTab.value='mods';mirrorDetails.value=true;revealModifierControls('MIRROR')})
+  if(display.value==='object'){
+    add('reference-management','参考图管理…',['Reference Image Management','Manage Reference Images'],'属性 › 图像',state.value?.referenceManagementEnabled===true&&!busy.value,toggleReferenceManagement)
+    add('reference-image','添加参考图像…',['Add Reference Image','Reference Image','Add Image Empty'],'添加 › 图像',referenceImageAddAvailable.value,()=>openReferenceImage('add','REFERENCE'))
+    add('background-image','添加背景图像…',['Add Background Image','Background Image'],'添加 › 图像',referenceImageAddAvailable.value,()=>openReferenceImage('add','BACKGROUND'))
+    add('reference-image-properties','调整参考图像属性…',['Reference Image Properties','Image Empty Properties'],'属性 › 图像',referenceImageEditAvailable.value,()=>openReferenceImage('edit'))
+  }
   for(const [key,label] of primitives){
     const allowed=online.value&&!busy.value&&!previewing.value&&!modelLocked.value&&
       (display.value==='object'||(key!=='empty'&&writable.value))
@@ -6848,7 +6967,7 @@ watch(activeOp,row=>{
 },{flush:'post'})
 
 function openOperatorSearch(){
-  if(objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
+  if(refImageDialog.value.open||objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
       edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
       addDialog.value||primitiveHeightDraft.value||vp?.hasGrab()||tool.value!=='select')return false
   opSearchQuery.value='';opSearchIndex.value=0;opSearchOpen.value=true
@@ -6904,7 +7023,7 @@ function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeF
 // Shared pointer menus never dispatch across another live intent. Evaluate at
 // call time, after the later setup refs are initialized (avoid watcher TDZ).
 function pointerMenuConflict(owner){
-  return primitiveHeightDraft.value||objectDeleteOpen.value||owner!=='uv'&&uvPointerRequest.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+  return owner!=='reference-image'&&refImageDialog.value.open||primitiveHeightDraft.value||objectDeleteOpen.value||owner!=='uv'&&uvPointerRequest.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
     owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
 }
@@ -6924,7 +7043,10 @@ function acceptPointerAdd(kind,intent){
   if(!intent||pointerAddRequest.value!==intent)return false
   pointerAddRequest.value=null
   if(intent.key!==pointerAddContext.value||intent.mode!==display.value||pointerMenuConflict('add')||pointerAddModalPresent()||
-      vp?.hasGrab()||kind==='empty'&&intent.mode==='edit'||!primitives.some(([key])=>key===kind))return false
+      vp?.hasGrab()||kind==='empty'&&intent.mode==='edit')return false
+  if(['reference-image','background-image'].includes(kind))
+    return intent.mode==='object'&&referenceImageAddAvailable.value&&openReferenceImage('add',kind==='background-image'?'BACKGROUND':'REFERENCE')
+  if(!primitives.some(([key])=>key===kind))return false
   shape(kind)
   return true
 }
@@ -7842,7 +7964,7 @@ function circleBlur(){vp?.finishCircleSelect()}
 watch([state,display,mode,tool,shading,xray,busy,localTarget,workspace,objectSelection,gridFillOpen,vertexBevelOpen,individualExtrudeOpen,individualInsetOpen,checkerOpen,shrinkFattenOpen,bisectOpen,sphereOpen,extrudeNormalsOpen,splitNonplanarOpen,deleteLooseOpen,degenerateDissolveOpen,solidifyFacesOpen,spinWireOpen,outsetOpen],()=>{vp?.checkCircleSelect()},{flush:'sync'})
 
 onMounted(async()=>{
-  try{vp=viewport(host.value,{projectionViewChanged:()=>{uvViewProjectionRevision.value++},cubePlacementScope,cubePlacementPreview,commitCubePlacement,
+  try{vp=viewport(host.value,{loadReferenceImage:loadPackedReferenceImage,projectionViewChanged:()=>{uvViewProjectionRevision.value++},cubePlacementScope,cubePlacementPreview,commitCubePlacement,
     cancelCubePlacement:(scope,reason)=>{if(scope===cubePlacementIntent.value)cancelCubePlacement(reason)},select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d,space,unavailable)=>{status.value=unavailable?'局部轴不可用：对象矩阵存在剪切或不可逆 · Esc 取消':'移动'+(axis?' '+(space==='LOCAL'?'局部 ':'世界 ')+axis.toUpperCase():'')+' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · Enter 确认，Esc 取消'},
     objectGrabPreview:(axis,d,valid)=>{status.value=valid?'物体移动 '+(axis?'世界 '+axis.toUpperCase():'视平面')+
       ' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
@@ -8417,6 +8539,7 @@ watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,works
     inCamera.value,localTarget.value,tool.value,pendingFrame.value,numericTransform.value,online.value,
     state.value?.deleteEdgeLoopEnabled,deleteLoopBlocked()],interruptDeleteLoop,{flush:'sync'})
 watch(busy,()=>deleteLoopController.observe(),{flush:'sync'})
+watch(()=>[state.value?.revision,vertexGroupDocumentEpoch.value,workspace.value,display.value,objectSelection.value,readOnlyObject.value,online.value,busy.value,previewing.value,inCamera.value,numericTransform.value,localTarget.value,pendingFrame.value,tool.value],()=>refImageController.observe(),{flush:'sync'})
 const wireScopeWatch=[vertexGroupDocumentEpoch,name,()=>state.value?.revision,workspace,display,mode,mesh,()=>JSON.stringify(sel.value),
   objectSelection,objectPicked,modelLocked,previewing,inCamera,localTarget,tool,pendingFrame,numericTransform,online,camera,projection]
 // Keep the actual edit-context identity separate from reactive modal ownership.
@@ -8850,7 +8973,7 @@ const objectViewportGroups=computed(()=>{
   return [
     {id:'ov-view',label:'视图',items:viewRows},
     {id:'ov-select',label:'选择',items:selectRows},
-    {id:'ov-add',label:'添加',items:[branch('mesh-add','网格',primitivesRows),disabled('add-curve','曲线'),disabled('add-surface','曲面'),disabled('add-metaball','融球'),disabled('add-text','文本'),disabled('add-volume','体积'),disabled('add-grease-pencil','蜡笔'),sep('add-sep-types'),disabled('add-armature','骨架'),disabled('add-lattice','晶格'),disabled('add-empty-object','空物体'),disabled('add-light','灯光'),disabled('add-camera','相机')]},
+    {id:'ov-add',label:'添加',items:[branch('mesh-add','网格',primitivesRows),disabled('add-curve','曲线'),disabled('add-surface','曲面'),disabled('add-metaball','融球'),disabled('add-text','文本'),disabled('add-volume','体积'),disabled('add-grease-pencil','蜡笔'),sep('add-sep-types'),disabled('add-armature','骨架'),disabled('add-lattice','晶格'),disabled('add-empty-object','空物体'),branch('add-image','图像',[row('add-reference-image','参考',referenceImageAddAvailable.value,()=>openReferenceImage('add','REFERENCE'),' ',false),row('add-background-image','背景',referenceImageAddAvailable.value,()=>openReferenceImage('add','BACKGROUND'),' ',false)]),disabled('add-light','灯光'),disabled('add-camera','相机')]},
     {id:'object',label:'物体',items:objectRows,contentClass:'object-menubar-menu'}
   ]
 })
@@ -8864,6 +8987,7 @@ function runObjectViewportMenu(id){
   // Existing modal routes retain their own focus/close handling, including G/R,
   // Snap and deletion. Immediate viewport actions restore focus after close.
   if(item.focus){returnViewportFocus=true;menubarValue.value=''}
+  if(id==='add-reference-image'||id==='add-background-image')menubarValue.value=''
   return item.run()
 }
 
@@ -8965,7 +9089,10 @@ function runEditViewportAux(id){
 
 <template>
   <ObjectContextMenu ref="objectContextMenu" @choose="acceptObjectContext" @cancel="cancelObjectContext"/>
-  <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" @add="acceptPointerAdd" @cancel="cancelPointerAdd"/>
+  <ReferenceImageDialog :state="refImageDialog" :can-apply="referenceImageCanApply"
+    @close="closeReferenceImage" @configure="refImageController.configure" @choose="refImageController.choose" @clear-image="refImageController.clearImage"
+    @confirm="applyReferenceImage" @return-focus="contextReturnFocus"/>
+  <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" :reference-enabled="state?.referenceImageEnabled===true&&display==='object'" @add="acceptPointerAdd" @cancel="cancelPointerAdd"/>
   <ViewNavigationPie ref="viewPieMenu" @choose="acceptViewPie" @cancel="cancelViewPie"/>
   <TransformPivotPie ref="pivotPieMenu" @choose="acceptPivotPie" @cancel="cancelPivotPie"/>
   <UvPointerMenu ref="uvPointerMenu" @choose="acceptUvPointerMenu" @cancel="cancelUvPointerMenu"/>
@@ -10638,10 +10765,19 @@ function runEditViewportAux(id){
     </template>
     <template #properties>
           <div class="properties">
-            <div class="editorbar"><EditorTypeIcon kind="properties"/><b>属性</b><div class="space"></div><span class="dim ellipsis">{{activeUnselected?activeName+' · 活跃但未选':pickedName||'未选对象'}}</span></div>
+            <div class="editorbar"><EditorTypeIcon kind="properties"/><b>属性</b><div class="space"></div><button v-if="state?.referenceManagementEnabled" type="button" :aria-pressed="referenceManagementVisible" :disabled="busy" aria-label="参考图管理" @click="toggleReferenceManagement">参考图管理</button><span class="dim ellipsis">{{activeUnselected?activeName+' · 活跃但未选':pickedName||'未选对象'}}</span></div>
             <MeshWriteNotice :notice="meshReadonlyNotice"/>
-            <ReadOnlyObject v-if="readOnlyObject" :object="readOnlyObject"/>
-            <TabsRoot v-else class="inspector" v-model="propTab" orientation="vertical">
+            <ReferenceManagementPanel class="content inspect-readonly" v-if="state?.referenceManagementEnabled" v-show="referenceManagementVisible"
+              :live="referenceManagementLive" :commit="commitReferenceManagement" @receipt="acceptReferenceManagement" @error="referenceManagementError"/>
+            <ReferenceViewportProperties v-if="activeReferenceImage&&state?.referenceViewportEnabled&&readOnlyObject?.inspection?.referenceViewport" v-show="!referenceManagementVisible"
+              :live="referenceViewportLive" :commit="commitReferenceViewport" @receipt="acceptReferenceViewport" @error="referenceViewportError">
+              <ReferenceImageProperties :object="readOnlyObject" :can-edit="referenceImageEditAvailable" :revision="state?.revision"
+                :load-image="loadPackedReferenceImage" @edit="openReferenceImage('edit')"/>
+            </ReferenceViewportProperties>
+            <ReferenceImageProperties v-else-if="activeReferenceImage" v-show="!referenceManagementVisible" :object="readOnlyObject" :can-edit="referenceImageEditAvailable" :revision="state?.revision"
+              :load-image="loadPackedReferenceImage" @edit="openReferenceImage('edit')"/>
+            <ReadOnlyObject v-else-if="readOnlyObject" v-show="!referenceManagementVisible" :object="readOnlyObject"/>
+            <TabsRoot v-else v-show="!referenceManagementVisible" class="inspector" v-model="propTab" orientation="vertical">
               <TabsList class="inspector-tabs" aria-label="属性分类"><TabsTrigger v-for="[key,icon,label] in contextTabs" :key="key" :value="key" :data-context="key" :title="label" :aria-label="label"><PropertyContextIcon :context="key"/></TabsTrigger></TabsList>
               <TabsContent value="tool" class="content">
                 <h3>网格编辑 <span>{{sel.length}} {{labels[mode]}}</span></h3>
