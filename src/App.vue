@@ -228,7 +228,7 @@ import {canOpenPivotPie,pivotActions} from './modules/ui-pivot-pie/pivot-pie.mjs
 import {canOpenModePie,modePieActions} from './modules/ui-mode-pie/mode-pie.mjs'
 import MergePointerMenu from './modules/ui-merge-menu/MergePointerMenu.vue'
 import EdgePointerMenu from './modules/ui-edge-menu/EdgePointerMenu.vue'
-import {edgeMenuAllowed,unsubdividePreflight,sharpnessAnglePreflight,offsetEdgeLoopsPreflight,fillHolesPreflight,freestyleEdgePreflight,canOpenEdgeMenu} from './modules/ui-edge-menu/edge-menu.mjs'
+import {edgeMenuAllowed,unsubdividePreflight,sharpnessAnglePreflight,offsetEdgeLoopsPreflight,fillHolesPreflight,freestyleEdgePreflight,edgeCollapsePreflight,canOpenEdgeMenu} from './modules/ui-edge-menu/edge-menu.mjs'
 import SimilarPointerMenu from './modules/ui-similar-menu/SimilarPointerMenu.vue'
 import {similarAllowed,canOpenSimilarMenu} from './modules/ui-similar-menu/similar-menu.mjs'
 import VertexPointerMenu from './modules/ui-vertex-menu/VertexPointerMenu.vue'
@@ -5976,6 +5976,8 @@ function runSmoothVertices(){
 }
 const canSmoothLaplacian=computed(()=>state.value?.smoothLaplacianEnabled===true&&canTopologyPreview.value&&mode.value==='v'&&sel.value.length===mesh.value?.vertices?.length&&sel.value.length>0)
 function runSmoothLaplacian(){if(!canSmoothLaplacian.value||vp?.hasGrab())return false;void edit('smooth_laplacian',{mode:'v',ids:[...sel.value],repeat:1,lambda_factor:.5,lambda_border:.5,use_x:true,use_y:true,use_z:true,preserve_volume:false});return true}
+const canIntersectBoolean=computed(()=>state.value?.intersectBooleanEnabled===true&&canTopologyPreview.value&&mode.value==='f'&&sel.value.length===6&&sel.value.every((id,i)=>id===i))
+function runIntersectBoolean(){if(!canIntersectBoolean.value||vp?.hasGrab())return false;void edit('intersect_boolean',{mode:'f',ids:[0,1,2,3,4,5],operation:'INTERSECT',use_swap:false,use_self:false,threshold:1e-6,solver:'EXACT'});return true}
 
 const canPokeFaces=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>0&&sel.value.length<=2000)
 function runPokeFaces(){
@@ -7069,6 +7071,7 @@ const opCatalog=computed(()=>{
   add('unsubdivide-edges','反细分边…',['Un-Subdivide','反细分'],'网格 › 边',canUnsubdivide.value,openUnsubdivide,'','仅支持全选、封闭、完全可见的四边面网格；确认时选择 1 或 2 次迭代。')
   add('edge-bevel-weight','边倒角权重…',['Edge Bevel Weight','Bevel Weight','设置边倒角权重'],'网格 › 边',canEdgeCrease.value,openEdgeBevelWeight,'','Edge Bevel Weight：设置绝对边权重，供权重限制的倒角修改器使用，不直接倒角。')
   add('convex-hull','凸包…',['Convex Hull','凸包'],'网格 › 顶点',canConvexHull.value,runConvexHull,'','仅支持全部可见顶点、无活动修改器、自定义法线或形态键。')
+  add('intersect-boolean','相交（布尔）',['Intersect (Boolean)','相交（布尔）'],'网格 › 面',canIntersectBoolean.value,runIntersectBoolean)
   add('intersect-faces','相交（刀切）…',['Intersect (Knife)','相交（刀切）'],'网格 › 面',canIntersectFaces.value,openIntersectFaces,'','仅支持两个重叠共面三角面；可设置 Separate Mode、Threshold 与 Solver。')
   add('beautify-faces','优化填充面…',['Beautify Faces','优化填充'],'网格 › 面',canBeautifyFaces.value,runBeautifyFaces,'','仅支持两个共享一条边的可见三角面，先通过原生预检。')
   add('connect-vertex-pairs','连接顶点对…',['Connect Vertex Pairs','连接顶点对'],'网格 › 顶点',canConnectVertexPairs.value,runConnectVertexPairs,'','仅支持 2–8 组互不相交、可见凸四边面对角；先通过原生预检。')
@@ -7197,6 +7200,7 @@ const opCatalog=computed(()=>{
     else add('delete-object','删除对象…',['Delete Object','Object Delete'],'物体',canObjectDeleteFromSearch.value,openObjectDelete,'X / Delete','确认删除整个独立本地无材质槽网格对象，原生预检通过后才可写入。')
   }
   add('delete-edge-loop','删除边循环…',['Delete Edge Loops','Edge Loops 删除'],'网格 › 删除',deleteLoopMenuAvailable.value,openDeleteLoop,'','原生删除完整三层矩形闭壳的中部四边循环；先预览，再确认。')
+  add('edge-collapse','塌陷边',['Collapse Edge','Edge Collapse'],'网格 › 边',edgeCollapsePreflight(mesh.value,sel.value),()=>edit('edge_collapse',{mode:'e',ids:[...sel.value]},name.value),'','Blender 原生单边塌陷；仅支持一个可见边。')
   add('dissolve','溶解边',['Dissolve Edges'],'网格 › 边',canDissolveEdges.value,openDissolve)
   add('dissolve-faces','溶解面',['Dissolve Faces','溶解选面'],'网格 › 面',canDissolveFaces.value,openDissolveFaces,'','仅支持连续共面三／四边面，先原生预览，确认才写入。')
   add('slide','顶点滑移',['Vertex Slide','Slide Vertices'],'网格 › 点',canSlideVertex.value,openSlideVertex,'Shift+V')
@@ -8748,6 +8752,7 @@ async function acceptVertexMenu(kind,intent){
   if(kind==='NEW_EDGE_FACE'){selectedOp('make');return true}
   if(kind==='CONNECT_PATH')return runConnectVertexPath()
   if(kind==='SLIDE')return openSlideVertex()
+  if(kind==='INTERSECT_BOOLEAN')return runIntersectBoolean()
   if(kind==='SMOOTH_LAPLACIAN')return runSmoothLaplacian()
   if(kind==='SMOOTH')return runSmoothVertices()
   if(kind==='CREASE')return openVertexCrease()
@@ -8801,7 +8806,7 @@ const edgeMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.
   revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
 const edgeMenuActions=computed(()=>edgeMenuAllowed(edgeMenuScope.value,{extrude:canExtrude.value,bevel:canBevel.value,
-  bridge:bridgeEdgeLoopsMenuAvailable.value||canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value,unsubdivide:canUnsubdivide.value,sharpnessAngle:canSharpnessAngle.value,offsetLoops:canOffsetLoops.value,fillHoles:canFillHoles.value,freestyleEdge:freestyleEdgePreflight(mesh.value,sel.value),subdivide:subdivideWireMenuAvailable.value,subdivideNative:subdivideMeshMenuAvailable.value}))
+  bridge:bridgeEdgeLoopsMenuAvailable.value||canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value,unsubdivide:canUnsubdivide.value,sharpnessAngle:canSharpnessAngle.value,offsetLoops:canOffsetLoops.value,fillHoles:canFillHoles.value,freestyleEdge:freestyleEdgePreflight(mesh.value,sel.value),edgeCollapse:edgeCollapsePreflight(mesh.value,sel.value),subdivide:subdivideWireMenuAvailable.value,subdivideNative:subdivideMeshMenuAvailable.value}))
 function edgeMenuModalPresent(){return modePieModalPresent(false,'edge')||vp?.hasGrab()}
 function cancelEdgeMenu(intent){if(edgeMenuRequest.value===intent)edgeMenuRequest.value=null}
 watch([edgeMenuScope,edgeMenuActions,canUnsubdivide,canSharpnessAngle,canOffsetLoops,canFillHoles,edgeMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
@@ -8850,6 +8855,10 @@ async function acceptEdgeMenu(kind,intent){
   if(kind==='MARK_FREESTYLE'||kind==='CLEAR_FREESTYLE'){
     if(!freestyleEdgePreflight(mesh.value,sel.value))return false
     return edit('freestyle_edge',{mode:'e',ids:[...sel.value],clear:kind==='CLEAR_FREESTYLE'},name.value)
+  }
+  if(kind==='EDGE_COLLAPSE'){
+    if(!edgeCollapsePreflight(mesh.value,sel.value))return false
+    return edit('edge_collapse',{mode:'e',ids:[...sel.value]},name.value)
   }
   if(kind==='BEVEL_WEIGHT')return openEdgeBevelWeight()
   if(kind==='CREASE')return openEdgeCrease()
