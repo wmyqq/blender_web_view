@@ -1,15 +1,15 @@
 """Persistent Blender background worker. All coordinates are Blender object-local."""
 import bpy
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-95"))
-try:
-    from intersect_boolean import apply_intersect_boolean
-finally:
-    sys.path.pop(0)
 import bmesh
 import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-95"))
+try:
+    from intersect_boolean import apply_intersect_boolean
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-94"))
 try:
     from native_freestyle_edge import apply_freestyle_edge
