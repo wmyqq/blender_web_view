@@ -15,8 +15,8 @@ export const vertexRows=Object.freeze([
  ['SMOOTH','平滑顶点','Smooth Vertices',true],
  ['SMOOTH_LAPLACIAN','拉普拉斯平滑顶点','Smooth Vertices (Laplacian)',true],
  ['CREASE','顶点折痕','Vertex Crease',true,true],
- ['BLEND_SHAPE','从形态混合','Blend from Shape',false,true],
- ['PROPAGATE_SHAPES','传播到全部形态','Propagate to Shapes',false],
+ ['BLEND_SHAPE','从形态混合','Blend from Shape',true,true],
+ ['PROPAGATE_SHAPES','传播到全部形态','Propagate to Shapes',true],
  ['VERTEX_GROUPS','顶点组 ▸','Vertex Groups',false,true],
  ['HOOKS','钩挂 ▸','Hooks',false],
  ['VERTEX_PARENT','顶点父级','Make Vertex Parent',false,true]
