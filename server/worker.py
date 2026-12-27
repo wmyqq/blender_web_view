@@ -1,5 +1,10 @@
 """Persistent Blender background worker. All coordinates are Blender object-local."""
 import bpy
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-102"))
+try:
+    from native_average_normals import apply_average_normals
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-101"))
 try:
     from screw import apply_screw
@@ -7264,6 +7269,8 @@ def execute(p):
             selected=apply_edge_collapse(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'freestyle_face':
             selected=apply_freestyle_face(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        elif op == 'average_normals':
+            selected=apply_average_normals(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'unsubdivide':
             selected=apply_unsubdivide(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'edge_slide':
