@@ -9280,6 +9280,7 @@ const viewportViewRows=computed(()=>[
     viewportMenuRow('save-view','保存当前视角到 Blender',canSaveView.value,openViewSave,'',false)
   ])
 
+const objectGroupDeleteRows=version=>version==='5.3.1'?['global','delete']:version==='4.3.2'?['delete','global']:['delete']
 const objectViewportGroups=computed(()=>{
   const row=viewportMenuRow,sep=viewportMenuSep,branch=viewportMenuBranch
   const disabled=(id,label)=>({id,label,enabled:false,unimplemented:true})
@@ -9330,22 +9331,30 @@ const objectViewportGroups=computed(()=>{
       {...row(item.kind,item.label,topSnapAllowed.value.includes(item.kind),()=>chooseTopSnap(item.kind),'',false),title:item.english,unimplemented:!item.route}
     ]),{contentClass:'object-menubar-snap',ariaLabel:'吸附 Snap'}),
     sep('object-sep-1'),
-    row('duplicate','独立复制对象',canDuplicate.value&&!localTarget.value,()=>openDuplicate(),'Shift+D',false),
-    row('duplicate-linked','创建共享网格副本',canDuplicate.value&&!localTarget.value,()=>openDuplicate(true),'Alt+D',false),
-    row('join','合并为活动对象',!!joinPair.value,openJoin,'Ctrl+J',false),
+    branch('duplicate','复制',[
+      row('duplicate','独立复制对象',canDuplicate.value&&!localTarget.value,()=>openDuplicate(),'Shift+D',false),
+      row('duplicate-linked','创建共享网格副本',canDuplicate.value&&!localTarget.value,()=>openDuplicate(true),'Alt+D',false),
+      row('join','合并为活动对象',!!joinPair.value,openJoin,'Ctrl+J',false)
+    ]),
     row('apply','应用对象变换',canApplyTransform.value,openApplyTransform,'Ctrl+A',false),
     row('rename','重命名对象',canRename.value,openRename,'F2',false),
     sep('object-sep-2'),
-    row('single-user','解除选中对象的网格共享',canMakeSingleUser.value,openSingleUserMesh,'',false),
-    row('boolean','快速布尔（两个所选网格）',!!quickBoolPair.value,()=>openQuickDifference(),'',false),
-    sep('object-sep-3'),
     branch('showhide','显示／隐藏',[
-      row('hide-selected','隐藏所选对象',canHideObjects.value,hideSelectedObjects,'H'),
-      row('hide-unselected','隐藏未选网格',canHideUnselectedObjects.value,hideUnselectedObjects,'Shift+H'),
-      row('reveal','显示隐藏对象',canRevealObjects.value,revealHiddenObjects,'Alt+H')]),
-    ...(state.value?.objectDeleteEnabled===true?[row('delete-object',objectDeleteScope.value?.material?'删除对象并保留材质（Fake User）…':'删除对象…',!!objectDeleteScope.value,launchObjectDeleteFromMenu,'X / Delete',false)]:[])
+      row('reveal','显示隐藏对象',canRevealObjects.value,revealHiddenObjects,'Alt+H',false),
+      sep('object-showhide-sep'),
+      row('hide-selected','隐藏所选对象',canHideObjects.value,hideSelectedObjects,'H',false),
+      row('hide-unselected','隐藏未选网格',canHideUnselectedObjects.value,hideUnselectedObjects,'Shift+H',false)
+    ]),
+    sep('object-sep-3'),
+    branch('delete-group','删除',objectGroupDeleteRows(state.value?.version).map(entry=>entry==='global'?
+      disabled('delete-global','全局删除'):row('delete-object','删除对象…',!!objectDeleteScope.value,launchObjectDeleteFromMenu,'X / Delete',false))),
+    sep('object-sep-4'),
+    branch('blender-link-extensions','Blender Link 扩展',[
+      ...(state.value?.objectDeleteEnabled===true&&objectDeleteScope.value?.material?[row('delete-preserve','删除对象并保留材质（Fake User）…',!!objectDeleteScope.value,launchObjectDeleteFromMenu,'',false)]:[]),
+      row('single-user','解除选中对象的网格共享',canMakeSingleUser.value,openSingleUserMesh,'',false),
+      row('boolean','快速布尔（两个所选网格）',!!quickBoolPair.value,()=>openQuickDifference(),'',false)
+    ])
   ]
-  return [
     {id:'ov-view',label:'视图',items:viewRows},
     {id:'ov-select',label:'选择',items:selectRows},
     {id:'ov-add',label:'添加',items:[branch('mesh-add','网格',primitivesRows),disabled('add-curve','曲线'),disabled('add-surface','曲面'),disabled('add-metaball','融球'),disabled('add-text','文本'),disabled('add-volume','体积'),disabled('add-grease-pencil','蜡笔'),sep('add-sep-types'),disabled('add-armature','骨架'),disabled('add-lattice','晶格'),disabled('add-empty-object','空物体'),branch('add-image','图像',[row('add-reference-image','参考',referenceImageAddAvailable.value,()=>openReferenceImage('add','REFERENCE'),' ',false),row('add-background-image','背景',referenceImageAddAvailable.value,()=>openReferenceImage('add','BACKGROUND'),' ',false)]),disabled('add-light','灯光'),disabled('add-camera','相机')]},
