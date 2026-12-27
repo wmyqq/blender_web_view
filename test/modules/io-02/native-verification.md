@@ -27,3 +27,5 @@ node test/modules/io-02/verify_http_mesh_export.mjs --app . --fbx-gn-only --evid
 普通对照首轮的六组 export/reimport、R1 与 Undo 已通过；在重启服务进入故障验收时遇到并行 Vite 清空 dist 的环境中断，因此保留 `ordinary-result.json` 作为先前已通过阶段证据，并独立运行 `--fault-only`，`fault-result.json` 已记录六项未写入检查通过。若无需浏览器交互，验证服务可在稳定 dist 的临时接线副本中运行，避免并行构建冲突。
 
 FBX 关闭材质必须保留材质条件驱动的几何节点结果，而非在求值前清空源材质槽；`--fbx-gn-only` 构造基于 Material Selection 的 Geometry Nodes 选择一侧三角形，材质开/关的原生回读几何应一致，仅材质记录变化。
+
+最终完整重跑已消除临时构建竞争：`native-http-result.json` 记录 6 个原生比较与 43 个不变检查，包含普通和故障阶段；累计跨场景、OBJ 材质隔离与 FBX GN 为 58 个不变检查和 13 次独立原生重开。

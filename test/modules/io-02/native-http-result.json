@@ -1,0 +1,105 @@
+{
+  "blender": "4.3.2",
+  "exported": [
+    {
+      "label": "selected OBJ raw",
+      "format": "OBJ",
+      "scope": "SELECTED",
+      "faces": 1,
+      "bytes": 942,
+      "files": [
+        "scene.mtl",
+        "scene.obj",
+        "tex-0000-Packed-Source-Texture.png"
+      ],
+      "axis": [
+        "-Z",
+        "Y"
+      ],
+      "scale": 1,
+      "materials": true
+    },
+    {
+      "label": "selected OBJ Mirror/nondefault axes and scale",
+      "format": "OBJ",
+      "scope": "SELECTED",
+      "faces": 2,
+      "bytes": 1022,
+      "files": [
+        "scene.mtl",
+        "scene.obj",
+        "tex-0000-Packed-Source-Texture.png"
+      ],
+      "axis": [
+        "X",
+        "Z"
+      ],
+      "scale": 2,
+      "materials": true
+    },
+    {
+      "label": "whole scene OBJ without materials",
+      "format": "OBJ",
+      "scope": "SCENE",
+      "faces": 1,
+      "bytes": 388,
+      "files": [
+        "scene.obj"
+      ],
+      "axis": [
+        "-Z",
+        "Y"
+      ],
+      "scale": 1,
+      "materials": false
+    },
+    {
+      "label": "selected FBX raw",
+      "format": "FBX",
+      "scope": "SELECTED",
+      "faces": 1,
+      "bytes": 19052,
+      "files": null,
+      "axis": [
+        "-Z",
+        "Y"
+      ],
+      "scale": 1,
+      "materials": true
+    },
+    {
+      "label": "selected FBX Mirror/scale/axes",
+      "format": "FBX",
+      "scope": "SELECTED",
+      "faces": 2,
+      "bytes": 19132,
+      "files": null,
+      "axis": [
+        "X",
+        "Z"
+      ],
+      "scale": 0.25,
+      "materials": true
+    },
+    {
+      "label": "whole scene FBX without materials",
+      "format": "FBX",
+      "scope": "SCENE",
+      "faces": 1,
+      "bytes": 26044,
+      "files": null,
+      "axis": [
+        "-Z",
+        "Y"
+      ],
+      "scale": 1,
+      "materials": false
+    }
+  ],
+  "unchangedChecks": 43,
+  "realRevisionFence": true,
+  "byteExactUndo": true,
+  "disabled": true,
+  "missingOutputClean": true,
+  "missingTexture": true
+}

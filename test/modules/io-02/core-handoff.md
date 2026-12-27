@@ -38,3 +38,4 @@ node io02-browser-probe.mjs --app . --source /tmp/io02-source.blend --layout com
 - 主分支同期另一 Dot 已合并 MAT21（7b926f8）；本卡 standalone 接线补丁对最新主分支 apply --check 通过。
 - 普通6个独立原生比较＋37项逐字节不变验证、真实 R1 界限和逐字节 Undo；故障独立补跑6项（disable、模拟成功但无文件、缺失纹理的 OBJ/FBX 拒绝、关闭材质时可正常重开）。另跨场景四组/12项及 OBJ 材质隔离一组/1项，共11组完整 native 对照、56项不变检查。普通首轮在后续重启遇本机 Vite 清空 dist，故障阶段单独重跑通过；见 `ordinary-result.json`、`fault-result.json`，不把这次构建竞争误报为导出故障。
 - 最终独立 FBX GN 追加对照：direct native material-on 与 HTTP 相同；HTTP on/off 原生重导入同一三角形坐标、矩阵、UV 完全一致，on 保留两个 material IDs，off 为0；2次档案/历史/版本/临时文件不变。见 `fbx-gn-result.json`。累计13组独立 native 重开（6常规+4跨场景+1 OBJ材质隔离+2 FBX GN）和58项不变检查；另含独立故障与重启验证。
+- 最终在稳定 dist 私有接线副本完整重跑普通+故障阶段：6/6 原生 oracle 对照、43项不变、R1 与 byte Undo、禁用/缺失输出/缺失纹理均通过。见 `native-http-result.json`；该43项包含先前37+6，不重复计数，连同其他专项仍合计58。
