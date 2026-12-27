@@ -1,0 +1,127 @@
+{
+  "blender": "4.3.2",
+  "creates": [
+    {
+      "object": "正面参考",
+      "kind": "REFERENCE",
+      "format": "PNG",
+      "dimensions": [
+        3,
+        2
+      ],
+      "packedBytes": 92,
+      "sha256": "6695e370736e9872c0b570583d862a7ce6594612b2a13e5492061eeb3fdf389c",
+      "opacity": 0.3709999918937683,
+      "displaySize": 4.125,
+      "depth": "DEFAULT",
+      "side": "DOUBLE_SIDED"
+    },
+    {
+      "object": "Side Blueprint",
+      "kind": "BACKGROUND",
+      "format": "JPEG",
+      "dimensions": [
+        5,
+        3
+      ],
+      "packedBytes": 693,
+      "sha256": "1e0f0277de079243f45da3db1076b83f9c62b783412ca4ad873cdc9ae63cec85",
+      "opacity": 0.6420000195503235,
+      "displaySize": 2.875,
+      "depth": "BACK",
+      "side": "FRONT"
+    },
+    {
+      "object": "正面参考.001",
+      "kind": "REFERENCE",
+      "format": "PNG",
+      "dimensions": [
+        3,
+        2
+      ],
+      "packedBytes": 92,
+      "sha256": "6695e370736e9872c0b570583d862a7ce6594612b2a13e5492061eeb3fdf389c",
+      "opacity": 0.19300000369548798,
+      "displaySize": 1.375,
+      "depth": "DEFAULT",
+      "side": "DOUBLE_SIDED"
+    }
+  ],
+  "updates": [
+    {
+      "object": "Existing Packed",
+      "opacity": 0.43799999356269836,
+      "displaySize": 8.25,
+      "exactPackedUnchanged": true,
+      "authoredOffsetAndTransformPreserved": true
+    },
+    {
+      "object": "Existing Packed",
+      "opacity": 0,
+      "displaySize": 0.25,
+      "exactPackedUnchanged": true,
+      "authoredOffsetAndTransformPreserved": true
+    },
+    {
+      "object": "Side Blueprint",
+      "opacity": 1,
+      "displaySize": 7.625,
+      "exactPackedUnchanged": true,
+      "authoredOffsetAndTransformPreserved": true
+    }
+  ],
+  "zeroWrite": [
+    "no token",
+    "wrong origin",
+    "missing origin",
+    "wrong input type",
+    "stale revision",
+    "duplicate query field",
+    "foreign query field",
+    "no filename",
+    "parent traversal filename",
+    "Windows path filename",
+    "URL-like filename",
+    "control filename",
+    "extension versus signature",
+    "not allowed format",
+    "bad native kind",
+    "bad opacity",
+    "bad size",
+    "nonfinite opacity",
+    "invalid payload",
+    "PNG width outside bound",
+    "corrupt PNG CRC",
+    "truncated PNG",
+    "truncated JPEG",
+    "oversize bytes",
+    "create via ordinary edit JSON",
+    "concurrent same-revision loser",
+    "wrong target type",
+    "mesh target",
+    "hidden target",
+    "locked target",
+    "unpacked target",
+    "missing target",
+    "bad opacity update",
+    "extra update field",
+    "stale update",
+    "no-op update Existing Packed at opacity 0.438",
+    "no-op update Existing Packed at opacity 0",
+    "no-op update Side Blueprint at opacity 1",
+    "packed GET no token",
+    "packed GET wrong origin",
+    "packed GET stale revision",
+    "packed GET invalid target",
+    "packed GET unpacked target",
+    "disabled create",
+    "disabled update",
+    "disabled packed GET"
+  ],
+  "undo": 6,
+  "redo": 6,
+  "portablePackedReopen": true,
+  "exactSourceAndInputs": true,
+  "restarts": 1,
+  "packedRead": 9
+}
