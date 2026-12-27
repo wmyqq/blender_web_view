@@ -3179,14 +3179,14 @@ function cubePlacementPreview(spec){
   if(circularCardinal){
     const direction=(circularCardinal.sign*(spec?.height<0?-1:1)>0?'+':'−')+'XYZ'[circularCardinal.axis]
     const farDirection=(circularCardinal.sign>0?'−':'+')+'XYZ'[circularCardinal.axis]
-    status.value=spec?.stage==='depth'?(spec.height===null?'圆形底面已锁定 · 向屏幕右上定 '+direction+(scope.display==='object'||scope.kind==='cube'?'／左下定 '+farDirection:'')+' 深度 · Esc取消 · 未写入存档':'斜投影定深 '+direction+' '+Math.abs(spec.height).toFixed(4)+' · 再次按左键原生创建，Esc取消 · 未写入存档'):(spec?primitivePlacementLabels[scope.kind]+'底面半径 '+spec.radius.toFixed(4)+' · 松开锁定，鼠标定深 · 未写入存档':'拖出有效圆形底面 · 未写入存档')
+    status.value=spec?.stage==='depth'?(spec.height===null?'圆形底面已锁定 · 向屏幕右上定 '+direction+(scope.display==='object'||scope.display==='edit'?'／左下定 '+farDirection:'')+' 深度 · Esc取消 · 未写入存档':'斜投影定深 '+direction+' '+Math.abs(spec.height).toFixed(4)+' · 再次按左键原生创建，Esc取消 · 未写入存档'):(spec?primitivePlacementLabels[scope.kind]+'底面半径 '+spec.radius.toFixed(4)+' · 松开锁定，鼠标定深 · 未写入存档':'拖出有效圆形底面 · 未写入存档')
     return
   }
   const boxCardinal=scope.kind==='cube'&&scope.mouseDepth?(scope.display==='edit'?cardinalEditBoxPlacement:cardinalObjectBoxPlacement)[scope.view]:null
   if(boxCardinal){
     const direction=(boxCardinal.sign*(spec?.height<0?-1:1)>0?'+':'−')+'XYZ'[boxCardinal.axis]
     const farDirection=(boxCardinal.sign>0?'−':'+')+'XYZ'[boxCardinal.axis]
-    status.value=spec?.stage==='depth'?(spec.height===null?'底面已锁定 · 向屏幕右上定 '+direction+(scope.display==='object'||scope.kind==='cube'?'／左下定 '+farDirection:'')+' 深度 · Esc取消 · 未写入存档':'斜投影定深 '+direction+' '+Math.abs(spec.height).toFixed(4)+' · 再次按左键原生创建，Esc取消 · 未写入存档'):(spec?'长方体底面 '+[0,1,2].filter(i=>i!==boxCardinal.axis).map(i=>'XYZ'[i]+' '+spec[boxCardinal.worldKeys[i]].toFixed(4)).join(' × ')+' · 松开锁定，鼠标定深 · 未写入存档':'拖出有效矩形底面 · 未写入存档')
+    status.value=spec?.stage==='depth'?(spec.height===null?'底面已锁定 · 向屏幕右上定 '+direction+(scope.display==='object'||scope.display==='edit'?'／左下定 '+farDirection:'')+' 深度 · Esc取消 · 未写入存档':'斜投影定深 '+direction+' '+Math.abs(spec.height).toFixed(4)+' · 再次按左键原生创建，Esc取消 · 未写入存档'):(spec?'长方体底面 '+[0,1,2].filter(i=>i!==boxCardinal.axis).map(i=>'XYZ'[i]+' '+spec[boxCardinal.worldKeys[i]].toFixed(4)).join(' × ')+' · 松开锁定，鼠标定深 · 未写入存档':'拖出有效矩形底面 · 未写入存档')
     return
   }
   if(scope.mouseDepth&&(scope.rectangle||scope.kind==='cylinder'||scope.kind==='cone')&&scope.display==='object'&&scope.view==='top'&&spec?.stage==='depth'){
@@ -3232,16 +3232,16 @@ function confirmPrimitiveHeight(){
 function commitCubePlacement(scope,spec){
   const editConeDepth=scope?.kind==='cone'&&scope.display==='edit'&&scope.mouseDepth?cardinalEditConeDepthPlacement[scope.view]:null
   if(editConeDepth){
-    const radius=spec?.radius,depth=spec?.depth,{axis,sign,marker,rotation}=editConeDepth,half=depth/2
+    const radius=spec?.radius,depth=spec?.depth,{axis,sign,marker,rotation}=editConeDepth,half=depth/2,depthSign=spec?.depthSign??1,away=depthSign===-1
     const valid=scope===cubePlacementScope()&&editPrimitivePlacementBlock.value===null&&
       (editCubeTranslationMatrix(mesh.value.matrix)||editCubeSimilarityMatrix(mesh.value.matrix,mesh.value.scale))&&camera.value===scope.view&&
       Number.isFinite(radius)&&radius>=.0001&&radius<=1000&&Number.isFinite(depth)&&depth>=.0001&&depth<=1000&&Array.isArray(spec.at)&&spec.at.length===3&&
       spec.at.every((n,i)=>Number.isFinite(n)&&Math.abs(n)+(i===axis?half:radius)<=10000)&&
-      spec.at[axis]===Math.fround(scope.cursor[axis]+sign*half)&&!modePieModalPresent()
+      [1,-1].includes(depthSign)&&spec.at[axis]===Math.fround(scope.cursor[axis]+sign*depthSign*half)&&!modePieModalPresent()
     if(!valid){cancelCubePlacement(editConeDepth.label+'正交编辑圆锥体放置已失效');return}
     cubePlacementIntent.value=null;tool.value='select'
-    void edit('primitive',{kind:'cone',geometryMode:'edit',selectMode:scope.editMode,placement:marker,
-      params:{radius1:radius,radius2:0,depth,vertices:32,end_fill_type:'NGON',uv:true},at:spec.at,rotation},scope.object)
+    void edit('primitive',{kind:'cone',geometryMode:'edit',selectMode:scope.editMode,placement:away?marker.replace(/_DEPTH$/,'_AWAY_DEPTH'):marker,
+      params:{radius1:radius,radius2:0,depth,vertices:32,end_fill_type:'NGON',uv:true},at:spec.at,rotation:away?awayPlacementRotation(scope.view,cardinalEditConeDepthPlacement):rotation},scope.object)
     return
   }
   const editConeCardinal=scope?.kind==='cone'&&scope.display==='edit'?cardinalEditConePlacement[scope.view]:null
@@ -3259,16 +3259,16 @@ function commitCubePlacement(scope,spec){
   }
   const editCylinderDepth=scope?.kind==='cylinder'&&scope.display==='edit'&&scope.mouseDepth?cardinalEditCylinderDepthPlacement[scope.view]:null
   if(editCylinderDepth){
-    const radius=spec?.radius,depth=spec?.depth,{axis,sign,marker,rotation}=editCylinderDepth,half=depth/2
+    const radius=spec?.radius,depth=spec?.depth,{axis,sign,marker,rotation}=editCylinderDepth,half=depth/2,depthSign=spec?.depthSign??1,away=depthSign===-1
     const valid=scope===cubePlacementScope()&&scope.independentCylinder&&editPrimitivePlacementBlock.value===null&&
       (editCubeTranslationMatrix(mesh.value.matrix)||editCubeSimilarityMatrix(mesh.value.matrix,mesh.value.scale))&&camera.value===scope.view&&
       Number.isFinite(radius)&&radius>=.0001&&radius<=1000&&Number.isFinite(depth)&&depth>=.0001&&depth<=1000&&Array.isArray(spec.at)&&spec.at.length===3&&
       spec.at.every((n,i)=>Number.isFinite(n)&&Math.abs(n)+(i===axis?half:radius)<=10000)&&
-      spec.at[axis]===Math.fround(scope.cursor[axis]+sign*half)&&!modePieModalPresent()
+      [1,-1].includes(depthSign)&&spec.at[axis]===Math.fround(scope.cursor[axis]+sign*depthSign*half)&&!modePieModalPresent()
     if(!valid){cancelCubePlacement(editCylinderDepth.label+'正交编辑圆柱体放置已失效');return}
     cubePlacementIntent.value=null;tool.value='select'
-    void edit('primitive',{kind:'cylinder',geometryMode:'edit',selectMode:scope.editMode,placement:marker,
-      params:{radius,depth,vertices:32,end_fill_type:'NGON',uv:true},at:spec.at,rotation},scope.object)
+    void edit('primitive',{kind:'cylinder',geometryMode:'edit',selectMode:scope.editMode,placement:away?marker.replace(/_DEPTH$/,'_AWAY_DEPTH'):marker,
+      params:{radius,depth,vertices:32,end_fill_type:'NGON',uv:true},at:spec.at,rotation:away?awayPlacementRotation(scope.view,cardinalEditCylinderDepthPlacement):rotation},scope.object)
     return
   }
   const editCylinderCardinal=scope?.kind==='cylinder'&&scope.display==='edit'?cardinalEditCylinderPlacement[scope.view]:null
