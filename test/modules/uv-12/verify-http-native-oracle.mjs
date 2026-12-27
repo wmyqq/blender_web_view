@@ -13,6 +13,8 @@ import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 
+// Run explicitly, not under Node default discovery on the unintegrated main.
+if(!process.env.NODE_TEST_CONTEXT){
 const arg = name => {
   const index = process.argv.indexOf('--' + name)
   return index < 0 ? null : process.argv[index + 1]
@@ -107,3 +109,4 @@ for (const pivot of new Set(Object.values(evidence.cases).map(x => x.pivot))) {
 assert.equal(results.length, Object.keys(evidence.cases).length)
 await writeFile(path.join(directory, 'uv12-http-oracle.json'), JSON.stringify(results, null, 2))
 console.log('PASS', results.length, 'real HTTP/archive/oracle/Undo calls; evidence:', directory)
+}
