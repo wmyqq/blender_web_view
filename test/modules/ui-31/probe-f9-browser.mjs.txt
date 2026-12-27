@@ -1,0 +1,536 @@
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {spawn,spawnSync} from 'node:child_process'
+import {once} from 'node:events'
+import {copyFile,mkdir,mkdtemp,readFile,readdir,rm,writeFile} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join,resolve} from 'node:path'
+import {parseArgs} from 'node:util'
+
+const scratch=import.meta.dirname
+const {values: cli}=parseArgs({options:{
+  leaf:{type:'string',default:'pending'},app:{type:'string',default:join(scratch,'repo')}, chrome:{type:'string',default:'/tmp/blender-chrome/chrome-headless-shell-linux64/chrome-headless-shell'},
+  blender:{type:'string',default:'blender'}, layout:{type:'string',default:'wide'},
+  source:{type:'string'},'native-script':{type:'string'}, 'require-release':{type:'boolean',default:false},gizmo:{type:'boolean',default:false},modeling:{type:'boolean',default:false},'retain-user':{type:'boolean',default:false},'lock-control':{type:'boolean',default:false},
+}})
+assert.ok(['wide','compact'].includes(cli.layout))
+const compact=cli.layout==='compact';const command='adjust-last-operation';const root=resolve(cli.app),source=resolve(cli.source??join(scratch,'ui29-source.blend'))
+const work=await mkdtemp(join(tmpdir(),'ui31-browser-'))
+const out=join(work,'evidence')
+await mkdir(out)
+const sha=x=>createHash('sha256').update(x).digest('hex')
+const sourceHash=sha(await readFile(source))
+const children=[]
+const result={status:'unknown',scope:'Integrated App, actual Chromium SwiftShader and real Blender; no native GUI pixel parity claim',
+  provenance:{leaf:cli.leaf,command,layout:cli.layout,
+    sourceHash, appSnapshotSha256:sha(await readFile(join(root,'src/App.vue'))),distIndexSha256:sha(await readFile(join(root,'dist/index.html')))},checks:[]}
+const pollTimeout=45000
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+let stage='boot',client
+const filtered=x=>String(x).replaceAll(work,'[temporary]').replaceAll(root,'[checkout]')
+function start(file,args,env=process.env){
+  const child=spawn(file,args,{cwd:root,env,stdio:['ignore','pipe','pipe']})
+  children.push(child)
+  let log=''
+  child.stdout.on('data',b=>log=(log+b).slice(-4000))
+  child.stderr.on('data',b=>log=(log+b).slice(-4000))
+  child.once('error',e=>log+=e.message)
+  return {child,logs:()=>filtered(log)}
+}
+async function wait(label,fn,ms=pollTimeout){
+  const end=Date.now()+ms
+  do{
+    const value=await fn()
+    if(value)return value
+    await sleep(45)
+  }while(Date.now()<end)
+  throw Error('Timed out: '+label)
+}
+async function backend(name){
+  const dir=join(work,name)
+  await mkdir(dir)
+  const staged=join(dir,'source.blend')
+  await copyFile(source,staged)
+  const proc=start(process.execPath,['server/index.mjs'],{...process.env,PORT:'0',BLENDER_BIN:cli.blender,BLEND_SOURCE:staged,MODELER_DATA:dir,
+    XDG_CONFIG_HOME:join(work,'worker-config'),XDG_CACHE_HOME:join(work,'worker-cache')})
+  const url=await wait('Blender server',async()=>{
+    if(proc.child.exitCode!==null)throw Error(proc.logs())
+    return proc.logs().match(/MODELER_READY (http:\/\/127\.0\.0\.1:\d+)/)?.[1]
+  },28000)
+  return {dir,staged,url}
+}
+async function chrome(){
+  const profile=join(work,'chrome')
+  const proc=start(cli.chrome,['--headless=new','--no-sandbox','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
+    '--no-first-run','--disable-background-networking','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',
+    `--user-data-dir=${profile}`,'about:blank'],{...process.env,XDG_CACHE_HOME:join(work,'browser-cache')})
+  const port=await wait('Chrome CDP',async()=>{
+    try{return Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0])}
+    catch{if(proc.child.exitCode!==null)throw Error(proc.logs())}
+  })
+  const base='http://127.0.0.1:'+port
+  const [{Browser, 'Protocol-Version':protocol},targets]=await Promise.all([
+    fetch(base+'/json/version').then(r=>r.json()),fetch(base+'/json/list').then(r=>r.json())
+  ])
+  const ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl)
+  await Promise.race([once(ws,'open'),sleep(7500).then(()=>{throw Error('CDP WS timeout')})])
+  let next=0
+  const pending=new Map(),listeners=new Map()
+  ws.onmessage=event=>{
+    const frame=JSON.parse(event.data)
+    if(frame.id){
+      const answer=pending.get(frame.id)
+      if(!answer)return
+      pending.delete(frame.id);clearTimeout(answer.timer)
+      if(frame.error)answer.reject(Error(frame.error.message));else answer.resolve(frame.result)
+    }else{
+      for(const fn of listeners.get(frame.method)??[])fn(frame.params)
+    }
+  }
+  function call(method,params={}){
+    return new Promise((resolve,reject)=>{
+      const id=++next
+      const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP: '+method))},60000)
+      pending.set(id,{resolve,reject,timer})
+      ws.send(JSON.stringify({id,method,params}))
+    })
+  }
+  function on(method,fn){
+    const set=listeners.get(method)??new Set()
+    set.add(fn);listeners.set(method,set)
+    return ()=>set.delete(fn)
+  }
+  await call('Network.enable')
+  await call('Page.enable')
+  result.provenance.Browser=Browser
+  result.provenance.CDP=protocol
+  return {call,on,close(){for(const x of pending.values())clearTimeout(x.timer);ws.close()}}
+}
+const evaluate=async expression=>{
+  const r=await client.call('Runtime.evaluate',{expression,returnByValue:true})
+  if(r.exceptionDetails)throw Error('DOM diagnostic: '+(r.exceptionDetails.exception?.description??r.exceptionDetails.text))
+  return r.result.value
+}
+const observeSetup=()=>{
+  // Read the actual WebGL uniforms written by Three.js, not its Vue label
+  // or camera-state model. No rendering values/arguments are changed.
+  const byCanvas=new WeakMap(), byContext=new WeakMap(), locations=new WeakMap()
+  let seq=0, tick=0, frame=0
+  const contexts=[]
+  const raf=window.requestAnimationFrame.bind(window)
+  window.requestAnimationFrame=fn=>raf(time=>{frame++;fn(time)})
+  const get=HTMLCanvasElement.prototype.getContext
+  HTMLCanvasElement.prototype.getContext=function(type,...args){
+    const gl=get.call(this,type,...args)
+    if(gl&&['webgl','webgl2','experimental-webgl'].includes(type)&&!byContext.has(gl)){
+      const state={id:++seq,draws:0,projection:null,view:null,models:[],names:[],frame:-1,movedUploads:0,originalUploads:0}
+      byCanvas.set(this,state);byContext.set(gl,state)
+      contexts.push({id:state.id,canvas:new WeakRef(this),context:new WeakRef(gl)})
+    }
+    return gl
+  }
+  const patch=proto=>{
+    if(!proto)return
+    // Only patch own properties: WebGL implementations can share a base.
+    const loc=Object.getOwnPropertyDescriptor(proto,'getUniformLocation')?.value
+    if(loc)proto.getUniformLocation=function(program,name){
+      const r=loc.call(this,program,name);if(r){locations.set(r,name);const state=byContext.get(this);if(state&&!state.names.includes(name))state.names.push(name)}return r
+    }
+    const mat=Object.getOwnPropertyDescriptor(proto,'uniformMatrix4fv')?.value
+    if(mat)proto.uniformMatrix4fv=function(location,transpose,value,...rest){
+      const name=locations.get(location),state=byContext.get(this)
+      if(state&&value&&(name==='projectionMatrix'||name==='viewMatrix'||name==='modelViewMatrix'||name==='modelMatrix')){
+        const v=Array.from(value).slice(0,16)
+        if(v.length===16){
+          if(name==='projectionMatrix')state.projection=v
+          if(name==='viewMatrix')state.view=v
+          if(name==='modelViewMatrix'){
+            if(state.frame!==frame){state.frame=frame;state.models=[]}
+            const found=state.models.find(m=>m.v.every((x,i)=>Math.abs(x-v[i])<1e-7))
+            if(found){found.n++;found.last=++tick}else state.models.push({v,n:1,last:++tick})
+            if(state.models.length>256)state.models.shift()
+          }
+        }
+      }
+      return mat.call(this,location,transpose,value,...rest)
+    }
+    for(const method of ['bufferData','bufferSubData']){
+      const fn=Object.getOwnPropertyDescriptor(proto,method)?.value
+      if(!fn)continue
+      proto[method]=function(...args){
+        const state=byContext.get(this),data=args[method==='bufferData'?1:2]
+        if(state&&args[0]===this.ARRAY_BUFFER&&data instanceof Float32Array&&data.length<=65536){
+          let moved=false,original=false
+          for(let i=0;i+2<data.length;i+=3){
+            if(Math.abs(Math.abs(data[i+1])-.63)>.0001||Math.abs(Math.abs(data[i+2])-.36)>.0001)continue
+            if(Math.abs(data[i]-.7)<.0001||Math.abs(data[i]+.2)<.0001)moved=true
+            if(Math.abs(Math.abs(data[i])-.45)<.0001)original=true
+          }
+          if(moved)state.movedUploads++
+          if(original)state.originalUploads++
+        }
+        return fn.apply(this,args)
+      }
+    }
+    for(const method of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
+      const fn=Object.getOwnPropertyDescriptor(proto,method)?.value
+      if(!fn)continue
+      proto[method]=function(...args){
+        const state=byContext.get(this);if(state)state.draws++
+        return fn.apply(this,args)
+      }
+    }
+  }
+  patch(globalThis.WebGLRenderingContext?.prototype)
+  patch(globalThis.WebGL2RenderingContext?.prototype)
+  // LeftBox and RightBox have identity rotation, baked scale and translations
+  // ±1.1 units on world X. Their GPU-uploaded model-view matrices differ
+  // by exactly 2.2 times camera-basis X; the midpoint is the true view
+  // matrix, independent of which object is selected or most frequently drawn.
+  function cameraFromFixture(state){
+    if(state?.view)return state.view
+    let winner=null
+    for(const a of state?.models??[])for(const b of state?.models??[]){
+      if(a===b||!a.v.slice(0,12).every((x,i)=>Math.abs(x-b.v[i])<1e-5))continue
+      if(![0,1,2].every(i=>Math.abs((b.v[12+i]-a.v[12+i])-2.2*a.v[i])<.0003))continue
+      const last=Math.min(a.last,b.last)
+      if(!winner||last>winner.last)winner={last,v:a.v.map((x,i)=>(x+b.v[i])/2)}
+    }
+    if(winner)state.fixtureView=winner.v
+    return state?.fixtureView??null
+  }
+  Object.defineProperty(window,'__quadContexts',{value:()=>contexts.map(entry=>{
+    const canvas=entry.canvas.deref(),gl=entry.context.deref()
+    return {id:entry.id,connected:!!canvas?.isConnected,collected:!gl,lost:!!gl?.isContextLost()}
+  })})
+  Object.defineProperty(window,'__quadProbe',{value:()=>[...document.querySelectorAll('.view canvas')].map(c=>{
+    const r=c.getBoundingClientRect(),pane=c.closest('[data-pane]'),state=byCanvas.get(c)
+    return {pane:pane?.dataset.pane??'single',active:pane?.dataset.active==='true',label:pane?.getAttribute('aria-label'),rect:[r.x,r.y,r.width,r.height],
+      ...(state??{}),
+      view:cameraFromFixture(state)}
+  })})
+}
+const panes=()=>evaluate('window.__quadProbe()')
+const sceneSelection=()=>evaluate(`[...document.querySelectorAll('.outliner button.treerow[aria-pressed=true]')].map(e=>e.getAttribute('aria-label'))`)
+const box=(selector)=>evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()`)
+const at=(p,x=.5,y=.5)=>[p.rect[0]+x*p.rect[2],p.rect[1]+y*p.rect[3]]
+function multiply(m,v){return [0,1,2,3].map(r=>m[r]*v[0]+m[4+r]*v[1]+m[8+r]*v[2]+m[12+r]*v[3])}
+function project(p,world){
+  // Known Blender → browser basis (x,z,-y).
+  const clip=multiply(p.projection,multiply(p.view,[world[0],world[2],-world[1],1]))
+  assert.ok(clip[3]>0)
+  const nx=clip[0]/clip[3],ny=clip[1]/clip[3]
+  assert.ok(Math.abs(nx)<.95&&Math.abs(ny)<.95,`fixture point outside viewport ${p.pane}: ${nx},${ny}`)
+  return at(p,(nx+1)/2,(1-ny)/2)
+}
+const near=(a,b,e=1e-4)=>a.length===b.length&&a.every((x,i)=>Math.abs(x-b[i])<=e)
+const sameMatrix=(a,b)=>near(a.view,b.view)&&near(a.projection,b.projection)
+function restoredMatrix(p,reference,resize=false){
+ if(!p?.projection||p.draws<=reference.draws)return null
+ // Full viewport aspect differs by one CSS pixel from twice the quad pane.
+ // The horizontal span stays fixed in wide and compact landscape layouts.
+ if(resize){
+   if(Math.abs(p.projection[15]-reference.projection[15])>1e-6||Math.abs(p.projection[0]-reference.projection[0])>.006)return null
+ }else if(!near(p.projection,reference.projection))return null
+ for(const upload of p.models??[]){
+   // Grid/helper identity matrix or one of the two world-translated boxes.
+   // Inspect latest actual upload, not a cached fixtureView from prior draw.
+   for(const offset of [0,-1.1,1.1]){
+     const matrix=upload.v.slice()
+     for(let i=0;i<3;i++)matrix[12+i]-=offset*matrix[i]
+     if(near(matrix,reference.view))return {...p,view:matrix,restorationFrom:'latest actual model-view uniform'}
+   }
+ }
+ if(p.view&&near(p.view,reference.view)&&p.names?.includes('viewMatrix'))return p
+ return null
+}
+async function press(key,code,vk,mods=0){
+ const e={key,code,windowsVirtualKeyCode:vk,modifiers:mods}
+ if(mods&2)await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:2})
+ if(mods&8)await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Shift',code:'ShiftLeft',windowsVirtualKeyCode:16,modifiers:mods})
+ await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',...e})
+ await client.call('Input.dispatchKeyEvent',{type:'keyUp',...e})
+ if(mods&8)await client.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Shift',code:'ShiftLeft',windowsVirtualKeyCode:16,modifiers:mods&~8})
+ if(mods&2)await client.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:0})
+}
+async function activateNoClick(p){
+ const [x,y]=at(p,.1,.83)
+ await move(x,y)
+ await client.call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'middle',buttons:4,clickCount:1})
+ await client.call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'middle',buttons:0,clickCount:1})
+ await wait('active and focused '+p.pane,async()=>await evaluate(`(()=>{const c=document.querySelector('.quad-view-pane[data-pane="${p.pane}"][data-active=true] canvas');return !!c&&c===document.activeElement})()`))
+}
+const direction=p=>[p.view[2],p.view[6],p.view[10]]
+const byId=(array,id)=>{const p=array.find(p=>p.pane===id);assert.ok(p,`missing ${id}`);return p}
+const collect=async()=>await wait('ready four WebGL contexts',async()=>{
+  const rows=await panes()
+  return rows.length===4&&rows.every(p=>p.draws>0&&p.view?.length===16&&p.projection?.length===16)?rows:null
+},20000)
+const click=(x,y)=>client.call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1})
+const release=(x,y)=>client.call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',buttons:0,clickCount:1})
+const move=(x,y)=>client.call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,button:'none',buttons:0})
+async function clickAt(x,y){await move(x,y);await click(x,y);await release(x,y)}
+async function clickControl(selector){const b=await wait('control '+selector,()=>box(selector));await clickAt(b[0]+b[2]/2,b[1]+b[3]/2)}
+async function toggle(){
+  await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:2})
+  await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Alt',code:'AltLeft',windowsVirtualKeyCode:18,modifiers:3})
+  const q={key:'q',code:'KeyQ',windowsVirtualKeyCode:81,modifiers:3}
+  await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',...q})
+  await client.call('Input.dispatchKeyEvent',{type:'keyUp',...q})
+  await client.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Alt',code:'AltLeft',windowsVirtualKeyCode:18,modifiers:2})
+  await client.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:0})
+}
+async function drag(p,{button='middle',mods=0,dx=40,dy=32}={}){
+  const [x,y]=at(p,.48,.46),buttons=button==='middle'?4:2
+  await move(x,y)
+  await client.call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button,buttons,modifiers:mods,clickCount:1})
+  for(let i=1;i<=5;i++)await client.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+dx*i/5,y:y+dy*i/5,button,buttons,modifiers:mods})
+  await client.call('Input.dispatchMouseEvent',{type:'mouseReleased',x:x+dx,y:y+dy,button,buttons:0,modifiers:mods})
+  await sleep(300)
+}
+async function wheel(p,deltaY){
+  const [x,y]=at(p)
+  await move(x,y)
+  await client.call('Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:0,deltaY})
+  await sleep(250)
+}
+async function stamp(app){
+ const bytes=await readFile(join(app.dir,'history.json')),h=JSON.parse(bytes)
+ const ids=await readdir(app.dir)
+ return {revision:h.revision,history:sha(bytes),files:ids.sort(),checkpoints:Object.fromEntries(await Promise.all(h.entries.map(async id=>[id,sha(await readFile(join(app.dir,id+'.blend')))]))),
+   source:sha(await readFile(app.staged))}
+}
+async function screenshot(name){
+ const png=Buffer.from((await client.call('Page.captureScreenshot',{format:'png',fromSurface:true})).data,'base64')
+ const dest=join(out,name+'.png');await writeFile(dest,png);return sha(png)
+}
+function checkLayout(rows){
+ const top=byId(rows,'top'),front=byId(rows,'front'),right=byId(rows,'right'),persp=byId(rows,'perspective')
+ assert.ok(top.rect[0]<persp.rect[0]&&front.rect[0]<right.rect[0]&&top.rect[1]<front.rect[1]&&persp.rect[1]<right.rect[1])
+ assert.ok(new Set(rows.map(p=>p.id)).size===4)
+ for(const [p,axis] of [[top,[0,1,0]],[front,[0,0,1]],[right,[1,0,0]]]){
+   assert.ok(near(direction(p),axis,.002),p.pane+' actual viewing axis')
+   assert.ok(Math.abs(p.projection[15]-1)<1e-6,p.pane+' actual orthographic matrix')
+ }
+ assert.ok(Math.abs(persp.projection[15])<1e-6,'original perspective matrix')
+}
+function sharedPanDelta(old,next){
+  const dx=old.view[12]-next.view[12],dy=old.view[13]-next.view[13]
+  // Displacement in world of camera screen-plane center (not camera depth).
+  return [0,1,2].map(i=>old.view[i*4]*dx+old.view[i*4+1]*dy)
+}
+
+// Actual WebGL model-view basis lengths identify the fixture object:
+// Blender scale (1.1,.9,1.3) appears in Three as (1.1,1.3,.9).
+// This projection uses the real uploaded shader matrix, local mesh vertices,
+// and CSS canvas bounds rather than assumed zoom or visual coordinates.
+function fixtureModel(row){
+ const expected=[1.1,1.3,.9]
+ const matches=row.models.filter(m=>expected.every((v,i)=>Math.abs(Math.hypot(...m.v.slice(4*i,4*i+3))-v)<.0001))
+ return matches.sort((a,b)=>b.last-a.last)[0]?.v
+}
+async function singleModel(){
+ return await wait('single native fixture model view',async()=>{
+  const rows=await panes()
+  if(rows.length!==1||!rows[0].projection||!rows[0].draws||!fixtureModel(rows[0]))return null
+  return rows[0]
+ },45000)
+}
+function faceCenterScreen(row,mesh,id){
+ const ids=mesh.faces[id]
+ const p=[0,1,2].map(i=>ids.reduce((v,j)=>v+mesh.vertices[j][i],0)/ids.length)
+ const d=multiply(row.projection,multiply(fixtureModel(row),[p[0],p[2],-p[1],1]))
+ assert.ok(d[3]>0&&Math.abs(d[0]/d[3])<.98&&Math.abs(d[1]/d[3])<.98,'face outside camera '+id+' '+JSON.stringify(d))
+ return at(row,(d[0]/d[3]+1)/2,(1-d[1]/d[3])/2)
+}
+async function selectAt(x,y,shift=false){
+ await move(x,y)
+ if(shift)await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Shift',code:'ShiftLeft',windowsVirtualKeyCode:16,modifiers:8})
+ const mods=shift?8:0
+ await client.call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,modifiers:mods,clickCount:1})
+ await client.call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',buttons:0,modifiers:mods,clickCount:1})
+ if(shift)await client.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Shift',code:'ShiftLeft',windowsVirtualKeyCode:16,modifiers:0})
+}
+async function focusModel(){
+ await evaluate("document.querySelector('.view canvas').focus({preventScroll:true})")
+}
+async function openLimited(){
+ await focusModel()
+ await press('F3','F3',114)
+ await wait('F3 command search',()=>box('[aria-label="搜索建模命令"]'))
+ await client.call('Input.insertText',{text:'Limited Dissolve'})
+ await clickControl('#os-limited-dissolve')
+ await wait('original limited dissolve input',()=>box('[aria-label="有限溶解角度（度）"]'))
+}
+const f9Dialog='.adjust-operation-dialog[data-state="open"]',f9Input='[aria-label="最大角度（°）"]'
+async function f9(expected){
+ await focusModel();await press('F9','F9',120)
+ await wait('F9 Adjust Last Operation modal',()=>box(f9Dialog))
+ const value=await evaluate(`Number(document.querySelector(${JSON.stringify(f9Input)}).value)`)
+ assert.equal(value,expected)
+}
+async function setF9Angle(value){
+ await clickControl(f9Input);await press('a','KeyA',65,2)
+ await client.call('Input.insertText',{text:String(value)})
+ await wait('F9 input changed',async()=>await evaluate(`Number(document.querySelector(${JSON.stringify(f9Input)}).value)===${value}`))
+}
+async function closeF9(){
+ await press('Escape','Escape',27);await wait('F9 closed',async()=>!(await box(f9Dialog)))
+}
+async function clickF9Apply(){
+ const selector=f9Dialog+' button'
+ const b=await evaluate(`(()=>{const e=[...document.querySelectorAll(${JSON.stringify(selector)})].find(e=>e.textContent.trim()==='应用');if(!e)return null;const a=e.getBoundingClientRect();return {disabled:e.disabled,rect:[a.x,a.y,a.width,a.height]}})()`)
+ assert.ok(b&&!b.disabled,JSON.stringify(b))
+ const r=b.rect;await clickAt(r[0]+r[2]/2,r[1]+r[3]/2)
+}
+async function readNative(app,label,angle){
+ const r=await fetch(app.url+'/api/download')
+ assert.equal(r.status,200)
+ const f=join(work,label+'.blend'),out=join(work,label+'.json')
+ await writeFile(f,Buffer.from(await r.arrayBuffer()))
+ const native=resolve(cli['native-script']),fixture=resolve(source,'..')
+ const n=spawnSync(cli.blender,['-b','-t','2','--factory-startup','-Y','--python-exit-code','13','--python',native,'--','inspect',f,out],{
+   encoding:'utf8',timeout:45000,env:{...process.env,XDG_CONFIG_HOME:join(work,'oracle-config'),XDG_CACHE_HOME:join(work,'oracle-cache')}})
+ assert.equal(n.status,0,n.stdout+n.stderr)
+ const got=JSON.parse(await readFile(out,'utf8'))
+ const expected=JSON.parse(await readFile(join(fixture,angle==='original'?'original.json':'angle-'+angle+'.json'),'utf8'))
+ assert.deepEqual(got,expected,'native archive semantic mismatch '+label)
+ return got.objects.HingedStrip.counts
+}
+try{
+ client=await chrome();const app=await backend('f9'),writes=[],previews=[],errors=[]
+ client.on('Network.requestWillBeSent',({request})=>{
+   if(request.method==='POST'&&request.url===app.url+'/api/edit')writes.push(JSON.parse(request.postData))
+   if(request.method==='POST'&&request.url.includes('/api/preview-limited-dissolve'))previews.push(JSON.parse(request.postData))
+ })
+ client.on('Runtime.exceptionThrown',p=>errors.push(p.exceptionDetails.text))
+ await client.call('Runtime.enable')
+ await client.call('Page.addScriptToEvaluateOnNewDocument',{source:'('+observeSetup.toString()+')()'})
+ await client.call('Emulation.setDeviceMetricsOverride',{width:compact?1000:1440,height:compact?720:900,deviceScaleFactor:1,mobile:false})
+ await client.call('Page.navigate',{url:app.url})
+ const state=async()=>await fetch(app.url+'/api/state?object=HingedStrip').then(r=>r.json())
+ const ids=[0,2,3,5,6,8],init=await state()
+ assert.equal(init.adjustLastOperationEnabled,true);assert.equal(init.lastOperation,null)
+ const original=await stamp(app)
+ const single=await singleModel()
+ stage='select six nonconsecutive original face IDs via real Top camera'
+ await focusModel();await press('7','Numpad7',103)
+ const top=await wait('real top orthographic projection',async()=>{
+  const p=await singleModel();return p.projection[15]===1?p:null
+ })
+ await clickAt(...faceCenterScreen(top,init.mesh,0))
+ await wait('HingedStrip selected',async()=>(await sceneSelection()).includes('对象 HingedStrip'))
+ await press('Tab','Tab',9)
+ await wait('edit mode',async()=>await evaluate("document.querySelector('select[aria-label=编辑器模式]')?.value")==='edit')
+ await press('3','Digit3',51)
+ for(const [i,id] of ids.entries()){
+   await selectAt(...faceCenterScreen(await singleModel(),init.mesh,id),i>0)
+   await sleep(100)
+ }
+ await screenshot('six-original-selected-faces')
+ stage='F3 limited dissolve native preview and confirm'
+ await openLimited()
+ await wait('native original preview ready',async()=>await evaluate("[...document.querySelectorAll('[role=dialog] button')].some(b=>b.textContent.trim()==='应用有限溶解'&&!b.disabled)"))
+ assert.deepEqual(previews.at(-1).dissolve.ids,ids)
+ assert.equal(previews.at(-1).dissolve.angle,5)
+ assert.deepEqual(await stamp(app),original);assert.equal(writes.length,0)
+ await screenshot('limited-dissolve-original-preview')
+ const apply=await evaluate("(()=>{const e=[...document.querySelectorAll('[role=dialog] button')].find(b=>b.textContent.trim()==='应用有限溶解');const a=e.getBoundingClientRect();return [a.x,a.y,a.width,a.height]})()")
+ await clickAt(apply[0]+apply[2]/2,apply[1]+apply[3]/2)
+ await wait('first confirmed dissolve',async()=>(await stamp(app)).revision===1,45000)
+ const first=await state();assert.equal(first.lastOperation.operation,'limited_dissolve');assert.equal(first.lastOperation.params.angle,5)
+ assert.equal(writes.length,1);assert.deepEqual(writes[0].data.ids,ids)
+ const firstStamp=await stamp(app)
+ result.checks.push({kind:'F3 original native operation',selected:ids,counts:await readNative(app,'initial',5),revision:1})
+ stage='F9 change then escape cancel'
+ await f9(5);await setF9Angle(60)
+ assert.equal(writes.length,1);assert.deepEqual(await stamp(app),firstStamp)
+ await closeF9()
+ assert.deepEqual(await stamp(app),firstStamp)
+ result.checks.push({kind:'F9 cancel before confirmation',candidate:60,archiveExact:true,zeroAdditionalWrites:true})
+ stage='F9 receipt scope follows actual selected mesh'
+ await clickControl('.outliner button.treerow[aria-label="对象 Unrelated"]')
+ await wait('Unrelated selected',async()=>(await sceneSelection()).includes('对象 Unrelated'))
+ await focusModel();await press('F9','F9',120);await sleep(300)
+ assert.equal(await box(f9Dialog),null,'receipt cannot apply to wrong active mesh')
+ assert.deepEqual(await stamp(app),firstStamp);assert.equal(writes.length,1)
+ await clickControl('.outliner button.treerow[aria-label="对象 HingedStrip"]')
+ await wait('HingedStrip reselected',async()=>(await sceneSelection()).includes('对象 HingedStrip'))
+ await f9(5);await closeF9()
+ assert.deepEqual(await stamp(app),firstStamp);assert.equal(writes.length,1)
+ result.checks.push({kind:'F9 scope change blocks unrelated mesh',wrongObjectBlocked:true,originalObjectEligibleAgain:true,archiveExact:true})
+ stage='F9 native replacement recomputes from pre-operation'
+ let rev=1,last=5
+ for(const angle of [60,30,5,30]){
+   await f9(last)
+   await setF9Angle(angle)
+   // Confirm explicitly using Enter; screenshot captures the full F9 panel.
+   await screenshot('f9-'+last+'-to-'+angle)
+   assert.equal(writes.length,rev)
+   if(angle===60)await clickF9Apply();else await press('Enter','Enter',13)
+   await wait('adjust confirmed '+angle,async()=>(await stamp(app)).revision===rev+1,45000)
+   rev++
+   const r=await state()
+   assert.equal(r.lastOperation.id,first.lastOperation.id)
+   assert.equal(r.lastOperation.params.angle,angle);assert.equal(r.lastOperation.revision,rev)
+   assert.equal(r.history.length,2);assert.equal(r.cursor,1)
+   assert.equal(writes.length,rev);assert.equal(writes.at(-1).op,'adjust_last_operation')
+   assert.deepEqual(writes.at(-1).data,{id:first.lastOperation.id,params:{angle}})
+   result.checks.push({kind:'F9 confirmed replacement',angle,revision:rev,counts:await readNative(app,'adjust-'+rev,angle),oneHistoryStep:true})
+   last=angle
+ }
+ const final=await stamp(app)
+ stage='undo / redo final replacement'
+ await focusModel();await press('z','KeyZ',90,2)
+ await wait('native undo revision',async()=>(await stamp(app)).revision===rev+1,45000);rev++
+ const undo=await state();assert.equal(undo.lastOperation,null)
+ const journal=JSON.parse(await readFile(join(app.dir,'history.json'),'utf8'))
+ const undoStamp=await stamp(app)
+ assert.equal(undoStamp.checkpoints[journal.entries[journal.cursor]],Object.values(original.checkpoints)[0])
+ assert.deepEqual(await readNative(app,'undo','original'),[32,34,9])
+ await press('z','KeyZ',90,10) // Ctrl+Shift+Z
+ await wait('native redo revision',async()=>(await stamp(app)).revision===rev+1,45000);rev++
+ const redo=await state();assert.equal(redo.lastOperation,null)
+ const j2=JSON.parse(await readFile(join(app.dir,'history.json'),'utf8')),s2=await stamp(app)
+ assert.equal(s2.checkpoints[j2.entries[j2.cursor]],final.checkpoints[j2.entries[j2.cursor]])
+ await readNative(app,'redo',30)
+ await focusModel();await press('F9','F9',120);await sleep(300)
+ assert.equal(await box(f9Dialog),null,'redo must not restore F9 receipt')
+ result.checks.push({kind:'one Undo and one Redo',historyLength:2,undoExactOriginal:true,redoExactFinal:true,receiptInvalidated:true})
+ stage='ordinary native edit invalidates a new F9 receipt'
+ await focusModel();await press('z','KeyZ',90,2)
+ await wait('second undo to original',async()=>(await stamp(app)).revision===rev+1,45000);rev++
+ // Select the original six faces again using the latest real model-view.
+ for(const [i,id] of ids.entries())await selectAt(...faceCenterScreen(await singleModel(),init.mesh,id),i>0)
+ await openLimited()
+ await wait('second limited dissolve native preview',async()=>await evaluate("[...document.querySelectorAll('[role=dialog] button')].some(b=>b.textContent.trim()==='应用有限溶解'&&!b.disabled)"))
+ assert.deepEqual(previews.at(-1).dissolve.ids,ids)
+ const secondApply=await evaluate("(()=>{const e=[...document.querySelectorAll('[role=dialog] button')].find(b=>b.textContent.trim()==='应用有限溶解');const a=e.getBoundingClientRect();return [a.x,a.y,a.width,a.height]})()")
+ await clickAt(secondApply[0]+secondApply[2]/2,secondApply[1]+secondApply[3]/2)
+ await wait('second dissolve confirmation',async()=>(await stamp(app)).revision===rev+1,45000);rev++
+ const newReceipt=await state();assert.ok(newReceipt.lastOperation&&newReceipt.lastOperation.id!==first.lastOperation.id)
+ // Move one genuine visible face by keyboard G X .1, a separate native write.
+ await selectAt(...faceCenterScreen(await singleModel(),newReceipt.mesh,0))
+ await press('g','KeyG',71);await press('x','KeyX',88)
+ for(const [k,c,v] of [['0','Digit0',48],['.','Period',190],['1','Digit1',49]])await press(k,c,v)
+ await press('Enter','Enter',13)
+ await wait('ordinary move commits',async()=>(await stamp(app)).revision===rev+1,45000);rev++
+ const ordinary=await state();assert.equal(ordinary.lastOperation,null);assert.equal(writes.at(-1).op,'move')
+ await focusModel();await press('F9','F9',120);await sleep(300)
+ assert.equal(await box(f9Dialog),null)
+ result.checks.push({kind:'ordinary native G move invalidates F9',revision:rev,op:writes.at(-1).op,receiptInvalidated:true})
+
+ assert.equal(errors.length,0,JSON.stringify(errors))
+ result.status='pass';result.exceptions=errors;result.previewRequests=previews.length;result.writes=writes.map(w=>w.op)
+ await screenshot('final-ordinary-edit')
+ console.log('UI31_F9_BROWSER_PASS',JSON.stringify(result),work)
+}catch(error){
+ result.status='fail';result.stage=stage;result.error=String(error);if(client)result.lastPanes=await panes().catch(()=>[])
+ console.error('UI31_F9_BROWSER_FAIL',error,work)
+ if(client)await screenshot('failure').catch(()=>{})
+ process.exitCode=1
+}finally{
+ await writeFile(join(out,'result.json'),JSON.stringify(result,null,2)+'\n')
+ client?.close();for(const child of children)child.kill('SIGTERM')
+ await Promise.all(children.map(child=>child.exitCode!==null?null:Promise.race([once(child,'exit'),sleep(4000).then(()=>child.kill('SIGKILL'))])))
+}

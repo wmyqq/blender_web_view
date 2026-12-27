@@ -1,0 +1,50 @@
+{
+  "scope": "Test-only fixture comparison; no production changes and not a passing full regression suite",
+  "baseline_commit": "d52757aabccded9212d0ffacf267e2599bd63103",
+  "candidateAppSha256": "5a0ae49c19045e750d40a5763e50b1b4692fea2dead37b39d24781720a7e7017",
+  "command": "node --test --test-concurrency=1 test/modules/ui-delete-menu/app-route.test.mjs test/modules/ui-edge-menu/app-route.test.mjs test/modules/ui-edit-add-pointer/app-route.test.mjs test/modules/ui-face-menu/app-route.test.mjs test/modules/ui-hover-linked/app-route.test.mjs test/modules/ui-key-context/keyboard-scope.test.mjs test/modules/ui-loop-cancel/keyboard-loop.test.mjs test/modules/ui-merge-menu/app-route.test.mjs test/modules/ui-mode-pie/app-route.test.mjs test/modules/ui-object-context/app-route.test.mjs test/modules/ui-pivot-pie/app-route.test.mjs test/modules/ui-similar-menu/app-route.test.mjs test/modules/ui-vertex-menu/app-route.test.mjs test/modules/ui-view-pie/app-route.test.mjs",
+  "test_files": [
+    "test/modules/ui-delete-menu/app-route.test.mjs",
+    "test/modules/ui-edge-menu/app-route.test.mjs",
+    "test/modules/ui-edit-add-pointer/app-route.test.mjs",
+    "test/modules/ui-face-menu/app-route.test.mjs",
+    "test/modules/ui-hover-linked/app-route.test.mjs",
+    "test/modules/ui-key-context/keyboard-scope.test.mjs",
+    "test/modules/ui-loop-cancel/keyboard-loop.test.mjs",
+    "test/modules/ui-merge-menu/app-route.test.mjs",
+    "test/modules/ui-mode-pie/app-route.test.mjs",
+    "test/modules/ui-object-context/app-route.test.mjs",
+    "test/modules/ui-pivot-pie/app-route.test.mjs",
+    "test/modules/ui-similar-menu/app-route.test.mjs",
+    "test/modules/ui-vertex-menu/app-route.test.mjs",
+    "test/modules/ui-view-pie/app-route.test.mjs"
+  ],
+  "fixture_patch": "app-fixtures-proposal.patch",
+  "new_closed_refs": [
+    "adjustLastState:ref({open:false,phase:\"closed\"})",
+    "adjustLastCanOpen:ref(false)"
+  ],
+  "loop_extraction": "Explicitly keep prior loop declaration range excluding inserted unrelated UI31 controller, and retain old lastEditBoxAdd declaration; no test assertions altered.",
+  "baseline": {
+    "tests": 89,
+    "pass": 5,
+    "fail": 84,
+    "error_counts": {
+      "shapeCageOwner is not defined": 34,
+      "App.vue pointerMenuConflict missing explicit mocked refs: refImageDialog": 49,
+      "shapeKeyCage is not defined": 1
+    }
+  },
+  "candidate_fixture": {
+    "tests": 89,
+    "pass": 5,
+    "fail": 84,
+    "error_counts": {
+      "shapeCageOwner is not defined": 34,
+      "App.vue pointerMenuConflict missing explicit mocked refs: refImageDialog": 49,
+      "shapeKeyCage is not defined": 1
+    }
+  },
+  "named_outcomes_match": true,
+  "error_counts_match": true
+}
