@@ -81,6 +81,11 @@ try:
     from native_subdivide_wire import subdivide_wire_state, apply_subdivide_wire, preview_subdivide_wire
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-49"))
+try:
+    from native_bridge_edge_loops import bridge_edge_loops_state, apply_bridge_edge_loops, preview_bridge_edge_loops
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-47"))
 try:
     from native_subdivide_mesh import subdivide_mesh_state, apply_subdivide_mesh, preview_subdivide_mesh
@@ -3673,6 +3678,8 @@ def snapshot(name=None, preview=False):
     degenerate_reason,degenerate_candidates=degenerate_dissolve_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     shrink_reason,shrink_range=shrink_fatten_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     delete_loop_reason,delete_loop_candidates=loop_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
+    bridge_edge_loops_enabled=os.environ.get("MODELER_DISABLE_BRIDGE_EDGE_LOOPS")!="1"
+    bridge_edge_loops_reason=bridge_edge_loops_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if bridge_edge_loops_enabled else None
     subdivide_wire_enabled=os.environ.get("MODELER_DISABLE_SUBDIVIDE_WIRE")!="1"
     subdivide_wire_reason,subdivide_wire_candidates=subdivide_wire_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if subdivide_wire_enabled else (None,[])
     subdivide_mesh_enabled=os.environ.get("MODELER_DISABLE_SUBDIVIDE_MESH")!="1"
@@ -3703,6 +3710,7 @@ def snapshot(name=None, preview=False):
         "spinWireBlock":spin_wire_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "collapseWireBlock":collapse_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "deleteEdgeLoopBlock":delete_loop_reason, "deleteEdgeLoopCandidates":delete_loop_candidates,
+        **({"bridgeEdgeLoopsBlock":bridge_edge_loops_reason} if bridge_edge_loops_enabled else {}),
         **({"subdivideWireBlock":subdivide_wire_reason,"subdivideWireCandidates":subdivide_wire_candidates} if subdivide_wire_enabled else {}),
         **({"subdivideMeshBlock":subdivide_mesh_reason} if subdivide_mesh_enabled else {}),
         **({"extrudeVertexBlock":extrude_vertex_reason,"extrudeVertexCandidates":extrude_vertex_candidates} if extrude_vertex_enabled else {}),
@@ -5244,6 +5252,11 @@ def execute(p):
         ob=obj_named(p.get('object'))
         require(ob.name==p.get('object'),"找不到指定网格")
         return preview_subdivide_wire(ob,p.get('data'),editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+    if op == 'preview_bridge_edge_loops':
+        require(os.environ.get('MODELER_DISABLE_BRIDGE_EDGE_LOOPS')!='1',"桥接边环已禁用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        return preview_bridge_edge_loops(ob,p.get('data'),editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
     if op == 'preview_subdivide_mesh':
         require(os.environ.get('MODELER_DISABLE_SUBDIVIDE_MESH')!='1',"原生网格细分已禁用")
         ob=obj_named(p.get('object'))
@@ -6341,6 +6354,17 @@ def execute(p):
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
         result["subdivideWire"]=receipt
+        result["selected"]=receipt["selected"]
+        save(p['output'])
+        return result
+    if op=='bridge_edge_loops_native':
+        require(os.environ.get('MODELER_DISABLE_BRIDGE_EDGE_LOOPS')!='1',"桥接边环已禁用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        receipt=apply_bridge_edge_loops(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["bridgeEdgeLoops"]=receipt
         result["selected"]=receipt["selected"]
         save(p['output'])
         return result

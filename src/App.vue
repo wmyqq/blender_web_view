@@ -60,6 +60,9 @@ import {spinWireEligibility,sameSpinWireScope,spinWireDefaults,spinWireCommand,v
 import {collapseEligibility,validCollapseReceipt,sameCollapseScope} from './modules/mesh-43/collapse-ui.mjs'
 import {deleteLoopEligibility,sameDeleteLoopScope,validDeleteLoopReceipt} from './modules/mesh-44/delete-loop-ui.mjs'
 import {createDeleteLoopController} from './modules/mesh-44/delete-loop-controller.mjs'
+import NativeBridgeEdgeLoopsDialog from './modules/mesh-49/NativeBridgeEdgeLoopsDialog.vue'
+import {captureBridgeEdgeLoopsScope,sameBridgeEdgeLoopsBase,sameBridgeEdgeLoopsScope,bridgeEdgeLoopsDefaults,bridgeEdgeLoopsEligibility,validBridgeEdgeLoopsReceipt,bridgeEdgeLoopsOverlay} from './modules/mesh-49/bridge-edge-loops-ui.mjs'
+import {createBridgeEdgeLoopsController} from './modules/mesh-49/bridge-edge-loops-controller.mjs'
 import {captureWireScope,sameWireBase,wireEligibility,sameWireScope,validWireReceipt,wireOverlay} from './modules/mesh-45-46/wire-proof-ui.mjs'
 import NativeSubdivideDialog from './modules/mesh-47/NativeSubdivideDialog.vue'
 import {captureSubdivideScope,sameSubdivideBase,sameSubdivideScope,subdivideDefaults,subdivideEligibility,validSubdivideReceipt,subdivideOverlay} from './modules/mesh-47/subdivide-ui.mjs'
@@ -241,7 +244,8 @@ const objectContextRequest=shallowRef(null)
 const subdivideWireState=shallowRef(Object.freeze({phase:'idle',stage:''})),extrudeVertexState=shallowRef(Object.freeze({phase:'idle',stage:''}))
 const extrudeVertexDraft=shallowRef(null)
 const subdivideMeshState=shallowRef(Object.freeze({phase:'idle',stage:''})),subdivideMeshScope=shallowRef(null),subdivideMeshDraft=shallowRef(null)
-const wirePreviewOwner=computed(()=>subdivideMeshScope.value||subdivideMeshState.value.phase!=='idle'?'subdivide-mesh':subdivideWireState.value.phase!=='idle'?'subdivide-wire':
+const bridgeEdgeLoopsState=shallowRef(Object.freeze({phase:'idle',stage:''})),bridgeEdgeLoopsScope=shallowRef(null),bridgeEdgeLoopsDraft=shallowRef(null)
+const wirePreviewOwner=computed(()=>bridgeEdgeLoopsScope.value||bridgeEdgeLoopsState.value.phase!=='idle'?'bridge-edge-loops':subdivideMeshScope.value||subdivideMeshState.value.phase!=='idle'?'subdivide-mesh':subdivideWireState.value.phase!=='idle'?'subdivide-wire':
   extrudeVertexDraft.value||extrudeVertexState.value.phase!=='idle'?'extrude-vertex':null)
 const importNotice=ref(''), vertexGroupDocumentEpoch=ref(0)
 const online=ref(false), mode=ref('v'), tool=ref('select'), sel=ref([]), multi=ref(false), selectBoxTool=ref(false), selectCircleTool=ref(false), selectLassoTool=ref(false), circleToolRadius=ref(CIRCLE_RADIUS_DEFAULT)
@@ -1777,7 +1781,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={subdivide_mesh:'原生网格细分',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_lightmap_pack:'光照贴图打包',uv_follow_active_quads:'沿活动四边面展开',uv_project_from_view:'从视角投影',uv_transform_selected:'编辑选中 UV 角点',uv_unwrap:'展开所选面 UV',uv_smart_project:'智能 UV 投影',uv_native_projection:'原生几何 UV 投影',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',cursor_to_world_origin:'3D 游标重置到世界原点',cursor_to_grid:'3D 游标原生单位栅格吸附',cursor_to_objects_selected:'3D 游标原生吸附到所选对象',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_cursor_keep_offset:'选区原生保留偏移吸附到游标',selection_to_grid:'所选顶点原生逐个吸附到单位栅格',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',cursor_to_edit_selected:'3D 游标原生吸附到所选网格元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',objects_to_cursor_keep_offset:'选中项原生保留偏移吸附到游标',objects_to_grid:'物体原生逐个吸附到单位栅格',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',origin_to_geometry:'设置原点到几何体',geometry_to_origin:'移动几何体到原点',origin_to_surface:'设置原点到表面质心',origin_to_volume:'设置原点到体积质心',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={bridge_edge_loops_native:'原生桥接循环边',subdivide_mesh:'原生网格细分',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_lightmap_pack:'光照贴图打包',uv_follow_active_quads:'沿活动四边面展开',uv_project_from_view:'从视角投影',uv_transform_selected:'编辑选中 UV 角点',uv_unwrap:'展开所选面 UV',uv_smart_project:'智能 UV 投影',uv_native_projection:'原生几何 UV 投影',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',cursor_to_world_origin:'3D 游标重置到世界原点',cursor_to_grid:'3D 游标原生单位栅格吸附',cursor_to_objects_selected:'3D 游标原生吸附到所选对象',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_cursor_keep_offset:'选区原生保留偏移吸附到游标',selection_to_grid:'所选顶点原生逐个吸附到单位栅格',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',cursor_to_edit_selected:'3D 游标原生吸附到所选网格元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',objects_to_cursor_keep_offset:'选中项原生保留偏移吸附到游标',objects_to_grid:'物体原生逐个吸附到单位栅格',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',origin_to_geometry:'设置原点到几何体',geometry_to_origin:'移动几何体到原点',origin_to_surface:'设置原点到表面质心',origin_to_volume:'设置原点到体积质心',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null,gHistoryScope=null){
   if(vp?.isQuadView?.()){status.value="四视图仅导航，请先恢复单视口编辑";return false}
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
@@ -1804,7 +1808,7 @@ async function edit(op,data={},objectName=name.value,knifeSource=null,gHistorySc
   busy.value=true;err.value='';status.value=editLabel+'…'
   const stamp=performance.now()
   try{
-    const r=await api(op==='subdivide_mesh'?'/api/subdivide-mesh':op==='uv_transform_selected'?'/api/uv-transform':'/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    const r=await api(op==='bridge_edge_loops_native'?'/api/bridge-edge-loops':op==='subdivide_mesh'?'/api/subdivide-mesh':op==='uv_transform_selected'?'/api/uv-transform':'/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
       body:JSON.stringify({op,revision:state.value.revision,object:objectName||null,data})})
     if(op==='inset_individual_faces'){
       if(!knifeSource||individualInsetReceiptGeneration!==knifeSource.receiptGeneration||mesh.value!==knifeSource.mesh||
@@ -1949,6 +1953,18 @@ async function edit(op,data={},objectName=name.value,knifeSource=null,gHistorySc
           !validSubdivideReceipt(r,source,knifeSource.preview,knifeSource.sequence)){
         err.value='原生细分回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
         status.value='原生细分结果需核验';return false
+      }
+    }
+    if(op==='bridge_edge_loops_native'){
+      const source=knifeSource?.scope
+      if(!source||bridgeEdgeLoopsGeneration.value!==source.generation||mesh.value!==source.mesh||
+          vertexGroupDocumentEpoch.value!==source.epoch||name.value!==source.object||
+          state.value?.revision!==source.revision||workspace.value!==source.workspace||
+          display.value!=='edit'||mode.value!==source.mode||sel.value.length!==source.ids.length||
+          !sel.value.every(id=>source.ids.includes(id))||
+          !validBridgeEdgeLoopsReceipt(r,source,knifeSource.preview,knifeSource.sequence)){
+        err.value='原生桥接回执或编辑范围无法确认，请核对当前存档，不要重复提交。'
+        status.value='原生桥接结果需核验';return false
       }
     }
     if(op==='subdivide_wire'){
@@ -6521,7 +6537,53 @@ function interruptSubdivideMesh(){
   if(subdivideMeshScope.value)closeSubdivideMesh()
   else subdivideMeshController.observe()
 }
-function interruptWirePreviews(){interruptSubdivideWire();interruptExtrudeVertex();interruptSubdivideMesh()}
+// M49 native bridge; retain the legacy restricted rim entry.
+const bridgeEdgeLoopsGeneration=ref(0)
+function bridgeEdgeLoopsLive(){
+  return {enabled:state.value?.bridgeEdgeLoopsEnabled===true&&canTopologyPreview.value&&!mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,
+    mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
+    workspace:workspace.value,generation:bridgeEdgeLoopsGeneration.value,mode:mode.value,ids:sel.value}
+}
+const bridgeEdgeLoopsBase=computed(()=>captureBridgeEdgeLoopsScope(bridgeEdgeLoopsLive()))
+const bridgeEdgeLoopsEligible=computed(()=>bridgeEdgeLoopsEligibility(bridgeEdgeLoopsLive(),bridgeEdgeLoopsDraft.value))
+const bridgeEdgeLoopsMenuAvailable=computed(()=>!wirePreviewOwner.value&&!!bridgeEdgeLoopsBase.value)
+const bridgeEdgeLoopsOpen=computed(()=>!!bridgeEdgeLoopsScope.value&&bridgeEdgeLoopsState.value.phase!=='committing')
+const bridgeEdgeLoopsCanPreview=computed(()=>bridgeEdgeLoopsState.value.phase==='idle'&&sameBridgeEdgeLoopsBase(bridgeEdgeLoopsScope.value,bridgeEdgeLoopsBase.value)&&!!bridgeEdgeLoopsEligible.value)
+const bridgeEdgeLoopsCanApply=computed(()=>bridgeEdgeLoopsState.value.phase==='ready'&&sameBridgeEdgeLoopsScope(bridgeEdgeLoopsState.value.scope,bridgeEdgeLoopsEligible.value))
+const bridgeEdgeLoopsController=createBridgeEdgeLoopsController({
+  getLive:bridgeEdgeLoopsLive,getDraft:()=>bridgeEdgeLoopsDraft.value,blocked:()=>wireEditBlocked('bridge-edge-loops'),
+  preview:cmd=>collapsePost('/api/preview-bridge-edge-loops',cmd),cancel:cmd=>collapsePost('/api/cancel-bridge-edge-loops',cmd),
+  commit:(cmd,receipt)=>edit(cmd.op,cmd.data,cmd.object,receipt),
+  onState:next=>{
+    const previous=bridgeEdgeLoopsState.value;bridgeEdgeLoopsState.value=next
+    if(next.phase==='ready')vp?.weldPreview(bridgeEdgeLoopsOverlay(next.preview))
+    else if(previous.phase==='ready')vp?.weldPreview(null)
+    if(next.phase==='idle'&&previous.phase==='committing'){bridgeEdgeLoopsScope.value=null;bridgeEdgeLoopsDraft.value=null}
+  },
+  onCommitError:()=>{err.value='原生桥接提交状态无法确认，请核对当前存档，不要重复提交。';status.value='原生桥接结果需核验'}
+})
+function openBridgeEdgeLoops(){
+  if(!bridgeEdgeLoopsMenuAvailable.value||wireEditBlocked('bridge-edge-loops'))return false
+  bridgeEdgeLoopsDraft.value=bridgeEdgeLoopsDefaults();bridgeEdgeLoopsScope.value=bridgeEdgeLoopsBase.value;return true
+}
+function setBridgeEdgeLoopsDraft(draft){if(bridgeEdgeLoopsState.value.phase==='idle'&&bridgeEdgeLoopsScope.value)bridgeEdgeLoopsDraft.value=draft}
+function closeBridgeEdgeLoops(){
+  if(bridgeEdgeLoopsState.value.phase==='committing')return false
+  const active=!!bridgeEdgeLoopsScope.value
+  bridgeEdgeLoopsScope.value=null;bridgeEdgeLoopsDraft.value=null
+  return bridgeEdgeLoopsController.cancel()||active
+}
+function setBridgeEdgeLoopsDialog(open){if(!open)closeBridgeEdgeLoops()}
+function previewBridgeEdgeLoops(){return bridgeEdgeLoopsCanPreview.value&&bridgeEdgeLoopsController.open()}
+function discardBridgeEdgeLoops(){return bridgeEdgeLoopsController.cancel()}
+function applyBridgeEdgeLoops(captured){return bridgeEdgeLoopsController.apply(captured,true)}
+function interruptBridgeEdgeLoops(){
+  if(bridgeEdgeLoopsState.value.phase==='committing')return
+  bridgeEdgeLoopsGeneration.value++
+  if(bridgeEdgeLoopsScope.value)closeBridgeEdgeLoops()
+  else bridgeEdgeLoopsController.observe()
+}
+function interruptWirePreviews(){interruptSubdivideWire();interruptExtrudeVertex();interruptSubdivideMesh();interruptBridgeEdgeLoops()}
 
 // REF01: original image data is uploaded only on explicit confirm and packed by Blender.
 function referenceImageLive(skipBlock=false){
@@ -6708,7 +6770,8 @@ const opCatalog=computed(()=>{
   add('triangulate-faces','三角化选面',['Triangulate Faces','Triangulate','Ctrl+T'],'编辑 › 面',canTriangulateFaces.value,openTriangulateFaces,'Ctrl+T')
   add('grid-fill','网格填充…',['Grid Fill','网格四边面填充'],'网格 › 面',!!gridFillEligible.value.scope,openGridFill,'','原生闭合偶数凸环填充；无预览，明确确认才写入。')
   add('fill-rim','填充开口为面',['Fill Boundary','Cap Hole','Fill Hole'],'编辑 › 网格',canFillRim.value,openFillRim)
-  add('bridge-rims','桥接边界环',['Bridge Edge Loops','Bridge Rims'],'编辑 › 网格',canBridgeRims.value,openBridgeRims)
+  add('bridge-edge-loops','桥接循环边…',['Bridge Edge Loops'],'编辑 › 网格',bridgeEdgeLoopsMenuAvailable.value,openBridgeEdgeLoops,'','原生点／边／面桥接，支持环类型、合并及插值等参数。')
+  add('bridge-rims','桥接独立边界环',['Bridge Rims'],'编辑 › 网格',canBridgeRims.value,openBridgeRims)
   add('split-faces','原地拆分选面',['Split Faces','Split Selection','Split Mesh'],'编辑 › 网格',canSplitFaces.value,openSplitFaces,'Y')
   add('duplicate-elements','复制网格选区',['Duplicate Mesh Selection','Duplicate Geometry','Duplicate'],'编辑 › 网格',canDuplicateElements.value,openDuplicateElements,'Shift+D')
   add('duplicate','独立复制对象',['Duplicate Objects','Duplicate'],'编辑 › 对象',canDuplicate.value&&!localTarget.value,()=>openDuplicate(),'Shift+D')
@@ -6827,7 +6890,7 @@ const opCatalog=computed(()=>{
 const modelingMenu=ref('')
 const modelingGroups=[
   ['vertex','顶点',['connect-vertex-path','vertex-bevel','slide','weld']],
-  ['edge','边',['extrude','subdivide-mesh','spin-wire','bevel','bridge-rims','rotate-edge-cw','rotate-edge-ccw','loop','dissolve','select-boundary']],
+  ['edge','边',['extrude','subdivide-mesh','spin-wire','bevel','bridge-edge-loops','bridge-rims','rotate-edge-cw','rotate-edge-ccw','loop','dissolve','select-boundary']],
   ['face','面',['extrude','extrude-normals','individual-extrude','inset','poke-faces','outset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','planarize-faces','join-tri-pair','fill-rim','grid-fill']]
 ]
 const viewportSelectMenu=computed(()=>viewportSelectTree(opCatalog.value))
@@ -6947,9 +7010,9 @@ function launchViewportOperation(group,id){
 // decides the visible column. Like the native menu, opening it is not a pick.
 const meshContextOpen=ref(false),meshContextPoint=shallowRef(null)
 const meshContextGroups={
-  v:['subdivide-mesh','spin-wire','slide','vertex-bevel','weld','separate','hide-mesh','reveal-mesh','delete'],
-  e:['subdivide-mesh','spin-wire','extrude','bevel','bridge-rims','loop','dissolve','select-boundary','hide-mesh','reveal-mesh','delete'],
-  f:['subdivide-mesh','extrude','extrude-normals','individual-extrude','inset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','join-tri-pair','split-faces','normals-outside','normals-flip','hide-mesh','reveal-mesh','delete']
+  v:['bridge-edge-loops','subdivide-mesh','spin-wire','slide','vertex-bevel','weld','separate','hide-mesh','reveal-mesh','delete'],
+  e:['subdivide-mesh','spin-wire','extrude','bevel','bridge-edge-loops','bridge-rims','loop','dissolve','select-boundary','hide-mesh','reveal-mesh','delete'],
+  f:['bridge-edge-loops','subdivide-mesh','extrude','extrude-normals','individual-extrude','inset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','join-tri-pair','split-faces','normals-outside','normals-flip','hide-mesh','reveal-mesh','delete']
 }
 const extrudeContextOnly=ref(false)
 const meshContextItems=computed(()=>(extrudeContextOnly.value?['extrude','extrude-normals','individual-extrude']:meshContextGroups[mode.value]).flatMap(key=>{
@@ -7043,7 +7106,7 @@ watch(pointerAddContext,key=>{
   }
 },{flush:'sync'})
 function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeFace=false,excludeDeleteLoop=false,excludeVertex=false,wireOwner=null){
-  const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')+(excludeDeleteLoop?':not(.delete-edge-loop-dialog)':'')+(wireOwner==='subdivide-mesh'?':not(.subdivide-mesh-dialog)':wireOwner==='subdivide-wire'?':not(.subdivide-wire-dialog)':wireOwner==='extrude-vertex'?':not(.extrude-vertex-dialog)':'')
+  const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')+(excludeDeleteLoop?':not(.delete-edge-loop-dialog)':'')+(wireOwner==='subdivide-mesh'?':not(.subdivide-mesh-dialog)':wireOwner==='bridge-edge-loops'?':not(.bridge-edge-loops-dialog)':wireOwner==='subdivide-wire'?':not(.subdivide-wire-dialog)':wireOwner==='extrude-vertex'?':not(.extrude-vertex-dialog)':'')
   const menu='[role="menu"][data-state="open"]'+(excludeEdge?':not(.edge-pointer-popup)':'')+(excludeFace?':not(.face-pointer-popup)':'')+(excludeVertex?':not(.vertex-pointer-popup)':'')+(wireOwner==='object-context'?':not(.object-context-popup)':'')+(wireOwner==='uv'?':not(.uv-pointer-popup)':'')
   return !!globalThis.document?.querySelector(dialog+',[role="alertdialog"][data-state="open"],'+menu)
 }
@@ -8330,7 +8393,7 @@ const edgeMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.
   revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
 const edgeMenuActions=computed(()=>edgeMenuAllowed(edgeMenuScope.value,{extrude:canExtrude.value,bevel:canBevel.value,
-  bridge:canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value,subdivide:subdivideWireMenuAvailable.value,subdivideNative:subdivideMeshMenuAvailable.value}))
+  bridge:bridgeEdgeLoopsMenuAvailable.value||canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value,subdivide:subdivideWireMenuAvailable.value,subdivideNative:subdivideMeshMenuAvailable.value}))
 function edgeMenuModalPresent(){return modePieModalPresent(false,'edge')||vp?.hasGrab()}
 function cancelEdgeMenu(intent){if(edgeMenuRequest.value===intent)edgeMenuRequest.value=null}
 watch([edgeMenuScope,edgeMenuActions,edgeMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
@@ -8373,7 +8436,7 @@ async function acceptEdgeMenu(kind,intent){
   if(kind==='SUBDIVIDE')return subdivideMeshMenuAvailable.value?openSubdivideMesh():openSubdivideWire()
   if(kind==='EXTRUDE')return openExtrude()
   if(kind==='BEVEL')return openInset(host.value?.querySelector('canvas'),false,'bevel_edge')
-  if(kind==='BRIDGE')return openBridgeRims()
+  if(kind==='BRIDGE')return bridgeEdgeLoopsMenuAvailable.value?openBridgeEdgeLoops():openBridgeRims()
   if(kind==='ROTATE_CW'||kind==='ROTATE_CCW')return runRotateSelectedEdge(kind==='ROTATE_CCW')
   if(kind==='LOOP_CUT')return quickCut()
   if(kind==='BEVEL_WEIGHT')return openEdgeBevelWeight()
@@ -8591,12 +8654,14 @@ function watchWirePeer(owner,interrupt){
 }
 watchWireScope('subdivideMeshEnabled',interruptSubdivideMesh)
 watchWirePeer('subdivide-mesh',interruptSubdivideMesh)
+watchWireScope('bridgeEdgeLoopsEnabled',interruptBridgeEdgeLoops)
+watchWirePeer('bridge-edge-loops',interruptBridgeEdgeLoops)
 watchWireScope('subdivideWireEnabled',interruptSubdivideWire)
 watchWireScope('extrudeVertexEnabled',interruptExtrudeVertex)
 watchWirePeer('subdivide-wire',interruptSubdivideWire)
 watchWirePeer('extrude-vertex',interruptExtrudeVertex)
 watch([extrudeVertexAxis,extrudeVertexDistance],()=>{if(extrudeVertexState.value.phase!=='idle')interruptExtrudeVertex()},{flush:'sync'})
-watch(busy,()=>{subdivideWireController.observe();extrudeVertexController.observe();subdivideMeshController.observe()},{flush:'sync'})
+watch(busy,()=>{bridgeEdgeLoopsController.observe();subdivideWireController.observe();extrudeVertexController.observe();subdivideMeshController.observe()},{flush:'sync'})
 onMounted(()=>{
   window.addEventListener('blur',interruptWirePreviews)
   window.addEventListener('resize',interruptWirePreviews)
@@ -8608,7 +8673,7 @@ onMounted(()=>{
 onUnmounted(()=>{
   window.removeEventListener('blur',interruptWirePreviews)
   window.removeEventListener('resize',interruptWirePreviews)
-  interruptWirePreviews();closeSubdivideWire();closeExtrudeVertex();closeSubdivideMesh()
+  interruptWirePreviews();closeSubdivideWire();closeExtrudeVertex();closeBridgeEdgeLoops();closeSubdivideMesh()
   window.removeEventListener('blur',interruptDeleteLoop)
   window.removeEventListener('resize',interruptDeleteLoop)
   deleteLoopGeneration.value++;closeDeleteLoop()
@@ -9153,7 +9218,7 @@ function runEditViewportAux(id){
         <MenubarItem v-if="display==='edit'" :disabled="!canJoinTriPair" @select="openJoinTriPair">三角对转四边面 <kbd>Alt+J</kbd></MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canTriangulateFaces" @select="openTriangulateFaces">三角化选面 <kbd>Ctrl+T</kbd></MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canFillRim" @select="openFillRim">填充开口为面</MenubarItem>
-        <MenubarItem v-if="display==='edit'" :disabled="!canBridgeRims" @select="openBridgeRims">桥接边界环</MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!bridgeEdgeLoopsMenuAvailable&&!canBridgeRims" @select="bridgeEdgeLoopsMenuAvailable?openBridgeEdgeLoops():openBridgeRims()">桥接循环边</MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canSplitFaces" @select="openSplitFaces">原地拆分选面 <kbd>Y</kbd></MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canDuplicateElements" @select="openDuplicateElements">复制网格选区 <kbd>Shift+D</kbd></MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canDuplicate||!!localTarget" @select="openDuplicate()">独立复制对象 <kbd>Shift+D</kbd></MenubarItem>
@@ -9406,6 +9471,9 @@ function runEditViewportAux(id){
   <NativeSubdivideDialog :open="subdivideMeshOpen" :state="subdivideMeshState" :scope="subdivideMeshScope" :draft="subdivideMeshDraft"
     :can-preview="subdivideMeshCanPreview" :can-apply="subdivideMeshCanApply" @update:open="setSubdivideMeshDialog"
     @update:draft="setSubdivideMeshDraft" @preview="previewSubdivideMesh" @discard="discardSubdivideMesh" @confirm="applySubdivideMesh" @return-focus="contextReturnFocus"/>
+  <NativeBridgeEdgeLoopsDialog :open="bridgeEdgeLoopsOpen" :state="bridgeEdgeLoopsState" :scope="bridgeEdgeLoopsScope" :draft="bridgeEdgeLoopsDraft"
+    :can-preview="bridgeEdgeLoopsCanPreview" :can-apply="bridgeEdgeLoopsCanApply" @update:open="setBridgeEdgeLoopsDialog"
+    @update:draft="setBridgeEdgeLoopsDraft" @preview="previewBridgeEdgeLoops" @discard="discardBridgeEdgeLoops" @confirm="applyBridgeEdgeLoops" @return-focus="contextReturnFocus"/>
   <DialogRoot :open="subdivideWireOpen" @update:open="setSubdivideWireDialog">
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
       <DialogContent class="help inset-help subdivide-wire-dialog" @close-auto-focus="contextReturnFocus">

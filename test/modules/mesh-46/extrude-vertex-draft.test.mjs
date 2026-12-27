@@ -46,7 +46,7 @@ test('default-on isolated native vertex macro with explicit kill-switch, scoped 
   .map(f=>readFile(new URL('../../../'+f,import.meta.url),'utf8')))
  assert.match(server,/MODELER_DISABLE_EXTRUDE_VERTEX!=='1'/)
  assert.match(server,/if\(raw\?\.op!=='extrude_vertex_wire'\)extrudeVertexProof.invalidate\(\)/)
- assert.match(server,/collapseProof.observeObject\(name\);deleteLoopProof.observeObject\(name\);subdivideWireProof.observeObject\(name\);subdivideMeshProof.observeObject\(name\);extrudeVertexProof.observeObject\(name\)/)
+ assert.match(server,/collapseProof.observeObject\(name\);deleteLoopProof.observeObject\(name\);subdivideWireProof.observeObject\(name\);bridgeEdgeLoopsProof.observeObject\(name\);subdivideMeshProof.observeObject\(name\);extrudeVertexProof.observeObject\(name\)/)
  assert.match(server,/collapseProof.invalidate\(\);deleteLoopProof.invalidate\(\);subdivideWireProof.invalidate\(\);subdivideMeshProof.invalidate\(\);extrudeVertexProof.invalidate\(\)/)
  assert.match(server,/deleteLoopProof.invalidate\(\);collapseProof.invalidate\(\);subdivideWireProof.invalidate\(\);subdivideMeshProof.invalidate\(\);extrudeVertexProof.invalidate\(\)/)
  assert.match(worker,/os\.environ\.get\("MODELER_DISABLE_EXTRUDE_VERTEX"\)!="1"/)

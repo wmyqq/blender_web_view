@@ -58,7 +58,7 @@ test('default-on native operator with explicit kill-switch and proof invalidatio
  const [server,worker,module,app,menu]=files
  assert.match(server,/MODELER_DISABLE_SUBDIVIDE_WIRE!=='1'/)
  assert.match(server,/if\(raw\?\.op!=='subdivide_wire'\)subdivideWireProof.invalidate\(\)/)
- assert.match(server,/collapseProof.observeObject\(name\);deleteLoopProof.observeObject\(name\);subdivideWireProof.observeObject\(name\);subdivideMeshProof.observeObject\(name\);extrudeVertexProof.observeObject\(name\)/)
+ assert.match(server,/collapseProof.observeObject\(name\);deleteLoopProof.observeObject\(name\);subdivideWireProof.observeObject\(name\);bridgeEdgeLoopsProof.observeObject\(name\);subdivideMeshProof.observeObject\(name\);extrudeVertexProof.observeObject\(name\)/)
  assert.match(server,/collapseProof.invalidate\(\);deleteLoopProof.invalidate\(\);subdivideWireProof.invalidate\(\);subdivideMeshProof.invalidate\(\);extrudeVertexProof.invalidate\(\)/)
  assert.match(server,/deleteLoopProof.invalidate\(\);collapseProof.invalidate\(\);subdivideWireProof.invalidate\(\);subdivideMeshProof.invalidate\(\);extrudeVertexProof.invalidate\(\)/)
  assert.match(worker,/os\.environ\.get\("MODELER_DISABLE_SUBDIVIDE_WIRE"\)!="1"/)
