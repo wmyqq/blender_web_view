@@ -1,0 +1,291 @@
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {spawn,spawnSync} from 'node:child_process'
+import {once} from 'node:events'
+import {copyFile,mkdir,mkdtemp,readFile,readdir,rm,writeFile} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join,resolve} from 'node:path'
+import {parseArgs} from 'node:util'
+
+const scratch=import.meta.dirname
+const {values: cli}=parseArgs({options:{
+  leaf:{type:'string',default:'pending'},app:{type:'string',default:join(scratch,'repo')}, chrome:{type:'string',default:'/tmp/blender-chrome/chrome-headless-shell-linux64/chrome-headless-shell'},
+  blender:{type:'string',default:'blender'}, layout:{type:'string',default:'wide'},
+  source:{type:'string'},view:{type:'string',default:'Numpad7'},kind:{type:'string',default:'REFERENCE'},entry:{type:'string',default:'F3'},image:{type:'string'},
+}})
+assert.ok(['wide','compact'].includes(cli.layout));assert.ok(['REFERENCE','BACKGROUND'].includes(cli.kind))
+const compact=cli.layout==='compact';const command='reference-management';const root=resolve(cli.app),source=resolve(cli.source??join(scratch,'box-source.blend'))
+const work=await mkdtemp(join(tmpdir(),'ui06-focus-race-browser-'))
+const out=join(work,'evidence')
+await mkdir(out)
+const sha=x=>createHash('sha256').update(x).digest('hex')
+const sourceHash=sha(await readFile(source))
+const children=[]
+const result={status:'unknown',scope:'Temporary App hookup only, Chromium SwiftShader and real Blender, no native GUI pixel claim',
+  provenance:{main:'bf76634',leaf:cli.leaf,command,
+    sourceHash, appSnapshotSha256:sha(await readFile(join(root,'src/App.vue')))},checks:[]}
+const pollTimeout=15000
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+let stage='boot',client
+const filtered=x=>String(x).replaceAll(work,'[temporary]').replaceAll(root,'[checkout]')
+function start(file,args,env=process.env){
+  const child=spawn(file,args,{cwd:root,env,stdio:['ignore','pipe','pipe']})
+  children.push(child)
+  let log=''
+  child.stdout.on('data',b=>log=(log+b).slice(-4000))
+  child.stderr.on('data',b=>log=(log+b).slice(-4000))
+  child.once('error',e=>log+=e.message)
+  return {child,logs:()=>filtered(log)}
+}
+async function wait(label,fn,ms=pollTimeout){
+  const end=Date.now()+ms
+  do{
+    const value=await fn()
+    if(value)return value
+    await sleep(45)
+  }while(Date.now()<end)
+  throw Error('Timed out: '+label)
+}
+async function backend(name){
+  const dir=join(work,name)
+  await mkdir(dir)
+  const staged=join(dir,'source.blend')
+  await copyFile(source,staged)
+  const proc=start(process.execPath,['server/index.mjs'],{...process.env,PORT:'0',BLENDER_BIN:cli.blender,BLEND_SOURCE:staged,MODELER_DATA:dir,
+    XDG_CONFIG_HOME:join(work,'worker-config'),XDG_CACHE_HOME:join(work,'worker-cache')})
+  const url=await wait('Blender server',async()=>{
+    if(proc.child.exitCode!==null)throw Error(proc.logs())
+    return proc.logs().match(/MODELER_READY (http:\/\/127\.0\.0\.1:\d+)/)?.[1]
+  },28000)
+  return {dir,staged,url}
+}
+async function chrome(){
+  const profile=join(work,'chrome')
+  const proc=start(cli.chrome,['--headless=new','--no-sandbox','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
+    '--no-first-run','--disable-background-networking','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',
+    `--user-data-dir=${profile}`,'about:blank'],{...process.env,XDG_CACHE_HOME:join(work,'browser-cache')})
+  const port=await wait('Chrome CDP',async()=>{
+    try{return Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0])}
+    catch{if(proc.child.exitCode!==null)throw Error(proc.logs())}
+  })
+  const base='http://127.0.0.1:'+port
+  const [{Browser, 'Protocol-Version':protocol},targets]=await Promise.all([
+    fetch(base+'/json/version').then(r=>r.json()),fetch(base+'/json/list').then(r=>r.json())
+  ])
+  const ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl)
+  await Promise.race([once(ws,'open'),sleep(7500).then(()=>{throw Error('CDP WS timeout')})])
+  let next=0
+  const pending=new Map(),listeners=new Map()
+  ws.onmessage=event=>{
+    const frame=JSON.parse(event.data)
+    if(frame.id){
+      const answer=pending.get(frame.id)
+      if(!answer)return
+      pending.delete(frame.id);clearTimeout(answer.timer)
+      if(frame.error)answer.reject(Error(frame.error.message));else answer.resolve(frame.result)
+    }else{
+      for(const fn of listeners.get(frame.method)??[])fn(frame.params)
+    }
+  }
+  function call(method,params={}){
+    return new Promise((resolve,reject)=>{
+      const id=++next
+      const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP: '+method))},10000)
+      pending.set(id,{resolve,reject,timer})
+      ws.send(JSON.stringify({id,method,params}))
+    })
+  }
+  function on(method,fn){
+    const set=listeners.get(method)??new Set()
+    set.add(fn);listeners.set(method,set)
+    return ()=>set.delete(fn)
+  }
+  await call('Network.enable')
+  await call('Page.enable')
+  result.provenance.Browser=Browser
+  result.provenance.CDP=protocol
+  return {call,on,close(){for(const x of pending.values())clearTimeout(x.timer);ws.close()}}
+}
+const js=async expression=>{
+  const r=await client.call('Runtime.evaluate',{expression,returnByValue:true})
+  if(r.exceptionDetails)throw Error('Read-only DOM error '+r.exceptionDetails.text)
+  return r.result.value
+}
+const ui=()=>js(`(()=>{const c=document.querySelector('.view canvas'),r=c?.getBoundingClientRect();return {canvas:r&&[r.x,r.y,r.width,r.height],
+ focus:c===document.activeElement,active:{tag:document.activeElement?.tagName,text:document.activeElement?.textContent?.trim().slice(0,100),role:document.activeElement?.getAttribute('role'),aria:document.activeElement?.getAttribute('aria-label')},view:document.querySelector('.viewlabel')?.innerText??'',
+ footer:document.querySelector('.workbench footer')?.innerText??'',panel:document.querySelector('.inspector [data-state=active].content')?.innerText??'',
+ cue:document.querySelector('.viewcue')?.innerText??'',mode:document.querySelector('select[aria-label=编辑器模式]')?.value}})()`)
+const find=(selector,text)=>js(`(()=>{const all=[...document.querySelectorAll(${JSON.stringify(selector)})].filter(n=>n.getClientRects().length&&n.getBoundingClientRect().width>0&&(${text===undefined?'true':`n.textContent.trim().replace(/\\s*[›»]$/,'')===${JSON.stringify(text)}`}));
+ const n=all[0],r=n?.getBoundingClientRect();return n&&{x:r.x+r.width/2,y:r.y+r.height/2,n:all.length,
+ disabled:n.disabled===true||n.hasAttribute('data-disabled')||n.getAttribute('aria-disabled')==='true',
+ active:document.activeElement===n||n.hasAttribute('data-highlighted'),
+ unsupported:n.textContent.includes('未移植')};})()`)
+const menuItem=id=>find(`[data-mesh-menu-id="${id}"]`)
+const shell=layout=>find('.modeling-menubar button',layout==='compact'?'建模菜单':'网格')
+const meshInCompact=()=>find('[role=menuitem]','网格')
+const rects=()=>js(`[...document.querySelectorAll('[data-mesh-menu-id]')].filter(n=>n.getClientRects().length).map(n=>n.dataset.meshMenuId)`)
+async function journal(app){
+  const bytes=await readFile(join(app.dir,'history.json'))
+  const data=JSON.parse(bytes),id=data.entries[data.cursor]
+  assert.match(id,/^[0-9a-f-]{36}$/)
+  const state=await readFile(join(app.dir,id+'.blend'))
+  return {revision:data.revision,journalSha:sha(bytes),confirmedSha:sha(state),entries:data.entries.length}
+}
+const keyDefs={Home:['Home','Home',36],Shift:['Shift','ShiftLeft',16],Control:['Control','ControlLeft',17],
+  Tab:['Tab','Tab',9],Escape:['Escape','Escape',27],Enter:['Enter','Enter',13],ArrowDown:['ArrowDown','ArrowDown',40],
+  ArrowRight:['ArrowRight','ArrowRight',39],F3:['F3','F3',114],u:['u','KeyU',85],one:['1','Digit1',49],two:['2','Digit2',50],three:['3','Digit3',51],e:['e','KeyE',69],Numpad7:['7','Numpad7',103],Numpad3:['3','Numpad3',99],Numpad5:['5','Numpad5',101],Numpad1:['1','Numpad1',97],s:['s','KeyS',83],a:['a','KeyA',65],z:['z','KeyZ',90]}
+async function key(k,{mods=0,repeat=false}={}){
+  const [key,code,windowsVirtualKeyCode]=keyDefs[k]
+  if(mods===2)await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:2})
+  const evt={key,code,windowsVirtualKeyCode,modifiers:mods,...(k.startsWith('Numpad')?{location:3,isKeypad:true}:{})}
+  await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',...evt})
+  if(repeat)await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',...evt,autoRepeat:true})
+  await client.call('Input.dispatchKeyEvent',{type:'keyUp',...evt})
+  if(mods===2)await client.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:0})
+}
+const move=(x,y)=>client.call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,button:'none',buttons:0})
+async function click(x,y,modifiers=0){
+  await move(x,y)
+  await client.call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1,modifiers})
+  await client.call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',buttons:0,clickCount:1,modifiers})
+}
+async function clickNode(probe){const n=await probe();assert.ok(n);await click(n.x,n.y)}
+async function snapshot(name){
+  const result=await client.call('Page.captureScreenshot',{format:'png',fromSurface:true})
+  const dest=join(out,name+'.png'),bytes=Buffer.from(result.data,'base64')
+  await writeFile(dest,bytes)
+  return sha(bytes)
+}
+
+const state=app=>fetch(app.url+'/api/state',{headers:{Connection:'close'}}).then(r=>r.json())
+const nativeInspect=file=>{
+  const py='import bpy,json; o=bpy.data.objects["Cube"];m=o.data;print("MESH47_BROWSER_REOPEN "+json.dumps({"verts":[list(v.co) for v in m.vertices],"edges":[list(e.vertices) for e in m.edges],"faces":[list(p.vertices) for p in m.polygons],"loops":[list(p.loop_indices) for p in m.polygons],"maps":{u.name:[list(v.vector) for v in u.uv] for u in m.uv_layers},"active":m.uv_layers.active.name,"matrix":[list(row) for row in o.matrix_world]}))'
+  const native=spawnSync(cli.blender,['-b','-Y',file,'--python-exit-code','13','--python-expr',py],{encoding:'utf8',timeout:30000})
+  assert.equal(native.status,0,native.stderr)
+  const result=native.stdout.split('\n').find(x=>x.startsWith('MESH47_BROWSER_REOPEN '))
+  assert.ok(result,native.stdout);return JSON.parse(result.slice('MESH47_BROWSER_REOPEN '.length))
+}
+const overlay=()=>js(`(()=>{const n=document.querySelector('[data-stage="depth"]');return n&&{stage:n.dataset.stage,plane:n.dataset.plane,display:n.style.display,text:n.textContent}})()`)
+const press=(x,y)=>client.call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1})
+const release=(x,y)=>client.call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',buttons:0,clickCount:1})
+const dragMove=(x,y)=>client.call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,button:'left',buttons:1})
+
+const img=resolve(cli.image??'reference-fixture.png')
+const packedInspect=file=>{
+ const py='import bpy,json,hashlib; rows=[{"name":o.name,"size":o.empty_display_size,"alpha":o.color[3],"kind":o.empty_image_depth,"side":o.empty_image_side,"dims":list(o.data.size),"packed":hashlib.sha256(bytes(o.data.packed_file.data)).hexdigest(),"loc":list(o.location)} for o in bpy.data.objects if o.type=="EMPTY" and o.empty_display_type=="IMAGE" and o.data and o.data.packed_file];print("REF01_BROWSER "+json.dumps(rows))'
+ const b=spawnSync(cli.blender,['-b','-Y',file,'--python-exit-code','13','--python-expr',py],{encoding:'utf8',timeout:30000});assert.equal(b.status,0,b.stderr);const r=b.stdout.split('\n').find(x=>x.startsWith('REF01_BROWSER '));assert.ok(r,b.stdout);return JSON.parse(r.slice('REF01_BROWSER '.length))
+}
+async function pickFile(){
+ await client.call('DOM.enable')
+ const doc=await client.call('DOM.getDocument')
+ const node=await client.call('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'.reference-image-dialog input[type=file]'})
+ assert.ok(node.nodeId);await client.call('DOM.setFileInputFiles',{nodeId:node.nodeId,files:[img]})
+ await wait('local image preview',async()=>await js("document.querySelector('.reference-image-dialog [role=status]')?.textContent.includes('本地预览就绪')"))
+ assert.ok(await js("document.querySelector('.reference-image-dialog img')?.naturalWidth>0"))
+}
+const colors=name=>{
+ const file=join(out,name+'.png')
+ const py=`from PIL import Image
+import sys, json
+im=Image.open(sys.argv[1]).convert('RGB'); x,y,w,h=map(float,sys.argv[2:])
+im=im.crop((int(x+8),int(y+8),int(x+w-8),int(y+h-8)))
+rows={n:[] for n in ('red','green','blue','yellow')}
+for j in range(im.height):
+ for i in range(im.width):
+  r,g,b=im.getpixel((i,j))
+  k='red' if r>170 and g<70 and b<70 else 'green' if r<70 and g>170 and b<70 else 'blue' if r<70 and g<70 and b>170 else 'yellow' if r>170 and g>170 and b<70 else None
+  if k: rows[k].append((i,j))
+print(json.dumps({k:[len(v),sum(a[0] for a in v)/len(v) if v else 0,sum(a[1] for a in v)/len(v) if v else 0] for k,v in rows.items()}))`
+ const run=spawnSync('python',['-c',py,file,...canvas.map(String)],{encoding:'utf8'})
+ if(run.status!==0)throw Error(run.stderr);return JSON.parse(run.stdout)
+}
+let canvas
+async function captureColors(name){
+ await sleep(400);await snapshot(name);const c=colors(name);console.log(name,c);return c
+}
+const counts=c=>Object.values(c).reduce((a,v)=>a+v[0],0)
+const enough=c=>Object.values(c).every(v=>v[0]>250)
+const upright=c=>enough(c)&&c.red[1]<c.green[1]&&c.blue[1]<c.yellow[1]&&c.red[2]<c.blue[2]&&c.green[2]<c.yellow[2]
+const mirrored=c=>enough(c)&&c.green[1]<c.red[1]&&c.yellow[1]<c.blue[1]&&c.red[2]<c.blue[2]&&c.green[2]<c.yellow[2]
+let app
+const selector='.ref-management-section '
+async function scrollTo(sel){
+ await js(`document.querySelector(${JSON.stringify(sel)})?.scrollIntoView({block:'nearest'})??true`)
+ const n=await find(sel);assert.ok(n&&!n.disabled,'unavailable '+sel);await click(n.x,n.y)
+}
+async function manageButton(label){
+ await js(`[...document.querySelectorAll('.ref-management-section button')].find(n=>n.textContent.trim()===${JSON.stringify(label)})?.scrollIntoView({block:'nearest'})??true`)
+ const n=await find(selector+'button',label);assert.ok(n&&!n.disabled,'unavailable '+label);await click(n.x,n.y)
+}
+async function checkLabel(label){
+ await js(`[...document.querySelectorAll('.ref-management-section label')].find(n=>n.textContent.trim()===${JSON.stringify(label)})?.scrollIntoView({block:'nearest'})??true`)
+ const n=await find(selector+'label',label);assert.ok(n,'missing label '+label);await click(n.x,n.y)
+}
+async function input(label,value){
+ await scrollTo(selector+'input[aria-label='+JSON.stringify(label)+']');await key('a',{mods:2});await client.call('Input.insertText',{text:String(value)})
+}
+async function chooseParent(name){
+ const sel=selector+'select[aria-label="父级对象"]'
+ const rows=await js(`[...document.querySelector(${JSON.stringify(sel)}).options].filter(o=>!o.disabled).map(o=>o.value)`)
+ const idx=rows.indexOf(name);assert.ok(idx>=0,'parent not found '+name+' '+JSON.stringify(rows));await scrollTo(sel);await key('Home');for(let i=0;i<idx;i++)await key('ArrowDown');await key('Enter')
+}
+async function apply(label,rev){
+ await manageButton('应用'+label)
+ await wait('native management '+rev,async()=>(await journal(app)).revision===rev,25000)
+ await wait('receipt '+rev,async()=>await js("document.querySelector('.ref-management-section [role=status]')?.textContent.includes('已保存参考对象')"))
+ return await journal(app)
+}
+async function nativeManager(name){
+ const snap=await state(app);const ob=snap.objects.find(o=>o.name===name);assert.ok(ob?.inspection?.referenceManagement)
+ return ob.inspection.referenceManagement
+}
+try{
+ client=await chrome();app=await backend('ref03')
+ await client.call('Runtime.enable');client.on('Runtime.exceptionThrown',x=>console.log('RUNTIME',JSON.stringify(x.exceptionDetails)));client.on('Runtime.consoleAPICalled',x=>{if(x.type==='error')console.log('CONSOLE',JSON.stringify(x.args.map(a=>a.value??a.description)))})
+ const writes=[];client.on('Network.requestWillBeSent',({request})=>{if(request.method==='POST'&&(request.url.startsWith(app.url+'/api/reference-image?')||request.url===app.url+'/api/edit'))writes.push({url:request.url,data:request.url===app.url+'/api/edit'&&request.postData?JSON.parse(request.postData):null})})
+ await client.call('Emulation.setDeviceMetricsOverride',{width:compact?1000:1440,height:compact?720:900,deviceScaleFactor:1,mobile:false})
+ await client.call('Page.navigate',{url:app.url});await wait('canvas ready',async()=>{const s=await ui();return s.canvas&&s.footer.includes('R0')&&s})
+ canvas=(await ui()).canvas;const [x,y,w,h]=canvas;await click(x+w*.35,y+h*.35)
+ const saved=[]
+ saved.push(await journal(app))
+ await key('F3');await wait('F3',()=>find('.opsearch'));await client.call('Input.insertText',{text:'Add Reference Image'});await sleep(150);await key('Enter');await wait('image dialog',()=>find('.reference-image-dialog'));await pickFile();await clickNode(()=>find('.reference-image-dialog button.apply'))
+ await wait('native create',async()=>(await journal(app)).revision===1,25000);await wait('properties',()=>find('.reference-image-properties'));saved.push(await journal(app))
+ const created=(await state(app)).objects.find(o=>o.inspection?.referenceManagement);assert.ok(created);const name=created.name
+ const initial=created.inspection.referenceManagement;assert.deepEqual(initial.location,[0,0,0]);assert.equal(initial.hidden,false)
+ // Pick actual colored reference plane in top-view after deselect. Click a measured red region away from solid mesh.
+ await click(x+20,y+40);await key('Numpad7');await sleep(250)
+ let pickedColors=await captureColors('top-reference-for-pick');assert.ok(counts(pickedColors)>1000)
+ let [n,redX,redY]=pickedColors.red;assert.ok(n>300)
+ await click(x+8+redX,y+8+redY)
+ await wait('picked reference',async()=>await js(`[...document.querySelectorAll('button[data-active=true]')].some(e=>e.getAttribute('aria-label')===${JSON.stringify('对象 '+name)})`))
+ console.log('actual reference plane selection',name)
+ await scrollTo('button[aria-label="参考图管理"]');await wait('management panel',()=>find('.ref-management-section'))
+ assert.equal(await js("document.querySelector('.ref-management-section')?.dataset.target"),name)
+ // Draft cancellation before committing native transforms
+ await input('位置 X',2);await manageButton('取消调整');assert.deepEqual(await journal(app),saved[1])
+ await input('位置 X',1.25);await input('旋转 X',90);await input('缩放 X',1.5);saved.push(await apply('变换',2))
+ let m=await nativeManager(name);assert.equal(m.location[0],1.25);assert.equal(m.scale[0],1.5);assert.ok(Math.abs(m.rotation[0]-Math.SQRT1_2)<1e-5&&Math.abs(m.rotation[1]-Math.SQRT1_2)<1e-5)
+ await manageButton('锁定');await scrollTo(selector+'input[aria-label="锁定位置 X"]');await checkLabel('禁止选择');saved.push(await apply('锁定',3))
+ m=await nativeManager(name);assert.equal(m.lockLocation[0],true);assert.equal(m.hideSelect,true)
+ await manageButton('变换');const blocked=await find(selector+'input[aria-label="位置 X"]');assert.ok(blocked.disabled)
+ // Hidden and selection-locked target remains manageable.
+ await manageButton('可见性');await manageButton('隐藏');saved.push(await apply('可见性',4));m=await nativeManager(name);assert.equal(m.hidden,true);assert.equal(m.hideSelect,true)
+ assert.equal(await js("document.querySelector('.ref-management-section')?.dataset.target"),name)
+ await manageButton('显示');saved.push(await apply('可见性',5));m=await nativeManager(name);assert.equal(m.hidden,false);assert.equal(m.hideSelect,true)
+ await manageButton('锁定');await scrollTo(selector+'input[aria-label="锁定位置 X"]');await checkLabel('禁止选择');saved.push(await apply('锁定',6));m=await nativeManager(name);assert.equal(m.lockLocation[0],false);assert.equal(m.hideSelect,false)
+ // Keep-world parent/unparent via actual selector.
+ const matrix=m.matrixWorld
+ await manageButton('父级');await chooseParent('Cube');saved.push(await apply('父级',7));m=await nativeManager(name);assert.equal(m.parent,'Cube');assert.ok(m.matrixWorld.flat().every((v,i)=>Math.abs(v-matrix.flat()[i])<1e-5))
+ await chooseParent('');saved.push(await apply('父级',8));m=await nativeManager(name);assert.equal(m.parent,null);assert.ok(m.matrixWorld.flat().every((v,i)=>Math.abs(v-matrix.flat()[i])<1e-5))
+ const file=join(out,'managed-reference.blend');await writeFile(file,Buffer.from(await (await fetch(app.url+'/api/download')).arrayBuffer()));const packed=packedInspect(file);assert.equal(packed[0].packed,sha(await readFile(img)))
+ await snapshot('managed-reference')
+ // Close manager and focus a blank viewport point for each ordinary Ctrl+Z.
+ await scrollTo('button[aria-label="参考图管理"]');await click(x+20,y+40)
+ for(let current=8;current>0;current--){
+  const rev=17-current
+  await key('z',{mods:2});await wait('undo archive '+rev,async()=>(await journal(app)).revision===rev);await wait('undo UI '+rev,async()=>(await ui()).footer.includes('R'+rev));await sleep(220)
+  assert.equal((await journal(app)).confirmedSha,saved[current-1].confirmedSha)
+ }
+ console.log('PASS actual plane selection + transform/locks/hide/reveal/parent keep world, 8 checkpoint and 8 byte exact undo',{layout:cli.layout,writes:writes.length,work});result.status='pass'
+}catch(e){console.error(e);if(client)await snapshot('failure').catch(()=>{});console.log('work',work);result.status='failed';process.exitCode=1}
+finally{console.log('evidence',out);client?.close();for(const c of children)c.kill('SIGTERM')}

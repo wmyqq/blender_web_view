@@ -1,0 +1,1014 @@
+{
+  "blender": "4.3.2",
+  "updates": [
+    {
+      "label": "Euler local transform",
+      "object": "Euler Blueprint",
+      "revision": 1,
+      "archiveDigest": "6a66decef1d2bed87373693f88d76d9e20ff1b9ae1ba74297a39b81cee0a2397",
+      "world": [
+        [
+          1.2078019380569458,
+          -0.4003407061100006,
+          -0.5379087924957275,
+          -0.550000011920929
+        ],
+        [
+          0.5117843747138977,
+          0.8576093316078186,
+          -0.401584267616272,
+          0.41999998688697815
+        ],
+        [
+          0.5437748432159424,
+          0.08205826580524445,
+          1.5727314949035645,
+          1.8799999952316284
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Quaternion sparse unlocked channels",
+      "object": "Quaternion Blueprint",
+      "revision": 2,
+      "archiveDigest": "2932233b804f384752d47dc085ad4dd3ad06c4e248b937f226b2ac6e9203d41e",
+      "world": [
+        [
+          1.0529865026474,
+          -0.7842382788658142,
+          -0.10376647114753723,
+          -0.18000000715255737
+        ],
+        [
+          0.7839946746826172,
+          0.9520527720451355,
+          -0.25232672691345215,
+          -0.6100000143051147
+        ],
+        [
+          -0.39175453782081604,
+          -0.20264744758605957,
+          -0.7838773727416992,
+          0.9100000262260437
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Axis-angle local rotation",
+      "object": "Axis-angle Blueprint",
+      "revision": 3,
+      "archiveDigest": "7c39ac682571e045b80b34a13ed9f91582f48b4ab355d40a9c9b4879c13a4012",
+      "world": [
+        [
+          0.7390860915184021,
+          -0.21519750356674194,
+          0.018967656418681145,
+          0.6200000047683716
+        ],
+        [
+          0.24492529034614563,
+          0.48636594414711,
+          -0.5799816250801086,
+          0.3100000023841858
+        ],
+        [
+          0.13365405797958374,
+          0.2987276613712311,
+          0.9579464793205261,
+          -0.8700000047683716
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Native mixed axis locks",
+      "object": "Euler Blueprint",
+      "revision": 4,
+      "archiveDigest": "e685a6b588628b095a5c3f3aaa6f4a159215c8fb209e884eed586c698a6fe34c",
+      "world": [
+        [
+          1.2078019380569458,
+          -0.4003407061100006,
+          -0.5379087924957275,
+          -0.550000011920929
+        ],
+        [
+          0.5117843747138977,
+          0.8576093316078186,
+          -0.401584267616272,
+          0.41999998688697815
+        ],
+        [
+          0.5437748432159424,
+          0.08205826580524445,
+          1.5727314949035645,
+          1.8799999952316284
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Unlocked location/rotation and scale axes",
+      "object": "Euler Blueprint",
+      "revision": 5,
+      "archiveDigest": "195b06332c96f5fab16ba720a8936f56b8807a5e19f4c75a1dcd97473f18b2d3",
+      "world": [
+        [
+          1.1649532318115234,
+          -0.7260764241218567,
+          -0.1976979672908783,
+          -0.550000011920929
+        ],
+        [
+          0.5168696641921997,
+          1.5348541736602783,
+          -0.11898960173130035,
+          0.8999999761581421
+        ],
+        [
+          0.6262024641036987,
+          0.08387935161590576,
+          0.466001033782959,
+          -0.18000000715255737
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Lock reference selection",
+      "object": "Euler Blueprint",
+      "revision": 6,
+      "archiveDigest": "9045b12bd35b5e803dd1229d302e51982399b18a45b2c940a64b9c1b0afc4296",
+      "world": [
+        [
+          1.1649532318115234,
+          -0.7260764241218567,
+          -0.1976979672908783,
+          -0.550000011920929
+        ],
+        [
+          0.5168696641921997,
+          1.5348541736602783,
+          -0.11898960173130035,
+          0.8999999761581421
+        ],
+        [
+          0.6262024641036987,
+          0.08387935161590576,
+          0.466001033782959,
+          -0.18000000715255737
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": true
+    },
+    {
+      "label": "Unlock exact named selection lock",
+      "object": "Euler Blueprint",
+      "revision": 7,
+      "archiveDigest": "3a62d496371e815eb74148f3a828915f6d8fed302403a1415e92b2a2c947c133",
+      "world": [
+        [
+          1.1649532318115234,
+          -0.7260764241218567,
+          -0.1976979672908783,
+          -0.550000011920929
+        ],
+        [
+          0.5168696641921997,
+          1.5348541736602783,
+          -0.11898960173130035,
+          0.8999999761581421
+        ],
+        [
+          0.6262024641036987,
+          0.08387935161590576,
+          0.466001033782959,
+          -0.18000000715255737
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Hide on active view layer only",
+      "object": "Euler Blueprint",
+      "revision": 8,
+      "archiveDigest": "5a4276edb85c36bcdbabeee2339a6a1f4aa4bce3e855f22c4d55b21ea24daa4c",
+      "world": [
+        [
+          1.1649532318115234,
+          -0.7260764241218567,
+          -0.1976979672908783,
+          -0.550000011920929
+        ],
+        [
+          0.5168696641921997,
+          1.5348541736602783,
+          -0.11898960173130035,
+          0.8999999761581421
+        ],
+        [
+          0.6262024641036987,
+          0.08387935161590576,
+          0.466001033782959,
+          -0.18000000715255737
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": true,
+      "hideSelect": false
+    },
+    {
+      "label": "Reveal exact named hidden reference",
+      "object": "Euler Blueprint",
+      "revision": 9,
+      "archiveDigest": "492728ebd67cb396d63ab4339d01d4b91ad4a28f8294db65a8d2c22fa991dcb1",
+      "world": [
+        [
+          1.1649532318115234,
+          -0.7260764241218567,
+          -0.1976979672908783,
+          -0.550000011920929
+        ],
+        [
+          0.5168696641921997,
+          1.5348541736602783,
+          -0.11898960173130035,
+          0.8999999761581421
+        ],
+        [
+          0.6262024641036987,
+          0.08387935161590576,
+          0.466001033782959,
+          -0.18000000715255737
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Clear native axis locks",
+      "object": "Euler Blueprint",
+      "revision": 10,
+      "archiveDigest": "89ac253625450ace6ac445c84693e85bc3de2806ded9ccbd46d421a0c7a94930",
+      "world": [
+        [
+          1.1649532318115234,
+          -0.7260764241218567,
+          -0.1976979672908783,
+          -0.550000011920929
+        ],
+        [
+          0.5168696641921997,
+          1.5348541736602783,
+          -0.11898960173130035,
+          0.8999999761581421
+        ],
+        [
+          0.6262024641036987,
+          0.08387935161590576,
+          0.466001033782959,
+          -0.18000000715255737
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Reveal pre-hidden reference on active view layer",
+      "object": "Hidden Blueprint",
+      "revision": 11,
+      "archiveDigest": "e11bf75aa9a7a442b2930200d9e2d31efe8a79321b4e14454359a91a980dc515",
+      "world": [
+        [
+          1.013895869255066,
+          -0.3755260407924652,
+          -0.2984641194343567,
+          0.41999998688697815
+        ],
+        [
+          0.48416292667388916,
+          0.646794319152832,
+          -0.37533509731292725,
+          -0.6299999952316284
+        ],
+        [
+          0.5005011558532715,
+          0.13504555821418762,
+          0.9676997661590576,
+          0.8199999928474426
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Unlock pre-locked reference",
+      "object": "Selection Locked Blueprint",
+      "revision": 12,
+      "archiveDigest": "6f3e244af097adf63a7c2e37a2b98b529043a19ec60e632709280a39ea4064fc",
+      "world": [
+        [
+          1.013895869255066,
+          -0.3755260407924652,
+          -0.2984641194343567,
+          0.41999998688697815
+        ],
+        [
+          0.48416292667388916,
+          0.646794319152832,
+          -0.37533509731292725,
+          -0.6299999952316284
+        ],
+        [
+          0.5005011558532715,
+          0.13504555821418762,
+          0.9676997661590576,
+          0.8199999928474426
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "world-parent under signed nonuniform transform",
+      "object": "Euler Blueprint",
+      "revision": 13,
+      "archiveDigest": "35408842f19800e69271151dcbdd98476ec9dfd018dd2627527204693a697d13",
+      "world": [
+        [
+          1.164953351020813,
+          -0.7260764837265015,
+          -0.19769804179668427,
+          -0.5500000715255737
+        ],
+        [
+          0.5168697237968445,
+          1.5348544120788574,
+          -0.11898963153362274,
+          0.8999999761581421
+        ],
+        [
+          0.6262026429176331,
+          0.08387930691242218,
+          0.46600115299224854,
+          -0.18000012636184692
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": "Negative Nonuniform Parent",
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "world-reparent under rotated nonuniform transform",
+      "object": "Euler Blueprint",
+      "revision": 14,
+      "archiveDigest": "82ae525f16ef12848a1bf172bc91945348a9f5757babd68a24917f518b99d364",
+      "world": [
+        [
+          1.164953351020813,
+          -0.7260763645172119,
+          -0.19769805669784546,
+          -0.5499999523162842
+        ],
+        [
+          0.5168696641921997,
+          1.5348541736602783,
+          -0.11898958683013916,
+          0.8999998569488525
+        ],
+        [
+          0.6262027025222778,
+          0.08387935161590576,
+          0.46600115299224854,
+          -0.17999997735023499
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": "Rotated Nonuniform Parent",
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "world-unparent compensated parent",
+      "object": "Euler Blueprint",
+      "revision": 15,
+      "archiveDigest": "c7f6c3fb5eaf6de786c77fe730697923812ea6a46f3427ed02a70553095822f2",
+      "world": [
+        [
+          1.1649532318115234,
+          -0.7260764241218567,
+          -0.1976979672908783,
+          -0.550000011920929
+        ],
+        [
+          0.5168696641921997,
+          1.5348541736602783,
+          -0.11898960173130035,
+          0.8999999761581421
+        ],
+        [
+          0.6262024641036987,
+          0.08387935161590576,
+          0.466001033782959,
+          -0.18000000715255737
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "local-parent retains authored TRS under signed nonuniform parent",
+      "object": "Euler Blueprint",
+      "revision": 16,
+      "archiveDigest": "1089fabcc1a2ef84621cb02ad6b088cd66df45e856564958a1a59e835aed1a48",
+      "world": [
+        [
+          -1.9113966226577759,
+          -0.1793370395898819,
+          -0.1665574461221695,
+          1.5143383741378784
+        ],
+        [
+          -1.1244547367095947,
+          1.2088850736618042,
+          -0.5178260803222656,
+          -1.3432103395462036
+        ],
+        [
+          -0.011818885803222656,
+          1.057893991470337,
+          0.9198728799819946,
+          1.0182362794876099
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": "Negative Nonuniform Parent",
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "parented sparse local transform propagates to descendants",
+      "object": "Euler Blueprint",
+      "revision": 17,
+      "archiveDigest": "d74e738ebe21bd37efba9c3e1fe471656651d70f3cf6a29f65b99fdd5ca761f0",
+      "world": [
+        [
+          -1.9113966226577759,
+          -0.1793370395898819,
+          -0.1665574461221695,
+          0.31335312128067017
+        ],
+        [
+          -1.1244547367095947,
+          1.2088850736618042,
+          -0.5178260803222656,
+          -3.5956673622131348
+        ],
+        [
+          -0.011818885803222656,
+          1.057893991470337,
+          0.9198728799819946,
+          0.9542720317840576
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": "Negative Nonuniform Parent",
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "local-reparent retains authored TRS",
+      "object": "Euler Blueprint",
+      "revision": 18,
+      "archiveDigest": "579f0896f765fb76312f2cacd195b905e57a17f7e616832a9fe03525d58b63dc",
+      "world": [
+        [
+          1.1800209283828735,
+          -0.004895532503724098,
+          -0.05298036336898804,
+          0.23985102772712708
+        ],
+        [
+          0.2600560784339905,
+          1.9505585432052612,
+          0.03664889186620712,
+          0.8554641008377075
+        ],
+        [
+          -0.32928523421287537,
+          -0.7482665777206421,
+          0.35158032178878784,
+          1.1225576400756836
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": "Rotated Nonuniform Parent",
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "local-unparent keeps authored TRS",
+      "object": "Euler Blueprint",
+      "revision": 19,
+      "archiveDigest": "f8382f5c15efb9d0bebc8ba08263cfac626bc4cf9ea5db90888c66d9b119b994",
+      "world": [
+        [
+          1.1649532318115234,
+          -0.7260764241218567,
+          -0.1976979672908783,
+          0.6299999952316284
+        ],
+        [
+          0.5168696641921997,
+          1.5348541736602783,
+          -0.11898960173130035,
+          -0.23000000417232513
+        ],
+        [
+          0.6262024641036987,
+          0.08387935161590576,
+          0.466001033782959,
+          0.5799999833106995
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Unlock W and 4D flag without converting native mode",
+      "object": "Quaternion Locked W",
+      "revision": 20,
+      "archiveDigest": "6f3efd02936f1dd65aecad23478d875cf1ceead5a3e83a2d733e6dd53e5cc8ff",
+      "world": [
+        [
+          0.7391304969787598,
+          0.575655996799469,
+          0.16577282547950745,
+          -0.18000000715255737
+        ],
+        [
+          -0.33007538318634033,
+          1.075857162475586,
+          -0.30622944235801697,
+          0.30000001192092896
+        ],
+        [
+          -0.2592998743057251,
+          0.27138835191726685,
+          0.8623473644256592,
+          0.9100000262260437
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Rotate native quaternion after W unlock",
+      "object": "Quaternion Locked W",
+      "revision": 21,
+      "archiveDigest": "be6d24e52aff4711a72da8ecdca57e306e96640696f50f56c6c3c1b0840402f9",
+      "world": [
+        [
+          0.6644940376281738,
+          -0.7686988115310669,
+          0.09611189365386963,
+          -0.18000000715255737
+        ],
+        [
+          0.5051513910293579,
+          0.8556824922561646,
+          -0.39259830117225647,
+          0.30000001192092896
+        ],
+        [
+          0.16053009033203125,
+          0.4892951548099518,
+          0.8375733494758606,
+          0.9100000262260437
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Clear location lock before representable detach",
+      "object": "World Detachable Blueprint",
+      "revision": 22,
+      "archiveDigest": "7b2e6e317176e09c7d0db67451204adb07a8c19be5d5617f8f5d89c1b1ee90d7",
+      "world": [
+        [
+          -0.5852569341659546,
+          -0.6423471570014954,
+          0.24872007966041565,
+          1.6699999570846558
+        ],
+        [
+          -0.279476135969162,
+          1.1063586473464966,
+          0.3127792179584503,
+          -1.1299999952316284
+        ],
+        [
+          -0.28890717029571533,
+          0.23099899291992188,
+          -0.806416392326355,
+          1.5699999332427979
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": "Translating Parent",
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "world-unparent representable translation with signed TRS",
+      "object": "World Detachable Blueprint",
+      "revision": 23,
+      "archiveDigest": "ea7a573d3dd3776f47e8ff9e45f2020261baca83f69bc61fb841e5b1902addce",
+      "world": [
+        [
+          -0.5852569341659546,
+          -0.6423471570014954,
+          0.24872007966041565,
+          1.6699999570846558
+        ],
+        [
+          -0.279476135969162,
+          1.1063586473464966,
+          0.3127792179584503,
+          -1.1299999952316284
+        ],
+        [
+          -0.28890717029571533,
+          0.23099899291992188,
+          -0.806416392326355,
+          1.5699999332427979
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "transform local location while preserving delta",
+      "object": "Delta Blueprint",
+      "revision": 24,
+      "archiveDigest": "4d504d1703638ebafa7a2eed73829d95d569c3de7f4e2c44900fb8481ce60c0e",
+      "world": [
+        [
+          0.6282609105110168,
+          0.6907871961593628,
+          0.10277915000915527,
+          0.25999999046325684
+        ],
+        [
+          -0.2805640697479248,
+          1.2910284996032715,
+          -0.18986226618289948,
+          -0.3399999737739563
+        ],
+        [
+          -0.22040489315986633,
+          0.32566601037979126,
+          0.5346553921699524,
+          1.0299999713897705
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Delta reference local parenting",
+      "object": "Delta Blueprint",
+      "revision": 25,
+      "archiveDigest": "16dd362eeb5462b48b6c41b0af56615d0659fb2efea689e12a68767794f1d0fc",
+      "world": [
+        [
+          0.6282609105110168,
+          0.6907871961593628,
+          0.10277915000915527,
+          1.5099999904632568
+        ],
+        [
+          -0.2805640697479248,
+          1.2910284996032715,
+          -0.18986226618289948,
+          -0.8399999737739563
+        ],
+        [
+          -0.22040489315986633,
+          0.32566601037979126,
+          0.5346553921699524,
+          1.7799999713897705
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": "Translating Parent",
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Delta reference unlock before world detach",
+      "object": "Delta Blueprint",
+      "revision": 26,
+      "archiveDigest": "b763e424bfeefbf9d9d5fff1707b8ecbf3f7728780f34c713c0236fe808eeb25",
+      "world": [
+        [
+          0.6282609105110168,
+          0.6907871961593628,
+          0.10277915000915527,
+          1.5099999904632568
+        ],
+        [
+          -0.2805640697479248,
+          1.2910284996032715,
+          -0.18986226618289948,
+          -0.8399999737739563
+        ],
+        [
+          -0.22040489315986633,
+          0.32566601037979126,
+          0.5346553921699524,
+          1.7799999713897705
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": "Translating Parent",
+      "hidden": false,
+      "hideSelect": false
+    },
+    {
+      "label": "Delta reference keep-world detach",
+      "object": "Delta Blueprint",
+      "revision": 27,
+      "archiveDigest": "d3af8d3fe6c55b68219b56d6c0ed85a7bc7068420ecf0f04c6ac43d182e9d09e",
+      "world": [
+        [
+          0.6282609105110168,
+          0.6907871961593628,
+          0.10277915745973587,
+          1.5099999904632568
+        ],
+        [
+          -0.2805640697479248,
+          1.2910284996032715,
+          -0.18986228108406067,
+          -0.8399999737739563
+        ],
+        [
+          -0.22040489315986633,
+          0.32566601037979126,
+          0.5346554517745972,
+          1.7799999713897705
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "parent": null,
+      "hidden": false,
+      "hideSelect": false
+    }
+  ],
+  "zeroWrite": [
+    "missing token",
+    "foreign origin",
+    "missing origin",
+    "wrong name",
+    "wrong kind",
+    "plain Empty",
+    "unpacked external",
+    "constrained transform",
+    "constrained parenting",
+    "pre-hidden transform",
+    "pre-hidden parenting",
+    "pre-selection-locked transform",
+    "pre-selection-locked parenting",
+    "globally hidden transform",
+    "unrecognized action",
+    "no transform fields",
+    "null data",
+    "wrong location length",
+    "location strings",
+    "oversized location",
+    "zero scale",
+    "non-unit quaternion",
+    "field injection",
+    "no flag changes",
+    "invalid flag array",
+    "invalid visibility boolean",
+    "invalid keepWorld boolean",
+    "unknown parent",
+    "self parent",
+    "immediate child cycle",
+    "transitive child cycle",
+    "singular parent",
+    "wrong request object",
+    "top-level extra field",
+    "initial flags no-op",
+    "initial visibility no-op",
+    "initial parent no-op",
+    "dependency blocks local transform",
+    "dependency blocks world-changing local parenting",
+    "dependency blocks keep-world parenting",
+    "reverse constraint cycle",
+    "world unparent cannot change locked position",
+    "quaternion authored W lock",
+    "locked Euler X",
+    "stale revision",
+    "transform no-op",
+    "changed locked location X",
+    "changed locked Euler X",
+    "changed locked scale X",
+    "selection lock prevents transforms",
+    "selection lock prevents parenting",
+    "active-layer hide prevents transforms",
+    "active-layer hide prevents parenting",
+    "sheared world cannot unparent atomically",
+    "feature disabled"
+  ],
+  "portableReopens": 28,
+  "packedReads": 26,
+  "undo": 27,
+  "redo": 27,
+  "restarts": 2,
+  "disabled": true,
+  "sourceAndOriginalsUntouched": true
+}
