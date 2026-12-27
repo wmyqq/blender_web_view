@@ -66,6 +66,8 @@ function submit(){if(canExport.value)emit('confirm')}
      </p>
      <p v-if="state.draft.format==='OBJ'" class="mesh-format-export-note">下载 ZIP；解压后保留 .obj、.mtl 及关联纹理文件（如有）。</p>
      <p v-else-if="state.draft.exportMaterials" class="mesh-format-export-note">FBX 将嵌入可导出的纹理资源。</p>
+     <p v-if="state.draft.format==='OBJ'&&state.draft.scope==='SCENE'" class="mesh-format-export-note">OBJ 按 Blender 原生规则跳过隐藏对象。</p>
+     <p v-if="state.draft.exportMaterials" class="mesh-format-export-note">混合材质空槽可能显示为无纹理的中性占位材质。</p>
      <p role="status" aria-live="polite" class="mesh-format-export-status">
       {{state.error||(state.phase==='exporting'?'Blender 正在导出副本…':problem||filename+' · 不写入工程')}}
      </p>
