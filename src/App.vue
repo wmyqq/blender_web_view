@@ -60,9 +60,6 @@ import {spinWireEligibility,sameSpinWireScope,spinWireDefaults,spinWireCommand,v
 import {collapseEligibility,validCollapseReceipt,sameCollapseScope} from './modules/mesh-43/collapse-ui.mjs'
 import {deleteLoopEligibility,sameDeleteLoopScope,validDeleteLoopReceipt} from './modules/mesh-44/delete-loop-ui.mjs'
 import {createDeleteLoopController} from './modules/mesh-44/delete-loop-controller.mjs'
-import NativeTrisToQuadsDialog from './modules/mesh-48/NativeTrisToQuadsDialog.vue'
-import {captureTrisToQuadsScope,sameTrisToQuadsBase,sameTrisToQuadsScope,trisToQuadsDefaults,trisToQuadsEligibility,trisToQuadsOverlay} from './modules/mesh-48/tris-to-quads-ui.mjs'
-import {createTrisToQuadsController} from './modules/mesh-48/tris-to-quads-controller.mjs'
 import NativeBridgeEdgeLoopsDialog from './modules/mesh-49/NativeBridgeEdgeLoopsDialog.vue'
 import {captureBridgeEdgeLoopsScope,sameBridgeEdgeLoopsBase,sameBridgeEdgeLoopsScope,bridgeEdgeLoopsDefaults,bridgeEdgeLoopsEligibility,validBridgeEdgeLoopsReceipt,bridgeEdgeLoopsOverlay} from './modules/mesh-49/bridge-edge-loops-ui.mjs'
 import {createBridgeEdgeLoopsController} from './modules/mesh-49/bridge-edge-loops-controller.mjs'
@@ -210,6 +207,12 @@ import {meshWriteNotice,showLegacySharedMeshHint} from './modules/core-11/mesh-w
 import {canSelectObject,isVisibleSupportedObject,outlinerRange,rowKey,visibleObjectRows} from './outliner-range.js'
 import {booleanReturnTarget} from './boolean-return.mjs'
 import {derivePanels,findWorkspace} from './native-layout.js'
+import NativeGltfExportDialog from './modules/io-01/NativeGltfExportDialog.vue'
+import {captureGltfExportScope,downloadGltfExport} from './modules/io-01/gltf-export-ui.mjs'
+import {createGltfExportController} from './modules/io-01/gltf-export-controller.mjs'
+import NativeMeshFormatExportDialog from './modules/io-02/NativeMeshFormatExportDialog.vue'
+import {captureMeshFormatExportScope,downloadMeshFormatExport} from './modules/io-02/mesh-format-export-ui.mjs'
+import {createMeshFormatExportController} from './modules/io-02/mesh-format-export-controller.mjs'
 import AreaDock from './modules/ui-01/AreaDock.vue'
 import UvWorkspaceArea from './modules/ui-30/UvWorkspaceArea.vue'
 import {UV_WORKSPACE,deriveUvWorkspace} from './modules/ui-30/uv-workspace.mjs'
@@ -247,6 +250,10 @@ const referenceManagementOpen=ref(false)
 const refImageDialog=shallowRef(Object.freeze({open:false,phase:'closed',scope:null,draft:null,descriptor:null,message:''}))
 const uvPointerMenu=ref(null),uvPointerRequest=shallowRef(null)
 const edgeMenuRequest=shallowRef(null)
+const gltfExportState=shallowRef(Object.freeze({open:false,phase:'closed',scope:null,draft:null,error:''}))
+const gltfExportOpen=computed(()=>gltfExportState.value.open)
+const meshFormatExportState=shallowRef(Object.freeze({open:false,phase:'closed',scope:null,draft:null,error:''}))
+const meshFormatExportOpen=computed(()=>meshFormatExportState.value.open)
 const faceMenuRequest=shallowRef(null)
 const vertexMenuRequest=shallowRef(null)
 const objectContextRequest=shallowRef(null)
@@ -254,8 +261,7 @@ const subdivideWireState=shallowRef(Object.freeze({phase:'idle',stage:''})),extr
 const extrudeVertexDraft=shallowRef(null)
 const subdivideMeshState=shallowRef(Object.freeze({phase:'idle',stage:''})),subdivideMeshScope=shallowRef(null),subdivideMeshDraft=shallowRef(null)
 const bridgeEdgeLoopsState=shallowRef(Object.freeze({phase:'idle',stage:''})),bridgeEdgeLoopsScope=shallowRef(null),bridgeEdgeLoopsDraft=shallowRef(null)
-const trisToQuadsState=shallowRef(Object.freeze({phase:'idle',stage:''})),trisToQuadsScope=shallowRef(null),trisToQuadsDraft=shallowRef(null)
-const wirePreviewOwner=computed(()=>trisToQuadsScope.value||trisToQuadsState.value.phase!=='idle'?'tris-to-quads':bridgeEdgeLoopsScope.value||bridgeEdgeLoopsState.value.phase!=='idle'?'bridge-edge-loops':subdivideMeshScope.value||subdivideMeshState.value.phase!=='idle'?'subdivide-mesh':subdivideWireState.value.phase!=='idle'?'subdivide-wire':
+const wirePreviewOwner=computed(()=>bridgeEdgeLoopsScope.value||bridgeEdgeLoopsState.value.phase!=='idle'?'bridge-edge-loops':subdivideMeshScope.value||subdivideMeshState.value.phase!=='idle'?'subdivide-mesh':subdivideWireState.value.phase!=='idle'?'subdivide-wire':
   extrudeVertexDraft.value||extrudeVertexState.value.phase!=='idle'?'extrude-vertex':null)
 const importNotice=ref(''), vertexGroupDocumentEpoch=ref(0)
 const online=ref(false), mode=ref('v'), tool=ref('select'), sel=ref([]), multi=ref(false), selectBoxTool=ref(false), selectCircleTool=ref(false), selectLassoTool=ref(false), circleToolRadius=ref(CIRCLE_RADIUS_DEFAULT)
@@ -1955,7 +1961,7 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={bridge_edge_loops_native:'原生桥接循环边',subdivide_mesh:'原生网格细分',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_lightmap_pack:'光照贴图打包',uv_follow_active_quads:'沿活动四边面展开',uv_project_from_view:'从视角投影',uv_transform_selected:'编辑选中 UV 角点',uv_unwrap:'展开所选面 UV',uv_smart_project:'智能 UV 投影',uv_native_projection:'原生几何 UV 投影',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',cursor_to_world_origin:'3D 游标重置到世界原点',cursor_to_grid:'3D 游标原生单位栅格吸附',cursor_to_objects_selected:'3D 游标原生吸附到所选对象',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_cursor_keep_offset:'选区原生保留偏移吸附到游标',selection_to_grid:'所选顶点原生逐个吸附到单位栅格',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',cursor_to_edit_selected:'3D 游标原生吸附到所选网格元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',objects_to_cursor_keep_offset:'选中项原生保留偏移吸附到游标',objects_to_grid:'物体原生逐个吸附到单位栅格',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',tris_to_quads:'原生三角面转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',origin_to_geometry:'设置原点到几何体',geometry_to_origin:'移动几何体到原点',origin_to_surface:'设置原点到表面质心',origin_to_volume:'设置原点到体积质心',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={bridge_edge_loops_native:'原生桥接循环边',subdivide_mesh:'原生网格细分',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_lightmap_pack:'光照贴图打包',uv_follow_active_quads:'沿活动四边面展开',uv_project_from_view:'从视角投影',uv_transform_selected:'编辑选中 UV 角点',uv_unwrap:'展开所选面 UV',uv_smart_project:'智能 UV 投影',uv_native_projection:'原生几何 UV 投影',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',cursor_to_world_origin:'3D 游标重置到世界原点',cursor_to_grid:'3D 游标原生单位栅格吸附',cursor_to_objects_selected:'3D 游标原生吸附到所选对象',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_cursor_keep_offset:'选区原生保留偏移吸附到游标',selection_to_grid:'所选顶点原生逐个吸附到单位栅格',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',cursor_to_edit_selected:'3D 游标原生吸附到所选网格元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',objects_to_cursor_keep_offset:'选中项原生保留偏移吸附到游标',objects_to_grid:'物体原生逐个吸附到单位栅格',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',origin_to_geometry:'设置原点到几何体',geometry_to_origin:'移动几何体到原点',origin_to_surface:'设置原点到表面质心',origin_to_volume:'设置原点到体积质心',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 Object.assign(desc,{shape_key_create:'创建原生形态键',shape_key_rename:'重命名原生形态键',shape_key_parameters:'更新原生形态键参数',shape_key_vertices:'更新指定原生形态键顶点'})
 async function edit(op,data={},objectName=name.value,knifeSource=null,gHistoryScope=null){
   const keyWrite=['shape_key_create','shape_key_rename','shape_key_parameters','shape_key_vertices'].includes(op),keyScope=keyWrite?shapeKeyScope.value:null
@@ -2601,7 +2607,7 @@ function modePieModalPresent(excludeCollapse=false,owner='view',reactiveOnly=fal
     materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value||
     duplicatePlacement.value||extrudeGesture.value||insetGesture.value||slideVertexGesture.value||proportionalSession.value||knifeScope.value||
     insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
-    bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||
+    bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||meshFormatExportOpen.value||gltfExportOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||
     duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||
     gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
     bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
@@ -3175,12 +3181,53 @@ const mirrorBakeAxes=computed(()=>bakeMirrorResult.value?.settings.axes.map((act
 const mirrorBakePlanes=computed(()=>bakeMirrorResult.value?.onPlane
   .map((count,i)=>count==null?null:'XYZ'[i]+': '+count+' 点').filter(Boolean).join(' · '))
 function downloadBlend(){document.querySelector('a.download')?.click()}
+function gltfExportLive(){
+  return {enabled:online.value&&state.value?.gltfExportEnabled===true&&!busy.value&&!previewing.value&&pendingFrame.value===null,
+    revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,objects:objectSelection.value.selected}
+}
+const gltfExportMenuAvailable=computed(()=>!gltfExportState.value.open&&!!captureGltfExportScope(gltfExportLive()))
+const gltfExportController=createGltfExportController({
+  getLive:gltfExportLive,
+  request:(data,{signal})=>fetch('/api/export-gltf',{method:'POST',cache:'no-store',signal,
+    headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(data)}),
+  download:result=>{downloadGltfExport(result);status.value='已请求下载 '+result.filename+' · 未修改项目'},
+  onState:next=>{gltfExportState.value=next}
+})
+function openGltfExport(){
+  if(!gltfExportMenuAvailable.value||shapeCageOwner||shapeEvaluationOwner||modePieModalPresent(false,'gltf-export',true)||vp?.hasGrab())return false
+  return gltfExportController.open()
+}
+function setGltfExportOpen(open){if(!open)gltfExportController.close()}
+watch(()=>[online.value,busy.value,state.value?.gltfExportEnabled,state.value?.revision,vertexGroupDocumentEpoch.value,workspace.value,
+  objectSelection.value,previewing.value,pendingFrame.value],()=>gltfExportController.observe(),{flush:'sync'})
+onUnmounted(()=>gltfExportController.close())
+function meshFormatExportLive(){
+  return {enabled:online.value&&state.value?.meshFormatExportEnabled===true&&!busy.value&&!previewing.value&&pendingFrame.value===null,
+    revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,objects:objectSelection.value.selected}
+}
+const meshFormatExportMenuAvailable=computed(()=>!meshFormatExportState.value.open&&!!captureMeshFormatExportScope(meshFormatExportLive()))
+const meshFormatExportController=createMeshFormatExportController({
+  getLive:meshFormatExportLive,
+  request:(data,{signal})=>fetch('/api/export-mesh-format',{method:'POST',cache:'no-store',signal,
+    headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(data)}),
+  download:result=>{downloadMeshFormatExport(result);status.value='已请求下载 '+result.filename+' · 未修改项目'},
+  onState:next=>{meshFormatExportState.value=next}
+})
+function openMeshFormatExport(format='OBJ'){
+  if(!meshFormatExportMenuAvailable.value||shapeCageOwner||shapeEvaluationOwner||modePieModalPresent(false,'mesh-format-export',true)||vp?.hasGrab())return false
+  return meshFormatExportController.open(format)
+}
+function setMeshFormatExportOpen(open){if(!open)meshFormatExportController.close()}
+watch(()=>[online.value,busy.value,state.value?.meshFormatExportEnabled,state.value?.revision,vertexGroupDocumentEpoch.value,workspace.value,
+  objectSelection.value,previewing.value,pendingFrame.value],()=>meshFormatExportController.observe(),{flush:'sync'})
+onUnmounted(()=>meshFormatExportController.close())
 const namedBlendOpen=ref(false),namedBlendDraft=ref(''),namedBlendRev=ref(null)
 const namedBlendHistory=ref(false),namedBlendSlot=ref(null)
 const namedBlendSlotOK=computed(()=>!namedBlendHistory.value||Number.isInteger(namedBlendSlot.value)&&namedBlendSlot.value>=0&&namedBlendSlot.value<(state.value?.history?.length||0))
 const namedBlendSafe=computed(()=>blendDownloadName(namedBlendDraft.value))
 const namedBlendIsCurrent=computed(()=>online.value&&!busy.value&&namedBlendRev.value===state.value?.revision)
 function openNamedBlend(history=false){
+  if(gltfExportOpen.value||meshFormatExportOpen.value)return
   if(!online.value||busy.value||!state.value||history&&!state.value.history?.length)return
   namedBlendHistory.value=history
   namedBlendSlot.value=history?state.value.cursor:null
@@ -3189,7 +3236,7 @@ function openNamedBlend(history=false){
   namedBlendOpen.value=true
 }
 function downloadNamedBlend(){
-  if(!namedBlendOpen.value||!namedBlendSafe.value||!namedBlendIsCurrent.value||!namedBlendSlotOK.value)return
+  if(!namedBlendOpen.value||meshFormatExportOpen.value||gltfExportOpen.value||!namedBlendSafe.value||!namedBlendIsCurrent.value||!namedBlendSlotOK.value)return
   const link=document.createElement('a')
   const params=new URLSearchParams({name:namedBlendSafe.value,rev:String(namedBlendRev.value)})
   if(namedBlendHistory.value)params.set('slot',String(namedBlendSlot.value))
@@ -3414,7 +3461,8 @@ function cubePlacementPreview(spec){
   if(circularCardinal){
     const direction=(circularCardinal.sign*(spec?.height<0?-1:1)>0?'+':'−')+'XYZ'[circularCardinal.axis]
     const farDirection=(circularCardinal.sign>0?'−':'+')+'XYZ'[circularCardinal.axis]
-    status.value=spec?.stage==='depth'?(spec.height===null?'圆形底面已锁定 · 向屏幕右上定 '+direction+(scope.display==='object'||scope.display==='edit'?'／左下定 '+farDirection:'')+' 深度 · Esc取消 · 未写入存档':'斜投影定深 '+direction+' '+Math.abs(spec.height).toFixed(4)+' · 再次按左键原生创建，Esc取消 · 未写入存档'):(spec?primitivePlacementLabels[scope.kind]+'底面半径 '+spec.radius.toFixed(4)+' · 松开锁定，鼠标定深 · 未写入存档':'拖出有效圆形底面 · 未写入存档')
+    const centeredRound=scope.display==='object'&&(scope.kind==='cylinder'||scope.kind==='cone')
+    status.value=spec?.stage==='depth'?(spec.height===null?'圆形底面已锁定 · 向屏幕右上定 '+direction+(scope.display==='object'||scope.display==='edit'?'／左下定 '+farDirection:'')+' 深度'+(centeredRound?' · Alt临时居中':'')+' · Esc取消 · 未写入存档':'斜投影定深 '+direction+' '+Math.abs(spec.height).toFixed(4)+(spec.centered?' · 居中定深（总高）':'')+' · 再次按左键原生创建，Esc取消 · 未写入存档'):(spec?primitivePlacementLabels[scope.kind]+'底面半径 '+spec.radius.toFixed(4)+(spec.baseCentered?' · 起点居中':'')+' · 松开锁定，鼠标定深 · 未写入存档':'拖出有效圆形底面 · 未写入存档')
     return
   }
   const boxCardinal=scope.kind==='cube'&&scope.mouseDepth?(scope.display==='edit'?cardinalEditBoxPlacement:cardinalObjectBoxPlacement)[scope.view]:null
@@ -3425,7 +3473,7 @@ function cubePlacementPreview(spec){
     return
   }
   if(scope.mouseDepth&&(scope.rectangle||scope.kind==='cylinder'||scope.kind==='cone')&&scope.display==='object'&&scope.view==='top'&&spec?.stage==='depth'){
-    status.value=spec.height===null?'底面已锁定 · 向屏幕右上定 +Z／左下定 −Z 深度'+(scope.kind==='cube'?' · Alt临时居中／Shift固定比例（可组合）':'')+'，Esc取消 · 未写入存档':
+    status.value=spec.height===null?'底面已锁定 · 向屏幕右上定 +Z／左下定 −Z 深度'+(scope.kind==='cube'?' · Alt临时居中／Shift固定比例（可组合）':(scope.kind==='cylinder'||scope.kind==='cone')?' · Alt临时居中':'')+'，Esc取消 · 未写入存档':
       '斜投影定深 '+(spec.height<0?'−Z ':'+Z ')+Math.abs(spec.height).toFixed(4)+(spec.centered?(spec.fixedAspect?' · 居中固定比例深度':' · 居中定深（总高）'):spec.fixedAspect?' · 固定比例深度':'')+' · 再次按左键原生创建，Esc取消 · 未写入存档'
     return
   }
@@ -3435,7 +3483,7 @@ function cubePlacementPreview(spec){
     return
   }
   if(scope.mouseDepth){
-    status.value=scope.rectangle?(spec?'长方体底面 X '+spec.width.toFixed(4)+' × Y '+spec.depth.toFixed(4)+(spec.baseCentered?(spec.baseFixed?' · 起点居中正方形':' · 起点居中'):spec.baseFixed?' · 固定正方形底面':'')+' · 松开锁定，鼠标定高 · 未写入存档':'拖出有效矩形底面 · 未写入存档'):(spec?primitivePlacementLabels[scope.kind]+'底面半径 '+spec.radius.toFixed(4)+' · 松开锁定，鼠标定高 · 未写入存档':'拖出有效圆形底面 · 未写入存档')
+    status.value=scope.rectangle?(spec?'长方体底面 X '+spec.width.toFixed(4)+' × Y '+spec.depth.toFixed(4)+(spec.baseCentered?(spec.baseFixed?' · 起点居中正方形':' · 起点居中'):spec.baseFixed?' · 固定正方形底面':'')+' · 松开锁定，鼠标定高 · 未写入存档':'拖出有效矩形底面 · 未写入存档'):(spec?primitivePlacementLabels[scope.kind]+'底面半径 '+spec.radius.toFixed(4)+(spec.baseCentered?' · 起点居中':'')+' · 松开锁定，鼠标定高 · 未写入存档':'拖出有效圆形底面 · 未写入存档')
     return
   }
   if(scope.independentCylinder){
@@ -3591,13 +3639,15 @@ function commitCubePlacement(scope,spec){
   if(coneCardinal){
     const radius=spec?.radius,depth=spec?.depth,{axis,sign,marker,rotation}=coneCardinal,independent=scope.mouseDepth
     const half=depth/2,depthSign=spec?.depthSign??1,away=independent&&depthSign===-1
+    const centered=independent&&spec?.centerDepth===true,centerBase=independent&&spec?.centerBase===true
+    const placement=independent?marker+(centered?(away?'_CENTER_AWAY_DEPTH':'_CENTER_DEPTH'):centerBase?(away?'_CENTER_BASE_AWAY_DEPTH':'_CENTER_BASE_DEPTH'):(away?'_AWAY_DEPTH':'_DEPTH')):marker
     const valid=scope===cubePlacementScope()&&camera.value===scope.view&&
       Number.isFinite(radius)&&radius>=.0001&&radius<=(independent?1000:500)&&Number.isFinite(depth)&&depth>=.0001&&depth<=1000&&(independent||depth===radius*2)&&
       Array.isArray(spec.at)&&spec.at.length===3&&spec.at.every((n,i)=>Number.isFinite(n)&&Math.abs(n)+(i===axis?half:radius)<=10000)&&
-      (independent?[1,-1].includes(depthSign):depthSign===1)&&spec.at[axis]===Math.fround(scope.cursor[axis]+sign*depthSign*half)&&!modePieModalPresent()
+      (independent?[1,-1].includes(depthSign):depthSign===1)&&spec.at[axis]===Math.fround(scope.cursor[axis]+(centered?0:sign*depthSign*half))&&!modePieModalPresent()
     if(!valid){cancelCubePlacement('正交圆锥体放置已失效');return}
     cubePlacementIntent.value=null;tool.value='select'
-    void edit('primitive',{kind:'cone',geometryMode:'object',selectMode:mode.value,placement:independent?marker+(away?'_AWAY_DEPTH':'_DEPTH'):marker,
+    void edit('primitive',{kind:'cone',geometryMode:'object',selectMode:mode.value,placement,
       params:{radius1:radius,radius2:0,depth,vertices:32,end_fill_type:'NGON',uv:true},at:spec.at,rotation:away?awayPlacementRotation(scope.view,cardinalObjectConePlacement):rotation})
     return
   }
@@ -3605,13 +3655,15 @@ function commitCubePlacement(scope,spec){
   if(cylinderCardinal){
     const radius=spec?.radius,depth=spec?.depth,{axis,sign,marker,rotation}=cylinderCardinal,independent=scope.mouseDepth
     const half=depth/2,depthSign=spec?.depthSign??1,away=independent&&depthSign===-1
+    const centered=independent&&spec?.centerDepth===true,centerBase=independent&&spec?.centerBase===true
+    const placement=independent?marker+(centered?(away?'_CENTER_AWAY_DEPTH':'_CENTER_DEPTH'):centerBase?(away?'_CENTER_BASE_AWAY_DEPTH':'_CENTER_BASE_DEPTH'):(away?'_AWAY_DEPTH':'_DEPTH')):marker
     const valid=scope===cubePlacementScope()&&camera.value===scope.view&&
       Number.isFinite(radius)&&radius>=.0001&&radius<=(independent?1000:500)&&Number.isFinite(depth)&&depth>=.0001&&depth<=1000&&(independent?scope.independentCylinder:depth===radius*2)&&
       Array.isArray(spec.at)&&spec.at.length===3&&spec.at.every((n,i)=>Number.isFinite(n)&&Math.abs(n)+(i===axis?half:radius)<=10000)&&
-      (independent?[1,-1].includes(depthSign):depthSign===1)&&spec.at[axis]===Math.fround(scope.cursor[axis]+sign*depthSign*half)&&!modePieModalPresent()
+      (independent?[1,-1].includes(depthSign):depthSign===1)&&spec.at[axis]===Math.fround(scope.cursor[axis]+(centered?0:sign*depthSign*half))&&!modePieModalPresent()
     if(!valid){cancelCubePlacement('正交圆柱体放置已失效');return}
     cubePlacementIntent.value=null;tool.value='select'
-    void edit('primitive',{kind:'cylinder',geometryMode:'object',selectMode:mode.value,placement:independent?marker+(away?'_AWAY_DEPTH':'_DEPTH'):marker,
+    void edit('primitive',{kind:'cylinder',geometryMode:'object',selectMode:mode.value,placement,
       params:{radius,depth,vertices:32,end_fill_type:'NGON',uv:true},at:spec.at,rotation:away?awayPlacementRotation(scope.view,cardinalObjectCylinderPlacement):rotation})
     return
   }
@@ -3713,7 +3765,9 @@ function commitCubePlacement(scope,spec){
   if(scope?.mouseDepth){
     const box=scope.kind==='cube'&&scope.rectangle,height=box?spec?.height:spec?.depth
     const dimensions=box?[spec?.width,spec?.depth,height]:[spec?.radius,height]
-    const centered=box&&scope.display==='object'&&scope.view==='top'&&spec?.centerDepth===true
+    const roundCenterKind=scope.kind==='cone'?'CONE':scope.kind==='cylinder'?'CYLINDER':null
+    const centered=(box||roundCenterKind)&&scope.display==='object'&&scope.view==='top'&&spec?.centerDepth===true
+    const centerBase=roundCenterKind!==null&&scope.display==='object'&&scope.view==='top'&&spec?.centerBase===true
     const fixed=box&&scope.display==='object'&&scope.view==='top'&&spec?.fixedDepth===true
     const away=(box||scope.kind==='cylinder'||scope.kind==='cone')&&scope.display==='object'&&scope.view==='top'&&spec?.depthSign===-1
     const valid=scope===cubePlacementScope()&&scope.display==='object'&&scope.view==='top'&&['cube','cylinder','cone'].includes(scope.kind)&&spec&&
@@ -3724,7 +3778,7 @@ function commitCubePlacement(scope,spec){
     cubePlacementIntent.value=null;tool.value='select'
     const params=box?{width:spec.width,depth:spec.depth,height:spec.height,uv:true}:scope.kind==='cone'?{radius1:spec.radius,radius2:0,depth:spec.depth,vertices:32,end_fill_type:'NGON',uv:true}:
       {radius:spec.radius,depth:spec.depth,vertices:32,end_fill_type:'NGON',uv:true}
-    void edit('primitive',{kind:scope.kind,geometryMode:'object',selectMode:mode.value,...(centered&&fixed?{placement:away?'TOP_ORTHO_OBJECT_BOX_FIXED_CENTER_AWAY':'TOP_ORTHO_OBJECT_BOX_FIXED_CENTER_DEPTH'}:centered?{placement:away?'TOP_ORTHO_OBJECT_BOX_CENTER_AWAY':'TOP_ORTHO_OBJECT_BOX_CENTER_DEPTH'}:fixed?{placement:away?'TOP_ORTHO_OBJECT_BOX_FIXED_AWAY':'TOP_ORTHO_OBJECT_BOX_FIXED_DEPTH'}:away?{placement:box?'TOP_ORTHO_OBJECT_BOX_AWAY':scope.kind==='cone'?'TOP_ORTHO_OBJECT_CONE_AWAY_DEPTH':'TOP_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH'}:{}),params,at:spec.at,rotation:away?[180,0,0]:[0,0,0]})
+    void edit('primitive',{kind:scope.kind,geometryMode:'object',selectMode:mode.value,...(centered&&fixed?{placement:away?'TOP_ORTHO_OBJECT_BOX_FIXED_CENTER_AWAY':'TOP_ORTHO_OBJECT_BOX_FIXED_CENTER_DEPTH'}:centered?{placement:box?(away?'TOP_ORTHO_OBJECT_BOX_CENTER_AWAY':'TOP_ORTHO_OBJECT_BOX_CENTER_DEPTH'):('TOP_ORTHO_OBJECT_'+roundCenterKind+'_CENTER_'+(away?'AWAY_DEPTH':'DEPTH'))}:centerBase?{placement:'TOP_ORTHO_OBJECT_'+roundCenterKind+'_CENTER_BASE_'+(away?'AWAY_DEPTH':'DEPTH')}:fixed?{placement:away?'TOP_ORTHO_OBJECT_BOX_FIXED_AWAY':'TOP_ORTHO_OBJECT_BOX_FIXED_DEPTH'}:away?{placement:box?'TOP_ORTHO_OBJECT_BOX_AWAY':scope.kind==='cone'?'TOP_ORTHO_OBJECT_CONE_AWAY_DEPTH':'TOP_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH'}:{}),params,at:spec.at,rotation:away?[180,0,0]:[0,0,0]})
     return
   }
   if(scope?.rectangle||scope?.independentCylinder){
@@ -6771,74 +6825,7 @@ function interruptBridgeEdgeLoops(){
   if(bridgeEdgeLoopsScope.value)closeBridgeEdgeLoops()
   else bridgeEdgeLoopsController.observe()
 }
-// M48 original-author native controller. The separately certified legacy
-// single-pair route is the explicit fallback only when M48 capability is off.
-const trisToQuadsGeneration=ref(0)
-function trisToQuadsLive(){
-  return {enabled:state.value?.trisToQuadsEnabled===true&&!quadActive.value&&!shapeCageOwner&&!shapeEvaluationOwner&&canTopologyPreview.value&&!mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,
-    mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
-    workspace:workspace.value,generation:trisToQuadsGeneration.value,mode:mode.value,ids:sel.value}
-}
-const trisToQuadsBase=computed(()=>captureTrisToQuadsScope(trisToQuadsLive()))
-const trisToQuadsEligible=computed(()=>trisToQuadsEligibility(trisToQuadsLive(),trisToQuadsDraft.value))
-const trisToQuadsMenuAvailable=computed(()=>!wirePreviewOwner.value&&!!trisToQuadsBase.value)
-const trisToQuadsCommandAvailable=computed(()=>state.value?.trisToQuadsEnabled===true?trisToQuadsMenuAvailable.value:!wirePreviewOwner.value&&canJoinTriPair.value)
-const trisToQuadsLabel=computed(()=>state.value?.trisToQuadsEnabled===true?'三角面转四边面…':'三角对转四边面')
-const trisToQuadsOpen=computed(()=>!!trisToQuadsScope.value)
-const trisToQuadsCanPreview=computed(()=>trisToQuadsState.value.phase==='idle'&&sameTrisToQuadsBase(trisToQuadsScope.value,trisToQuadsBase.value)&&!!trisToQuadsEligible.value)
-const trisToQuadsCanApply=computed(()=>trisToQuadsState.value.phase==='ready'&&sameTrisToQuadsScope(trisToQuadsState.value.scope,trisToQuadsEligible.value))
-function trisToQuadsBlocked(){return !!(quadActive.value||shapeCageOwner||shapeEvaluationOwner||wireEditBlocked('tris-to-quads'))}
-const trisToQuadsController=createTrisToQuadsController({
-  getLive:trisToQuadsLive,getDraft:()=>trisToQuadsDraft.value,blocked:trisToQuadsBlocked,
-  preview:cmd=>collapsePost('/api/preview-tris-to-quads',cmd),
-  cancel:cmd=>collapsePost('/api/cancel-tris-to-quads',cmd),
-  async commit(cmd){
-    // The author's controller validates the complete native response itself.
-    // Do not accept geometry before that proof check or use generic edit's
-    // boolean-return contract; retain the captured scope until onCommitted.
-    if(!sameTrisToQuadsBase(trisToQuadsScope.value,trisToQuadsBase.value)||
-      trisToQuadsBlocked()||vp?.isQuadView?.()||busy.value||cmd.revision!==state.value?.revision)throw Error('原生四边化编辑范围已变化，未提交')
-    busy.value=true;err.value='';status.value='原生三角面转四边面…'
-    try{return await collapsePost('/api/tris-to-quads',cmd)}
-    finally{busy.value=false}
-  },
-  onCommitted(reply,receipt){
-    if(!sameTrisToQuadsBase(receipt.scope,trisToQuadsBase.value))
-      throw Error('Blender 原生四边化范围已变化，请核对当前存档，不要重复提交')
-    accept(reply,false,reply.selected)
-    status.value='原生三角面转四边面完成'
-  },
-  onState:next=>{
-    const previous=trisToQuadsState.value;trisToQuadsState.value=next
-    if(next.phase==='ready')vp?.weldPreview(trisToQuadsOverlay(next.preview,next.scope,next.sequence),true)
-    else if(previous.phase==='ready')vp?.weldPreview(null)
-    if(next.phase==='idle'&&previous.phase==='committing'){trisToQuadsScope.value=null;trisToQuadsDraft.value=null}
-  },
-  onCommitError:error=>{err.value=error?.message||'原生四边化提交状态无法确认，请核对当前存档，不要重复提交。';status.value='四边化结果需核验'}
-})
-function openTrisToQuads(){
-  if(!trisToQuadsMenuAvailable.value||trisToQuadsBlocked())return false
-  trisToQuadsDraft.value=trisToQuadsDefaults();trisToQuadsScope.value=trisToQuadsBase.value;return true
-}
-function openTrisToQuadsCommand(){return state.value?.trisToQuadsEnabled===true?openTrisToQuads():openJoinTriPair()}
-function setTrisToQuadsDraft(draft){if(trisToQuadsState.value.phase==='idle'&&trisToQuadsScope.value)trisToQuadsDraft.value=draft}
-function closeTrisToQuads(){
-  if(trisToQuadsState.value.phase==='committing')return false
-  const active=!!trisToQuadsScope.value
-  trisToQuadsScope.value=null;trisToQuadsDraft.value=null
-  return trisToQuadsController.cancel()||active
-}
-function setTrisToQuadsDialog(open){if(!open)closeTrisToQuads()}
-function previewTrisToQuads(){return trisToQuadsCanPreview.value&&trisToQuadsController.open()}
-function discardTrisToQuads(){return trisToQuadsController.cancel()}
-function applyTrisToQuads(captured){return trisToQuadsController.apply(captured,true)}
-function interruptTrisToQuads(){
-  if(trisToQuadsState.value.phase==='committing')return
-  trisToQuadsGeneration.value++
-  if(trisToQuadsScope.value)closeTrisToQuads()
-  else trisToQuadsController.observe()
-}
-function interruptWirePreviews(){interruptSubdivideWire();interruptExtrudeVertex();interruptSubdivideMesh();interruptBridgeEdgeLoops();interruptTrisToQuads()}
+function interruptWirePreviews(){interruptSubdivideWire();interruptExtrudeVertex();interruptSubdivideMesh();interruptBridgeEdgeLoops()}
 
 // REF01: original image data is uploaded only on explicit confirm and packed by Blender.
 function referenceImageLive(skipBlock=false){
@@ -7021,7 +7008,7 @@ const opCatalog=computed(()=>{
     ()=>openInset(host.value.querySelector('canvas')),'I')
   add('individual-inset','内插各个面…',['Inset Individual Faces','Individual Inset','独立面内插'],'网格 › 面',!!individualInsetEligible.value.scope,openIndividualInset,'','原生独立内插 2–16 个分离开放四边面，或共面凸条带的一对相邻面；保留原有边界，深度为 0，确认才写入。')
   add('rename','重命名对象',['Rename Object','Rename'],'编辑 › 对象',canRename.value,openRename,'F2')
-  add('join-tri-pair',trisToQuadsLabel.value,['Tris to Quads','Join Triangles','Alt+J'],'编辑 › 面',trisToQuadsCommandAvailable.value,openTrisToQuadsCommand,'Alt+J')
+  add('join-tri-pair','三角对转四边面',['Tris to Quads','Join Triangles','Alt+J'],'编辑 › 面',canJoinTriPair.value,openJoinTriPair,'Alt+J')
   add('triangulate-faces','三角化选面',['Triangulate Faces','Triangulate','Ctrl+T'],'编辑 › 面',canTriangulateFaces.value,openTriangulateFaces,'Ctrl+T')
   add('grid-fill','网格填充…',['Grid Fill','网格四边面填充'],'网格 › 面',!!gridFillEligible.value.scope,openGridFill,'','原生闭合偶数凸环填充；无预览，明确确认才写入。')
   add('fill-rim','填充开口为面',['Fill Boundary','Cap Hole','Fill Hole'],'编辑 › 网格',canFillRim.value,openFillRim)
@@ -7312,7 +7299,7 @@ watch(activeOp,row=>{
 },{flush:'post'})
 
 function openOperatorSearch(){
-  if(refImageDialog.value.open||objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
+  if(gltfExportOpen.value||meshFormatExportOpen.value||refImageDialog.value.open||objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
       edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
       addDialog.value||primitiveHeightDraft.value||vp?.hasGrab()||tool.value!=='select')return false
   opSearchQuery.value='';opSearchIndex.value=0;opSearchOpen.value=true
@@ -7361,14 +7348,14 @@ watch(pointerAddContext,key=>{
   }
 },{flush:'sync'})
 function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeFace=false,excludeDeleteLoop=false,excludeVertex=false,wireOwner=null){
-  const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')+(excludeDeleteLoop?':not(.delete-edge-loop-dialog)':'')+(wireOwner==='subdivide-mesh'?':not(.subdivide-mesh-dialog)':wireOwner==='bridge-edge-loops'?':not(.bridge-edge-loops-dialog)':wireOwner==='tris-to-quads'?':not(.tris-to-quads-dialog)':wireOwner==='subdivide-wire'?':not(.subdivide-wire-dialog)':wireOwner==='extrude-vertex'?':not(.extrude-vertex-dialog)':'')
+  const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')+(excludeDeleteLoop?':not(.delete-edge-loop-dialog)':'')+(wireOwner==='subdivide-mesh'?':not(.subdivide-mesh-dialog)':wireOwner==='bridge-edge-loops'?':not(.bridge-edge-loops-dialog)':wireOwner==='subdivide-wire'?':not(.subdivide-wire-dialog)':wireOwner==='extrude-vertex'?':not(.extrude-vertex-dialog)':'')
   const menu='[role="menu"][data-state="open"]'+(excludeEdge?':not(.edge-pointer-popup)':'')+(excludeFace?':not(.face-pointer-popup)':'')+(excludeVertex?':not(.vertex-pointer-popup)':'')+(wireOwner==='object-context'?':not(.object-context-popup)':'')+(wireOwner==='uv'?':not(.uv-pointer-popup)':'')
   return !!globalThis.document?.querySelector(dialog+',[role="alertdialog"][data-state="open"],'+menu)
 }
 // Shared pointer menus never dispatch across another live intent. Evaluate at
 // call time, after the later setup refs are initialized (avoid watcher TDZ).
 function pointerMenuConflict(owner){
-  return owner!=='reference-image'&&refImageDialog.value.open||primitiveHeightDraft.value||objectDeleteOpen.value||owner!=='uv'&&uvPointerRequest.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+  return gltfExportOpen.value||meshFormatExportOpen.value||owner!=='reference-image'&&refImageDialog.value.open||primitiveHeightDraft.value||objectDeleteOpen.value||owner!=='uv'&&uvPointerRequest.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
     owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
 }
@@ -7648,7 +7635,7 @@ async function writeKnife(payload){
 }
 
 function keyboard(e){
-  if(vp?.isQuadView?.())return
+  if(gltfExportOpen.value||meshFormatExportOpen.value||vp?.isQuadView?.())return
   if(shapeCageOwner&&e.target===host.value?.querySelector('canvas')){
     if(e.code==='Escape'){e.preventDefault();stopShapeCage();return}
     if((e.ctrlKey||e.metaKey)&&['KeyZ','KeyY'].includes(e.code))stopShapeCage()
@@ -7713,7 +7700,7 @@ function keyboard(e){
     if((e.code==='Enter'||e.code==='NumpadEnter')&&!e.repeat)applySlideVertex()
     return
   }
-  if(bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value)return
+  if(bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||meshFormatExportOpen.value||gltfExportOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value)return
   if(e.code==='F3'&&!e.shiftKey&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&
       !e.target.closest('input,select,textarea,[role="dialog"]')&&openOperatorSearch()){
     e.preventDefault();return
@@ -7855,7 +7842,7 @@ function keyboard(e){
   if(e.code==='KeyN'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openRecalcNormals()){e.preventDefault();return}
   if(k==='f2'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openRename()){e.preventDefault();return}
   if(e.code==='KeyD'&&e.altKey&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&e.target.matches('canvas')&&openDuplicate(true,true)){e.preventDefault();return}
-  if(k==='j'&&e.altKey&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&e.target.matches('canvas')&&openTrisToQuadsCommand()){e.preventDefault();return}
+  if(k==='j'&&e.altKey&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&e.target.matches('canvas')&&openJoinTriPair()){e.preventDefault();return}
   if(k==='t'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openTriangulateFaces()){e.preventDefault();return}
   if(k==='y'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSplitFaces()){e.preventDefault();return}
   if(k==='d'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&(display.value==='edit'?openDuplicateElements(true):openDuplicate(false,true))){e.preventDefault();return}
@@ -8546,7 +8533,7 @@ const pivotPieContext=computed(()=>{
      uvSmartOpen.value||uvProjectionOpen.value||uvLightmapOpen.value||uvViewProjectOpen.value||uvFollowOpen.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||
      uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||materialCreateOpen.value||materialColorOpen.value||
      materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||
-     materialRenameOpen.value||materialLinkModeOpen.value||bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||
+     materialRenameOpen.value||materialLinkModeOpen.value||bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||meshFormatExportOpen.value||gltfExportOpen.value||
      opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||
      duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||
      normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||gridFillOpen.value||
@@ -8715,7 +8702,7 @@ const faceMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
 const faceMenuActions=computed(()=>faceMenuAllowed(faceMenuScope.value,{extrude:canExtrude.value,
   extrudeNormals:!!extrudeNormalsEligible.value.scope,individualExtrude:!!individualExtrudeEligible.value.scope,
-  inset:canInset.value,poke:canPokeFaces.value,triangulate:canTriangulateFaces.value,triPair:trisToQuadsCommandAvailable.value,
+  inset:canInset.value,poke:canPokeFaces.value,triangulate:canTriangulateFaces.value,triPair:canJoinTriPair.value,
   solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value}))
 function faceMenuModalPresent(){return modePieModalPresent(false,'face')||vp?.hasGrab()}
 function cancelFaceMenu(intent){if(faceMenuRequest.value===intent)faceMenuRequest.value=null}
@@ -8760,7 +8747,7 @@ async function acceptFaceMenu(kind,intent){
   if(kind==='INSET')return openInset(host.value?.querySelector('canvas'),false)
   if(kind==='POKE')return runPokeFaces()
   if(kind==='TRIANGULATE')return openTriangulateFaces()
-  if(kind==='TRIS_TO_QUADS')return openTrisToQuadsCommand()
+  if(kind==='TRIS_TO_QUADS')return openJoinTriPair()
   if(kind==='SOLIDIFY')return openSolidifyFaces()
   if(kind==='SHADE_SMOOTH'||kind==='SHADE_FLAT')return runFaceShading(kind==='SHADE_SMOOTH')
   return false
@@ -8780,7 +8767,7 @@ function objectDeleteCompeting(allowSearch=false,allowObjectContext=false){
     materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value||
     duplicatePlacement.value||extrudeGesture.value||insetGesture.value||slideVertexGesture.value||proportionalSession.value||knifeScope.value||
     insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
-    bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||(!allowSearch&&opSearchOpen.value)||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||
+    bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||meshFormatExportOpen.value||gltfExportOpen.value||(!allowSearch&&opSearchOpen.value)||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||
     duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||
     gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
     bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
@@ -8914,8 +8901,6 @@ function watchWirePeer(owner,interrupt){
 }
 watchWireScope('subdivideMeshEnabled',interruptSubdivideMesh)
 watchWirePeer('subdivide-mesh',interruptSubdivideMesh)
-watchWireScope('trisToQuadsEnabled',interruptTrisToQuads)
-watchWirePeer('tris-to-quads',interruptTrisToQuads)
 watchWireScope('bridgeEdgeLoopsEnabled',interruptBridgeEdgeLoops)
 watchWirePeer('bridge-edge-loops',interruptBridgeEdgeLoops)
 watchWireScope('subdivideWireEnabled',interruptSubdivideWire)
@@ -8923,7 +8908,7 @@ watchWireScope('extrudeVertexEnabled',interruptExtrudeVertex)
 watchWirePeer('subdivide-wire',interruptSubdivideWire)
 watchWirePeer('extrude-vertex',interruptExtrudeVertex)
 watch([extrudeVertexAxis,extrudeVertexDistance],()=>{if(extrudeVertexState.value.phase!=='idle')interruptExtrudeVertex()},{flush:'sync'})
-watch(busy,()=>{trisToQuadsController.observe();bridgeEdgeLoopsController.observe();subdivideWireController.observe();extrudeVertexController.observe();subdivideMeshController.observe()},{flush:'sync'})
+watch(busy,()=>{bridgeEdgeLoopsController.observe();subdivideWireController.observe();extrudeVertexController.observe();subdivideMeshController.observe()},{flush:'sync'})
 onMounted(()=>{
   window.addEventListener('blur',interruptWirePreviews)
   window.addEventListener('resize',interruptWirePreviews)
@@ -9473,11 +9458,19 @@ function runEditViewportAux(id){
         <MenubarItem @select="downloadBlend" :disabled="!online"><Icon name="download"/>下载当前 .blend <kbd>Ctrl+S</kbd></MenubarItem>
         <MenubarItem @select="openNamedBlend()" :disabled="!online||busy"><Icon name="download"/>另存为 .blend… <kbd>Ctrl+Shift+S</kbd></MenubarItem>
         <MenubarItem @select="openNamedBlend(true)" :disabled="!online||busy||!state?.history?.length"><Icon name="download"/>下载历史存档…</MenubarItem>
+        <MenubarSeparator class="sep"/>
+        <MenubarSub><MenubarSubTrigger>导出 ›</MenubarSubTrigger>
+          <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
+            <MenubarItem :disabled="!meshFormatExportMenuAvailable" @select="openMeshFormatExport('OBJ')">Wavefront (.obj)…</MenubarItem>
+            <MenubarItem :disabled="!meshFormatExportMenuAvailable" @select="openMeshFormatExport('FBX')">FBX (.fbx)…</MenubarItem>
+            <MenubarItem :disabled="!gltfExportMenuAvailable" @select="openGltfExport">glTF 2.0 (.glb/.gltf)…</MenubarItem>
+          </MenubarSubContent></MenubarPortal>
+        </MenubarSub>
       </MenubarContent></MenubarPortal></MenubarMenu>
       <MenubarMenu value="edit"><MenubarTrigger>编辑</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
         <MenubarItem @select="openOperatorSearch">菜单搜索 <kbd>F3</kbd></MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canRename" @select="openRename">重命名对象 <kbd>F2</kbd></MenubarItem>
-        <MenubarItem v-if="display==='edit'" :disabled="!trisToQuadsCommandAvailable" @select="openTrisToQuadsCommand">{{trisToQuadsLabel}} <kbd>Alt+J</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canJoinTriPair" @select="openJoinTriPair">三角对转四边面 <kbd>Alt+J</kbd></MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canTriangulateFaces" @select="openTriangulateFaces">三角化选面 <kbd>Ctrl+T</kbd></MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!canFillRim" @select="openFillRim">填充开口为面</MenubarItem>
         <MenubarItem v-if="display==='edit'" :disabled="!bridgeEdgeLoopsMenuAvailable&&!canBridgeRims" @select="bridgeEdgeLoopsMenuAvailable?openBridgeEdgeLoops():openBridgeRims()">桥接循环边</MenubarItem>
@@ -9524,6 +9517,10 @@ function runEditViewportAux(id){
       </DialogRoot>
     </div>
   </header>
+  <NativeGltfExportDialog :state="gltfExportState" @update:open="setGltfExportOpen"
+    @update:draft="gltfExportController.updateDraft" @confirm="gltfExportController.confirm" @return-focus="contextReturnFocus"/>
+  <NativeMeshFormatExportDialog :state="meshFormatExportState" @update:open="setMeshFormatExportOpen"
+    @update:draft="meshFormatExportController.updateDraft" @confirm="meshFormatExportController.confirm" @return-focus="contextReturnFocus"/>
   <DialogRoot v-model:open="namedBlendOpen">
     <DialogPortal>
       <DialogOverlay class="veil"/>
@@ -9733,9 +9730,6 @@ function runEditViewportAux(id){
   <NativeSubdivideDialog :open="subdivideMeshOpen" :state="subdivideMeshState" :scope="subdivideMeshScope" :draft="subdivideMeshDraft"
     :can-preview="subdivideMeshCanPreview" :can-apply="subdivideMeshCanApply" @update:open="setSubdivideMeshDialog"
     @update:draft="setSubdivideMeshDraft" @preview="previewSubdivideMesh" @discard="discardSubdivideMesh" @confirm="applySubdivideMesh" @return-focus="contextReturnFocus"/>
-  <NativeTrisToQuadsDialog :open="trisToQuadsOpen" :state="trisToQuadsState" :scope="trisToQuadsScope" :draft="trisToQuadsDraft"
-    :can-preview="trisToQuadsCanPreview" :can-apply="trisToQuadsCanApply" @update:open="setTrisToQuadsDialog"
-    @update:draft="setTrisToQuadsDraft" @preview="previewTrisToQuads" @discard="discardTrisToQuads" @confirm="applyTrisToQuads" @return-focus="contextReturnFocus"/>
   <NativeBridgeEdgeLoopsDialog :open="bridgeEdgeLoopsOpen" :state="bridgeEdgeLoopsState" :scope="bridgeEdgeLoopsScope" :draft="bridgeEdgeLoopsDraft"
     :can-preview="bridgeEdgeLoopsCanPreview" :can-apply="bridgeEdgeLoopsCanApply" @update:open="setBridgeEdgeLoopsDialog"
     @update:draft="setBridgeEdgeLoopsDraft" @preview="previewBridgeEdgeLoops" @discard="discardBridgeEdgeLoops" @confirm="applyBridgeEdgeLoops" @return-focus="contextReturnFocus"/>
@@ -10796,12 +10790,12 @@ function runEditViewportAux(id){
                   <option value="FIXED">固定比例</option><option value="MOUSE">独立宽深高（鼠标）</option>
                 </select>
               </label>
-              <label v-if="display==='object'&&activePrimitivePlacement==='cylinder'" class="pivot-menu" title="固定高、顶视数值高，或六向标准正交鼠标定深（物体右上朝视图／左下远离视图；六向鼠标长方体可按Alt临时居中／Shift固定比例（可组合）；不支持滚转或吸附）">
+              <label v-if="display==='object'&&activePrimitivePlacement==='cylinder'" class="pivot-menu" title="固定高、顶视数值高，或六向正交鼠标圆底定深（物体右上朝视图／左下远离视图；六向鼠标圆底 Alt临时居中，Shift非圆截面暂不支持；不支持滚转或吸附）">
                 <select aria-label="圆柱体放置比例" :value="camera==='top'||Object.hasOwn(cardinalObjectCylinderPlacement,camera)&&cylinderPlacementAspect==='MOUSE'?cylinderPlacementAspect:'FIXED'" @change="e=>changePrimitivePlacementAspect(e,'cylinder')" :disabled="!!primitiveHeightDraft">
                   <option value="FIXED">高=直径</option><option value="INDEPENDENT" :disabled="camera!=='top'">独立半径高（数值）</option><option value="MOUSE">独立半径高（鼠标）</option>
                 </select>
               </label>
-              <label v-if="display==='object'&&activePrimitivePlacement==='cone'" class="pivot-menu" title="固定高或六向标准正交鼠标定深；顶半径0；物体右上顶尖朝视图／左下远离视图（不支持滚转或吸附）">
+              <label v-if="display==='object'&&activePrimitivePlacement==='cone'" class="pivot-menu" title="固定高或六向标准正交鼠标定深；顶半径0；物体右上顶尖朝视图／左下远离视图（六向鼠标圆底 Alt临时居中，Shift非圆截面暂不支持；不支持滚转或吸附）">
                 <select aria-label="圆锥体放置比例" :value="conePlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cone')">
                   <option value="FIXED">高=底直径</option><option value="MOUSE">独立高（鼠标）</option>
                 </select>

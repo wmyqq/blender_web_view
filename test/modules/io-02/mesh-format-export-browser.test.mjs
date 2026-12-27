@@ -77,6 +77,7 @@ test('IO-02 in real Chromium: compact/wide export dialog, exact bytes, stale and
   await click(open);await waitPhase('editing')
   assert.equal(await js(`${format}.value`),'OBJ')
   assert.equal(await js(`${scope}.value`),'SCENE')
+  assert.match(await js("document.querySelector('[data-native-scope-note]').textContent"),/OBJ.*跳过隐藏物体/)
   assert.match(await js(`${dialog}.textContent`),/不保存或修改当前/)
   assert.match(await js(`${dialog}.textContent`),/OBJ 按 Blender 原生规则跳过隐藏对象/)
   assert.match(await js(`${dialog}.textContent`),/无纹理的中性占位材质/)
@@ -89,7 +90,7 @@ test('IO-02 in real Chromium: compact/wide export dialog, exact bytes, stale and
   assert.deepEqual(await records(),[{kind:'request',payload:{...meshFormatExportDefaults(),revision:7,objects:[]}}])
   assert.deepEqual(await readDownload('scene-R7.obj.zip'),exportBytes('OBJ'))
 
-  await click(open);await nextOption(format);await nextOption(scope);await click(modifiers)
+  await click(open);await nextOption(format);assert.match(await js("document.querySelector('[data-native-scope-note]').textContent"),/FBX.*可能包含隐藏物体/);await nextOption(scope);assert.equal(await js("!!document.querySelector('[data-native-scope-note]')"),false);await click(modifiers)
   assert.equal(await js(`${format}.value`),'FBX');assert.equal(await js(`${scope}.value`),'SELECTED')
   assert.equal(await js(`${modifiers}.checked`),false)
   assert.match(await js(`${dialog}.textContent`),/嵌入可导出的纹理/)

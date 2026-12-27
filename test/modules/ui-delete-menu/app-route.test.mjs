@@ -10,8 +10,6 @@ import {deleteLoopEligibility,sameDeleteLoopScope} from '../../../src/modules/me
 import {createDeleteLoopController} from '../../../src/modules/mesh-44/delete-loop-controller.mjs'
 import * as subdivideLogic from '../../../src/modules/mesh-47/subdivide-ui.mjs'
 import {createSubdivideController} from '../../../src/modules/mesh-47/subdivide-controller.mjs'
-import * as trisLogic from '../../../src/modules/mesh-48/tris-to-quads-ui.mjs'
-import {createTrisToQuadsController} from '../../../src/modules/mesh-48/tris-to-quads-controller.mjs'
 import * as bridgeLogic from '../../../src/modules/mesh-49/bridge-edge-loops-ui.mjs'
 import {createBridgeEdgeLoopsController} from '../../../src/modules/mesh-49/bridge-edge-loops-controller.mjs'
 import * as wireLogic from '../../../src/modules/mesh-45-46/wire-proof-ui.mjs'
@@ -25,7 +23,7 @@ const require=createRequire(import.meta.url),Vue=require('vue')
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
 const {compile}=require('@vue/compiler-dom')
 const appText=await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),app=parseVueApp(appText,'App.vue')
-const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview','modePieModalPresent','canBevel','collapsePost','openOperatorSearch','launchOperator','executingSearch','subdivideWireState','subdivideMeshState','bridgeEdgeLoopsState','trisToQuadsState','extrudeVertexDraft','wirePreviewOwner','wireScopeWatch','watchWireScope','watchWirePeer']
+const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview','modePieModalPresent','canBevel','collapsePost','openOperatorSearch','launchOperator','executingSearch','subdivideWireState','subdivideMeshState','bridgeEdgeLoopsState','extrudeVertexDraft','wirePreviewOwner','wireScopeWatch','watchWireScope','watchWirePeer']
 const selected=appDeclarations(app,names).nodes
 const ranges=[
  appRange(app,app.source.indexOf('const dissolveVerticesOpen='),app.source.indexOf('const symmetrizeOpen=')),
@@ -37,12 +35,12 @@ const loopWatch=app.body.filter(n=>n.type==='ExpressionStatement'&&n.expression?
  (app.source.slice(n.start,n.end).includes('deleteLoopBlocked()],interruptDeleteLoop')||app.source.slice(n.start,n.end).startsWith('watch(busy,()=>deleteLoopController.observe()')))
 assert.equal(loopWatch.length,2)
 const wireWatch=app.body.filter(n=>n.type==='ExpressionStatement'&&
- /^(?:watchWireScope\(|watchWirePeer\(|watch\(\[extrudeVertexAxis|watch\(busy,\(\)=>\{trisToQuadsController)/.test(app.source.slice(n.start,n.end)))
-assert.equal(wireWatch.length,12)
+ /^(?:watchWireScope\(|watchWirePeer\(|watch\(\[extrudeVertexAxis|watch\(busy,\(\)=>\{bridgeEdgeLoopsController)/.test(app.source.slice(n.start,n.end)))
+assert.equal(wireWatch.length,10)
 const nodes=app.body.filter(n=>selected.includes(n)||ranges.some(r=>r.nodes.includes(n))||loopWatch.includes(n)||wireWatch.includes(n)),extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
-const closedRefs=`quadActive refImageDialog vertexMenuRequest objectContextRequest faceMenuRequest edgeMenuRequest objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog dimensionDialog duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvSmartOpen uvProjectionOpen uvLightmapOpen uvPointerRequest uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest weldDialog weldActive mergeMenuRequest addDialog primitiveHeightDraft cubePlacementIntent similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog collapseOpen uvViewProjectOpen uvFollowOpen`.split(' ')
+const closedRefs=`gltfExportOpen meshFormatExportOpen vertexMenuRequest objectContextRequest faceMenuRequest edgeMenuRequest objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog dimensionDialog duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvSmartOpen uvProjectionOpen uvLightmapOpen uvPointerRequest uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest weldDialog weldActive mergeMenuRequest addDialog primitiveHeightDraft cubePlacementIntent similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog collapseOpen uvViewProjectOpen uvFollowOpen`.split(' ')
 const quad={name:'Cube',editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[2,0,0],[2,1,0]],edges:[[0,1],[1,2],[2,3],[3,0],[1,4],[4,5],[5,2]],faces:[[0,1,2,3],[1,4,5,2]],hidden:{v:[],e:[],f:[]}}
 // Mount the ACTUAL App wire DialogRoot fragments under Vue's component
 // scheduler, not an isolated effectScope with no renderer. Portal/content
@@ -109,8 +107,10 @@ function runtime(t,{mounted=false}={}){
  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
- Object.assign(args,{shapeCageOwner:null,shapeEvaluationOwner:null,stopShapeCage:()=>{},openUvPointerMenu:()=>false,openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
-  collapseState:ref({phase:'idle'}),...wireLogic,...subdivideLogic,createSubdivideController,...bridgeLogic,createBridgeEdgeLoopsController,...trisLogic,createTrisToQuadsController,createWireProofController,deleteLoopEligibility,sameDeleteLoopScope,createDeleteLoopController,err:ref(''),
+ args.refImageDialog=shallowRef(Object.freeze({open:false,phase:'closed',scope:null,draft:null,descriptor:null,message:''}))
+ args.shapeCageOwner=null
+ Object.assign(args,{openUvPointerMenu:()=>false,openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+  collapseState:ref({phase:'idle'}),...wireLogic,...subdivideLogic,createSubdivideController,...bridgeLogic,createBridgeEdgeLoopsController,createWireProofController,deleteLoopEligibility,sameDeleteLoopScope,createDeleteLoopController,err:ref(''),
   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
   busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),objectPicked:ref(true),modelLocked:ref(false),
@@ -123,7 +123,6 @@ function runtime(t,{mounted=false}={}){
   blendOpenKey:()=>false,blendSaveKey:()=>null,opSearchQuery:ref(''),opSearchIndex:ref(0),opCatalog:shallowRef([]),loopOwnedKeys:[],
   api(url,options){return new Promise(resolve=>previews.push({url,wire:JSON.parse(options.body),resolve}))},
   edit:(...v)=>{calls.push(['edit',...v]);return true},
-  canJoinTriPair:ref(false),openJoinTriPair:()=>false,accept:(...v)=>calls.push(['accept',...v]),
 
   startProportionalGrab:()=>{calls.push(['start-proportional']);return flags.proportional},
   cancelLassoTool:()=>calls.push(['lasso-cancel']),stopKnife:()=>calls.push(['knife-cancel']),

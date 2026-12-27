@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+const {chromium}=await import(process.env.PLAYWRIGHT_CORE_PATH||'playwright-core')
+const base='http://127.0.0.1:'+process.argv[2],out=process.argv[3],exe=process.argv[4],source=process.argv[5],dir=out+'/browser-data'
+const browser=await chromium.launch({executablePath:exe,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+const page=await browser.newPage({viewport:{width:1440,height:900},locale:'zh-CN',acceptDownloads:true}),requests=[],writes=[],errors=[]
+page.setDefaultTimeout(45000)
+page.on('request',r=>{if(r.method()==='POST'){const path=new URL(r.url()).pathname;if(path.startsWith('/api/export-'))requests.push({path,payload:r.postDataJSON()});if(path==='/api/edit')writes.push(r.postDataJSON())}})
+page.on('pageerror',e=>errors.push(e.message))
+const state=async()=>await(await fetch(base+'/api/state')).json()
+const dl=async()=>Buffer.from(await(await fetch(base+'/api/download')).arrayBuffer())
+const sha=x=>createHash('sha256').update(x).digest('hex')
+const snap=async()=>({revision:(await state()).revision,archive:sha(await dl()),journal:sha(await fs.readFile(dir+'/history.json')),files:(await fs.readdir(dir)).sort(),source:sha(await fs.readFile(source))})
+const canvas=page.locator('.viewport-panel .view canvas').first()
+const open=async(format)=>{
+ const entry=['GLB','GLTF'].includes(format)?'glTF 2.0 (.glb/.gltf)…':format==='OBJ'?'Wavefront (.obj)…':'FBX (.fbx)…'
+ await page.locator('.bar-menu button').filter({hasText:'文件'}).click()
+ const sub=page.getByRole('menuitem',{name:/^导出/});await sub.hover();const item=page.getByRole('menuitem',{name:entry,exact:true});await item.waitFor();assert.ok(await item.isEnabled());await item.click()
+ const dialog=page.getByRole('dialog',{name:['GLB','GLTF'].includes(format)?'导出 glTF 2.0':'导出 OBJ / FBX'});await dialog.waitFor();return dialog
+}
+try{
+ await page.goto(base,{waitUntil:'networkidle'});await canvas.waitFor();const r=await state();assert.equal(r.revision,0);assert.equal(r.gltfExportEnabled,true);assert.equal(r.meshFormatExportEnabled,true)
+ const before=await snap(),items=[]
+ await page.locator('.outliner button[title="选择纹理 Child"]').click();await page.waitForFunction(()=>document.querySelector('.outliner button[aria-label="对象 选择纹理 Child"]')?.getAttribute('aria-pressed')==='true')
+ for(const [format,scope,width] of [['GLB','SELECTED',1440],['OBJ','SELECTED',1440],['GLTF','SCENE',1000],['FBX','SCENE',1000]]){
+  if(page.viewportSize().width!==width)await page.setViewportSize({width,height:720})
+  let dialog=await open(format);await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(requests.length,items.length);assert.deepEqual(await snap(),before)
+  dialog=await open(format);await dialog.getByLabel('导出格式').selectOption(format);await dialog.getByLabel('导出范围').selectOption(scope)
+  const gltf=['GLB','GLTF'].includes(format);let expected={revision:0,format,scope,objects:scope==='SELECTED'?['选择纹理 Child']:[],applyModifiers:true}
+  if(gltf)await dialog.getByLabel('应用修改器').check();else{const note=dialog.locator('[data-native-scope-note]');if(scope==='SCENE')assert.match(await note.textContent(),/FBX.*可能包含隐藏物体/);else assert.equal(await note.count(),0);await dialog.getByLabel('应用修改器').check();await dialog.getByLabel('导出比例').fill('2');await dialog.getByLabel('前向轴').selectOption('X');await dialog.getByLabel('向上轴').selectOption('Z');if(format==='FBX')await dialog.getByLabel('导出材质').uncheck();else await dialog.getByLabel('导出材质').check();expected={...expected,globalScale:2,axisForward:'X',axisUp:'Z',exportMaterials:format==='OBJ'}}
+  await page.screenshot({path:out+'/'+format+'-ready.png',timeout:45000})
+  const event=page.waitForEvent('download',{timeout:150000});await dialog.getByRole('button',{name:'导出',exact:true}).click();const download=await event;await dialog.waitFor({state:'hidden',timeout:150000});const filename=download.suggestedFilename();await download.saveAs(out+'/'+filename);const bytes=await fs.readFile(out+'/'+filename)
+  assert.equal(bytes.subarray(0,4).toString('hex'),format==='GLB'?'676c5446':format==='FBX'?'4b617964':'504b0304');assert.deepEqual(requests.at(-1),{path:gltf?'/api/export-gltf':'/api/export-mesh-format',payload:expected});assert.deepEqual(await snap(),before);assert.equal(writes.length,0)
+  items.push({format,scope,width,filename,bytes:bytes.length,sourceAndHistoryUnchanged:true,cancelNoWrite:true});console.log('PASS',JSON.stringify(items.at(-1)))
+ }
+ assert.equal(requests.length,4);assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);const result={pass:true,browser:browser.version(),items,requests,writes,errors,before,after:await snap()};await fs.writeFile(out+'/browser-joint-result.json',JSON.stringify(result,null,2))
+}catch(e){console.error(e);await page.screenshot({path:out+'/browser-failure.png',timeout:45000}).catch(()=>{});process.exitCode=1}finally{await browser.close()}
