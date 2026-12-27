@@ -4025,6 +4025,12 @@ def verify_cardinal_ortho_object_cube(ob,data):
 CARDINAL_OBJECT_BOX_PLACEMENT={
     # Top-view away-depth uses flipped native local Y/Z, not negative size.
     'TOP_ORTHO_OBJECT_BOX_AWAY':(('顶视远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),('width','depth','height')),
+    'TOP_ORTHO_OBJECT_BOX_CENTER_DEPTH':(('顶视居中',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),('width','depth','height')),
+    'TOP_ORTHO_OBJECT_BOX_CENTER_AWAY':(('顶视居中远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),('width','depth','height')),
+    'TOP_ORTHO_OBJECT_BOX_FIXED_DEPTH':(('顶视定比',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),('width','depth','height')),
+    'TOP_ORTHO_OBJECT_BOX_FIXED_AWAY':(('顶视定比远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),('width','depth','height')),
+    'TOP_ORTHO_OBJECT_BOX_FIXED_CENTER_DEPTH':(('顶视居中定比',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),('width','depth','height')),
+    'TOP_ORTHO_OBJECT_BOX_FIXED_CENTER_AWAY':(('顶视居中定比远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),('width','depth','height')),
     'FRONT_ORTHO_OBJECT_BOX':(CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],('depth','height','width')),
     'RIGHT_ORTHO_OBJECT_BOX':(CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],('height','width','depth')),
     'BACK_ORTHO_OBJECT_BOX':(CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],('depth','height','width')),
@@ -4040,6 +4046,19 @@ CARDINAL_OBJECT_BOX_PLACEMENT.update({
     'LEFT_ORTHO_OBJECT_BOX_AWAY':(CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],('height','width','depth')),
     'BOTTOM_ORTHO_OBJECT_BOX_AWAY':(('底视远向',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),('width','depth','height')),
 })
+# The canonical +/- bases already exist. Add only modifier-specific markers;
+# geometry and local size ordering remain those of the prevalidated basis.
+for _view, _label in (('FRONT','前视'),('RIGHT','右视'),('BACK','后视'),('LEFT','左视'),('BOTTOM','底视')):
+    _base=_view+'_ORTHO_OBJECT_BOX'
+    for _kind in ('CENTER','FIXED','FIXED_CENTER'):
+        for _away in (False,True):
+            _basis,_keys=CARDINAL_OBJECT_BOX_PLACEMENT[_base+('_AWAY' if _away else '')]
+            _name=_base+'_'+_kind+('_AWAY' if _away else '_DEPTH')
+            _tag={'CENTER':'居中','FIXED':'定比','FIXED_CENTER':'居中定比'}[_kind]
+            CARDINAL_OBJECT_BOX_PLACEMENT[_name]=((_label+_tag+('远向' if _away else ''),*_basis[1:]),_keys)
+CARDINAL_OBJECT_BOX_CENTERED={m for m in CARDINAL_OBJECT_BOX_PLACEMENT if m.endswith(('_CENTER_DEPTH','_CENTER_AWAY'))}
+CARDINAL_OBJECT_BOX_FIXED={m for m in CARDINAL_OBJECT_BOX_PLACEMENT if m.endswith(('_FIXED_DEPTH','_FIXED_AWAY','_FIXED_CENTER_DEPTH','_FIXED_CENTER_AWAY'))}
+
 def validate_cardinal_ortho_object_box(data):
     (label,axis,sign,rotation,_),world_keys=CARDINAL_OBJECT_BOX_PLACEMENT[data['placement']]
     require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
@@ -4049,9 +4068,12 @@ def validate_cardinal_ortho_object_box(data):
     require(isinstance(params,dict) and set(params)=={'width','depth','height','uv'} and params.get('uv') is True,
             f"{label}正交长方体需要独立局部 XYZ 尺寸及原生 UV")
     half=[numeric(params[k],.0001,1000)/2 for k in world_keys]
+    if data['placement'] in CARDINAL_OBJECT_BOX_FIXED:
+        require(params['height']==max(params['width'],params['depth']),"固定比例深度必须等于底面最大尺寸")
     position=coords(data.get('at'))
-    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*half[axis],0,0)).x
-    require(position[axis]==expected,f"{label}正交长方体必须从原生游标 {'XYZ'[axis]} 朝 {('+' if sign>0 else '−')+'XYZ'[axis]} 放置")
+    centered=data['placement'] in CARDINAL_OBJECT_BOX_CENTERED
+    expected=Vector((bpy.context.scene.cursor.location[axis]+(0 if centered else sign*half[axis]),0,0)).x
+    require(position[axis]==expected,f"{label}正交居中长方体的中心必须是原生游标平面" if centered else f"{label}正交长方体必须从原生游标 {'XYZ'[axis]} 朝 {('+' if sign>0 else '−')+'XYZ'[axis]} 放置")
     require(all(abs(v)+h<=10000 and Vector((v-h,0,0)).x!=Vector((v+h,0,0)).x for v,h in zip(position,half)),
             f"{label}正交长方体超出有效世界范围")
 
