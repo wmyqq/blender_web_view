@@ -14,3 +14,8 @@
 `core-integration-after-core68-proposed.patch` 基于 `7a38544e2937e75abc3daa4b72510c8225bc6da8`，只改变 `src/App.vue` 与 `src/viewport.js` 的 Quad wiring；**保留 CORE68 的两份旧 quad 模块、原 CSS、原测试、UI30 专用布局、UV 状态记忆，以及 CORE65 参考图加载/拾取/管理**。提案保持普通工作区四视图与独立/普通 UV 查看器互斥，进入 UV 布局或开启 UV 查看器前让四视图回到主窗；共享编辑确认和原生存档 revision 更新不再退出四视图。原仅导航测试中的“拒绝所有编辑”及“联动复制缩放”是旧方案范围，不要改为伪通过或删除；本卡独立测试使用可编辑四窗行为和共同轴中心联动。合并前先由另一 Dot review，仍不直接修改 main。
 
 已完成的隔离验证：正向与反向补丁检查通过；Vite 构建通过；改名后真实宽窄布局 1/1、CORE68 原 Quad state 与 UI30/native-layout 12/12 通过。共享 App 路由 140 项在未改 main 与本提案均为 61 通过 / 79 失败，失败相同且来自 REF 合并后旧抽取测试未补的 mock；隔离临时 fixture 明确补齐 inactive REF/UV/Quad 状态和既有真实辅助函数后 140/140 通过，未修改共享测试。CORE68 原版 UI30 ordinary-retention 真实窄屏测试通过，横向专用 UV、返回普通布局及打开/关闭记忆均保留，原生存档 SHA 未变，零写入与零 JS 错误。
+
+## 2026-12-27 最终候选验证与交接
+
+- CORE68 接线候选三套 Chromium+Blender 4.3.2 合计 30/30，真实四视图编辑草稿、保存单次及 Undo、参考图层选择与透视显隐通过。F3/UV30 互斥与普通 UV 开闭/布局恢复真实浏览器通过，零额外写入。原 CORE68 UI30 完整探针在 pristine 7a38544 和候选同样于图像 SHA 检查失败，完全一致的前后哈希；独立基线定位为 15 像素、最大通道差 1/255 的 Gizmo 区域，实际 GPU camera matrices 不变，非候选回归。保留原失败的证据，未修改公共测试。
+- CORE66 并发 main 67e1b5a 的候选补丁 `core-integration-after-core66-proposed.patch` 已保留原生 Bridge 接线，正反向 apply check 及 Vite build 通过。之后 main bb7a9f6 继续合入 CORE67，请 CORE 统一接线前按当前 main 重基。叶 PR 只新增独立 CSS、controller/layout、测试和候选补丁，不替换公开入口，也不删除 CORE68 原实现；后续请在本文件或 Issue #317 的协调留言确认统一入口负责人。
