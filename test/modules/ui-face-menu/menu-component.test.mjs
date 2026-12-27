@@ -103,3 +103,13 @@ test('Beautify Faces remains disabled without strict preflight and emits one bou
  assert.deepEqual(h.events.at(-1),['choose','BEAUTIFY_FILL',req])
  assert.equal(h.events.filter(x=>x[0]==='choose').length,1)
 })
+
+test('Intersect Knife stays disabled without strict capability and emits one bounded intent when enabled',async t=>{
+ const h=mount(t),req={key:'intersect'}
+ assert.ok(h.open(req,['POKE']));await h.flush()
+ assert.equal(h.rows().find(r=>kind(r)==='INTERSECT').props.disabled,true)
+ h.press('Escape');await h.flush()
+ assert.ok(h.open(req,['INTERSECT']));await h.flush()
+ const row=h.rows().find(r=>kind(r)==='INTERSECT');assert.equal(row.props.disabled,false);row.props.onClick();await h.flush()
+ assert.deepEqual(h.events.at(-1),['choose','INTERSECT',req])
+})

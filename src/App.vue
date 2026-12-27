@@ -236,7 +236,7 @@ import {useVertexCrease} from './modules/mesh-82/vertex-crease.mjs'
 import VertexCreaseDialog from './modules/mesh-82/VertexCreaseDialog.vue'
 import {vertexMenuAllowed,connectVertexPairsPreflight,canOpenVertexMenu} from './modules/ui-vertex-menu/vertex-menu.mjs'
 import FacePointerMenu from './modules/ui-face-menu/FacePointerMenu.vue'
-import {faceMenuAllowed,beautifyFacesPreflight,canOpenFaceMenu} from './modules/ui-face-menu/face-menu.mjs'
+import {faceMenuAllowed,beautifyFacesPreflight,intersectFacesPreflight,canOpenFaceMenu} from './modules/ui-face-menu/face-menu.mjs'
 import DeletePointerMenu from './modules/ui-delete-menu/DeletePointerMenu.vue'
 import {captureDeleteScope,sameDeleteScope,deleteAllowed,canOpenDeleteMenu} from './modules/ui-delete-menu/delete-menu.mjs'
 import {captureMergeScope,sameMergeScope,mergeAllowed,canOpenMergeMenu} from './modules/ui-merge-menu/merge-menu.mjs'
@@ -2618,7 +2618,7 @@ function modePieModalPresent(excludeCollapse=false,owner='view',reactiveOnly=fal
     gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
     bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
     extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-    vertexCreaseOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
+    vertexCreaseOpen.value||intersectFacesOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
     vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()
 }
 function launchModePie(canvas,point){
@@ -7065,6 +7065,7 @@ const opCatalog=computed(()=>{
   add('offset-edge-loops','偏移边循环…',['Offset Edge Loops','偏移边循环'],'网格 › 边',canOffsetLoops.value,openOffsetLoops,'','原生偏移边循环，支持封端端点。')
   add('unsubdivide-edges','反细分边…',['Un-Subdivide','反细分'],'网格 › 边',canUnsubdivide.value,openUnsubdivide,'','仅支持全选、封闭、完全可见的四边面网格；确认时选择 1 或 2 次迭代。')
   add('edge-bevel-weight','边倒角权重…',['Edge Bevel Weight','Bevel Weight','设置边倒角权重'],'网格 › 边',canEdgeCrease.value,openEdgeBevelWeight,'','Edge Bevel Weight：设置绝对边权重，供权重限制的倒角修改器使用，不直接倒角。')
+  add('intersect-faces','相交（刀切）…',['Intersect (Knife)','相交（刀切）'],'网格 › 面',canIntersectFaces.value,openIntersectFaces,'','仅支持两个重叠共面三角面；可设置 Separate Mode、Threshold 与 Solver。')
   add('beautify-faces','优化填充面…',['Beautify Faces','优化填充'],'网格 › 面',canBeautifyFaces.value,runBeautifyFaces,'','仅支持两个共享一条边的可见三角面，先通过原生预检。')
   add('connect-vertex-pairs','连接顶点对…',['Connect Vertex Pairs','连接顶点对'],'网格 › 顶点',canConnectVertexPairs.value,runConnectVertexPairs,'','仅支持 2–8 组互不相交、可见凸四边面对角；先通过原生预检。')
   add('vertex-crease','顶点折痕…',['Vertex Crease','设置顶点折痕'],'网格 › 顶点',canVertexCrease.value,openVertexCrease,'','设置所选原始顶点绝对折痕，不改变边折痕。')
@@ -7399,7 +7400,7 @@ watch(activeOp,row=>{
 
 function openOperatorSearch(){
   if(gltfExportOpen.value||meshFormatExportOpen.value||refImageDialog.value.open||objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
-      vertexCreaseOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||dissolveFacesDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
+      vertexCreaseOpen.value||intersectFacesOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||dissolveFacesDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
       addDialog.value||primitiveHeightDraft.value||vp?.hasGrab()||tool.value!=='select')return false
   opSearchQuery.value='';opSearchIndex.value=0;opSearchOpen.value=true
   return true
@@ -7805,7 +7806,7 @@ function keyboard(e){
       !e.target.closest('input,select,textarea,[role="dialog"]')&&openOperatorSearch()){
     e.preventDefault();return
   }
-  if(vertexCreaseOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value)return
+  if(vertexCreaseOpen.value||intersectFacesOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value)return
   if(numericTransform.value&&!e.target.closest('input,select,textarea,[role="menu"],[role="dialog"]')){if(numericTransformKey(e))e.preventDefault();return}
   const keypadPan=e.target.matches('canvas')&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
     ['Numpad2','Numpad4','Numpad6','Numpad8'].includes(e.code)
@@ -8644,7 +8645,7 @@ const pivotPieContext=computed(()=>{
      bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||
      sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||
      degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-     vertexCreaseOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||
+     vertexCreaseOpen.value||intersectFacesOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||
      sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||
      weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value)return null
   return JSON.stringify([vertexGroupDocumentEpoch.value,state.value.revision,workspace.value,name.value,display.value,
@@ -8858,6 +8859,13 @@ const faceMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.
   !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,mesh:mesh.value,object:name.value,
   revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const intersectFacesOpen=ref(false),intersectSeparateMode=ref('ALL'),intersectThreshold=ref(0.0001),intersectSolver=ref('FAST'),intersectDraft=shallowRef(null)
+const canIntersectFaces=computed(()=>state.value?.intersectFacesEnabled===true&&canTopologyPreview.value&&mode.value==='f'&&intersectFacesPreflight(mesh.value,sel.value))
+const intersectMatching=computed(()=>{const d=intersectDraft.value;return !!d&&canIntersectFaces.value&&d.revision===state.value?.revision&&d.object===name.value&&d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])})
+function openIntersectFaces(){if(!canIntersectFaces.value||intersectFacesOpen.value||modePieModalPresent(false,'intersect-faces',true)||vp?.hasGrab())return false;intersectDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]};intersectSeparateMode.value='ALL';intersectThreshold.value=0.0001;intersectSolver.value='FAST';intersectFacesOpen.value=true;return true}
+function cancelIntersectFaces(){intersectFacesOpen.value=false;intersectDraft.value=null}
+function applyIntersectFaces(){if(!intersectMatching.value||!['ALL','CUT','NONE'].includes(intersectSeparateMode.value)||!['FAST','EXACT'].includes(intersectSolver.value)||!Number.isFinite(intersectThreshold.value)||intersectThreshold.value<0||intersectThreshold.value>1){cancelIntersectFaces();return false}const d=intersectDraft.value,data={mode:'f',ids:[...d.ids],separate_mode:intersectSeparateMode.value,threshold:intersectThreshold.value,solver:intersectSolver.value};cancelIntersectFaces();return edit('intersect_faces',data,d.object)}
+watch(intersectMatching,ok=>{if(intersectFacesOpen.value&&!ok)cancelIntersectFaces()},{flush:'sync'})
 const canBeautifyFaces=computed(()=>state.value?.beautifyFacesEnabled===true&&
   canTopologyPreview.value&&mode.value==='f'&&!localTarget.value&&pendingFrame.value===null&&
   beautifyFacesPreflight(mesh.value,sel.value))
@@ -8871,10 +8879,10 @@ function runBeautifyFaces(){
 const faceMenuActions=computed(()=>faceMenuAllowed(faceMenuScope.value,{extrude:canExtrude.value,
   extrudeNormals:!!extrudeNormalsEligible.value.scope,individualExtrude:!!individualExtrudeEligible.value.scope,
   inset:canInset.value,poke:canPokeFaces.value,triangulate:canTriangulateFaces.value,triPair:canJoinTriPair.value,beautify:canBeautifyFaces.value,
-  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value}))
+  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value,intersect:canIntersectFaces.value}))
 function faceMenuModalPresent(){return modePieModalPresent(false,'face')||vp?.hasGrab()}
 function cancelFaceMenu(intent){if(faceMenuRequest.value===intent)faceMenuRequest.value=null}
-watch([faceMenuScope,faceMenuActions,canBeautifyFaces,faceMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
+watch([faceMenuScope,faceMenuActions,canBeautifyFaces,canIntersectFaces,faceMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
   const intent=faceMenuRequest.value
   if(intent&&(blocked||view!==intent.view||proj!==intent.projection||!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
     faceMenuRequest.value=null;faceMenu.value?.close({restoreFocus:false})
@@ -8915,6 +8923,7 @@ async function acceptFaceMenu(kind,intent){
   if(kind==='INSET')return openInset(host.value?.querySelector('canvas'),false)
   if(kind==='POKE')return runPokeFaces()
   if(kind==='BEAUTIFY_FILL')return runBeautifyFaces()
+  if(kind==='INTERSECT')return openIntersectFaces()
   if(kind==='TRIANGULATE')return openTriangulateFaces()
   if(kind==='TRIS_TO_QUADS')return openJoinTriPair()
   if(kind==='SOLIDIFY')return openSolidifyFaces()
@@ -8941,7 +8950,7 @@ function objectDeleteCompeting(allowSearch=false,allowObjectContext=false){
     gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
     bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
     extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-    vertexCreaseOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
+    vertexCreaseOpen.value||intersectFacesOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
     vp?.hasGrab()||vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()
 }
 function objectDeleteLiveState(allowBusy=false,allowSearch=false,allowObjectContext=false){
@@ -10673,6 +10682,7 @@ function runEditViewportAux(id){
     </DialogPortal>
   </DialogRoot>
 
+  <DialogRoot v-model:open="intersectFacesOpen"><DialogPortal><DialogOverlay class="veil inset-veil"/><DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}"><DialogTitle>相交（刀切）</DialogTitle><DialogDescription>使用 Blender 原生 Intersect (Knife)，仅对当前两个重叠共面三角面执行。确认前不写入存档。</DialogDescription><form @submit.prevent="applyIntersectFaces"><label>Separate Mode<select v-model="intersectSeparateMode"><option value="ALL">ALL</option><option value="CUT">CUT</option><option value="NONE">NONE</option></select></label><label>Threshold（0–1）<input v-model.number="intersectThreshold" type="number" min="0" max="1" step="any" required/></label><label>Solver<select v-model="intersectSolver"><option value="FAST">FAST</option><option value="EXACT">EXACT</option></select></label><div class="dialog-actions"><button type="button" @click="cancelIntersectFaces">取消</button><button class="apply" type="submit" :disabled="!intersectMatching">应用</button></div></form></DialogContent></DialogPortal></DialogRoot>
   <DialogRoot v-model:open="fillHolesOpen"><DialogPortal><DialogOverlay class="veil inset-veil"/><DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}"><DialogTitle>填充孔洞</DialogTitle><DialogDescription>使用 Blender 原生 Fill Holes，当前选区必须是全部边界边。确认前不写入存档。</DialogDescription><form @submit.prevent="applyFillHoles"><label>边数上限（3–1000）<input v-model.number="fillHolesSides" type="number" min="3" max="1000" step="1" required aria-label="填充孔洞边数上限"/></label><div class="dialog-actions"><button type="button" @click="cancelFillHoles">取消</button><button class="apply" type="submit" :disabled="!fillHolesMatching||!Number.isInteger(fillHolesSides)||fillHolesSides<3||fillHolesSides>1000">应用</button></div></form></DialogContent></DialogPortal></DialogRoot>
   <DialogRoot v-model:open="sharpnessAngleOpen"><DialogPortal><DialogOverlay class="veil inset-veil"/><DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}"><DialogTitle>按角度设置锐边</DialogTitle><DialogDescription>将当前全选边按 Blender 原生角度规则设置锐边。确认前不写入存档。</DialogDescription><form @submit.prevent="applySharpnessAngle"><label>角度（0–π 弧度）<input v-model.number="sharpnessAngle" type="number" min="0" max="3.141592653589793" step="any" required aria-label="锐边角度"/></label><label><input v-model="sharpnessExtend" type="checkbox"/> Extend（保留已有锐边）</label><div class="dialog-actions"><button type="button" @click="cancelSharpnessAngle">取消</button><button class="apply" type="submit" :disabled="!sharpnessMatching||!Number.isFinite(sharpnessAngle)||sharpnessAngle<0||sharpnessAngle>Math.PI">应用</button></div></form></DialogContent></DialogPortal></DialogRoot>
   <DialogRoot v-model:open="offsetLoopsOpen"><DialogPortal><DialogOverlay class="veil inset-veil"/><DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}"><DialogTitle>偏移边循环</DialogTitle><DialogDescription>使用 Blender 原生 Offset Edge Loops。确认前不写入存档。</DialogDescription><label><input v-model="offsetCapEndpoint" type="checkbox"/> 封端端点（Cap Endpoint）</label><div class="dialog-actions"><button type="button" @click="cancelOffsetLoops">取消</button><button class="apply" type="button" :disabled="!offsetLoopsMatching" @click="applyOffsetLoops">应用</button></div></DialogContent></DialogPortal></DialogRoot>

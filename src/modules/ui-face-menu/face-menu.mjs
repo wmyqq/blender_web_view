@@ -14,7 +14,7 @@ export const faceRows=Object.freeze([
  ['FILL','填充','Fill',false,true],
  ['FILL_GRID','网格填充','Grid Fill',false],
  ['BEAUTIFY_FILL','优化填充','Beautify Faces',true],
- ['INTERSECT','相交（刀切）','Intersect (Knife)',false,true],
+ ['INTERSECT','相交（刀切）','Intersect (Knife)',true,true],
  ['INTERSECT_BOOLEAN','相交（布尔）','Intersect (Boolean)',false],
  ['FACE_SPLIT_BY_EDGES','按边拆分面','Split Faces by Edges',false,true],
  ['SHADE_SMOOTH','平滑着色','Shade Smooth',true,true],
@@ -40,10 +40,17 @@ export function beautifyFacesPreflight(mesh,ids){
  return all.length===4&&faces[0].every(v=>Number.isSafeInteger(v))&&faces[1].every(v=>Number.isSafeInteger(v))
 }
 
+export function intersectFacesPreflight(mesh,ids){
+ if(!mesh||!Array.isArray(mesh.faces)||!Array.isArray(ids)||ids.length!==2||ids[0]!==0||ids[1]!==1)return false
+ if(mesh.uvInfo?.maps?.length)return false
+ const hidden=new Set(mesh.hidden?.f??[]),faces=ids.map(i=>mesh.faces[i])
+ return faces.every((f,i)=>Array.isArray(f)&&f.length===3&&!hidden.has(ids[i])&&f.every(Number.isSafeInteger))
+}
+
 export function faceMenuAllowed(scope,{extrude=false,extrudeNormals=false,individualExtrude=false,inset=false,poke=false,
- triangulate=false,triPair=false,solidify=false,shade=false,beautify=false}={}){
+ triangulate=false,triPair=false,solidify=false,shade=false,beautify=false,intersect=false}={}){
  const enabled={EXTRUDE:extrude,EXTRUDE_NORMALS:extrudeNormals,EXTRUDE_INDIVIDUAL:individualExtrude,INSET:inset,
-   POKE:poke,BEAUTIFY_FILL:beautify,TRIANGULATE:triangulate,TRIS_TO_QUADS:triPair,SOLIDIFY:solidify,SHADE_SMOOTH:shade,SHADE_FLAT:shade}
+   POKE:poke,INTERSECT:intersect&&intersectFacesPreflight(scope?.mesh,scope?.ids),BEAUTIFY_FILL:beautify,TRIANGULATE:triangulate,TRIS_TO_QUADS:triPair,SOLIDIFY:solidify,SHADE_SMOOTH:shade,SHADE_FLAT:shade}
  return scope?.mode==='f'?faceRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind):[]
 }
 export function canOpenFaceMenu(event,canvas){
