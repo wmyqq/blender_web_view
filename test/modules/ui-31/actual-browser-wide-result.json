@@ -1,0 +1,101 @@
+{
+  "status": "pass",
+  "scope": "Integrated App, actual Chromium SwiftShader and real Blender; no native GUI pixel parity claim",
+  "provenance": {
+    "leaf": "pending",
+    "command": "adjust-last-operation",
+    "layout": "wide",
+    "sourceHash": "4db77d53c66b1953a48b9822f29e9cb939d51a6ea682aff8ebabb9e423d8158a",
+    "appSnapshotSha256": "5a0ae49c19045e750d40a5763e50b1b4692fea2dead37b39d24781720a7e7017",
+    "distIndexSha256": "25eeaf2c5d87570f9b81db7b66aa3ba121d889f640c3dba16ffdfb52ac521dda",
+    "Browser": "HeadlessChrome/131.0.6778.85",
+    "CDP": "1.3"
+  },
+  "checks": [
+    {
+      "kind": "F3 original native operation",
+      "selected": [
+        0,
+        2,
+        3,
+        5,
+        6,
+        8
+      ],
+      "counts": [
+        30,
+        31,
+        8
+      ],
+      "revision": 1
+    },
+    {
+      "kind": "F9 cancel before confirmation",
+      "candidate": 60,
+      "archiveExact": true,
+      "zeroAdditionalWrites": true
+    },
+    {
+      "kind": "F9 confirmed replacement",
+      "angle": 60,
+      "revision": 2,
+      "counts": [
+        26,
+        25,
+        6
+      ],
+      "oneHistoryStep": true
+    },
+    {
+      "kind": "F9 confirmed replacement",
+      "angle": 30,
+      "revision": 3,
+      "counts": [
+        28,
+        28,
+        7
+      ],
+      "oneHistoryStep": true
+    },
+    {
+      "kind": "F9 confirmed replacement",
+      "angle": 5,
+      "revision": 4,
+      "counts": [
+        30,
+        31,
+        8
+      ],
+      "oneHistoryStep": true
+    },
+    {
+      "kind": "F9 confirmed replacement",
+      "angle": 30,
+      "revision": 5,
+      "counts": [
+        28,
+        28,
+        7
+      ],
+      "oneHistoryStep": true
+    },
+    {
+      "kind": "one Undo and one Redo",
+      "historyLength": 2,
+      "undoExactOriginal": true,
+      "redoExactFinal": true,
+      "receiptInvalidated": true
+    }
+  ],
+  "exceptions": [],
+  "previewRequests": 1,
+  "writes": [
+    "limited_dissolve",
+    "adjust_last_operation",
+    "adjust_last_operation",
+    "adjust_last_operation",
+    "adjust_last_operation",
+    "undo",
+    "redo"
+  ]
+}
