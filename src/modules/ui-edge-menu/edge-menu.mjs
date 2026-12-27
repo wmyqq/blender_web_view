@@ -12,6 +12,7 @@ export const edgeRows=Object.freeze([
  ['ROTATE_CCW','逆时针旋转边','Rotate Edge CCW',true],
  ['EDGE_SLIDE','边滑移','Edge Slide',false,true],
  ['EDGE_COLLAPSE','塌陷边','Collapse Edge',true,true],
+ ['EDGE_SPLIT','拆边','Edge Split',true],
  ['LOOP_CUT','环切并滑移','Loop Cut and Slide',true],
  ['OFFSET_LOOPS','偏移边循环','Offset Edge Loops',true],
  ['FILL_HOLES','填充孔洞','Fill Holes',true],
