@@ -1,0 +1,55 @@
+{
+  "blender": "4.3.2",
+  "exported": [
+    {
+      "label": "scene",
+      "meshes": [
+        "Active Cross-Scene Child",
+        "SavedSelectionDecoy",
+        "选择纹理 Child"
+      ],
+      "childWorld": [
+        [
+          9.5,
+          -2,
+          -1
+        ],
+        [
+          11,
+          -2,
+          -1
+        ],
+        [
+          9.5,
+          -1.25,
+          -1
+        ]
+      ]
+    },
+    {
+      "label": "selected",
+      "meshes": [
+        "Active Cross-Scene Child"
+      ],
+      "childWorld": [
+        [
+          9.5,
+          -2,
+          -1
+        ],
+        [
+          11,
+          -2,
+          -1
+        ],
+        [
+          9.5,
+          -1.25,
+          -1
+        ]
+      ]
+    }
+  ],
+  "unchangedChecks": 3,
+  "stockExporterLeakedForeignChild": true
+}

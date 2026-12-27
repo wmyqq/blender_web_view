@@ -1,0 +1,29 @@
+{
+  "blender": "4.3.2",
+  "accepted": {
+    "before": [
+      29,
+      28,
+      2
+    ],
+    "after": [
+      29,
+      38,
+      12
+    ]
+  },
+  "rejected": {
+    "before": [
+      29,
+      28,
+      2
+    ],
+    "after": [
+      29,
+      28,
+      2
+    ]
+  },
+  "zeroWriteChecks": 3,
+  "undo": true
+}

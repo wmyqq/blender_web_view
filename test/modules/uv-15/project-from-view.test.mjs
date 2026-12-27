@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {ref,computed} from 'vue'
 import {Matrix4,OrthographicCamera,PerspectiveCamera,Vector3,Vector4} from 'three'
 import {presetAxes,shortSideRatio,verticalFov} from '../../../src/view-camera.js'
 import {
   captureProjectionView,defaultProjectFromViewSettings,projectFromViewEligibility,projectFromViewCommand,
-  projectFromViewSnapshot,projectFromViewSettings,sameProjectFromViewScope,sameProjectionView,
+  projectFromViewSnapshot,projectFromViewSettings,sameProjectFromViewScope,sameProjectionView,createProjectionViewObserver,
 } from '../../../src/modules/uv-15/project-from-view.mjs'
 
 const keys=['front','back','left','side','top','bottom']
@@ -118,4 +119,37 @@ test('rechecking scope rejects resize, pan, zoom, orbit, changed IDs, UV map and
     data:{mode:'f',ids:[0,1],uvMap:'UVMap',...settings,view:before.view}})
   assert.notEqual(command.data.view.viewMatrix,before.view.viewMatrix)
   assert.ok(sameProjectionView(command.data.view,scope.view))
+})
+
+test('completed viewport frames recover cached UV eligibility even when the valid view is unchanged',()=>{
+ const revision=ref(0),selection=ref([1,0])
+ const observer=createProjectionViewObserver(()=>revision.value++)
+ const initial=state().view
+ let live=initial
+ observer.render(live)
+ const eligible=computed(()=>{
+  void revision.value
+  return projectFromViewEligibility(state({ids:selection.value,view:observer.read(live)}))
+ })
+ assert.ok(eligible.value.scope)
+ // A selection/header update can trigger Vue's computed evaluation while
+ // the ResizeObserver is pending and currentProjectionView must reject it.
+ live=null;selection.value=[0]
+ assert.equal(eligible.value.scope,null)
+ // Another direct read of a settled projection must not hide the recovery
+ // notification needed by the cached computed.
+ live=initial;assert.ok(observer.read(live))
+ assert.equal(eligible.value.scope,null)
+ const before=revision.value;observer.render(live)
+ assert.equal(revision.value,before+1)
+ assert.ok(eligible.value.scope)
+ observer.render(live);assert.equal(revision.value,before+1)
+ // Real view changes and repeated invalid frames propagate once each.
+ live=captureProjectionView(cameraFor('top',900,700),900,700)
+ observer.render(live);assert.equal(revision.value,before+2)
+ assert.equal(eligible.value.scope.view.width,900)
+ live=null;observer.render(live);assert.equal(eligible.value.scope,null)
+ const invalid=revision.value;observer.render(live);assert.equal(revision.value,invalid)
+ live=initial;observer.render(live);assert.equal(revision.value,invalid+1)
+ assert.ok(eligible.value.scope)
 })
