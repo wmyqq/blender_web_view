@@ -65,6 +65,43 @@ def export_objects(request):
     return targets
 
 
+def native_scope_collection(targets):
+    """Give Blender an explicit scene-membership filter independent of names.
+
+    In Blender 4.3 an 'active scene' export can traverse global child objects
+    parented to active scene objects even when linked only into a different
+    scene. Unlike visible/selected filtering, the collection filter does not
+    alter hidden, excluded, or unselectable members of a whole scene. Blender
+    still applies its own handling of collection instances and dependencies.
+    The scope collection is a data-block for lookup, not a scene collection.
+    """
+    scene = bpy.context.scene
+    allowed = bpy.data.collections.new("IO-01 Export Membership")
+    for obj in targets:
+        allowed.objects.link(obj)
+
+    # The native tree starts at parentless scene objects. An active scene
+    # child with an external ancestor needs that tree root for its evaluated
+    # transform. Link ancestors in the isolated process only; the membership
+    # filter excludes those ancestors' own mesh unless already in scope.
+    scene_members = set(scene.objects)
+    missing, seen = set(), set()
+    for obj in targets:
+        parent = obj.parent
+        while parent is not None and parent not in seen:
+            seen.add(parent)
+            if parent not in scene_members:
+                missing.add(parent)
+            parent = parent.parent
+    if missing:
+        ancestry = bpy.data.collections.new("IO-01 Export Ancestors")
+        scene.collection.children.link(ancestry)
+        for obj in sorted(missing, key=lambda value: value.name_full):
+            ancestry.objects.link(obj)
+        bpy.context.view_layer.update()
+    return allowed.name
+
+
 def used_materials(objects, apply_modifiers):
     """Inspect directly participating materials, avoiding unused scene assets."""
     ctx = bpy.context
@@ -80,10 +117,20 @@ def used_materials(objects, apply_modifiers):
         seen.add(obj)
         if obj.instance_type == "COLLECTION" and obj.instance_collection:
             todo.extend(obj.instance_collection.all_objects)
-        materials.update(slot.material for slot in obj.material_slots if slot.material)
-        if depsgraph is not None:
-            evaluated = obj.evaluated_get(depsgraph)
-            materials.update(slot.material for slot in evaluated.material_slots if slot.material)
+        # A missing texture on an unused material slot is not missing
+        # geometry's texture. Follow the retained cage or evaluated faces
+        # according to the same apply-modifier toggle as Blender.
+        authored = obj.evaluated_get(depsgraph) if depsgraph is not None and obj.modifiers else obj
+        slots = authored.material_slots
+        if authored.type == "MESH":
+            assigned = {polygon.material_index for polygon in authored.data.polygons}
+            if slots:
+                materials.update(slots[min(i, len(slots) - 1)].material for i in assigned)
+            else:
+                materials.update(authored.data.materials[i] for i in assigned if i < len(authored.data.materials))
+        else:
+            materials.update(slot.material for slot in slots)
+    materials.discard(None)
     return materials
 
 
@@ -229,6 +276,7 @@ def run(scratch, request):
     root.mkdir()
     targets = export_objects(request)
     require_readable_images(targets, request["applyModifiers"])
+    scope_collection = native_scope_collection(targets)
 
     glb = request["format"] == "GLB"
     output = root / ("scene.glb" if glb else "scene.gltf")
@@ -236,6 +284,7 @@ def run(scratch, request):
         filepath=str(output), check_existing=False,
         export_format="GLB" if glb else "GLTF_SEPARATE",
         use_active_scene=True, use_selection=request["scope"] == "SELECTED",
+        collection=scope_collection,
         export_apply=request["applyModifiers"], export_cameras=True, export_lights=True,
         export_keep_originals=False, export_texture_dir="textures" if not glb else "",
         will_save_settings=False,
