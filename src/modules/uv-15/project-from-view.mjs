@@ -52,6 +52,30 @@ export function sameProjectionView(a,b){
       a[key].every((x,i)=>x===b[key][i]))
 }
 
+// Bridge the non-reactive renderer into the application eligibility. A read
+// can observe an unsettled resize between the last frame and ResizeObserver;
+// if the next completed frame restores even the *same* valid view, publish a
+// recovery notification. Fresh open/confirm captures still use the exact guard.
+export function createProjectionViewObserver(onChange){
+  let last=null,readUnavailable=false
+  return {
+    read(view){
+      if(!view)readUnavailable=true
+      return view
+    },
+    render(view){
+      const recovered=!!view&&readUnavailable
+      if(view)readUnavailable=false
+      else readUnavailable=true
+      const changed=!!last!==!!view||!!view&&!sameProjectionView(last,view)
+      if(recovered||changed){
+        last=view
+        onChange?.()
+      }
+    },
+  }
+}
+
 // The Blender 3D View invocation disables Camera Bounds when the viewport is
 // not an authored scene-camera view. The Bounds menu entry instead presets
 // Scale to Bounds. These options are deliberately kept separate.

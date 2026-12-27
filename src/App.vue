@@ -3888,7 +3888,13 @@ const uvViewProjectState=computed(()=>({...uvUnwrapState.value,
   // Camera/projection refs drive catalog updates; use fresh camera at open/confirm.
   cameraKey:camera.value,projectionKey:projection.value
 }))
-const uvViewProjectCurrent=()=>({...uvViewProjectState.value,view:vp?.currentProjectionView()??null})
+const uvViewProjectionRevision=ref(0)
+const uvViewProjectCurrent=()=>{
+  // Actual completed renderer frames invalidate cached eligibility after an
+  // unsettled resize/transform, even with unchanged edit selection.
+  void uvViewProjectionRevision.value
+  return {...uvViewProjectState.value,view:vp?.currentProjectionView()??null}
+}
 const uvViewProjectEligible=computed(()=>projectFromViewEligibility(uvViewProjectCurrent()))
 const canUvViewProject=computed(()=>!!uvViewProjectEligible.value.scope)
 watch(uvViewProjectEligible,eligible=>{
@@ -7760,7 +7766,7 @@ function circleBlur(){vp?.finishCircleSelect()}
 watch([state,display,mode,tool,shading,xray,busy,localTarget,workspace,objectSelection,gridFillOpen,vertexBevelOpen,individualExtrudeOpen,individualInsetOpen,checkerOpen,shrinkFattenOpen,bisectOpen,sphereOpen,extrudeNormalsOpen,splitNonplanarOpen,deleteLooseOpen,degenerateDissolveOpen,solidifyFacesOpen,spinWireOpen,outsetOpen],()=>{vp?.checkCircleSelect()},{flush:'sync'})
 
 onMounted(async()=>{
-  try{vp=viewport(host.value,{cubePlacementScope,cubePlacementPreview,commitCubePlacement,
+  try{vp=viewport(host.value,{projectionViewChanged:()=>{uvViewProjectionRevision.value++},cubePlacementScope,cubePlacementPreview,commitCubePlacement,
     cancelCubePlacement:(scope,reason)=>{if(scope===cubePlacementIntent.value)cancelCubePlacement(reason)},select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d,space,unavailable)=>{status.value=unavailable?'局部轴不可用：对象矩阵存在剪切或不可逆 · Esc 取消':'移动'+(axis?' '+(space==='LOCAL'?'局部 ':'世界 ')+axis.toUpperCase():'')+' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · Enter 确认，Esc 取消'},
     objectGrabPreview:(axis,d,valid)=>{status.value=valid?'物体移动 '+(axis?'世界 '+axis.toUpperCase():'视平面')+
       ' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
