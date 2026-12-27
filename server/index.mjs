@@ -14,6 +14,7 @@ import {createSubdivideMeshPreviewProof} from './modules/mesh-47/preview-proof.m
 import {createExtrudeVertexPreviewProof} from './modules/mesh-46/preview-proof.mjs';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { blendDownloadName, blendDisposition } from '../src/blend-filename.mjs';
+import {createTextureStaging,MAX_TEXTURE_BYTES} from './modules/mat-21-core/texture-staging.mjs';
 const root = fileURLToPath(new URL('../',import.meta.url));
 const dist = path.join(root,'dist');
 const dir = path.resolve(process.env.MODELER_DATA || path.join(root,'workspace'));
@@ -27,6 +28,7 @@ const portFlag=process.argv.indexOf('--port');
 const port = Number(portFlag<0 ? (process.env.PORT ?? 8787) : process.argv[portFlag+1]);
 const allowed = new Set(['cube','empty','reference_image_create','reference_image_update','reference_viewport_update','reference_manage','add','make','move','proportional_move','to_sphere','mesh_linear','cursor_place','cursor_to_world_origin','cursor_to_grid','cursor_to_objects_selected','viewport_pose','selection_to_cursor','selection_to_cursor_individual','selection_to_cursor_keep_offset','selection_to_grid','selection_to_active','cursor_to_edit_active','cursor_to_edit_selected','item_center','objects_to_cursor','objects_to_active','objects_to_cursor_individual','objects_to_cursor_keep_offset','objects_to_grid','delete','extrude','duplicate_elements','split_faces','bridge_rims','bridge_edge_loops_native','fill_rim','outset_faces','dissolve_degenerate','planarize_faces','split_nonplanar_faces','solidify_faces','bisect_mesh','shrink_fatten','extrude_along_normals','delete_loose','spin_wire','collapse_wire','delete_edge_loop','subdivide_wire','subdivide_mesh','extrude_vertex_wire','extrude_individual_faces','inset_individual_faces','vertex_bevel','grid_fill','triangulate_faces','join_tri_pair','inset_face','knife_segment','knife_path','knife_folded_path','bevel_edge','vertex_slide','dissolve_edge','connect_vertex_path','rotate_edge','poke_faces','smooth_vertices','edge_crease','edge_bevel_weight','vertex_group','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap','uv_smart_project','uv_lightmap_pack','uv_follow_active_quads','uv_project_from_view','uv_transform_selected','uv_native_projection','edge_seam','edge_sharp','face_shading','dissolve_vertices','limited_dissolve','symmetrize','weld_distance','merge_target','normals','mirror','undo','redo','history','object_transform','object_grab_move','object_grab_rotate','object_grab_scale','object_dimensions','primitive','boolean','boolean_pair_difference','boolean_pair_operation','boolean_bake','boolean_visibility','mirror_visibility','solidify','bevel_modifier','array_modifier','subdivision_modifier','triangulate_modifier','weld_modifier','edge_split_modifier','planar_decimate_modifier','mirror_bake','modifier_stack_move','mirror_reorder','reorder_pair','loopcut','delete_mesh_object','delete_mesh_object_preserve_material','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','mesh_visibility','separate_islands','join_meshes','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','rename_mesh','apply_mesh_transform','origin_to_volume','origin_to_surface','geometry_to_origin','origin_to_geometry','origin_to_cursor','adjust_primitive']);
 allowed.add('shape_key_create');allowed.add('shape_key_rename');allowed.add('shape_key_parameters');allowed.add('shape_key_vertices');
+allowed.add('material_slot_base_color_texture');
 const fail = (status,msg) => Object.assign(new Error(msg),{status});
 let info, client, serial = 0, cache, pendingCount = 0;
 let queue = Promise.resolve(), importing=false;
@@ -66,6 +68,7 @@ async function acquire(){
   }
 }
 await acquire();
+const textureUploads=createTextureStaging(dir);
 const idRE = /^[0-9a-f-]{36}$/;
 const versionFile = id => {
   if(!idRE.test(id)) throw Error('Invalid checkpoint ID');
@@ -78,7 +81,7 @@ async function journal(next){
     try{await f.writeFile(JSON.stringify(next)); await f.sync();}
     finally{await f.close();}
     await fs.rename(tmp,record);
-    info = next; collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
+    info = next; await textureUploads.invalidate(info.revision).catch(()=>{}); collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
   } finally{await fs.rm(tmp,{force:true});}
 }
 // A worker is a generation. Retire synchronously before terminating it so a
@@ -191,12 +194,15 @@ const objectDeleteEnabled=process.env.MODELER_DISABLE_OBJECT_DELETE!=='1';
 const referenceImageEnabled=process.env.MODELER_DISABLE_REFERENCE_IMAGE!=='1';
 const referenceViewportEnabled=referenceImageEnabled&&process.env.MODELER_DISABLE_REFERENCE_VIEWPORT!=='1';
 const referenceManagementEnabled=referenceViewportEnabled&&process.env.MODELER_DISABLE_REFERENCE_MANAGEMENT!=='1';
+events.material_slot_base_color_texture='写入原生 Base Color 图像纹理';
+const materialTexturesEnabled=process.env.MODELER_DISABLE_MATERIAL_TEXTURES!=='1';
+const baseColorTextureEnabled=process.env.MODELER_DISABLE_BASE_COLOR_TEXTURE!=='1';
 const shapeKeysEnabled=process.env.MODELER_DISABLE_SHAPE_KEYS!=='1';
 const shapeParametersEnabled=shapeKeysEnabled&&process.env.MODELER_DISABLE_SHAPE_PARAMETERS!=='1';
 const shapeVerticesEnabled=shapeParametersEnabled&&process.env.MODELER_DISABLE_SHAPE_VERTICES!=='1';
 const REF_IMAGE_CAP=12*1024*1024;
 function shape(payload){
-  return {...payload,...(shapeKeysEnabled?{shapeKeysEnabled:true}:{}),...(shapeParametersEnabled?{shapeParametersEnabled:true}:{}),...(shapeVerticesEnabled?{shapeVerticesEnabled:true}:{}),...(referenceImageEnabled?{referenceImageEnabled:true}:{}),...(referenceViewportEnabled?{referenceViewportEnabled:true}:{}),...(referenceManagementEnabled?{referenceManagementEnabled:true}:{}),collapseWireEnabled:collapseEnabled,deleteEdgeLoopEnabled:deleteLoopEnabled,...(subdivideWireEnabled?{subdivideWireEnabled:true}:{}),...(bridgeEdgeLoopsEnabled?{bridgeEdgeLoopsEnabled:true}:{}),...(subdivideMeshEnabled?{subdivideMeshEnabled:true}:{}),...(extrudeVertexEnabled?{extrudeVertexEnabled:true}:{}),...(objectDeleteEnabled?{objectDeleteEnabled:true}:{}),...(materialPreserveEnabled?{materialPreserveEnabled:true}:{}),revision:info.revision,undo:info.cursor>0,redo:info.cursor<info.entries.length-1,
+  return {...payload,...(materialTexturesEnabled?{materialTexturesEnabled:true}:{}),...(baseColorTextureEnabled?{baseColorTextureEnabled:true}:{}),...(shapeKeysEnabled?{shapeKeysEnabled:true}:{}),...(shapeParametersEnabled?{shapeParametersEnabled:true}:{}),...(shapeVerticesEnabled?{shapeVerticesEnabled:true}:{}),...(referenceImageEnabled?{referenceImageEnabled:true}:{}),...(referenceViewportEnabled?{referenceViewportEnabled:true}:{}),...(referenceManagementEnabled?{referenceManagementEnabled:true}:{}),collapseWireEnabled:collapseEnabled,deleteEdgeLoopEnabled:deleteLoopEnabled,...(subdivideWireEnabled?{subdivideWireEnabled:true}:{}),...(bridgeEdgeLoopsEnabled?{bridgeEdgeLoopsEnabled:true}:{}),...(subdivideMeshEnabled?{subdivideMeshEnabled:true}:{}),...(extrudeVertexEnabled?{extrudeVertexEnabled:true}:{}),...(objectDeleteEnabled?{objectDeleteEnabled:true}:{}),...(materialPreserveEnabled?{materialPreserveEnabled:true}:{}),revision:info.revision,undo:info.cursor>0,redo:info.cursor<info.entries.length-1,
     cursor:info.cursor,history:labels(),lastAdd:info.lastAdd?.id===info.entries[info.cursor]?info.lastAdd?.settings:null};
 }
 // The edge is anchored to two actual history entries, not localized labels or mesh names.
@@ -307,6 +313,18 @@ async function op(raw){
        !raw.data||typeof raw.data!=='object'||Array.isArray(raw.data))throw fail(422,'形态键参数无效');
   }
   let workerData=raw.data;
+  if(raw.op==='material_slot_base_color_texture'){
+    if(!baseColorTextureEnabled)throw fail(422,'Base Color 图像功能已停用');
+    const d=raw.data,fields=['index','fromCount','material','uploadId'];
+    if(Object.keys(raw).length!==4||!raw.object||typeof raw.object!=='string'||!d||typeof d!=='object'||Array.isArray(d)||
+       Object.keys(d).length!==fields.length||fields.some(k=>!Object.hasOwn(d,k))||
+       !Number.isSafeInteger(d.index)||d.index<0||!Number.isSafeInteger(d.fromCount)||d.fromCount<=d.index||
+       typeof d.material!=='string'||!d.material||d.material.length>256||d.material.includes('\u0000'))
+      throw fail(422,'原生 Base Color 图像提交参数无效');
+    const scope={object:raw.object,revision:raw.revision,index:d.index,fromCount:d.fromCount,material:d.material};
+    const file=await textureUploads.consume(d.uploadId,scope);
+    workerData={index:d.index,fromCount:d.fromCount,material:d.material,...file};
+  }
   // Explicit opt-out kill switch; every deletion still needs exact confirmation.
   if(raw.op==='delete_mesh_object'){
     if(!objectDeleteEnabled)throw fail(422,'对象删除已停用，未启用');
@@ -515,6 +533,95 @@ async function handle(req,res){
       return shape(name && cache?.mesh?.name!==name ? await rpc(await live(),{op:'read',object:name}) : cache);
     });
     return send(res,200,{...v,token});
+  }
+  if(p==='/api/material-texture'&&req.method==='GET'){
+    if(req.headers['x-modeler-token']!==token||
+       (req.headers.origin!==undefined&&req.headers.origin!=='http://'+host))
+      throw fail(403,'原生材质纹理读取未获本机授权');
+    if(!materialTexturesEnabled)throw fail(422,'原生材质预览已停用');
+    const params=url.searchParams,keys=['object','owner','source','revision','asset'];
+    const object=params.get('object'),owner=params.get('owner'),source=params.get('source'),rawRevision=params.get('revision'),
+      revision=Number(rawRevision),asset=params.get('asset');
+    const validName=n=>typeof n==='string'&&!!n&&n.length<=256&&!n.includes('\u0000');
+    if([...params.keys()].length!==keys.length||keys.some(k=>params.getAll(k).length!==1)||
+       !validName(object)||!validName(owner)||!['ORIGINAL','EVALUATED'].includes(source)||
+       !/^(0|[1-9][0-9]*)$/.test(rawRevision)||!Number.isSafeInteger(revision)||!/^[0-9a-f]{64}$/.test(asset))
+      throw fail(400,'原生材质纹理读取参数无效');
+    const value=await enqueue(async()=>{
+      if(revision!==info.revision)throw fail(409,'存档版本已变化，请重新读取材质纹理');
+      const native=await rpc(await live(),{op:'read_material_texture_asset',object,data:{owner,source,asset}});
+      return {...native,object,owner,source,revision,asset};
+    });
+    return send(res,200,value);
+  }
+  if(p==='/api/base-color-texture'&&req.method==='GET'){
+    if(req.headers['x-modeler-token']!==token||
+       (req.headers.origin!==undefined&&req.headers.origin!=='http://'+host))
+      throw fail(403,'Base Color 图像读取未获本机授权');
+    if(!baseColorTextureEnabled)throw fail(422,'Base Color 图像功能已停用');
+    const params=url.searchParams,keys=['object','revision'],object=params.get('object'),rawRevision=params.get('revision'),revision=Number(rawRevision);
+    if([...params.keys()].length!==keys.length||keys.some(k=>params.getAll(k).length!==1)||!object||object.length>256||object.includes('\u0000')||
+       !/^(0|[1-9][0-9]*)$/.test(rawRevision)||!Number.isSafeInteger(revision))
+      throw fail(400,'Base Color 图像读取参数无效');
+    const result=await enqueue(async()=>{
+      if(revision!==info.revision)throw fail(409,'存档版本已变化，请重新读取 Base Color');
+      const native=await rpc(await live(),{op:'read_base_color_texture',object});
+      return {...native,revision:info.revision};
+    });
+    return send(res,200,result);
+  }
+  if((p==='/api/base-color-texture/upload'&&req.method==='POST')||
+     (p==='/api/base-color-texture-content'&&req.method==='GET')){
+    const upload=req.method==='POST';
+    if(req.headers['x-modeler-token']!==token||upload&&(req.headers.origin!=='http://'+host||req.headers['content-type']!=='application/octet-stream')||
+       !upload&&req.headers.origin!==undefined&&req.headers.origin!=='http://'+host)throw fail(403,'Base Color 图像请求未获本机授权');
+    if(!baseColorTextureEnabled)throw fail(422,'Base Color 图像功能已停用');
+    const params=url.searchParams,keys=['object','revision','index','fromCount','material',...(upload?['filename']:[])];
+    const object=params.get('object'),rawRevision=params.get('revision'),revision=Number(rawRevision),
+      i=params.get('index'),count=params.get('fromCount'),index=Number(i),fromCount=Number(count),
+      material=params.get('material'),filename=params.get('filename');
+    const validInt=v=>/^(0|[1-9][0-9]*)$/.test(v)&&Number.isSafeInteger(Number(v));
+    if([...params.keys()].length!==keys.length||keys.some(k=>params.getAll(k).length!==1)||
+       !object||object.length>256||object.includes('\u0000')||!validInt(rawRevision)||!validInt(i)||!validInt(count)||
+       index>=fromCount||fromCount>128||!material||material.length>256||material.includes('\u0000'))
+      throw fail(400,'原始活动材质槽参数无效');
+    const scope={object,revision,index,fromCount,material};
+    if(revision!==info.revision)throw fail(409,'存档版本已变化，请重新确认图像');
+    if(!upload){
+      const result=await enqueue(async()=>{
+        if(revision!==info.revision)throw fail(409,'存档版本已变化，请重新读取图像');
+        const native=await rpc(await live(),{op:'read_base_color_texture_content',object,data:{index,fromCount,material}});
+        return {...native,...scope};
+      });
+      return send(res,200,result);
+    }
+    if(!filename||Buffer.byteLength(filename,'utf8')>255||!/[.](png|jpe?g)$/i.test(filename)||/[\\/<>:"|?*\u0000-\u001f\u007f]/.test(filename))
+      throw fail(422,'请选择 PNG 或 JPEG 纯文件名');
+    const declared=req.headers['content-length'];
+    if(declared!==undefined&&(!validInt(declared)||Number(declared)>MAX_TEXTURE_BYTES))throw fail(413,'图像上传上限 12 MiB');
+    const staged=await textureUploads.stage(req,{...scope,filename});
+    try{
+      const result=await enqueue(async()=>{
+        if(revision!==info.revision)throw fail(409,'存档版本已变化，请重新选择图像');
+        const stagedFile=await textureUploads.inspect(staged.uploadId);
+        // Stage validates still-image structure and exact native slot only; it
+        // never creates an Image ID or saves the project. The native decoder
+        // and pack/link transaction run only on the confirmed /api/edit.
+        const native=await rpc(await live(),{op:'validate_base_color_texture_upload',object,
+          data:{index,fromCount,material,filename,imageBase64:stagedFile.raw.toString('base64')}});
+        textureUploads.markValidated(staged.uploadId);
+        return {...staged,...scope,...native};
+      });
+      if(req.aborted||res.destroyed){await textureUploads.discard(staged.uploadId);return}
+      return send(res,200,result);
+    }catch(e){await textureUploads.discard(staged.uploadId);throw e}
+  }
+  if(p==='/api/base-color-texture/upload'&&req.method==='DELETE'){
+    if(req.headers['x-modeler-token']!==token||req.headers.origin!=='http://'+host)throw fail(403,'图像取消未获本机授权');
+    const params=url.searchParams,id=params.get('uploadId');
+    if([...params.keys()].length!==1||params.getAll('uploadId').length!==1||!/^[0-9a-f]{48}$/.test(id))throw fail(400,'图像上传 ID 无效');
+    await textureUploads.discard(id);
+    return send(res,200,{discarded:true});
   }
   if(p==='/api/shape-keys'&&req.method==='GET'){
     if(req.headers['x-modeler-token']!==token||
@@ -1561,10 +1668,12 @@ async function close(){
   server.close();
   if(client){const w=client; w.child.stdin.end(); const timer=setTimeout(()=>retire(w,fail(503,'Blender 服务已关闭')),1500); timer.unref();}
   await queue.catch(()=>{});
+  await textureUploads.close().catch(()=>{});
   await fs.rm(lock,{force:true});
 }
 for(const signal of ['SIGINT','SIGTERM']) process.once(signal,()=>close().then(()=>process.exit(0)));
 try{
+  if(baseColorTextureEnabled)await textureUploads.init();
   try{info=JSON.parse(await fs.readFile(record,'utf8'));}
   catch(e){if(e.code!=='ENOENT') throw e;}
   if(info){

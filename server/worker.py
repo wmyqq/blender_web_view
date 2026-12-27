@@ -471,6 +471,18 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-20"))
+try:
+    from material_textures import material_texture_snapshot, material_texture_bytes
+finally:
+    sys.path.pop(0)
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-21"))
+try:
+    from base_color_texture import inspect_base_color_texture, set_base_color_texture, base_color_texture_bytes, _ref as mat21_still
+finally:
+    sys.path.pop(0)
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-19"))
 try:
     from bevel_weight import set_bevel_weight
@@ -3325,6 +3337,9 @@ def snapshot_context(ob,preview,dg,color_budget):
             if nv+ne+nf>budget or len(display_mesh.loops)>18000:continue
             ref.update(display_bits(display_mesh))
             ref["surfaceSource"]=surface_source
+            if os.environ.get("MODELER_DISABLE_MATERIAL_TEXTURES")!="1" and not preview:
+                ref["materialTextures"]=material_texture_snapshot(other,evaluated=viewport_evaluated if surface_source=="EVALUATED" else None,
+                    displayed=display_mesh,loop_limit=18000)
             if surface_source=="EVALUATED":
                 colors=snapshot_evaluated_colors(other,viewport_evaluated,display_mesh,color_budget,preview=preview)
             elif unknown_instance_domain(other):
@@ -3843,6 +3858,8 @@ def snapshot(name=None, preview=False):
     else:
         from mathutils import Matrix
         base.update(display_bits(target.data))
+        if os.environ.get("MODELER_DISABLE_MATERIAL_TEXTURES")!="1" and not preview:
+            base["materialTextures"]=material_texture_snapshot(ob,displayed=target.data)
         if base["editable"]:
             base.update(visible_mesh_diagnostics(target.data))
             base["sharpEdges"] = [e.index for e in target.data.edges if e.use_edge_sharp]
@@ -3896,6 +3913,8 @@ def snapshot(name=None, preview=False):
                 solved_colors=snapshot_evaluated_colors(ob,ev,solved_mesh,color_budget)
                 if solved_colors is not None:
                     data["materialColors"]=solved_colors
+                if os.environ.get("MODELER_DISABLE_MATERIAL_TEXTURES")!="1":
+                    data["materialTextures"]=material_texture_snapshot(ob,evaluated=ev,displayed=solved_mesh)
                 base["evaluated"] = data
     result["mesh"] = base
     result["context"] = snapshot_context(ob,preview,dg,color_budget)
@@ -5146,6 +5165,59 @@ def execute(p):
         ob=bpy.context.view_layer.objects.get(p.get('object'))
         require(ob is not None and ob.name==p.get('object'),"参考图像对象无效")
         return reference_image_bytes(ob)
+    if op == 'read_material_texture_asset':
+        require(os.environ.get("MODELER_DISABLE_MATERIAL_TEXTURES")!="1","原生材质预览已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的原始网格对象")
+        data=p.get('data')
+        require(type(data) is dict and set(data)=={"owner","source","asset"} and data["source"] in {"ORIGINAL","EVALUATED"},
+                "原生材质纹理显示范围无效")
+        owner=obj_named(data["owner"])
+        require(owner.name==data["owner"],"找不到当前显示网格")
+        # Rebuild the same committed display snapshot in the same worker and
+        # queue. No global asset lookup and no fallback to unrelated DATA/UV.
+        snap=snapshot(owner.name)
+        if owner==ob:
+            surface=snap.get("mesh")
+            require(surface is not None and surface.get("name")==ob.name,"当前显示网格与原始对象不一致")
+            if data["source"]=="EVALUATED":
+                surface=surface.get("evaluated")
+            loop_limit=120000
+        else:
+            surface=next((entry for entry in snap.get("context",[]) if entry.get("name")==ob.name
+                          and entry.get("surfaceSource")==data["source"]),None)
+            loop_limit=18000
+        require(surface and surface.get("materialTextures") and surface["materialTextures"]["block"] is None,
+                "当前确切显示表面没有可用的原生纹理布局")
+        meta=surface["materialTextures"]
+        require(any(m.get("texture") and m["texture"].get("id")==data["asset"] for m in meta["materials"]),
+                "当前确切显示材质未引用该打包图像")
+        evaluated=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()) if data["source"]=="EVALUATED" else None
+        displayed=evaluated.data if evaluated is not None else ob.data
+        require(material_texture_snapshot(ob,evaluated=evaluated,displayed=displayed,loop_limit=loop_limit)==meta,
+                "原生显示网格与纹理布局已变化")
+        return material_texture_bytes(ob,data["asset"],evaluated=evaluated,displayed=displayed,loop_limit=loop_limit)
+    if op in ('read_base_color_texture','read_base_color_texture_content','validate_base_color_texture_upload'):
+        require(os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","Base Color 图像功能已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的原始网格对象")
+        info=inspect_base_color_texture(ob)
+        if op=='read_base_color_texture':
+            return {"object":ob.name,**info}
+        data=p.get('data')
+        expected={"index","fromCount","material"}
+        require(type(data) is dict and set(data)==(expected if op=='read_base_color_texture_content'
+            else expected|{"filename","imageBase64"}) and type(data["index"]) is int and type(data["fromCount"]) is int
+            and type(data["material"]) is str,"原始活动材质槽参数无效")
+        require(all(data[k]==info[k] for k in expected),"原始活动材质槽或材质已变化")
+        if op=='read_base_color_texture_content':
+            return base_color_texture_bytes(ob)
+        require(info["editable"],info["block"] or "原生活动材质槽不可写")
+        _,requested=mat21_still._valid_filename(data["filename"])
+        raw=mat21_still._unpack_image(data["imageBase64"])
+        fmt,dims=mat21_still._still_header(raw)
+        require(fmt==requested,"文件扩展名与实际图像格式不一致")
+        return {"filename":data["filename"],"format":fmt,"dimensions":list(dims)}
     if op == 'read_shape_keys':
         require(os.environ.get("MODELER_DISABLE_SHAPE_KEYS")!="1","形态键功能已停用")
         ob=obj_named(p.get('object'))
@@ -5809,6 +5881,16 @@ def execute(p):
         bpy.context.view_layer.update()
         result=snapshot()
         result["referenceImage"]=receipt
+        save(p['output'])
+        return result
+    if op=='material_slot_base_color_texture':
+        require(os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","Base Color 图像功能已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的原始网格对象")
+        receipt=set_base_color_texture(ob,data)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["baseColorTexture"]=receipt
         save(p['output'])
         return result
     if op=='mirror_bake':
