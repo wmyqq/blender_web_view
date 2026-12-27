@@ -32,7 +32,7 @@ async function verify(){
     return out.stdout
   }
   if(!cli.source){
-    py(null,'import bpy; a=bpy.context.active_object.data.uv_layers.active; '+ 
+    py(null,'import bpy; a=bpy.context.active_object.data.uv_layers.active; '+
       '[(u.vector.__setitem__(0,1.5+i*.05),u.vector.__setitem__(1,-.2-i*.02)) for i,u in enumerate(a.uv)]; '+
       'bpy.ops.wm.save_as_mainfile(filepath='+JSON.stringify(source)+')')
   }
