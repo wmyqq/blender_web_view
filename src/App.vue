@@ -8720,7 +8720,7 @@ function runConnectVertexPairs(){
   return true
 }
 const vertexMenuActions=computed(()=>vertexMenuAllowed(vertexMenuScope.value,{bevel:!!vertexBevelEligible.value.scope,
-  connect:canConnectVertexPath.value,slide:canSlideVertex.value,smooth:canSmoothVertices.value,smoothLaplacian:canSmoothLaplacian.value,extrude:extrudeVertexMenuAvailable.value,crease:canVertexCrease.value,connectPairs:canConnectVertexPairs.value}))
+  connect:canConnectVertexPath.value,slide:canSlideVertex.value,smooth:canSmoothVertices.value,smoothLaplacian:canSmoothLaplacian.value,extrude:extrudeVertexMenuAvailable.value,crease:canVertexCrease.value,connectPairs:canConnectVertexPairs.value,blendShape:canBlendShape.value}))
 function vertexMenuModalPresent(){return modePieModalPresent(false,'vertex')||vp?.hasGrab()}
 function cancelVertexMenu(intent){if(vertexMenuRequest.value===intent)vertexMenuRequest.value=null}
 // Connectivity diagnostics are computed lazily only while opening/using the
