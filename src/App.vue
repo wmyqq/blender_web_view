@@ -8963,6 +8963,8 @@ async function acceptFaceMenu(kind,intent){
   if(kind==='EXTRUDE_INDIVIDUAL')return openIndividualExtrude()
   if(kind==='INSET')return openInset(host.value?.querySelector('canvas'),false)
   if(kind==='POKE')return runPokeFaces()
+  if(kind==='WIREFRAME')return runWireframe()
+  if(kind==='INTERSECT_BOOLEAN')return runIntersectBoolean()
   if(kind==='BEAUTIFY_FILL')return runBeautifyFaces()
   if(kind==='INTERSECT')return openIntersectFaces()
   if(kind==='CONVEX_HULL')return runConvexHull()
