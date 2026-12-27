@@ -236,7 +236,7 @@ import {useVertexCrease} from './modules/mesh-82/vertex-crease.mjs'
 import VertexCreaseDialog from './modules/mesh-82/VertexCreaseDialog.vue'
 import {vertexMenuAllowed,connectVertexPairsPreflight,canOpenVertexMenu} from './modules/ui-vertex-menu/vertex-menu.mjs'
 import FacePointerMenu from './modules/ui-face-menu/FacePointerMenu.vue'
-import {faceMenuAllowed,beautifyFacesPreflight,intersectFacesPreflight,convexHullPreflight,canOpenFaceMenu} from './modules/ui-face-menu/face-menu.mjs'
+import {faceMenuAllowed,beautifyFacesPreflight,intersectFacesPreflight,convexHullPreflight,freestyleFacePreflight,canOpenFaceMenu} from './modules/ui-face-menu/face-menu.mjs'
 import DeletePointerMenu from './modules/ui-delete-menu/DeletePointerMenu.vue'
 import {captureDeleteScope,sameDeleteScope,deleteAllowed,canOpenDeleteMenu} from './modules/ui-delete-menu/delete-menu.mjs'
 import {captureMergeScope,sameMergeScope,mergeAllowed,canOpenMergeMenu} from './modules/ui-merge-menu/merge-menu.mjs'
@@ -7084,6 +7084,8 @@ const opCatalog=computed(()=>{
   add('clear-seam','清除接缝',['Clear Seam','清除 UV 接缝'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSeam(false),'','Clear Seam：只清除接缝标记，不重新展开，也不拼接现有 UV。')
   add('mark-sharp','标记锐边',['Mark Sharp','设置锐边'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSharp(true))
   add('clear-sharp','清除锐边',['Clear Sharp','取消锐边'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSharp(false))
+  add('mark-freestyle-face','标记 Freestyle 面',['Mark Freestyle Face','Freestyle Face'],'网格 › 面',freestyleFacePreflight(mesh.value,sel.value),()=>edit('freestyle_face',{mode:'f',ids:[...sel.value],clear:false},name.value))
+  add('clear-freestyle-face','清除 Freestyle 面',['Clear Freestyle Face','Freestyle Face'],'网格 › 面',freestyleFacePreflight(mesh.value,sel.value),()=>edit('freestyle_face',{mode:'f',ids:[...sel.value],clear:true},name.value))
   add('shade-smooth-faces','平滑着色',['Shade Smooth','Smooth Faces','面平滑着色'],'网格 › 面',canFaceShading.value,()=>runFaceShading(true))
   add('shade-flat-faces','平直着色',['Shade Flat','Flat Faces','面平直着色'],'网格 › 面',canFaceShading.value,()=>runFaceShading(false))
   add('smooth-laplacian','拉普拉斯平滑顶点',['Smooth Vertices (Laplacian)','拉普拉斯平滑顶点'],'网格 › 顶点',canSmoothLaplacian.value,runSmoothLaplacian)
@@ -8904,7 +8906,7 @@ function runBeautifyFaces(){
 const faceMenuActions=computed(()=>faceMenuAllowed(faceMenuScope.value,{extrude:canExtrude.value,
   extrudeNormals:!!extrudeNormalsEligible.value.scope,individualExtrude:!!individualExtrudeEligible.value.scope,
   inset:canInset.value,poke:canPokeFaces.value,triangulate:canTriangulateFaces.value,triPair:canJoinTriPair.value,beautify:canBeautifyFaces.value,
-  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value,intersect:canIntersectFaces.value,convexHull:false}))
+  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value,intersect:canIntersectFaces.value,convexHull:false,freestyleFace:freestyleFacePreflight(mesh.value,sel.value)}))
 function faceMenuModalPresent(){return modePieModalPresent(false,'face')||vp?.hasGrab()}
 function cancelFaceMenu(intent){if(faceMenuRequest.value===intent)faceMenuRequest.value=null}
 watch([faceMenuScope,faceMenuActions,canBeautifyFaces,canIntersectFaces,faceMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
@@ -8953,6 +8955,10 @@ async function acceptFaceMenu(kind,intent){
   if(kind==='TRIANGULATE')return openTriangulateFaces()
   if(kind==='TRIS_TO_QUADS')return openJoinTriPair()
   if(kind==='SOLIDIFY')return openSolidifyFaces()
+  if(kind==='MARK_FREESTYLE_FACE'||kind==='CLEAR_FREESTYLE_FACE'){
+    if(!freestyleFacePreflight(mesh.value,sel.value))return false
+    return edit('freestyle_face',{mode:'f',ids:[...sel.value],clear:kind==='CLEAR_FREESTYLE_FACE'},name.value)
+  }
   if(kind==='SHADE_SMOOTH'||kind==='SHADE_FLAT')return runFaceShading(kind==='SHADE_SMOOTH')
   return false
 }
