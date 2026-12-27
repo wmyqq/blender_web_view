@@ -164,6 +164,16 @@ export function cylinderFootprintSpec(start,end,baseZ){
   if(!coordinate(at)||at.slice(0,2).some(v=>Math.abs(v)+radius>10000||Math.fround(v-radius)===Math.fround(v+radius)))return null
   return {radius,at}
 }
+// With the existing explicitly fixed circular footprint, native centered
+// base doubles its bounding square about the mouse-down point (the radius
+// doubles rather than producing an ellipse). Also used by centered Cone;
+// Shift-to-free is a separate lane.
+export function centeredTopCylinderFootprintSpec(start,end,baseZ){
+  if(!coordinate(start)||!coordinate(end)||start[2]!==baseZ||end[2]!==baseZ)return null
+  const radius=Math.fround(Math.max(Math.abs(end[0]-start[0]),Math.abs(end[1]-start[1])))
+  if(radius<.0001||radius>1000||!coordinate(start)||start.slice(0,2).some(v=>Math.abs(v)+radius>10000||Math.fround(v-radius)===Math.fround(v+radius)))return null
+  return {radius,at:[Math.fround(start[0]),Math.fround(start[1]),baseZ]}
+}
 export function cylinderHeightSpec(footprint,height){
   if(!footprint||!coordinate(footprint.at)||![footprint.radius,height].every(v=>Number.isFinite(v)&&v>=.0001&&v<=1000))return null
   const h=Math.fround(height),[x,y,z]=footprint.at,at=[x,y,Math.fround(z+h/2)]
@@ -221,6 +231,13 @@ export function centeredTopBoxMouseHeightSpec(footprint,anchor,cursor,fixed=fals
   const [x,y,z]=footprint.at,half=height/2
   if(Math.abs(z)+half>10000||Math.fround(z-half)===Math.fround(z+half))return null
   return {width:footprint.width,depth:footprint.depth,height,at:[x,y,Math.fround(z)],depthSign:Math.sign(signed),centerDepth:true,...(fixed?{fixedDepth:true}:{})}
+}
+export function centeredTopCylinderMouseHeightSpec(footprint,anchor,cursor){
+  const signed=mouseHeight(footprint,anchor,cursor),depth=Math.fround(Math.abs(signed)*2)
+  if(!Number.isFinite(signed)||signed===0||!coordinate(footprint?.at)||![footprint.radius,depth].every(v=>Number.isFinite(v)&&v>=.0001&&v<=1000))return null
+  const [x,y,z]=footprint.at,half=depth/2
+  if(Math.abs(z)+half>10000||Math.fround(z-half)===Math.fround(z+half))return null
+  return {radius:footprint.radius,depth,at:[x,y,Math.fround(z)],depthSign:Math.sign(signed),centerDepth:true}
 }
 export const topCylinderSignedMouseHeightSpec=(f,a,c)=>topSignedMouseHeightSpec(f,a,c,cylinderHeightSpec)
 // Sharing a circular footprint does not share a preview: Cone draws a single
@@ -285,6 +302,19 @@ export function cardinalCircularFootprintSpec(start,end,base,view){
   const f=cylinderFootprintSpec(depthPlaneFrame(start,view),depthPlaneFrame(end,view),Math.sign(boxFrames[view][2])*base)
   return f?{radius:f.radius,at:depthPlaneWorld(f.at,view)}:null
 }
+// Centered fixed-circle base and free depth use the signed orthographic
+// coordinates just like the already-certified rectangular modifier lane.
+export function cardinalCenteredCircularFootprintSpec(start,end,base,view){
+  if(!Object.hasOwn(boxFrames,view)||!coordinate(start)||!coordinate(end))return null
+  const f=centeredTopCylinderFootprintSpec(depthPlaneFrame(start,view),depthPlaneFrame(end,view),Math.sign(boxFrames[view][2])*base)
+  return f?{radius:f.radius,at:depthPlaneWorld(f.at,view)}:null
+}
+export function cardinalCenteredCircularMouseHeightSpec(footprint,anchor,cursor,view){
+  if(!Object.hasOwn(boxFrames,view)||!footprint||!coordinate(footprint.at)||!coordinate(anchor)||!coordinate(cursor))return null
+  const d=centeredTopCylinderMouseHeightSpec({...footprint,at:depthPlaneFrame(footprint.at,view)},
+    depthPlaneFrame(anchor,view),depthPlaneFrame(cursor,view))
+  return d?{radius:d.radius,depth:d.depth,at:depthPlaneWorld(d.at,view),depthSign:d.depthSign,centerDepth:true}:null
+}
 export function cardinalCircularMouseHeightSpec(footprint,anchor,cursor,view){
   if(!Object.hasOwn(boxFrames,view)||!footprint||!coordinate(footprint.at)||!coordinate(anchor)||!coordinate(cursor))return null
   const d=circularMouseHeightSpec({...footprint,at:depthPlaneFrame(footprint.at,view)},
@@ -317,6 +347,11 @@ export function conePlacementApex(spec,view){
   const [x,y,z]=spec.at,h=spec.radius
   return view==='front'?[x,y-h,z]:view==='side'?[x+h,y,z]:view==='back'?[x,y+h,z]:view==='left'?[x-h,y,z]:view==='bottom'?[x,y,z-h]:[x,y,z+h]
 }
+// Object Cylinder and Cone in the six canonical views. No fixed/Edit/
+// oblique lane or noncircular Shift is enabled by this capability.
+export function supportsRoundCenter(s){
+  return s?.display==='object'&&s.mouseDepth===true&&Object.hasOwn(boxFrames,s.view)&&((s.kind==='cylinder'&&s.independentCylinder===true)||s.kind==='cone')
+}
 const ns='http://www.w3.org/2000/svg'
 export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,project,preview,commit,cancel}){
   const doc=canvas.ownerDocument,win=doc.defaultView
@@ -347,7 +382,8 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     return drag&&s===drag.scope&&enabled()&&sameProportionalViewStamp(drag.view,view())
   }
   const basePlane=s=>s.rightFixed||s.leftFixed?s.baseX:s.frontFixed||s.backFixed?s.baseY:s.baseZ
-  const centerScope=s=>(s?.display==='object'||s?.display==='edit')&&s.kind==='cube'&&s.rectangle&&s.mouseDepth&&Object.hasOwn(boxFrames,s.view)
+  const boxModifierScope=s=>(s?.display==='object'||s?.display==='edit')&&s.kind==='cube'&&s.rectangle&&s.mouseDepth&&Object.hasOwn(boxFrames,s.view)
+  const centerScope=s=>boxModifierScope(s)||supportsRoundCenter(s)
   const fixedView=s=>s.rightFixed?'side':s.leftFixed?'left':s.frontFixed?'front':s.backFixed?'back':s.bottomFixed?'bottom':'top'
   function evaluate(e){
     if(!current())return null
@@ -357,7 +393,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const rectangle=drag.scope.kind==='cube'&&drag.scope.rectangle===true
     const circularDepth=(drag.scope.kind==='cylinder'&&drag.scope.independentCylinder===true)||(drag.scope.kind==='cone'&&drag.scope.mouseDepth===true)
     const sphere=drag.scope.kind==='uv_sphere',ico=drag.scope.kind==='ico_sphere',cylinder=drag.scope.kind==='cylinder',cone=drag.scope.kind==='cone',round=sphere||ico||cylinder||cone
-    const spec=rectangle?(centerScope(drag.scope)?cardinalBoxModifierFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope),drag.centered,drag.fixedAspect):cardinalBoxFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope))):circularDepth?cardinalCircularFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope)):(cone||cylinder)&&drag.scope.frontFixed?frontCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.rightFixed?rightCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.backFixed?backCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.leftFixed?leftCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.bottomFixed?bottomCylinderPlacementSpec(drag.start,p,drag.scope.baseZ):(sphere||ico)&&drag.scope.frontFixed?frontSpherePlacementSpec(drag.start,p,drag.scope.baseY):(sphere||ico)&&drag.scope.rightFixed?rightSpherePlacementSpec(drag.start,p,drag.scope.baseX):(sphere||ico)&&drag.scope.backFixed?backSpherePlacementSpec(drag.start,p,drag.scope.baseY):(sphere||ico)&&drag.scope.leftFixed?leftSpherePlacementSpec(drag.start,p,drag.scope.baseX):(sphere||ico)&&drag.scope.bottomFixed?bottomSpherePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.bottomFixed?bottomCubePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.rightFixed?rightCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.leftFixed?leftCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.frontFixed?frontCubePlacementSpec(drag.start,p,drag.scope.baseY):drag.scope.backFixed?backCubePlacementSpec(drag.start,p,drag.scope.baseY):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
+    const spec=rectangle?(boxModifierScope(drag.scope)?cardinalBoxModifierFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope),drag.centered,drag.fixedAspect):cardinalBoxFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope))):circularDepth?(supportsRoundCenter(drag.scope)&&drag.centered?cardinalCenteredCircularFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope)):cardinalCircularFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope))):(cone||cylinder)&&drag.scope.frontFixed?frontCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.rightFixed?rightCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.backFixed?backCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.leftFixed?leftCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.bottomFixed?bottomCylinderPlacementSpec(drag.start,p,drag.scope.baseZ):(sphere||ico)&&drag.scope.frontFixed?frontSpherePlacementSpec(drag.start,p,drag.scope.baseY):(sphere||ico)&&drag.scope.rightFixed?rightSpherePlacementSpec(drag.start,p,drag.scope.baseX):(sphere||ico)&&drag.scope.backFixed?backSpherePlacementSpec(drag.start,p,drag.scope.baseY):(sphere||ico)&&drag.scope.leftFixed?leftSpherePlacementSpec(drag.start,p,drag.scope.baseX):(sphere||ico)&&drag.scope.bottomFixed?bottomSpherePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.bottomFixed?bottomCubePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.rightFixed?rightCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.leftFixed?leftCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.frontFixed?frontCubePlacementSpec(drag.start,p,drag.scope.baseY):drag.scope.backFixed?backCubePlacementSpec(drag.start,p,drag.scope.baseY):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
     if(!spec)return {small:true}
     const [x,y,z]=spec.at,h=round?spec.radius:spec.size/2
     const dx=rectangle?spec.width/2:h,dy=rectangle?spec.depth/2:h,bottom=drag.scope.bottomFixed?drag.scope.baseZ:rectangle||circularDepth?z:z-h
@@ -383,7 +419,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     if(!p)return null
     const box=depthStage.scope.kind==='cube'
     const bidirectional=axisView==='top'&&(depthStage.scope.display==='object'||depthStage.scope.display==='edit')
-    const spec=centerScope(depthStage.scope)?cardinalBoxModifierMouseHeightSpec(depthStage.footprint,depthStage.anchor,p,axisView,depthStage.centered,depthStage.fixedAspect):bidirectional?topObjectSignedDepthSpec(depthStage.scope.kind,depthStage.footprint,depthStage.anchor,p):
+    const spec=supportsRoundCenter(depthStage.scope)&&depthStage.centered?cardinalCenteredCircularMouseHeightSpec(depthStage.footprint,depthStage.anchor,p,axisView):boxModifierScope(depthStage.scope)?cardinalBoxModifierMouseHeightSpec(depthStage.footprint,depthStage.anchor,p,axisView,depthStage.centered,depthStage.fixedAspect):bidirectional?topObjectSignedDepthSpec(depthStage.scope.kind,depthStage.footprint,depthStage.anchor,p):
       (box?cardinalBoxSignedMouseHeightSpec:((depthStage.scope.display==='object'||depthStage.scope.display==='edit')?cardinalCircularSignedMouseHeightSpec:cardinalCircularMouseHeightSpec))(depthStage.footprint,depthStage.anchor,p,axisView)
     if(!spec)return {small:true}
     // For top orthographic view, flatten the upper rim into the base plane
@@ -393,7 +429,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const base=project(depthPlaneWorld([x,y,z],axisView)),top=project(depthPlaneWorld([x+shift,y+shift,z],axisView))
     if(!base||!top)return {small:true}
     const corners=depthStage.corners.map(q=>({x:q.x+top.x-base.x,y:q.y+top.y-base.y}))
-    return {spec,corners,apex:top,height}
+    return {spec:supportsRoundCenter(depthStage.scope)&&depthStage.baseCentered?{...spec,centerBase:true}:spec,corners,apex:top,height}
   }
   function drawDepth(result){
     const cone=depthStage.scope.kind==='cone',box=depthStage.scope.kind==='cube'
@@ -425,14 +461,14 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
   function beginDepth(s,result,stamp,id,centered,fixedAspect,last){
     const axisView=fixedView(s)
     if(!canonicalCardinalDepthProjection(result.anchor,project,axisView)){cancel(s,'鼠标定深需要未滚转的标准正交视图');return}
-    depthStage={scope:s,view:stamp,id,anchor:result.anchor,footprint:result.spec,corners:result.corners,centered,fixedAspect,last}
+    depthStage={scope:s,view:stamp,id,anchor:result.anchor,footprint:result.spec,corners:result.corners,centered,baseCentered:centered,fixedAspect,last}
     drawDepth(null)
   }
   function down(e){
     if(retired===e.pointerId)retired=null
     if(depthStage){
       consume(e);retired=e.pointerId
-      if(e.pointerId!==depthStage.id||e.pointerType!=='mouse'||e.button!==0||e.ctrlKey||((e.altKey||e.shiftKey)&&!centerScope(depthStage.scope))||e.metaKey){abort('定高已取消');return}
+      if(e.pointerId!==depthStage.id||e.pointerType!=='mouse'||e.button!==0||e.ctrlKey||(e.altKey&&!centerScope(depthStage.scope))||(e.shiftKey&&!boxModifierScope(depthStage.scope))||e.metaKey){abort('定高已取消');return}
       const result=depthEvaluate(e)
       if(!result){abort('放置范围或视角已变化');return}
       if(!result.spec){drawDepth(result);return}
@@ -493,6 +529,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const alt=e.key==='Alt',shift=e.key==='Shift'
     const combo=(alt||shift)&&(e.ctrlKey||e.metaKey)||(['Control','Meta'].includes(e.key)&&(active.centered||active.fixedAspect||e.altKey||e.shiftKey))
     if(combo){consume(e);abort('组合修饰键不支持，放置已取消');return}
+    if(shift&&supportsRoundCenter(active.scope)){consume(e);abort('圆形底面 Shift 自由比例可能生成非圆截面，暂不支持');return}
     if(!alt&&!shift)return
     consume(e)
     if(alt)active.centered=e.type==='keydown'
