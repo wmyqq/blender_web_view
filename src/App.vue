@@ -199,6 +199,8 @@ import {canSelectObject,isVisibleSupportedObject,outlinerRange,rowKey,visibleObj
 import {booleanReturnTarget} from './boolean-return.mjs'
 import {derivePanels,findWorkspace} from './native-layout.js'
 import AreaDock from './modules/ui-01/AreaDock.vue'
+import UvWorkspaceArea from './modules/ui-30/UvWorkspaceArea.vue'
+import {UV_WORKSPACE,deriveUvWorkspace} from './modules/ui-30/uv-workspace.mjs'
 import ObjectAddMenu from './modules/ui-05/ObjectAddMenu.vue'
 import ObjectContextMenu from './modules/ui-object-context/ObjectContextMenu.vue'
 import {captureObjectContext,sameObjectContext,objectContextAllowed,objectContextOriginAllowed,objectContextOriginRows,objectContextSnapAllowed,objectContextSnapRows,objectSnapToActiveAvailable,objectSnapToCursorIndividualAvailable,objectSnapKeepOffsetAvailable,objectSnapToGridAvailable,objectCursorToSelectedAvailable,canOpenObjectContext} from './modules/ui-object-context/object-context.mjs'
@@ -262,8 +264,8 @@ const mirrorOptions=computed(()=>mesh.value?.modifierInfo?.filter(m=>m.kind==='M
 // Panel preferences are local to the open document; they are not saved in the .blend.
 const workspacePanelState=new Map()
 const workspaceViewportState=new Map()
-const defaultPropertyTab=key=>key==='model'?'tool':key==='inspect'?'mods':'object'
-const workspaces=[['layout','布局'],['model','建模'],['inspect','检查']]
+const defaultPropertyTab=key=>key==='model'||key==='uv'?'tool':key==='inspect'?'mods':'object'
+const workspaces=[['layout','布局'],['model','建模'],['uv','UV 编辑'],['inspect','检查']]
 const primitives=[['plane','平面'],['cube','立方体'],['circle','圆轮廓'],['uv_sphere','UV 球体'],['ico_sphere','棱角球'],
   ['cylinder','圆柱体'],['cone','圆锥体'],['torus','圆环体'],['grid','网格平面'],['monkey','猴头（Suzanne）'],['empty','空网格']]
 const menubarValue=ref(''),addDialog=ref(false),addDraft=ref(null)
@@ -288,14 +290,15 @@ const gizmo=shallowRef({}), slip=ref(null), slipDigits=ref(""), slipInvalid=ref(
 watch(tool,t=>{if(t!=='loop'){slip.value=null;slipDigits.value="";slipInvalid.value=false;loopCount.value=1}})
 const layouts=computed(()=>state.value?.layout||[])
 const nativeLayout=computed(()=>findWorkspace(layouts.value,referenceSpace.value))
-const activeLayout=computed(()=>findWorkspace(layouts.value,workspace.value==='model'?'Modeling':'Layout'))
-const panels=computed(()=>derivePanels(activeLayout.value))
-const dock=ref(null),maxViewport=ref(false)
+const activeLayout=computed(()=>workspace.value==='uv'?layouts.value.find(w=>w.name===UV_WORKSPACE):
+  findWorkspace(layouts.value,workspace.value==='model'?'Modeling':'Layout'))
+const panels=computed(()=>workspace.value==='uv'?deriveUvWorkspace(activeLayout.value):derivePanels(activeLayout.value))
+const dock=ref(null),uvWorkspaceArea=ref(null),maxViewport=ref(false),quadActive=ref(false)
 const paneKey=computed(()=>JSON.stringify([workspace.value,activeLayout.value?.screen,panels.value]))
 function canChangeDock(){return !busy.value&&!numericTransform.value&&!insetActive.value&&
   !extrudeGesture.value&&!slideVertexGesture.value&&!duplicatePlacement.value&&
   tool.value!=='loop'&&tool.value!=='box'&&!vp?.hasGrab()}
-function resetPanels(){return dock.value?.reset()}
+function resetPanels(){if(!canChangeDock())return false;if(workspace.value==='uv')uvWorkspaceArea.value?.reset();return dock.value?.reset()}
 function mergeTimelinePanel(){return !previewing.value&&dock.value?.mergeTimeline()}
 const collapsedCollections=shallowRef(new Set()),outlinerAnchor=ref(null)
 const outliner=computed(()=>{
@@ -1185,8 +1188,9 @@ async function api(path,options){
   return result
 }
 const uvOpen=ref(false),uvMap=ref(null),uvGeometry=shallowRef(null),uvLoading=ref(false),uvError=ref(null)
-let uvViewIntent=0
+let uvViewIntent=0,normalUvOpenBeforeWorkspace=false
 const uvVisible=computed(()=>uvOpen.value&&!previewing.value&&!inCamera.value&&!localTarget.value)
+const uvPanelVisible=computed(()=>workspace.value==='uv'||uvVisible.value)
 const canOpenUv=computed(()=>online.value&&objectPicked.value&&!!mesh.value&&!busy.value&&!previewing.value&&
   !inCamera.value&&!localTarget.value&&!numericTransform.value&&tool.value==='select')
 const uvInfo=computed(()=>objectPicked.value&&mesh.value?.uvInfo?
@@ -1194,7 +1198,7 @@ const uvInfo=computed(()=>objectPicked.value&&mesh.value?.uvInfo?
 const uvRoleInfo=computed(()=>({render:uvInfo.value.maps.includes(mesh.value?.uvRoleInfo?.render)?mesh.value.uvRoleInfo.render:null,clone:uvInfo.value.maps.includes(mesh.value?.uvRoleInfo?.clone)?mesh.value.uvRoleInfo.clone:null}))
 const uvScope=computed(()=>JSON.stringify([vertexGroupDocumentEpoch.value,name.value]))
 let lastUvScope='',uvRequest=0
-const uvViewKey=computed(()=>JSON.stringify([uvScope.value,uvMap.value]))
+const uvViewKey=computed(()=>JSON.stringify([workspace.value==='uv'?'uv':'normal',uvScope.value,uvMap.value]))
 const uvSelectedFaces=computed(()=>visibleFaceHighlight({display:display.value,mode:mode.value,
   ids:sel.value,faces:mesh.value?.faces,hiddenIds:mesh.value?.hidden?.f??[]}))
 function openUv(){
@@ -1203,10 +1207,11 @@ function openUv(){
   return true
 }
 function closeUv(){
+  if(workspace.value==='uv')return false
   if(uvOpen.value){uvViewIntent++;uvOpen.value=false}
   nextTick(()=>host.value?.querySelector('canvas')?.focus({preventScroll:true}))
 }
-function toggleUv(){if(uvOpen.value){closeUv();return true}return openUv()}
+function toggleUv(){if(workspace.value==='uv')return false;if(uvOpen.value){closeUv();return true}return openUv()}
 function chooseUvMap(map){if(uvInfo.value.maps.includes(map)&&map!==uvMap.value){uvViewIntent++;uvMap.value=map}}
 watch([uvScope,uvInfo],([scope,info])=>{
   const maps=info?.maps??[]
@@ -1375,7 +1380,7 @@ async function importFile(event){
   try{
     const {importDiagnostics,...r}=await api('/api/import',{method:'POST',headers:{'Content-Type':'application/octet-stream',
       'X-Modeler-Token':auth,'X-Modeler-Revision':String(state.value.revision)},body:file})
-    workspacePanelState.clear();workspaceViewportState.clear();query.value='';propTab.value=defaultPropertyTab(workspace.value)
+    workspacePanelState.clear();workspaceViewportState.clear();normalUvOpenBeforeWorkspace=false;query.value='';propTab.value=defaultPropertyTab(workspace.value)
     viewportRegionOverrides.value={};pivotOverride.value=null;quickBoolDisplay.value=null;cutterRoute.value=null;vertexGroupDocumentEpoch.value++;accept(r,true);status.value='已打开为工作副本 · '+file.name;restoreNative();dock.value?.resetDocument()
     importNotice.value=importImageWarning(importDiagnostics)
   }catch(e){err.value=e.message;status.value='打开失败';if(e.code===409)try{await refresh()}catch{}}
@@ -1774,6 +1779,7 @@ async function addEmptyMaterialSlot(captured){
 
 const desc={subdivide_mesh:'原生网格细分',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_lightmap_pack:'光照贴图打包',uv_follow_active_quads:'沿活动四边面展开',uv_project_from_view:'从视角投影',uv_transform_selected:'编辑选中 UV 角点',uv_unwrap:'展开所选面 UV',uv_smart_project:'智能 UV 投影',uv_native_projection:'原生几何 UV 投影',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',cursor_to_world_origin:'3D 游标重置到世界原点',cursor_to_grid:'3D 游标原生单位栅格吸附',cursor_to_objects_selected:'3D 游标原生吸附到所选对象',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_cursor_keep_offset:'选区原生保留偏移吸附到游标',selection_to_grid:'所选顶点原生逐个吸附到单位栅格',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',cursor_to_edit_selected:'3D 游标原生吸附到所选网格元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',objects_to_cursor_keep_offset:'选中项原生保留偏移吸附到游标',objects_to_grid:'物体原生逐个吸附到单位栅格',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',origin_to_geometry:'设置原点到几何体',geometry_to_origin:'移动几何体到原点',origin_to_surface:'设置原点到表面质心',origin_to_volume:'设置原点到体积质心',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 async function edit(op,data={},objectName=name.value,knifeSource=null,gHistoryScope=null){
+  if(vp?.isQuadView?.()){status.value="四视图仅导航，请先恢复单视口编辑";return false}
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose','objects_to_active','objects_to_cursor_individual','objects_to_cursor_keep_offset','objects_to_grid'].includes(op)||
@@ -2564,7 +2570,7 @@ function applyItemCenter(){
   return edit('item_center',p.center,p.object)
 }
 function ws(key){
-  if(workspace.value===key||!canChangeDock())return
+  if(workspace.value===key||quadActive.value||!canChangeDock())return
   maxViewport.value=false
   resetNumericPreview()
   numericTransform.value=null
@@ -2574,6 +2580,11 @@ function ws(key){
   const pose=vp?.currentNativePose()
   if(pose)workspaceViewportState.set(workspace.value,{pose,view:camera.value,shading:shading.value,materialType:solidColorType.value})
   workspacePanelState.set(workspace.value,{query:query.value,propTab:propTab.value})
+  if(key==='uv'&&workspace.value!=='uv'){
+    normalUvOpenBeforeWorkspace=uvOpen.value;uvViewIntent++;uvOpen.value=true
+  }else if(workspace.value==='uv'&&key!=='uv'){
+    uvViewIntent++;uvOpen.value=normalUvOpenBeforeWorkspace
+  }
   workspace.value=key
   referenceSpace.value=activeLayout.value?.name||'Layout'
   const saved=workspaceViewportState.get(key)
@@ -2583,7 +2594,7 @@ function ws(key){
     shading.value=saved.shading
     solidColorType.value=saved.materialType??'SINGLE'
   }else restoreNative()
-  display.value=key==='model'&&objectPicked.value?'edit':'object'
+  display.value=(key==='model'||key==='uv')&&objectPicked.value?'edit':'object'
   const panel=workspacePanelState.get(key)
   query.value=panel?.query??''
   propTab.value=panel?.propTab??defaultPropertyTab(key)
@@ -6314,6 +6325,21 @@ function toggleMaxViewport(){
   nextTick(()=>host.value?.querySelector('canvas')?.focus({preventScroll:true}))
   return true
 }
+const canOpenQuadView=computed(()=>quadActive.value||workspace.value!=='uv'&&!uvPanelVisible.value&&online.value&&!busy.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&
+ display.value==='object'&&projection.value==='persp'&&shading.value==='SOLID'&&tool.value==='select'&&!showViewportSidebar.value&&
+ !numericTransform.value&&!insetActive.value&&!wirePreviewOwner.value&&!deleteLoopBusy.value)
+function quadChanged(active){
+ quadActive.value=active===true
+ status.value=quadActive.value?'四视图 · 仅导航，未写入存档 · Ctrl+Alt+Q 恢复单视口':'已恢复单视口 · 未写入存档'
+}
+function toggleQuadView(){
+ if(vp?.isQuadView?.())return vp.exitQuadView()
+ if(!canOpenQuadView.value||!canChangeDock()||modePieModalPresent(false,'view',true))return false
+ return vp?.enterQuadView?.()===true
+}
+watch([()=>state.value?.revision,display,workspace,uvPanelVisible,previewing,inCamera,localTarget,tool,shading],()=>{
+ if(vp?.isQuadView?.())vp.exitQuadView(false)
+},{flush:'sync'})
 const opSearchOpen=ref(false),opSearchQuery=ref(''),opSearchIndex=ref(0),opSearchInput=ref(null)
 let executingSearch=false
 const shortestPathEligible=computed(()=>shortestPathScope({
@@ -6769,6 +6795,7 @@ const opCatalog=computed(()=>{
     ()=>chooseEdges(edgeSelectionSeed.value,'ring'),'Ctrl+Alt+左键')
   add('loopselect','选边循环',['Select Edge Loop'],'选择 › 边',edgeSelectionSeed.value!==null,
     ()=>chooseEdges(edgeSelectionSeed.value,'loop'),'Alt+左键')
+  add('quad-view','四视图',['Quad View','Toggle Quad View','Ctrl+Alt+Q'],'视图',canOpenQuadView.value,toggleQuadView,'Ctrl+Alt+Q','首版仅普通工作区、关闭 UV 查看器后的对象模式透视实心导航；恢复单视口后编辑。')
   add('maximize',maxViewport.value?'恢复分栏':'最大化 3D 视口',['Maximize Area','Toggle Maximize Area','Ctrl+Space'],'视图',canMaximizeView.value,toggleMaxViewport,'Ctrl+Space')
   add('local-view',localTarget.value?'退出局部视图':'切换局部视图',['Local View','Toggle Local View'],'视图',!!localTarget.value||!!localEligible.value,toggleLocalView,'Num/')
   add('frame-all','框入可见网格',['Frame All','Frame Visible Meshes','Home'],'视图',canFrameViewport.value,frameAllMeshes,'Home')
@@ -7303,6 +7330,7 @@ async function writeKnife(payload){
 }
 
 function keyboard(e){
+  if(vp?.isQuadView?.())return
   if(collapseOpen.value||deleteLoopBusy.value||wirePreviewOwner.value)return
   if(e.defaultPrevented||e.isComposing||e.keyCode===229||uvPointerRequest.value||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||objectContextRequest.value)return
   const keyContext=getKeyboardContext(e)
@@ -7964,7 +7992,7 @@ function circleBlur(){vp?.finishCircleSelect()}
 watch([state,display,mode,tool,shading,xray,busy,localTarget,workspace,objectSelection,gridFillOpen,vertexBevelOpen,individualExtrudeOpen,individualInsetOpen,checkerOpen,shrinkFattenOpen,bisectOpen,sphereOpen,extrudeNormalsOpen,splitNonplanarOpen,deleteLooseOpen,degenerateDissolveOpen,solidifyFacesOpen,spinWireOpen,outsetOpen],()=>{vp?.checkCircleSelect()},{flush:'sync'})
 
 onMounted(async()=>{
-  try{vp=viewport(host.value,{loadReferenceImage:loadPackedReferenceImage,projectionViewChanged:()=>{uvViewProjectionRevision.value++},cubePlacementScope,cubePlacementPreview,commitCubePlacement,
+  try{vp=viewport(host.value,{quadChanged,toggleQuadView,loadReferenceImage:loadPackedReferenceImage,projectionViewChanged:()=>{uvViewProjectionRevision.value++},cubePlacementScope,cubePlacementPreview,commitCubePlacement,
     cancelCubePlacement:(scope,reason)=>{if(scope===cubePlacementIntent.value)cancelCubePlacement(reason)},select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d,space,unavailable)=>{status.value=unavailable?'局部轴不可用：对象矩阵存在剪切或不可逆 · Esc 取消':'移动'+(axis?' '+(space==='LOCAL'?'局部 ':'世界 ')+axis.toUpperCase():'')+' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · Enter 确认，Esc 取消'},
     objectGrabPreview:(axis,d,valid)=>{status.value=valid?'物体移动 '+(axis?'世界 '+axis.toUpperCase():'视平面')+
       ' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
@@ -8899,6 +8927,7 @@ const viewportViewRows=computed(()=>[
     viewportMenuBranch('viewpoint','视角',axisViewGroups.flatMap((pair,i)=>[...(i?[viewportMenuSep('view-axis-sep-'+i)]:[]),...pair.map(([key,label,_aliases,shortcut])=>viewportMenuRow('view-'+key,label,!numericTransform.value,()=>setCam(key),shortcut))])),
     viewportMenuRow('view-iso','45° 用户视角',!numericTransform.value,()=>setCam('iso')),
     viewportMenuSep('view-sep-3'),
+    viewportMenuRow('quad-view','四视图 · 仅导航',canOpenQuadView.value,toggleQuadView,'Ctrl+Alt+Q'),
     viewportMenuRow('maximize',maxViewport.value?'恢复分栏':'最大化 3D 视口',canMaximizeView.value,toggleMaxViewport,'Ctrl+Space'),
     viewportMenuRow('reset-panels',panels.value.source?'恢复 Blender 原始分栏':'重置网页分栏',true,resetPanels),
     viewportMenuRow('restore-native','恢复 Blender 原生视角',true,restoreNative),
@@ -9002,7 +9031,7 @@ const viewportUvRows=computed(()=>{
     return {...row(id,label??item?.label,!!item?.enabled,item?.run,item?.shortcut??'',focus),title:item?.help}
   }
   return [
-    row('uv-viewer-toggle',uvOpen.value?'关闭 UV 查看器':'打开 UV 查看器',uvOpen.value||canOpenUv.value,toggleUv),
+    row('uv-viewer-toggle',workspace.value==='uv'?'UV 工作区固定查看器':uvOpen.value?'关闭 UV 查看器':'打开 UV 查看器',workspace.value!=='uv'&&(uvOpen.value||canOpenUv.value),toggleUv),
     sep('uv-viewer-sep'),
     branch('uv-unwrap-menu','展开',[
       ...UV_UNWRAP_METHODS.map(method=>row('uv-unwrap-'+method.value,method.label,canUvUnwrap.value,()=>{
@@ -10288,14 +10317,14 @@ function runEditViewportAux(id){
   <AreaDock ref="dock" :workspace-key="paneKey" :baseline="panels" :show-timeline="workspace!=='model'&&panels.timeline!==null"
     :max-viewport="maxViewport" :can-change="canChangeDock">
     <template #viewport>
-      <div class="uv-slot">
-        <div class="uv-split" :class="{'is-uv-open':uvVisible}">
-          <UvViewer v-if="uvVisible" key="uv-viewer" :maps="uvInfo.maps" :active-map="uvInfo.active"
-            :map="uvMap" :geometry="uvGeometry" :selected-face-ids="uvSelectedFaces" :view-key="uvViewKey"
-            :loading="uvLoading" :block="uvInfo.block" :error="uvError" :unwrap-enabled="canUvUnwrap"
+      <UvWorkspaceArea ref="uvWorkspaceArea" :dedicated="workspace==='uv'" :show-uv="uvPanelVisible"
+        :baseline="panels.uvSplit??50" :document-key="vertexGroupDocumentEpoch" :can-resize="canChangeDock">
+          <UvViewer v-if="uvPanelVisible" key="uv-viewer" :closable="workspace!=='uv'" :maps="uvInfo.maps" :active-map="uvInfo.active"
+            :map="uvMap" :geometry="uvVisible?uvGeometry:null" :selected-face-ids="uvSelectedFaces" :view-key="uvViewKey"
+            :loading="uvLoading" :block="uvVisible?uvInfo.block:'预览或局部视图暂不可读取 UV'" :error="uvError" :unwrap-enabled="canUvUnwrap"
             :unwrap-reason="uvUnwrapEligible.reason" :create-enabled="canUvCreate" :create-reason="uvCreateEligible.reason" @create="openUvCreate"  :render-map="uvRoleInfo.render" :clone-map="uvRoleInfo.clone" :activate-enabled="canUvActivateViewer" :activate-reason="uvActivateViewerEligible.reason" @activate="openUvActivate('VIEWER')" :pack-enabled="canUvPack" :pack-reason="uvPackEligible.reason" @pack="openUvPack" :average-enabled="canUvAverage" :average-reason="uvAverageEligible.reason" @average="openUvAverage" :rename-enabled="canUvRename" :rename-reason="uvRenameEligible.reason" @rename="openUvRename" :pin-enabled="canUvPin" :pin-reason="uvPinEligible.reason" @pin="openUvPin" :reset-enabled="canUvReset" :reset-reason="uvResetEligible.reason" @reset="openUvReset" @unwrap="openUvUnwrap" @map="chooseUvMap" @close="closeUv" :editable-surface="uvCornerEditEnabled">
             <template #surface-overlay="{view}">
-              <UvEditCanvas v-if="view" :view="view" :geometry="uvGeometry" :base-faces="mesh?.faces??[]"
+              <UvEditCanvas v-if="view&&uvVisible" :view="view" :geometry="uvGeometry" :base-faces="mesh?.faces??[]"
                 :edges="mesh?.edges??[]" :seam-edges="mesh?.seamEdges??[]" :object="name" :revision="state?.revision"
                 :epoch="vertexGroupDocumentEpoch" :uv-map="uvMap" :active-map="uvInfo.active" :enabled="uvCornerEditEnabled"
                 :busy="busy" @command="submitUvCornerEdit" @history="uvCornerHistory"/>
@@ -10733,8 +10762,7 @@ function runEditViewportAux(id){
               </div>
             </div>
           </div>
-        </div>
-      </div>
+      </UvWorkspaceArea>
     </template>
     <template #timeline>
       <Timeline :timeline="state?.timeline" :shown="shownFrame" :pending="pendingFrame" :previewing="previewing"
@@ -10913,8 +10941,8 @@ function runEditViewportAux(id){
                   <p v-if="uvRoleInfo.render" class="hint">原生渲染 UV：<code>{{uvRoleInfo.render}}</code></p>
                   <p v-if="uvRoleInfo.clone" class="hint">原生克隆 UV：<code>{{uvRoleInfo.clone}}</code></p>
                   <p v-else-if="mesh?.uvInfo?.block" class="hint">{{mesh.uvInfo.block}}</p>
-                  <button type="button" class="wide" :disabled="!canOpenUv&&!uvOpen" :aria-pressed="uvOpen" @click="toggleUv">
-                    {{uvOpen?'关闭 UV 视图':'打开 UV 视图'}}
+                  <button type="button" class="wide" :disabled="workspace==='uv'||!canOpenUv&&!uvOpen" :aria-pressed="uvOpen" @click="toggleUv">
+                    {{workspace==='uv'?'UV 工作区已显示':uvOpen?'关闭 UV 视图':'打开 UV 视图'}}
                   </button>
                 </div>
                 <VertexGroupsPanel :key="vertexGroupDocumentEpoch" :info="mesh?.vertexGroupInfo??{groups:[],block:'当前没有可编辑网格'}"

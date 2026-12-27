@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict'
+const {chromium}=await import(process.env.PLAYWRIGHT_CORE_PATH||'playwright-core')
+import {createHash} from 'node:crypto'
+const base='http://127.0.0.1:'+process.argv[2],out=process.argv[3],chrome=process.argv[4]
+const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+const page=await browser.newPage({viewport:{width:720,height:680},locale:'zh-CN'}),writes=[],errors=[]
+page.on('request',r=>{if(r.method()==='POST'&&['/api/edit','/api/uv-transform'].includes(new URL(r.url()).pathname))writes.push(r.postDataJSON())})
+page.on('pageerror',e=>errors.push(e.message))
+const sha=async()=>createHash('sha256').update(Buffer.from(await(await fetch(base+'/api/download')).arrayBuffer())).digest('hex')
+const canvas=page.locator('.viewport-panel .view canvas').first(),uv=page.locator('.uv-viewer')
+const tab=n=>page.getByRole('button',{name:n,exact:true})
+const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+const rects=async()=>await page.evaluate(()=>{function r(s){const q=document.querySelector(s).getBoundingClientRect();return {x:q.x,y:q.y,w:q.width,h:q.height,right:q.right,bottom:q.bottom}}return {uv:r('.uv-viewer'),view:r('.viewport-panel')}})
+function ordinary(a){assert.ok(a.uv.bottom<=a.view.y+1);assert.ok(Math.abs(a.uv.w-a.view.w)<=1)}
+function dedicated(a){assert.ok(a.uv.right<=a.view.x+1);assert.ok(Math.abs(a.uv.h-a.view.h)<=1)}
+try{
+ await page.goto(base,{waitUntil:'networkidle'});await canvas.waitFor();const h=await sha()
+ await canvas.focus();await page.keyboard.press('F3');await page.keyboard.insertText('查看 UV')
+ await page.locator('#os-uv-view').click();await uv.waitFor();await settle()
+ const before=await rects();ordinary(before);await page.screenshot({path:out+'/07-ordinary-open-narrow.png'})
+ await tab('UV 编辑').click();await settle();dedicated(await rects())
+ assert.equal(await uv.locator('header strong').innerText(),'UV 编辑器')
+ assert.equal(await uv.getByRole('button',{name:'关闭 UV 查看器',exact:true}).count(),0)
+ await tab('布局').click();await settle();const after=await rects();ordinary(after);assert.deepEqual(after,before)
+ assert.equal(await uv.locator('header strong').innerText(),'UV 查看器')
+ await page.screenshot({path:out+'/08-ordinary-open-restored.png'})
+ await uv.getByRole('button',{name:'关闭 UV 查看器',exact:true}).click();await uv.waitFor({state:'hidden'})
+ await tab('UV 编辑').click();await uv.waitFor();await tab('布局').click();await uv.waitFor({state:'hidden'})
+ assert.equal(await sha(),h);assert.deepEqual(writes,[]);assert.deepEqual(errors,[])
+ console.log('PASS original ordinary narrow stacked UV viewer open/closed, separate UV workspace horizontal, open/closed restored, titles correct, zero-write archive byte equality',JSON.stringify({before,after,sha:h,writes,errors}))
+}catch(e){console.error(e);await page.screenshot({path:out+'/ui30-retention-failure.png'}).catch(()=>{});process.exitCode=1}finally{await browser.close()}

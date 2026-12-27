@@ -13,6 +13,7 @@ const props=defineProps({
   viewKey:{type:[String,Number],default:''},
   loading:Boolean,
   editableSurface:Boolean,
+  closable:{type:Boolean,default:true},
   block:{type:String,default:null},
   error:{type:String,default:null},
   renderMap:{type:String,default:null},
@@ -279,7 +280,7 @@ onBeforeUnmount(()=>{
 <template>
   <section class="uv-viewer" data-ui-region="uv-plane" aria-label="UV 查看器">
     <header class="uv-viewer-bar">
-      <strong title="UV Viewer：查看现有原生 UV 图层；新建、设置活动层与展开须单独确认">UV 查看器</strong>
+      <strong title="UV Viewer：查看现有原生 UV 图层；新建、设置活动层与展开须单独确认">{{closable?'UV 查看器':'UV 编辑器'}}</strong>
       <select aria-label="UV 图层" title="UV Map：切换仅影响网页查看" :value="map??''"
         :disabled="!!block||!maps.length" @change="chooseMap">
         <option v-if="map===null" value="" disabled>{{maps.length?'选择图层':'无 UV 图层'}}</option>
@@ -300,7 +301,7 @@ onBeforeUnmount(()=>{
       <span :title="packReason??'打包整个原生活动图层，不限选面'"><button type="button" aria-label="打包活动 UV 图层" :disabled="!packEnabled" @click="emit('pack')">打包 UV…</button></span>
       <span :title="renameReason??'重命名当前查看的原生 UV 图层'"><button type="button" aria-label="重命名查看的 UV 图层" :disabled="!renameEnabled" @click="emit('rename')">重命名 UV…</button></span>
       <span :title="averageReason??'统一活动UV岛比例，不自动打包'"><button type="button" aria-label="统一活动 UV 岛比例" :disabled="!averageEnabled" @click="emit('average')">统一岛比例…</button></span>
-      <button type="button" aria-label="关闭 UV 查看器" @click="emit('close')">关闭</button>
+      <button v-if="closable" type="button" aria-label="关闭 UV 查看器" @click="emit('close')">关闭</button>
     </header>
     <div ref="surface" class="uv-viewer-surface" tabindex="0" aria-label="UV 平面。滚轮缩放，中键拖动，Home 适配。"
       @wheel="wheel" @keydown="key" @pointerdown="pointerDown" @pointermove="pointerMove" @pointerup="pointerEnd"
