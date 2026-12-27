@@ -18,7 +18,7 @@ import {switchMeshSelection} from '../../../src/mesh-selection-domains.mjs'
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=createRequire(import.meta.url)('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
 const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview',
- 'modePieModalPresent','faceMenuRequest','canExtrude','canInset','canPokeFaces','runPokeFaces','canFaceShading','runFaceShading']
+ 'modePieModalPresent','faceMenuRequest','canExtrude','canInset','canPokeFaces','runPokeFaces','canFaceShading','runFaceShading','trisToQuadsCommandAvailable','openTrisToQuadsCommand']
 const selected=appDeclarations(app,names).nodes
 const ranges=[
  appRange(app,app.source.indexOf('const triPairDialog='),app.source.indexOf('const knifeScope=')),
@@ -44,7 +44,7 @@ function runtime(t){
  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
- Object.assign(args,{openUvPointerMenu:()=>false,bridgeEdgeLoopsMenuAvailable:ref(false),openBridgeEdgeLoops:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+ Object.assign(args,{shapeCageOwner:null,shapeEvaluationOwner:null,stopShapeCage:()=>{},trisToQuadsMenuAvailable:ref(false),openTrisToQuads:()=>false,openUvPointerMenu:()=>false,bridgeEdgeLoopsMenuAvailable:ref(false),openBridgeEdgeLoops:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
   mode:ref('f'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
   busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),objectPicked:ref(true),modelLocked:ref(false),
