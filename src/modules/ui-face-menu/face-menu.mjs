@@ -77,7 +77,7 @@ export function averageNormalsPreflight(mesh,ids){
 export function faceMenuAllowed(scope,{extrude=false,extrudeNormals=false,individualExtrude=false,inset=false,poke=false,
  triangulate=false,triPair=false,solidify=false,shade=false,beautify=false,intersect=false,convexHull=false,freestyleFace=false,averageNormals=false,wireframe=false,intersectBoolean=false}={}){
  const enabled={EXTRUDE:extrude,EXTRUDE_NORMALS:extrudeNormals,EXTRUDE_INDIVIDUAL:individualExtrude,INSET:inset,
-   POKE:poke,CONVEX_HULL:convexHull,INTERSECT:intersect&&intersectFacesPreflight(scope?.mesh,scope?.ids),BEAUTIFY_FILL:beautify,TRIANGULATE:triangulate,TRIS_TO_QUADS:triPair,SOLIDIFY:solidify,SHADE_SMOOTH:shade,SHADE_FLAT:shade,MARK_FREESTYLE_FACE:freestyleFace&&freestyleFacePreflight(scope?.mesh,scope?.ids),CLEAR_FREESTYLE_FACE:freestyleFace&&freestyleFacePreflight(scope?.mesh,scope?.ids),AVERAGE_NORMALS:averageNormals&&averageNormalsPreflight(scope?.mesh,scope?.ids)}
+   POKE:poke,CONVEX_HULL:convexHull,INTERSECT:intersect&&intersectFacesPreflight(scope?.mesh,scope?.ids),WIREFRAME:wireframe,INTERSECT_BOOLEAN:intersectBoolean,BEAUTIFY_FILL:beautify,TRIANGULATE:triangulate,TRIS_TO_QUADS:triPair,SOLIDIFY:solidify,SHADE_SMOOTH:shade,SHADE_FLAT:shade,MARK_FREESTYLE_FACE:freestyleFace&&freestyleFacePreflight(scope?.mesh,scope?.ids),CLEAR_FREESTYLE_FACE:freestyleFace&&freestyleFacePreflight(scope?.mesh,scope?.ids),AVERAGE_NORMALS:averageNormals&&averageNormalsPreflight(scope?.mesh,scope?.ids)}
  return scope?.mode==='f'?faceRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind):[]
 }
 export function canOpenFaceMenu(event,canvas){
