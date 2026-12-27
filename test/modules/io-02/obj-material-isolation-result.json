@@ -1,0 +1,30 @@
+{
+  "blender": null,
+  "exported": [],
+  "unchangedChecks": 1,
+  "stockMaterialInheritance": true,
+  "materialFaces": {
+    "Mixed_Slot_Fixture": [
+      {
+        "x": 0.333,
+        "imageNodes": 1
+      },
+      {
+        "x": 3.333,
+        "imageNodes": 0
+      }
+    ],
+    "SavedSelectionDecoy": [
+      {
+        "x": -4,
+        "imageNodes": 0
+      }
+    ],
+    "选择纹理_Child": [
+      {
+        "x": 4.725,
+        "imageNodes": 1
+      }
+    ]
+  }
+}
