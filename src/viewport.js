@@ -57,6 +57,7 @@ import {cutFractions,buildEdgeRingIndex,edgeRingFromIndex,slideFraction,typedSli
 import {bevelWheelSteps} from './bevel-wheel.mjs'
 import {axesFromNative,presetAxes,shortSideRatio,fullSpan,verticalFov,orthographicRange,gizmoProjection,cameraFrame,blenderCameraMatrices,filmPan,filmZoom,filmScissor} from './view-camera.js'
 import * as T from 'three'
+import {createMaterialTextureViews} from './modules/mat-20-core/material-texture-views.mjs'
 import {createShapeKeyCage} from './modules/key-03-ui/shape-key-cage.mjs'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {TransformControls} from 'three/addons/controls/TransformControls.js'
@@ -185,6 +186,7 @@ export function viewport(host, handlers){
   scene.add(objectToolAnchor)
   const surroundings=new T.Group();scene.add(surroundings)
   const contextColorSurfaces=new Map()
+  const textureViews=createMaterialTextureViews({T,captureScope:handlers.materialTextureScope,loadAsset:handlers.loadMaterialTexture,report:handlers.materialTextureStatus,frame:()=>frame()})
   let lens=50, clipStart=.01, clipEnd=1000, longSpan=5, viewKey='iso', gizmoKey=''
   const orbit=new OrbitControls(camera,renderer.domElement)
   orbit.mouseButtons={LEFT:null,MIDDLE:T.MOUSE.ROTATE,RIGHT:T.MOUSE.PAN}
@@ -497,6 +499,7 @@ export function viewport(host, handlers){
     })
   }
   function clear(){
+    textureViews.clear('active')
     solvedMaterial?.dispose();solvedMaterial=undefined
     for(const o of [...meshGroup.children]){
       meshGroup.remove(o);o.geometry.dispose()
@@ -540,7 +543,7 @@ export function viewport(host, handlers){
     clear()
     if(!mesh?.vertices) {choose();frame();return}
     const editMask=display==='edit'&&!sceneView
-    const triangleIds=mesh.triNormals?[]:null
+    const triangleIds=[]
     triPicker=mesh.tri.filter((t,i)=>{
       if(editMask&&hidden.f.has(t[3]))return false
       triangleIds?.push(i)
@@ -588,6 +591,7 @@ export function viewport(host, handlers){
     points.geometry.setIndex(mesh.vertices.map((_,i)=>i).filter(i=>!hidden.v.has(i)))
     facePoints.geometry.setIndex(nativeCenters?nativeCenters.flatMap((p,i)=>p?[i]:[]):[])
     meshGroup.add(solid,lines,points,facePoints,activeOutline)
+    textureViews.register(solid,mesh,triPicker,triangleIds,'active',mesh.name,'ORIGINAL')
     if(markerPlan?.groups.length){
       nativeMarkerLayer=createNativeEdgeMarkerOverlay(T,markerPlan,id=>convert(mesh.vertices[id]))
       meshGroup.add(...nativeMarkerLayer.lines)
@@ -605,6 +609,7 @@ export function viewport(host, handlers){
         solved.userData.name=mesh.name
         solvedOutline=selectionOutline(solvedGeo)
         meshGroup.add(solved,solvedOutline)
+        textureViews.register(solved,ev,ev.tri,ev.tri.map((_,i)=>i),'active',mesh.name,'EVALUATED')
       }
     }
     choose()
@@ -623,7 +628,9 @@ export function viewport(host, handlers){
     const wireframe=shading==='WIREFRAME'&&!sceneView
     const edit=display==='edit'&&!sceneView,through=edit&&xray
     const orientationOn=faceOrientation&&!wireframe&&!sceneView
-    const contextColor=wantsContextColors({materialType,wireframe,orientationOn,through,sceneView,previewing})
+    const textureMode=shading==='MATERIAL'&&!quadNavigation&&!wireframe&&!orientationOn&&!through&&!sceneView&&!previewing&&!busy&&mesh===meshBase
+    textureViews.setMode(textureMode)
+    const contextColor=shading==='SOLID'&&wantsContextColors({materialType,wireframe,orientationOn,through,sceneView,previewing})
     const wireColor=name=>objectSelection.selected.includes(name)
       ? (objectSelection.active===name?0xffc867:0xef792e):0x929b9f
     for(const o of surroundings.children){
@@ -644,12 +651,13 @@ export function viewport(host, handlers){
         if(cached?.surface===undefined&&cached&&useColor)cached.surface=mountContextSurface(T,o,cached.entry)
         if(cached?.surface)cached.surface.apply(useColor,!wireframe)
         else o.material.visible=!wireframe
+        textureViews.apply(o,textureMode&&o.visible&&surroundings.visible,!wireframe&&o.visible&&surroundings.visible)
       }
       if(o.userData.selectionName)styleSelection(o,o.userData.selectionName,objectVisual&&!wireframe&&o.userData.selectionName!==operandWire)
     }
     tx.detach()
     if(selected){meshGroup.remove(selected);selected.geometry.dispose();selected.material.dispose();selected=null}
-    if(!geometry){frame();return}
+    if(!geometry){textureViews.status();frame();return}
     meshGroup.visible=!mesh.objectHidden
     const useSolved=!!solved&&mirror&&!edit
     if(solved)solved.visible=useSolved
@@ -663,6 +671,7 @@ export function viewport(host, handlers){
       if(useSolvedColor&&solvedMaterial===undefined)solvedMaterial=mountContextSurface(T,solved,mesh.evaluated)
       if(solvedMaterial)solvedMaterial.apply(useSolvedColor,!wireframe)
       else solved.material.visible=!wireframe
+      textureViews.apply(solved,textureMode&&useSolved,!wireframe&&useSolved&&!mesh.objectHidden)
     }
     lines.visible=!useSolved&&(wireframe||wire||edit&&(mode==='e'||tool==='loop'))
     const wireColorHex=wireframe?(edit?0xa9adb0:wireColor(mesh.name)):(edit?0x000000:0x202020)
@@ -734,7 +743,7 @@ export function viewport(host, handlers){
       points.material.transparent=pointsAfterNormals;points.material.needsUpdate=true
     }
     points.renderOrder=pointStartNormals?3.75:nativeVertexMarkers?3:0
-    const wantsMaterial=wantsSolidMaterialPreview({materialType,wireframe,orientationOn,through,
+    const wantsMaterial=shading==='SOLID'&&wantsSolidMaterialPreview({materialType,wireframe,orientationOn,through,
       sceneView,previewing,useSolved,hiddenObject:mesh.objectHidden})
     if(wantsMaterial&&!solidMaterial){
       solidMaterial=createSolidMaterialSurface(T,solid,triPicker,mesh.faces.length,mesh.materialColors)
@@ -742,6 +751,8 @@ export function viewport(host, handlers){
     }
     if(solidMaterial)solidMaterial.apply(wantsMaterial,!wireframe)
     else solid.material.visible=!wireframe
+    textureViews.apply(solid,textureMode&&!useSolved,!wireframe&&!useSolved&&!mesh.objectHidden)
+    textureViews.status()
     facePoints.material.depthTest=!through&&!wireframe
     facePoints.visible=nativeFaceCenterVisible({edit,mode,xray:through,wireframe,setting:faceCenterOn,hasCenters:facePoints.geometry.index.count>0})
     if(facePoints.visible){
@@ -831,6 +842,7 @@ export function viewport(host, handlers){
     frame()
   }
   function clearContext(){
+    textureViews.clear('context')
     for(const cached of contextColorSurfaces.values())cached.surface?.dispose()
     contextColorSurfaces.clear()
     for(const x of [...surroundings.children]){surroundings.remove(x);x.geometry.dispose();x.material.dispose()}
@@ -845,6 +857,7 @@ export function viewport(host, handlers){
         item=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0x888888,roughness:.91,side:T.DoubleSide,
           flatShading:!geometry.userData.cornerVertexCopies}))
         item.userData.name=d.name;item.userData.operandSolid=true
+        textureViews.register(item,d,d.tri,d.tri.map((_,i)=>i),'context',d.name,d.surfaceSource)
         if(acceptsDisplayedColor(d))contextColorSurfaces.set(item,{entry:d})
         const pickOutline=selectionOutline(geometry)
         pickOutline.userData.selectionName=d.name
@@ -1206,6 +1219,7 @@ export function viewport(host, handlers){
     applyPose(kind==='iso'?perspective:orthographic,back,up,scale)
   }
   function moveSurfacePoint(id,v){
+    textureViews.invalidate(solid)
     moveCornerVertex(geometry.attributes.position,geometry.userData.cornerVertexCopies,id,v.x,v.y,v.z)
     solidMaterial?.move(id,v.x,v.y,v.z)
   }

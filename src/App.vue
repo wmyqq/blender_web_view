@@ -112,6 +112,8 @@ import {materialCreateBindEligibility,sameMaterialCreateBindScope,materialCreate
 import MaterialBindDialog from './modules/mat-17/MaterialBindDialog.vue'
 import {materialBindEligibility,sameMaterialBindScope,materialBindRequestContext,readMaterialBindCatalog,materialBindCommand,matchesMaterialBindReceipt} from './modules/mat-17/material-slot-bind.mjs'
 import MaterialSlotsPanel from './modules/mat-01/MaterialSlotsPanel.vue'
+import BaseColorTexturePanel from './modules/mat-21-ui/BaseColorTexturePanel.vue'
+import {validateTextureStage,validateTextureReceipt} from './modules/mat-21-ui/base-color-texture-contract.mjs'
 import UvViewer from './modules/uv-01/UvViewer.vue'
 import UvEditCanvas from './modules/uv-16/UvEditCanvas.vue'
 import UvResetDialog from './modules/uv-09/UvResetDialog.vue'
@@ -189,7 +191,7 @@ import {menuResults,stepMenuSelection} from './menu-search.mjs'
 import {applyEdgeSelection,edgeSelection} from './edge-selection.mjs'
 import {bevelWheelSteps} from './bevel-wheel.mjs'
 import {localViewTarget,inLocalView} from './local-view.mjs'
-import {placeShadePie,shadeSlots,shadeArrow,shadeSize} from './shade-pie.mjs'
+import {placeShadePie,shadeSlots as baseShadeSlots,shadeArrow,shadeSize} from './shade-pie.mjs'
 import {pieSize,snapPieLayout,snapSlots} from './snap-pie.mjs'
 import {axisScaleProjection,pointerTransform} from './pointer-transform.js'
 import {gizmoEndpoints} from './view-camera.js'
@@ -403,6 +405,33 @@ const axisViewGroups=[
   [['side','右视',['Right View','侧视'],'Num3'],['left','左视',['Left View'],'Ctrl Num3']],
 ]
 const mesh=computed(()=>state.value?.mesh)
+const materialPreviewMessage=ref('')
+const canMaterialPreview=computed(()=>{
+  if(quadActive.value||wirePreviewOwner.value||state.value?.materialTexturesEnabled!==true)return false
+  const current=mesh.value,meta=[current?.materialTextures,current?.evaluated?.materialTextures,
+    ...(state.value?.context||[]).map(e=>e.materialTextures)]
+  return meta.some(m=>m?.block===null&&Array.isArray(m.triangles)&&m.triangles.length>0)
+})
+const shadeSlots=computed(()=>baseShadeSlots.map(slot=>slot.value==='MATERIAL'?{...slot,enabled:canMaterialPreview.value}:slot))
+watch(canMaterialPreview,enabled=>{if(!enabled&&shading.value==='MATERIAL'){shading.value='SOLID';materialPreviewMessage.value='当前原生显示纹理不可用'}})
+function materialTextureScope(object,source){
+  if(quadActive.value||wirePreviewOwner.value||state.value?.materialTexturesEnabled!==true||previewing.value||inCamera.value||localTarget.value||
+     !Number.isSafeInteger(state.value.revision)||!mesh.value?.name)return null
+  const owner=mesh.value.name,revision=state.value.revision
+  const displayed=object===owner?(source==='EVALUATED'?mesh.value.evaluated:mesh.value):
+    state.value.context?.find(e=>e.name===object&&e.surfaceSource===source)
+  if(displayed?.materialTextures?.block!==null)return null
+  return {id:JSON.stringify([vertexGroupDocumentEpoch.value,revision,owner,object,source]),owner,object,source,revision}
+}
+async function loadMaterialTexture(scope,asset,{signal}={}){
+  if(materialTextureScope(scope.object,scope.source)?.id!==scope.id)throw Error('材质纹理范围已变化')
+  const q=new URLSearchParams({object:scope.object,owner:scope.owner,source:scope.source,revision:String(scope.revision),asset})
+  const reply=await api('/api/material-texture?'+q,{headers:{'X-Modeler-Token':auth},signal:signal?AbortSignal.any([signal,AbortSignal.timeout(32000)]):AbortSignal.timeout(32000)})
+  if(materialTextureScope(scope.object,scope.source)?.id!==scope.id||reply.object!==scope.object||reply.owner!==scope.owner||
+     reply.source!==scope.source||reply.revision!==scope.revision||reply.asset!==asset)throw Error('材质纹理回执已过期')
+  return reply
+}
+
 // Native edge Creases is on by default. The vertex pass uses a separate
 // all-ones mask, independent of this edge-channel toggle.
 const canShowNativeEdgeCrease=computed(()=>nativeEdgeOverlay.value&&Array.isArray(mesh.value?.edgeCreases))
@@ -1487,6 +1516,60 @@ function materialSlotLiveState(){
     disabledReason:'当前状态不可设置活动材质槽'}
 }
 const materialActivation=computed(()=>materialSlotActivationEligibility(materialSlotLiveState(),readMaterialSlots))
+const baseColorTextureScope=computed(()=>{
+  if(quadActive.value||wirePreviewOwner.value||state.value?.baseColorTextureEnabled!==true||!online.value||!objectPicked.value||mesh.value?.name!==name.value||
+     previewing.value||inCamera.value||localTarget.value||!Number.isSafeInteger(state.value.revision))return null
+  const native=mesh.value.materialSlotInfo,index=native?.activeIndex??null,fromCount=native?.slots?.length??0
+  const material=index!==null?native?.slots?.[index]?.material?.name??null:null
+  const object=name.value,revision=state.value.revision
+  const id=JSON.stringify([vertexGroupDocumentEpoch.value,revision,object,index,fromCount,material,workspace.value,display.value,tool.value])
+  return {id,object,revision,index,fromCount,material,canWrite:display.value==='object'&&!busy.value&&!numericTransform.value&&
+    tool.value==='select'&&!mesh.value?.objectHidden&&!modePieModalPresent(false,'base-color-texture',true)}
+})
+async function loadBaseColorTexture(scope,signal){
+  if(scope.id!==baseColorTextureScope.value?.id)throw Error('材质图像读取范围已变化')
+  const q=new URLSearchParams({object:scope.object,revision:String(scope.revision)})
+  return api('/api/base-color-texture?'+q,{headers:{'X-Modeler-Token':auth},signal:AbortSignal.any([signal,AbortSignal.timeout(32000)])})
+}
+async function loadBaseColorTextureContent(scope,signal){
+  if(scope.id!==baseColorTextureScope.value?.id)throw Error('材质图像读取范围已变化')
+  const q=new URLSearchParams({object:scope.object,revision:String(scope.revision),index:String(scope.index),fromCount:String(scope.fromCount),material:scope.material})
+  return api('/api/base-color-texture-content?'+q,{headers:{'X-Modeler-Token':auth},signal:AbortSignal.any([signal,AbortSignal.timeout(32000)])})
+}
+async function commitBaseColorTexture(scope,descriptor){
+  const live=baseColorTextureScope.value
+  if(!live?.canWrite||live.id!==scope.id||!scope.material||!Number.isSafeInteger(scope.index)||vp?.hasGrab())return false
+  let uploadId=null
+  busy.value=true;err.value='';status.value='正在验证本地图像和原生活动槽…'
+  try{
+    const q=new URLSearchParams({object:scope.object,revision:String(scope.revision),index:String(scope.index),fromCount:String(scope.fromCount),material:scope.material,filename:descriptor.name})
+    const stage=await api('/api/base-color-texture/upload?'+q,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Modeler-Token':auth},body:descriptor.file})
+    if(typeof stage?.uploadId==='string'&&/^[0-9a-f]{48}$/.test(stage.uploadId))uploadId=stage.uploadId
+    if(baseColorTextureScope.value?.id!==scope.id||!validateTextureStage(stage,scope,descriptor))
+      throw Error('图像上传范围或原生校验回执已失效；请重新选择')
+    status.value='正在写入原生 Base Color 图像并打包…'
+    const out=await api('/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+      body:JSON.stringify({op:'material_slot_base_color_texture',object:scope.object,revision:scope.revision,
+      data:{index:scope.index,fromCount:scope.fromCount,material:scope.material,uploadId}})})
+    if(baseColorTextureScope.value?.id!==scope.id||!validateTextureReceipt(out,scope,descriptor)){
+      try{await refresh()}catch{}
+      err.value='原生图像事务回执无法确认；请核对已保存存档，不要重复提交';status.value='Base Color 图像需核验'
+      return false
+    }
+    accept(out,false,[...sel.value]);status.value='Base Color 原生图像已连接并打包'
+    return true
+  }catch(e){
+    err.value=e?.message??'原生图像提交未获确认';status.value='Base Color 图像未确认'
+    if(e?.code===409||e?.code===403){try{await refresh()}catch{}}
+    if(!e?.code||e?.code===503){try{await refresh()}catch{}}
+    return false
+  }finally{
+    if(uploadId){try{await api('/api/base-color-texture/upload?'+new URLSearchParams({uploadId}),
+      {method:'DELETE',headers:{'X-Modeler-Token':auth}})}catch{}}
+    busy.value=false
+  }
+}
+
 async function writeMaterialSlot(intent){
   if(intent?.geometryMode==="edit"&&globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"]'))return
   const request=materialSlotActivationCommand(intent,materialSlotLiveState(),readMaterialSlots)
@@ -2336,7 +2419,7 @@ function setCam(view,fit=false){if(numericTransform.value)return;leaveSceneCamer
 function restoreNative(){
   exitLocalView()
   solidColorType.value='SINGLE'
-  shading.value=nativeLayout.value?.view?.shading==='WIREFRAME'?'WIREFRAME':'SOLID'
+  shading.value=nativeLayout.value?.view?.shading==='WIREFRAME'?'WIREFRAME':nativeLayout.value?.view?.shading==='MATERIAL'&&canMaterialPreview.value?'MATERIAL':'SOLID'
   if(nativeLayout.value?.view){
     leaveSceneCamera();
     if(nativeLayout.value.view.projection==='CAMERA'){vp?.nativeView({...nativeLayout.value.view,projection:'PERSP'});camera.value='iso';projection.value='persp';toggleSceneCamera();return}
@@ -2377,7 +2460,7 @@ function openShadeMenu(trigger){
 function shadeMenuKeys(e){
   if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.isComposing||!e.key.startsWith('Arrow'))return
   e.preventDefault();e.stopPropagation()
-  const next=shadeArrow(e.key)
+  const next=e.key==='ArrowDown'&&canMaterialPreview.value?'MATERIAL':shadeArrow(e.key)
   if(next&&!e.repeat)setShading(next)
 }
 function returnShadeFocus(e){
@@ -2387,10 +2470,10 @@ function returnShadeFocus(e){
   shadeTrigger=null
 }
 function setShading(value){
-  if(!['SOLID','WIREFRAME'].includes(value)||inCamera.value)return
+  if(!['SOLID','WIREFRAME','MATERIAL'].includes(value)||inCamera.value||value==='MATERIAL'&&!canMaterialPreview.value)return
   shadeMenu.value=false
   shading.value=value
-  status.value='着色：'+(value==='WIREFRAME'?'线框':'实心')+' · 未写入存档'
+  status.value='着色：'+(value==='WIREFRAME'?'线框':value==='MATERIAL'?'原生材质预览':'实心')+' · 未写入存档'
 }
 const solidColorReason=computed(()=>{
   if(inCamera.value||previewing.value)return '预览和相机视图保持原着色。'
@@ -8160,7 +8243,7 @@ function circleBlur(){vp?.finishCircleSelect()}
 watch([state,display,mode,tool,shading,xray,busy,localTarget,workspace,objectSelection,gridFillOpen,vertexBevelOpen,individualExtrudeOpen,individualInsetOpen,checkerOpen,shrinkFattenOpen,bisectOpen,sphereOpen,extrudeNormalsOpen,splitNonplanarOpen,deleteLooseOpen,degenerateDissolveOpen,solidifyFacesOpen,spinWireOpen,outsetOpen],()=>{vp?.checkCircleSelect()},{flush:'sync'})
 
 onMounted(async()=>{
-  try{vp=viewport(host.value,{quadChanged,toggleQuadView,loadReferenceImage:loadPackedReferenceImage,projectionViewChanged:()=>{uvViewProjectionRevision.value++},cubePlacementScope,cubePlacementPreview,commitCubePlacement,
+  try{vp=viewport(host.value,{quadChanged,toggleQuadView,loadReferenceImage:loadPackedReferenceImage,materialTextureScope,loadMaterialTexture,materialTextureStatus:value=>{materialPreviewMessage.value=value},projectionViewChanged:()=>{uvViewProjectionRevision.value++},cubePlacementScope,cubePlacementPreview,commitCubePlacement,
     cancelCubePlacement:(scope,reason)=>{if(scope===cubePlacementIntent.value)cancelCubePlacement(reason)},select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d,space,unavailable)=>{status.value=unavailable?'局部轴不可用：对象矩阵存在剪切或不可逆 · Esc 取消':'移动'+(axis?' '+(space==='LOCAL'?'局部 ':'世界 ')+axis.toUpperCase():'')+' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · Enter 确认，Esc 取消'},
     objectGrabPreview:(axis,d,valid)=>{status.value=valid?'物体移动 '+(axis?'世界 '+axis.toUpperCase():'视平面')+
       ' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
@@ -10768,6 +10851,8 @@ function runEditViewportAux(id){
             </div>
             <div class="canvasarea" :class="{'sidebar-visible':showViewportSidebar}" :style="{'--model-sidebar-size':viewportRegions.width+'px'}">
               <div class="view" ref="host" @pointerdown.capture="cancelMaterialSlotReadFromViewport" @keydown.capture="cancelMaterialSlotReadFromViewport" @pointermove="rememberSnapPointer" @pointerleave="clearSnapPointer"></div>
+              <div v-if="shading==='MATERIAL'" class="material-preview-status" role="status" :title="materialPreviewMessage"
+                style="position:absolute;left:8px;bottom:8px;max-width:75%;pointer-events:none;z-index:4;background:#282828dc;padding:3px 6px;color:#eee;font-size:11px;border-radius:3px"> {{materialPreviewMessage||'材质预览暂回退原始表面'}} </div>
               <DropdownMenuRoot v-model:open="meshContextOpen">
                 <DropdownMenuTrigger as-child>
                   <button class="mesh-context-anchor" type="button" tabindex="-1" :style="meshContextStyle" aria-label="编辑网格上下文菜单"></button>
@@ -11143,6 +11228,8 @@ function runEditViewportAux(id){
                   :link-mode-controls="materialLinkModeControls" :link-mode-pending="materialLinkModePending" @change-link-mode="openMaterialLinkMode"
                   :empty-add-controls="materialEmptyAddControls" :empty-add-pending="materialEmptyAddPending" @add-empty-slot="addEmptyMaterialSlot"
                   :rename-availability="materialRenameEligible" @rename-material="openMaterialRename"/>
+                <BaseColorTexturePanel v-if="state?.baseColorTextureEnabled===true" :scope="baseColorTextureScope"
+                  :load="loadBaseColorTexture" :load-content="loadBaseColorTextureContent" :commit="commitBaseColorTexture"/>
               </TabsContent>
               <TabsContent value="mods" class="content">
                 <h3>修改器</h3>
