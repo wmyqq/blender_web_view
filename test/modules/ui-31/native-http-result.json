@@ -1,0 +1,198 @@
+{
+  "status": "pass",
+  "checks": [
+    {
+      "kind": "native fixture",
+      "counts": [
+        32,
+        34,
+        9
+      ],
+      "selected": [
+        0,
+        2,
+        3,
+        5,
+        6,
+        8
+      ],
+      "sha256": "21e0c259b289d4648135e183733fc0b52e4a6b55898e5b66a7337ed477f54a82"
+    },
+    {
+      "kind": "initial confirmed native dissolve",
+      "angle": 5,
+      "counts": [
+        30,
+        31,
+        8
+      ],
+      "receipt": {
+        "id": "cfe38cc7-f966-4e3e-8d07-2fccac040cfe",
+        "operation": "limited_dissolve",
+        "object": "HingedStrip",
+        "params": {
+          "angle": 5
+        },
+        "fields": [
+          {
+            "key": "angle",
+            "type": "number",
+            "label": "最大角度",
+            "min": 0,
+            "max": 180,
+            "step": 1,
+            "unit": "°"
+          }
+        ],
+        "revision": 1
+      }
+    },
+    {
+      "kind": "rejected adjust",
+      "label": "stale revision",
+      "status": 409,
+      "noWrite": true
+    },
+    {
+      "kind": "rejected adjust",
+      "label": "unknown receipt",
+      "status": 409,
+      "noWrite": true
+    },
+    {
+      "kind": "rejected adjust",
+      "label": "wrong mesh identity",
+      "status": 409,
+      "noWrite": true
+    },
+    {
+      "kind": "rejected adjust",
+      "label": "too-low native threshold",
+      "status": 422,
+      "noWrite": true
+    },
+    {
+      "kind": "rejected adjust",
+      "label": "out-of-range",
+      "status": 422,
+      "noWrite": true
+    },
+    {
+      "kind": "rejected adjust",
+      "label": "boolean",
+      "status": 422,
+      "noWrite": true
+    },
+    {
+      "kind": "rejected adjust",
+      "label": "extra params",
+      "status": 422,
+      "noWrite": true
+    },
+    {
+      "kind": "rejected adjust",
+      "label": "bad origin",
+      "status": 403,
+      "noWrite": true
+    },
+    {
+      "kind": "same angle no-op",
+      "angle": 5,
+      "revision": 1,
+      "noWrite": true
+    },
+    {
+      "kind": "replacement from original",
+      "angle": 60,
+      "counts": [
+        26,
+        25,
+        6
+      ],
+      "revision": 2,
+      "historyLength": 2,
+      "archiveSha256": "3e9c089cfee0999a5b46786b3b0e445bcbe3329ba0fda244a27751a1d5f78d20"
+    },
+    {
+      "kind": "replacement from original",
+      "angle": 30,
+      "counts": [
+        28,
+        28,
+        7
+      ],
+      "revision": 3,
+      "historyLength": 2,
+      "archiveSha256": "4961b1dbad48cfb8c18dbd0866d16b4d20ad1eb9c1376943832adf5009734bec"
+    },
+    {
+      "kind": "replacement from original",
+      "angle": 5,
+      "counts": [
+        30,
+        31,
+        8
+      ],
+      "revision": 4,
+      "historyLength": 2,
+      "archiveSha256": "3e500d1cbc8bffb3ce5d2271579578058cc619f052518d0ca86de987439377f7"
+    },
+    {
+      "kind": "replacement from original",
+      "angle": 60,
+      "counts": [
+        26,
+        25,
+        6
+      ],
+      "revision": 5,
+      "historyLength": 2,
+      "archiveSha256": "eed02d30411f0575f67b346f36356ed1481cb4a9cfdda4ea84dc6c961e26fa21"
+    },
+    {
+      "kind": "replacement from original",
+      "angle": 30,
+      "counts": [
+        28,
+        28,
+        7
+      ],
+      "revision": 6,
+      "historyLength": 2,
+      "archiveSha256": "9ca5db3952e59f37521f5fe503b1335e8b95430f4b5362c242a925626bbf9360"
+    },
+    {
+      "kind": "rejected adjust",
+      "label": "old revision after replacement",
+      "status": 409,
+      "noWrite": true
+    },
+    {
+      "kind": "single undo / redo",
+      "revision": 8,
+      "undoOriginalBytes": true,
+      "redoFinalBytes": true,
+      "receiptInvalidated": true
+    },
+    {
+      "kind": "rejected adjust",
+      "label": "old receipt after undo/redo",
+      "status": 409,
+      "noWrite": true
+    },
+    {
+      "kind": "ordinary edit invalidates F9 receipt",
+      "revision": 11,
+      "oldId": "fcccae70-6b26-4540-9774-6c0bae8d1da6"
+    },
+    {
+      "kind": "rejected adjust",
+      "label": "old receipt after unrelated write",
+      "status": 409,
+      "noWrite": true
+    }
+  ],
+  "source": "4db77d53c66b1953a48b9822f29e9cb939d51a6ea682aff8ebabb9e423d8158a",
+  "blender": "4.3.2",
+  "finalRevision": 11
+}

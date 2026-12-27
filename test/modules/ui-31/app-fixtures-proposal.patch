@@ -1,0 +1,165 @@
+--- a/test/modules/ui-delete-menu/app-route.test.mjs
++++ b/test/modules/ui-delete-menu/app-route.test.mjs
+@@ -107,6 +107,8 @@
+  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
+  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  Object.assign(args,{openUvPointerMenu:()=>false,openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+   collapseState:ref({phase:'idle'}),...wireLogic,...subdivideLogic,createSubdivideController,...bridgeLogic,createBridgeEdgeLoopsController,createWireProofController,deleteLoopEligibility,sameDeleteLoopScope,createDeleteLoopController,err:ref(''),
+   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
+--- a/test/modules/ui-edge-menu/app-route.test.mjs
++++ b/test/modules/ui-edge-menu/app-route.test.mjs
+@@ -42,6 +42,8 @@
+  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
+  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  Object.assign(args,{openUvPointerMenu:()=>false,subdivideMeshMenuAvailable:ref(false),openSubdivideMesh:()=>{calls.push(["subdivide-mesh"]);return true},bridgeEdgeLoopsMenuAvailable:ref(false),subdivideWireMenuAvailable:ref(false),openSubdivideWire:()=>{calls.push(['subdivide-wire']);return true},
+   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
+   mode:ref('e'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
+--- a/test/modules/ui-edit-add-pointer/app-route.test.mjs
++++ b/test/modules/ui-edit-add-pointer/app-route.test.mjs
+@@ -29,6 +29,8 @@
+  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
+  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+   host:ref({querySelector:()=>canvas}),
+   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
+--- a/test/modules/ui-face-menu/app-route.test.mjs
++++ b/test/modules/ui-face-menu/app-route.test.mjs
+@@ -44,6 +44,8 @@
+  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
+  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  Object.assign(args,{openUvPointerMenu:()=>false,bridgeEdgeLoopsMenuAvailable:ref(false),openBridgeEdgeLoops:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
+   mode:ref('f'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
+--- a/test/modules/ui-hover-linked/app-route.test.mjs
++++ b/test/modules/ui-hover-linked/app-route.test.mjs
+@@ -36,6 +36,8 @@
+  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
+  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,
+   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
+   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
+--- a/test/modules/ui-key-context/keyboard-scope.test.mjs
++++ b/test/modules/ui-key-context/keyboard-scope.test.mjs
+@@ -28,6 +28,8 @@
+  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
+  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
+   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
+--- a/test/modules/ui-loop-cancel/keyboard-loop.test.mjs
++++ b/test/modules/ui-loop-cancel/keyboard-loop.test.mjs
+@@ -8,8 +8,8 @@
+ import {switchMeshSelection} from '../../../src/mesh-selection-domains.mjs'
+ const {ref,shallowRef,computed,watch,effectScope}=createRequire(import.meta.url)('vue')
+ const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
+-const core=appDeclarations(app,['keyboard','setMode','setDisplay','selectedOp','setTool','modes'])
+-const loop=appRange(app,app.source.indexOf('const loopSession='),app.source.indexOf('function configureLastAdd()'))
++const core=appDeclarations(app,['keyboard','setMode','setDisplay','selectedOp','setTool','modes','lastEditBoxAdd'])
++const loop=appRange(app,app.source.indexOf('const loopSession='),app.source.indexOf('// UI-31: the server owns')>=0?app.source.indexOf('// UI-31: the server owns'):app.source.indexOf('const lastEditBoxAdd='))
+ const nodes=[...core.nodes,...loop.nodes].sort((a,b)=>a.start-b.start)
+ const extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
+ // Deliberately explicit App dependency list. CORE12 rejects newly referenced
+@@ -31,6 +31,8 @@
+  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
+  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
+   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
+--- a/test/modules/ui-merge-menu/app-route.test.mjs
++++ b/test/modules/ui-merge-menu/app-route.test.mjs
+@@ -43,6 +43,8 @@
+  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
+  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
+   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
+--- a/test/modules/ui-mode-pie/app-route.test.mjs
++++ b/test/modules/ui-mode-pie/app-route.test.mjs
+@@ -34,6 +34,8 @@
+  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
+  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
+   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
+--- a/test/modules/ui-object-context/app-route.test.mjs
++++ b/test/modules/ui-object-context/app-route.test.mjs
+@@ -41,6 +41,8 @@
+  const region=element('div',{'data-ui-region':'viewport'},doc.body),canvas=element('canvas',{},region)
+  const sidebar=element('div',{'data-ui-region':'sidebar'},doc.body),foreign=element('canvas',{},sidebar),input=element('input',{},sidebar)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  const materialMesh=structuredClone(originalMesh)
+  if(materialBearing)materialMesh.materialSlotInfo={activeIndex:0,slots:[{index:0,link:'DATA',dataMaterialName:'Exact Material',material:{name:'Exact Material',origin:unsupported?'LINKED':'LOCAL'}}]}
+  const state=shallowRef({cursorObjectSelectedAvailable:true,objectDeleteEnabled:enabled,materialPreserveEnabled:preserve,revision:7,scene:'Scene',frame:1,mesh:materialMesh,
+--- a/test/modules/ui-pivot-pie/app-route.test.mjs
++++ b/test/modules/ui-pivot-pie/app-route.test.mjs
+@@ -29,6 +29,8 @@
+  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
+  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
+   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
+--- a/test/modules/ui-similar-menu/app-route.test.mjs
++++ b/test/modules/ui-similar-menu/app-route.test.mjs
+@@ -43,6 +43,8 @@
+  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
+  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
+   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
+--- a/test/modules/ui-vertex-menu/app-route.test.mjs
++++ b/test/modules/ui-vertex-menu/app-route.test.mjs
+@@ -44,6 +44,8 @@
+  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
+  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  Object.assign(args,{openUvPointerMenu:()=>false,extrudeVertexMenuAvailable:ref(false),openEdgeMenu:()=>false,openFaceMenu:()=>false,selectHoveredLinked:()=>false,
+   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
+   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
+--- a/test/modules/ui-view-pie/app-route.test.mjs
++++ b/test/modules/ui-view-pie/app-route.test.mjs
+@@ -29,6 +29,8 @@
+  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
+  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
+  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
++ // UI-31 is deliberately closed in this unrelated operation fixture.
++ Object.assign(args,{adjustLastState:ref({open:false,phase:'closed'}),adjustLastCanOpen:ref(false)})
+  Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
+   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),

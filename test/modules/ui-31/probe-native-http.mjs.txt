@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {spawn,execFileSync} from 'node:child_process'
+import {once} from 'node:events'
+import {readFile,writeFile,readdir,mkdir,mkdtemp,copyFile} from 'node:fs/promises'
+import {join,resolve} from 'node:path'
+import {tmpdir} from 'node:os'
+const [app,fixture,nativeScript]=process.argv.slice(2).map(x=>resolve(x))
+assert.ok(app&&fixture&&nativeScript)
+const work=await mkdtemp(join(tmpdir(),'ui31-native-http-')),archive=join(work,'archive'),source=join(work,'source.blend')
+await mkdir(archive);await copyFile(join(fixture,'source.blend'),source)
+const env={...process.env,XDG_CONFIG_HOME:join(work,'xdg'),XDG_CACHE_HOME:join(work,'cache'),
+ BLENDER_USER_CONFIG:join(work,'config'),MODELER_DATA:archive,BLEND_SOURCE:source,BLENDER_BIN:process.env.BLENDER_BIN||'blender',PORT:'0'}
+const child=spawn(process.execPath,['server/index.mjs'],{cwd:app,env,stdio:['ignore','pipe','pipe']})
+let stderr='',stdout=''
+child.stderr.on('data',s=>stderr=(stderr+s).slice(-8000))
+const hash=b=>createHash('sha256').update(b).digest('hex')
+const result={status:'unknown',checks:[],source:hash(await readFile(source)),blender:'4.3.2'}
+try{
+ const origin=await new Promise((ok,bad)=>{
+  const timer=setTimeout(()=>bad(Error('server start '+stderr)),45000)
+  child.stdout.on('data',s=>{stdout=(stdout+s).slice(-8000);const m=stdout.match(/MODELER_READY (http:\/\/127\.0\.0\.1:\d+)/);if(m){clearTimeout(timer);ok(m[1])}})
+  child.once('error',e=>{clearTimeout(timer);bad(e)})
+  child.once('exit',code=>{clearTimeout(timer);bad(Error('server exited '+code+' '+stderr))})
+ })
+ const obj='HingedStrip',ids=[0,2,3,5,6,8]
+ const req=(url,opts={})=>fetch(origin+url,{...opts,headers:{...opts.headers,Connection:'close'},signal:AbortSignal.timeout(45000)})
+ const state=async(name=obj)=>{const r=await req('/api/state?object='+encodeURIComponent(name));const j=await r.json();assert.equal(r.status,200,JSON.stringify(j));return j}
+ const init=await state()
+ assert.equal(init.revision,0);assert.equal(init.adjustLastOperationEnabled,true);assert.equal(init.lastOperation,null)
+ const headers={Origin:origin,'X-Modeler-Token':init.token,'Content-Type':'application/json'}
+ const download=async()=>{const r=await req('/api/download');assert.equal(r.status,200);return Buffer.from(await r.arrayBuffer())}
+ const seal=async()=>({bytes:hash(await download()),journal:hash(await readFile(join(archive,'history.json'))),
+  checkpoints:Object.fromEntries(await Promise.all((await readdir(archive)).filter(n=>n.endsWith('.blend')).sort().map(async n=>[n,hash(await readFile(join(archive,n)))]))),
+  source:hash(await readFile(source))})
+ const edit=async(op,revision,data,name=obj,override={})=>{
+  const r=await req('/api/edit',{method:'POST',headers:{...headers,...override},body:JSON.stringify({op,revision,object:name,data})})
+  return {status:r.status,body:await r.json()}
+ }
+ const readNative=async(angle,label)=>{
+  const b=await download(),f=join(work,label+'.blend'),out=join(work,label+'.json')
+  await writeFile(f,b)
+  execFileSync(env.BLENDER_BIN,['-b','-t','2','--factory-startup','-Y','--python-exit-code','13','--python',nativeScript,'--','inspect',f,out],
+   {env,timeout:45000,stdio:['ignore','pipe','pipe']})
+  const actual=JSON.parse(await readFile(out,'utf8')),expected=JSON.parse(await readFile(join(fixture,angle==='original'?'original.json':'angle-'+angle+'.json'),'utf8'))
+  assert.deepEqual(actual,expected,'native archive differs from oracle '+label)
+  return actual.objects[obj].counts
+ }
+ const original=await seal(), originalRead=await readNative('original','original')
+ result.checks.push({kind:'native fixture',counts:originalRead,selected:ids,sha256:original.bytes})
+ const start=await edit('limited_dissolve',0,{mode:'f',ids,angle:5})
+ assert.equal(start.status,200,JSON.stringify(start.body).slice(0,1200))
+ assert.equal(start.body.revision,1);assert.equal(start.body.history.length,2);assert.equal(start.body.cursor,1)
+ const firstReceipt=start.body.lastOperation
+ assert.equal(firstReceipt.operation,'limited_dissolve');assert.equal(firstReceipt.object,obj);assert.equal(firstReceipt.params.angle,5)
+ assert.equal(firstReceipt.revision,1);assert.match(firstReceipt.id,/^[0-9a-f-]{36}$/)
+ assert.equal(firstReceipt.fields[0].key,'angle')
+ const first=await seal()
+ assert.equal(Object.keys(first.checkpoints).length,2)
+ result.checks.push({kind:'initial confirmed native dissolve',angle:5,counts:await readNative(5,'initial'),receipt:firstReceipt})
+ const adjust=(revision,angle,id=firstReceipt.id,name=obj,override={})=>edit('adjust_last_operation',revision,{id,params:{angle}},name,override)
+ const refuse=async(label,action,allowed,stamp,receipt)=>{
+  const r=await action();assert.ok(allowed.includes(r.status),label+' got '+r.status+JSON.stringify(r.body).slice(0,500))
+  assert.deepEqual(await seal(),stamp,label+' mutated archive')
+  assert.deepEqual((await state()).lastOperation,receipt,label+' mutated receipt')
+  result.checks.push({kind:'rejected adjust',label,status:r.status,noWrite:true})
+ }
+ await refuse('stale revision',()=>adjust(0,30),[409],first,firstReceipt)
+ await refuse('unknown receipt',()=>adjust(1,30,'00000000-0000-4000-a000-000000000001'),[409],first,firstReceipt)
+ await refuse('wrong mesh identity',()=>adjust(1,30,firstReceipt.id,'Unrelated'),[409,422],first,firstReceipt)
+ await refuse('too-low native threshold',()=>adjust(1,1),[422],first,firstReceipt)
+ await refuse('out-of-range',()=>adjust(1,181),[400,422],first,firstReceipt)
+ await refuse('boolean',()=>adjust(1,true),[400,422],first,firstReceipt)
+ await refuse('extra params',()=>edit('adjust_last_operation',1,{id:firstReceipt.id,params:{angle:30,ids}}),[400,422],first,firstReceipt)
+ await refuse('bad origin',()=>adjust(1,30,firstReceipt.id,obj,{Origin:'https://example.invalid'}),[403],first,firstReceipt)
+ const same=await adjust(1,5)
+ assert.equal(same.status,200);assert.equal(same.body.revision,1);assert.deepEqual(await seal(),first)
+ assert.deepEqual(same.body.lastOperation,firstReceipt)
+ result.checks.push({kind:'same angle no-op',angle:5,revision:1,noWrite:true})
+ let rev=1,last=firstReceipt,stamp=first
+ for(const [angle,label] of [[60,'up60'],[30,'down30'],[5,'down5'],[60,'up60-again'],[30,'final30']]){
+  const response=await adjust(rev,angle)
+  assert.equal(response.status,200,label+': '+JSON.stringify(response.body).slice(0,1200))
+  const r=response.body;assert.equal(r.revision,++rev);assert.equal(r.cursor,1);assert.equal(r.history.length,2)
+  assert.equal(r.lastOperation.id,firstReceipt.id);assert.equal(r.lastOperation.revision,rev);assert.equal(r.lastOperation.params.angle,angle)
+  const newStamp=await seal();assert.equal(Object.keys(newStamp.checkpoints).length,2)
+  assert.equal(newStamp.checkpoints[Object.keys(original.checkpoints)[0]],original.bytes)
+  assert.notEqual(newStamp.bytes,stamp.bytes)
+  result.checks.push({kind:'replacement from original',angle,counts:await readNative(angle,label),revision:rev,historyLength:r.history.length,archiveSha256:newStamp.bytes})
+  last=r.lastOperation;stamp=newStamp
+ }
+ const final=stamp
+ await refuse('old revision after replacement',()=>adjust(rev-1,60),[409],final,last)
+ const undo=await edit('undo',rev,{})
+ assert.equal(undo.status,200);assert.equal(undo.body.revision,++rev);assert.equal(undo.body.lastOperation,null)
+ assert.equal((await seal()).bytes,original.bytes)
+ assert.deepEqual(await readNative('original','undo'),originalRead)
+ const redo=await edit('redo',rev,{})
+ assert.equal(redo.status,200);assert.equal(redo.body.revision,++rev);assert.equal(redo.body.lastOperation,null)
+ assert.equal((await seal()).bytes,final.bytes)
+ await readNative(30,'redo')
+ result.checks.push({kind:'single undo / redo',revision:rev,undoOriginalBytes:true,redoFinalBytes:true,receiptInvalidated:true})
+ const afterRedo=await seal()
+ await refuse('old receipt after undo/redo',()=>adjust(rev,60),[409],afterRedo,null)
+ const undoAgain=await edit('undo',rev,{})
+ assert.equal(undoAgain.status,200);rev++
+ const another=await edit('limited_dissolve',rev,{mode:'f',ids,angle:5})
+ assert.equal(another.status,200,JSON.stringify(another.body).slice(0,1200));rev++
+ assert.ok(another.body.lastOperation);assert.notEqual(another.body.lastOperation.id,firstReceipt.id)
+ const ordinary=await edit('move',rev,{mode:'v',ids:[0],delta:[.1,0,0]},'Unrelated')
+ assert.equal(ordinary.status,200,JSON.stringify(ordinary.body).slice(0,1200));rev++
+ assert.equal(ordinary.body.lastOperation,null)
+ result.checks.push({kind:'ordinary edit invalidates F9 receipt',revision:rev,oldId:another.body.lastOperation.id})
+ const afterOrdinary=await seal()
+ await refuse('old receipt after unrelated write',()=>adjust(rev,30,another.body.lastOperation.id),[409],afterOrdinary,null)
+ assert.equal(hash(await readFile(source)),result.source)
+ result.status='pass';result.finalRevision=rev
+ console.log('UI31_NATIVE_HTTP_PASS',JSON.stringify(result),work)
+}catch(error){result.status='fail';result.error=String(error);console.error('UI31_NATIVE_HTTP_FAIL',error,work);process.exitCode=1}
+finally{
+ await writeFile(join(work,'result.json'),JSON.stringify(result,null,2)+'\n')
+ if(child.exitCode===null){child.kill('SIGTERM');await Promise.race([once(child,'exit'),new Promise(r=>setTimeout(()=>{child.kill('SIGKILL');r()},4000))])}
+}
