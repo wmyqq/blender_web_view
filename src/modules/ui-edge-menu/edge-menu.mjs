@@ -4,7 +4,7 @@ export const edgeRows=Object.freeze([
  ['EXTRUDE','挤出边','Extrude Edges',true],
  ['BEVEL','边倒角','Bevel Edges',true],
  ['BRIDGE','桥接边循环','Bridge Edge Loops',true],
- ['SCREW','螺旋','Screw',false],
+ ['SCREW','螺旋','Screw',true],
  ['SUBDIVIDE','细分','Subdivide',true,true],
  ['SUBDIVIDE_RING','细分边环','Subdivide Edge-Ring',false],
  ['UNSUBDIVIDE','反细分','Un-Subdivide',true],
