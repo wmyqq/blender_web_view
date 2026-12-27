@@ -1,0 +1,191 @@
+{
+  "cases": [
+    {
+      "object": "01 adjacent explicit faces",
+      "mode": "f",
+      "before": [
+        38,
+        46,
+        15
+      ],
+      "after": [
+        47,
+        61,
+        21
+      ],
+      "maxPositionDelta": 0
+    },
+    {
+      "object": "02 disjoint quad concave ngon triangle",
+      "mode": "f",
+      "before": [
+        38,
+        46,
+        15
+      ],
+      "after": [
+        86,
+        124,
+        45
+      ],
+      "maxPositionDelta": 0
+    },
+    {
+      "object": "03 disabled create ngon",
+      "mode": "f",
+      "before": [
+        38,
+        46,
+        15
+      ],
+      "after": [
+        60,
+        80,
+        27
+      ],
+      "maxPositionDelta": 0
+    },
+    {
+      "object": "04 partial quad inner vert",
+      "mode": "e",
+      "before": [
+        38,
+        46,
+        15
+      ],
+      "after": [
+        44,
+        56,
+        19
+      ],
+      "maxPositionDelta": 0
+    },
+    {
+      "object": "05 partial quad path",
+      "mode": "e",
+      "before": [
+        38,
+        46,
+        15
+      ],
+      "after": [
+        42,
+        53,
+        18
+      ],
+      "maxPositionDelta": 0
+    },
+    {
+      "object": "06 partial quad straight cut",
+      "mode": "e",
+      "before": [
+        38,
+        46,
+        15
+      ],
+      "after": [
+        42,
+        52,
+        17
+      ],
+      "maxPositionDelta": 0
+    },
+    {
+      "object": "07 partial quad fan",
+      "mode": "e",
+      "before": [
+        38,
+        46,
+        15
+      ],
+      "after": [
+        42,
+        54,
+        19
+      ],
+      "maxPositionDelta": 0
+    },
+    {
+      "object": "08 mixed explicit vertices",
+      "mode": "v",
+      "before": [
+        38,
+        46,
+        15
+      ],
+      "after": [
+        46,
+        56,
+        17
+      ],
+      "maxPositionDelta": 0
+    },
+    {
+      "object": "09 vertex selected branch wires",
+      "mode": "v",
+      "before": [
+        38,
+        46,
+        15
+      ],
+      "after": [
+        47,
+        55,
+        15
+      ],
+      "maxPositionDelta": 0
+    },
+    {
+      "object": "10 seeded fractal along normals",
+      "mode": "f",
+      "before": [
+        38,
+        46,
+        15
+      ],
+      "after": [
+        80,
+        124,
+        51
+      ],
+      "maxPositionDelta": 0
+    },
+    {
+      "object": "11 mixed nonmanifold and surface wire",
+      "mode": "e",
+      "before": [
+        38,
+        46,
+        15
+      ],
+      "after": [
+        41,
+        49,
+        15
+      ],
+      "maxPositionDelta": 0
+    },
+    {
+      "object": "12 one hundred legal cuts",
+      "mode": "e",
+      "before": [
+        38,
+        46,
+        15
+      ],
+      "after": [
+        138,
+        146,
+        15
+      ],
+      "maxPositionDelta": 0
+    }
+  ],
+  "zeroWriteChecks": 70,
+  "blender": "4.3.2",
+  "redo": 12,
+  "undo": 12,
+  "mesh45Compatible": true,
+  "disabled": true,
+  "workerRestart": true
+}
