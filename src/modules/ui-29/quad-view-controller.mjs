@@ -24,6 +24,7 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
  const records=new Map(),functions=new Map()
  let activeId=primaryId,enabled=false,linked=false,closed=false,transition=false,syncing=false
  let savedPose=null,savedMeta=null,meshArgs=null,stateArgs=null,lastSide='top'
+ let draftOwner=null
  let layout
  const active=()=>records.get(activeId)
  const recordPose=p=>clonePose(p?.vp?.currentNativePose?.())
@@ -38,7 +39,24 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
     .filter(id=>records.has(id)).map(id=>({id,...safeMeta(records.get(id)),pose:recordPose(records.get(id))}))}
  }
  function notify(){if(!closed&&!transition)onChange(snapshot())}
- function updateLabel(p){layout?.setLabel(p.id,labelFor(p))}
+ function clearPassiveDraft(){
+  if(draftOwner===null)return
+  const previous=draftOwner;draftOwner=null
+  for(const pane of records.values())if(pane.id!==previous)pane.vp?.quadDraftPreview?.(null)
+ }
+ function relayDraft(p,draft){
+  if(!enabled||closed||transition||activeId!==p.id)return
+  if(draft==null){clearPassiveDraft();return}
+  if(draft.kind!=='vertices'&&draft.kind!=='matrix')return
+  if(draftOwner!==null&&draftOwner!==p.id)clearPassiveDraft()
+  draftOwner=p.id
+  for(const pane of records.values())if(pane!==p)pane.vp?.quadDraftPreview?.(draft)
+ }
+ function publishPaneGizmo(p){
+  if(!closed&&records.get(p.id)===p&&p.lastGizmo)
+   layout?.setGizmo?.(p.id,p.lastGizmo[0],view=>choosePaneView(p.id,view),safeMeta(p))
+ }
+ function updateLabel(p){layout?.setLabel(p.id,labelFor(p));publishPaneGizmo(p)}
  function syncCenters(origin,reconcile=false){
   if(!enabled||!linked||closed||transition||syncing||!sideIds.includes(origin?.id))return
   const c=centerOf(origin)
@@ -79,6 +97,10 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
  function activate(id){
   const p=records.get(id)
   if(!p)return false
+  const prior=active()
+  // The preceding gesture may have finished before its next render
+  // emitted the null draft. Never promote a stale passive overlay.
+  if(prior!==p)clearPassiveDraft()
   activeId=id
   if(sideIds.includes(id)){lastSide=id;syncCenters(p)}
   emitGizmo(p)
@@ -86,6 +108,13 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
   // new active camera even if its native projection did not move.
   handlers.projectionViewChanged?.()
   notify()
+  // Tool-handle scopes are gated by active pane. After App camera refs
+  // receive the new pane, reapply unchanged shared state so the prior
+  // renderer clears handles and the new renderer gets its own.
+  if(stateArgs&&prior!==p){
+   prior?.vp?.setState(...stateArgs)
+   p.vp?.setState(...stateArgs)
+  }
   return true
  }
  layout=createLayout(host,{primary:primaryId,onActivate:(id,meta)=>canActivate(id,meta.reason),
@@ -97,7 +126,15 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
   const live=()=>!closed&&!transition&&activeId===id&&records.get(id)===p&&!!p.vp
   const wrapped=new Proxy({},{
    get(_target,key){
-    if(key==='gizmo')return (...args)=>{p.lastGizmo=args;if(live())handlers.gizmo?.(...args)}
+    if(key==='gizmo')return (...args)=>{
+     p.lastGizmo=args
+     // Per-pane gizmos are display-only; inactive renderers may publish
+     // their own axes but never call the shared App gizmo callback.
+     publishPaneGizmo(p)
+     if(live())handlers.gizmo?.(...args)
+    }
+    if(key==='quadDraftActive')return ()=>enabled&&live()
+    if(key==='quadDraftChanged')return draft=>{if(live()&&enabled)relayDraft(p,draft)}
     if(key==='orbitStarted')return (projection,key='iso')=>{
      p.view=key;p.projection=projection;updateLabel(p)
      if(live()){
@@ -154,13 +191,16 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
  }
  function quadExit(options={}){
   const force=options===true||options?.force===true
-  const restore=options?.restore??!force
+  // Blender's locked quad retains the *current* User (top-right) region
+  // when collapsing to one view. In particular, do not discard changes
+  // made to User while the active region happened to be another pane.
+  const restore=options?.restoreOriginal===true||options?.restore===true
   if(closed||!enabled||(!force&&!canChange('exit',primaryId)))return false
   transition=true
   try{
    // Suppress every retiring pane's callbacks (including global blur and
    // cancellation listeners). Preserve the permanent primary renderer.
-   activeId=primaryId;enabled=false
+   clearPassiveDraft();activeId=primaryId;enabled=false
    for(const id of sideIds){
     const p=records.get(id)
     if(p){try{p.vp.close()}catch{}finally{records.delete(id)}}
@@ -179,6 +219,15 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
   if(closed||!enabled||!records.has(id))return false
   return layout.activate(id,{focus:true,reason:'programmatic'})
  }
+ function choosePaneView(id,view){
+  if(closed||!enabled||!records.has(id)||!Object.hasOwn(names,view)||!canChange('gizmo',id))return false
+  // Even an active-pane gizmo honors the modal guard (normal pointer
+  // activation is a no-op for the current pane). Reorder and focus before
+  // applying the view so App's trusted first canvas and refs are current.
+  if(!layout.activate(id,{focus:true,reason:'gizmo'}))return false
+  if(activeId!==id)return false
+  return invoke('view',[view,false])!==false
+ }
  function quadSetLinked(value){
   if(typeof value!=='boolean'||closed||!enabled||!canChange('link-center'))return false
   if(linked===value)return true
@@ -191,13 +240,14 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
  function close(){
   if(closed)return
   closed=true;transition=true
+  clearPassiveDraft()
   for(const p of records.values()){try{p.vp.close()}catch{}}
   records.clear();functions.clear()
   layout.close()
   delete host.dataset.tool
  }
  function broadcast(key,args){
-  if(key==='setMesh')meshArgs=[args[0],Boolean(args[1]),args[2]||[]]
+  if(key==='setMesh'){clearPassiveDraft();meshArgs=[args[0],Boolean(args[1]),args[2]||[]]}
   if(key==='setState'){stateArgs=args;if(args[0]?.tool!=null)host.dataset.tool=args[0].tool}
   const p=active()
   if(!enabled||records.size===1){

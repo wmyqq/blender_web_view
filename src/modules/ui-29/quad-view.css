@@ -87,3 +87,56 @@
 @media(max-width:420px){
  .quad-center-link{bottom:2px;padding:2px 4px;font-size:10px}
 }
+
+/* Live projected axes from the renderer; numbers use the same 80×72 native
+ * navigation space as the single viewport. Empty space remains transparent
+ * to navigation/picking; only the six axis hit targets consume input. */
+.quad-pane-gizmo{
+ position:absolute;
+ right:4px;
+ top:4px;
+ width:80px;
+ height:72px;
+ z-index:6;
+ isolation:isolate;
+ pointer-events:none;
+ --quad-gizmo-x:#ff3352;
+ --quad-gizmo-y:#8bdc00;
+ --quad-gizmo-z:#2890ff;
+}
+.quad-pane-gizmo[hidden],.quad-view-root[data-quad-view="single"] .quad-pane-gizmo{display:none}
+.quad-pane-gizmo svg{position:absolute;inset:0;pointer-events:none}
+.quad-pane-gizmo path:nth-child(-n+2){stroke:var(--quad-gizmo-x)}
+.quad-pane-gizmo path:nth-child(n+3):nth-child(-n+4){stroke:var(--quad-gizmo-y)}
+.quad-pane-gizmo path:nth-child(n+5){stroke:var(--quad-gizmo-z)}
+.quad-pane-gizmo .quad-pane-axis{
+ position:absolute;
+ transform:translate(-50%,-50%);
+ border:0;
+ border-radius:100%;
+ width:22px;
+ height:22px;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ padding:0;
+ pointer-events:auto;
+ color:#161616;
+ font-size:11px;
+ font-weight:650;
+ box-shadow:inset 0 0 0 1px #00000015;
+ background:var(--quad-gizmo-axis,var(--quad-axis-color));
+}
+.quad-pane-axis[aria-label$="X"]{--quad-gizmo-axis:var(--quad-gizmo-x)}
+.quad-pane-axis[aria-label$="Y"]{--quad-gizmo-axis:var(--quad-gizmo-y)}
+.quad-pane-axis[aria-label$="Z"]{--quad-gizmo-axis:var(--quad-gizmo-z)}
+.quad-pane-gizmo .quad-pane-axis.negative{
+ width:18px;height:18px;font-size:9px;color:var(--quad-gizmo-axis);
+ background:#303030;border:1px solid var(--quad-gizmo-axis);
+}
+.quad-pane-gizmo .quad-pane-axis:hover{outline:1px solid #fff;outline-offset:1px}
+.quad-pane-gizmo .quad-pane-axis[aria-pressed="true"]{outline:1px solid #e7e7e7;outline-offset:1px}
+.quad-pane-gizmo .quad-pane-axis:focus-visible{outline:2px solid #fff;outline-offset:2px;z-index:100!important}
+@media(max-width:420px){
+ .quad-pane-gizmo{top:2px;right:2px;transform:scale(.78);transform-origin:top right}
+}
