@@ -7,7 +7,7 @@ const defaults=Object.freeze({top:'top',front:'front',right:'side'})
 // regions, not each other's hidden/depth axis.
 const sideAxes=Object.freeze({top:[0,1],front:[0,2],right:[1,2]})
 const names=Object.freeze({top:'顶视',bottom:'底视',front:'前视',back:'后视',side:'右视',left:'左视',iso:'用户'})
-const shared=new Set(['setMesh','setState','linearPreview','insetPreview','weldPreview','duplicatePreview','clearCubePlacement'])
+const shared=new Set(['setMesh','setState','setReferenceImages','linearPreview','insetPreview','weldPreview','duplicatePreview','clearCubePlacement'])
 const poseMethods=new Set(['view','nativeView','project','stepPan','stepRoll','stepOpposite','alignActiveView','stepOrbit',
   'focus','frameAll','frameSelected','localView','showSceneCamera','filmAction'])
 const sameCenter=(a,b)=>!!a&&!!b&&a.length===3&&b.length===3&&a.every((v,i)=>Math.abs(v-b[i])<=1e-10)
@@ -23,7 +23,7 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
  if(typeof createViewport!=='function'||typeof canSwitch!=='function'||typeof onChange!=='function')throw Error('Invalid Quad View adapter')
  const records=new Map(),functions=new Map()
  let activeId=primaryId,enabled=false,linked=false,rotationLocked=true,closed=false,transition=false,syncing=false
- let savedPose=null,savedMeta=null,meshArgs=null,stateArgs=null,lastSide='top'
+ let savedPose=null,savedMeta=null,meshArgs=null,stateArgs=null,referenceArgs=null,lastSide='top'
  let draftOwner=null
  let layout
  const active=()=>records.get(activeId)
@@ -154,6 +154,11 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
      }
     }
     const fn=handlers[key]
+    // Each region renders its own reference layer. Its specific packed-image
+    // HTTP reader retains the App revision/document authorization and may run
+    // for passive panes during creation. Other App/tool handlers stay active-only.
+    if(key==='loadReferenceImage'&&typeof fn==='function')
+     return (...args)=>!closed&&records.get(id)===p?fn(...args):undefined
     return typeof fn==='function'?(...args)=>live()?fn(...args):undefined:fn
    }
   })
@@ -175,6 +180,7 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
     const p=build(id)
     if(meshArgs)p.vp.setMesh(meshArgs[0],false,meshArgs[2])
     if(stateArgs)p.vp.setState(...stateArgs)
+    if(referenceArgs)p.vp.setReferenceImages?.(...referenceArgs)
     // Native pose provides shared starting target/span/lens; presets
     // change only orientation/projection and retain the initial framing.
     p.vp.nativeView(pose)
@@ -285,6 +291,7 @@ export function createQuadViewController(host,handlers,{createViewport,canSwitch
  function broadcast(key,args){
   if(key==='setMesh'){clearPassiveDraft();meshArgs=[args[0],Boolean(args[1]),args[2]||[]]}
   if(key==='setState'){stateArgs=args;if(args[0]?.tool!=null)host.dataset.tool=args[0].tool}
+  if(key==='setReferenceImages')referenceArgs=args
   const p=active()
   if(!enabled||records.size===1){
    const result=p.vp[key]?.(...args)
