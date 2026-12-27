@@ -61,7 +61,7 @@ const kind=r=>r.props['data-vertex-pointer-kind']
 const order=['EXTRUDE','DUPLI_EXTRUDE_CURSOR','BEVEL','NEW_EDGE_FACE','CONNECT_PATH','CONNECT_PAIRS','RIP','RIP_FILL','RIP_EXTEND','SLIDE','SMOOTH','SMOOTH_LAPLACIAN','CREASE','BLEND_SHAPE','PROPAGATE_SHAPES','VERTEX_GROUPS','HOOKS','VERTEX_PARENT']
 test('compiled Vue exact native Vertex menu order, unsupported injection disabled and one focus-safe supported dispatch',async t=>{
  const h=mount(t),req={key:'doc'},allowed=['BEVEL','SLIDE','SMOOTH']
- assert.ok(h.open(req,[...allowed,'RIP','VERTEX_GROUPS','CREASE']));await h.flush()
+ assert.ok(h.open(req,[...allowed,'RIP','VERTEX_GROUPS']));await h.flush()
  assert.deepEqual(h.rows().map(kind),order)
  for(const row of h.rows())assert.equal(row.props.disabled,!allowed.includes(kind(row)))
  assert.equal(h.a.choose('EXTRUDE'),false);assert.equal(h.a.choose('VERTEX_GROUPS'),false)
@@ -141,4 +141,15 @@ test('compiled native EXTRUDE row remains disabled without a matching scoped all
  assert.ok(h.open(req,['EXTRUDE']));await h.flush();assert.equal(h.a.choose('EXTRUDE'),true);await h.flush()
  assert.deepEqual(h.events.at(-1),['choose','EXTRUDE',req])
  assert.equal(h.a.choose('EXTRUDE'),false)
+})
+
+test('Vertex Crease row remains disabled without scoped capability and dispatches exactly one explicit intent',async t=>{
+ const h=mount(t),req={key:'crease'}
+ assert.ok(h.open(req,['SMOOTH']));await h.flush()
+ assert.equal(h.rows().find(r=>kind(r)==='CREASE').props.disabled,true)
+ h.press('Escape');await h.flush()
+ assert.ok(h.open(req,['CREASE']));await h.flush()
+ const row=h.rows().find(r=>kind(r)==='CREASE');assert.equal(row.props.disabled,false)
+ row.props.onClick();await h.flush()
+ assert.deepEqual(h.events.at(-1),['choose','CREASE',req]);assert.equal(h.events.filter(x=>x[0]==='choose').length,1)
 })

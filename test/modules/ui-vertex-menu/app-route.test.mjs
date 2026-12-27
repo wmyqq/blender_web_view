@@ -7,6 +7,7 @@ import {getKeyboardContext} from '../../../src/modules/ui-03/keyboard-context.mj
 import {routeShortcut} from '../../../src/modules/ui-03/shortcut-router.mjs'
 import {captureDeleteScope,sameDeleteScope} from '../../../src/modules/ui-delete-menu/delete-menu.mjs'
 import * as logic from '../../../src/modules/ui-vertex-menu/vertex-menu.mjs'
+import {useVertexCrease} from '../../../src/modules/mesh-82/vertex-crease.mjs'
 import {similarFaceMetric} from '../../../src/face-by-area.mjs'
 import {similarFaceNormals} from '../../../src/face-by-normal.mjs'
 import {similarFaceMaterials} from '../../../src/face-by-material.mjs'
@@ -18,16 +19,17 @@ import {switchMeshSelection} from '../../../src/mesh-selection-domains.mjs'
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=createRequire(import.meta.url)('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
 const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview',
- 'modePieModalPresent','vertexMenuRequest','canSmoothVertices','runSmoothVertices','canConnectVertexPath','runConnectVertexPath']
+ 'modePieModalPresent','vertexMenuRequest','vertexCreaseOpen','vertexCrease','canVertexCrease','openVertexCrease','openOperatorSearch','launchOperator','executingSearch','canSmoothVertices','runSmoothVertices','canConnectVertexPath','runConnectVertexPath']
 const selected=appDeclarations(app,names).nodes
 const ranges=[
  appRange(app,app.source.indexOf('const slideVertexOpen='),app.source.indexOf('const joinPair=')),
+ appRange(app,app.source.indexOf('// MESH82:'),app.source.indexOf('const edgeCreaseOpen=')),
  appRange(app,app.source.indexOf('// UI20: native Vertex menu'),app.source.indexOf('// UI18: native Edge menu'))
 ]
 const nodes=app.body.filter(n=>selected.includes(n)||ranges.some(r=>r.nodes.includes(n))),extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
-const closedRefs=`gltfExportOpen meshFormatExportOpen objectContextRequest wirePreviewOwner deleteLoopBusy faceMenuRequest edgeMenuRequest edgeCreaseOpen similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog dimensionDialog duplicateDialog duplicateElementsDialog duplicatePlacement extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvSmartOpen uvProjectionOpen uvLightmapOpen uvPointerRequest uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive duplicateElementsActive pivotPieRequest weldDialog weldActive mergeMenuRequest addDialog primitiveHeightDraft cubePlacementIntent deleteMenuRequest deleteDialog dissolveDialog dissolveVerticesOpen symmetrizeOpen limitedDissolveOpen collapseOpen uvViewProjectOpen uvFollowOpen`.split(' ').filter(Boolean)
+const closedRefs=`gltfExportOpen meshFormatExportOpen objectContextRequest wirePreviewOwner deleteLoopBusy faceMenuRequest edgeMenuRequest edgeCreaseOpen similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog dimensionDialog duplicateDialog duplicateElementsDialog duplicatePlacement extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvSmartOpen uvProjectionOpen uvLightmapOpen uvPointerRequest uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive duplicateElementsActive pivotPieRequest weldDialog weldActive mergeMenuRequest addDialog primitiveHeightDraft cubePlacementIntent deleteMenuRequest deleteDialog dissolveDialog dissolveFacesDialog dissolveVerticesOpen symmetrizeOpen limitedDissolveOpen collapseOpen uvViewProjectOpen uvFollowOpen`.split(' ').filter(Boolean)
 const quad={name:'Cube',editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[2,0,0],[2,1,0]],edges:[[0,1],[1,2],[2,3],[3,0],[1,4],[4,5],[5,2]],faces:[[0,1,2,3],[1,4,5,2]],matrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],edgeFaceCounts:[1,2,1,1,1,1,1],faceMaterialKeys:[0,0],hidden:{v:[],e:[],f:[]}}
 function runtime(t){
  const calls=[],previews=[],flags={openPopup:false,lasso:false,circle:false,grab:false,proportional:false,pointerAdd:false}
@@ -51,12 +53,12 @@ function runtime(t){
   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
   busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),objectPicked:ref(true),modelLocked:ref(false),
   filePicker:ref(null),name:ref('Cube'),state:ref({revision:1}),status:ref(''),menubarValue:ref(''),
-  ref,shallowRef,computed,watch,nextTick,...logic,captureDeleteScope,sameDeleteScope,similarFaceMetric,similarFaceNormals,similarFaceMaterials,similarEdgeLengths,similarEdgeDirections,similarEdgeFaceCounts,latestQueue,localTarget:ref(null),workspace:ref('model'),vertexGroupDocumentEpoch:ref(3),pendingFrame:ref(null),vertexPickOrder:ref([0,1]),auth:'fixture',
+  useVertexCrease,ref,shallowRef,computed,watch,nextTick,...logic,captureDeleteScope,sameDeleteScope,similarFaceMetric,similarFaceNormals,similarFaceMaterials,similarEdgeLengths,similarEdgeDirections,similarEdgeFaceCounts,latestQueue,localTarget:ref(null),workspace:ref('model'),vertexGroupDocumentEpoch:ref(3),pendingFrame:ref(null),vertexPickOrder:ref([0,1]),auth:'fixture',
   objectSelection:ref({active:'Cube',selected:['Cube']}),insetActive:ref(false),frameCamera:ref({name:'Camera',projection:'PERSP'}),
   camera:ref('iso'),projection:ref('persp'),snapPointer:{x:431,y:317},
   proportionalConnected:ref(false),proportionalRadius:ref(1),xray:ref(false),shrinkFattenEligible:ref(null),vertexBevelEligible:ref({scope:null}),
   getKeyboardContext,routeShortcut,switchMeshSelection,globalThis:{document:doc},
-  blendOpenKey:()=>false,blendSaveKey:()=>null,openOperatorSearch:()=>false,loopOwnedKeys:[],
+  blendOpenKey:()=>false,blendSaveKey:()=>null,opSearchQuery:ref(''),opSearchIndex:ref(0),opCatalog:shallowRef([]),loopOwnedKeys:[],
   api(url,options){return new Promise(resolve=>previews.push({url,wire:JSON.parse(options.body),resolve}))},
   edit:(...v)=>{calls.push(['edit',...v]);return true},
   openVertexBevel:()=>{calls.push(['vertex-bevel']);return true},
@@ -76,10 +78,17 @@ function runtime(t){
  const scope=effectScope();t.after(()=>scope.stop())
  const api=scope.run(()=>runAppExtraction(extraction,args,
   ['keyboard','pointerMenuConflict','vertexMenu','vertexMenuRequest','cancelVertexMenu','acceptVertexMenu','openVertexMenu','vertexMenuScope','vertexMenuActions',
-   'vertexMenuButton','vertexMenuButtonDisabled','openVertexMenuFromButton','slideVertexOpen','slideVertexResult','applySlideVertex','slideVertexTip','slideVertexRatio','cancelVertexSlide']))
+   'vertexCrease','vertexCreaseOpen','canVertexCrease','openVertexCrease','openOperatorSearch','launchOperator','vertexMenuButton','vertexMenuButtonDisabled','openVertexMenuFromButton','slideVertexOpen','slideVertexResult','applySlideVertex','slideVertexTip','slideVertexRatio','cancelVertexSlide']))
  let popupOptions=null
  const menu={openAt(o){popupOptions=o;return !flags.refuseOpen},close(){if(popupOptions)api.cancelVertexMenu(popupOptions.request)}}
  api.vertexMenu.value=menu
+ canvas.focus=()=>{doc.activeElement=canvas}
+ const rowSource=app.source.split('\n').find(line=>line.includes("add('vertex-crease',"))
+ scope.run(()=>watch(api.canVertexCrease,()=>{
+   const rows=[]
+   new Function('add','canVertexCrease','openVertexCrease',rowSource)((id,label,aliases,path,enabled,run)=>rows.push({id,label,aliases,path,enabled,run}),api.canVertexCrease,api.openVertexCrease)
+   args.opCatalog.value=rows
+ },{immediate:true,flush:'sync'}))
  const vertexButton=element('button',{},viewport)
  vertexButton.getBoundingClientRect=()=>({left:15,right:55,top:4,bottom:20})
  canvas.getBoundingClientRect=()=>({left:90,right:690,top:70,bottom:570})
@@ -217,4 +226,26 @@ test('actual Vertex menu only offers native Extrude Vertices on gated bare endpo
  h.mesh.value={...quad,vertices:[[0,0,0],[2,0,0]],edges:[[0,1]],faces:[],edgeFaceCounts:[0],extrudeVertexBlock:null,extrudeVertexCandidates:[0,1]}
  assert.ok(pressVertex(h));assert.ok(h.options().allowed.includes('EXTRUDE'))
  assert.equal(await h.acceptVertexMenu('EXTRUDE',h.options().request),true);assert.deepEqual(h.calls,[['extrude-vertex']])
+})
+
+test('MESH82 actual App Ctrl+V, visible button and F3 open same native-gated numeric draft; cancel/capability ABA/selection stale do not write',async t=>{
+ const h=runtime(t);h.mesh.value={...quad,meshUsers:1,vertexCreases:[[2,0.25]]}
+ h.sel.value=[2,0];h.state.value={revision:1,vertexCreaseEnabled:true}
+ assert.equal(h.canVertexCrease.value,true)
+ assert.ok(pressVertex(h));assert.ok(h.options().allowed.includes('CREASE'))
+ assert.equal(await h.acceptVertexMenu('CREASE',h.options().request),true)
+ assert.equal(h.vertexCreaseOpen.value,true);assert.equal(h.calls.length,0)
+ assert.equal(h.press('KeyG',{}),false);assert.equal(h.openOperatorSearch(),false);assert.equal(h.vertexMenuButtonDisabled.value,true)
+ h.vertexCrease.setValue(0.361111111);assert.equal(h.vertexCrease.apply(),true)
+ assert.deepEqual(h.calls,[['edit','vertex_crease',{mode:'v',ids:[2,0],value:0.361111111},'Cube']])
+ assert.equal(h.vertexCrease.apply(),false)
+ assert.ok(h.openVertexMenuFromButton({currentTarget:h.vertexButton,detail:0}));assert.ok(h.options().allowed.includes('CREASE'))
+ assert.equal(await h.acceptVertexMenu('CREASE',h.options().request),true);h.vertexCrease.cancel()
+ assert.equal(h.vertexCreaseOpen.value,false);assert.equal(h.calls.length,1)
+ assert.ok(h.press('F3',{}));h.launchOperator('vertex-crease');await flush()
+ assert.equal(h.vertexCreaseOpen.value,true);h.sel.value=[0,2];assert.equal(h.vertexCreaseOpen.value,false)
+ assert.equal(h.vertexCrease.apply(),false);assert.equal(h.calls.length,1)
+ assert.ok(pressVertex(h));const req=h.options().request;h.state.value={revision:1}
+ assert.equal(await h.acceptVertexMenu('CREASE',req),false)
+ assert.equal(h.canVertexCrease.value,false);assert.equal(h.calls.length,1)
 })

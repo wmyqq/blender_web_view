@@ -40,7 +40,7 @@ assert.equal(wireWatch.length,10)
 const nodes=app.body.filter(n=>selected.includes(n)||ranges.some(r=>r.nodes.includes(n))||loopWatch.includes(n)||wireWatch.includes(n)),extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
-const closedRefs=`gltfExportOpen meshFormatExportOpen vertexMenuRequest objectContextRequest faceMenuRequest edgeMenuRequest objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog dimensionDialog duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvSmartOpen uvProjectionOpen uvLightmapOpen uvPointerRequest uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest weldDialog weldActive mergeMenuRequest addDialog primitiveHeightDraft cubePlacementIntent similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog collapseOpen uvViewProjectOpen uvFollowOpen`.split(' ')
+const closedRefs=`vertexCreaseOpen gltfExportOpen meshFormatExportOpen vertexMenuRequest objectContextRequest faceMenuRequest edgeMenuRequest objectDeleteOpen allowPointerAdd applyTransformDialog bakeBooleanDialog bakeMirrorDialog bisectOpen boolPreviewDialog bridgeDialog bySidesDialog checkerOpen cursorDialog dimensionDialog duplicateDialog duplicateElementsDialog duplicatePlacement edgeCreaseOpen extrudeDialog extrudeGesture extrudeNormalsOpen fillDialog gridFillOpen individualExtrudeOpen individualInsetOpen insetDialog insetGesture itemCenterDialog joinDialog knifeScope materialAttachOpen materialBindOpen materialColorOpen materialCreateBindOpen materialCreateOpen materialLinkModeOpen materialRemoveOpen materialRenameOpen meshContextOpen mirrorAdjustment mirrorDialog modelingMenu namedBlendOpen normalsDialog numericTransform opSearchOpen originDialog proportionalSession renameDialog separateDialog shadeMenu sharpAdjustment sharpDialog shrinkFattenOpen singleUserDialog slideVertexGesture slideVertexOpen snapDialog solidColorOpen sphereOpen splitDialog splitNonplanarOpen stackPairOpen symmetrizeOpen triPairDialog triangulateDialog uvActivateOpen uvAverageOpen uvCreateOpen uvPackOpen uvRenameOpen uvResetOpen uvSmartOpen uvProjectionOpen uvLightmapOpen uvPointerRequest uvUnwrapOpen uvPinOpen vertexBevelOpen viewSaveOpen deleteLooseOpen degenerateDissolveOpen solidifyFacesOpen spinWireOpen outsetOpen viewPieRequest pointerAddRequest regionPending insetActive extrudeActive slideVertexActive duplicateElementsActive pivotPieRequest weldDialog weldActive mergeMenuRequest addDialog primitiveHeightDraft cubePlacementIntent similarMenuRequest areaDialog edgeLengthDialog edgeDirectionDialog edgeFaceCountDialog collapseOpen uvViewProjectOpen uvFollowOpen`.split(' ')
 const quad={name:'Cube',editable:true,vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[2,0,0],[2,1,0]],edges:[[0,1],[1,2],[2,3],[3,0],[1,4],[4,5],[5,2]],faces:[[0,1,2,3],[1,4,5,2]],hidden:{v:[],e:[],f:[]}}
 // Mount the ACTUAL App wire DialogRoot fragments under Vue's component
 // scheduler, not an isolated effectScope with no renderer. Portal/content
@@ -137,7 +137,7 @@ function runtime(t,{mounted=false}={}){
  })
  args.writable=computed(()=>args.mesh.value.editable&&args.online.value&&!args.busy.value&&!args.previewing.value&&!args.inCamera.value&&args.objectPicked.value)
  const scope=effectScope();t.after(()=>scope.stop())
- const setup=()=>runAppExtraction(extraction,args,['keyboard','deleteMenu','deleteMenuRequest','cancelDeleteMenu','acceptDeleteMenu','deleteScope','deleteDialog','deleteDraft','deleteKind','deleteResult','openDelete','applyDelete','dissolveVerticesOpen','applyDissolveVertices','dissolveDialog','applyDissolve','limitedDissolveOpen','limitedDissolveAngle','applyLimitedDissolve','deleteLoopState','deleteLoopBusy','deleteLoopOpen','deleteLoopCanApply','openDeleteLoop','closeDeleteLoop','applyDeleteLoop','interruptDeleteLoop','setDeleteLoopDialog','deleteLoopMenuAvailable','openOperatorSearch','launchOperator','wirePreviewOwner','subdivideWireState','extrudeVertexState','extrudeVertexDraft','subdivideWireMenuAvailable','extrudeVertexMenuAvailable','subdivideWireOpen','extrudeVertexOpen','subdivideWireCanApply','extrudeVertexCanPreview','extrudeVertexCanApply','extrudeVertexAxis','extrudeVertexDistance','openSubdivideWire','closeSubdivideWire','applySubdivideWire','openExtrudeVertex','closeExtrudeVertex','previewExtrudeVertex','applyExtrudeVertex','interruptWirePreviews','setSubdivideWireDialog','setExtrudeVertexDialog'])
+ const setup=()=>runAppExtraction(extraction,args,['keyboard','deleteMenu','deleteMenuRequest','cancelDeleteMenu','acceptDeleteMenu','deleteScope','deleteDialog','deleteDraft','deleteKind','deleteResult','openDelete','applyDelete','dissolveVerticesOpen','applyDissolveVertices','dissolveDialog','applyDissolve','dissolveFacesDialog','applyDissolveFaces','openDissolveFaces','openDeleteDissolveFaces','openLimitedDissolve','limitedDissolveOpen','limitedDissolveAngle','applyLimitedDissolve','deleteLoopState','deleteLoopBusy','deleteLoopOpen','deleteLoopCanApply','openDeleteLoop','closeDeleteLoop','applyDeleteLoop','interruptDeleteLoop','setDeleteLoopDialog','deleteLoopMenuAvailable','openOperatorSearch','launchOperator','wirePreviewOwner','subdivideWireState','extrudeVertexState','extrudeVertexDraft','subdivideWireMenuAvailable','extrudeVertexMenuAvailable','subdivideWireOpen','extrudeVertexOpen','subdivideWireCanApply','extrudeVertexCanPreview','extrudeVertexCanApply','extrudeVertexAxis','extrudeVertexDistance','openSubdivideWire','closeSubdivideWire','applySubdivideWire','openExtrudeVertex','closeExtrudeVertex','previewExtrudeVertex','applyExtrudeVertex','interruptWirePreviews','setSubdivideWireDialog','setExtrudeVertexDialog'])
  if(mounted)mountedOwner=mountWireOwner(t,setup,rawGrab)
  const api=mounted?mountedOwner.api:scope.run(setup)
  let popupOptions=null
@@ -171,7 +171,7 @@ function runtime(t,{mounted=false}={}){
 async function settle(job,result){job.resolve({...result,revision:job.wire.revision,sequence:job.wire.sequence});for(let i=0;i<5;i++)await nextTick()}
 test('actual App edit X/Delete menu has exact scoped native real modes; object mode never enters mesh deletion',async t=>{
  const h=runtime(t),before=h.snapshot()
- for(const [mode,ids,allowed] of [['v',[0,1],['vertices','dissolve-vertices']],['e',[0],['edges','only_edges_faces','dissolve-edges']],['e',[0,1],['edges','only_edges_faces']],['f',[0,1],['faces','only_faces','limited-dissolve']]]){
+ for(const [mode,ids,allowed] of [['v',[0,1],['vertices','dissolve-vertices']],['e',[0],['edges','only_edges_faces','dissolve-edges']],['e',[0,1],['edges','only_edges_faces','dissolve-edges']],['f',[0,1],['faces','only_faces','dissolve-faces','limited-dissolve']]]){
   h.mode.value=mode;h.sel.value=ids;const old=h.snapshot()
   assert.equal(h.press('KeyX'),true);assert.equal(h.options().viewport,h.canvas)
   assert.deepEqual([h.options().clientX,h.options().clientY],[431,317]);assert.deepEqual(h.options().allowed,allowed)
@@ -216,6 +216,50 @@ test('actual App supported dissolve choices go through their existing confirm/re
  f.applyLimitedDissolve();assert.equal(f.calls.length,0)
  await settle(f.previews[0],{object:'Cube',angle:f.limitedDissolveAngle.value,removed:[]});f.applyLimitedDissolve()
  assert.deepEqual(f.calls,[['edit','limited_dissolve',{mode:'f',ids:[0,1],angle:5},'Cube']])
+})
+test('multi-edge and face dissolve menu preserves ordered selection, previews before one write, and cancels stale result',async t=>{
+ const e=runtime(t);e.mode.value='e';e.sel.value=[1,0]
+ assert.ok(e.press());assert.equal(await e.acceptDeleteMenu('dissolve-edges',e.options().request),true)
+ assert.deepEqual(e.previews[0].wire.dissolve,{mode:'e',ids:[1,0]})
+ await settle(e.previews[0],{object:'Cube',removed:[],boundary:[]});e.applyDissolve();e.applyDissolve()
+ assert.deepEqual(e.calls,[['edit','dissolve_edge',{mode:'e',ids:[1,0]},'Cube']])
+ const f=runtime(t);f.mode.value='f';f.sel.value=[1,0]
+ assert.ok(f.press());assert.equal(await f.acceptDeleteMenu('dissolve-faces',f.options().request),true)
+ assert.equal(f.dissolveFacesDialog.value,true);assert.equal(f.previews[0].url,'/api/preview-dissolve-faces')
+ assert.deepEqual(f.previews[0].wire.dissolve,{mode:'f',ids:[1,0]})
+ f.applyDissolveFaces();assert.equal(f.calls.length,0)
+ await settle(f.previews[0],{object:'Cube',removed:[],boundary:[],before:[6,7,2],after:[6,6,1]})
+ f.applyDissolveFaces();f.applyDissolveFaces()
+ assert.deepEqual(f.calls,[['edit','dissolve_faces',{mode:'f',ids:[1,0]},'Cube']])
+ const stale=runtime(t);stale.mode.value='f';stale.sel.value=[0,1]
+ assert.ok(stale.press());assert.equal(await stale.acceptDeleteMenu('dissolve-faces',stale.options().request),true)
+ stale.sel.value=[1,0];assert.equal(stale.dissolveFacesDialog.value,false)
+ await settle(stale.previews[0],{object:'Cube',removed:[],boundary:[]});stale.applyDissolveFaces()
+ assert.equal(stale.calls.length,0)
+})
+test('face dissolve owns the viewport while its preview is pending and ready, then releases it on cancel',async t=>{
+ const h=runtime(t);h.mode.value='f';h.sel.value=[0,1]
+ assert.ok(h.press());assert.ok(await h.acceptDeleteMenu('dissolve-faces',h.options().request))
+ function rejectsPeers(){
+  assert.equal(h.openOperatorSearch(),false);assert.equal(h.opSearchOpen.value,false)
+  assert.equal(h.openDelete(),false);assert.equal(h.openLimitedDissolve(),false);assert.equal(h.press('KeyX'),false)
+  assert.equal(h.press('KeyG'),false);assert.equal(h.deleteMenuRequest.value,null)
+  assert.equal(h.deleteDialog.value,false);assert.equal(h.calls.length,0);assert.equal(h.previews.length,1)
+ }
+ rejectsPeers()
+ await settle(h.previews[0],{object:'Cube',removed:[],boundary:[],before:[6,7,2],after:[6,6,1]})
+ rejectsPeers()
+ h.dissolveFacesDialog.value=false;h.applyDissolveFaces();assert.equal(h.calls.length,0)
+ assert.ok(h.openOperatorSearch());assert.equal(h.opSearchOpen.value,true)
+})
+test('direct face dissolve rejects live peers but accepts intentional delete-dialog handoff',async t=>{
+ const h=runtime(t);h.mode.value='f';h.sel.value=[0,1]
+ assert.ok(h.openOperatorSearch());assert.equal(h.openDissolveFaces(),false);h.opSearchOpen.value=false
+ assert.ok(h.openLimitedDissolve());assert.equal(h.openDissolveFaces(),false);h.limitedDissolveOpen.value=false
+ assert.ok(h.openDelete());assert.equal(h.openDissolveFaces(),false)
+ h.openDeleteDissolveFaces();assert.equal(h.deleteDialog.value,false);assert.equal(h.dissolveFacesDialog.value,true)
+ assert.deepEqual(h.previews.map(p=>p.url),['/api/preview-limited-dissolve','/api/preview-dissolve-faces'])
+ assert.equal(h.calls.length,0)
 })
 test('actual App Delete exact focus, modal/pointer conflicts before DOM, cancel/ABA, stale preview and stale choice block writes',async t=>{
  const h=runtime(t),before=h.snapshot()

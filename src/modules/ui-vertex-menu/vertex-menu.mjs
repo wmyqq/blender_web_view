@@ -14,7 +14,7 @@ export const vertexRows=Object.freeze([
  ['SLIDE','顶点滑移','Slide Vertices',true,true],
  ['SMOOTH','平滑顶点','Smooth Vertices',true],
  ['SMOOTH_LAPLACIAN','拉普拉斯平滑顶点','Smooth Vertices (Laplacian)',false],
- ['CREASE','顶点折痕','Vertex Crease',false,true],
+ ['CREASE','顶点折痕','Vertex Crease',true,true],
  ['BLEND_SHAPE','从形态混合','Blend from Shape',false,true],
  ['PROPAGATE_SHAPES','传播到全部形态','Propagate to Shapes',false],
  ['VERTEX_GROUPS','顶点组 ▸','Vertex Groups',false,true],
@@ -25,7 +25,7 @@ const point=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)
 const edgeKey=(a,b)=>a<b?a+':'+b:b+':'+a
 // Bounded menu preconditions only. Existing F/J/other direct routes remain
 // unchanged. Native backend still certifies every geometry write.
-export function vertexMenuAllowed(scope,{bevel=false,connect=false,slide=false,smooth=false,extrude=false}={}){
+export function vertexMenuAllowed(scope,{bevel=false,connect=false,slide=false,smooth=false,extrude=false,crease=false}={}){
  if(scope?.mode!=='v')return []
  const {mesh,ids}=scope
  if(!Array.isArray(mesh?.vertices)||!Array.isArray(mesh?.edges)||!Array.isArray(mesh?.faces)||
@@ -71,7 +71,7 @@ export function vertexMenuAllowed(scope,{bevel=false,connect=false,slide=false,s
  const clipping=mesh.modifierInfo?.some(m=>m.kind==='MIRROR'&&m.mirror?.clipping&&m.showViewport!==false&&
   !(Array.isArray(m.mirror.axes)&&m.mirror.axes.length===3&&m.mirror.axes.every(a=>a===false)))
  const enabled={EXTRUDE:extrude&&ids.length===1&&mesh.faces.length===0&&mesh.extrudeVertexBlock===null&&Array.isArray(mesh.extrudeVertexCandidates)&&mesh.extrudeVertexCandidates.includes(ids[0])&&adjacent.length<=1&&visibleNeighborhood,BEVEL:bevel,NEW_EDGE_FACE:newEdge,CONNECT_PATH:canPath,
-  SLIDE:slide&&visibleNeighborhood&&slideFacesOK&&usableRail,
+  CREASE:crease===true,SLIDE:slide&&visibleNeighborhood&&slideFacesOK&&usableRail,
   SMOOTH:smooth&&visibleNeighborhood&&hasNonzeroRail&&!clipping}
  return vertexRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind)
 }

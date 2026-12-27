@@ -5,6 +5,16 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-83"))
+try:
+    from connect_vertex_pairs import apply_connect_vertex_pairs
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-82"))
+try:
+    from vertex_crease import apply_vertex_crease
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "ref-01"))
 try:
     from native_reference_image import create_reference_image, update_reference_image, reference_image_state, reference_image_bytes
@@ -1733,13 +1743,63 @@ def dissolve_from_request(ob,bm,data):
                     for prefix in ('.vs.','.es.','.pn.') for name in uv_names)
                 for attr in ob.data.attributes),'此网格带自定义面角数据，暂不支持溶解')
     bm.edges.ensure_lookup_table()
-    edge,=pick(bm.edges,data.get('ids'),1,1)
-    removed=[list(v.co) for v in edge.verts]
+    edges=pick(bm.edges,data.get('ids'),1,8)
+    # Keep the lossless planar proof valid for every selected edge. Shared
+    # rings must use Blender's dedicated loop/limited-dissolve tools instead.
+    occupied=set()
+    for edge in edges:
+        footprint=set(edge.verts)|set(edge.link_faces)|{v for face in edge.link_faces for v in face.verts}
+        require(not occupied.intersection(footprint),'多边溶解只支持彼此独立的面片边')
+        occupied.update(footprint)
+    removed=[[list(v.co) for v in edge.verts] for edge in edges]
     before=tuple(map(len,(bm.verts,bm.edges,bm.faces)))
-    result=dissolve_planar_edge(bm,edge)
-    return {'removed':[removed],
-            'boundary':[[list(v.co) for v in e.verts] for e in result.edges],
+    results=[dissolve_planar_edge(bm,edge) for edge in edges]
+    return {'removed':removed,
+            'boundary':[[list(v.co) for v in e.verts] for result in results for e in result.edges],
             'before':before,'after':tuple(map(len,(bm.verts,bm.edges,bm.faces)))}
+
+
+def dissolve_faces_from_request(ob,bm,data):
+    require(isinstance(data,dict) and data.get('mode')=='f','溶解面仅支持面选择模式')
+    require(ob.visible_get() and editable(ob),'此网格无法溶解面')
+    # First native scope is deliberately conservative: UV/corner data and
+    # non-planar regions are refused rather than silently inventing an n-gon UV.
+    require(not list(bm.loops.layers.uv),'带 UV 图层的面暂不支持溶解面')
+    bm.faces.ensure_lookup_table()
+    faces=pick(bm.faces,data.get('ids'),2,8)
+    require(all(not f.hide and 3<=len(f.verts)<=4 for f in faces),'仅支持可见三角面或四边面')
+    material=faces[0].material_index; smooth=faces[0].smooth
+    require(all(f.material_index==material and f.smooth==smooth for f in faces),'选面材质或平滑状态不一致')
+    bm.normal_update(); normal=faces[0].normal.copy(); selected=set(faces)
+    require(all(normal.dot(f.normal)>1-1e-6 for f in faces),'选面必须共面')
+    # The selected region must be one connected patch with no hidden/marked
+    # internal edges. Boundary edges are kept verbatim by the native operator.
+    seen={faces[0]}; stack=[faces[0]]
+    while stack:
+        face=stack.pop()
+        for edge in face.edges:
+            for other in edge.link_faces:
+                if other in selected and other not in seen:
+                    seen.add(other); stack.append(other)
+    require(seen==selected,'选面必须是一个连续区域')
+    require(all(len(e.link_faces)<=2 for e in bm.edges if e.link_faces),'非流形邻接暂不支持溶解面')
+    internal=[e for e in bm.edges if sum(f in selected for f in e.link_faces)==2]
+    require(internal and all(not e.hide and not e.seam and e.smooth for e in internal),'内部边不能隐藏、锐化或设为 UV 缝')
+    boundary=[e for e in bm.edges if sum(f in selected for f in e.link_faces)==1]
+    before=tuple(map(len,(bm.verts,bm.edges,bm.faces)))
+    removed=[[list(v.co) for v in f.verts] for f in faces]
+    source_vertex_count=len(set(v for f in faces for v in f.verts))
+    boundary_pairs={tuple(sorted(v.index for v in e.verts)) for e in boundary}
+    result=bmesh.ops.dissolve_faces(bm,faces=faces,use_verts=False)
+    region=[f for f in result.get('region',[]) if f.is_valid]
+    require(len(region)==1 and len(region[0].verts)<=source_vertex_count,'原生溶解未生成单一面')
+    after=tuple(map(len,(bm.verts,bm.edges,bm.faces)))
+    require(after==(before[0],before[1]-len(internal),before[2]-len(faces)+1),'拓扑计数不符合原生面溶解')
+    require(all(e.is_valid and tuple(sorted(v.index for v in e.verts)) in boundary_pairs for e in boundary),'边界被意外改变')
+    require(region[0].material_index==material and region[0].smooth==smooth,'材质或平滑状态被意外改变')
+    return {'removed':removed,
+            'boundary':[[list(v.co) for v in e.verts] for e in boundary],
+            'before':before,'after':after}
 
 
 def delete_from_request(ob,bm,data,preview=False):
@@ -5417,6 +5477,17 @@ def execute(p):
             return {"object":ob.name, **result, "modifiersOmitted":any(m.show_viewport for m in ob.modifiers)}
         finally:
             bm.free()
+    if op == 'preview_dissolve_faces':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get(),'此网格无法预览溶解面')
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,'网格超过预览上限')
+        bm=bmesh.new(use_operators=True)
+        try:
+            bm.from_mesh(ob.data)
+            return {"object":ob.name,**dissolve_faces_from_request(ob,bm,p.get('data')),
+                    "modifiersOmitted":any(m.show_viewport for m in ob.modifiers)}
+        finally:
+            bm.free()
     if op == 'preview_dissolve':
         ob=obj_named(p.get('object'))
         require(editable(ob) and ob.visible_get(),"此网格无法预览溶解边")
@@ -7097,7 +7168,11 @@ def execute(p):
         ob = obj_named(p.get('object'))
         require(editable(ob) or op=='object_transform' and shared_transform_allowed(ob),
                 "共享网格、链接及库覆盖几何、形态键暂时只读")
-        if op == 'object_dimensions':
+        if op == 'connect_vertex_pairs':
+            selected=apply_connect_vertex_pairs(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        elif op == 'vertex_crease':
+            selected=apply_vertex_crease(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        elif op == 'object_dimensions':
             apply_object_dimensions(ob,data)
         elif op == 'object_grab_move':
             apply_object_grab(ob,data)
@@ -7462,6 +7537,8 @@ def execute(p):
                     limited_dissolve_faces(bm, pick(bm.faces, ids, 2), data.get('angle'))
                 elif op == 'dissolve_edge':
                     dissolve_from_request(ob,bm,data)
+                elif op == 'dissolve_faces':
+                    dissolve_faces_from_request(ob,bm,data)
                 elif op == 'vertex_slide':
                     v,_=vertex_slide_from_request(ob,bm,data)
                     keep=[v]

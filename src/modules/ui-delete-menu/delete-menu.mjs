@@ -9,7 +9,7 @@ export const deleteRows=Object.freeze([
  ['only_faces','仅面（保留边）','Only Faces','f','delete'],
  ['dissolve-vertices','溶解顶点','Dissolve Vertices','v','dissolve'],
  ['dissolve-edges','溶解边','Dissolve Edges','e','dissolve'],
- ['dissolve-faces','溶解面','Dissolve Faces',null,null],
+ ['dissolve-faces','溶解面','Dissolve Faces','f','dissolve'],
  ['limited-dissolve','有限溶解','Limited Dissolve','f','limited'],
  ['collapse','塌陷边和面','Collapse Edges & Faces',null,null],
  ['edge-loops','删除边循环','Edge Loops','e','native-loop']
@@ -28,9 +28,9 @@ export function captureDeleteScope({enabled,mesh,object,revision,epoch,workspace
 export function sameDeleteScope(a,b){
  return !!a&&!!b&&['mesh','object','revision','epoch','workspace','localTarget','objectSelection','mode'].every(k=>a[k]===b[k])&&same(a.ids,b.ids)
 }
-export function deleteAllowed(scope,{dissolveVertices=false,dissolveEdges=false,limitedDissolve=false,edgeLoops=false}={}){
+export function deleteAllowed(scope,{dissolveVertices=false,dissolveEdges=false,dissolveFaces=false,limitedDissolve=false,edgeLoops=false}={}){
  return scope?deleteRows.filter(row=>row.domain===scope.mode&&(row.route==='delete'||
-   row.kind==='dissolve-vertices'&&dissolveVertices||row.kind==='dissolve-edges'&&dissolveEdges||
+   row.kind==='dissolve-vertices'&&dissolveVertices||row.kind==='dissolve-edges'&&dissolveEdges||row.kind==='dissolve-faces'&&dissolveFaces||
    row.kind==='limited-dissolve'&&limitedDissolve||row.kind==='edge-loops'&&edgeLoops)).map(r=>r.kind):[]
 }
 export function canOpenDeleteMenu(event,canvas){

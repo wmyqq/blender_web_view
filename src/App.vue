@@ -232,6 +232,8 @@ import {edgeMenuAllowed,canOpenEdgeMenu} from './modules/ui-edge-menu/edge-menu.
 import SimilarPointerMenu from './modules/ui-similar-menu/SimilarPointerMenu.vue'
 import {similarAllowed,canOpenSimilarMenu} from './modules/ui-similar-menu/similar-menu.mjs'
 import VertexPointerMenu from './modules/ui-vertex-menu/VertexPointerMenu.vue'
+import {useVertexCrease} from './modules/mesh-82/vertex-crease.mjs'
+import VertexCreaseDialog from './modules/mesh-82/VertexCreaseDialog.vue'
 import {vertexMenuAllowed,canOpenVertexMenu} from './modules/ui-vertex-menu/vertex-menu.mjs'
 import FacePointerMenu from './modules/ui-face-menu/FacePointerMenu.vue'
 import {faceMenuAllowed,canOpenFaceMenu} from './modules/ui-face-menu/face-menu.mjs'
@@ -258,6 +260,7 @@ const meshFormatExportState=shallowRef(Object.freeze({open:false,phase:'closed',
 const meshFormatExportOpen=computed(()=>meshFormatExportState.value.open)
 const faceMenuRequest=shallowRef(null)
 const vertexMenuRequest=shallowRef(null)
+const vertexCreaseOpen=ref(false)
 const objectContextRequest=shallowRef(null)
 const subdivideWireState=shallowRef(Object.freeze({phase:'idle',stage:''})),extrudeVertexState=shallowRef(Object.freeze({phase:'idle',stage:''}))
 const extrudeVertexDraft=shallowRef(null)
@@ -658,7 +661,7 @@ const writable=computed(()=>!!mesh.value?.editable&&!mesh.value?.tooLarge&&onlin
 const canWriteObjectTransform=computed(()=>writable.value||!!mesh.value?.sharedObjectTransform&&!mesh.value?.tooLarge&&
   display.value==='object'&&online.value&&!busy.value&&!inCamera.value&&!previewing.value&&objectPicked.value&&!modelLocked.value)
 const edgeSelectReady=computed(()=>writable.value&&display.value==='edit'&&mode.value==='e'&&tool.value==='select'&&
-  !mesh.value?.objectHidden&&!numericTransform.value&&!insetDialog.value&&!weldDialog.value&&!deleteDialog.value&&!dissolveDialog.value&&!snapDialog.value&&
+  !mesh.value?.objectHidden&&!numericTransform.value&&!insetDialog.value&&!weldDialog.value&&!deleteDialog.value&&!vertexCreaseOpen.value&&!dissolveDialog.value&&!dissolveFacesDialog.value&&!snapDialog.value&&
   !insetGesture.value&&!cursorDialog.value)
 const edgeSelectionSeed=computed(()=>edgeSelectReady.value&&sel.value.length===1?sel.value[0]:null)
 const labels={v:'点',e:'边',f:'面'}
@@ -1963,9 +1966,10 @@ async function addEmptyMaterialSlot(captured){
   }finally{materialEmptyAddPending.value=false}
 }
 
-const desc={bridge_edge_loops_native:'原生桥接循环边',subdivide_mesh:'原生网格细分',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_lightmap_pack:'光照贴图打包',uv_follow_active_quads:'沿活动四边面展开',uv_project_from_view:'从视角投影',uv_transform_selected:'编辑选中 UV 角点',uv_unwrap:'展开所选面 UV',uv_smart_project:'智能 UV 投影',uv_native_projection:'原生几何 UV 投影',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',cursor_to_world_origin:'3D 游标重置到世界原点',cursor_to_grid:'3D 游标原生单位栅格吸附',cursor_to_objects_selected:'3D 游标原生吸附到所选对象',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_cursor_keep_offset:'选区原生保留偏移吸附到游标',selection_to_grid:'所选顶点原生逐个吸附到单位栅格',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',cursor_to_edit_selected:'3D 游标原生吸附到所选网格元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',objects_to_cursor_keep_offset:'选中项原生保留偏移吸附到游标',objects_to_grid:'物体原生逐个吸附到单位栅格',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',origin_to_geometry:'设置原点到几何体',geometry_to_origin:'移动几何体到原点',origin_to_surface:'设置原点到表面质心',origin_to_volume:'设置原点到体积质心',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+const desc={bridge_edge_loops_native:'原生桥接循环边',subdivide_mesh:'原生网格细分',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_lightmap_pack:'光照贴图打包',uv_follow_active_quads:'沿活动四边面展开',uv_project_from_view:'从视角投影',uv_transform_selected:'编辑选中 UV 角点',uv_unwrap:'展开所选面 UV',uv_smart_project:'智能 UV 投影',uv_native_projection:'原生几何 UV 投影',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',vertex_crease:'设置顶点折痕',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',cursor_to_world_origin:'3D 游标重置到世界原点',cursor_to_grid:'3D 游标原生单位栅格吸附',cursor_to_objects_selected:'3D 游标原生吸附到所选对象',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_cursor_keep_offset:'选区原生保留偏移吸附到游标',selection_to_grid:'所选顶点原生逐个吸附到单位栅格',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',cursor_to_edit_selected:'3D 游标原生吸附到所选网格元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',objects_to_cursor_keep_offset:'选中项原生保留偏移吸附到游标',objects_to_grid:'物体原生逐个吸附到单位栅格',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',origin_to_geometry:'设置原点到几何体',geometry_to_origin:'移动几何体到原点',origin_to_surface:'设置原点到表面质心',origin_to_volume:'设置原点到体积质心',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
 Object.assign(desc,{shape_key_create:'创建原生形态键',shape_key_rename:'重命名原生形态键',shape_key_parameters:'更新原生形态键参数',shape_key_vertices:'更新指定原生形态键顶点'})
 async function edit(op,data={},objectName=name.value,knifeSource=null,gHistoryScope=null){
+  if(vertexCreaseOpen.value){status.value='请先确认或取消顶点折痕；未写入存档';return false}
   const keyWrite=['shape_key_create','shape_key_rename','shape_key_parameters','shape_key_vertices'].includes(op),keyScope=keyWrite?shapeKeyScope.value:null
   if(keyWrite&&(!keyScope?.canWrite||objectName!==keyScope.object||vp?.hasGrab()||vp?.isQuadView?.()))return false
   if(vp?.isQuadView?.()){status.value="四视图仅导航，请先恢复单视口编辑";return false}
@@ -2614,7 +2618,7 @@ function modePieModalPresent(excludeCollapse=false,owner='view',reactiveOnly=fal
     gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
     bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
     extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-    edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value||
+    vertexCreaseOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
     vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()
 }
 function launchModePie(canvas,point){
@@ -3829,7 +3833,7 @@ async function commitCursor(){
 const insetDialog=ref(false),insetThickness=ref('0.25'),bevelSegments=ref('1'),insetDraft=shallowRef(null)
 let insetTrigger=null, insetTyped=null, bevelWheel=null
 const insetGesture=shallowRef(null),insetActive=computed(()=>insetDialog.value||!!insetGesture.value)
-const canTopologyPreview=computed(()=>writable.value&&!modelLocked.value&&!numericTransform.value&&
+const canTopologyPreview=computed(()=>writable.value&&!vertexCreaseOpen.value&&!modelLocked.value&&!numericTransform.value&&
   display.value==='edit'&&tool.value==='select'&&!vp?.hasGrab())
 const uvCornerEditEnabled=computed(()=>canTopologyPreview.value&&!insetActive.value&&!localTarget.value&&
   uvVisible.value&&online.value&&!busy.value&&!uvLoading.value&&!uvError.value&&!uvInfo.value.block&&
@@ -4552,7 +4556,7 @@ watch([slideVertexActive,slideVertexMatching,slideVertexEndpoint,slideVertexFact
 },{flush:'sync'})
 function openSlideVertex(preferPointer=false){
   if(!canSlideVertex.value||slideVertexActive.value||insetActive.value||weldDialog.value||deleteDialog.value||
-      dissolveDialog.value||opSearchOpen.value||snapDialog.value||cursorDialog.value)return false
+      dissolveDialog.value||dissolveFacesDialog.value||opSearchOpen.value||snapDialog.value||cursorDialog.value)return false
   slideVertexDraft.value={object:name.value,revision:state.value.revision,start:sel.value[0]}
   slideVertexTip.value=slideVertexRails.value[0]
   slideVertexRatio.value='0.5'
@@ -5753,7 +5757,7 @@ watch([extrudeActive,extrudeMatching,extrudeDistance,extrudeDirection],(_,previo
 },{flush:'sync'})
 function canOpenExtrude(){
   return !(wirePreviewOwner.value||!canExtrude.value||extrudeActive.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||insetActive.value||cursorDialog.value||snapDialog.value||
-     weldDialog.value||deleteDialog.value||dissolveDialog.value||separateDialog.value||slideVertexOpen.value)
+     weldDialog.value||deleteDialog.value||dissolveDialog.value||dissolveFacesDialog.value||separateDialog.value||slideVertexOpen.value)
 }
 function openExtrude(preferPointer=false){
   if(!canOpenExtrude())return false
@@ -5864,7 +5868,7 @@ watch([separateDialog,separateMatching,separateName],(_,before)=>{
 },{flush:'sync'})
 function openSeparate(){
   if(!canSeparate.value||separateDialog.value||insetActive.value||slideVertexActive.value||cursorDialog.value||snapDialog.value||
-     deleteDialog.value||dissolveDialog.value||weldDialog.value)return false
+     deleteDialog.value||dissolveDialog.value||dissolveFacesDialog.value||weldDialog.value)return false
   separateDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
   separateName.value=''
   separateDialog.value=true
@@ -5875,6 +5879,23 @@ function applySeparate(){
   const d=separateDraft.value,n=separateName.value
   separateDialog.value=false
   return edit('separate_islands',{mode:'v',ids:d.ids,name:n},d.object)
+}
+// MESH82: original-cage POINT/FLOAT attribute, one absolute confirmed write.
+const vertexCrease=useVertexCrease(()=>({
+  enabled:state.value?.vertexCreaseEnabled===true&&writable.value&&!modelLocked.value&&!numericTransform.value&&
+    display.value==='edit'&&tool.value==='select'&&!vp?.hasGrab()&&!localTarget.value&&
+    pendingFrame.value===null&&!vp?.isQuadView?.(),
+  display:display.value,mode:mode.value,mesh:mesh.value,object:name.value,ids:sel.value,
+  revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value
+}),(op,data,object)=>{
+  if(modePieModalPresent(false,'vertex-crease',true)||vp?.hasGrab()||vp?.isQuadView?.())return false
+  return edit(op,data,object)
+})
+watch(()=>vertexCrease.isOpen,open=>{vertexCreaseOpen.value=open},{flush:'sync'})
+const canVertexCrease=computed(()=>vertexCrease.available)
+function openVertexCrease(){
+  if(vertexCreaseOpen.value||modePieModalPresent(false,'vertex-crease',true)||vp?.hasGrab()||vp?.isQuadView?.())return false
+  return vertexCrease.open()
 }
 const edgeCreaseOpen=ref(false),edgeCreaseValue=ref(1),edgeCreaseDraft=shallowRef(null)
 const canEdgeCrease=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length>0&&sel.value.length<=2000)
@@ -6055,7 +6076,7 @@ watch([limitedDissolveOpen, limitedDissolveMatching, limitedDissolveAngle],([ope
   limitedDissolveQueue.submit({object:d.object,dissolve:{mode:'f',ids:d.ids,angle:limitedDissolveAngle.value}})
 },{flush:'sync'})
 function openLimitedDissolve(){
-  if(!canLimitedDissolve.value||limitedDissolveOpen.value||insetActive.value||vp?.hasGrab())return false
+  if(!canLimitedDissolve.value||dissolveFacesDialog.value||limitedDissolveOpen.value||insetActive.value||vp?.hasGrab())return false
   limitedDissolveDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
   limitedDissolveOpen.value=true
   return true
@@ -6067,10 +6088,12 @@ function applyLimitedDissolve(){
   limitedDissolveOpen.value=false
   return edit('limited_dissolve',{mode:'f',ids:d.ids,angle:limitedDissolveAngle.value},d.object)
 }
+const canDissolveEdges=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length>=1&&sel.value.length<=8&&!mesh.value?.objectHidden)
 const dissolveDialog=ref(false),dissolveStage=ref(''),dissolveDraft=shallowRef(null),dissolveResult=shallowRef(null)
 const dissolveMatching=computed(()=>{
   const d=dissolveDraft.value
-  return !!d&&canBevel.value&&d.revision===state.value?.revision&&d.object===name.value&&d.id===sel.value[0]
+  return !!d&&canDissolveEdges.value&&d.revision===state.value?.revision&&d.object===name.value&&
+    d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])
 })
 const dissolveQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-dissolve',{
   method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
@@ -6087,11 +6110,11 @@ watch([dissolveDialog,dissolveMatching],()=>{
   if(!dissolveMatching.value){dissolveDialog.value=false;status.value='场景或选择已变化，未溶解边';return}
   const d=dissolveDraft.value
   dissolveStage.value='正在检查原边和四周面…'
-  dissolveQueue.submit({object:d.object,dissolve:{mode:'e',ids:[d.id]}})
+  dissolveQueue.submit({object:d.object,dissolve:{mode:'e',ids:d.ids}})
 },{flush:'sync'})
 function openDissolve(){
-  if(!canBevel.value||dissolveDialog.value||weldDialog.value||insetActive.value||cursorDialog.value||snapDialog.value)return false
-  dissolveDraft.value={object:name.value,revision:state.value.revision,id:sel.value[0]}
+  if(!canDissolveEdges.value||dissolveDialog.value||dissolveFacesDialog.value||weldDialog.value||insetActive.value||cursorDialog.value||snapDialog.value)return false
+  dissolveDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
   dissolveDialog.value=true
   return true
 }
@@ -6099,7 +6122,38 @@ function applyDissolve(){
   if(!dissolveDialog.value||!dissolveMatching.value||!dissolveResult.value)return
   const d=dissolveDraft.value
   dissolveDialog.value=false
-  return edit('dissolve_edge',{mode:'e',ids:[d.id]},d.object)
+  return edit('dissolve_edge',{mode:'e',ids:d.ids},d.object)
+}
+const canDissolveFaces=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>=2&&sel.value.length<=8&&!mesh.value?.objectHidden)
+const dissolveFacesDialog=ref(false),dissolveFacesStage=ref(''),dissolveFacesDraft=shallowRef(null),dissolveFacesResult=shallowRef(null)
+const dissolveFacesMatching=computed(()=>{
+  const d=dissolveFacesDraft.value
+  return !!d&&canDissolveFaces.value&&d.revision===state.value?.revision&&d.object===name.value&&d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])
+})
+const dissolveFacesQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-dissolve-faces',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(!dissolveFacesDialog.value||!dissolveFacesMatching.value)return
+  dissolveFacesResult.value=result?.object===dissolveFacesDraft.value.object?result:null
+  if(dissolveFacesResult.value)vp?.insetPreview({object:result.object,spokes:result.removed,inner:result.boundary},false,0xef916c)
+  dissolveFacesStage.value=dissolveFacesResult.value?'预览就绪 · 未写入存档':error?.message||'无法预览溶解面'
+})
+watch([dissolveFacesDialog,dissolveFacesMatching],()=>{
+  dissolveFacesQueue.invalidate();dissolveFacesResult.value=null
+  if(!dissolveFacesDialog.value){if(!insetActive.value)vp?.insetPreview(null);return}
+  if(!dissolveFacesMatching.value){dissolveFacesDialog.value=false;status.value='场景或选择已变化，未溶解面';return}
+  const d=dissolveFacesDraft.value;dissolveFacesStage.value='正在检查原面和边界…'
+  dissolveFacesQueue.submit({object:d.object,revision:d.revision,dissolve:{mode:'f',ids:d.ids}})
+},{flush:'sync'})
+function openDissolveFaces(){
+  // Check live refs, not portal DOM: the X/Delete dialog may just have handed off.
+  if(!canDissolveFaces.value||modePieModalPresent(false,'dissolve-faces',true))return false
+  dissolveFacesDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]};dissolveFacesDialog.value=true;return true
+}
+function applyDissolveFaces(){
+  if(!dissolveFacesDialog.value||!dissolveFacesMatching.value||!dissolveFacesResult.value)return
+  const d=dissolveFacesDraft.value;dissolveFacesDialog.value=false
+  return edit('dissolve_faces',{mode:'f',ids:d.ids},d.object)
 }
 const deleteDialog=ref(false),deleteKind=ref(''),deleteDraft=shallowRef(null),deleteResult=shallowRef(null),deleteStage=ref('')
 const deleteChoices={
@@ -6134,7 +6188,7 @@ watch([deleteDialog,deleteKind,deleteMatching],()=>{
 function openDelete(){return openDeletePreview()}
 function openDeletePreview(kind=''){
   const scope=deleteScope.value
-  if(!scope||wirePreviewOwner.value||deleteLoopBusy.value||deleteDialog.value||dissolveDialog.value||cursorDialog.value||snapDialog.value||weldDialog.value||insetActive.value||vp?.hasGrab()||
+  if(!scope||wirePreviewOwner.value||deleteLoopBusy.value||deleteDialog.value||dissolveDialog.value||dissolveFacesDialog.value||cursorDialog.value||snapDialog.value||weldDialog.value||insetActive.value||vp?.hasGrab()||
       kind&&!deleteChoices[scope.mode]?.some(([key])=>key===kind))return false
   deleteDraft.value=scope
   deleteKind.value=kind
@@ -6142,9 +6196,14 @@ function openDeletePreview(kind=''){
   return true
 }
 function openDeleteDissolve(){
-  if(!deleteMatching.value||!canBevel.value)return
+  if(!deleteMatching.value||!canDissolveEdges.value)return
   deleteDialog.value=false
   openDissolve()
+}
+function openDeleteDissolveFaces(){
+  if(!deleteMatching.value||!canDissolveFaces.value)return
+  deleteDialog.value=false
+  openDissolveFaces()
 }
 function applyDelete(){
   if(!deleteDialog.value||!deleteMatching.value||!deleteResult.value||deleteResult.value.kind!==deleteKind.value)return
@@ -7002,6 +7061,7 @@ const opCatalog=computed(()=>{
     '全部选中 3–64 顶点的凸平面或闭合凸壳，使用当前中点／游标枢轴。')
   add('loop','环切',['Loop Cut','Ctrl+R'],'网格 › 边',editMesh,quickCut,'Ctrl+R')
   add('edge-bevel-weight','边倒角权重…',['Edge Bevel Weight','Bevel Weight','设置边倒角权重'],'网格 › 边',canEdgeCrease.value,openEdgeBevelWeight,'','Edge Bevel Weight：设置绝对边权重，供权重限制的倒角修改器使用，不直接倒角。')
+  add('vertex-crease','顶点折痕…',['Vertex Crease','设置顶点折痕'],'网格 › 顶点',canVertexCrease.value,openVertexCrease,'','设置所选原始顶点绝对折痕，不改变边折痕。')
   add('edge-crease','边折痕…',['Edge Crease','设置边折痕'],'网格 › 边',canEdgeCrease.value,openEdgeCrease)
   add('mark-seam','标记接缝',['Mark Seam','标记 UV 接缝'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSeam(true),'','Mark Seam：只标记接缝，不重新展开，也不拆分现有 UV。')
   add('clear-seam','清除接缝',['Clear Seam','清除 UV 接缝'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSeam(false),'','Clear Seam：只清除接缝标记，不重新展开，也不拼接现有 UV。')
@@ -7125,7 +7185,8 @@ const opCatalog=computed(()=>{
     else add('delete-object','删除对象…',['Delete Object','Object Delete'],'物体',canObjectDeleteFromSearch.value,openObjectDelete,'X / Delete','确认删除整个独立本地无材质槽网格对象，原生预检通过后才可写入。')
   }
   add('delete-edge-loop','删除边循环…',['Delete Edge Loops','Edge Loops 删除'],'网格 › 删除',deleteLoopMenuAvailable.value,openDeleteLoop,'','原生删除完整三层矩形闭壳的中部四边循环；先预览，再确认。')
-  add('dissolve','溶解边',['Dissolve Edges'],'网格 › 边',canBevel.value,openDissolve)
+  add('dissolve','溶解边',['Dissolve Edges'],'网格 › 边',canDissolveEdges.value,openDissolve)
+  add('dissolve-faces','溶解面',['Dissolve Faces','溶解选面'],'网格 › 面',canDissolveFaces.value,openDissolveFaces,'','仅支持连续共面三／四边面，先原生预览，确认才写入。')
   add('slide','顶点滑移',['Vertex Slide','Slide Vertices'],'网格 › 点',canSlideVertex.value,openSlideVertex,'Shift+V')
   add('weld','按距离合并',['Merge by Distance','Weld'],'网格 › 点',canWeld.value,()=>openWeld(true),'','M 打开合并方式菜单；此项直接进入距离预览。')
   add('ring','选边环',['Select Edge Ring'],'选择 › 边',edgeSelectionSeed.value!==null,
@@ -7332,7 +7393,7 @@ watch(activeOp,row=>{
 
 function openOperatorSearch(){
   if(gltfExportOpen.value||meshFormatExportOpen.value||refImageDialog.value.open||objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
-      edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
+      vertexCreaseOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||dissolveFacesDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
       addDialog.value||primitiveHeightDraft.value||vp?.hasGrab()||tool.value!=='select')return false
   opSearchQuery.value='';opSearchIndex.value=0;opSearchOpen.value=true
   return true
@@ -7387,7 +7448,7 @@ function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeF
 // Shared pointer menus never dispatch across another live intent. Evaluate at
 // call time, after the later setup refs are initialized (avoid watcher TDZ).
 function pointerMenuConflict(owner){
-  return gltfExportOpen.value||meshFormatExportOpen.value||owner!=='reference-image'&&refImageDialog.value.open||primitiveHeightDraft.value||objectDeleteOpen.value||owner!=='uv'&&uvPointerRequest.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+  return vertexCreaseOpen.value||gltfExportOpen.value||meshFormatExportOpen.value||owner!=='reference-image'&&refImageDialog.value.open||primitiveHeightDraft.value||objectDeleteOpen.value||owner!=='uv'&&uvPointerRequest.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
     owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
     owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
 }
@@ -7463,7 +7524,7 @@ const mergePopupBlocked=computed(()=>!weldScope.value||collapseOpen.value||delet
   gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||
   shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||
   deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-  pointerAddRequest.value||viewPieRequest.value||cursorDialog.value||snapDialog.value||deleteDialog.value||dissolveDialog.value)
+  pointerAddRequest.value||viewPieRequest.value||cursorDialog.value||snapDialog.value||deleteDialog.value||dissolveDialog.value||dissolveFacesDialog.value)
 function cancelMergeMenu(intent){
   if(mergeMenuRequest.value===intent)mergeMenuRequest.value=null
 }
@@ -7498,7 +7559,7 @@ async function acceptMergeMenu(kind,intent){
 // X/Delete opens the native-shaped menu without selecting/converting elements.
 const deleteMenu=ref(null),deleteMenuRequest=shallowRef(null)
 const deleteMenuAllowed=computed(()=>deleteAllowed(deleteScope.value,{dissolveVertices:canDissolveVertices.value,
-  dissolveEdges:canBevel.value,limitedDissolve:canLimitedDissolve.value,edgeLoops:deleteLoopMenuAvailable.value}))
+  dissolveEdges:canDissolveEdges.value,dissolveFaces:canDissolveFaces.value,limitedDissolve:canLimitedDissolve.value,edgeLoops:deleteLoopMenuAvailable.value}))
 function cancelDeleteMenu(intent){if(deleteMenuRequest.value===intent)deleteMenuRequest.value=null}
 watch([deleteScope,deleteMenuAllowed],([scope,allowed])=>{
   const intent=deleteMenuRequest.value
@@ -7538,6 +7599,7 @@ async function acceptDeleteMenu(kind,intent){
      !intent.allowed.includes(kind)||!deleteMenuAllowed.value.includes(kind))return false
   if(kind==='dissolve-vertices')return openDissolveVertices()
   if(kind==='dissolve-edges')return openDissolve()
+  if(kind==='dissolve-faces')return openDissolveFaces()
   if(kind==='limited-dissolve')return openLimitedDissolve()
   if(kind==='edge-loops')return openDeleteLoop()
   return openDeletePreview(kind)
@@ -7673,7 +7735,7 @@ function keyboard(e){
     if((e.ctrlKey||e.metaKey)&&['KeyZ','KeyY'].includes(e.code))stopShapeCage()
     else if(!e.code.startsWith('Numpad')){e.preventDefault();status.value='形态键原始笼：点选原始索引后在属性中输入局部坐标，Esc 退出';return}
   }
-  if(collapseOpen.value||deleteLoopBusy.value||wirePreviewOwner.value)return
+  if(vertexCreaseOpen.value||collapseOpen.value||deleteLoopBusy.value||wirePreviewOwner.value)return
   if(e.defaultPrevented||e.isComposing||e.keyCode===229||uvPointerRequest.value||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||objectContextRequest.value)return
   const keyContext=getKeyboardContext(e)
   if(keyContext.region==='uv-plane')return
@@ -7737,7 +7799,7 @@ function keyboard(e){
       !e.target.closest('input,select,textarea,[role="dialog"]')&&openOperatorSearch()){
     e.preventDefault();return
   }
-  if(edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value)return
+  if(vertexCreaseOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value)return
   if(numericTransform.value&&!e.target.closest('input,select,textarea,[role="menu"],[role="dialog"]')){if(numericTransformKey(e))e.preventDefault();return}
   const keypadPan=e.target.matches('canvas')&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
     ['Numpad2','Numpad4','Numpad6','Numpad8'].includes(e.code)
@@ -8576,9 +8638,9 @@ const pivotPieContext=computed(()=>{
      bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||
      sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||
      degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-     edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||
+     vertexCreaseOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||
      sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||
-     weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value)return null
+     weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value)return null
   return JSON.stringify([vertexGroupDocumentEpoch.value,state.value.revision,workspace.value,name.value,display.value,
     mode.value,sel.value,objectSelection.value,objectPicked.value,tool.value,camera.value,projection.value,
     pivotOverride.value,nativePivot.value,cursorWorld.value])
@@ -8616,12 +8678,12 @@ const vertexMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPrevie
   revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
 const vertexMenuActions=computed(()=>vertexMenuAllowed(vertexMenuScope.value,{bevel:!!vertexBevelEligible.value.scope,
-  connect:canConnectVertexPath.value,slide:canSlideVertex.value,smooth:canSmoothVertices.value,extrude:extrudeVertexMenuAvailable.value}))
+  connect:canConnectVertexPath.value,slide:canSlideVertex.value,smooth:canSmoothVertices.value,extrude:extrudeVertexMenuAvailable.value,crease:canVertexCrease.value}))
 function vertexMenuModalPresent(){return modePieModalPresent(false,'vertex')||vp?.hasGrab()}
 function cancelVertexMenu(intent){if(vertexMenuRequest.value===intent)vertexMenuRequest.value=null}
 // Connectivity diagnostics are computed lazily only while opening/using the
 // Vertex menu, not on every ordinary edit-mode selection when it is closed.
-watch([vertexMenuScope,vertexBevelEligible,canConnectVertexPath,canSlideVertex,canSmoothVertices,extrudeVertexMenuAvailable,vertexMenuModalPresent,camera,projection],()=>{
+watch([vertexMenuScope,vertexBevelEligible,canConnectVertexPath,canSlideVertex,canSmoothVertices,extrudeVertexMenuAvailable,canVertexCrease,vertexMenuModalPresent,camera,projection],()=>{
   const intent=vertexMenuRequest.value
   if(intent&&(vertexMenuModalPresent()||camera.value!==intent.view||projection.value!==intent.projection||
      !sameDeleteScope(intent.scope,vertexMenuScope.value)||intent.allowed.join(',')!==vertexMenuActions.value.join(','))){
@@ -8664,6 +8726,7 @@ async function acceptVertexMenu(kind,intent){
   if(kind==='CONNECT_PATH')return runConnectVertexPath()
   if(kind==='SLIDE')return openSlideVertex()
   if(kind==='SMOOTH')return runSmoothVertices()
+  if(kind==='CREASE')return openVertexCrease()
   return false
 }
 
@@ -8806,7 +8869,7 @@ function objectDeleteCompeting(allowSearch=false,allowObjectContext=false){
     gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
     bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
     extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-    edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value||
+    vertexCreaseOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
     vp?.hasGrab()||vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()
 }
 function objectDeleteLiveState(allowBusy=false,allowSearch=false,allowObjectContext=false){
@@ -10464,6 +10527,17 @@ function runEditViewportAux(id){
     </DialogPortal>
   </DialogRoot>
 
+  <DialogRoot v-model:open="dissolveFacesDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>溶解面 Dissolve Faces</DialogTitle>
+        <DialogDescription>按 Blender 原生规则溶解连续共面的 {{dissolveFacesDraft?.ids.length}} 个三／四边面。UV、材质不一致、非连续或带标记内部边会拒绝。</DialogDescription>
+        <p class="inset-stage" role="status">{{dissolveFacesStage}}</p>
+        <p v-if="dissolveFacesResult">点／边／面 {{dissolveFacesResult.before.join('／')}} → {{dissolveFacesResult.after.join('／')}}</p>
+        <div class="dialog-actions"><DialogClose as-child><button type="button">取消</button></DialogClose><button class="apply" type="button" :disabled="!dissolveFacesMatching||!dissolveFacesResult" @click="applyDissolveFaces">确认溶解面</button></div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
   <DialogRoot v-model:open="deleteDialog">
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
       <DialogContent class="help inset-help">
@@ -10474,7 +10548,8 @@ function runEditViewportAux(id){
             <button v-for="[key,label] in deleteChoices[deleteDraft?.mode]??[]" :key="key" type="button"
                 :aria-pressed="deleteKind===key" @click="deleteKind=key">{{label}}</button>
             <button v-if="deleteDraft?.mode==='v'" :disabled="!canDissolveVertices" type="button" @click="openDissolveVertices(true)">溶解顶点</button>
-            <button v-if="deleteDraft?.mode==='e'" :disabled="!canBevel" type="button" @click="openDeleteDissolve">溶解边</button>
+            <button v-if="deleteDraft?.mode==='e'" :disabled="!canDissolveEdges" type="button" @click="openDeleteDissolve">溶解边</button>
+            <button v-if="deleteDraft?.mode==='f'" :disabled="!canDissolveFaces" type="button" @click="openDeleteDissolveFaces">溶解面</button>
           </div>
           <p v-if="deleteKind" class="inset-stage" role="status">{{deleteStage}}</p>
           <p v-if="deleteResult">点／边／面 {{deleteResult.before.join('／')}} → {{deleteResult.after.join('／')}}</p>
@@ -10526,6 +10601,8 @@ function runEditViewportAux(id){
     </DialogPortal>
   </DialogRoot>
 
+  <VertexCreaseDialog :controller="vertexCrease" @restore-focus="host?.querySelector('canvas')?.focus()"/>
+
   <DialogRoot v-model:open="edgeCreaseOpen">
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
       <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
@@ -10568,7 +10645,7 @@ function runEditViewportAux(id){
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
       <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
         <DialogTitle>溶解边</DialogTitle>
-        <DialogDescription>移除一条共平面内边，把两侧合并成一个面。橙线将移除，青线保留，不会挖洞。</DialogDescription>
+        <DialogDescription>移除 1–8 条彼此独立的共平面内边，各自合并两侧面。橙线将移除，青线保留，不会挖洞。</DialogDescription>
         <form @submit.prevent="applyDissolve">
           <p class="inset-stage" role="status">{{dissolveStage}}</p>
           <p v-if="dissolveResult">点／边／面 {{dissolveResult.before.join('／')}} → {{dissolveResult.after.join('／')}}</p>
@@ -11240,7 +11317,7 @@ function runEditViewportAux(id){
                   <button class="wide" :disabled="!canBevel" @click="openInset($event.currentTarget,false,'bevel_edge')">边倒角 Ctrl+B</button>
                   <button v-if="mode==='f'" class="wide" :disabled="!canSymmetrize" @click="openSymmetrize">对称化…</button>
                   <button v-if="mode==='f'" class="wide" :disabled="!canLimitedDissolve" @click="openLimitedDissolve">有限溶解…</button>
-                  <button v-if="mode==='e'" class="wide" :disabled="!canBevel" @click="openDissolve">溶解边</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canDissolveEdges" @click="openDissolve">溶解边</button>
                   <button v-if="mode==='v'" class="wide" :disabled="!canSlideVertex" @click="openSlideVertex">顶点滑移 Shift+V</button>
                   <div class="row"><button :disabled="!canWeld" @click="openWeld(true)">按距离合并</button></div>
                   <div class="row"><button :disabled="mode!=='v'||sel.length<2" @click="selectedOp('make')">建边／面 F</button><button @click="quickCut">环切</button></div>
