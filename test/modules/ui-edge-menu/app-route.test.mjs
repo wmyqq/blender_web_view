@@ -19,7 +19,7 @@ import {latestQueue} from '../../../src/frame-queue.js'
 import {switchMeshSelection} from '../../../src/mesh-selection-domains.mjs'
 const {ref,shallowRef,computed,watch,effectScope,nextTick,toRaw}=createRequire(import.meta.url)('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview','modePieModalPresent','edgeMenuRequest','faceMenuRequest','selectHoveredLinked','labels','meshPickHistory','canInset','canPokeFaces','runPokeFaces','canFaceShading','runFaceShading','canExtrude','canBevel','canBridgeRims','canRotateSelectedEdge','runRotateSelectedEdge','canEdgeSharp','runEdgeSeam','runEdgeSharp','canEdgeCrease','edgeCreaseOpen','edgeCreaseValid','edgeCreaseMatching','openEdgeCrease','openEdgeBevelWeight','openEdgeAttribute','applyEdgeCrease']
+const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview','modePieModalPresent','edgeMenuRequest','faceMenuRequest','selectHoveredLinked','labels','meshPickHistory','canInset','canPokeFaces','runPokeFaces','canFaceShading','runFaceShading','canExtrude','canBevel','canBridgeRims','canRotateSelectedEdge','runRotateSelectedEdge','canEdgeSharp','runEdgeSeam','runEdgeSharp','canEdgeCrease','edgeCreaseOpen','edgeCreaseValid','edgeCreaseMatching','openEdgeCrease','openEdgeBevelWeight','openEdgeAttribute','applyEdgeCrease','trisToQuadsCommandAvailable','openTrisToQuadsCommand']
 const selected=appDeclarations(app,names).nodes
 const ranges=[appRange(app,app.source.indexOf('// UI18: native Edge menu'),app.source.indexOf('// CORE13 explicit object-delete confirmation'))]
 const nodes=app.body.filter(n=>selected.includes(n)||ranges.some(r=>r.nodes.includes(n))),extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
@@ -42,7 +42,7 @@ function runtime(t){
  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
- Object.assign(args,{openUvPointerMenu:()=>false,subdivideMeshMenuAvailable:ref(false),openSubdivideMesh:()=>{calls.push(["subdivide-mesh"]);return true},bridgeEdgeLoopsMenuAvailable:ref(false),subdivideWireMenuAvailable:ref(false),openSubdivideWire:()=>{calls.push(['subdivide-wire']);return true},
+ Object.assign(args,{shapeCageOwner:null,shapeEvaluationOwner:null,stopShapeCage:()=>{},trisToQuadsMenuAvailable:ref(false),openTrisToQuads:()=>false,openUvPointerMenu:()=>false,subdivideMeshMenuAvailable:ref(false),openSubdivideMesh:()=>{calls.push(["subdivide-mesh"]);return true},bridgeEdgeLoopsMenuAvailable:ref(false),subdivideWireMenuAvailable:ref(false),openSubdivideWire:()=>{calls.push(['subdivide-wire']);return true},
   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
   mode:ref('e'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
   busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),objectPicked:ref(true),modelLocked:ref(false),

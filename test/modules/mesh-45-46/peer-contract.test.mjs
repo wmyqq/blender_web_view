@@ -11,6 +11,7 @@ const peers={
  subdivideWireProof:{op:'subdivide_wire',preview:'/api/preview-subdivide-wire',cancel:'/api/cancel-subdivide-wire'},
  subdivideMeshProof:{op:'subdivide_mesh',preview:'/api/preview-subdivide-mesh',cancel:'/api/cancel-subdivide-mesh'},
  bridgeEdgeLoopsProof:{op:'bridge_edge_loops_native',preview:'/api/preview-bridge-edge-loops',cancel:'/api/cancel-bridge-edge-loops'},
+ trisProof:{op:'tris_to_quads',preview:'/api/preview-tris-to-quads',cancel:'/api/cancel-tris-to-quads'},
  extrudeVertexProof:{op:'extrude_vertex_wire',preview:'/api/preview-extrude-vertex',cancel:'/api/cancel-extrude-vertex'},
  materialPreserveProof:{op:'delete_mesh_object_preserve_material',preview:'/api/preflight-material-preserve-delete',cancel:'/api/cancel-material-preserve-delete'}
 }
@@ -70,12 +71,12 @@ function run(path,contracts){
 const server=new URL('../../../server/index.mjs',import.meta.url)
 const worker=new URL('../../../server/worker.py',import.meta.url)
 const app=new URL('../../../src/App.vue',import.meta.url)
-test('actual seven-proof server AST: all retire before issue, edit mismatch and scope lifecycle, cancel solely exact own peer',()=>{
+test('actual eight-proof server AST: all retire before issue, edit mismatch and scope lifecycle, cancel solely exact own peer',()=>{
  const result=run(server,Object.keys(peers))
  assert.equal(result.pass,true)
  assert.ok(result.checks.length>=45)
 })
-test('seven independent proof stores, both wire operators and CORE14 default-on with independent explicit kill switches and capability gates',()=>{
+test('eight independent proof stores, both wire operators and CORE14 default-on with independent explicit kill switches and capability gates',()=>{
  const code=readFileSync(server,'utf8'),py=readFileSync(worker,'utf8'),front=readFileSync(app,'utf8')
  for(const [flag,cap,key] of [['MODELER_DISABLE_SUBDIVIDE_WIRE','subdivideWireEnabled','subdivideWireBlock'],['MODELER_DISABLE_EXTRUDE_VERTEX','extrudeVertexEnabled','extrudeVertexBlock']]){
   assert.ok(code.includes('process.env.'+flag+"!=='1'"))

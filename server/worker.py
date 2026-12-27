@@ -81,6 +81,11 @@ try:
     from native_subdivide_wire import subdivide_wire_state, apply_subdivide_wire, preview_subdivide_wire
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-48"))
+try:
+    from native_tris_to_quads import tris_to_quads_state, preview_tris_to_quads, apply_tris_to_quads
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-49"))
 try:
     from native_bridge_edge_loops import bridge_edge_loops_state, apply_bridge_edge_loops, preview_bridge_edge_loops
@@ -576,6 +581,48 @@ def editable(ob):
     return (ob.library is None and ob.data.library is None and ob.data.users == 1
             and not ob.data.shape_keys and not ob.override_library
             and not ob.data.override_library)
+
+def tris_to_quads_in_source_context(callback, ob, data):
+    # M48's independently authored scratch scene overrides scene/view_layer,
+    # but Blender 4.3.2 background context.selected_objects can still refer
+    # to the original selected objects. That makes a selected .blend fail
+    # before native Edit Mode (object not in scratch ViewLayer). Isolate the
+    # CORE source selection before entering the authored operation, then
+    # restore precisely the source layer's selection and active object.
+    # Mesh element flags and geometry are never changed by this adapter.
+    context=bpy.context
+    scene,layer=context.scene,context.view_layer
+    require(context.mode=='OBJECT' and ob.mode=='OBJECT',"需要原始物体模式")
+    active=layer.objects.active
+    selected=tuple(o for o in layer.objects if o.select_get(view_layer=layer))
+    selected_ids={o.as_pointer() for o in selected}
+    context_selected=tuple(context.selected_objects)
+    select_mode=tuple(scene.tool_settings.mesh_select_mode)
+    selectable=ob in context.selectable_objects
+    try:
+        for other in selected:
+            other.select_set(False,view_layer=layer)
+        layer.objects.active=None
+        layer.update()
+        require(not tuple(context.selected_objects),"无法隔离源场景原生对象选区")
+        return callback(ob,data,editable=editable,selectable=selectable,limit=LIMIT)
+    finally:
+        # If native code cannot leave its scratch/EDIT context safely, its
+        # caller restores the committed archive instead of reporting success.
+        require(context.scene==scene and context.view_layer==layer and context.mode=='OBJECT',
+                "原生四边化未恢复源场景或物体模式")
+        for other in layer.objects:
+            if other.select_get(view_layer=layer) and other.as_pointer() not in selected_ids:
+                other.select_set(False,view_layer=layer)
+        for other in selected:
+            if not other.select_get(view_layer=layer):
+                other.select_set(True,view_layer=layer)
+        layer.objects.active=active
+        layer.update()
+        require(layer.objects.active==active and
+                {o.as_pointer() for o in layer.objects if o.select_get(view_layer=layer)}==selected_ids and
+                tuple(context.selected_objects)==context_selected and tuple(scene.tool_settings.mesh_select_mode)==select_mode,
+                "原生四边化未恢复源场景对象选择或工具模式")
 
 def native_select_region(ob,data):
     require(editable(ob) and ob.visible_get(),"无法在隐藏或只读网格中扩展选区")
@@ -3711,6 +3758,9 @@ def snapshot(name=None, preview=False):
     degenerate_reason,degenerate_candidates=degenerate_dissolve_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     shrink_reason,shrink_range=shrink_fatten_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
     delete_loop_reason,delete_loop_candidates=loop_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview)
+    tris_enabled=os.environ.get("MODELER_DISABLE_TRIS_TO_QUADS")!="1"
+    tris_reason=("预览状态下不能合并三角面" if preview else
+                 tris_to_quads_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT)) if tris_enabled else None
     bridge_edge_loops_enabled=os.environ.get("MODELER_DISABLE_BRIDGE_EDGE_LOOPS")!="1"
     bridge_edge_loops_reason=bridge_edge_loops_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if bridge_edge_loops_enabled else None
     subdivide_wire_enabled=os.environ.get("MODELER_DISABLE_SUBDIVIDE_WIRE")!="1"
@@ -3743,6 +3793,7 @@ def snapshot(name=None, preview=False):
         "spinWireBlock":spin_wire_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "collapseWireBlock":collapse_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
         "deleteEdgeLoopBlock":delete_loop_reason, "deleteEdgeLoopCandidates":delete_loop_candidates,
+        **({"trisToQuadsBlock":tris_reason} if tris_enabled else {}),
         **({"bridgeEdgeLoopsBlock":bridge_edge_loops_reason} if bridge_edge_loops_enabled else {}),
         **({"subdivideWireBlock":subdivide_wire_reason,"subdivideWireCandidates":subdivide_wire_candidates} if subdivide_wire_enabled else {}),
         **({"subdivideMeshBlock":subdivide_mesh_reason} if subdivide_mesh_enabled else {}),
@@ -4192,26 +4243,12 @@ CARDINAL_OBJECT_CYLINDER_PLACEMENT={
 CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT={
     **{k+'_DEPTH':v for k,v in CARDINAL_OBJECT_CYLINDER_PLACEMENT.items()},
     'TOP_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':('顶视远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
-    'TOP_ORTHO_OBJECT_CYLINDER_CENTER_DEPTH':('顶视居中',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
-    'TOP_ORTHO_OBJECT_CYLINDER_CENTER_AWAY_DEPTH':('顶视居中远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
-    'TOP_ORTHO_OBJECT_CYLINDER_CENTER_BASE_DEPTH':('顶视居中圆底',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
-    'TOP_ORTHO_OBJECT_CYLINDER_CENTER_BASE_AWAY_DEPTH':('顶视居中圆底远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
     'FRONT_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
     'BACK_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
     'RIGHT_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
     'LEFT_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
     'BOTTOM_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':('底视远向',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
 }
-# Reuse each signed, verified native orientation for the two distinct
-# Alt-origin paths. Center-depth validates the cursor plane; center-base
-# retains the existing signed start-plane depth contract.
-CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT.update({
-    marker+suffix:CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT[marker+native_suffix]
-    for marker in CARDINAL_OBJECT_CYLINDER_PLACEMENT
-    for native_suffix,suffix in (
-        ('_DEPTH','_CENTER_DEPTH'),('_AWAY_DEPTH','_CENTER_AWAY_DEPTH'),
-        ('_DEPTH','_CENTER_BASE_DEPTH'),('_AWAY_DEPTH','_CENTER_BASE_AWAY_DEPTH'))
-})
 
 def validate_cardinal_ortho_object_cylinder(data):
     independent=data['placement'] in CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT
@@ -4228,11 +4265,10 @@ def validate_cardinal_ortho_object_cylinder(data):
     require(independent or depth==radius*2,f"{label}正交圆柱体高度必须等于直径")
     half=depth/2
     position=coords(data.get('at'))
-    centered=data['placement'].endswith(('_CENTER_DEPTH','_CENTER_AWAY_DEPTH'))
-    expected=Vector((bpy.context.scene.cursor.location[axis]+(0 if centered else sign*half),0,0)).x
+    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*half,0,0)).x
     axis_name='XYZ'[axis]
     direction=('+' if sign>0 else '−')+axis_name
-    require(position[axis]==expected,f"{label}正交圆柱体中心必须在原生游标平面" if centered else f"{label}正交圆柱体必须从原生游标 {axis_name} 朝 {direction} 放置")
+    require(position[axis]==expected,f"{label}正交圆柱体必须从原生游标 {axis_name} 朝 {direction} 放置")
     extents=[half if i==axis else radius for i in range(3)]
     require(all(abs(v)+h<=10000 and Vector((v-h,0,0)).x!=Vector((v+h,0,0)).x for v,h in zip(position,extents)),
             f"{label}正交圆柱体超出有效世界范围")
@@ -4278,25 +4314,12 @@ CARDINAL_OBJECT_CONE_PLACEMENT={
 CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT={
     **{k+'_DEPTH':v for k,v in CARDINAL_OBJECT_CONE_PLACEMENT.items()},
     'TOP_ORTHO_OBJECT_CONE_AWAY_DEPTH':('顶视远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
-    'TOP_ORTHO_OBJECT_CONE_CENTER_DEPTH':('顶视居中',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
-    'TOP_ORTHO_OBJECT_CONE_CENTER_AWAY_DEPTH':('顶视居中远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
-    'TOP_ORTHO_OBJECT_CONE_CENTER_BASE_DEPTH':('顶视居中圆底',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
-    'TOP_ORTHO_OBJECT_CONE_CENTER_BASE_AWAY_DEPTH':('顶视居中圆底远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
     'FRONT_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
     'BACK_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
     'RIGHT_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
     'LEFT_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
     'BOTTOM_ORTHO_OBJECT_CONE_AWAY_DEPTH':('底视远向',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
 }
-# The signed native cone basis determines the actual apex direction.
-# Apply centered origin markers to that basis without altering other lanes.
-CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT.update({
-    marker+suffix:CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT[marker+native_suffix]
-    for marker in CARDINAL_OBJECT_CONE_PLACEMENT
-    for native_suffix,suffix in (
-        ('_DEPTH','_CENTER_DEPTH'),('_AWAY_DEPTH','_CENTER_AWAY_DEPTH'),
-        ('_DEPTH','_CENTER_BASE_DEPTH'),('_AWAY_DEPTH','_CENTER_BASE_AWAY_DEPTH'))
-})
 
 def validate_cardinal_ortho_object_cone(data):
     independent=data['placement'] in CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT
@@ -4314,11 +4337,10 @@ def validate_cardinal_ortho_object_cone(data):
     require(independent or depth==radius*2,f"{label}正交圆锥体高度必须等于底直径")
     half=depth/2
     position=coords(data.get('at'))
-    centered=data['placement'].endswith(('_CENTER_DEPTH','_CENTER_AWAY_DEPTH'))
-    expected=Vector((bpy.context.scene.cursor.location[axis]+(0 if centered else sign*half),0,0)).x
+    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*half,0,0)).x
     axis_name='XYZ'[axis]
     direction=('+' if sign>0 else '−')+axis_name
-    require(position[axis]==expected,f"{label}正交圆锥体中心必须在原生游标平面" if centered else f"{label}正交圆锥体必须从原生游标 {axis_name} 朝 {direction} 放置")
+    require(position[axis]==expected,f"{label}正交圆锥体必须从原生游标 {axis_name} 朝 {direction} 放置")
     extents=[half if i==axis else radius for i in range(3)]
     require(all(abs(v)+h<=10000 and Vector((v-h,0,0)).x!=Vector((v+h,0,0)).x for v,h in zip(position,extents)),
             f"{label}正交圆锥体超出有效世界范围")
@@ -5465,6 +5487,11 @@ def execute(p):
         ob=obj_named(p.get('object'))
         require(ob.name==p.get('object'),"找不到指定网格")
         return preview_subdivide_wire(ob,p.get('data'),editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+    if op == 'preview_tris_to_quads':
+        require(os.environ.get('MODELER_DISABLE_TRIS_TO_QUADS')!='1',"三角面转四边面已禁用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        return tris_to_quads_in_source_context(preview_tris_to_quads,ob,p.get('data'))
     if op == 'preview_bridge_edge_loops':
         require(os.environ.get('MODELER_DISABLE_BRIDGE_EDGE_LOOPS')!='1',"桥接边环已禁用")
         ob=obj_named(p.get('object'))
@@ -6605,6 +6632,17 @@ def execute(p):
         bpy.context.view_layer.update()
         result=snapshot(ob.name)
         result["subdivideWire"]=receipt
+        result["selected"]=receipt["selected"]
+        save(p['output'])
+        return result
+    if op=='tris_to_quads':
+        require(os.environ.get('MODELER_DISABLE_TRIS_TO_QUADS')!='1',"三角面转四边面已禁用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定网格")
+        receipt=tris_to_quads_in_source_context(apply_tris_to_quads,ob,data)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["trisToQuads"]=receipt
         result["selected"]=receipt["selected"]
         save(p['output'])
         return result
