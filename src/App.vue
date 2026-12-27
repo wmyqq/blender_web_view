@@ -5978,6 +5978,8 @@ const canSmoothLaplacian=computed(()=>state.value?.smoothLaplacianEnabled===true
 function runSmoothLaplacian(){if(!canSmoothLaplacian.value||vp?.hasGrab())return false;void edit('smooth_laplacian',{mode:'v',ids:[...sel.value],repeat:1,lambda_factor:.5,lambda_border:.5,use_x:true,use_y:true,use_z:true,preserve_volume:false});return true}
 const canIntersectBoolean=computed(()=>state.value?.intersectBooleanEnabled===true&&canTopologyPreview.value&&mode.value==='f'&&sel.value.length===6&&sel.value.every((id,i)=>id===i))
 function runIntersectBoolean(){if(!canIntersectBoolean.value||vp?.hasGrab())return false;void edit('intersect_boolean',{mode:'f',ids:[0,1,2,3,4,5],operation:'INTERSECT',use_swap:false,use_self:false,threshold:1e-6,solver:'EXACT'});return true}
+const canWireframe=computed(()=>state.value?.wireframeEnabled===true&&canTopologyPreview.value&&mode.value==='f'&&sel.value.length===mesh.value?.faces?.length&&sel.value.length>0)
+function runWireframe(){if(!canWireframe.value||vp?.hasGrab())return false;void edit('wireframe',{mode:'f',ids:[...sel.value],use_boundary:true,use_even_offset:true,use_relative_offset:false,use_replace:false,thickness:.1,offset:0,use_crease:false,crease_weight:0});return true}
 
 const canPokeFaces=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>0&&sel.value.length<=2000)
 function runPokeFaces(){
@@ -7071,6 +7073,7 @@ const opCatalog=computed(()=>{
   add('unsubdivide-edges','反细分边…',['Un-Subdivide','反细分'],'网格 › 边',canUnsubdivide.value,openUnsubdivide,'','仅支持全选、封闭、完全可见的四边面网格；确认时选择 1 或 2 次迭代。')
   add('edge-bevel-weight','边倒角权重…',['Edge Bevel Weight','Bevel Weight','设置边倒角权重'],'网格 › 边',canEdgeCrease.value,openEdgeBevelWeight,'','Edge Bevel Weight：设置绝对边权重，供权重限制的倒角修改器使用，不直接倒角。')
   add('convex-hull','凸包…',['Convex Hull','凸包'],'网格 › 顶点',canConvexHull.value,runConvexHull,'','仅支持全部可见顶点、无活动修改器、自定义法线或形态键。')
+  add('wireframe','线框化',['Wireframe','线框化'],'网格 › 面',canWireframe.value,runWireframe)
   add('intersect-boolean','相交（布尔）',['Intersect (Boolean)','相交（布尔）'],'网格 › 面',canIntersectBoolean.value,runIntersectBoolean)
   add('intersect-faces','相交（刀切）…',['Intersect (Knife)','相交（刀切）'],'网格 › 面',canIntersectFaces.value,openIntersectFaces,'','仅支持两个重叠共面三角面；可设置 Separate Mode、Threshold 与 Solver。')
   add('beautify-faces','优化填充面…',['Beautify Faces','优化填充'],'网格 › 面',canBeautifyFaces.value,runBeautifyFaces,'','仅支持两个共享一条边的可见三角面，先通过原生预检。')
@@ -8752,6 +8755,7 @@ async function acceptVertexMenu(kind,intent){
   if(kind==='NEW_EDGE_FACE'){selectedOp('make');return true}
   if(kind==='CONNECT_PATH')return runConnectVertexPath()
   if(kind==='SLIDE')return openSlideVertex()
+  if(kind==='WIREFRAME')return runWireframe()
   if(kind==='INTERSECT_BOOLEAN')return runIntersectBoolean()
   if(kind==='SMOOTH_LAPLACIAN')return runSmoothLaplacian()
   if(kind==='SMOOTH')return runSmoothVertices()
