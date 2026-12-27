@@ -81,13 +81,13 @@ test('actual proposed SFC compiles and Canvas code shows pins with no selection,
   }
   const noOp=()=>{}
   const run=new Function('givenProps','ctx','Path2D','api',
-    'const {defineProps,defineEmits,computed,ref,watch,onMounted,onBeforeUnmount,requestAnimationFrame,fitUv,panUv,projectUv,zoomUv,collectUvPinCorners,screenUvPinDotsOptimized,UV_PIN_DOT_RADIUS}=api;\n'+
+    'const {defineProps,defineEmits,computed,ref,shallowRef,watch,onMounted,onBeforeUnmount,requestAnimationFrame,fitUv,panUv,projectUv,zoomUv,collectUvPinCorners,screenUvPinDotsOptimized,UV_PIN_DOT_RADIUS}=api;\n'+
     descriptor.scriptSetup.content.replace(/^import.*$/gm,'')+
     "\nwidth=300;height=230;dpr=2;surface.value={};selection.value={getContext:()=>ctx};\n"+
     "return {setGeometry(){buildGeometry();fit();drawOverlay()},setSelection(){buildSelection();drawOverlay()},zoom(){zoom(2);drawOverlay()},count:()=>pinnedCount.value}",
   )
   const mounted=run(props,ctx,FakePath,{...reader,...pins,screenUvPinDotsOptimized,defineProps:()=>props,defineEmits:()=>noOp,
-    ref:value=>({value}),computed:fn=>({get value(){return fn()}}),watch:noOp,onMounted:noOp,onBeforeUnmount:noOp,requestAnimationFrame:()=>1})
+    ref:value=>({value}),shallowRef:value=>({value}),computed:fn=>({get value(){return fn()}}),watch:noOp,onMounted:noOp,onBeforeUnmount:noOp,requestAnimationFrame:()=>1})
   const marker=()=>ctx.fills.find(({color})=>color==='#ff5485')?.path
   mounted.setGeometry()
   assert.equal(mounted.count(),3)

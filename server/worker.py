@@ -307,6 +307,11 @@ try:
     from project_from_view import project_from_view, project_from_view_block
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-16"))
+try:
+    from uv_transform import uv_transform_selected, uv_transform_block
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "uv-01"))
 try:
     from uv_read import uv_metadata, read_uv_layout
@@ -3721,6 +3726,7 @@ def snapshot(name=None, preview=False):
         "followActiveQuadsLimit": LIMIT,
         "projectFromViewBlock": ("预览帧不可从视角投影 UV" if preview else project_from_view_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
         "projectFromViewLimit": LIMIT,
+        "uvTransformBlock": ("预览帧不可编辑 UV" if preview else uv_transform_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
         "modifierStackOrderBlock": ("预览状态下不能调整修改器" if preview else modifier_reorder_block(
             ob, LIMIT, max_count=ARRAY_MAX_COUNT, max_levels=SUBDIVISION_MAX_LEVELS,
             subdivide=subdivided_upper_bound)),
@@ -6123,6 +6129,17 @@ def execute(p):
         result=snapshot(ob.name)
         result["uvProjectFromView"]=summary
         result["selected"]=sorted(data["ids"])
+        save(p['output'])
+        return result
+    if op=='uv_transform_selected':
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的网格对象")
+        block=uv_transform_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
+        require(block is None, block or "原生 UV 角点不可编辑")
+        summary=uv_transform_selected(ob,data,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["uvTransform"]=summary
         save(p['output'])
         return result
     if op=='uv_unwrap':
