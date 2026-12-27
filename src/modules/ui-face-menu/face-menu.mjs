@@ -21,6 +21,7 @@ export const faceRows=Object.freeze([
  ['SHADE_FLAT','平直着色','Shade Flat',true],
  ['MARK_FREESTYLE_FACE','标记 Freestyle 面','Mark Freestyle Face',true,true],
  ['CLEAR_FREESTYLE_FACE','清除 Freestyle 面','Clear Freestyle Face',true],
+ ['AVERAGE_NORMALS','平均法线','Average Normals',true],
  ['FACE_DATA','面数据 ▸','Face Data',false,true]
 ].map(([kind,label,english,route,separator=false])=>Object.freeze({kind,label,english,route,separator})))
 // MESH84 strict subset: exactly two visible selected triangles sharing one edge,
@@ -65,10 +66,18 @@ export function freestyleFacePreflight(mesh,ids){
  return ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<mesh.faces.length&&!hf.has(i)&&Array.isArray(mesh.faces[i])&&mesh.faces[i].every(v=>!hv.has(v)))
 }
 
+export function averageNormalsPreflight(mesh,ids){
+ if(!mesh||!Array.isArray(mesh.faces)||!Array.isArray(ids)||ids.length<1||new Set(ids).size!==ids.length)return false
+ const hf=new Set(mesh.hidden?.f??[]),hv=new Set(mesh.hidden?.v??[])
+ if(hf.size||mesh.customNormals===true||mesh.shapeKeysEnabled===true)return false
+ if(Array.isArray(mesh.modifierInfo)&&mesh.modifierInfo.some(m=>m.showViewport!==false))return false
+ return ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<mesh.faces.length&&!hf.has(i)&&Array.isArray(mesh.faces[i])&&mesh.faces[i].every(v=>!hv.has(v)))
+}
+
 export function faceMenuAllowed(scope,{extrude=false,extrudeNormals=false,individualExtrude=false,inset=false,poke=false,
- triangulate=false,triPair=false,solidify=false,shade=false,beautify=false,intersect=false,convexHull=false,freestyleFace=false}={}){
+ triangulate=false,triPair=false,solidify=false,shade=false,beautify=false,intersect=false,convexHull=false,freestyleFace=false,averageNormals=false}={}){
  const enabled={EXTRUDE:extrude,EXTRUDE_NORMALS:extrudeNormals,EXTRUDE_INDIVIDUAL:individualExtrude,INSET:inset,
-   POKE:poke,CONVEX_HULL:convexHull,INTERSECT:intersect&&intersectFacesPreflight(scope?.mesh,scope?.ids),BEAUTIFY_FILL:beautify,TRIANGULATE:triangulate,TRIS_TO_QUADS:triPair,SOLIDIFY:solidify,SHADE_SMOOTH:shade,SHADE_FLAT:shade,MARK_FREESTYLE_FACE:freestyleFace&&freestyleFacePreflight(scope?.mesh,scope?.ids),CLEAR_FREESTYLE_FACE:freestyleFace&&freestyleFacePreflight(scope?.mesh,scope?.ids)}
+   POKE:poke,CONVEX_HULL:convexHull,INTERSECT:intersect&&intersectFacesPreflight(scope?.mesh,scope?.ids),BEAUTIFY_FILL:beautify,TRIANGULATE:triangulate,TRIS_TO_QUADS:triPair,SOLIDIFY:solidify,SHADE_SMOOTH:shade,SHADE_FLAT:shade,MARK_FREESTYLE_FACE:freestyleFace&&freestyleFacePreflight(scope?.mesh,scope?.ids),CLEAR_FREESTYLE_FACE:freestyleFace&&freestyleFacePreflight(scope?.mesh,scope?.ids),AVERAGE_NORMALS:averageNormals&&averageNormalsPreflight(scope?.mesh,scope?.ids)}
  return scope?.mode==='f'?faceRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind):[]
 }
 export function canOpenFaceMenu(event,canvas){
