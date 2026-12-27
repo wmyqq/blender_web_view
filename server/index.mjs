@@ -9,6 +9,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {createSubdivideWirePreviewProof} from './modules/mesh-45/preview-proof.mjs';
+import {createBridgeEdgeLoopsPreviewProof} from './modules/mesh-49/preview-proof.mjs';
 import {createSubdivideMeshPreviewProof} from './modules/mesh-47/preview-proof.mjs';
 import {createExtrudeVertexPreviewProof} from './modules/mesh-46/preview-proof.mjs';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -24,7 +25,7 @@ const binary = binArg.includes('/') || binArg.includes('\\') ? path.resolve(binA
 const token = randomBytes(32).toString('hex');
 const portFlag=process.argv.indexOf('--port');
 const port = Number(portFlag<0 ? (process.env.PORT ?? 8787) : process.argv[portFlag+1]);
-const allowed = new Set(['cube','empty','reference_image_create','reference_image_update','reference_viewport_update','reference_manage','add','make','move','proportional_move','to_sphere','mesh_linear','cursor_place','cursor_to_world_origin','cursor_to_grid','cursor_to_objects_selected','viewport_pose','selection_to_cursor','selection_to_cursor_individual','selection_to_cursor_keep_offset','selection_to_grid','selection_to_active','cursor_to_edit_active','cursor_to_edit_selected','item_center','objects_to_cursor','objects_to_active','objects_to_cursor_individual','objects_to_cursor_keep_offset','objects_to_grid','delete','extrude','duplicate_elements','split_faces','bridge_rims','fill_rim','outset_faces','dissolve_degenerate','planarize_faces','split_nonplanar_faces','solidify_faces','bisect_mesh','shrink_fatten','extrude_along_normals','delete_loose','spin_wire','collapse_wire','delete_edge_loop','subdivide_wire','subdivide_mesh','extrude_vertex_wire','extrude_individual_faces','inset_individual_faces','vertex_bevel','grid_fill','triangulate_faces','join_tri_pair','inset_face','knife_segment','knife_path','knife_folded_path','bevel_edge','vertex_slide','dissolve_edge','connect_vertex_path','rotate_edge','poke_faces','smooth_vertices','edge_crease','edge_bevel_weight','vertex_group','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap','uv_smart_project','uv_lightmap_pack','uv_follow_active_quads','uv_project_from_view','uv_transform_selected','uv_native_projection','edge_seam','edge_sharp','face_shading','dissolve_vertices','limited_dissolve','symmetrize','weld_distance','merge_target','normals','mirror','undo','redo','history','object_transform','object_grab_move','object_grab_rotate','object_grab_scale','object_dimensions','primitive','boolean','boolean_pair_difference','boolean_pair_operation','boolean_bake','boolean_visibility','mirror_visibility','solidify','bevel_modifier','array_modifier','subdivision_modifier','triangulate_modifier','weld_modifier','edge_split_modifier','planar_decimate_modifier','mirror_bake','modifier_stack_move','mirror_reorder','reorder_pair','loopcut','delete_mesh_object','delete_mesh_object_preserve_material','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','mesh_visibility','separate_islands','join_meshes','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','rename_mesh','apply_mesh_transform','origin_to_volume','origin_to_surface','geometry_to_origin','origin_to_geometry','origin_to_cursor','adjust_primitive']);
+const allowed = new Set(['cube','empty','reference_image_create','reference_image_update','reference_viewport_update','reference_manage','add','make','move','proportional_move','to_sphere','mesh_linear','cursor_place','cursor_to_world_origin','cursor_to_grid','cursor_to_objects_selected','viewport_pose','selection_to_cursor','selection_to_cursor_individual','selection_to_cursor_keep_offset','selection_to_grid','selection_to_active','cursor_to_edit_active','cursor_to_edit_selected','item_center','objects_to_cursor','objects_to_active','objects_to_cursor_individual','objects_to_cursor_keep_offset','objects_to_grid','delete','extrude','duplicate_elements','split_faces','bridge_rims','bridge_edge_loops_native','fill_rim','outset_faces','dissolve_degenerate','planarize_faces','split_nonplanar_faces','solidify_faces','bisect_mesh','shrink_fatten','extrude_along_normals','delete_loose','spin_wire','collapse_wire','delete_edge_loop','subdivide_wire','subdivide_mesh','extrude_vertex_wire','extrude_individual_faces','inset_individual_faces','vertex_bevel','grid_fill','triangulate_faces','join_tri_pair','inset_face','knife_segment','knife_path','knife_folded_path','bevel_edge','vertex_slide','dissolve_edge','connect_vertex_path','rotate_edge','poke_faces','smooth_vertices','edge_crease','edge_bevel_weight','vertex_group','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap','uv_smart_project','uv_lightmap_pack','uv_follow_active_quads','uv_project_from_view','uv_transform_selected','uv_native_projection','edge_seam','edge_sharp','face_shading','dissolve_vertices','limited_dissolve','symmetrize','weld_distance','merge_target','normals','mirror','undo','redo','history','object_transform','object_grab_move','object_grab_rotate','object_grab_scale','object_dimensions','primitive','boolean','boolean_pair_difference','boolean_pair_operation','boolean_bake','boolean_visibility','mirror_visibility','solidify','bevel_modifier','array_modifier','subdivision_modifier','triangulate_modifier','weld_modifier','edge_split_modifier','planar_decimate_modifier','mirror_bake','modifier_stack_move','mirror_reorder','reorder_pair','loopcut','delete_mesh_object','delete_mesh_object_preserve_material','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','mesh_visibility','separate_islands','join_meshes','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','rename_mesh','apply_mesh_transform','origin_to_volume','origin_to_surface','geometry_to_origin','origin_to_geometry','origin_to_cursor','adjust_primitive']);
 const fail = (status,msg) => Object.assign(new Error(msg),{status});
 let info, client, serial = 0, cache, pendingCount = 0;
 let queue = Promise.resolve(), importing=false;
@@ -36,6 +37,8 @@ const deleteLoopEnabled=process.env.MODELER_DISABLE_DELETE_EDGE_LOOP!=='1';
 const deleteLoopProof=createDeleteLoopPreviewProof();
 const subdivideWireEnabled=process.env.MODELER_DISABLE_SUBDIVIDE_WIRE!=='1';
 const subdivideWireProof=createSubdivideWirePreviewProof();
+const bridgeEdgeLoopsEnabled=process.env.MODELER_DISABLE_BRIDGE_EDGE_LOOPS!=='1';
+const bridgeEdgeLoopsProof=createBridgeEdgeLoopsPreviewProof();
 const subdivideMeshEnabled=process.env.MODELER_DISABLE_SUBDIVIDE_MESH!=='1';
 const subdivideMeshProof=createSubdivideMeshPreviewProof();
 const extrudeVertexEnabled=process.env.MODELER_DISABLE_EXTRUDE_VERTEX!=='1';
@@ -74,7 +77,7 @@ async function journal(next){
     try{await f.writeFile(JSON.stringify(next)); await f.sync();}
     finally{await f.close();}
     await fs.rename(tmp,record);
-    info = next; collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+    info = next; collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
   } finally{await fs.rm(tmp,{force:true});}
 }
 // A worker is a generation. Retire synchronously before terminating it so a
@@ -178,7 +181,7 @@ async function discardOutput(w,file){
   await fs.rm(file,{force:true}).catch(()=>{});
 }
 const events = {cube:'添加立方体',empty:'新建空网格',reference_image_create:'导入参考图像',reference_image_update:'更新参考图像属性',reference_viewport_update:'更新参考图视口显示',reference_manage:'管理参考图像对象',add:'加点',make:'建边／面',move:'移动顶点组',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',cursor_to_world_origin:'3D 游标重置到世界原点',cursor_to_grid:'3D 游标原生单位栅格吸附',cursor_to_objects_selected:'3D 游标原生吸附到所选对象',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_cursor_keep_offset:'选区原生保留偏移吸附到游标',selection_to_grid:'所选顶点原生逐个吸附到单位栅格',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',cursor_to_edit_selected:'3D 游标原生吸附到所选网格元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',objects_to_cursor_keep_offset:'选中项原生保留偏移吸附到游标',objects_to_grid:'物体原生逐个吸附到单位栅格',
-delete:'删除所选',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',outset_faces:'外插邻面',dissolve_degenerate:'退化溶解',planarize_faces:'面平面化',split_nonplanar_faces:'拆分非平面',solidify_faces:'面实体化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',extrude_along_normals:'沿法线挤出',delete_loose:'删除松散元素',spin_wire:'旋绕',collapse_wire:'塌陷独立线链',delete_edge_loop:'删除完整边循环',subdivide_wire:'细分独立裸边',subdivide_mesh:'原生网格细分',extrude_vertex_wire:'挤出独立顶点',extrude_individual_faces:'独立面挤出',inset_individual_faces:'独立面内插',vertex_bevel:'顶点倒角',grid_fill:'网格填充',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',proportional_move:'比例移动',to_sphere:'球形化',knife_segment:'单面刀切',knife_path:'跨面直线刀切',knife_folded_path:'有限折面刀切',bevel_edge:'边倒角',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',rotate_edge:'旋转选中边',poke_faces:'面中心细分',smooth_vertices:'平滑顶点',edge_crease:'设置边折痕',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',material_slot_create_bind:'在活动空槽新建纯色材质',material_slot_bind:'将已有材质绑定到空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改材质槽链接',material_slot_move:'移动材质槽',material_slot_rename:'重命名材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_lightmap_pack:'光照贴图打包',uv_follow_active_quads:'沿活动四边面展开',uv_project_from_view:'从视角投影',uv_transform_selected:'编辑选中 UV 角点',uv_unwrap:'展开所选面 UV',uv_smart_project:'智能 UV 投影',uv_native_projection:'原生几何 UV 投影',face_shading:'设置面着色',edge_sharp:'设置锐边标记',edge_seam:'设置 UV 接缝',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',weld_distance:'按距离合并',merge_target:'合并到目标',normals:'重算法线',normals_flip:'翻转所选面法线',mirror:'X 镜像',import:'打开 Blender 文件',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸', primitive:'添加几何体', boolean:'布尔', boolean_pair_difference:'快速差集修改器', boolean_pair_operation:'快速布尔修改器', boolean_bake:'应用原生布尔至网格', boolean_visibility:'布尔显示开关', mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',array_modifier:'阵列修改器',subdivision_modifier:'细分曲面修改器', weld_modifier:'焊接修改器', edge_split_modifier:'拆边修改器',planar_decimate_modifier:'平面简化修改器',triangulate_modifier:'三角化修改器', mirror_bake:'应用原生镜像至网格', modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像', reorder_pair:'调整镜像与布尔顺序', loopcut:'环切',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并将独占材质设为 Fake User',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',visibility:'对象可见性',render_visibility:'对象渲染可见性',mesh_visibility:'网格元素可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用旋转／缩放',origin_to_cursor:'原点到 3D 游标',origin_to_geometry:'原点到几何体',geometry_to_origin:'几何体到原点',origin_to_surface:'原点到质心（表面）',origin_to_volume:'原点到质心（体积）'};
+delete:'删除所选',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',bridge_edge_loops_native:'原生桥接边环',fill_rim:'填充开口为面',outset_faces:'外插邻面',dissolve_degenerate:'退化溶解',planarize_faces:'面平面化',split_nonplanar_faces:'拆分非平面',solidify_faces:'面实体化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',extrude_along_normals:'沿法线挤出',delete_loose:'删除松散元素',spin_wire:'旋绕',collapse_wire:'塌陷独立线链',delete_edge_loop:'删除完整边循环',subdivide_wire:'细分独立裸边',subdivide_mesh:'原生网格细分',extrude_vertex_wire:'挤出独立顶点',extrude_individual_faces:'独立面挤出',inset_individual_faces:'独立面内插',vertex_bevel:'顶点倒角',grid_fill:'网格填充',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',proportional_move:'比例移动',to_sphere:'球形化',knife_segment:'单面刀切',knife_path:'跨面直线刀切',knife_folded_path:'有限折面刀切',bevel_edge:'边倒角',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',rotate_edge:'旋转选中边',poke_faces:'面中心细分',smooth_vertices:'平滑顶点',edge_crease:'设置边折痕',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',material_slot_create_bind:'在活动空槽新建纯色材质',material_slot_bind:'将已有材质绑定到空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改材质槽链接',material_slot_move:'移动材质槽',material_slot_rename:'重命名材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_lightmap_pack:'光照贴图打包',uv_follow_active_quads:'沿活动四边面展开',uv_project_from_view:'从视角投影',uv_transform_selected:'编辑选中 UV 角点',uv_unwrap:'展开所选面 UV',uv_smart_project:'智能 UV 投影',uv_native_projection:'原生几何 UV 投影',face_shading:'设置面着色',edge_sharp:'设置锐边标记',edge_seam:'设置 UV 接缝',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',weld_distance:'按距离合并',merge_target:'合并到目标',normals:'重算法线',normals_flip:'翻转所选面法线',mirror:'X 镜像',import:'打开 Blender 文件',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸', primitive:'添加几何体', boolean:'布尔', boolean_pair_difference:'快速差集修改器', boolean_pair_operation:'快速布尔修改器', boolean_bake:'应用原生布尔至网格', boolean_visibility:'布尔显示开关', mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',array_modifier:'阵列修改器',subdivision_modifier:'细分曲面修改器', weld_modifier:'焊接修改器', edge_split_modifier:'拆边修改器',planar_decimate_modifier:'平面简化修改器',triangulate_modifier:'三角化修改器', mirror_bake:'应用原生镜像至网格', modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像', reorder_pair:'调整镜像与布尔顺序', loopcut:'环切',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并将独占材质设为 Fake User',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',visibility:'对象可见性',render_visibility:'对象渲染可见性',mesh_visibility:'网格元素可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用旋转／缩放',origin_to_cursor:'原点到 3D 游标',origin_to_geometry:'原点到几何体',geometry_to_origin:'几何体到原点',origin_to_surface:'原点到质心（表面）',origin_to_volume:'原点到质心（体积）'};
 function labels(){
   return info.entries.map((_,i)=>typeof info.labels?.[i]==='string'?info.labels[i]:(i===0?'初始场景':'历史存档 '+i));
 }
@@ -188,7 +191,7 @@ const referenceViewportEnabled=referenceImageEnabled&&process.env.MODELER_DISABL
 const referenceManagementEnabled=referenceViewportEnabled&&process.env.MODELER_DISABLE_REFERENCE_MANAGEMENT!=='1';
 const REF_IMAGE_CAP=12*1024*1024;
 function shape(payload){
-  return {...payload,...(referenceImageEnabled?{referenceImageEnabled:true}:{}),...(referenceViewportEnabled?{referenceViewportEnabled:true}:{}),...(referenceManagementEnabled?{referenceManagementEnabled:true}:{}),collapseWireEnabled:collapseEnabled,deleteEdgeLoopEnabled:deleteLoopEnabled,...(subdivideWireEnabled?{subdivideWireEnabled:true}:{}),...(subdivideMeshEnabled?{subdivideMeshEnabled:true}:{}),...(extrudeVertexEnabled?{extrudeVertexEnabled:true}:{}),...(objectDeleteEnabled?{objectDeleteEnabled:true}:{}),...(materialPreserveEnabled?{materialPreserveEnabled:true}:{}),revision:info.revision,undo:info.cursor>0,redo:info.cursor<info.entries.length-1,
+  return {...payload,...(referenceImageEnabled?{referenceImageEnabled:true}:{}),...(referenceViewportEnabled?{referenceViewportEnabled:true}:{}),...(referenceManagementEnabled?{referenceManagementEnabled:true}:{}),collapseWireEnabled:collapseEnabled,deleteEdgeLoopEnabled:deleteLoopEnabled,...(subdivideWireEnabled?{subdivideWireEnabled:true}:{}),...(bridgeEdgeLoopsEnabled?{bridgeEdgeLoopsEnabled:true}:{}),...(subdivideMeshEnabled?{subdivideMeshEnabled:true}:{}),...(extrudeVertexEnabled?{extrudeVertexEnabled:true}:{}),...(objectDeleteEnabled?{objectDeleteEnabled:true}:{}),...(materialPreserveEnabled?{materialPreserveEnabled:true}:{}),revision:info.revision,undo:info.cursor>0,redo:info.cursor<info.entries.length-1,
     cursor:info.cursor,history:labels(),lastAdd:info.lastAdd?.id===info.entries[info.cursor]?info.lastAdd?.settings:null};
 }
 // The edge is anchored to two actual history entries, not localized labels or mesh names.
@@ -220,7 +223,7 @@ async function commit(id,result,event,rename=null){
   return {...shape(result),...(rename?{selectionRename:rename}:{})};
 }
 async function importBlend(req){
-  collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+  collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
   const revision=Number(req.headers['x-modeler-revision']);
   if(!Number.isSafeInteger(revision)||revision!==info.revision) throw fail(409,'场景已变化，请重新同步后打开文件');
   const cap=64*1024*1024;
@@ -267,13 +270,14 @@ async function op(raw){
   if(raw?.op!=='collapse_wire')collapseProof.invalidate();
   if(raw?.op!=='delete_edge_loop')deleteLoopProof.invalidate();
   if(raw?.op!=='subdivide_wire')subdivideWireProof.invalidate();
+  if(raw?.op!=='bridge_edge_loops_native')bridgeEdgeLoopsProof.invalidate();
   if(raw?.op!=='subdivide_mesh')subdivideMeshProof.invalidate();
   if(raw?.op!=='extrude_vertex_wire')extrudeVertexProof.invalidate();
   if(raw?.op!=='delete_mesh_object_preserve_material')materialPreserveProof.invalidate();
   if(!raw || typeof raw!=='object'||!allowed.has(raw.op)||!Number.isSafeInteger(raw.revision)||
     (raw.object !== null && raw.object !== undefined && (typeof raw.object !== 'string'||raw.object.length>256)))
-    {collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();throw fail(400,'不支持的指令');}
-  if(raw.revision!==info.revision){collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();throw fail(409,'另一个窗口已修改场景，已重新同步，请重选。');}
+    {collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();throw fail(400,'不支持的指令');}
+  if(raw.revision!==info.revision){collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();throw fail(409,'另一个窗口已修改场景，已重新同步，请重选。');}
   if(raw.op==='reference_manage'){
     if(!referenceManagementEnabled)throw fail(422,'参考图管理功能已停用');
     if(Object.keys(raw).length!==4||typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')||
@@ -368,6 +372,14 @@ async function op(raw){
     }
     workerData=subdivideWireProof.consume(collapseContext(),raw.object,raw.data);
     if(!workerData)throw fail(422,'缺少当前一次性原生细分独立裸边预览确认，未写入');
+  }
+  if(raw.op==='bridge_edge_loops_native'){
+    if(!bridgeEdgeLoopsEnabled||Object.keys(raw).length!==4||
+      typeof raw.object!=='string'||!raw.object||raw.object.includes('\u0000')){
+      bridgeEdgeLoopsProof.invalidate();throw fail(422,'原生桥接边环已禁用或参数无效');
+    }
+    workerData=bridgeEdgeLoopsProof.consume(collapseContext(),raw.object,raw.data);
+    if(!workerData)throw fail(422,'缺少当前一次性原生桥接边环预览确认，未写入');
   }
   if(raw.op==='subdivide_mesh'){
     if(!subdivideMeshEnabled||Object.keys(raw).length!==4||
@@ -487,7 +499,7 @@ async function handle(req,res){
   if(p==='/api/state'&&req.method==='GET') {
     const name=url.searchParams.get('object');
     const v=await enqueue(async()=>{
-      collapseProof.observeObject(name);deleteLoopProof.observeObject(name);subdivideWireProof.observeObject(name);subdivideMeshProof.observeObject(name);extrudeVertexProof.observeObject(name);materialPreserveProof.observeObject(name);
+      collapseProof.observeObject(name);deleteLoopProof.observeObject(name);subdivideWireProof.observeObject(name);bridgeEdgeLoopsProof.observeObject(name);subdivideMeshProof.observeObject(name);extrudeVertexProof.observeObject(name);materialPreserveProof.observeObject(name);
       return shape(name && cache?.mesh?.name!==name ? await rpc(await live(),{op:'read',object:name}) : cache);
     });
     return send(res,200,{...v,token});
@@ -558,7 +570,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
       !data.transform||typeof data.transform!=='object')throw fail(400,'变换预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_linear',object:data.object,data:data.transform});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -572,7 +584,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.inset||typeof data.inset!=='object')throw fail(400,'内插预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_inset',object:data.object,data:data.inset});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -586,7 +598,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.delete||typeof data.delete!=='object')throw fail(400,'删除预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_delete',object:data.object,data:data.delete});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -599,7 +611,7 @@ async function handle(req,res){
     const data=await payload(req);
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256)throw fail(400,'解除共享预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_single_user_mesh',object:data.object});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -613,7 +625,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.normals||typeof data.normals!=='object')throw fail(400,'重算法线预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_normals',object:data.object,data:data.normals});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -627,7 +639,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.transform||typeof data.transform!=='object')throw fail(400,'应用变换预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_apply_transform',object:data.object,data:data.transform});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -640,7 +652,7 @@ async function handle(req,res){
     const data=await payload(req);
     if(!data||(p!=='/api/preview-origin-to-cursor'&&Object.keys(data).sort().join(',')!=='object,revision,sequence')||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256)throw fail(400,'设置原点预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:p==='/api/preview-origin-to-volume'?'preview_origin_to_volume':p==='/api/preview-origin-to-surface'?'preview_origin_to_surface':p==='/api/preview-geometry-to-origin'?'preview_geometry_to_origin':p==='/api/preview-origin-to-geometry'?'preview_origin_to_geometry':'preview_origin_to_cursor',object:data.object});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -654,7 +666,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.duplicate||typeof data.duplicate!=='object')throw fail(400,'复制对象预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_duplicate',object:data.object,data:data.duplicate});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -672,7 +684,7 @@ async function handle(req,res){
        typeof data.radius!=='number'||!Number.isFinite(data.radius)||data.radius<.001||data.radius>100||
        typeof data.connected!=='boolean')throw fail(400,'比例编辑预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'proportional_preview',object:data.object,
         data:{ids:data.ids,radius:data.radius,connected:data.connected}});
@@ -764,7 +776,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.center||typeof data.center!=='object')throw fail(400,'选区中心预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_item_center',object:data.object,data:data.center});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -778,7 +790,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.triPair||typeof data.triPair!=='object')throw fail(400,'三角对预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_join_tri_pair',object:data.object,data:data.triPair});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -792,7 +804,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.duplicate||typeof data.duplicate!=='object')throw fail(400,'复制网格选区预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_duplicate_elements',object:data.object,data:data.duplicate});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -806,7 +818,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.triangulate||typeof data.triangulate!=='object')throw fail(400,'三角化预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_triangulate_faces',object:data.object,data:data.triangulate});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -820,7 +832,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.fill||typeof data.fill!=='object')throw fail(400,'补面预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_fill_rim',object:data.object,data:data.fill});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -834,7 +846,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.bridge||typeof data.bridge!=='object')throw fail(400,'桥接预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_bridge_rims',object:data.object,data:data.bridge});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -848,7 +860,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.split||typeof data.split!=='object')throw fail(400,'原地拆分预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_split_faces',object:data.object,data:data.split});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -862,7 +874,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.extrude||typeof data.extrude!=='object')throw fail(400,'挤出预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_extrude',object:data.object,data:data.extrude});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -876,7 +888,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.join||typeof data.join!=='object')throw fail(400,'合并对象预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_join',object:data.object,data:data.join});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -890,7 +902,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.slide||typeof data.slide!=='object')throw fail(400,'顶点滑移预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_vertex_slide',object:data.object,data:data.slide});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -904,7 +916,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.separate||typeof data.separate!=='object')throw fail(400,'分离预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_separate',object:data.object,data:data.separate});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -918,7 +930,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.dissolve||typeof data.dissolve!=='object')throw fail(400,'有限溶解预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_limited_dissolve',object:data.object,data:data.dissolve});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -932,7 +944,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.dissolve||typeof data.dissolve!=='object')throw fail(400,'溶解边预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_dissolve',object:data.object,data:data.dissolve});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -948,7 +960,7 @@ async function handle(req,res){
        typeof data.object!=='string'||!data.object||data.object.length>256||data.object.includes('\u0000')||
        !data.edgeLoop||typeof data.edgeLoop!=='object'||Array.isArray(data.edgeLoop))throw fail(400,'删除边循环预览参数无效');
     const result=await enqueue(async()=>{
-      deleteLoopProof.invalidate();collapseProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      deleteLoopProof.invalidate();collapseProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const w=await live(),old=versionFile(info.entries[info.cursor]);
       try{
@@ -983,13 +995,34 @@ async function handle(req,res){
        typeof data.object!=='string'||!data.object||data.object.length>256||data.object.includes('\u0000')||
        !data.subdivide||typeof data.subdivide!=='object'||Array.isArray(data.subdivide))throw fail(400,'细分独立裸边预览参数无效');
     const result=await enqueue(async()=>{
-      deleteLoopProof.invalidate();collapseProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      deleteLoopProof.invalidate();collapseProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const w=await live(),old=versionFile(info.entries[info.cursor]);
       try{
         const value=await rpc(w,{op:'preview_subdivide_wire',object:data.object,data:data.subdivide});
         const proof=subdivideWireProof.issue(collapseContext(),data.object,data.sequence,data.subdivide,value);
         if(!proof)throw fail(422,'原生细分独立裸边预览回执无法签发');
+        return {...value,revision:info.revision,sequence:data.sequence,proof};
+      }catch(e){await restoreWorker(w,old);throw e;}
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/preview-bridge-edge-loops'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'预览请求未获本机授权');
+    if(!bridgeEdgeLoopsEnabled)throw fail(422,'桥接边环已禁用');
+    const data=await payload(req,4*1024*1024);
+    if(!data||Object.keys(data).length!==4||!Number.isSafeInteger(data.revision)||!Number.isSafeInteger(data.sequence)||data.sequence<1||
+       typeof data.object!=='string'||!data.object||data.object.length>256||data.object.includes('\u0000')||
+       !data.bridge||typeof data.bridge!=='object'||Array.isArray(data.bridge))throw fail(400,'桥接边环预览参数无效');
+    const result=await enqueue(async()=>{
+      deleteLoopProof.invalidate();collapseProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
+      const w=await live(),old=versionFile(info.entries[info.cursor]);
+      try{
+        const value=await rpc(w,{op:'preview_bridge_edge_loops',object:data.object,data:data.bridge});
+        const proof=bridgeEdgeLoopsProof.issue(collapseContext(),data.object,data.sequence,data.bridge,value);
+        if(!proof)throw fail(422,'原生桥接边环预览回执无法签发');
         return {...value,revision:info.revision,sequence:data.sequence,proof};
       }catch(e){await restoreWorker(w,old);throw e;}
     });
@@ -1004,7 +1037,7 @@ async function handle(req,res){
        typeof data.object!=='string'||!data.object||data.object.length>256||data.object.includes('\u0000')||
        !data.subdivide||typeof data.subdivide!=='object'||Array.isArray(data.subdivide))throw fail(400,'原生网格细分预览参数无效');
     const result=await enqueue(async()=>{
-      deleteLoopProof.invalidate();collapseProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      deleteLoopProof.invalidate();collapseProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const w=await live(),old=versionFile(info.entries[info.cursor]);
       try{
@@ -1025,7 +1058,7 @@ async function handle(req,res){
        typeof data.object!=='string'||!data.object||data.object.length>256||data.object.includes('\u0000')||
        !data.extrudeVertex||typeof data.extrudeVertex!=='object'||Array.isArray(data.extrudeVertex))throw fail(400,'挤出独立顶点预览参数无效');
     const result=await enqueue(async()=>{
-      deleteLoopProof.invalidate();collapseProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      deleteLoopProof.invalidate();collapseProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const w=await live(),old=versionFile(info.entries[info.cursor]);
       try{
@@ -1048,6 +1081,20 @@ async function handle(req,res){
     const result=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变');
       return {cancelled:subdivideWireProof.cancel(collapseContext(),data.object,data.sequence,data.proof),revision:info.revision};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/cancel-bridge-edge-loops'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'取消请求未获本机授权');
+    if(!bridgeEdgeLoopsEnabled)throw fail(422,'原生桥接边环已禁用');
+    const data=await payload(req);
+    if(!data||Object.keys(data).length!==4||!Number.isSafeInteger(data.revision)||!Number.isSafeInteger(data.sequence)||data.sequence<1||
+       typeof data.object!=='string'||!data.object||data.object.length>256||typeof data.proof!=='string'||!/^[0-9a-f]{64}$/.test(data.proof))
+      throw fail(400,'原生桥接边环取消参数无效');
+    const result=await enqueue(async()=>{
+      if(data.revision!==info.revision)throw fail(409,'项目版本已变');
+      return {cancelled:bridgeEdgeLoopsProof.cancel(collapseContext(),data.object,data.sequence,data.proof),revision:info.revision};
     });
     return send(res,200,result);
   }
@@ -1088,7 +1135,7 @@ async function handle(req,res){
        typeof data.object!=='string'||!data.object||data.object.length>256||data.object.includes('\u0000')||
        !data.collapse||typeof data.collapse!=='object'||Array.isArray(data.collapse))throw fail(400,'独立线链塌陷预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const w=await live(),old=versionFile(info.entries[info.cursor]);
       try{
@@ -1129,7 +1176,7 @@ async function handle(req,res){
        d.mode!=='OBJECT'||!Array.isArray(d.selected)||d.selected.length!==1||d.selected[0]!==n)
       throw fail(400,'独占材质保留删除预检参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const w=await live(),old=versionFile(info.entries[info.cursor]);
       try{
@@ -1168,7 +1215,7 @@ async function handle(req,res){
        !Array.isArray(d.selected)||d.selected.length!==1||d.selected[0]!==n)
       throw fail(400,'对象删除预检参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const w=await live(),old=versionFile(info.entries[info.cursor]);
       try{
@@ -1185,7 +1232,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.weld||typeof data.weld!=='object')throw fail(400,'按距离合并预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_weld',object:data.object,data:data.weld});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -1199,7 +1246,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||typeof data.object!=='string'||!data.object||data.object.length>256||
        !data.bevel||typeof data.bevel!=='object')throw fail(400,'倒角预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_bevel',object:data.object,data:data.bevel});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -1215,7 +1262,7 @@ async function handle(req,res){
        (data.object!=null&&(typeof data.object!=='string'||data.object.length>256)))throw fail(400,'预览帧参数无效');
     const result=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新读取');
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       const value=await rpc(await live(),{op:'preview_frame',frame:data.frame,object:data.object});
       return {...shape(value),sequence:data.sequence};
     });
@@ -1229,7 +1276,7 @@ async function handle(req,res){
     if(!data||!validName(data.object)||!Array.isArray(data.order)||data.order.length!==2||
         !data.order.every(validName)||data.order[0]===data.order[1])throw fail(400,'堆栈预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新预览');
       const value=await rpc(await live(),{op:'preview_reorder_pair',object:data.object,data:{order:data.order}});
       return {...value,revision:info.revision};
@@ -1244,7 +1291,7 @@ async function handle(req,res){
     if(!data||!Number.isSafeInteger(data.sequence)||data.sequence<1||!validName(data.object)||
        !validName(data.bake?.modifier))throw fail(400,'应用镜像预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新预览');
       const value=await rpc(await live(),{op:'preview_bake_mirror',object:data.object,data:data.bake});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -1260,7 +1307,7 @@ async function handle(req,res){
        !validName(data.bake?.operand)||data.bake.modifier!=='Web Boolean'||
        !['DIFFERENCE','UNION','INTERSECT'].includes(data.bake.operation))throw fail(400,'应用布尔预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新预览');
       const value=await rpc(await live(),{op:'preview_bake_boolean',object:data.object,data:data.bake});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -1277,7 +1324,7 @@ async function handle(req,res){
     const pair=data.selected!==undefined;
     if(pair&&(!Array.isArray(data.selected)||data.selected.length!==2||!data.selected.every(validName)))throw fail(400,'快速布尔预览参数无效');
     const result=await enqueue(async()=>{
-      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();
+      collapseProof.invalidate();deleteLoopProof.invalidate();subdivideWireProof.invalidate();subdivideMeshProof.invalidate();extrudeVertexProof.invalidate();materialPreserveProof.invalidate();bridgeEdgeLoopsProof.invalidate();
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:pair?'preview_pair_boolean':'preview_boolean',object:data.object,operand:data.operand,operation:data.operation,selected:data.selected});
       return {...value,revision:info.revision,sequence:data.sequence};
@@ -1354,6 +1401,14 @@ async function handle(req,res){
       req.headers['content-type']?.split(';')[0]!=='application/json') throw fail(403,'编辑请求未获本机授权');
     const data=await payload(req,4*1024*1024);
     if(data?.op!=='subdivide_mesh')throw fail(400,'不支持的指令');
+    const out=await enqueue(()=>op(data));
+    return send(res,200,out);
+  }
+  if(p==='/api/bridge-edge-loops'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+      req.headers['content-type']?.split(';')[0]!=='application/json') throw fail(403,'编辑请求未获本机授权');
+    const data=await payload(req,4*1024*1024);
+    if(data?.op!=='bridge_edge_loops_native')throw fail(400,'不支持的指令');
     const out=await enqueue(()=>op(data));
     return send(res,200,out);
   }
