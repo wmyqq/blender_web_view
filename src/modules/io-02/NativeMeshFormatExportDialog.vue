@@ -32,11 +32,15 @@ function submit(){if(canExport.value)emit('confirm')}
        </select>
       </label>
       <label>包含 · Include
-       <select aria-label="导出范围" :value="state.draft.scope" @change="change('scope',$event.target.value)">
+       <select aria-label="导出范围" :aria-describedby="state.draft.scope==='SCENE'?'native-mesh-export-scope-note':undefined" :value="state.draft.scope" @change="change('scope',$event.target.value)">
         <option value="SCENE">整个活动场景</option>
         <option value="SELECTED" :disabled="!canSelected">仅选中物体（{{state.scope.objects.length}}）</option>
        </select>
       </label>
+      <p v-if="state.draft.scope==='SCENE'" id="native-mesh-export-scope-note" class="mesh-format-export-note" data-native-scope-note aria-live="polite">
+       {{state.draft.format==='FBX'?'FBX 的整个活动场景可能包含隐藏物体。':'OBJ 的整个活动场景跳过隐藏物体。'}}
+       若要排除隐藏备用物体，请使用明确的“仅选中物体”。
+      </p>
       <label>比例 · Scale
        <input type="number" :min="scaleLimits[0]" :max="scaleLimits[1]" step="any" aria-label="导出比例"
         :value="state.draft.globalScale" @input="change('globalScale',$event.target.value)">
