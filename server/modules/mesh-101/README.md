@@ -1,0 +1,1 @@
+Strict native Screw (Blender Edit Mesh). Requires a complete visible edge selection and preserves the existing transaction/undo contract.
