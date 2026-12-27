@@ -8919,7 +8919,7 @@ function runBeautifyFaces(){
 const faceMenuActions=computed(()=>faceMenuAllowed(faceMenuScope.value,{extrude:canExtrude.value,
   extrudeNormals:!!extrudeNormalsEligible.value.scope,individualExtrude:!!individualExtrudeEligible.value.scope,
   inset:canInset.value,poke:canPokeFaces.value,triangulate:canTriangulateFaces.value,triPair:canJoinTriPair.value,beautify:canBeautifyFaces.value,
-  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value,intersect:canIntersectFaces.value,convexHull:false,freestyleFace:freestyleFacePreflight(mesh.value,sel.value),averageNormals:averageNormalsPreflight(mesh.value,sel.value)}))
+  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value,intersect:canIntersectFaces.value,wireframe:canWireframe.value,intersectBoolean:canIntersectBoolean.value,convexHull:false,freestyleFace:freestyleFacePreflight(mesh.value,sel.value),averageNormals:averageNormalsPreflight(mesh.value,sel.value)}))
 function faceMenuModalPresent(){return modePieModalPresent(false,'face')||vp?.hasGrab()}
 function cancelFaceMenu(intent){if(faceMenuRequest.value===intent)faceMenuRequest.value=null}
 watch([faceMenuScope,faceMenuActions,canBeautifyFaces,canIntersectFaces,faceMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
