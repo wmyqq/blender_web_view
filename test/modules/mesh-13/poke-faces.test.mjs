@@ -55,9 +55,10 @@ test('MESH-13: weighted native faces, distinct UV islands, selection and atomic 
   }
   try {
     const mixed='Mixed planar and nonplanar'
-    const rejected=await edit('poke_faces',mixed,{mode:'f',ids:[0,2]},422)
-    assert.match(JSON.stringify(rejected),/仅支持平面/)
-    assert.equal((await state(mixed)).revision,revision)
+    const generalized=await edit('poke_faces',mixed,{mode:'f',ids:[0,2]})
+    assert.deepEqual(generalized.mesh.count,[10,18,9])
+    assert.equal(generalized.selected.length,8)
+    await edit('undo',mixed,{})
     assert.deepEqual(await archive(),initial)
     await edit('poke_faces',object,{mode:'e',ids:[0,1]},422)
     await edit('poke_faces',object,{mode:'f',ids:[]},422)
