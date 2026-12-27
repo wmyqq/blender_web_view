@@ -5,6 +5,11 @@ try:
     from native_average_normals import apply_average_normals
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-103"))
+try:
+    from blend_shape import apply_blend_shape
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-101"))
 try:
     from screw import apply_screw
@@ -7585,6 +7590,8 @@ def execute(p):
                         edge.select_set(True)
                     bm.select_history.add(keep[-1])
                     bpy.context.scene.tool_settings.mesh_select_mode=(False,True,False)
+                elif op == 'blend_shape':
+                    selected = apply_blend_shape(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
                 elif op == 'screw':
                     selected = apply_screw(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
                 elif op == 'edge_split':
