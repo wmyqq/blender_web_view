@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict'
+import {spawn,execFileSync} from 'node:child_process'
+import {once} from 'node:events'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import {tmpdir} from 'node:os'
+const root=process.cwd(),dir=await fs.mkdtemp(path.join(tmpdir(),'uv14-http-'))
+const source=path.join(dir,'base.blend'),inspection=path.join(dir,'result.blend'),work=path.join(dir,'work')
+const object='Angle workpiece',map=' 主图 · 展开 '
+const env={...process.env,MODELER_DATA:work,BLEND_SOURCE:source,BLENDER_BIN:'blender',PORT:'0',XDG_CONFIG_HOME:path.join(dir,'xdg')}
+const fixture=path.join(root,'test/modules/uv-02/fixture.py')
+const native=(load,args)=>execFileSync('blender',['--factory-startup','-b','-Y','-t','2',...load,'--python-exit-code','13','--python',fixture,'--',...args],{env,encoding:'utf8',timeout:25000})
+const inspect=f=>JSON.parse(native([f],['inspect',object]).split('\n').find(x=>x.startsWith('UV02_NATIVE ')).slice(12))[object]
+native([],['create',source,'guards'])
+const initialNative=inspect(source),sourceBytes=await fs.readFile(source)
+const srv=spawn(process.execPath,['server/index.mjs'],{env,stdio:['ignore','pipe','pipe']})
+let log=''
+srv.stderr.on('data',x=>log+=x)
+try{
+ const origin=await new Promise((res,rej)=>{let out='';const t=setTimeout(()=>rej(Error(log)),30000);srv.stdout.on('data',x=>{out+=x;const m=out.match(/MODELER_READY (http:\/\/[^\s]+)\s/);if(m){clearTimeout(t);res(m[1])}});srv.once('exit',()=>{clearTimeout(t);rej(Error(log))})})
+ const get=async route=>await fetch(origin+route,{signal:AbortSignal.timeout(20000)})
+ const state=await (await get('/api/state')).json()
+ const archive=async()=>Buffer.from(await (await get('/api/download')).arrayBuffer())
+ const before=await archive(),rev=state.revision
+ const headers={origin,'content-type':'application/json','x-modeler-token':state.token}
+ const args={mode:'f',ids:[0,1],uvMap:map,activeFace:0,edgeLengthMode:'LENGTH_AVERAGE'}
+ const edit=async(op,data,revision)=>{const r=await fetch(origin+'/api/edit',{method:'POST',headers,body:JSON.stringify({op,object,data,revision}),signal:AbortSignal.timeout(30000)});return [r.status,await r.json()]}
+ for(const data of [{...args,activeFace:2},{...args,activeFace:null},{...args,edgeLengthMode:'WRONG'},{...args,uvMap:'wrong'},{...args,ids:[0,0]}]){
+  const [status,body]=await edit('uv_follow_active_quads',data,rev);assert.equal(status,422,JSON.stringify(body));assert.deepEqual(await archive(),before)
+ }
+ console.log('PASS invalid params, stale map and duplicate face HTTP reject with identical archive')
+ let currentRevision=rev
+ // Face0/1 of this fixture share a seam; use 1/2 for reachable neighbor.
+ for(const edgeLengthMode of ['EVEN','LENGTH','LENGTH_AVERAGE']){
+  const cmd={...args,ids:[1,2],activeFace:1,edgeLengthMode}
+  const [status,body]=await edit('uv_follow_active_quads',cmd,currentRevision);assert.equal(status,200,JSON.stringify(body).slice(0,500));assert.equal(body.revision,currentRevision+1)
+  const edited=await archive();assert.notDeepEqual(edited,before);await fs.writeFile(inspection,edited)
+  const actual=inspect(inspection),changed=new Set(initialNative.base.faces[2][1])
+  assert.ok(actual.uv[map].some((x,i)=>changed.has(i)&&JSON.stringify(x)!==JSON.stringify(initialNative.uv[map][i])))
+  for(const n of Object.keys(initialNative.uv))for(const [i,v]of initialNative.uv[n].entries())if(n!==map||!changed.has(i))assert.deepEqual(actual.uv[n][i],v)
+  assert.deepEqual(actual.base,initialNative.base);assert.deepEqual(await fs.readFile(source),sourceBytes)
+  const [u,undo]=await edit('undo',{},currentRevision+1);assert.equal(u,200,JSON.stringify(undo).slice(0,500));assert.equal(undo.revision,currentRevision+2);assert.deepEqual(await archive(),before)
+  console.log('PASS native HTTP archive/reopen/undo',edgeLengthMode)
+  currentRevision+=2
+ }
+}catch(e){console.error(log.slice(-3000));throw e}finally{srv.kill();await once(srv,'exit').catch(()=>{});await fs.rm(dir,{recursive:true,force:true})}
