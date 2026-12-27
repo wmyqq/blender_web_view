@@ -5,6 +5,21 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "ref-01"))
+try:
+    from native_reference_image import create_reference_image, update_reference_image, reference_image_state, reference_image_bytes
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "ref-02"))
+try:
+    from native_reference_viewport import reference_viewport_state, update_reference_viewport
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "ref-03"))
+try:
+    from native_reference_management import reference_management_state, manage_reference
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "ui-edge-measure"))
 try:
     from native_edge_measure import read_edge_measurement
@@ -3168,7 +3183,7 @@ def timeline_metadata(scene):
 
 INSPECTABLE={'CAMERA','LIGHT','EMPTY'}
 
-def inspect_scene_object(ob, scene):
+def inspect_scene_object(ob, scene, *, preview=False):
     if ob.type not in INSPECTABLE:
         return None
     props={"location":list(ob.location), "scale":list(ob.scale)}
@@ -3183,6 +3198,15 @@ def inspect_scene_object(ob, scene):
                            "sizeY":data.size_y if data.shape in {'RECTANGLE','ELLIPSE'} else None}
     else:
         props.update(type=ob.empty_display_type,size=ob.empty_display_size)
+        if os.environ.get("MODELER_DISABLE_REFERENCE_IMAGE")!="1":
+            reference=reference_image_state(ob,preview=preview)
+            if reference is not None: props["referenceImage"]=reference
+            if os.environ.get("MODELER_DISABLE_REFERENCE_VIEWPORT")!="1":
+                ref_view=reference_viewport_state(ob,reference_image_state,preview=preview)
+                if ref_view is not None: props["referenceViewport"]=ref_view
+                if os.environ.get("MODELER_DISABLE_REFERENCE_MANAGEMENT")!="1":
+                    ref_manage=reference_management_state(ob,reference_image_state,preview=preview)
+                    if ref_manage is not None: props["referenceManagement"]=ref_manage
     return props
 
 def mixed_array_subsurf(ob, limit, *, target=None, patch=None, adding_kind=None):
@@ -3257,6 +3281,9 @@ def snapshot_context(ob,preview,dg,color_budget):
         if other.type not in {'MESH','CAMERA','LIGHT','EMPTY'}: continue
         target=other.evaluated_get(dg) if preview else other
         ref={"name":other.name,"kind":other.type,"matrix":[x for row in target.matrix_world for x in row]}
+        if (os.environ.get("MODELER_DISABLE_REFERENCE_IMAGE")!="1" and os.environ.get("MODELER_DISABLE_REFERENCE_VIEWPORT")!="1"
+                and other.type=='EMPTY' and other.empty_display_type=='IMAGE' and other.data is not None):
+            ref["referenceViewportImage"]=True
         if other.type=='MESH':
             display_mesh=target.data
             viewport_evaluated=target if preview else None
@@ -3591,7 +3618,7 @@ def snapshot(name=None, preview=False):
                            "objectBoxEligible":object_box_eligible(x,x.name in selectable_objects,preview),
                            "viewportHidden":x.hide_get(), "viewportGloballyHidden":x.hide_viewport,
                            "renderHidden":x.hide_render, "renderVisibilityEditable":editable_render_visibility(x),
-                           "inspection":inspect_scene_object(x,scene),
+                           "inspection":inspect_scene_object(x,scene,preview=preview),
                            "count": sizes(x.data) if x.type == 'MESH' else None,
                            "editable": bool(editable(x)) if x.type == 'MESH' else False}
                           for x in view_objects],
@@ -5066,6 +5093,11 @@ def execute(p):
         return result
     if op == 'read':
         return snapshot(p.get('object'))
+    if op == 'read_reference_image':
+        require(os.environ.get("MODELER_DISABLE_REFERENCE_IMAGE")!="1","参考图像已停用")
+        ob=bpy.context.view_layer.objects.get(p.get('object'))
+        require(ob is not None and ob.name==p.get('object'),"参考图像对象无效")
+        return reference_image_bytes(ob)
     if op in ('read_material_library','read_material_library_bind'):
         ob=obj_named(p.get('object'))
         require(ob.name==p.get('object'),"找不到指定的原始网格对象")
@@ -5629,6 +5661,43 @@ def execute(p):
         save(p['output'])
         return None
     data = p.get('data', {})
+    if op=='reference_manage':
+        require(os.environ.get("MODELER_DISABLE_REFERENCE_IMAGE")!="1" and os.environ.get("MODELER_DISABLE_REFERENCE_VIEWPORT")!="1"
+                and os.environ.get("MODELER_DISABLE_REFERENCE_MANAGEMENT")!="1","参考图管理功能已停用")
+        target_name=p.get('object')
+        require(type(target_name) is str and target_name,"参考图对象名称无效")
+        ob=bpy.context.view_layer.objects.get(target_name)
+        require(ob is not None and ob.name==target_name,"参考图管理对象无效")
+        receipt=manage_reference(ob,data,reference_image_state)
+        bpy.context.view_layer.update()
+        result=snapshot()
+        result["referenceManagement"]=receipt
+        save(p['output'])
+        return result
+    if op=='reference_viewport_update':
+        require(os.environ.get("MODELER_DISABLE_REFERENCE_IMAGE")!="1" and os.environ.get("MODELER_DISABLE_REFERENCE_VIEWPORT")!="1","参考图视口功能已停用")
+        ob=bpy.context.view_layer.objects.get(p.get('object'))
+        require(ob is not None and ob.name==p.get('object'),"参考图视口对象无效")
+        receipt=update_reference_viewport(ob,data,reference_image_state)
+        bpy.context.view_layer.update()
+        result=snapshot()
+        result["referenceViewport"]=receipt
+        save(p['output'])
+        return result
+    if op in ('reference_image_create','reference_image_update'):
+        require(os.environ.get("MODELER_DISABLE_REFERENCE_IMAGE")!="1","参考图像已停用")
+        if op=='reference_image_create':
+            require(p.get('object') is None,"参考图像上传不接收已有对象")
+            receipt=create_reference_image(data)
+        else:
+            ob=bpy.context.view_layer.objects.get(p.get('object'))
+            require(ob is not None and ob.name==p.get('object'),"参考图像对象无效")
+            receipt=update_reference_image(ob,data)
+        bpy.context.view_layer.update()
+        result=snapshot()
+        result["referenceImage"]=receipt
+        save(p['output'])
+        return result
     if op=='mirror_bake':
         ob=obj_named(p.get('object'))
         bake_mirror(ob,data)
