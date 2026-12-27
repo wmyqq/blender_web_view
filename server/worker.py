@@ -453,6 +453,24 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "key-01"))
+try:
+    from shape_keys import inspect_shape_keys, create_shape_key, rename_shape_key
+finally:
+    sys.path.pop(0)
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "key-02"))
+try:
+    from shape_parameters import inspect_shape_parameters, update_shape_key_parameters, evaluate_shape_keys, preview_shape_key_parameters
+finally:
+    sys.path.pop(0)
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "key-03"))
+try:
+    from shape_vertices import inspect_shape_key_vertices, update_shape_key_vertices, preview_shape_key_vertices
+finally:
+    sys.path.pop(0)
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-19"))
 try:
     from bevel_weight import set_bevel_weight
@@ -5128,6 +5146,38 @@ def execute(p):
         ob=bpy.context.view_layer.objects.get(p.get('object'))
         require(ob is not None and ob.name==p.get('object'),"参考图像对象无效")
         return reference_image_bytes(ob)
+    if op == 'read_shape_keys':
+        require(os.environ.get("MODELER_DISABLE_SHAPE_KEYS")!="1","形态键功能已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的原始网格对象")
+        value=inspect_shape_keys(ob)
+        if max(sizes(ob.data))>LIMIT or len(ob.data.loops)>LIMIT*4:
+            value.update(editable=False,block="原始网格超过编辑上限")
+        result={"object":ob.name,"shapeKeys":value}
+        if os.environ.get("MODELER_DISABLE_SHAPE_PARAMETERS")!="1":
+            params=inspect_shape_parameters(ob)
+            if max(sizes(ob.data))>LIMIT or len(ob.data.loops)>LIMIT*4:
+                params.update(editable=False,block="原始网格超过编辑上限")
+            result["shapeParameters"]=params
+        return result
+    if op in ('read_shape_key_vertices','preview_shape_key_vertices'):
+        require(os.environ.get("MODELER_DISABLE_SHAPE_KEYS")!="1" and os.environ.get("MODELER_DISABLE_SHAPE_PARAMETERS")!="1"
+                and os.environ.get("MODELER_DISABLE_SHAPE_VERTICES")!="1","形态键顶点功能已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的原始网格对象")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"原始网格超过形态键顶点读取或预览上限")
+        data=p.get('data')
+        if op=='read_shape_key_vertices':
+            return {"object":ob.name,**inspect_shape_key_vertices(ob,data)}
+        geometry=preview_shape_key_vertices(ob,data)
+        return {"object":ob.name,"key":data["key"],**geometry}
+    if op in ('evaluate_shape_keys','preview_shape_parameters'):
+        require(os.environ.get("MODELER_DISABLE_SHAPE_KEYS")!="1" and os.environ.get("MODELER_DISABLE_SHAPE_PARAMETERS")!="1","形态键参数功能已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的原始网格对象")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"原始网格超过求值上限")
+        geometry=evaluate_shape_keys(ob) if op=='evaluate_shape_keys' else preview_shape_key_parameters(ob,p.get('data'))
+        return {"object":ob.name,**geometry}
     if op in ('read_material_library','read_material_library_bind'):
         ob=obj_named(p.get('object'))
         require(ob.name==p.get('object'),"找不到指定的原始网格对象")
@@ -5696,6 +5746,34 @@ def execute(p):
         save(p['output'])
         return None
     data = p.get('data', {})
+    if op=='shape_key_vertices':
+        require(os.environ.get("MODELER_DISABLE_SHAPE_KEYS")!="1" and os.environ.get("MODELER_DISABLE_SHAPE_PARAMETERS")!="1"
+                and os.environ.get("MODELER_DISABLE_SHAPE_VERTICES")!="1","形态键顶点功能已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的原始网格对象")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"原始网格超过形态键顶点编辑上限")
+        receipt=update_shape_key_vertices(ob,data)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["shapeKeyVertices"]=receipt
+        save(p['output'])
+        return result
+    if op in ('shape_key_create','shape_key_rename','shape_key_parameters'):
+        # Dedicated original-ID path; generic editable(ob) stays unchanged.
+        require(os.environ.get("MODELER_DISABLE_SHAPE_KEYS")!="1","形态键功能已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定的原始网格对象")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"原始网格超过编辑上限")
+        if op=='shape_key_parameters':
+            require(os.environ.get("MODELER_DISABLE_SHAPE_PARAMETERS")!="1","形态键参数功能已停用")
+            receipt=update_shape_key_parameters(ob,data)
+        else:
+            receipt=(create_shape_key if op=='shape_key_create' else rename_shape_key)(ob,data)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["shapeKeys"]=receipt
+        save(p['output'])
+        return result
     if op=='reference_manage':
         require(os.environ.get("MODELER_DISABLE_REFERENCE_IMAGE")!="1" and os.environ.get("MODELER_DISABLE_REFERENCE_VIEWPORT")!="1"
                 and os.environ.get("MODELER_DISABLE_REFERENCE_MANAGEMENT")!="1","参考图管理功能已停用")

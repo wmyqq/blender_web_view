@@ -85,6 +85,10 @@ import EdgeSplitPanel from './modules/mod-11/EdgeSplitPanel.vue'
 import WeldPanel from './modules/mod-10/WeldPanel.vue'
 import TriangulatePanel from './modules/mod-08/TriangulatePanel.vue'
 import VertexGroupsPanel from './modules/mesh-20/VertexGroupsPanel.vue'
+import ShapeKeysPanel from './modules/key-01-ui/ShapeKeysPanel.vue'
+import {validateShapeKeyReceipt} from './modules/key-01-ui/shape-key-contract.mjs'
+import {shapeEvaluationMatches} from './modules/key-02-ui/shape-parameter-contract.mjs'
+import {rawShapeKeySnapshot,vertexReceiptMatches} from './modules/key-03-ui/shape-vertex-contract.mjs'
 import {readMaterialSlots} from './modules/mat-01/material-slots-ui.mjs'
 import {materialSlotActivationEligibility,materialSlotActivationCommand} from './modules/mat-02/material-slot-activation.mjs'
 import {materialAssignEligibility,materialAssignCommand} from './modules/mat-03/material-slot-assign.mjs'
@@ -500,6 +504,89 @@ function moveModifierStack(payload){
   mirror.value=true
   return edit('modifier_stack_move',payload)
 }
+const shapeKeyScope=computed(()=>{
+  if(state.value?.shapeKeysEnabled!==true||!online.value||!objectPicked.value||!mesh.value||mesh.value.name!==name.value||
+     previewing.value||inCamera.value||localTarget.value||quadActive.value||wirePreviewOwner.value||!Number.isSafeInteger(state.value.revision))return null
+  const revision=state.value.revision,object=name.value
+  const id=JSON.stringify([vertexGroupDocumentEpoch.value,object,revision,workspace.value,display.value,tool.value])
+  return {id,object,revision,canWrite:display.value==='object'&&!busy.value&&!numericTransform.value&&!mesh.value.tooLarge&&
+    !mesh.value.objectHidden&&tool.value==='select'&&!modePieModalPresent(false,'shape-key',true)}
+})
+async function loadShapeKeys(scope,signal){
+  if(shapeKeyScope.value?.id!==scope.id)throw Error('形态键读取范围已变化')
+  const query=new URLSearchParams({object:scope.object,revision:String(scope.revision)})
+  return api('/api/shape-keys?'+query,{headers:{'X-Modeler-Token':auth},signal:AbortSignal.any([signal,AbortSignal.timeout(32000)])})
+}
+function writeShapeKey(scope,op,data){
+  const live=shapeKeyScope.value
+  if(!live||live.id!==scope.id||!live.canWrite||vp?.hasGrab()||!['shape_key_create','shape_key_rename','shape_key_parameters','shape_key_vertices'].includes(op))return false
+  return edit(op,data,scope.object)
+}
+let shapeEvaluationOwner=null
+function clearShapeEvaluation(scope){
+  if(scope&&shapeEvaluationOwner?.id===scope.id&&shapeEvaluationOwner.kind==='parameters'){shapeEvaluationOwner=null;vp?.linearPreview(null)}
+}
+watch(()=>shapeKeyScope.value?.id,(next,prev)=>{
+  if(prev&&prev!==next&&shapeEvaluationOwner?.id===prev){shapeEvaluationOwner=null;vp?.linearPreview(null)}
+  if(prev&&prev!==next&&shapeCageOwner?.scope.id===prev){shapeCageOwner=null;vp?.setShapeKeyCage(null)}
+})
+async function loadShapeEvaluation(scope,signal){
+  if(state.value?.shapeParametersEnabled!==true||scope.id!==shapeKeyScope.value?.id||display.value!=='object')
+    throw Error('当前形态求值范围已失效')
+  const q=new URLSearchParams({object:scope.object,revision:String(scope.revision)})
+  return api('/api/shape-key-evaluation?'+q,{headers:{'X-Modeler-Token':auth},signal:AbortSignal.any([signal,AbortSignal.timeout(32000)])})
+}
+async function previewShapeParameters(scope,sequence,parameters,signal){
+  const live=shapeKeyScope.value
+  if(state.value?.shapeParametersEnabled!==true||scope.id!==live?.id||!live.canWrite||vp?.hasGrab())throw Error('当前形态预览范围已失效')
+  return api('/api/preview-shape-parameters',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    body:JSON.stringify({object:scope.object,revision:scope.revision,sequence,parameters}),signal:AbortSignal.any([signal,AbortSignal.timeout(32000)])})
+}
+function showShapeEvaluation(scope,reply,kind='parameters'){
+  if(state.value?.shapeParametersEnabled!==true||scope.id!==shapeKeyScope.value?.id||display.value!=='object'||
+     mesh.value?.editable!==false||!vp||vp.hasGrab()||numericTransform.value||!shapeEvaluationMatches(reply,scope,mesh.value))
+    throw Error('无法证明原生求值顶点与当前网格索引一致')
+  shapeEvaluationOwner={id:scope.id,kind}
+  // This only changes rendered positions, not state.mesh, source topology, or native selection.
+  vp.linearPreview(reply.positions.map((point,index)=>[index,point]))
+}
+let shapeCageOwner=null
+async function readShapeKeyVertices(scope,key,signal){
+  if(state.value?.shapeVerticesEnabled!==true||scope.id!==shapeKeyScope.value?.id)throw Error('形态键顶点范围已失效')
+  const q=new URLSearchParams({object:scope.object,revision:String(scope.revision),key})
+  return api('/api/shape-key-vertices?'+q,{headers:{'X-Modeler-Token':auth},signal:AbortSignal.any([signal,AbortSignal.timeout(32000)])})
+}
+async function previewShapeVertices(scope,sequence,patch,signal){
+  const live=shapeKeyScope.value
+  if(state.value?.shapeVerticesEnabled!==true||scope.id!==live?.id||!live.canWrite||!shapeCageOwner||shapeCageOwner.scope.id!==scope.id||shapeCageOwner.key!==patch.key||vp?.hasGrab())
+    throw Error('形态键原始笼预览范围已失效')
+  return api('/api/preview-shape-key-vertices',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    body:JSON.stringify({object:scope.object,revision:scope.revision,sequence,patch}),signal:AbortSignal.any([signal,AbortSignal.timeout(32000)])})
+}
+function showShapeCage(scope,raw,index,onPick,onClose){
+  if(state.value?.shapeVerticesEnabled!==true||scope.id!==shapeKeyScope.value?.id||display.value!=='object'||
+    !vp||vp.hasGrab()||numericTransform.value||mesh.value?.editable!==false||
+    !rawShapeKeySnapshot(raw,scope,raw?.key)||!shapeEvaluationMatches(raw,scope,mesh.value))
+    throw Error('无法证明原始形态键笼坐标与当前网格索引一致')
+  shapeCageOwner={scope,key:raw.key,onClose}
+  vp.setShapeKeyCage(raw,index,(n)=>{
+    if(shapeCageOwner?.scope.id===scope.id&&shapeCageOwner.key===raw.key&&shapeKeyScope.value?.id===scope.id)onPick(n)
+  })
+}
+function clearShapeCage(scope,key){
+  if(shapeCageOwner?.scope.id===scope?.id&&shapeCageOwner.key===key){shapeCageOwner=null;vp?.setShapeKeyCage(null)}
+}
+function showVertexEvaluation(scope,reply){
+  if(shapeCageOwner?.scope.id!==scope.id)throw Error('当前原始形态键笼已关闭')
+  showShapeEvaluation(scope,reply,'vertices')
+}
+function clearVertexEvaluation(scope){
+  if(shapeEvaluationOwner?.id===scope?.id&&shapeEvaluationOwner.kind==='vertices'){shapeEvaluationOwner=null;vp?.linearPreview(null)}
+}
+function stopShapeCage(){
+  if(shapeCageOwner){const previous=shapeCageOwner;shapeCageOwner=null;vp?.setShapeKeyCage(null);previous.onClose?.()}
+}
+watch(()=>mesh.value,(next,previous)=>{if(previous&&previous!==next&&shapeCageOwner)stopShapeCage()})
 const canVertexGroup=computed(()=>writable.value&&!mesh.value?.objectHidden&&!numericTransform.value&&
   !localTarget.value&&tool.value==='select'&&!insetActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value)
 const vertexGroupEditing=computed(()=>canVertexGroup.value&&display.value==='edit'&&mode.value==='v')
@@ -1782,7 +1869,10 @@ async function addEmptyMaterialSlot(captured){
 }
 
 const desc={bridge_edge_loops_native:'原生桥接循环边',subdivide_mesh:'原生网格细分',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_lightmap_pack:'光照贴图打包',uv_follow_active_quads:'沿活动四边面展开',uv_project_from_view:'从视角投影',uv_transform_selected:'编辑选中 UV 角点',uv_unwrap:'展开所选面 UV',uv_smart_project:'智能 UV 投影',uv_native_projection:'原生几何 UV 投影',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',cursor_to_world_origin:'3D 游标重置到世界原点',cursor_to_grid:'3D 游标原生单位栅格吸附',cursor_to_objects_selected:'3D 游标原生吸附到所选对象',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_cursor_keep_offset:'选区原生保留偏移吸附到游标',selection_to_grid:'所选顶点原生逐个吸附到单位栅格',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',cursor_to_edit_selected:'3D 游标原生吸附到所选网格元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',objects_to_cursor_keep_offset:'选中项原生保留偏移吸附到游标',objects_to_grid:'物体原生逐个吸附到单位栅格',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',origin_to_geometry:'设置原点到几何体',geometry_to_origin:'移动几何体到原点',origin_to_surface:'设置原点到表面质心',origin_to_volume:'设置原点到体积质心',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+Object.assign(desc,{shape_key_create:'创建原生形态键',shape_key_rename:'重命名原生形态键',shape_key_parameters:'更新原生形态键参数',shape_key_vertices:'更新指定原生形态键顶点'})
 async function edit(op,data={},objectName=name.value,knifeSource=null,gHistoryScope=null){
+  const keyWrite=['shape_key_create','shape_key_rename','shape_key_parameters','shape_key_vertices'].includes(op),keyScope=keyWrite?shapeKeyScope.value:null
+  if(keyWrite&&(!keyScope?.canWrite||objectName!==keyScope.object||vp?.hasGrab()||vp?.isQuadView?.()))return false
   if(vp?.isQuadView?.()){status.value="四视图仅导航，请先恢复单视口编辑";return false}
   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
@@ -1810,6 +1900,12 @@ async function edit(op,data={},objectName=name.value,knifeSource=null,gHistorySc
   try{
     const r=await api(op==='bridge_edge_loops_native'?'/api/bridge-edge-loops':op==='subdivide_mesh'?'/api/subdivide-mesh':op==='uv_transform_selected'?'/api/uv-transform':'/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
       body:JSON.stringify({op,revision:state.value.revision,object:objectName||null,data})})
+    if(keyWrite&&(shapeKeyScope.value?.id!==keyScope.id||!(op==='shape_key_vertices'?vertexReceiptMatches(r,keyScope,data):validateShapeKeyReceipt(r,keyScope,op,data)))){
+      try{await refresh()}catch{}
+      err.value='形态键响应范围或回执无法确认；请核对当前历史，不要重复提交'
+      status.value='形态键结果需核验'
+      return false
+    }
     if(op==='inset_individual_faces'){
       if(!knifeSource||individualInsetReceiptGeneration!==knifeSource.receiptGeneration||mesh.value!==knifeSource.mesh||
           vertexGroupDocumentEpoch.value!==knifeSource.epoch||name.value!==knifeSource.object||
@@ -6353,6 +6449,7 @@ function quadChanged(active){
 }
 function toggleQuadView(){
  if(vp?.isQuadView?.())return vp.exitQuadView()
+ if(shapeCageOwner||shapeEvaluationOwner){status.value='请先取消或确认形态键预览，再进入四视图；未写入存档';return false}
  if(!canOpenQuadView.value||!canChangeDock()||modePieModalPresent(false,'view',true))return false
  return vp?.enterQuadView?.()===true
 }
@@ -7397,6 +7494,11 @@ async function writeKnife(payload){
 
 function keyboard(e){
   if(vp?.isQuadView?.())return
+  if(shapeCageOwner&&e.target===host.value?.querySelector('canvas')){
+    if(e.code==='Escape'){e.preventDefault();stopShapeCage();return}
+    if((e.ctrlKey||e.metaKey)&&['KeyZ','KeyY'].includes(e.code))stopShapeCage()
+    else if(!e.code.startsWith('Numpad')){e.preventDefault();status.value='形态键原始笼：点选原始索引后在属性中输入局部坐标，Esc 退出';return}
+  }
   if(collapseOpen.value||deleteLoopBusy.value||wirePreviewOwner.value)return
   if(e.defaultPrevented||e.isComposing||e.keyCode===229||uvPointerRequest.value||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||objectContextRequest.value)return
   const keyContext=getKeyboardContext(e)
@@ -11020,6 +11122,11 @@ function runEditViewportAux(id){
                   :object-name="name" :revision="state?.revision??0" :disabled="!canVertexGroup"
                   :vertex-editing="vertexGroupEditing" :selected-ids="sel" :hidden-ids="mesh?.hidden?.v??[]"
                   @write="writeVertexGroup" @select="selectVertexGroup"/>
+                <ShapeKeysPanel v-if="state?.shapeKeysEnabled===true" :scope="shapeKeyScope"
+                  :load="loadShapeKeys" :commit="writeShapeKey" :parameters-enabled="state?.shapeParametersEnabled===true"
+                  :evaluate="loadShapeEvaluation" :preview-parameters="previewShapeParameters" :show-evaluation="showShapeEvaluation" :clear-evaluation="clearShapeEvaluation"
+                  :vertices-enabled="state?.shapeVerticesEnabled===true" :read-vertices="readShapeKeyVertices" :preview-vertices="previewShapeVertices"
+                  :show-cage="showShapeCage" :clear-cage="clearShapeCage" :show-vertex-evaluation="showVertexEvaluation" :clear-vertex-evaluation="clearVertexEvaluation"/>
               </TabsContent>
               <TabsContent value="material" class="content">
                 <MaterialSlotsPanel :key="vertexGroupDocumentEpoch+':'+name" :info="objectPicked?mesh?.materialSlotInfo:null"
