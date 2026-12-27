@@ -1,0 +1,404 @@
+{
+  "status": "pass",
+  "scope": "Integrated App, actual Chromium SwiftShader and real Blender; no native GUI pixel parity claim",
+  "provenance": {
+    "leaf": "pending",
+    "command": "quad-view",
+    "layout": "compact",
+    "sourceHash": "0ac3617725b7dca61cce5183c3ca747f68b34ab0aaf15f53701dacc1870f4d0d",
+    "appSnapshotSha256": "7460145fa9e701ee40ec627daadb4abfd4c9dfffd267cabd0e7700cc8ec531ee",
+    "distIndexSha256": "21cd1b0d9a432fa87b2490887c9726189b67c30c2a80ef0d918b5bd5636ad320",
+    "Browser": "HeadlessChrome/131.0.6778.85",
+    "CDP": "1.3"
+  },
+  "checks": [
+    {
+      "kind": "quad layout",
+      "panes": [
+        {
+          "pane": "perspective",
+          "rect": [
+            410,
+            63,
+            409,
+            290
+          ],
+          "direction": [
+            0.8188282251358032,
+            0.4457789361476898,
+            0.36166489124298096
+          ],
+          "projection15": 0,
+          "draws": 25
+        },
+        {
+          "pane": "top",
+          "rect": [
+            0,
+            63,
+            409,
+            290
+          ],
+          "direction": [
+            0,
+            1,
+            9.999999974752427e-7
+          ],
+          "projection15": 1,
+          "draws": 6
+        },
+        {
+          "pane": "front",
+          "rect": [
+            0,
+            354,
+            409,
+            290
+          ],
+          "direction": [
+            0,
+            -1.6081226229577292e-16,
+            1
+          ],
+          "projection15": 1,
+          "draws": 6
+        },
+        {
+          "pane": "right",
+          "rect": [
+            410,
+            354,
+            409,
+            290
+          ],
+          "direction": [
+            1,
+            6.123234262925839e-17,
+            2.220446049250313e-16
+          ],
+          "projection15": 1,
+          "draws": 6
+        }
+      ]
+    },
+    {
+      "kind": "pane routing",
+      "top": "RightBox",
+      "front": "LeftBox"
+    },
+    {
+      "kind": "locked pane navigation guard",
+      "middleDrag": true,
+      "numpadOrientation": true,
+      "numpadProjection": true,
+      "gizmoAxis": true
+    },
+    {
+      "kind": "independent navigation",
+      "topZoom": [
+        0.1736111044883728,
+        0.18846024572849274
+      ],
+      "userBefore": [
+        0.8188282251358032,
+        0.4457789361476898,
+        0.36166489124298096
+      ],
+      "userAfter": [
+        0.08611410111188889,
+        0.8765739798545837,
+        0.47350019216537476
+      ]
+    },
+    {
+      "kind": "linked side pan",
+      "top": [
+        -1.0378795582801104,
+        8.303036072750224e-7,
+        -0.8303036093713374
+      ],
+      "front": [
+        -1.0378795582801104,
+        0,
+        0
+      ],
+      "right": [
+        1.8436443691063452e-16,
+        6.171924690045551e-33,
+        -0.8303036093711049
+      ],
+      "hiddenDepth": {
+        "front": 0,
+        "right": 0
+      }
+    },
+    {
+      "kind": "linked center independent zoom",
+      "pane": "front",
+      "from": 0.1736111044883728,
+      "to": 0.18274854123592377
+    },
+    {
+      "kind": "native rotation lock",
+      "defaultLocked": true,
+      "unlockedTop": [
+        -0.34169748425483704,
+        0.8678247928619385,
+        0.36072564125061035
+      ],
+      "relockedTop": [
+        0,
+        1,
+        9.999999974752427e-7
+      ],
+      "linkedUnavailableUnlocked": true
+    },
+    {
+      "kind": "per-pane gizmo",
+      "pane": "perspective",
+      "direction": [
+        0,
+        1,
+        9.999999974752427e-7
+      ],
+      "projection15": 1
+    },
+    {
+      "kind": "repeat toggle teardown",
+      "detached": [
+        {
+          "id": 2,
+          "connected": false,
+          "collected": false,
+          "lost": true
+        },
+        {
+          "id": 3,
+          "connected": false,
+          "collected": false,
+          "lost": true
+        },
+        {
+          "id": 4,
+          "connected": false,
+          "collected": false,
+          "lost": true
+        },
+        {
+          "id": 5,
+          "connected": false,
+          "collected": false,
+          "lost": true
+        },
+        {
+          "id": 6,
+          "connected": false,
+          "collected": false,
+          "lost": true
+        },
+        {
+          "id": 7,
+          "connected": false,
+          "collected": false,
+          "lost": true
+        }
+      ],
+      "active": [
+        {
+          "id": 1,
+          "connected": true,
+          "collected": false,
+          "lost": false
+        }
+      ]
+    },
+    {
+      "kind": "single restore",
+      "retainedUser": true,
+      "expectedViewMatched": true,
+      "remainingCanvases": 1,
+      "zeroWrites": true,
+      "archiveExact": true
+    },
+    {
+      "kind": "live native draft relay",
+      "allFourUploaded": [
+        {
+          "pane": "front",
+          "movedUploads": 3
+        },
+        {
+          "pane": "top",
+          "movedUploads": 4
+        },
+        {
+          "pane": "perspective",
+          "movedUploads": 4
+        },
+        {
+          "pane": "right",
+          "movedUploads": 4
+        }
+      ],
+      "zeroWrites": true,
+      "archiveExact": true
+    },
+    {
+      "kind": "cross-pane real native mesh edit",
+      "op": "move",
+      "selectedVia": "top",
+      "editedVia": "front",
+      "vertices": 8,
+      "deltaX": 0.25,
+      "eachPaneUploaded": [
+        {
+          "pane": "front",
+          "movedUploads": 7
+        },
+        {
+          "pane": "top",
+          "movedUploads": 8
+        },
+        {
+          "pane": "perspective",
+          "movedUploads": 8
+        },
+        {
+          "pane": "right",
+          "movedUploads": 8
+        }
+      ],
+      "oneWrite": true,
+      "oneUndo": true,
+      "byteExactUndo": true
+    }
+  ],
+  "original": {
+    "view": [
+      0.40403029322624207,
+      -0.40777426958084106,
+      0.8188282251358032,
+      0,
+      -1.2411510397214442e-7,
+      0.8951430916786194,
+      0.4457789361476898,
+      0,
+      -0.9147456288337708,
+      -0.18010829389095306,
+      0.36166489124298096,
+      0,
+      0,
+      0,
+      -8,
+      1
+    ],
+    "projection": [
+      1.3888888359069824,
+      0,
+      0,
+      0,
+      0,
+      1.9578313827514648,
+      0,
+      0,
+      0,
+      0,
+      -1.0000200271606445,
+      -1,
+      0,
+      0,
+      -0.020000198855996132,
+      0
+    ],
+    "rect": [
+      0,
+      63,
+      819,
+      581
+    ]
+  },
+  "exitReference": {
+    "view": [
+      0.7782331705093384,
+      -0.6220430135726929,
+      0.08611410111188889,
+      0,
+      0.23755386471748352,
+      0.4185525178909302,
+      0.8765739798545837,
+      0,
+      -0.581309974193573,
+      -0.6617221832275391,
+      0.47350019216537476,
+      0,
+      0,
+      0,
+      -8,
+      1
+    ],
+    "projection": [
+      1.3888888359069824,
+      0,
+      0,
+      0,
+      0,
+      1.9588122367858887,
+      0,
+      0,
+      0,
+      0,
+      -1.0000200271606445,
+      -1,
+      0,
+      0,
+      -0.020000198855996132,
+      0
+    ],
+    "retainUser": true
+  },
+  "restored": {
+    "view": [
+      0.7782331705093384,
+      -0.6220430135726929,
+      0.08611410111188889,
+      0,
+      0.23755386471748352,
+      0.4185525178909302,
+      0.8765739798545837,
+      0,
+      -0.581309974193573,
+      -0.6617221832275391,
+      0.47350019216537476,
+      0,
+      4.440892098500626e-16,
+      4.440892098500626e-16,
+      -8,
+      1
+    ],
+    "projection": [
+      1.3888888359069824,
+      0,
+      0,
+      0,
+      0,
+      1.9578313827514648,
+      0,
+      0,
+      0,
+      0,
+      -1.0000200271606445,
+      -1,
+      0,
+      0,
+      -0.020000198855996132,
+      0
+    ],
+    "rect": [
+      0,
+      63,
+      819,
+      581
+    ]
+  },
+  "exceptions": []
+}

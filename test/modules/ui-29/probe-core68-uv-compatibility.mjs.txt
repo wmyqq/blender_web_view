@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+const {chromium}=await import(process.env.PLAYWRIGHT_CORE_PATH||'playwright-core')
+const base='http://127.0.0.1:'+process.argv[2],out=process.argv[3],chrome=process.argv[4]
+const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+const page=await browser.newPage({viewport:{width:1000,height:720},locale:'zh-CN'}),writes=[],errors=[]
+page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname)})
+page.on('pageerror',e=>errors.push(e.message))
+page.setDefaultTimeout(90000)
+const sha=async()=>createHash('sha256').update(Buffer.from(await(await fetch(base+'/api/download')).arrayBuffer())).digest('hex')
+const canvas=page.locator('.viewport-panel .view canvas').first(),uv=page.locator('.uv-viewer')
+const quad=page.locator('.quad-view-root[data-quad-view=quad]'),single=page.locator('.quad-view-root[data-quad-view=single]')
+const tab=n=>page.getByRole('button',{name:n,exact:true}),search=page.getByRole('combobox',{name:'搜索建模命令'})
+const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+async function opSearch(text){await canvas.focus();await page.keyboard.press('F3');await search.waitFor();await search.fill(text)}
+async function opLaunch(text,id){await opSearch(text);const row=page.locator(id);await row.waitFor();console.log('F3 row',id,'exists');await page.keyboard.press('Enter');await search.waitFor({state:'hidden'});console.log('F3 selected',id)}
+async function ready(){await quad.waitFor();await page.waitForFunction(()=>document.querySelectorAll('.quad-view-root[data-quad-view=quad] .quad-view-pane canvas').length===4);console.log('Four canvases ready')}
+async function blocked(){await canvas.focus();await page.keyboard.press('Control+Alt+q');assert.equal(await quad.count(),0);await opSearch('Quad View');assert.equal(await page.locator('#os-quad-view').count(),0);await page.keyboard.press('Escape');await search.waitFor({state:'hidden'})}
+try{
+ await page.goto(base);await canvas.waitFor();await page.waitForFunction(()=>document.body.innerText.includes('R0'));const before=await sha()
+ await opLaunch('Quad View','#os-quad-view');await ready()
+ await tab('UV 编辑').click();await single.waitFor();await uv.waitFor();await settle();console.log('UV workspace open')
+ const a=await uv.boundingBox(),b=await page.locator('.viewport-panel').boundingBox()
+ assert.ok(a.x<b.x&&a.x+a.width<=b.x+1&&Math.abs(a.height-b.height)<=1)
+ await blocked();console.log('Quad blocked')
+ await canvas.focus();await page.keyboard.press('Tab');await page.waitForFunction(()=>document.querySelector('select[aria-label="编辑器模式"]')?.value==='object');await blocked();console.log('Quad blocked')
+ await tab('布局').click();await uv.waitFor({state:'hidden'})
+ await opLaunch('Quad View','#os-quad-view');await ready()
+ await opLaunch('UV Viewer','#os-uv-view');await single.waitFor();await uv.waitFor();await blocked();console.log('Quad blocked')
+ await tab('UV 编辑').click();await uv.waitFor();assert.equal(await uv.locator('header strong').innerText(),'UV 编辑器')
+ await tab('布局').click();await uv.waitFor();assert.equal(await uv.locator('header strong').innerText(),'UV 查看器')
+ await blocked();console.log('Quad blocked')
+ await uv.getByRole('button',{name:'关闭 UV 查看器',exact:true}).click();await uv.waitFor({state:'hidden'})
+ await opLaunch('Quad View','#os-quad-view');await ready()
+ await canvas.focus();await page.keyboard.press('Control+Alt+q');await single.waitFor()
+ assert.equal(await sha(),before);assert.deepEqual(writes,[]);assert.deepEqual(errors,[])
+ console.log('CORE68 editable Quad + UI30 mutual exclusion PASS',{f3:true,workspaceSwitchExitsQuad:true,uvWorkspaceBlocksQuad:true,ordinaryUvOpExitsQuad:true,ordinaryUVRetention:true,archiveByteExact:true,zeroPost:true,jsErrors:0})
+}catch(e){console.error(e);await page.screenshot({path:out+'/migration-failure.png'}).catch(()=>{});process.exitCode=1}finally{await browser.close()}

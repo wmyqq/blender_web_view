@@ -1,0 +1,557 @@
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {spawn,spawnSync} from 'node:child_process'
+import {once} from 'node:events'
+import {copyFile,mkdir,mkdtemp,readFile,readdir,rm,writeFile} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join,resolve} from 'node:path'
+import {parseArgs} from 'node:util'
+
+const scratch=import.meta.dirname
+const {values: cli}=parseArgs({options:{
+  leaf:{type:'string',default:'pending'},app:{type:'string',default:join(scratch,'repo')}, chrome:{type:'string',default:'/tmp/blender-chrome/chrome-headless-shell-linux64/chrome-headless-shell'},
+  blender:{type:'string',default:'blender'}, layout:{type:'string',default:'wide'},
+  source:{type:'string'}, 'require-release':{type:'boolean',default:false},gizmo:{type:'boolean',default:false},modeling:{type:'boolean',default:false},'retain-user':{type:'boolean',default:false},'lock-control':{type:'boolean',default:false},
+}})
+assert.ok(['wide','compact'].includes(cli.layout))
+const compact=cli.layout==='compact';const command='quad-view';const root=resolve(cli.app),source=resolve(cli.source??join(scratch,'ui29-source.blend'))
+const work=await mkdtemp(join(tmpdir(),'ui29-browser-'))
+const out=join(work,'evidence')
+await mkdir(out)
+const sha=x=>createHash('sha256').update(x).digest('hex')
+const sourceHash=sha(await readFile(source))
+const children=[]
+const result={status:'unknown',scope:'Integrated App, actual Chromium SwiftShader and real Blender; no native GUI pixel parity claim',
+  provenance:{leaf:cli.leaf,command,layout:cli.layout,
+    sourceHash, appSnapshotSha256:sha(await readFile(join(root,'src/App.vue'))),distIndexSha256:sha(await readFile(join(root,'dist/index.html')))},checks:[]}
+const pollTimeout=45000
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+let stage='boot',client
+const filtered=x=>String(x).replaceAll(work,'[temporary]').replaceAll(root,'[checkout]')
+function start(file,args,env=process.env){
+  const child=spawn(file,args,{cwd:root,env,stdio:['ignore','pipe','pipe']})
+  children.push(child)
+  let log=''
+  child.stdout.on('data',b=>log=(log+b).slice(-4000))
+  child.stderr.on('data',b=>log=(log+b).slice(-4000))
+  child.once('error',e=>log+=e.message)
+  return {child,logs:()=>filtered(log)}
+}
+async function wait(label,fn,ms=pollTimeout){
+  const end=Date.now()+ms
+  do{
+    const value=await fn()
+    if(value)return value
+    await sleep(45)
+  }while(Date.now()<end)
+  throw Error('Timed out: '+label)
+}
+async function backend(name){
+  const dir=join(work,name)
+  await mkdir(dir)
+  const staged=join(dir,'source.blend')
+  await copyFile(source,staged)
+  const proc=start(process.execPath,['server/index.mjs'],{...process.env,PORT:'0',BLENDER_BIN:cli.blender,BLEND_SOURCE:staged,MODELER_DATA:dir,
+    XDG_CONFIG_HOME:join(work,'worker-config'),XDG_CACHE_HOME:join(work,'worker-cache')})
+  const url=await wait('Blender server',async()=>{
+    if(proc.child.exitCode!==null)throw Error(proc.logs())
+    return proc.logs().match(/MODELER_READY (http:\/\/127\.0\.0\.1:\d+)/)?.[1]
+  },28000)
+  return {dir,staged,url}
+}
+async function chrome(){
+  const profile=join(work,'chrome')
+  const proc=start(cli.chrome,['--headless=new','--no-sandbox','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
+    '--no-first-run','--disable-background-networking','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',
+    `--user-data-dir=${profile}`,'about:blank'],{...process.env,XDG_CACHE_HOME:join(work,'browser-cache')})
+  const port=await wait('Chrome CDP',async()=>{
+    try{return Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0])}
+    catch{if(proc.child.exitCode!==null)throw Error(proc.logs())}
+  })
+  const base='http://127.0.0.1:'+port
+  const [{Browser, 'Protocol-Version':protocol},targets]=await Promise.all([
+    fetch(base+'/json/version').then(r=>r.json()),fetch(base+'/json/list').then(r=>r.json())
+  ])
+  const ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl)
+  await Promise.race([once(ws,'open'),sleep(7500).then(()=>{throw Error('CDP WS timeout')})])
+  let next=0
+  const pending=new Map(),listeners=new Map()
+  ws.onmessage=event=>{
+    const frame=JSON.parse(event.data)
+    if(frame.id){
+      const answer=pending.get(frame.id)
+      if(!answer)return
+      pending.delete(frame.id);clearTimeout(answer.timer)
+      if(frame.error)answer.reject(Error(frame.error.message));else answer.resolve(frame.result)
+    }else{
+      for(const fn of listeners.get(frame.method)??[])fn(frame.params)
+    }
+  }
+  function call(method,params={}){
+    return new Promise((resolve,reject)=>{
+      const id=++next
+      const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP: '+method))},60000)
+      pending.set(id,{resolve,reject,timer})
+      ws.send(JSON.stringify({id,method,params}))
+    })
+  }
+  function on(method,fn){
+    const set=listeners.get(method)??new Set()
+    set.add(fn);listeners.set(method,set)
+    return ()=>set.delete(fn)
+  }
+  await call('Network.enable')
+  await call('Page.enable')
+  result.provenance.Browser=Browser
+  result.provenance.CDP=protocol
+  return {call,on,close(){for(const x of pending.values())clearTimeout(x.timer);ws.close()}}
+}
+const evaluate=async expression=>{
+  const r=await client.call('Runtime.evaluate',{expression,returnByValue:true})
+  if(r.exceptionDetails)throw Error('DOM diagnostic: '+(r.exceptionDetails.exception?.description??r.exceptionDetails.text))
+  return r.result.value
+}
+const observeSetup=()=>{
+  // Read the actual WebGL uniforms written by Three.js, not its Vue label
+  // or camera-state model. No rendering values/arguments are changed.
+  const byCanvas=new WeakMap(), byContext=new WeakMap(), locations=new WeakMap()
+  let seq=0, tick=0, frame=0
+  const contexts=[]
+  const raf=window.requestAnimationFrame.bind(window)
+  window.requestAnimationFrame=fn=>raf(time=>{frame++;fn(time)})
+  const get=HTMLCanvasElement.prototype.getContext
+  HTMLCanvasElement.prototype.getContext=function(type,...args){
+    const gl=get.call(this,type,...args)
+    if(gl&&['webgl','webgl2','experimental-webgl'].includes(type)&&!byContext.has(gl)){
+      const state={id:++seq,draws:0,projection:null,view:null,models:[],names:[],frame:-1,movedUploads:0,originalUploads:0}
+      byCanvas.set(this,state);byContext.set(gl,state)
+      contexts.push({id:state.id,canvas:new WeakRef(this),context:new WeakRef(gl)})
+    }
+    return gl
+  }
+  const patch=proto=>{
+    if(!proto)return
+    // Only patch own properties: WebGL implementations can share a base.
+    const loc=Object.getOwnPropertyDescriptor(proto,'getUniformLocation')?.value
+    if(loc)proto.getUniformLocation=function(program,name){
+      const r=loc.call(this,program,name);if(r){locations.set(r,name);const state=byContext.get(this);if(state&&!state.names.includes(name))state.names.push(name)}return r
+    }
+    const mat=Object.getOwnPropertyDescriptor(proto,'uniformMatrix4fv')?.value
+    if(mat)proto.uniformMatrix4fv=function(location,transpose,value,...rest){
+      const name=locations.get(location),state=byContext.get(this)
+      if(state&&value&&(name==='projectionMatrix'||name==='viewMatrix'||name==='modelViewMatrix'||name==='modelMatrix')){
+        const v=Array.from(value).slice(0,16)
+        if(v.length===16){
+          if(name==='projectionMatrix')state.projection=v
+          if(name==='viewMatrix')state.view=v
+          if(name==='modelViewMatrix'){
+            if(state.frame!==frame){state.frame=frame;state.models=[]}
+            const found=state.models.find(m=>m.v.every((x,i)=>Math.abs(x-v[i])<1e-7))
+            if(found){found.n++;found.last=++tick}else state.models.push({v,n:1,last:++tick})
+            if(state.models.length>256)state.models.shift()
+          }
+        }
+      }
+      return mat.call(this,location,transpose,value,...rest)
+    }
+    for(const method of ['bufferData','bufferSubData']){
+      const fn=Object.getOwnPropertyDescriptor(proto,method)?.value
+      if(!fn)continue
+      proto[method]=function(...args){
+        const state=byContext.get(this),data=args[method==='bufferData'?1:2]
+        if(state&&args[0]===this.ARRAY_BUFFER&&data instanceof Float32Array&&data.length<=65536){
+          let moved=false,original=false
+          for(let i=0;i+2<data.length;i+=3){
+            if(Math.abs(Math.abs(data[i+1])-.63)>.0001||Math.abs(Math.abs(data[i+2])-.36)>.0001)continue
+            if(Math.abs(data[i]-.7)<.0001||Math.abs(data[i]+.2)<.0001)moved=true
+            if(Math.abs(Math.abs(data[i])-.45)<.0001)original=true
+          }
+          if(moved)state.movedUploads++
+          if(original)state.originalUploads++
+        }
+        return fn.apply(this,args)
+      }
+    }
+    for(const method of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
+      const fn=Object.getOwnPropertyDescriptor(proto,method)?.value
+      if(!fn)continue
+      proto[method]=function(...args){
+        const state=byContext.get(this);if(state)state.draws++
+        return fn.apply(this,args)
+      }
+    }
+  }
+  patch(globalThis.WebGLRenderingContext?.prototype)
+  patch(globalThis.WebGL2RenderingContext?.prototype)
+  // LeftBox and RightBox have identity rotation, baked scale and translations
+  // ±1.1 units on world X. Their GPU-uploaded model-view matrices differ
+  // by exactly 2.2 times camera-basis X; the midpoint is the true view
+  // matrix, independent of which object is selected or most frequently drawn.
+  function cameraFromFixture(state){
+    if(state?.view)return state.view
+    let winner=null
+    for(const a of state?.models??[])for(const b of state?.models??[]){
+      if(a===b||!a.v.slice(0,12).every((x,i)=>Math.abs(x-b.v[i])<1e-5))continue
+      if(![0,1,2].every(i=>Math.abs((b.v[12+i]-a.v[12+i])-2.2*a.v[i])<.0003))continue
+      const last=Math.min(a.last,b.last)
+      if(!winner||last>winner.last)winner={last,v:a.v.map((x,i)=>(x+b.v[i])/2)}
+    }
+    if(winner)state.fixtureView=winner.v
+    return state?.fixtureView??null
+  }
+  Object.defineProperty(window,'__quadContexts',{value:()=>contexts.map(entry=>{
+    const canvas=entry.canvas.deref(),gl=entry.context.deref()
+    return {id:entry.id,connected:!!canvas?.isConnected,collected:!gl,lost:!!gl?.isContextLost()}
+  })})
+  Object.defineProperty(window,'__quadProbe',{value:()=>[...document.querySelectorAll('.view canvas')].map(c=>{
+    const r=c.getBoundingClientRect(),pane=c.closest('[data-pane]'),state=byCanvas.get(c)
+    return {pane:pane?.dataset.pane??'single',active:pane?.dataset.active==='true',label:pane?.getAttribute('aria-label'),rect:[r.x,r.y,r.width,r.height],
+      ...(state??{}),
+      view:cameraFromFixture(state)}
+  })})
+}
+const panes=()=>evaluate('window.__quadProbe()')
+const sceneSelection=()=>evaluate(`[...document.querySelectorAll('.outliner button.treerow[aria-pressed=true]')].map(e=>e.getAttribute('aria-label'))`)
+const box=(selector)=>evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()`)
+const at=(p,x=.5,y=.5)=>[p.rect[0]+x*p.rect[2],p.rect[1]+y*p.rect[3]]
+function multiply(m,v){return [0,1,2,3].map(r=>m[r]*v[0]+m[4+r]*v[1]+m[8+r]*v[2]+m[12+r]*v[3])}
+function project(p,world){
+  // Known Blender → browser basis (x,z,-y).
+  const clip=multiply(p.projection,multiply(p.view,[world[0],world[2],-world[1],1]))
+  assert.ok(clip[3]>0)
+  const nx=clip[0]/clip[3],ny=clip[1]/clip[3]
+  assert.ok(Math.abs(nx)<.95&&Math.abs(ny)<.95,`fixture point outside viewport ${p.pane}: ${nx},${ny}`)
+  return at(p,(nx+1)/2,(1-ny)/2)
+}
+const near=(a,b,e=1e-4)=>a.length===b.length&&a.every((x,i)=>Math.abs(x-b[i])<=e)
+const sameMatrix=(a,b)=>near(a.view,b.view)&&near(a.projection,b.projection)
+function restoredMatrix(p,reference,resize=false){
+ if(!p?.projection||p.draws<=reference.draws)return null
+ // Full viewport aspect differs by one CSS pixel from twice the quad pane.
+ // The horizontal span stays fixed in wide and compact landscape layouts.
+ if(resize){
+   if(Math.abs(p.projection[15]-reference.projection[15])>1e-6||Math.abs(p.projection[0]-reference.projection[0])>.006)return null
+ }else if(!near(p.projection,reference.projection))return null
+ for(const upload of p.models??[]){
+   // Grid/helper identity matrix or one of the two world-translated boxes.
+   // Inspect latest actual upload, not a cached fixtureView from prior draw.
+   for(const offset of [0,-1.1,1.1]){
+     const matrix=upload.v.slice()
+     for(let i=0;i<3;i++)matrix[12+i]-=offset*matrix[i]
+     if(near(matrix,reference.view))return {...p,view:matrix,restorationFrom:'latest actual model-view uniform'}
+   }
+ }
+ if(p.view&&near(p.view,reference.view)&&p.names?.includes('viewMatrix'))return p
+ return null
+}
+async function press(key,code,vk,mods=0){
+ const e={key,code,windowsVirtualKeyCode:vk,modifiers:mods}
+ if(mods&2)await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:2})
+ await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',...e})
+ await client.call('Input.dispatchKeyEvent',{type:'keyUp',...e})
+ if(mods&2)await client.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:0})
+}
+async function activateNoClick(p){
+ const [x,y]=at(p,.1,.83)
+ await move(x,y)
+ await client.call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'middle',buttons:4,clickCount:1})
+ await client.call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'middle',buttons:0,clickCount:1})
+ await wait('active and focused '+p.pane,async()=>await evaluate(`(()=>{const c=document.querySelector('.quad-view-pane[data-pane="${p.pane}"][data-active=true] canvas');return !!c&&c===document.activeElement})()`))
+}
+const direction=p=>[p.view[2],p.view[6],p.view[10]]
+const byId=(array,id)=>{const p=array.find(p=>p.pane===id);assert.ok(p,`missing ${id}`);return p}
+const collect=async()=>await wait('ready four WebGL contexts',async()=>{
+  const rows=await panes()
+  return rows.length===4&&rows.every(p=>p.draws>0&&p.view?.length===16&&p.projection?.length===16)?rows:null
+},20000)
+const click=(x,y)=>client.call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1})
+const release=(x,y)=>client.call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',buttons:0,clickCount:1})
+const move=(x,y)=>client.call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,button:'none',buttons:0})
+async function clickAt(x,y){await move(x,y);await click(x,y);await release(x,y)}
+async function clickControl(selector){const b=await wait('control '+selector,()=>box(selector));await clickAt(b[0]+b[2]/2,b[1]+b[3]/2)}
+async function toggle(){
+  await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:2})
+  await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Alt',code:'AltLeft',windowsVirtualKeyCode:18,modifiers:3})
+  const q={key:'q',code:'KeyQ',windowsVirtualKeyCode:81,modifiers:3}
+  await client.call('Input.dispatchKeyEvent',{type:'rawKeyDown',...q})
+  await client.call('Input.dispatchKeyEvent',{type:'keyUp',...q})
+  await client.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Alt',code:'AltLeft',windowsVirtualKeyCode:18,modifiers:2})
+  await client.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Control',code:'ControlLeft',windowsVirtualKeyCode:17,modifiers:0})
+}
+async function drag(p,{button='middle',mods=0,dx=40,dy=32}={}){
+  const [x,y]=at(p,.48,.46),buttons=button==='middle'?4:2
+  await move(x,y)
+  await client.call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button,buttons,modifiers:mods,clickCount:1})
+  for(let i=1;i<=5;i++)await client.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+dx*i/5,y:y+dy*i/5,button,buttons,modifiers:mods})
+  await client.call('Input.dispatchMouseEvent',{type:'mouseReleased',x:x+dx,y:y+dy,button,buttons:0,modifiers:mods})
+  await sleep(300)
+}
+async function wheel(p,deltaY){
+  const [x,y]=at(p)
+  await move(x,y)
+  await client.call('Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:0,deltaY})
+  await sleep(250)
+}
+async function stamp(app){
+ const bytes=await readFile(join(app.dir,'history.json')),h=JSON.parse(bytes)
+ const ids=await readdir(app.dir)
+ return {revision:h.revision,history:sha(bytes),files:ids.sort(),checkpoints:Object.fromEntries(await Promise.all(h.entries.map(async id=>[id,sha(await readFile(join(app.dir,id+'.blend')))]))),
+   source:sha(await readFile(app.staged))}
+}
+async function screenshot(name){
+ const png=Buffer.from((await client.call('Page.captureScreenshot',{format:'png',fromSurface:true})).data,'base64')
+ const dest=join(out,name+'.png');await writeFile(dest,png);return sha(png)
+}
+function checkLayout(rows){
+ const top=byId(rows,'top'),front=byId(rows,'front'),right=byId(rows,'right'),persp=byId(rows,'perspective')
+ assert.ok(top.rect[0]<persp.rect[0]&&front.rect[0]<right.rect[0]&&top.rect[1]<front.rect[1]&&persp.rect[1]<right.rect[1])
+ assert.ok(new Set(rows.map(p=>p.id)).size===4)
+ for(const [p,axis] of [[top,[0,1,0]],[front,[0,0,1]],[right,[1,0,0]]]){
+   assert.ok(near(direction(p),axis,.002),p.pane+' actual viewing axis')
+   assert.ok(Math.abs(p.projection[15]-1)<1e-6,p.pane+' actual orthographic matrix')
+ }
+ assert.ok(Math.abs(persp.projection[15])<1e-6,'original perspective matrix')
+}
+function sharedPanDelta(old,next){
+  const dx=old.view[12]-next.view[12],dy=old.view[13]-next.view[13]
+  // Displacement in world of camera screen-plane center (not camera depth).
+  return [0,1,2].map(i=>old.view[i*4]*dx+old.view[i*4+1]*dy)
+}
+try{
+  client=await chrome();const app=await backend('ui29'),writes=[],errors=[]
+  client.on('Network.requestWillBeSent',({request})=>{
+    if(request.method==='POST'&&request.url.startsWith(app.url+'/api/'))writes.push({url:request.url,body:request.postData})
+  })
+  client.on('Runtime.exceptionThrown',p=>errors.push(p.exceptionDetails.text))
+  await client.call('Runtime.enable')
+  await client.call('Page.addScriptToEvaluateOnNewDocument',{source:'('+observeSetup.toString()+')()'})
+  await client.call('Emulation.setDeviceMetricsOverride',{width:compact?1000:1440,height:compact?720:900,deviceScaleFactor:1,mobile:false})
+  await client.call('Page.navigate',{url:app.url})
+  const single=await wait('original single WebGL draw',async()=>{
+    const p=await panes().catch(()=>[])
+    return p.length===1&&p[0].view&&p[0].projection&&p[0].draws>0?p[0]:null
+  },30000)
+  const original=await stamp(app)
+  assert.equal(original.revision,0)
+  await clickAt(...at(single,.06,.88))
+  const initial=(await panes())[0]
+  result.original={view:initial.view,projection:initial.projection,rect:initial.rect}
+  stage='quad toggle'
+  await toggle()
+  let rows=await collect()
+  checkLayout(rows)
+  result.checks.push({kind:'quad layout',panes:rows.map(p=>({pane:p.pane,rect:p.rect,direction:direction(p),projection15:p.projection[15],draws:p.draws}))})
+  await screenshot('quad-default')
+  stage='routing selection'
+  // Pick actual known fixture object centers by actual GL projection, then
+  // check the one shared outliner. Selection itself is not a save operation.
+  await clickAt(...project(byId(rows,'top'),[1.1,0,0]))
+  await wait('right box via Top',async()=> (await sceneSelection()).includes('对象 RightBox'))
+  await wait('top active',async()=>byId(await panes(),'top').active)
+  rows=await collect()
+  await clickAt(...project(byId(rows,'front'),[-1.1,0,0]))
+  await wait('left box via Front',async()=> (await sceneSelection()).includes('对象 LeftBox'))
+  await wait('front active',async()=>byId(await panes(),'front').active)
+  result.checks.push({kind:'pane routing',top:'RightBox',front:'LeftBox'})
+  // Independent zoom, locked side rotation and free user rotation.
+  const lockSelector="input[aria-label='锁定三视图旋转']"
+  if(cli['lock-control'])assert.ok(await evaluate(`document.querySelector(${JSON.stringify(lockSelector)})?.checked === true`),'native side lock default')
+  stage='independent zoom and orbit'
+  let base=await collect()
+  await wheel(byId(base,'top'),-160)
+  let after=await wait('top actual projection changes',async()=>{
+    const p=await collect();return !near(byId(p,'top').projection,byId(base,'top').projection)?p:null
+  })
+  for(const id of ['front','right','perspective'])assert.ok(sameMatrix(byId(after,id),byId(base,id)),id+' changed due to independent top zoom')
+  await drag(byId(after,'top'),{button:'middle',dx:40,dy:34})
+  let locked=await collect()
+  assert.ok(near(direction(byId(after,'top')),direction(byId(locked,'top')),.002),'locked top turned')
+  assert.ok(near(byId(after,'top').projection,byId(locked,'top').projection),'locked top changed projection during MMB')
+  assert.equal(byId(locked,'top').label,'顶视正交','locked top label changed during MMB')
+  if(cli['lock-control']){
+    // Explicit keyboard projection/orientation and mini-gizmo shortcuts
+    // cannot silently bypass the same native locked-region policy.
+    await press('3','Numpad3',99)
+    await press('5','Numpad5',101)
+    await clickControl('.quad-view-pane[data-pane="top"] .quad-pane-gizmo [data-axis="px"]')
+    await sleep(200)
+    const lockedAfter=byId(await collect(),'top')
+    assert.ok(sameMatrix(lockedAfter,byId(locked,'top')),'locked side shortcut changed actual pose/projection')
+    assert.equal(lockedAfter.label,'顶视正交')
+    result.checks.push({kind:'locked pane navigation guard',middleDrag:true,numpadOrientation:true,numpadProjection:true,gizmoAxis:true})
+    locked=await collect()
+  }
+  await drag(byId(locked,'perspective'),{button:'middle',dx:45,dy:28})
+  let orbited=await wait('user perspective orbits',async()=>{
+    const p=await collect();return !near(direction(byId(p,'perspective')),direction(byId(locked,'perspective')),.003)?p:null
+  })
+  for(const id of ['top','front','right'])assert.ok(sameMatrix(byId(orbited,id),byId(locked,id)),id+' changed due to independent perspective orbit')
+  result.checks.push({kind:'independent navigation',topZoom:[byId(base,'top').projection[0],byId(after,'top').projection[0]],
+    userBefore:direction(byId(locked,'perspective')),userAfter:direction(byId(orbited,'perspective'))})
+  stage='linked side centers'
+  // Adapter's optional center-link toggle is explicit, no save. Root is
+  // coordinating the actual selector (updated during integration).
+  const linkSelector="input[aria-label='联动正交中心']"
+  await clickControl(linkSelector)
+  await sleep(250)
+  let linked=await collect()
+  await drag(byId(linked,'top'),{button:'middle',mods:8,dx:40,dy:32})
+  let synced=await wait('side pane actual centers sync',async()=>{
+    const p=await collect(),delta=sharedPanDelta(byId(linked,'top'),byId(p,'top'))
+    const f=sharedPanDelta(byId(linked,'front'),byId(p,'front')),r=sharedPanDelta(byId(linked,'right'),byId(p,'right'))
+    return Math.abs(delta[0])>.01&&Math.abs(delta[2])>.01&&Math.abs(f[0]-delta[0])<.02&&Math.abs(r[2]-delta[2])<.02?p:null
+  })
+  assert.ok(sameMatrix(byId(linked,'perspective'),byId(synced,'perspective')),'user pane changed from linked side pan')
+  for(const id of ['top','front','right'])assert.ok(near(byId(linked,id).projection,byId(synced,id).projection),'linked pan changed zoom')
+  const hiddenDepth={front:byId(synced,'front').view[14]-byId(linked,'front').view[14],right:byId(synced,'right').view[14]-byId(linked,'right').view[14]}
+  if(cli['retain-user'])assert.ok(Math.abs(hiddenDepth.front)<.002&&Math.abs(hiddenDepth.right)<.002,'linked pan incorrectly changed destination hidden depth axis')
+  result.checks.push({kind:'linked side pan',top:sharedPanDelta(byId(linked,'top'),byId(synced,'top')),front:sharedPanDelta(byId(linked,'front'),byId(synced,'front')),right:sharedPanDelta(byId(linked,'right'),byId(synced,'right')),hiddenDepth})
+  if(cli['retain-user']){
+    const beforeLinkedZoom=synced
+    await wheel(byId(beforeLinkedZoom,'front'),-100)
+    synced=await wait('linked Front zoom still independent',async()=>{const p=await collect();return byId(p,'front').active && !near(byId(p,'front').projection,byId(beforeLinkedZoom,'front').projection)?p:null})
+    for(const id of ['top','right','perspective'])assert.ok(near(byId(synced,id).projection,byId(beforeLinkedZoom,id).projection),'center link changed peer zoom')
+    result.checks.push({kind:'linked center independent zoom',pane:'front',from:byId(beforeLinkedZoom,'front').projection[0],to:byId(synced,'front').projection[0]})
+  }
+  await screenshot('quad-linked')
+  if(cli['lock-control']){
+    stage='native orthographic rotation lock controls'
+    await clickControl(lockSelector)
+    await wait('rotation unlocked and center link disabled',async()=>await evaluate(`(()=>{const l=document.querySelector(${JSON.stringify(lockSelector)}),c=document.querySelector(${JSON.stringify(linkSelector)});return l&&!l.checked&&c?.disabled})()`))
+    const released=await collect()
+    // Move away from the +Y spherical pole (Three OrbitControls clamps at the pole).
+    await drag(byId(released,'top'),{button:'middle',dx:35,dy:-24})
+    const free=await wait('unlocked Top actual camera changes',async()=>{
+      const p=await collect(),top=byId(p,'top')
+      return top.active&&Math.abs(top.projection[15])<1e-6&&!near(direction(top),[0,1,0],.002)?p:null
+    })
+    for(const id of ['front','right','perspective'])assert.ok(sameMatrix(byId(released,id),byId(free,id)),id+' changed during unlocked side orbit')
+    await clickControl(lockSelector)
+    synced=await wait('re-lock restores canonical orthographic directions',async()=>{
+      const p=await collect()
+      const canonical=[['top',[0,1,0]],['front',[0,0,1]],['right',[1,0,0]]]
+      return canonical.every(([id,axis])=>near(direction(byId(p,id)),axis,.002)&&Math.abs(byId(p,id).projection[15]-1)<1e-6)?p:null
+    })
+    assert.ok(await evaluate(`document.querySelector(${JSON.stringify(lockSelector)})?.checked===true`))
+    assert.ok(await evaluate(`document.querySelector(${JSON.stringify(linkSelector)})?.disabled===false`))
+    result.checks.push({kind:'native rotation lock',defaultLocked:true,unlockedTop:direction(byId(free,'top')),relockedTop:direction(byId(synced,'top')),linkedUnavailableUnlocked:true})
+  }
+  stage='exit and teardown'
+  const exitReference=cli['retain-user']?byId(synced,'perspective'):initial
+  result.exitReference={view:exitReference.view,projection:exitReference.projection,retainUser:cli['retain-user']}
+  await activateNoClick(byId(synced,'front'))
+  await toggle()
+  const restored=await wait('one real restored WebGL canvas and original camera after redraw',async()=>{
+    const p=await panes();return p.length===1?restoredMatrix(p[0],exitReference,cli['retain-user']):null
+  },15000)
+  assert.ok(near(restored.view,exitReference.view),'expected user camera pose not retained')
+  assert.equal((await panes()).length,1)
+  result.restored={view:restored.view,projection:restored.projection,rect:restored.rect}
+  // A second cycle catches orphaned pane canvases and, if adapter force-loss
+  // is enabled, verifies previously disposed native WebGL contexts.
+  stage='second toggle and teardown'
+  await clickAt(...at(restored,.06,.88))
+  await toggle()
+  const second=await collect()
+  checkLayout(second)
+  const secondIds=second.map(x=>x.id)
+  const retiredIds=rows.filter(x=>x.pane!=='perspective').map(x=>x.id)
+  assert.ok(retiredIds.every(id=>!secondIds.includes(id)),'second cycle reused retired pane context unexpectedly')
+  if(cli.gizmo){
+    stage='per-pane gizmo'
+    const selector='.quad-view-pane[data-pane="perspective"] .quad-pane-gizmo [data-axis="pz"]'
+    await clickControl(selector)
+    const changed=await wait('actual user pane Z axis view',async()=>{
+      const p=byId(await collect(),'perspective')
+      return p.active&&near(direction(p),[0,1,0],.002)?p:null
+    })
+    result.checks.push({kind:'per-pane gizmo',pane:'perspective',direction:direction(changed),projection15:changed.projection[15]})
+  }
+  const last=await collect()
+  const secondReference=cli['retain-user']?byId(last,'perspective'):initial
+  await activateNoClick(byId(last,'front'))
+  await toggle()
+  await wait('second single camera restoration',async()=>{const r=await panes();return r.length===1?restoredMatrix(r[0],secondReference,cli['retain-user']):null})
+  await sleep(200)
+  const contexts=await evaluate('window.__quadContexts()')
+  const detached=contexts.filter(c=>!c.connected)
+  assert.ok(detached.length>=6&&contexts.filter(c=>c.connected).length===1)
+  if(cli['require-release'])assert.ok(detached.every(c=>c.collected||c.lost),'detached GL context not released')
+  result.checks.push({kind:'repeat toggle teardown',detached,active:contexts.filter(c=>c.connected)})
+  const end=await stamp(app);assert.deepEqual(end,original,'view/selection must not mutate any checkpoint')
+  assert.equal(writes.length,0,'unexpected write '+JSON.stringify(writes))
+  result.checks.push({kind:'single restore',retainedUser:cli['retain-user'],expectedViewMatched:true,remainingCanvases:1,zeroWrites:true,archiveExact:true})
+  await screenshot('single-restored')
+  if(cli.modeling){
+    stage='cross-pane modeling'
+    // Separate real archive write after the zero-write navigation checks.
+    const state=async ()=>await fetch(app.url+'/api/state?object=LeftBox').then(r=>r.json())
+    const meshBefore=(await state()).mesh.vertices
+    await clickAt(...at((await panes())[0],.06,.88))
+    await toggle()
+    const modelPanes=await collect()
+    await clickAt(...project(byId(modelPanes,'top'),[-1.1,0,0]))
+    await wait('modeling LeftBox selected',async()=>(await sceneSelection()).includes('对象 LeftBox'))
+    await press('Tab','Tab',9)
+    await wait('edit mode',async()=>await evaluate("document.querySelector('select[aria-label=编辑器模式]')?.value")==='edit')
+    await press('1','Digit1',49)
+    await press('a','KeyA',65)
+    await sleep(300)
+    const originalPanes=await collect()
+    await activateNoClick(byId(originalPanes,'front'))
+    await press('g','KeyG',71)
+    await press('x','KeyX',88)
+    for(const [k,c,v] of [['0','Digit0',48],['.','Period',190],['2','Digit2',50],['5','Digit5',53]])await press(k,c,v)
+    stage='cross-pane uncommitted native draft relay'
+    const previewed=await wait('all four GL pane buffers show uncommitted moved vertices',async()=>{
+      const p=await collect();return p.every(row=>row.movedUploads>byId(originalPanes,row.pane).movedUploads&&row.draws>byId(originalPanes,row.pane).draws)?p:null
+    },10000)
+    assert.deepEqual(await stamp(app),original,'native draft changed archive before Enter')
+    assert.equal(writes.length,0,'native draft emitted an edit before Enter')
+    result.checks.push({kind:'live native draft relay',allFourUploaded:previewed.map(p=>({pane:p.pane,movedUploads:p.movedUploads})),zeroWrites:true,archiveExact:true})
+    stage='cross-pane native edit commit'
+    await press('Enter','Enter',13)
+    await wait('native mesh edit commits once',async()=>(await stamp(app)).revision===1,20000)
+    assert.equal(writes.length,1,JSON.stringify(writes))
+    const command=JSON.parse(writes[0].body)
+    assert.equal(command.op,'move')
+    assert.equal(command.object,'LeftBox')
+    const meshAfter=(await state()).mesh.vertices
+    assert.equal(meshAfter.length,meshBefore.length)
+    assert.ok(meshAfter.every((v,i)=>near(v, [meshBefore[i][0]+.25,meshBefore[i][1],meshBefore[i][2]],.0001)),JSON.stringify({meshBefore,meshAfter,command}))
+    const rendered=await wait('all four real GPU mesh buffers use confirmed moved vertex positions',async()=>{
+      const rows=await collect()
+      return rows.every(p=>p.movedUploads>byId(previewed,p.pane).movedUploads&&p.draws>byId(previewed,p.pane).draws)?rows:null
+    },15000)
+    // Undo once from the active pane and verify both archive and mesh.
+    await press('z','KeyZ',90,2)
+    await wait('real undo',async()=>(await stamp(app)).revision===2,15000)
+    assert.equal(writes.length,2)
+    assert.equal(JSON.parse(writes[1].body).op,'undo')
+    const undoState=await state()
+    assert.deepEqual(undoState.mesh.vertices,meshBefore)
+    await wait('all four actual GPU buffers restored on Undo',async()=>{
+      const rows=await collect(); return rows.every(p=>p.originalUploads>byId(rendered,p.pane).originalUploads)?rows:null
+    },15000)
+    const afterUndo=await stamp(app),originalHash=Object.values(original.checkpoints)[0]
+    const currentHistory=JSON.parse(await readFile(join(app.dir,'history.json'),'utf8'))
+    assert.equal(afterUndo.checkpoints[currentHistory.entries[currentHistory.cursor]],originalHash)
+    result.checks.push({kind:'cross-pane real native mesh edit',op:command.op,selectedVia:'top',editedVia:'front',vertices:meshAfter.length,deltaX:.25,
+      eachPaneUploaded:rendered.map(p=>({pane:p.pane,movedUploads:p.movedUploads})),oneWrite:true,oneUndo:true,byteExactUndo:true})
+    await screenshot('quad-edit-undo')
+  }
+  result.status='pass'
+  result.exceptions=errors
+  assert.equal(errors.length,0,'uncaught page errors: '+errors.join('; '))
+  await screenshot('final-state')
+  console.log('UI29_ACTUAL_BROWSER_PASS',JSON.stringify(result),work)
+}catch(error){
+ result.status='fail';result.stage=stage;result.error=String(error);if(client)result.lastPanes=await panes().catch(()=>[])
+ console.error('UI29_ACTUAL_BROWSER_FAIL',error,work)
+ if(client)await screenshot('failure').catch(()=>{})
+ process.exitCode=1
+}finally{
+ await writeFile(join(out,'result.json'),JSON.stringify(result,null,2)+'\n')
+ client?.close();for(const child of children)child.kill('SIGTERM')
+ await Promise.all(children.map(child=>child.exitCode!==null?null:Promise.race([once(child,'exit'),sleep(4000).then(()=>child.kill('SIGKILL'))])))
+}
