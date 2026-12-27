@@ -42,7 +42,7 @@ function runtime(t){
  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
- Object.assign(args,{subdivideWireMenuAvailable:ref(false),openSubdivideWire:()=>{calls.push(['subdivide-wire']);return true},
+ Object.assign(args,{openUvPointerMenu:()=>false,subdivideMeshMenuAvailable:ref(false),openSubdivideMesh:()=>{calls.push(['subdivide-mesh']);return true},subdivideWireMenuAvailable:ref(false),openSubdivideWire:()=>{calls.push(['subdivide-wire']);return true},
   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
   mode:ref('e'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
   busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),objectPicked:ref(true),modelLocked:ref(false),
@@ -209,4 +209,21 @@ test('actual Edge menu offers Subdivide only on explicit capability and dispatch
  h.subdivideWireMenuAvailable.value=true
  assert.ok(h.press('KeyE',{ctrlKey:true}));assert.ok(h.options().allowed.includes('SUBDIVIDE'))
  assert.equal(await h.acceptEdgeMenu('SUBDIVIDE',h.options().request),true);assert.deepEqual(h.calls,[['subdivide-wire']])
+})
+
+
+test('actual Ctrl+E routes a surface edge to general Subdivide only with its own native capability',async t=>{
+ const h=runtime(t);h.sel.value=[0];h.subdivideWireMenuAvailable.value=true
+ assert.ok(h.press('KeyE',{ctrlKey:true}));assert.ok(!h.options().allowed.includes('SUBDIVIDE'))
+ h.cancelEdgeMenu(h.options().request)
+ h.subdivideMeshMenuAvailable.value=true
+ assert.ok(h.press('KeyE',{ctrlKey:true}));assert.ok(h.options().allowed.includes('SUBDIVIDE'))
+ assert.equal(await h.acceptEdgeMenu('SUBDIVIDE',h.options().request),true)
+ assert.deepEqual(h.calls,[['subdivide-mesh']]);assert.equal(h.previews.length,0)
+})
+
+test('Ctrl+E cannot take keyboard ownership while the UV U popup owns it',async t=>{
+ const h=runtime(t);h.sel.value=[0];h.uvPointerRequest.value={owner:'UV'}
+ assert.equal(h.press('KeyE',{ctrlKey:true}),false)
+ assert.equal(h.options(),null);assert.deepEqual(h.calls,[]);assert.equal(h.previews.length,0)
 })

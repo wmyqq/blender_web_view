@@ -8,6 +8,8 @@ import {routeShortcut} from '../../../src/modules/ui-03/shortcut-router.mjs'
 import * as logic from '../../../src/modules/ui-delete-menu/delete-menu.mjs'
 import {deleteLoopEligibility,sameDeleteLoopScope} from '../../../src/modules/mesh-44/delete-loop-ui.mjs'
 import {createDeleteLoopController} from '../../../src/modules/mesh-44/delete-loop-controller.mjs'
+import * as subdivideLogic from '../../../src/modules/mesh-47/subdivide-ui.mjs'
+import {createSubdivideController} from '../../../src/modules/mesh-47/subdivide-controller.mjs'
 import * as wireLogic from '../../../src/modules/mesh-45-46/wire-proof-ui.mjs'
 import {createWireProofController} from '../../../src/modules/mesh-45-46/wire-proof-controller.mjs'
 import {createSubdivideWirePreviewProof} from '../../../server/modules/mesh-45/preview-proof.mjs'
@@ -19,7 +21,7 @@ const require=createRequire(import.meta.url),Vue=require('vue')
 const {ref,shallowRef,computed,watch,effectScope,nextTick}=Vue
 const {compile}=require('@vue/compiler-dom')
 const appText=await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),app=parseVueApp(appText,'App.vue')
-const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview','modePieModalPresent','canBevel','collapsePost','openOperatorSearch','launchOperator','executingSearch','subdivideWireState','extrudeVertexDraft','wirePreviewOwner','wireScopeWatch','watchWireScope','watchWirePeer']
+const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview','modePieModalPresent','canBevel','collapsePost','openOperatorSearch','launchOperator','executingSearch','subdivideWireState','subdivideMeshState','extrudeVertexDraft','wirePreviewOwner','wireScopeWatch','watchWireScope','watchWirePeer']
 const selected=appDeclarations(app,names).nodes
 const ranges=[
  appRange(app,app.source.indexOf('const dissolveVerticesOpen='),app.source.indexOf('const symmetrizeOpen=')),
@@ -32,7 +34,7 @@ const loopWatch=app.body.filter(n=>n.type==='ExpressionStatement'&&n.expression?
 assert.equal(loopWatch.length,2)
 const wireWatch=app.body.filter(n=>n.type==='ExpressionStatement'&&
  /^(?:watchWireScope\(|watchWirePeer\(|watch\(\[extrudeVertexAxis|watch\(busy,\(\)=>\{subdivideWireController)/.test(app.source.slice(n.start,n.end)))
-assert.equal(wireWatch.length,6)
+assert.equal(wireWatch.length,8)
 const nodes=app.body.filter(n=>selected.includes(n)||ranges.some(r=>r.nodes.includes(n))||loopWatch.includes(n)||wireWatch.includes(n)),extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
 // Deliberately explicit App dependency list. CORE12 rejects newly referenced
 // missing state instead of automatically inventing false refs from source.
@@ -103,8 +105,8 @@ function runtime(t,{mounted=false}={}){
  const popup=element('div',{role:'menu'},doc.body),popupChild=element('div',{},popup)
  const uv=element('canvas',{'data-ui-region':'uv-plane'},doc.body)
  const args=Object.fromEntries(closedRefs.map(n=>[n,ref(false)]))
- Object.assign(args,{openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
-  collapseState:ref({phase:'idle'}),...wireLogic,createWireProofController,deleteLoopEligibility,sameDeleteLoopScope,createDeleteLoopController,err:ref(''),
+ Object.assign(args,{openUvPointerMenu:()=>false,openFaceMenu:()=>false,openEdgeMenu:()=>false,selectHoveredLinked:()=>false,
+  collapseState:ref({phase:'idle'}),...wireLogic,...subdivideLogic,createSubdivideController,createWireProofController,deleteLoopEligibility,sameDeleteLoopScope,createDeleteLoopController,err:ref(''),
   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
   busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),objectPicked:ref(true),modelLocked:ref(false),
