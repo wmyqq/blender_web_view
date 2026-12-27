@@ -1,0 +1,347 @@
+{
+  "status": "pass",
+  "scope": "Integrated App, actual Chromium SwiftShader and real Blender; no native GUI pixel parity claim",
+  "provenance": {
+    "leaf": "pending",
+    "command": "quad-reference",
+    "layout": "wide",
+    "sourceHash": "94ae8415e0ed38528eacbc43f71a35fa09762cdec508620204841ffcfecee72d",
+    "appSnapshotSha256": "1ff87dbf0bc2e08b44ff30bbfe8f1dbc3ba88b6d8c5f9df4ee3803bd25e863c4",
+    "distIndexSha256": "176f6b04b264eee83f2041f847196cc5145118e2d00e622df320edb49d9331c8",
+    "Browser": "HeadlessChrome/131.0.6778.85",
+    "CDP": "1.3"
+  },
+  "checks": [
+    {
+      "kind": "single local packed images",
+      "pixels": {
+        "perspective": {
+          "TopGuide": {
+            "count": 4945,
+            "centroid": [
+              647.0744186046512,
+              392.2944388270981
+            ]
+          },
+          "FrontGuide": {
+            "count": 5154,
+            "centroid": [
+              414.32693053938686,
+              335.8034536282499
+            ]
+          },
+          "RightGuide": {
+            "count": 16171,
+            "centroid": [
+              743.2764207532002,
+              602.0658586358296
+            ]
+          }
+        }
+      }
+    },
+    {
+      "kind": "initial real four-pane packed images",
+      "pixels": {
+        "perspective": {
+          "TopGuide": {
+            "count": 1205,
+            "centroid": [
+              917.9825726141079,
+              225.68215767634854
+            ]
+          },
+          "FrontGuide": {
+            "count": 1251,
+            "centroid": [
+              801.7290167865707,
+              197.40287769784172
+            ]
+          },
+          "RightGuide": {
+            "count": 3989,
+            "centroid": [
+              966.0862371521685,
+              330.45099022311354
+            ]
+          }
+        },
+        "top": {
+          "TopGuide": {
+            "count": 5084,
+            "centroid": [
+              203.5,
+              169.5
+            ]
+          },
+          "FrontGuide": {
+            "count": 0,
+            "centroid": null
+          },
+          "RightGuide": {
+            "count": 0,
+            "centroid": null
+          }
+        },
+        "front": {
+          "TopGuide": {
+            "count": 0,
+            "centroid": null
+          },
+          "FrontGuide": {
+            "count": 5085,
+            "centroid": [
+              296.5000983284169,
+              558.5061946902655
+            ]
+          },
+          "RightGuide": {
+            "count": 0,
+            "centroid": null
+          }
+        },
+        "right": {
+          "TopGuide": {
+            "count": 0,
+            "centroid": null
+          },
+          "FrontGuide": {
+            "count": 0,
+            "centroid": null
+          },
+          "RightGuide": {
+            "count": 4920,
+            "centroid": [
+              927.5,
+              674.5
+            ]
+          }
+        }
+      },
+      "referenceGets": 12
+    },
+    {
+      "kind": "reference picking via actual Top reference pixels",
+      "active": "top",
+      "object": "TopGuide"
+    },
+    {
+      "kind": "native reference display update across all panes",
+      "op": "reference_viewport_update",
+      "pixels": {
+        "top": {
+          "TopGuide": {
+            "count": 4941,
+            "centroid": [
+              204,
+              170
+            ]
+          },
+          "FrontGuide": {
+            "count": 0,
+            "centroid": null
+          },
+          "RightGuide": {
+            "count": 0,
+            "centroid": null
+          }
+        },
+        "perspective": {
+          "TopGuide": {
+            "count": 0,
+            "centroid": null
+          },
+          "FrontGuide": {
+            "count": 1251,
+            "centroid": [
+              801.7290167865707,
+              197.40287769784172
+            ]
+          },
+          "RightGuide": {
+            "count": 3989,
+            "centroid": [
+              966.0862371521685,
+              330.45099022311354
+            ]
+          }
+        },
+        "front": {
+          "TopGuide": {
+            "count": 0,
+            "centroid": null
+          },
+          "FrontGuide": {
+            "count": 5085,
+            "centroid": [
+              296.5000983284169,
+              558.5061946902655
+            ]
+          },
+          "RightGuide": {
+            "count": 0,
+            "centroid": null
+          }
+        },
+        "right": {
+          "TopGuide": {
+            "count": 0,
+            "centroid": null
+          },
+          "FrontGuide": {
+            "count": 0,
+            "centroid": null
+          },
+          "RightGuide": {
+            "count": 4889,
+            "centroid": [
+              927.3383104929434,
+              674.6616895070566
+            ]
+          }
+        }
+      },
+      "revision": 1
+    },
+    {
+      "kind": "reference selection switch plus native Undo",
+      "pixels": {
+        "front": {
+          "TopGuide": {
+            "count": 0,
+            "centroid": null
+          },
+          "FrontGuide": {
+            "count": 4960,
+            "centroid": [
+              296.5,
+              558.5
+            ]
+          },
+          "RightGuide": {
+            "count": 0,
+            "centroid": null
+          }
+        },
+        "top": {
+          "TopGuide": {
+            "count": 5084,
+            "centroid": [
+              203.5,
+              169.5
+            ]
+          },
+          "FrontGuide": {
+            "count": 0,
+            "centroid": null
+          },
+          "RightGuide": {
+            "count": 0,
+            "centroid": null
+          }
+        },
+        "perspective": {
+          "TopGuide": {
+            "count": 1205,
+            "centroid": [
+              917.9825726141079,
+              225.68215767634854
+            ]
+          },
+          "FrontGuide": {
+            "count": 1148,
+            "centroid": [
+              801.6742160278745,
+              197.18989547038328
+            ]
+          },
+          "RightGuide": {
+            "count": 3989,
+            "centroid": [
+              966.0862371521685,
+              330.45099022311354
+            ]
+          }
+        },
+        "right": {
+          "TopGuide": {
+            "count": 0,
+            "centroid": null
+          },
+          "FrontGuide": {
+            "count": 0,
+            "centroid": null
+          },
+          "RightGuide": {
+            "count": 4920,
+            "centroid": [
+              927.5,
+              674.5
+            ]
+          }
+        }
+      },
+      "exactOriginalCheckpoint": true
+    },
+    {
+      "kind": "reference teardown",
+      "pixels": {
+        "perspective": {
+          "TopGuide": {
+            "count": 4945,
+            "centroid": [
+              647.0744186046512,
+              392.2944388270981
+            ]
+          },
+          "FrontGuide": {
+            "count": 4943,
+            "centroid": [
+              414.29192797896013,
+              335.6146065142626
+            ]
+          },
+          "RightGuide": {
+            "count": 16171,
+            "centroid": [
+              743.2764207532002,
+              602.0658586358296
+            ]
+          }
+        }
+      },
+      "retired": [
+        {
+          "id": 2,
+          "connected": false,
+          "collected": false,
+          "lost": true
+        },
+        {
+          "id": 3,
+          "connected": false,
+          "collected": false,
+          "lost": true
+        },
+        {
+          "id": 4,
+          "connected": false,
+          "collected": false,
+          "lost": true
+        }
+      ],
+      "live": [
+        {
+          "id": 1,
+          "connected": true,
+          "collected": false,
+          "lost": false
+        }
+      ],
+      "noExtraWrites": true
+    }
+  ],
+  "exceptions": [],
+  "referenceGets": 40,
+  "samples": 6
+}

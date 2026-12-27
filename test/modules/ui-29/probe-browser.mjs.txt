@@ -24,7 +24,7 @@ const children=[]
 const result={status:'unknown',scope:'Integrated App, actual Chromium SwiftShader and real Blender; no native GUI pixel parity claim',
   provenance:{leaf:cli.leaf,command,layout:cli.layout,
     sourceHash, appSnapshotSha256:sha(await readFile(join(root,'src/App.vue'))),distIndexSha256:sha(await readFile(join(root,'dist/index.html')))},checks:[]}
-const pollTimeout=15000
+const pollTimeout=45000
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 let stage='boot',client
 const filtered=x=>String(x).replaceAll(work,'[temporary]').replaceAll(root,'[checkout]')
@@ -90,7 +90,7 @@ async function chrome(){
   function call(method,params={}){
     return new Promise((resolve,reject)=>{
       const id=++next
-      const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP: '+method))},10000)
+      const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP: '+method))},60000)
       pending.set(id,{resolve,reject,timer})
       ws.send(JSON.stringify({id,method,params}))
     })

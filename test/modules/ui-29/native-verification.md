@@ -46,3 +46,9 @@ node /tmp/ui29-reference-probe.mjs --app /path/to/integrated/app --source /tmp/u
 ```
 
 记录：`actual-app-core65-reference-result.json`。截图颜色阈值用于识别明确的三张合成测试图，不是原生 Blender 5.3.1 像素一致度。
+
+## CORE-68 并行开发兼容性回归
+
+在 CORE-68 候选集成上，不覆盖 CORE-63 / CORE-65 的原始结果；同样的实际浏览器功能探针重新运行。该候选同时保留参考图像与 UV 工作区功能，Quad View 内不启动独立 UV 工作区。本节仅验证 Quad View 相关功能。多套 SwiftShader 浏览器并发导致 CDP 传输超时，故改为一次运行一套浏览器，并将 CDP 传输等待上限放宽；不是性能验收，所有几何、视觉、写入和撤销断言保持不变。
+
+实际结果：`actual-app-core68-wide-result.json` 与 `actual-app-core68-compact-result.json` 各 12 项通过，`actual-app-core68-reference-result.json` 6 项通过；三次均无未捕获浏览器异常。
