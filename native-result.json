@@ -1,0 +1,75 @@
+{
+  "blender": "4.3.2",
+  "cases": {
+    "convex5": {
+      "before_vertices": 5,
+      "counts": [
+        6,
+        10,
+        5
+      ],
+      "created_vertices": 1,
+      "created_faces": 5,
+      "areas": [
+        0.82489115,
+        0.73013997,
+        0.94902623,
+        0.81363714,
+        0.68230551
+      ],
+      "all_positive": true,
+      "center": [
+        1.364611029624939,
+        0.8248911499977112,
+        0.0
+      ]
+    },
+    "concave6": {
+      "before_vertices": 6,
+      "counts": [
+        7,
+        12,
+        6
+      ],
+      "created_vertices": 1,
+      "created_faces": 6,
+      "areas": [
+        0.73382658,
+        0.70487571,
+        0.21935117,
+        0.19040012,
+        0.92821109,
+        0.66203767
+      ],
+      "all_positive": true,
+      "center": [
+        0.590248703956604,
+        0.7338265776634216,
+        0.0
+      ]
+    },
+    "nonplanar5": {
+      "before_vertices": 5,
+      "counts": [
+        6,
+        10,
+        5
+      ],
+      "created_vertices": 1,
+      "created_faces": 5,
+      "areas": [
+        0.82857209,
+        0.74027675,
+        0.95890474,
+        0.82966661,
+        0.73752975
+      ],
+      "all_positive": true,
+      "center": [
+        1.3483880758285522,
+        0.8254528641700745,
+        0.07182854413986206
+      ]
+    }
+  }
+}
