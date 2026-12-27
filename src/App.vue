@@ -8869,6 +8869,7 @@ async function acceptEdgeMenu(kind,intent){
   if(kind==='EXTRUDE')return openExtrude()
   if(kind==='BEVEL')return openInset(host.value?.querySelector('canvas'),false,'bevel_edge')
   if(kind==='BRIDGE')return bridgeEdgeLoopsMenuAvailable.value?openBridgeEdgeLoops():openBridgeRims()
+  if(kind==='EDGE_SPLIT')return runEdgeSplit()
   if(kind==='ROTATE_CW'||kind==='ROTATE_CCW')return runRotateSelectedEdge(kind==='ROTATE_CCW')
   if(kind==='LOOP_CUT')return quickCut()
   if(kind==='MARK_FREESTYLE'||kind==='CLEAR_FREESTYLE'){
