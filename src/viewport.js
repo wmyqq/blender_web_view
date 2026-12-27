@@ -17,6 +17,8 @@ import {createEdgeAngleOverlay,edgeAngleEntries,edgeMeasureOffsets} from './nati
 import {createFaceAngleOverlay,faceAngleEntries} from './native-face-angle-overlay.js'
 import {createElementIndexOverlay,elementIndexEntries} from './native-element-index-overlay.js'
 import {liveEdgeLengthEntries} from './native-live-edge-length.js'
+import {nativeFaceCenterPositions,nativeFaceCenterVisible,bindNativeFaceDotShader} from './native-face-centers.js'
+import {nativeVertexCreaseStrengths,bindNativeVertexCrease} from './native-vertex-crease-overlay.js'
 import {certifiedGMarkerPositions,certifiedGFaceDotPositions} from './native-g-draft-markers.js'
 import {cycleTransformAxis,localAxisDirection} from './mesh-transform-axis.mjs'
 import {nearestLoopSurface,nearestLoopHit} from './loop-depth-pick.mjs'
@@ -258,8 +260,8 @@ export function viewport(host, handlers){
   let mesh=null, meshBase=null, sel=[], activeElement=null, mode='v', wire=true, shading='SOLID', mirror=true, tool='select', selectBoxTool=false, selectCircleTool=false, selectLassoTool=false, moving=false, busy=false
   let span=5, geometry, solid, lines, points, selected, evaluated, solved, display='edit', loopLine=null, loopIndex=null, loopRoute=null, loopSlide=null, navGesture=null, rightModalUntil=0, dragStart, scheduled=0, pointer=null
   let faceOrientation=false,materialType='SINGLE',previewing=false,solidMaterial=null,solvedMaterial
-  let nativeEdgeOverlay=true,nativeEdgeCrease=true,nativeEdgeBevelWeight=true,nativeEdgeSharp=true,nativeEdgeSeam=true,nativeMarkerLayer=null
-  let faceNormalsOn=false,faceNormalLength=FACE_NORMAL_LENGTH_DEFAULT,faceNormalLayer=null,faceNormalLayerLength=null
+  let nativeEdgeOverlay=true,nativeEdgeCrease=true,nativeEdgeBevelWeight=true,nativeEdgeSharp=true,nativeEdgeSeam=true,nativeMarkerLayer=null,vertexCreaseStrengths=null
+  let faceCenterOn=false,faceNormalsOn=false,faceNormalLength=FACE_NORMAL_LENGTH_DEFAULT,faceNormalLayer=null,faceNormalLayerLength=null
   let vertexNormalsOn=false,vertexNormalLayer=null,vertexNormalLayerLength=null
   let splitNormalsOn=false,splitNormalLayer=null,splitNormalLayerLength=null
   let edgeMeasureOn=false,faceAreaOn=false,edgeAngleOn=false,faceAngleOn=false,elementIndexOn=false,edgeMeasureSpace='LOCAL'
@@ -270,7 +272,7 @@ export function viewport(host, handlers){
   // Blender 4.3 factory theme and overlay shader: normal/selected/active edit
   // elements are separate states; active comes only from the existing pick history.
   const editColors={base:new T.Color(0x000000),vertex:new T.Color(0xff7a00),vertexEdge:new T.Color(0xff9900),edge:new T.Color(0xffd800),
-    face:new T.Color(0xffb700),faceDot:new T.Color(0xff8a00),active:new T.Color(0xffffff)}
+    face:new T.Color(0xffb700),faceDot:new T.Color(0xff8a00),active:new T.Color(0xffffff),crease:new T.Color(0xcc0099)}
   const editActiveFace=editColors.face.clone().lerp(editColors.active,.5)
   function selectionGeometry(positions,elementIds,copies,color,activeColor=editColors.active){
     const result=geo(positions),colors=new Float32Array(elementIds.length*copies*3)
@@ -520,16 +522,20 @@ export function viewport(host, handlers){
     lines=new T.LineSegments(wireGeometry,wireMaterials.length>1?wireMaterials:
       wireMaterials[0]??new T.LineBasicMaterial({color:0x202020}))
     points=new T.Points(geo(vertices(mesh.vertices.map((_,i)=>i))),new T.PointsMaterial({color:0x000000,size:6,sizeAttenuation:false}))
-    const faceCenters=mesh.faces.flatMap(ids=>{
-      const c=new T.Vector3()
-      for(const i of ids)c.add(convert(mesh.vertices[i]))
-      return c.multiplyScalar(1/ids.length).toArray()
-    })
+    // Native 4.3.2 vertex pass uses an independent all-ones vert_mask.
+    // The edge Creases toggle (and legacy edge diagnostic) must not mask
+    // the separate original point-crease attribute.
+    vertexCreaseStrengths=editMask?nativeVertexCreaseStrengths(mesh.vertexCreases,mesh.vertices.length):null
+    if(vertexCreaseStrengths)bindNativeVertexCrease(T,points.geometry,points.material,vertexCreaseStrengths,
+      mesh.vertices.map((_,i)=>i),true,editColors.crease)
+    const nativeCenters=editMask?nativeFaceCenterPositions(mesh,meshBase):null
+    const faceCenters=mesh.faces.flatMap((_,i)=>nativeCenters?.[i]?convert(nativeCenters[i]).toArray():[0,0,0])
     facePoints=new T.Points(geo(faceCenters).setAttribute('color',floatAttr(new Float32Array(faceCenters.length))),
-      new T.PointsMaterial({color:0xffffff,vertexColors:true,size:3,sizeAttenuation:false,transparent:true,depthTest:false,depthWrite:false}))
+      new T.PointsMaterial({color:0xffffff,vertexColors:true,size:3,sizeAttenuation:false,transparent:true,depthTest:true,depthWrite:false}))
+    bindNativeFaceDotShader(facePoints.material)
     facePoints.renderOrder=4
     points.geometry.setIndex(mesh.vertices.map((_,i)=>i).filter(i=>!hidden.v.has(i)))
-    facePoints.geometry.setIndex(mesh.faces.map((_,i)=>i).filter(i=>!hidden.f.has(i)))
+    facePoints.geometry.setIndex(nativeCenters?nativeCenters.flatMap((p,i)=>p?[i]:[]):[])
     meshGroup.add(solid,lines,points,facePoints,activeOutline)
     if(markerPlan?.groups.length){
       nativeMarkerLayer=createNativeEdgeMarkerOverlay(T,markerPlan,id=>convert(mesh.vertices[id]))
@@ -685,7 +691,8 @@ export function viewport(host, handlers){
     }
     if(solidMaterial)solidMaterial.apply(wantsMaterial,!wireframe)
     else solid.material.visible=!wireframe
-    facePoints.visible=through&&mode==='f'
+    facePoints.material.depthTest=!through&&!wireframe
+    facePoints.visible=nativeFaceCenterVisible({edit,mode,xray:through,wireframe,setting:faceCenterOn,hasCenters:facePoints.geometry.index.count>0})
     if(facePoints.visible){
       const faces=new Set(sel),colors=facePoints.geometry.attributes.color
       for(let i=0;i<mesh.faces.length;i++){
@@ -711,6 +718,8 @@ export function viewport(host, handlers){
         selected=new T.Points(selectionGeometry(vertices(ids),ids,1,editColors.vertex),
           new T.PointsMaterial({color:0xffffff,vertexColors:true,size:6,sizeAttenuation:false,depthTest:!through&&!wireframe,depthWrite:false,transparent:pointsAfterNormals}))
         selected.userData.gMarker={mode:'v',elementIds:ids.slice(),vertexIds:ids.slice()}
+        if(vertexCreaseStrengths)bindNativeVertexCrease(T,selected.geometry,selected.material,vertexCreaseStrengths,
+          ids,false,editColors.crease)
       }else if(mode==='e'){
         const innerIds=nativeMarkerLayer?sel.filter(id=>!nativeMarkerLayer.markedIds.has(id)):sel
         const innerVertices=innerIds.flatMap(i=>mesh.edges[i]||[])
@@ -964,7 +973,7 @@ export function viewport(host, handlers){
       next.objectSelection.selected[0]!==mesh?.name)))cancelTransformDrag()
     if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
     grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
-    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;nativeEdgeOverlay=nextNativeEdgeOverlay;nativeEdgeCrease=nextNativeEdgeCrease;nativeEdgeBevelWeight=nextNativeEdgeBevelWeight;nativeEdgeSharp=nextNativeEdgeSharp;nativeEdgeSeam=nextNativeEdgeSeam;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;faceNormalsOn=!!next.faceNormalsOn;vertexNormalsOn=!!next.vertexNormalsOn;splitNormalsOn=!!next.splitNormalsOn;edgeMeasureOn=!!next.edgeMeasureOn;faceAreaOn=!!next.faceAreaOn;edgeAngleOn=!!next.edgeAngleOn;faceAngleOn=!!next.faceAngleOn;elementIndexOn=!!next.elementIndexOn;edgeMeasureSpace=next.edgeMeasureSpace??'LOCAL';faceNormalLength=next.faceNormalLength??FACE_NORMAL_LENGTH_DEFAULT;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged||markerStyleChanged)draw();else choose()}}
+    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;nativeEdgeOverlay=nextNativeEdgeOverlay;nativeEdgeCrease=nextNativeEdgeCrease;nativeEdgeBevelWeight=nextNativeEdgeBevelWeight;nativeEdgeSharp=nextNativeEdgeSharp;nativeEdgeSeam=nextNativeEdgeSeam;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;faceCenterOn=!!next.faceCenterOn;faceNormalsOn=!!next.faceNormalsOn;vertexNormalsOn=!!next.vertexNormalsOn;splitNormalsOn=!!next.splitNormalsOn;edgeMeasureOn=!!next.edgeMeasureOn;faceAreaOn=!!next.faceAreaOn;edgeAngleOn=!!next.edgeAngleOn;faceAngleOn=!!next.faceAngleOn;elementIndexOn=!!next.elementIndexOn;edgeMeasureSpace=next.edgeMeasureSpace??'LOCAL';faceNormalLength=next.faceNormalLength??FACE_NORMAL_LENGTH_DEFAULT;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged||markerStyleChanged)draw();else choose()}}
   function project(type){
     const next=type==='ortho'?orthographic:perspective
     if(next===camera)return
@@ -1859,9 +1868,11 @@ export function viewport(host, handlers){
         if(target.count)selected.geometry.computeBoundingSphere()
       }
       if(mode==='f'&&facePoints){
-        // Only update the pre-existing Xray/Wire dot overlay; never add
-        // dots in a visibility mode where the static source hides them.
-        const dots=ordinary&&markerPositions&&xray?
+        // Use the same verified current G centers for forced Xray and the
+        // explicitly enabled, depth-tested solid Face Center overlay.
+        const wanted=nativeFaceCenterVisible({edit:display==='edit'&&!sceneView,mode,xray,
+          wireframe:shading==='WIREFRAME',setting:faceCenterOn,hasCenters:facePoints.geometry.index.count>0})
+        const dots=ordinary&&markerPositions&&wanted?
           certifiedGFaceDotPositions(mesh,sel,g1.ids,blender(d),readDrawn):null
         const targetDots=facePoints.geometry.attributes.position
         facePoints.visible=!!dots&&dots.length===targetDots.count

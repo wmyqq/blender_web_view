@@ -47,7 +47,7 @@ function runtime(t){
   pointerAddMenu:ref({isOpen:()=>flags.pointerAdd}),host:ref({querySelector:()=>canvas}),
   mode:ref('v'),display:ref('edit'),sel:ref([0,1]),mesh:ref(structuredClone(quad)),tool:ref('select'),propTab:ref('tool'),
   busy:ref(false),online:ref(true),previewing:ref(false),inCamera:ref(false),objectPicked:ref(true),modelLocked:ref(false),
-  filePicker:ref(null),name:ref('Cube'),state:ref({revision:1}),status:ref(''),menubarValue:ref(''),
+  filePicker:ref(null),name:ref('Cube'),state:ref({revision:1,nativeFreestyleEdgeAvailable:true,nativeFreestyleFaceAvailable:true}),status:ref(''),menubarValue:ref(''),
   ref,shallowRef,computed,watch,nextTick,meshPickHistory:shallowRef([]),regionEpoch:1,labels:{v:'点',e:'边',f:'面'},err:ref(''),...logic,captureDeleteScope,sameDeleteScope,similarFaceMetric,similarFaceNormals,similarFaceMaterials,similarEdgeLengths,similarEdgeDirections,similarEdgeFaceCounts,latestQueue,localTarget:ref(null),workspace:ref('model'),vertexGroupDocumentEpoch:ref(3),pendingFrame:ref(null),vertexPickOrder:ref([0,1]),auth:'fixture',
   objectSelection:ref({active:'Cube',selected:['Cube']}),insetActive:ref(false),frameCamera:ref({name:'Camera',projection:'PERSP'}),
   camera:ref('iso'),projection:ref('persp'),snapPointer:{x:431,y:317},
@@ -91,8 +91,8 @@ function runtime(t){
  return {...args,...api,flags,calls,previews,press,snapshot,unchanged,canvas,otherCanvas,sidebar,outliner,input,button,contenteditable,popupChild,uv,doc,menu,options:()=>popupOptions}
 }
 
-const edgeActions=['EDGE_LENGTH','EDGE_DIR','EDGE_FACES','EDGE_FACE_ANGLE','EDGE_CREASE','EDGE_BEVEL','EDGE_SEAM','EDGE_SHARP']
-const faceActions=['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL','FACE_COPLANAR','FACE_SMOOTH']
+const edgeActions=['EDGE_LENGTH','EDGE_DIR','EDGE_FACES','EDGE_FACE_ANGLE','EDGE_CREASE','EDGE_BEVEL','EDGE_SEAM','EDGE_SHARP','EDGE_FREESTYLE']
+const faceActions=['FACE_MATERIAL','FACE_AREA','FACE_SIDES','FACE_PERIMETER','FACE_NORMAL','FACE_COPLANAR','FACE_SMOOTH','FACE_FREESTYLE']
 const pressSimilar=(h,options={})=>h.press('KeyG',{shiftKey:true,...options})
 test('actual App Shift+G opens current domain menu; only implemented matching metrics available, no selection/write on open or cancel',async t=>{
  const h=runtime(t)
@@ -106,9 +106,9 @@ test('actual App Shift+G opens current domain menu; only implemented matching me
   assert.ok(pressSimilar(h));h.menu.close();h.unchanged(before)
  }
  h.mode.value='e';h.sel.value=[0];h.mesh.value={...quad,matrix:null}
- assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['EDGE_FACES','EDGE_CREASE','EDGE_BEVEL','EDGE_SEAM','EDGE_SHARP']);h.menu.close()
+ assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['EDGE_FACES','EDGE_CREASE','EDGE_BEVEL','EDGE_SEAM','EDGE_SHARP','EDGE_FREESTYLE']);h.menu.close()
  h.mode.value='f';h.mesh.value={...quad,matrix:null,faceMaterialKeys:null}
- assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['FACE_MATERIAL','FACE_SIDES','FACE_SMOOTH']);h.menu.close()
+ assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,['FACE_MATERIAL','FACE_SIDES','FACE_SMOOTH','FACE_FREESTYLE']);h.menu.close()
  h.mode.value='e';h.mesh.value={...quad,count:[6,8,2]}
  assert.ok(pressSimilar(h));assert.deepEqual(h.options().allowed,[]);h.menu.close()
  h.mode.value='f';h.mesh.value={...quad,count:[6,7,3]}
@@ -134,12 +134,14 @@ test('actual App routes all twelve choices through existing read-only selection 
   ['EDGE_BEVEL','areaDialog','applySimilarArea',[0,1]],
   ['EDGE_SEAM',null,null,[0,1]],
   ['EDGE_SHARP',null,null,[0,1]],
+  ['EDGE_FREESTYLE',null,null,[0,1]],
   ['FACE_AREA','areaDialog','applySimilarArea',[0,1]],
   ['FACE_SIDES','areaDialog','applySimilarArea',[0,1]],
   ['FACE_PERIMETER','areaDialog','applySimilarArea',[0,1]],
   ['FACE_NORMAL','areaDialog','applySimilarArea',[0,1]],
   ['FACE_COPLANAR','areaDialog','applySimilarArea',[0,1]],
   ['FACE_SMOOTH',null,null,[0,1]],
+  ['FACE_FREESTYLE',null,null,[0,1]],
   ['FACE_MATERIAL',null,null,[0,1]]
  ]){
   h.mode.value=kind.startsWith('VERT')?'v':kind.startsWith('EDGE')?'e':'f';h.sel.value=[0]
@@ -158,9 +160,9 @@ test('actual App routes all twelve choices through existing read-only selection 
       await new Promise(resolve=>setImmediate(resolve))
     }
   }
-  if(kind==='FACE_MATERIAL'||kind==='EDGE_SEAM'||kind==='EDGE_SHARP'||kind==='FACE_SMOOTH'||kind==='VERT_GROUPS'){
+  if(kind==='FACE_MATERIAL'||kind==='EDGE_SEAM'||kind==='EDGE_SHARP'||kind==='FACE_SMOOTH'||kind==='VERT_GROUPS'||kind==='EDGE_FREESTYLE'||kind==='FACE_FREESTYLE'){
     assert.deepEqual(h.sel.value,[0]);assert.equal(h.previews.length,1)
-    const req=h.previews.pop(),nativeKind=kind==='VERT_GROUPS'?'SIMILAR_VERT_GROUPS':kind==='FACE_SMOOTH'?'SIMILAR_FACE_SMOOTH':kind==='EDGE_SHARP'?'SIMILAR_EDGE_SHARPNESS':kind==='EDGE_SEAM'?'SIMILAR_EDGE_SEAM':'SIMILAR_FACE_MATERIAL',domain=kind==='VERT_GROUPS'?'v':kind.startsWith('EDGE')?'e':'f';assert.equal(req.url,'/api/select-region')
+    const req=h.previews.pop(),nativeKind=kind==='FACE_FREESTYLE'?'SIMILAR_FACE_FREESTYLE':kind==='EDGE_FREESTYLE'?'SIMILAR_EDGE_FREESTYLE':kind==='VERT_GROUPS'?'SIMILAR_VERT_GROUPS':kind==='FACE_SMOOTH'?'SIMILAR_FACE_SMOOTH':kind==='EDGE_SHARP'?'SIMILAR_EDGE_SHARPNESS':kind==='EDGE_SEAM'?'SIMILAR_EDGE_SEAM':'SIMILAR_FACE_MATERIAL',domain=kind==='VERT_GROUPS'?'v':kind.startsWith('EDGE')?'e':'f';assert.equal(req.url,'/api/select-region')
     assert.deepEqual(req.wire,{object:'Cube',revision:1,selection:{kind:nativeKind,mode:domain,ids:[0],history:[]}})
     req.resolve({object:'Cube',revision:1,kind:nativeKind,mode:domain,ids:expected,history:[],extend:true})
     await new Promise(resolve=>setImmediate(resolve))
@@ -207,4 +209,18 @@ test('actual App strict main-canvas focus, modifier/IME, pre-DOM competing point
  assert.equal(await h.acceptSimilarMenu('EDGE_LENGTH',current),true)
  assert.equal(h.edgeLengthDialog.value,true);h.edgeLengthDialog.value=false
  assert.equal(h.calls.length,0);assert.equal(h.previews.length,0);h.unchanged(before)
+})
+
+test('Shift+G keeps Freestyle edge disabled when backend build capability is false or missing',async t=>{
+ const h=runtime(t);h.mode.value='e';h.sel.value=[0]
+ for(const state of [{revision:1},{revision:1,nativeFreestyleEdgeAvailable:false}]){
+   h.state.value=state;assert.ok(pressSimilar(h));assert.ok(!h.options().allowed.includes('EDGE_FREESTYLE'));assert.equal(await h.acceptSimilarMenu('EDGE_FREESTYLE',h.options().request),false);assert.equal(h.previews.length,0)
+ }
+})
+
+test('Shift+G keeps Freestyle face disabled if only edge supported or face flag false/missing',async t=>{
+ const h=runtime(t);h.mode.value='f';h.sel.value=[0]
+ for(const state of [{revision:1,nativeFreestyleEdgeAvailable:true},{revision:1,nativeFreestyleEdgeAvailable:true,nativeFreestyleFaceAvailable:false}]){
+   h.state.value=state;assert.ok(pressSimilar(h));assert.ok(!h.options().allowed.includes('FACE_FREESTYLE'));assert.equal(await h.acceptSimilarMenu('FACE_FREESTYLE',h.options().request),false);assert.equal(h.previews.length,0)
+ }
 })
