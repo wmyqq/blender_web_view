@@ -21,7 +21,7 @@ import {edgeCreaseF9Scope,sameEdgeCreaseF9Scope,edgeCreaseF9Command} from '../..
 import {edgeBevelWeightF9Scope,sameEdgeBevelWeightF9Scope,edgeBevelWeightF9Command} from '../../../src/modules/ui-31/edge-bevel-weight-f9.mjs'
 const {ref,shallowRef,computed,watch,effectScope,nextTick,toRaw}=createRequire(import.meta.url)('vue')
 const app=parseVueApp(await readFile(new URL('../../../src/App.vue',import.meta.url),'utf8'),'App.vue')
-const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview','modePieModalPresent','edgeMenuRequest','faceMenuRequest','selectHoveredLinked','labels','meshPickHistory','canInset','canPokeFaces','runPokeFaces','canFaceShading','runFaceShading','canExtrude','canBevel','canBridgeRims','canRotateSelectedEdge','runRotateSelectedEdge','canEdgeSharp','runEdgeSeam','runEdgeSharp','canEdgeCrease','edgeCreaseOpen','edgeCreaseF9Live','edgeBevelWeightF9Live','canAdjustLastEdgeCrease','canAdjustLastEdgeBevelWeight','edgeCreaseF9Dialog','edgeCreaseValid','edgeCreaseMatching','openEdgeCrease','openEdgeBevelWeight','openEdgeAttribute','applyEdgeCrease']
+const names=['keyboard','setMode','setDisplay','selectedOp','setTool','modes','pointerAddModalPresent','pointerMenuConflict','canTopologyPreview','modePieModalPresent','edgeMenuRequest','faceMenuRequest','selectHoveredLinked','labels','meshPickHistory','canInset','canPokeFaces','runPokeFaces','canFaceShading','runFaceShading','canExtrude','canBevel','canBridgeRims','canRotateSelectedEdge','runRotateSelectedEdge','canEdgeSharp','runEdgeSeam','runEdgeSharp','canEdgeCrease','canUnsubdivide','openUnsubdivide','edgeCreaseOpen','applyUnsubdivide','unsubdivideOpen','unsubdivideIterations','edgeCreaseF9Live','edgeBevelWeightF9Live','canAdjustLastEdgeCrease','canAdjustLastEdgeBevelWeight','edgeCreaseF9Dialog','edgeCreaseValid','edgeCreaseMatching','openEdgeCrease','openEdgeBevelWeight','openEdgeAttribute','applyEdgeCrease']
 const selected=appDeclarations(app,names).nodes
 const ranges=[appRange(app,app.source.indexOf('// UI18: native Edge menu'),app.source.indexOf('// CORE13 explicit object-delete confirmation'))]
 const nodes=app.body.filter(n=>selected.includes(n)||ranges.some(r=>r.nodes.includes(n))),extraction={app,nodes,code:nodes.map(n=>app.source.slice(n.start,n.end)).join('\n')}
@@ -77,7 +77,7 @@ function runtime(t){
  })
  args.writable=computed(()=>args.mesh.value.editable&&args.online.value&&!args.busy.value&&!args.previewing.value&&!args.inCamera.value&&args.objectPicked.value)
  const scope=effectScope();t.after(()=>scope.stop())
- const api=scope.run(()=>runAppExtraction(extraction,args,['keyboard','pointerMenuConflict','edgeMenu','edgeMenuRequest','cancelEdgeMenu','acceptEdgeMenu','openEdgeMenu','edgeMenuScope','edgeMenuActions','edgeMenuButton','edgeMenuButtonDisabled','openEdgeMenuFromButton','edgeCreaseOpen','edgeCreaseValue','applyEdgeCrease','faceMenu','faceMenuRequest','cancelFaceMenu','acceptFaceMenu','openFaceMenu','faceMenuButton','faceMenuButtonDisabled','openFaceMenuFromButton','meshPickHistory']))
+ const api=scope.run(()=>runAppExtraction(extraction,args,['keyboard','pointerMenuConflict','edgeMenu','edgeMenuRequest','cancelEdgeMenu','acceptEdgeMenu','openEdgeMenu','edgeMenuScope','edgeMenuActions','edgeMenuButton','edgeMenuButtonDisabled','openEdgeMenuFromButton','canUnsubdivide','openUnsubdivide','edgeCreaseOpen','applyUnsubdivide','unsubdivideOpen','unsubdivideIterations','edgeCreaseOpen','edgeCreaseValue','applyEdgeCrease','faceMenu','faceMenuRequest','cancelFaceMenu','acceptFaceMenu','openFaceMenu','faceMenuButton','faceMenuButtonDisabled','openFaceMenuFromButton','meshPickHistory']))
  let popupOptions=null,faceOptions=null
  const menu={openAt(o){popupOptions=o;return !flags.refuseOpen},close(){if(popupOptions)api.cancelEdgeMenu(popupOptions.request)}}
  api.edgeMenu.value=menu
@@ -239,4 +239,17 @@ test('each read-only export dialog owns keyboard and header pointer menu before 
   h[key].value=true;assert.equal(h.pointerMenuConflict('edge'),true);assert.equal(pressEdge(h),false);assert.equal(h.openEdgeMenuFromButton({currentTarget:h.edgeButton,detail:0}),false);assert.equal(h.options(),null);h.unchanged(before);h[key].value=false
  }
  assert.equal(h.pointerMenuConflict('edge'),false);assert.ok(pressEdge(h));h.unchanged(before)
+})
+
+test('MESH86 App edge route stages iterations 1/2 and rejects stale all-edge scope before one write',async t=>{
+ const h=runtime(t)
+ h.mesh.value={...quad,edges:Array.from({length:12},(_,i)=>[i%8,(i+1)%8]),faces:Array.from({length:6},()=>[0,1,2,3]),edgeFaceCounts:Array(12).fill(2),hidden:{v:[],e:[],f:[]},uvInfo:{maps:[]}}
+ h.sel.value=Array.from({length:12},(_,i)=>i);h.state.value={revision:1,unsubdivideEnabled:true}
+ assert.equal(h.canUnsubdivide.value,true)
+ assert.ok(pressEdge(h));assert.ok(h.options().allowed.includes('UNSUBDIVIDE'))
+ assert.equal(await h.acceptEdgeMenu('UNSUBDIVIDE',h.options().request),true)
+ assert.equal(h.unsubdivideOpen.value,true);h.unsubdivideIterations.value=2
+ h.sel.value=[0];for(let i=0;i<5;i++)await nextTick();assert.equal(h.unsubdivideOpen.value,false);assert.equal(h.calls.length,0)
+ h.sel.value=Array.from({length:12},(_,i)=>i);assert.equal(h.openUnsubdivide(),true);h.unsubdivideIterations.value=2
+ h.applyUnsubdivide();assert.deepEqual(h.calls,[['edit','unsubdivide',{mode:'e',ids:Array.from({length:12},(_,i)=>i),iterations:2},'Cube']])
 })

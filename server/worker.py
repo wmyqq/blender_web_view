@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-86"))
+try:
+    from unsubdivide import apply_unsubdivide
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-85"))
 try:
     from native_edge_slide import apply_edge_slide
@@ -7178,7 +7183,9 @@ def execute(p):
         ob = obj_named(p.get('object'))
         require(editable(ob) or op=='object_transform' and shared_transform_allowed(ob),
                 "共享网格、链接及库覆盖几何、形态键暂时只读")
-        if op == 'edge_slide':
+        if op == 'unsubdivide':
+            selected=apply_unsubdivide(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        elif op == 'edge_slide':
             selected=apply_edge_slide(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'connect_vertex_pairs':
             selected=apply_connect_vertex_pairs(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
