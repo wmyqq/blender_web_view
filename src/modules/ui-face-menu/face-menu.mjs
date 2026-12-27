@@ -47,10 +47,18 @@ export function intersectFacesPreflight(mesh,ids){
  return faces.every((f,i)=>Array.isArray(f)&&f.length===3&&!hidden.has(ids[i])&&f.every(Number.isSafeInteger))
 }
 
+export function convexHullPreflight(mesh,ids){
+ if(!mesh||!Array.isArray(mesh.vertices)||!Array.isArray(ids)||ids.length<4||new Set(ids).size!==ids.length)return false
+ const hidden=new Set(mesh.hidden?.v??[]),mods=mesh.modifierInfo
+ if(ids.length!==mesh.vertices.length||ids.some((id,i)=>id!==i||hidden.has(id)))return false
+ if(Array.isArray(mods)&&mods.some(m=>m.showViewport!==false))return false
+ return mesh.customNormals!==true&&mesh.shapeKeysEnabled!==true
+}
+
 export function faceMenuAllowed(scope,{extrude=false,extrudeNormals=false,individualExtrude=false,inset=false,poke=false,
- triangulate=false,triPair=false,solidify=false,shade=false,beautify=false,intersect=false}={}){
+ triangulate=false,triPair=false,solidify=false,shade=false,beautify=false,intersect=false,convexHull=false}={}){
  const enabled={EXTRUDE:extrude,EXTRUDE_NORMALS:extrudeNormals,EXTRUDE_INDIVIDUAL:individualExtrude,INSET:inset,
-   POKE:poke,INTERSECT:intersect&&intersectFacesPreflight(scope?.mesh,scope?.ids),BEAUTIFY_FILL:beautify,TRIANGULATE:triangulate,TRIS_TO_QUADS:triPair,SOLIDIFY:solidify,SHADE_SMOOTH:shade,SHADE_FLAT:shade}
+   POKE:poke,CONVEX_HULL:convexHull,INTERSECT:intersect&&intersectFacesPreflight(scope?.mesh,scope?.ids),BEAUTIFY_FILL:beautify,TRIANGULATE:triangulate,TRIS_TO_QUADS:triPair,SOLIDIFY:solidify,SHADE_SMOOTH:shade,SHADE_FLAT:shade}
  return scope?.mode==='f'?faceRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind):[]
 }
 export function canOpenFaceMenu(event,canvas){

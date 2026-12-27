@@ -236,7 +236,7 @@ import {useVertexCrease} from './modules/mesh-82/vertex-crease.mjs'
 import VertexCreaseDialog from './modules/mesh-82/VertexCreaseDialog.vue'
 import {vertexMenuAllowed,connectVertexPairsPreflight,canOpenVertexMenu} from './modules/ui-vertex-menu/vertex-menu.mjs'
 import FacePointerMenu from './modules/ui-face-menu/FacePointerMenu.vue'
-import {faceMenuAllowed,beautifyFacesPreflight,intersectFacesPreflight,canOpenFaceMenu} from './modules/ui-face-menu/face-menu.mjs'
+import {faceMenuAllowed,beautifyFacesPreflight,intersectFacesPreflight,convexHullPreflight,canOpenFaceMenu} from './modules/ui-face-menu/face-menu.mjs'
 import DeletePointerMenu from './modules/ui-delete-menu/DeletePointerMenu.vue'
 import {captureDeleteScope,sameDeleteScope,deleteAllowed,canOpenDeleteMenu} from './modules/ui-delete-menu/delete-menu.mjs'
 import {captureMergeScope,sameMergeScope,mergeAllowed,canOpenMergeMenu} from './modules/ui-merge-menu/merge-menu.mjs'
@@ -7065,6 +7065,7 @@ const opCatalog=computed(()=>{
   add('offset-edge-loops','偏移边循环…',['Offset Edge Loops','偏移边循环'],'网格 › 边',canOffsetLoops.value,openOffsetLoops,'','原生偏移边循环，支持封端端点。')
   add('unsubdivide-edges','反细分边…',['Un-Subdivide','反细分'],'网格 › 边',canUnsubdivide.value,openUnsubdivide,'','仅支持全选、封闭、完全可见的四边面网格；确认时选择 1 或 2 次迭代。')
   add('edge-bevel-weight','边倒角权重…',['Edge Bevel Weight','Bevel Weight','设置边倒角权重'],'网格 › 边',canEdgeCrease.value,openEdgeBevelWeight,'','Edge Bevel Weight：设置绝对边权重，供权重限制的倒角修改器使用，不直接倒角。')
+  add('convex-hull','凸包…',['Convex Hull','凸包'],'网格 › 顶点',canConvexHull.value,runConvexHull,'','仅支持全部可见顶点、无活动修改器、自定义法线或形态键。')
   add('intersect-faces','相交（刀切）…',['Intersect (Knife)','相交（刀切）'],'网格 › 面',canIntersectFaces.value,openIntersectFaces,'','仅支持两个重叠共面三角面；可设置 Separate Mode、Threshold 与 Solver。')
   add('beautify-faces','优化填充面…',['Beautify Faces','优化填充'],'网格 › 面',canBeautifyFaces.value,runBeautifyFaces,'','仅支持两个共享一条边的可见三角面，先通过原生预检。')
   add('connect-vertex-pairs','连接顶点对…',['Connect Vertex Pairs','连接顶点对'],'网格 › 顶点',canConnectVertexPairs.value,runConnectVertexPairs,'','仅支持 2–8 组互不相交、可见凸四边面对角；先通过原生预检。')
@@ -8859,6 +8860,8 @@ const faceMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.
   !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,mesh:mesh.value,object:name.value,
   revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const canConvexHull=computed(()=>state.value?.convexHullEnabled===true&&canTopologyPreview.value&&mode.value==='v'&&convexHullPreflight(mesh.value,sel.value))
+function runConvexHull(){const scope={object:name.value,revision:state.value?.revision,ids:[...sel.value],mesh:mesh.value};if(!canConvexHull.value)return false;nextTick(()=>{if(canConvexHull.value&&scope.revision===state.value?.revision&&scope.object===name.value&&scope.mesh===mesh.value&&scope.ids.length===sel.value.length&&scope.ids.every((id,i)=>id===sel.value[i]))edit('convex_hull',{mode:'v',ids:[...scope.ids]},scope.object)});return true}
 const intersectFacesOpen=ref(false),intersectSeparateMode=ref('ALL'),intersectThreshold=ref(0.0001),intersectSolver=ref('FAST'),intersectDraft=shallowRef(null)
 const canIntersectFaces=computed(()=>state.value?.intersectFacesEnabled===true&&canTopologyPreview.value&&mode.value==='f'&&intersectFacesPreflight(mesh.value,sel.value))
 const intersectMatching=computed(()=>{const d=intersectDraft.value;return !!d&&canIntersectFaces.value&&d.revision===state.value?.revision&&d.object===name.value&&d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])})
@@ -8879,7 +8882,7 @@ function runBeautifyFaces(){
 const faceMenuActions=computed(()=>faceMenuAllowed(faceMenuScope.value,{extrude:canExtrude.value,
   extrudeNormals:!!extrudeNormalsEligible.value.scope,individualExtrude:!!individualExtrudeEligible.value.scope,
   inset:canInset.value,poke:canPokeFaces.value,triangulate:canTriangulateFaces.value,triPair:canJoinTriPair.value,beautify:canBeautifyFaces.value,
-  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value,intersect:canIntersectFaces.value}))
+  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value,intersect:canIntersectFaces.value,convexHull:false}))
 function faceMenuModalPresent(){return modePieModalPresent(false,'face')||vp?.hasGrab()}
 function cancelFaceMenu(intent){if(faceMenuRequest.value===intent)faceMenuRequest.value=null}
 watch([faceMenuScope,faceMenuActions,canBeautifyFaces,canIntersectFaces,faceMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
@@ -8924,6 +8927,7 @@ async function acceptFaceMenu(kind,intent){
   if(kind==='POKE')return runPokeFaces()
   if(kind==='BEAUTIFY_FILL')return runBeautifyFaces()
   if(kind==='INTERSECT')return openIntersectFaces()
+  if(kind==='CONVEX_HULL')return runConvexHull()
   if(kind==='TRIANGULATE')return openTriangulateFaces()
   if(kind==='TRIS_TO_QUADS')return openJoinTriPair()
   if(kind==='SOLIDIFY')return openSolidifyFaces()
