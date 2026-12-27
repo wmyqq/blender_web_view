@@ -13,6 +13,7 @@ export const edgeRows=Object.freeze([
  ['EDGE_SLIDE','边滑移','Edge Slide',false,true],
  ['LOOP_CUT','环切并滑移','Loop Cut and Slide',true],
  ['OFFSET_LOOPS','偏移边循环','Offset Edge Loops',true],
+ ['FILL_HOLES','填充孔洞','Fill Holes',true],
  ['BEVEL_WEIGHT','边倒角权重','Edge Bevel Weight',true,true],
  ['CREASE','边折痕','Edge Crease',true],
  ['MARK_SEAM','标记接缝','Mark Seam',true,true],
@@ -54,12 +55,21 @@ export function offsetEdgeLoopsPreflight(mesh,ids){
    ids.every(i=>Array.isArray(mesh.edges[i])&&mesh.edges[i].length===2&&mesh.edges[i].every(v=>!hV.has(v)))
 }
 
-export function edgeMenuAllowed(scope,{extrude=false,bevel=false,bridge=false,rotate=false,loop=false,attribute=false,flags=false,subdivide=false,subdivideNative=false,unsubdivide=false,sharpnessAngle=false,offsetLoops=false}={}){
+export function fillHolesPreflight(mesh,ids){
+ if(!mesh||!Array.isArray(mesh.edges)||!Array.isArray(mesh.faces)||!Array.isArray(mesh.edgeFaceCounts)||!Array.isArray(ids)||ids.length<3||ids.length>2000||new Set(ids).size!==ids.length)return false
+ const hv=new Set(mesh.hidden?.v??[]),he=new Set(mesh.hidden?.e??[]),hf=new Set(mesh.hidden?.f??[])
+ if(he.size||hf.size||ids.some(i=>!Number.isSafeInteger(i)||i<0||i>=mesh.edges.length||he.has(i)))return false
+ const boundary=mesh.edgeFaceCounts.map((n,i)=>n===1?i:null).filter(i=>i!==null)
+ if(boundary.length!==ids.length||!boundary.every(i=>ids.includes(i)))return false
+ return ids.every(i=>Array.isArray(mesh.edges[i])&&mesh.edges[i].length===2&&mesh.edges[i].every(v=>!hv.has(v)))
+}
+
+export function edgeMenuAllowed(scope,{extrude=false,bevel=false,bridge=false,rotate=false,loop=false,attribute=false,flags=false,subdivide=false,subdivideNative=false,unsubdivide=false,sharpnessAngle=false,offsetLoops=false,fillHoles=false}={}){
  const m=scope?.mesh,ids=scope?.ids
  const nativeSubdivide=subdivideNative||subdivide&&m?.subdivideWireBlock===null&&Array.isArray(m.faces)&&m.faces.length===0&&
   Array.isArray(ids)&&ids.length>=1&&ids.length<=16&&new Set(ids).size===ids.length&&Array.isArray(m.subdivideWireCandidates)&&ids.every(i=>m.subdivideWireCandidates.includes(i))
  const enabled={EXTRUDE:extrude,BEVEL:bevel,BRIDGE:bridge,SUBDIVIDE:nativeSubdivide,ROTATE_CW:rotate,ROTATE_CCW:rotate,LOOP_CUT:loop,
- BEVEL_WEIGHT:attribute,CREASE:attribute,UNSUBDIVIDE:unsubdivide&&unsubdividePreflight(m,ids),OFFSET_LOOPS:offsetLoops&&offsetEdgeLoopsPreflight(m,ids),SHARPNESS_ANGLE:sharpnessAngle&&sharpnessAnglePreflight(m,ids),MARK_SEAM:flags,CLEAR_SEAM:flags,MARK_SHARP:flags,CLEAR_SHARP:flags}
+ BEVEL_WEIGHT:attribute,CREASE:attribute,UNSUBDIVIDE:unsubdivide&&unsubdividePreflight(m,ids),OFFSET_LOOPS:offsetLoops&&offsetEdgeLoopsPreflight(m,ids),FILL_HOLES:fillHoles&&fillHolesPreflight(m,ids),SHARPNESS_ANGLE:sharpnessAngle&&sharpnessAnglePreflight(m,ids),MARK_SEAM:flags,CLEAR_SEAM:flags,MARK_SHARP:flags,CLEAR_SHARP:flags}
  return scope?.mode==='e'?edgeRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind):[]
 }
 export function canOpenEdgeMenu(event,canvas){

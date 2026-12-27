@@ -58,7 +58,7 @@ function mount(t,{width=600,height=500}={}){
 }
 
 const kind=r=>r.props['data-edge-pointer-kind']
-const order=['EXTRUDE','BEVEL','BRIDGE','SCREW','SUBDIVIDE','SUBDIVIDE_RING','UNSUBDIVIDE','ROTATE_CW','ROTATE_CCW','EDGE_SLIDE','LOOP_CUT','OFFSET_LOOPS','BEVEL_WEIGHT','CREASE','MARK_SEAM','CLEAR_SEAM','MARK_SHARP','CLEAR_SHARP','MARK_SHARP_VERTS','CLEAR_SHARP_VERTS','SHARPNESS_ANGLE','MARK_FREESTYLE','CLEAR_FREESTYLE']
+const order=['EXTRUDE','BEVEL','BRIDGE','SCREW','SUBDIVIDE','SUBDIVIDE_RING','UNSUBDIVIDE','ROTATE_CW','ROTATE_CCW','EDGE_SLIDE','LOOP_CUT','OFFSET_LOOPS','FILL_HOLES','BEVEL_WEIGHT','CREASE','MARK_SEAM','CLEAR_SEAM','MARK_SHARP','CLEAR_SHARP','MARK_SHARP_VERTS','CLEAR_SHARP_VERTS','SHARPNESS_ANGLE','MARK_FREESTYLE','CLEAR_FREESTYLE']
 test('compiled Vue native edge menu ordered rows, separators, injection-resistant enabled list and one focus-safe choice',async t=>{
  const h=mount(t),req={key:'doc'},allowed=['BEVEL','LOOP_CUT','MARK_SEAM']
  assert.ok(h.open(req,[...allowed,'SCREW','EDGE_SLIDE']));await h.flush()

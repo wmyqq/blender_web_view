@@ -10,6 +10,11 @@ try:
     from sharpness_by_angle import apply_sharpness_by_angle
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-90"))
+try:
+    from native_fill_holes import apply_fill_holes
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-88"))
 try:
     from native_offset_edge_loops import apply_offset_edge_loops
@@ -7193,7 +7198,9 @@ def execute(p):
         ob = obj_named(p.get('object'))
         require(editable(ob) or op=='object_transform' and shared_transform_allowed(ob),
                 "共享网格、链接及库覆盖几何、形态键暂时只读")
-        if op == 'sharpness_by_angle':
+        if op == 'fill_holes':
+            selected=apply_fill_holes(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        elif op == 'sharpness_by_angle':
             selected=apply_sharpness_by_angle(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'offset_edge_loops':
             selected=apply_offset_edge_loops(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)

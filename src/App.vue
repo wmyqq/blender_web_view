@@ -228,7 +228,7 @@ import {canOpenPivotPie,pivotActions} from './modules/ui-pivot-pie/pivot-pie.mjs
 import {canOpenModePie,modePieActions} from './modules/ui-mode-pie/mode-pie.mjs'
 import MergePointerMenu from './modules/ui-merge-menu/MergePointerMenu.vue'
 import EdgePointerMenu from './modules/ui-edge-menu/EdgePointerMenu.vue'
-import {edgeMenuAllowed,unsubdividePreflight,sharpnessAnglePreflight,offsetEdgeLoopsPreflight,canOpenEdgeMenu} from './modules/ui-edge-menu/edge-menu.mjs'
+import {edgeMenuAllowed,unsubdividePreflight,sharpnessAnglePreflight,offsetEdgeLoopsPreflight,fillHolesPreflight,canOpenEdgeMenu} from './modules/ui-edge-menu/edge-menu.mjs'
 import SimilarPointerMenu from './modules/ui-similar-menu/SimilarPointerMenu.vue'
 import {similarAllowed,canOpenSimilarMenu} from './modules/ui-similar-menu/similar-menu.mjs'
 import VertexPointerMenu from './modules/ui-vertex-menu/VertexPointerMenu.vue'
@@ -2618,7 +2618,7 @@ function modePieModalPresent(excludeCollapse=false,owner='view',reactiveOnly=fal
     gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
     bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
     extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-    vertexCreaseOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
+    vertexCreaseOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
     vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()
 }
 function launchModePie(canvas,point){
@@ -7060,6 +7060,7 @@ const opCatalog=computed(()=>{
   add('to-sphere','球形化',['To Sphere','球体化'],'网格 › 变换',!!sphereEligible.value,openSphere,'Shift+Alt+S',
     '全部选中 3–64 顶点的凸平面或闭合凸壳，使用当前中点／游标枢轴。')
   add('loop','环切',['Loop Cut','Ctrl+R'],'网格 › 边',editMesh,quickCut,'Ctrl+R')
+  add('fill-holes','填充孔洞…',['Fill Holes','填充孔洞'],'网格 › 边',canFillHoles.value,openFillHoles,'','仅支持精确选择全部边界边，边数上限 3–1000。')
   add('sharpness-by-angle','按角度设置锐边…',['Set Sharpness by Angle','按角度设置锐边'],'网格 › 边',canSharpnessAngle.value,openSharpnessAngle,'','原生按角度设置锐边，角度范围 0–π，支持 Extend。')
   add('offset-edge-loops','偏移边循环…',['Offset Edge Loops','偏移边循环'],'网格 › 边',canOffsetLoops.value,openOffsetLoops,'','原生偏移边循环，支持封端端点。')
   add('unsubdivide-edges','反细分边…',['Un-Subdivide','反细分'],'网格 › 边',canUnsubdivide.value,openUnsubdivide,'','仅支持全选、封闭、完全可见的四边面网格；确认时选择 1 或 2 次迭代。')
@@ -7398,7 +7399,7 @@ watch(activeOp,row=>{
 
 function openOperatorSearch(){
   if(gltfExportOpen.value||meshFormatExportOpen.value||refImageDialog.value.open||objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
-      vertexCreaseOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||dissolveFacesDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
+      vertexCreaseOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||dissolveFacesDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
       addDialog.value||primitiveHeightDraft.value||vp?.hasGrab()||tool.value!=='select')return false
   opSearchQuery.value='';opSearchIndex.value=0;opSearchOpen.value=true
   return true
@@ -7804,7 +7805,7 @@ function keyboard(e){
       !e.target.closest('input,select,textarea,[role="dialog"]')&&openOperatorSearch()){
     e.preventDefault();return
   }
-  if(vertexCreaseOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value)return
+  if(vertexCreaseOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value)return
   if(numericTransform.value&&!e.target.closest('input,select,textarea,[role="menu"],[role="dialog"]')){if(numericTransformKey(e))e.preventDefault();return}
   const keypadPan=e.target.matches('canvas')&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
     ['Numpad2','Numpad4','Numpad6','Numpad8'].includes(e.code)
@@ -8643,7 +8644,7 @@ const pivotPieContext=computed(()=>{
      bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||
      sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||
      degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-     vertexCreaseOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||
+     vertexCreaseOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||
      sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||
      weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value)return null
   return JSON.stringify([vertexGroupDocumentEpoch.value,state.value.revision,workspace.value,name.value,display.value,
@@ -8748,6 +8749,13 @@ async function acceptVertexMenu(kind,intent){
 }
 
 // UI18: native Edge menu, deliberately scoped to a current explicit Edge selection.
+const fillHolesOpen=ref(false),fillHolesSides=ref(1000),fillHolesDraft=shallowRef(null)
+const canFillHoles=computed(()=>state.value?.fillHolesEnabled===true&&canTopologyPreview.value&&mode.value==='e'&&fillHolesPreflight(mesh.value,sel.value))
+const fillHolesMatching=computed(()=>{const d=fillHolesDraft.value;return !!d&&canFillHoles.value&&d.revision===state.value?.revision&&d.object===name.value&&d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])})
+function openFillHoles(){if(!canFillHoles.value||fillHolesOpen.value||modePieModalPresent(false,'fill-holes',true)||vp?.hasGrab())return false;fillHolesDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]};fillHolesSides.value=1000;fillHolesOpen.value=true;return true}
+function cancelFillHoles(){fillHolesOpen.value=false;fillHolesDraft.value=null}
+function applyFillHoles(){if(!fillHolesMatching.value||!Number.isInteger(fillHolesSides.value)||fillHolesSides.value<3||fillHolesSides.value>1000){cancelFillHoles();return false}const d=fillHolesDraft.value,n=fillHolesSides.value;cancelFillHoles();return edit('fill_holes',{mode:'e',ids:[...d.ids],sides:n},d.object)}
+watch(fillHolesMatching,ok=>{if(fillHolesOpen.value&&!ok)cancelFillHoles()},{flush:'sync'})
 const sharpnessAngleOpen=ref(false),sharpnessAngle=ref(Math.PI/2),sharpnessExtend=ref(false),sharpnessDraft=shallowRef(null)
 const canSharpnessAngle=computed(()=>state.value?.sharpnessByAngleEnabled===true&&canTopologyPreview.value&&mode.value==='e'&&sharpnessAnglePreflight(mesh.value,sel.value))
 const sharpnessMatching=computed(()=>{const d=sharpnessDraft.value;return !!d&&canSharpnessAngle.value&&d.revision===state.value?.revision&&d.object===name.value&&d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])})
@@ -8786,10 +8794,10 @@ const edgeMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.
   revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
 const edgeMenuActions=computed(()=>edgeMenuAllowed(edgeMenuScope.value,{extrude:canExtrude.value,bevel:canBevel.value,
-  bridge:bridgeEdgeLoopsMenuAvailable.value||canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value,unsubdivide:canUnsubdivide.value,sharpnessAngle:canSharpnessAngle.value,offsetLoops:canOffsetLoops.value,subdivide:subdivideWireMenuAvailable.value,subdivideNative:subdivideMeshMenuAvailable.value}))
+  bridge:bridgeEdgeLoopsMenuAvailable.value||canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value,unsubdivide:canUnsubdivide.value,sharpnessAngle:canSharpnessAngle.value,offsetLoops:canOffsetLoops.value,fillHoles:canFillHoles.value,subdivide:subdivideWireMenuAvailable.value,subdivideNative:subdivideMeshMenuAvailable.value}))
 function edgeMenuModalPresent(){return modePieModalPresent(false,'edge')||vp?.hasGrab()}
 function cancelEdgeMenu(intent){if(edgeMenuRequest.value===intent)edgeMenuRequest.value=null}
-watch([edgeMenuScope,edgeMenuActions,canUnsubdivide,canSharpnessAngle,canOffsetLoops,edgeMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
+watch([edgeMenuScope,edgeMenuActions,canUnsubdivide,canSharpnessAngle,canOffsetLoops,canFillHoles,edgeMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
   const intent=edgeMenuRequest.value
   if(intent&&(blocked||view!==intent.view||proj!==intent.projection||!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
     edgeMenuRequest.value=null;edgeMenu.value?.close({restoreFocus:false})
@@ -8837,6 +8845,7 @@ async function acceptEdgeMenu(kind,intent){
   if(kind==='UNSUBDIVIDE')return openUnsubdivide()
   if(kind==='SHARPNESS_ANGLE')return openSharpnessAngle()
   if(kind==='OFFSET_LOOPS')return openOffsetLoops()
+  if(kind==='FILL_HOLES')return openFillHoles()
   if(kind==='MARK_SEAM'||kind==='CLEAR_SEAM')return runEdgeSeam(kind==='MARK_SEAM')
   if(kind==='MARK_SHARP'||kind==='CLEAR_SHARP')return runEdgeSharp(kind==='MARK_SHARP')
   return false
@@ -8932,7 +8941,7 @@ function objectDeleteCompeting(allowSearch=false,allowObjectContext=false){
     gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
     bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
     extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-    vertexCreaseOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
+    vertexCreaseOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
     vp?.hasGrab()||vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()
 }
 function objectDeleteLiveState(allowBusy=false,allowSearch=false,allowObjectContext=false){
@@ -10664,6 +10673,7 @@ function runEditViewportAux(id){
     </DialogPortal>
   </DialogRoot>
 
+  <DialogRoot v-model:open="fillHolesOpen"><DialogPortal><DialogOverlay class="veil inset-veil"/><DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}"><DialogTitle>填充孔洞</DialogTitle><DialogDescription>使用 Blender 原生 Fill Holes，当前选区必须是全部边界边。确认前不写入存档。</DialogDescription><form @submit.prevent="applyFillHoles"><label>边数上限（3–1000）<input v-model.number="fillHolesSides" type="number" min="3" max="1000" step="1" required aria-label="填充孔洞边数上限"/></label><div class="dialog-actions"><button type="button" @click="cancelFillHoles">取消</button><button class="apply" type="submit" :disabled="!fillHolesMatching||!Number.isInteger(fillHolesSides)||fillHolesSides<3||fillHolesSides>1000">应用</button></div></form></DialogContent></DialogPortal></DialogRoot>
   <DialogRoot v-model:open="sharpnessAngleOpen"><DialogPortal><DialogOverlay class="veil inset-veil"/><DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}"><DialogTitle>按角度设置锐边</DialogTitle><DialogDescription>将当前全选边按 Blender 原生角度规则设置锐边。确认前不写入存档。</DialogDescription><form @submit.prevent="applySharpnessAngle"><label>角度（0–π 弧度）<input v-model.number="sharpnessAngle" type="number" min="0" max="3.141592653589793" step="any" required aria-label="锐边角度"/></label><label><input v-model="sharpnessExtend" type="checkbox"/> Extend（保留已有锐边）</label><div class="dialog-actions"><button type="button" @click="cancelSharpnessAngle">取消</button><button class="apply" type="submit" :disabled="!sharpnessMatching||!Number.isFinite(sharpnessAngle)||sharpnessAngle<0||sharpnessAngle>Math.PI">应用</button></div></form></DialogContent></DialogPortal></DialogRoot>
   <DialogRoot v-model:open="offsetLoopsOpen"><DialogPortal><DialogOverlay class="veil inset-veil"/><DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}"><DialogTitle>偏移边循环</DialogTitle><DialogDescription>使用 Blender 原生 Offset Edge Loops。确认前不写入存档。</DialogDescription><label><input v-model="offsetCapEndpoint" type="checkbox"/> 封端端点（Cap Endpoint）</label><div class="dialog-actions"><button type="button" @click="cancelOffsetLoops">取消</button><button class="apply" type="button" :disabled="!offsetLoopsMatching" @click="applyOffsetLoops">应用</button></div></DialogContent></DialogPortal></DialogRoot>
   <DialogRoot v-model:open="unsubdivideOpen">
