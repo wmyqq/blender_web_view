@@ -7,7 +7,7 @@ export const vertexRows=Object.freeze([
  ['BEVEL','顶点倒角','Bevel Vertices',true],
  ['NEW_EDGE_FACE','从顶点新建边／面（仅两点建边）','New Edge/Face from Vertices',true,true],
  ['CONNECT_PATH','连接顶点路径','Connect Vertex Path',true],
- ['CONNECT_PAIRS','连接顶点对','Connect Vertex Pairs',false],
+ ['CONNECT_PAIRS','连接顶点对','Connect Vertex Pairs',true],
  ['RIP','撕裂顶点','Rip Vertices',false,true],
  ['RIP_FILL','撕裂顶点并填充','Rip Vertices and Fill',false],
  ['RIP_EXTEND','撕裂顶点并延伸','Rip Vertices and Extend',false],
@@ -23,9 +23,36 @@ export const vertexRows=Object.freeze([
 ].map(([kind,label,english,route,separator=false])=>Object.freeze({kind,label,english,route,separator})))
 const point=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)
 const edgeKey=(a,b)=>a<b?a+':'+b:b+':'+a
+// MESH83 UI preflight mirrors the narrow native subset: 4–16 selected
+// vertices, paired as independent opposite corners of visible quads.
+export function connectVertexPairsPreflight(mesh,ids){
+ if(!mesh||!Array.isArray(ids)||ids.length<4||ids.length>16||ids.length%2||new Set(ids).size!==ids.length)return false
+ if(!Array.isArray(mesh.vertices)||!Array.isArray(mesh.edges)||!Array.isArray(mesh.faces))return false
+ const hiddenV=new Set(mesh.hidden?.v??[]),hiddenE=new Set(mesh.hidden?.e??[]),hiddenF=new Set(mesh.hidden?.f??[])
+ if(ids.some(i=>!Number.isSafeInteger(i)||i<0||i>=mesh.vertices.length||hiddenV.has(i)))return false
+ const selected=new Set(ids),edgeMap=new Map(mesh.edges.map(([a,b],i)=>[edgeKey(a,b),i]))
+ const used=new Set(),footprint=new Set(),pairs=new Set()
+ for(let fi=0;fi<mesh.faces.length;fi++){
+  const face=mesh.faces[fi]
+  if(hiddenF.has(fi)||face.length!==4||face.some(v=>hiddenV.has(v)))continue
+  const inc=face.filter(v=>selected.has(v))
+  if(inc.length<2)continue
+  if(inc.length!==2)return false
+  const [a,b]=inc,ia=face.indexOf(a),ib=face.indexOf(b)
+  if((ib-ia+4)%4===1||(ia-ib+4)%4===1)continue
+  if((ib-ia+4)%4!==2)return false
+  const ringEdges=face.map((v,j)=>edgeMap.get(edgeKey(v,face[(j+1)%4])))
+  if(ringEdges.some(e=>e===undefined||hiddenE.has(e)))return false
+  const key=[a,b].sort((x,y)=>x-y).join(':')
+  if(used.has(a)||used.has(b)||face.some(v=>footprint.has(v))||pairs.has(key))return false
+  used.add(a);used.add(b);face.forEach(v=>footprint.add(v));pairs.add(key)
+ }
+ return pairs.size>=2&&used.size===selected.size
+}
+
 // Bounded menu preconditions only. Existing F/J/other direct routes remain
 // unchanged. Native backend still certifies every geometry write.
-export function vertexMenuAllowed(scope,{bevel=false,connect=false,slide=false,smooth=false,extrude=false,crease=false}={}){
+export function vertexMenuAllowed(scope,{bevel=false,connect=false,slide=false,smooth=false,extrude=false,crease=false,connectPairs=false}={}){
  if(scope?.mode!=='v')return []
  const {mesh,ids}=scope
  if(!Array.isArray(mesh?.vertices)||!Array.isArray(mesh?.edges)||!Array.isArray(mesh?.faces)||
@@ -71,7 +98,7 @@ export function vertexMenuAllowed(scope,{bevel=false,connect=false,slide=false,s
  const clipping=mesh.modifierInfo?.some(m=>m.kind==='MIRROR'&&m.mirror?.clipping&&m.showViewport!==false&&
   !(Array.isArray(m.mirror.axes)&&m.mirror.axes.length===3&&m.mirror.axes.every(a=>a===false)))
  const enabled={EXTRUDE:extrude&&ids.length===1&&mesh.faces.length===0&&mesh.extrudeVertexBlock===null&&Array.isArray(mesh.extrudeVertexCandidates)&&mesh.extrudeVertexCandidates.includes(ids[0])&&adjacent.length<=1&&visibleNeighborhood,BEVEL:bevel,NEW_EDGE_FACE:newEdge,CONNECT_PATH:canPath,
-  CREASE:crease===true,SLIDE:slide&&visibleNeighborhood&&slideFacesOK&&usableRail,
+  CREASE:crease===true,CONNECT_PAIRS:connectPairs===true&&connectVertexPairsPreflight(mesh,ids),SLIDE:slide&&visibleNeighborhood&&slideFacesOK&&usableRail,
   SMOOTH:smooth&&visibleNeighborhood&&hasNonzeroRail&&!clipping}
  return vertexRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind)
 }

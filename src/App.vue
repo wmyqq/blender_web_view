@@ -234,7 +234,7 @@ import {similarAllowed,canOpenSimilarMenu} from './modules/ui-similar-menu/simil
 import VertexPointerMenu from './modules/ui-vertex-menu/VertexPointerMenu.vue'
 import {useVertexCrease} from './modules/mesh-82/vertex-crease.mjs'
 import VertexCreaseDialog from './modules/mesh-82/VertexCreaseDialog.vue'
-import {vertexMenuAllowed,canOpenVertexMenu} from './modules/ui-vertex-menu/vertex-menu.mjs'
+import {vertexMenuAllowed,connectVertexPairsPreflight,canOpenVertexMenu} from './modules/ui-vertex-menu/vertex-menu.mjs'
 import FacePointerMenu from './modules/ui-face-menu/FacePointerMenu.vue'
 import {faceMenuAllowed,canOpenFaceMenu} from './modules/ui-face-menu/face-menu.mjs'
 import DeletePointerMenu from './modules/ui-delete-menu/DeletePointerMenu.vue'
@@ -7061,6 +7061,7 @@ const opCatalog=computed(()=>{
     '全部选中 3–64 顶点的凸平面或闭合凸壳，使用当前中点／游标枢轴。')
   add('loop','环切',['Loop Cut','Ctrl+R'],'网格 › 边',editMesh,quickCut,'Ctrl+R')
   add('edge-bevel-weight','边倒角权重…',['Edge Bevel Weight','Bevel Weight','设置边倒角权重'],'网格 › 边',canEdgeCrease.value,openEdgeBevelWeight,'','Edge Bevel Weight：设置绝对边权重，供权重限制的倒角修改器使用，不直接倒角。')
+  add('connect-vertex-pairs','连接顶点对…',['Connect Vertex Pairs','连接顶点对'],'网格 › 顶点',canConnectVertexPairs.value,runConnectVertexPairs,'','仅支持 2–8 组互不相交、可见凸四边面对角；先通过原生预检。')
   add('vertex-crease','顶点折痕…',['Vertex Crease','设置顶点折痕'],'网格 › 顶点',canVertexCrease.value,openVertexCrease,'','设置所选原始顶点绝对折痕，不改变边折痕。')
   add('edge-crease','边折痕…',['Edge Crease','设置边折痕'],'网格 › 边',canEdgeCrease.value,openEdgeCrease)
   add('mark-seam','标记接缝',['Mark Seam','标记 UV 接缝'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSeam(true),'','Mark Seam：只标记接缝，不重新展开，也不拆分现有 UV。')
@@ -8677,13 +8678,24 @@ const vertexMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPrevie
   !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,mesh:mesh.value,object:name.value,
   revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const canConnectVertexPairs=computed(()=>state.value?.connectVertexPairsEnabled===true&&
+  canTopologyPreview.value&&mode.value==='v'&&!localTarget.value&&pendingFrame.value===null&&
+  connectVertexPairsPreflight(mesh.value,sel.value))
+function runConnectVertexPairs(){
+  const scope=vertexMenuScope.value
+  if(!canConnectVertexPairs.value||!scope)return false
+  // Defer one tick so a selection/tool change before dispatch retires the intent.
+  nextTick(()=>{if(sameDeleteScope(scope,vertexMenuScope.value)&&canConnectVertexPairs.value)
+    edit('connect_vertex_pairs',{mode:'v',ids:[...scope.ids]},scope.object)})
+  return true
+}
 const vertexMenuActions=computed(()=>vertexMenuAllowed(vertexMenuScope.value,{bevel:!!vertexBevelEligible.value.scope,
-  connect:canConnectVertexPath.value,slide:canSlideVertex.value,smooth:canSmoothVertices.value,extrude:extrudeVertexMenuAvailable.value,crease:canVertexCrease.value}))
+  connect:canConnectVertexPath.value,slide:canSlideVertex.value,smooth:canSmoothVertices.value,extrude:extrudeVertexMenuAvailable.value,crease:canVertexCrease.value,connectPairs:canConnectVertexPairs.value}))
 function vertexMenuModalPresent(){return modePieModalPresent(false,'vertex')||vp?.hasGrab()}
 function cancelVertexMenu(intent){if(vertexMenuRequest.value===intent)vertexMenuRequest.value=null}
 // Connectivity diagnostics are computed lazily only while opening/using the
 // Vertex menu, not on every ordinary edit-mode selection when it is closed.
-watch([vertexMenuScope,vertexBevelEligible,canConnectVertexPath,canSlideVertex,canSmoothVertices,extrudeVertexMenuAvailable,canVertexCrease,vertexMenuModalPresent,camera,projection],()=>{
+watch([vertexMenuScope,vertexBevelEligible,canConnectVertexPath,canSlideVertex,canSmoothVertices,extrudeVertexMenuAvailable,canVertexCrease,canConnectVertexPairs,vertexMenuModalPresent,camera,projection],()=>{
   const intent=vertexMenuRequest.value
   if(intent&&(vertexMenuModalPresent()||camera.value!==intent.view||projection.value!==intent.projection||
      !sameDeleteScope(intent.scope,vertexMenuScope.value)||intent.allowed.join(',')!==vertexMenuActions.value.join(','))){
@@ -8727,6 +8739,7 @@ async function acceptVertexMenu(kind,intent){
   if(kind==='SLIDE')return openSlideVertex()
   if(kind==='SMOOTH')return runSmoothVertices()
   if(kind==='CREASE')return openVertexCrease()
+  if(kind==='CONNECT_PAIRS')return runConnectVertexPairs()
   return false
 }
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {vertexMenuAllowed} from '../../../src/modules/ui-vertex-menu/vertex-menu.mjs'
+import {vertexMenuAllowed,connectVertexPairsPreflight} from '../../../src/modules/ui-vertex-menu/vertex-menu.mjs'
 const mesh={vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[2,0,0],[2,1,0],[5,0,0],[6,0,0],[7,1,0],[5,1,0]],
  edges:[[0,1],[1,2],[2,3],[3,0],[1,4],[4,5],[5,2],[6,7],[7,8],[8,9],[9,6]],faces:[[0,1,2,3],[1,4,5,2],[6,7,8,9]],edgeFaceCounts:[1,2,1,1,1,1,1,1,1,1,1],hidden:{v:[],e:[],f:[]}}
 const enabled={bevel:false,connect:true,slide:true,smooth:true}
@@ -51,4 +51,16 @@ test('Smooth mirrors native clipping-plane activation, inactive and axes-none do
  assert.deepEqual(withModifier({...active,mirror:{clipping:true,axes:[false,false,false]}}),['SLIDE','SMOOTH'])
  assert.deepEqual(withModifier({...active,mirror:{clipping:true,axes:[false,false,0]}}),['SLIDE'])
  assert.deepEqual(withModifier({...active,mirror:{clipping:false,axes:[true,false,false]}}),['SLIDE','SMOOTH'])
+})
+
+test('MESH83 Connect Vertex Pairs preflight only exposes independent visible opposite quad corners',()=>{
+ const mesh={vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[3,0,0],[4,0,0],[4,1,0],[3,1,0]],
+  edges:[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4]],faces:[[0,1,2,3],[4,5,6,7]],hidden:{v:[],e:[],f:[]}}
+ assert.equal(connectVertexPairsPreflight(mesh,[0,2,4,6]),true)
+ assert.equal(connectVertexPairsPreflight(mesh,[0,1,4,6]),false)
+ assert.equal(connectVertexPairsPreflight(mesh,[0,2,4,6,0]),false)
+ assert.equal(connectVertexPairsPreflight(mesh,[0,2,4,6],),true)
+ assert.equal(connectVertexPairsPreflight({...mesh,hidden:{v:[2],e:[],f:[]}},[0,2,4,6]),false)
+ assert.equal(connectVertexPairsPreflight({...mesh,faces:[[0,1,2,3],[4,5,6]]},[0,2,4,6]),false)
+ assert.equal(connectVertexPairsPreflight({...mesh,edges:mesh.edges.slice(0,7)},[0,2,4,6]),false)
 })

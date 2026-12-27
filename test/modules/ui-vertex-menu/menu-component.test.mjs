@@ -153,3 +153,15 @@ test('Vertex Crease row remains disabled without scoped capability and dispatche
  row.props.onClick();await h.flush()
  assert.deepEqual(h.events.at(-1),['choose','CREASE',req]);assert.equal(h.events.filter(x=>x[0]==='choose').length,1)
 })
+
+test('Connect Vertex Pairs is strictly disabled without preflight capability and sends one bounded intent when enabled',async t=>{
+ const h=mount(t),req={key:'pairs'}
+ assert.ok(h.open(req,['SMOOTH']));await h.flush()
+ assert.equal(h.rows().find(r=>kind(r)==='CONNECT_PAIRS').props.disabled,true)
+ h.press('Escape');await h.flush()
+ assert.ok(h.open(req,['CONNECT_PAIRS']));await h.flush()
+ const row=h.rows().find(r=>kind(r)==='CONNECT_PAIRS')
+ assert.equal(row.props.disabled,false);row.props.onClick();await h.flush()
+ assert.deepEqual(h.events.at(-1),['choose','CONNECT_PAIRS',req])
+ assert.equal(h.events.filter(x=>x[0]==='choose').length,1)
+})
