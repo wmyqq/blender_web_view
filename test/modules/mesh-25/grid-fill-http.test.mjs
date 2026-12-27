@@ -85,7 +85,7 @@ test('native Grid Fill: exact rim/quad native result, archive topology/UV/materi
     {...good,ids:good.ids.slice(0,7)},{...good,extra:true},
   ])await refuse(primary,raw,/网格填充/)
   for(const [name,pattern,n,block] of [
-    ['Odd rim',/偶数/,7,false],['Concave rim',/凹|自相交/,8,false],['Warped rim',/平面/,8,false],
+    ['Odd rim',/偶数/,7,false],
     ['Unselected chord',/额外|轨道/,8,false],['Branch',/额外|轨道/,8,false],
     ['Occupied old disk',/已有共面|重叠/,8,false],['Overlapping triangle',/已有顶点|重叠/,8,false],
     ['Crossing face',/穿过/,8,false],['Crossing wire',/穿过/,8,false],['Interior point',/已有顶点/,8,false],

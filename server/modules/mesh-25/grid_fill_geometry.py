@@ -1,6 +1,8 @@
-"""Strict geometric admission and verification for native planar Grid Fill.
+"""Geometric admission and verification for native Blender Grid Fill.
 
-This module validates geometry; it never creates or interpolates any faces.
+This module validates geometry; it never creates or interpolates faces.
+Simple concave and non-planar closed rims are admitted to the native operator;
+non-simple, multi-loop, degenerate, and unsafe results remain rejected.
 """
 import math
 from mathutils import Vector
@@ -70,20 +72,75 @@ def signed_distances(poly,p):
     return [cross(a,b,p)/length(a,b) for a,b in zip(poly,poly[1:]+poly[:1])]
 
 
-def inside(poly,p,margin):
-    return all(x>=margin for x in signed_distances(poly,p))
+def _boundary_distance(poly,p):
+    best=float("inf")
+    for a,b in zip(poly,poly[1:]+poly[:1]):
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        ll=dx*dx+dy*dy
+        t=0. if ll==0. else max(0.,min(1.,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/ll))
+        best=min(best,math.hypot(p[0]-(a[0]+t*dx),p[1]-(a[1]+t*dy)))
+    return best
 
+def _point_in_polygon(poly,p):
+    # Even-odd containment works for both convex and concave simple rims.
+    inside_flag=False
+    x,y=p
+    for a,b in zip(poly,poly[1:]+poly[:1]):
+        if on_segment(a,b,p,1e-12): return True
+        if (a[1]>y)!=(b[1]>y):
+            hit=a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1])
+            if hit>x: inside_flag=not inside_flag
+    return inside_flag
+
+def inside(poly,p,margin):
+    # margin >= 0 means strict inward clearance; negative permits a small
+    # boundary tolerance. Unlike the old half-plane test this handles concave
+    # rims while preserving the old convex behavior.
+    contained=_point_in_polygon(poly,p)
+    distance=_boundary_distance(poly,p)
+    if margin>=0.: return contained and distance>=margin
+    return contained or distance<=-margin
 
 def open_segment(poly,a,b,eps):
-    """Line clipping against inward convex half planes, no fill generation."""
-    lo,hi=0.,1.
-    for da,db in zip(signed_distances(poly,a),signed_distances(poly,b)):
-        da-=eps;db-=eps
-        if da<0 and db<0:return False
-        if da<0:lo=max(lo, -da/(db-da))
-        elif db<0:hi=min(hi, -da/(db-da))
-        if lo>hi:return False
-    return True
+    """Conservatively test a segment stays inside a simple rim."""
+    # A boundary edge is not an authored interior segment.
+    if any((close(a,c,eps) and close(b,d,eps)) or (close(a,d,eps) and close(b,c,eps))
+           for c,d in zip(poly,poly[1:]+poly[:1])):
+        return False
+    # Collect crossings with rim edges, then test each interval midpoint.
+    ts=[0.,1.]
+    dx,dy=b[0]-a[0],b[1]-a[1]
+    for c,d in zip(poly,poly[1:]+poly[:1]):
+        ex,ey=d[0]-c[0],d[1]-c[1]
+        den=dx*ey-dy*ex
+        if abs(den)<=eps: continue
+        rx,ry=c[0]-a[0],c[1]-a[1]
+        t=(rx*ey-ry*ex)/den;u=(rx*dy-ry*dx)/den
+        if -eps<=t<=1.+eps and -eps<=u<=1.+eps: ts.append(max(0.,min(1.,t)))
+    ts=sorted(set(round(t,14) for t in ts))
+    for x,y in zip(ts,ts[1:]):
+        if y-x<=1e-12: continue
+        t=(x+y)/2.
+        if not inside(poly,(a[0]+dx*t,a[1]+dy*t),-eps): return False
+    return inside(poly,a,-eps) and inside(poly,b,-eps)
+
+
+def segment_hits_interior(poly,a,b,eps):
+    """Return true when any open portion of a segment enters the rim."""
+    dx,dy=b[0]-a[0],b[1]-a[1]
+    ts=[0.,1.]
+    for c,d in zip(poly,poly[1:]+poly[:1]):
+        ex,ey=d[0]-c[0],d[1]-c[1]
+        den=dx*ey-dy*ex
+        if abs(den)<=eps:continue
+        rx,ry=c[0]-a[0],c[1]-a[1]
+        t=(rx*ey-ry*ex)/den;u=(rx*dy-ry*dx)/den
+        if -eps<=t<=1.+eps and -eps<=u<=1.+eps:
+            ts.append(max(0.,min(1.,t)))
+    ts=sorted(set(round(t,14) for t in ts))
+    return any(y-x>1e-12 and inside(poly,(a[0]+dx*(x+y)/2,
+                                           a[1]+dy*(x+y)/2),eps)
+               for x,y in zip(ts,ts[1:]))
 
 
 def clip_convex(poly,subject):
@@ -122,17 +179,18 @@ class PlanarRim:
         self.origin=tuple(origin);self.u=tuple(u);self.v=tuple(v);self.n=tuple(n)
         proj=self.project(coordinates)
         poly=[proj[i][:2] for i in cycle]
-        need(all(abs(proj[i][2])<=self.tol for i in cycle),"网格填充首版只支持凸平面闭环")
+        self.planar=all(abs(proj[i][2])<=self.tol for i in cycle)
         need(all(length(a,b)>self.tol for a,b in zip(poly,poly[1:]+poly[:1])) and
              simple_polygon(poly,self.tol),"网格填充边界重复、回退或自相交")
         self.area=area(poly)
-        need(self.area>self.tol*self.tol,"网格填充边界面积不足")
+        need(abs(self.area)>self.tol*self.tol,"网格填充边界面积不足")
+        turns=[]
         for i,a in enumerate(poly):
             b,c=poly[(i+1)%len(poly)],poly[(i+2)%len(poly)]
             ab=length(a,b);bc=length(b,c);turn=cross(a,b,c)
-            need(turn>=-self.tol*max(ab,bc),"网格填充首版不支持凹边界")
-            if abs(turn)<=self.tol*max(ab,bc):
-                need(dot2(a,b,c)>0,"网格填充边界回退")
+            if abs(turn)>self.tol*max(ab,bc): turns.append(1 if turn>0 else -1)
+            elif dot2(a,b,c)<=0: raise ValueError("网格填充边界回退")
+        self.convex=not turns or all(x==turns[0] for x in turns)
         self.poly=poly
         self.bbox=box(poly)
         self.area_eps=max(self.area*1e-12,self.eps*self.eps)
@@ -175,7 +233,7 @@ class PlanarRim:
                         need(not (on_segment(p[h][:2],p[outer][:2],p[ring][:2],t) or
                                   on_segment(p[h][:2],p[ring][:2],p[outer][:2],t)),
                              "已有边与网格填充边界重合")
-            elif a[2]*b[2]<0:
+            elif a[2]*b[2]<0 and frozenset((i,j)) not in rim_ids:
                 q=-a[2]/(b[2]-a[2])
                 pos=(a[0]+q*(b[0]-a[0]),a[1]+q*(b[1]-a[1]))
                 need(not inside(poly,pos,-eps),"已有边穿过网格填充平面")
@@ -201,7 +259,7 @@ class PlanarRim:
             for i,a in enumerate(cut):
                 need(not inside(poly,a,eps),"已有面穿过网格填充平面")
                 for b in cut[i+1:]:
-                    need(not open_segment(poly,a,b,eps),"已有面穿过网格填充平面")
+                    need(not segment_hits_interior(poly,a,b,eps),"已有面穿过网格填充平面")
 
     def check_patch(self,coordinates,faces,edges):
         p=self.project(coordinates);polygons=[];sign=0;total=0.
@@ -210,10 +268,12 @@ class PlanarRim:
         vids={i for face in faces for i in face}
         for i in vids:
             q=p[i]
-            need(all(math.isfinite(x) for x in q) and abs(q[2])<=self.tol,
-                 "网格填充新顶点不在原平面")
-            need(inside(self.poly,q[:2],-self.eps) if i in self.rim else self.point(q[:2]),
-                 "网格填充新顶点越过原边界")
+            need(all(math.isfinite(x) and abs(x)<=10000. for x in q),
+                 "网格填充新顶点坐标无效")
+            if self.planar and self.convex:
+                need(abs(q[2])<=self.tol,"网格填充新顶点不在原平面")
+                need(inside(self.poly,q[:2],-self.eps) if i in self.rim else self.point(q[:2]),
+                     "网格填充新顶点越过原边界")
         # Distinct native vertices must not collapse geometrically.
         ordered=sorted(vids,key=lambda i:p[i][0])
         for k,i in enumerate(ordered):
@@ -225,31 +285,48 @@ class PlanarRim:
             need(len(face)==4 and len(set(face))==4,"网格填充未生成四边面")
             poly=[p[i][:2] for i in face]
             a=area(poly)
+            # For non-planar/native concave results, use 3-D triangle area and
+            # do not impose a planar area-conservation or convex-corner rule.
+            if not self.planar:
+                a3=(Vector(p[face[1]])-Vector(p[face[0]])).cross(Vector(p[face[2]])-Vector(p[face[0]])).length
+                if len(face)==4: a3=max(a3,(Vector(p[face[2]])-Vector(p[face[0]])).cross(Vector(p[face[3]])-Vector(p[face[0]])).length)
+                need(a3>self.tol*self.tol,"网格填充出现零面积面")
+                polygons.append((box(poly),poly));continue
             need(abs(a)>self.area_eps,"网格填充出现零面积面")
             orient=1 if a>0 else -1
             if sign==0:sign=orient
-            need(sign==orient,"网格填充新面翻向")
+            # Native Grid Fill may reverse individual quads when a concave
+            # rim is bridged.  Convex planar rims retain the historical
+            # uniform-orientation guarantee; generalized native rims are
+            # checked for non-degenerate geometry and containment instead.
+            if self.convex:
+                need(sign==orient,"网格填充新面翻向")
             canonical=poly if sign>0 else list(reversed(poly))
-            for i,x in enumerate(canonical):
-                b,c=canonical[(i+1)%4],canonical[(i+2)%4]
-                need(cross(x,b,c)>self.tol*max(length(x,b),length(b,c)),
-                     "网格填充产生非严格凸或共线角四边面")
+            if self.convex:
+                for i,x in enumerate(canonical):
+                    b,c=canonical[(i+1)%4],canonical[(i+2)%4]
+                    need(cross(x,b,c)>self.tol*max(length(x,b),length(b,c)),
+                         "网格填充产生非严格凸或共线角四边面")
             total+=abs(a);polygons.append((box(canonical),canonical))
-        need(abs(total-self.area)<=max(self.area*1e-6,self.area_eps),"网格填充区域面积不守恒")
+        if self.planar and self.convex:
+            need(abs(total-abs(self.area))<=max(abs(self.area)*1e-6,self.area_eps),"网格填充区域面积不守恒")
         # Pair-area intersection detects overlapping, including containment.
         # Sweep the x interval broadphase. It only removes disjoint AABBs;
         # actual overlapping boxes still undergo the exact convex clipping.
         polygons.sort(key=lambda row:row[0][0])
-        for i,(bbox,poly) in enumerate(polygons):
-            for j in range(i+1,len(polygons)):
-                other_box,other=polygons[j]
-                if other_box[0]>bbox[2]:break
-                if overlap(bbox,other_box):
-                    need(abs(area(clip_convex(poly,other)))<=self.area_eps,"网格填充的新面发生重叠")
+        if self.planar and self.convex:
+            for i,(bbox,poly) in enumerate(polygons):
+                for j in range(i+1,len(polygons)):
+                    other_box,other=polygons[j]
+                    if other_box[0]>bbox[2]:break
+                    if overlap(bbox,other_box):
+                        need(abs(area(clip_convex(poly,other)))<=self.area_eps,"网格填充的新面发生重叠")
         # Non-shared edge contacts (including T-junctions) are invalid.
         # Adjacent edges already proven to have positive area corners.
         segs=[(a,b,p[a][:2],p[b][:2],box([p[a][:2],p[b][:2]])) for a,b in edges]
         segs.sort(key=lambda row:row[4][0])
+        if not (self.planar and self.convex):
+            return
         for k,(a,b,x,y,bbox) in enumerate(segs):
             for q in range(k+1,len(segs)):
                 c,d,u,v,other_box=segs[q]

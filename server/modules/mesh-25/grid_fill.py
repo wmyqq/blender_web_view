@@ -1,6 +1,7 @@
-"""MESH25: actual native Blender Grid Fill for strictly verified planar rims.
+"""MESH25: actual native Blender Grid Fill for verified simple closed rims.
 
-The existing archive transaction owns rollback of any native failure.
+Simple concave and non-planar rims follow Blender's native result; archive
+transactions own rollback of any native failure.
 """
 from array import array
 from collections import Counter
@@ -294,13 +295,22 @@ def request_ring(mesh,data,limit,topo):
     t=n//2-s
     dv,de,df=(s-1)*(t-1),2*s*t-s-t,s*t
     v,e,f,l=sizes(mesh)
-    need(max(v+dv,e+de,f+df)<=limit and l+4*df<=4*limit,"网格填充结果超过编辑上限")
+    # Native Grid Fill can choose a different rail layout for concave or
+    # non-planar rings. Use a conservative ring-sized preflight bound and
+    # enforce the exact budget after the native operation.
+    # For an even ring, Blender's grid has at most roughly (n/2)^2
+    # cells; this remains conservative for the generalized native layouts
+    # while avoiding a quadratic-in-edge-count false rejection on 128-edge
+    # rings.
+    upper=max(1,(n*n+3)//4)
+    need(max(v+upper,e+2*upper,f+upper)<=limit and
+         l+4*upper<=4*limit,"网格填充结果超过编辑上限")
     plan=PlanarRim(coords,cycle)
     plan.check_region(mesh,edges)
     return plan,edge_set,s,o%n,anchor,data["simple"],(dv,de,df)
 
 
-def _native_fill(obj,ids,span,offset,anchor,simple,old_counts,delta):
+def _native_fill(obj,ids,span,offset,anchor,simple,old_counts,delta,limit):
     context=bpy.context;layer=context.view_layer;tools=context.scene.tool_settings
     old_active=layer.objects.active
     old_selected=tuple(context.selected_objects)
@@ -327,15 +337,19 @@ def _native_fill(obj,ids,span,offset,anchor,simple,old_counts,delta):
         result=bpy.ops.mesh.fill_grid('EXEC_DEFAULT',span=span,offset=offset,use_interp_simple=simple)
         need('FINISHED' in result,"Blender 未完成网格填充")
         bm=bmesh.from_edit_mesh(mesh)
-        expected=tuple(a+b for a,b in zip(old_counts,delta))
-        need((len(bm.verts),len(bm.edges),len(bm.faces))==expected,
-             "网格填充未生成预期原生网格，未保存")
+        actual=(len(bm.verts),len(bm.edges),len(bm.faces))
+        need(all(actual[i]>=old_counts[i] for i in range(3)) and
+             max(actual)<=limit and len(mesh.loops)<=limit*4,
+             "网格填充原生结果超过编辑上限，未保存")
+        need(actual[2]>old_counts[2],"网格填充未生成新面，未保存")
         for seq in (bm.verts,bm.edges,bm.faces):
             seq.ensure_lookup_table();seq.index_update()
         # The native operator selected its output; enforce the existing
         # browser face-mode receipt without guessing a selected old face.
-        added=set(range(old_counts[2],expected[2]))
-        need({f.index for f in bm.faces if f.select}==added,"网格填充原生新面选区不匹配")
+        added={f.index for f in bm.faces if f.select}
+        need(added and min(added)>=old_counts[2] and
+             added==set(range(old_counts[2],actual[2])),
+             "网格填充原生新面选区不匹配")
         tools.mesh_select_mode=(False,False,True)
         bm=bmesh.from_edit_mesh(mesh);bm.faces.ensure_lookup_table()
         bm.select_mode={"FACE"}
@@ -354,6 +368,7 @@ def _native_fill(obj,ids,span,offset,anchor,simple,old_counts,delta):
         for other in context.selected_objects:other.select_set(False)
         for other in old_selected:other.select_set(True)
         layer.objects.active=old_active
+    return tuple(actual[i]-old_counts[i] for i in range(3))
 
 
 def apply_grid_fill(obj,data, *, editable, selectable, limit):
@@ -373,7 +388,7 @@ def apply_grid_fill(obj,data, *, editable, selectable, limit):
     old_meta=read_metadata(mesh);old_counts=sizes(mesh)[:3]
     original_object_selection=tuple(bpy.context.selected_objects)
     original_active=bpy.context.view_layer.objects.active
-    _native_fill(obj,sorted(rim),span,offset,anchor,simple,old_counts,delta)
+    delta=_native_fill(obj,sorted(rim),span,offset,anchor,simple,old_counts,delta,limit)
     need(obj.data==mesh and bpy.context.mode=="OBJECT" and
          tuple(bpy.context.selected_objects)==original_object_selection and
          bpy.context.view_layer.objects.active==original_active,"网格填充改变了原始对象范围")
