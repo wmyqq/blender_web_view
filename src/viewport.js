@@ -258,7 +258,7 @@ export function viewport(host, handlers){
   let mesh=null, meshBase=null, sel=[], activeElement=null, mode='v', wire=true, shading='SOLID', mirror=true, tool='select', selectBoxTool=false, selectCircleTool=false, selectLassoTool=false, moving=false, busy=false
   let span=5, geometry, solid, lines, points, selected, evaluated, solved, display='edit', loopLine=null, loopIndex=null, loopRoute=null, loopSlide=null, navGesture=null, rightModalUntil=0, dragStart, scheduled=0, pointer=null
   let faceOrientation=false,materialType='SINGLE',previewing=false,solidMaterial=null,solvedMaterial
-  let nativeEdgeOverlay=true,nativeMarkerLayer=null
+  let nativeEdgeOverlay=true,nativeEdgeCrease=true,nativeEdgeBevelWeight=true,nativeEdgeSharp=true,nativeEdgeSeam=true,nativeMarkerLayer=null
   let faceNormalsOn=false,faceNormalLength=FACE_NORMAL_LENGTH_DEFAULT,faceNormalLayer=null,faceNormalLayerLength=null
   let vertexNormalsOn=false,vertexNormalLayer=null,vertexNormalLayerLength=null
   let splitNormalsOn=false,splitNormalLayer=null,splitNormalLayerLength=null
@@ -495,7 +495,7 @@ export function viewport(host, handlers){
     })
     // Native-style marked edge rings are available in all edit selection domains.
     const nativeEdges=nativeEdgeOverlay&&editMask
-    const markerPlan=nativeEdges?nativeEdgeMarkerGroups(mesh.edges,hidden,mesh.sharpEdges,mesh.seamEdges,mesh.edgeCreases,mesh.edgeBevelWeights):null
+    const markerPlan=nativeEdges?nativeEdgeMarkerGroups(mesh.edges,hidden,mesh.sharpEdges,mesh.seamEdges,mesh.edgeCreases,mesh.edgeBevelWeights,{crease:nativeEdgeCrease,bevel:nativeEdgeBevelWeight,sharp:nativeEdgeSharp,seam:nativeEdgeSeam}):null
     const visualHidden=markerPlan?{...hidden,e:new Set([...hidden.e,...markerPlan.markedIds])}:hidden
     const wire=nativeEdges?edgeWireGroups(mesh.edges,true,visualHidden):
       edgeWireGroups(mesh.edges,editMask,hidden,mesh.sharpEdges,mesh.seamEdges,mesh.edgeCreases,mesh.edgeBevelWeights)
@@ -954,14 +954,17 @@ export function viewport(host, handlers){
   }
   function setState(next){const displayChanged=next.display!==display;const leftLoop=tool==='loop'&&next.tool!=='loop';
     const nextNativeEdgeOverlay=next.nativeEdgeOverlay!==false
-    const markerStyleChanged=nextNativeEdgeOverlay!==nativeEdgeOverlay
+    const nextNativeEdgeCrease=next.nativeEdgeCrease!==false
+    const nextNativeEdgeBevelWeight=next.nativeEdgeBevelWeight!==false
+    const nextNativeEdgeSharp=next.nativeEdgeSharp!==false,nextNativeEdgeSeam=next.nativeEdgeSeam!==false
+    const markerStyleChanged=nextNativeEdgeOverlay!==nativeEdgeOverlay||nextNativeEdgeCrease!==nativeEdgeCrease||nextNativeEdgeBevelWeight!==nativeEdgeBevelWeight||nextNativeEdgeSharp!==nativeEdgeSharp||nextNativeEdgeSeam!==nativeEdgeSeam
     if(dragStart&&(next.busy||next.previewing||next.mode!==mode||next.display!==display||next.tool!==tool||
       next.sel.length!==dragStart.selection.length||!next.sel.every((v,i)=>v===dragStart.selection[i])||
       dragStart.objectScope&&(next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
       next.objectSelection.selected[0]!==mesh?.name)))cancelTransformDrag()
     if(grab&&(next.busy||next.mode!==mode||next.display!==display||next.tool!==tool||
     grab.objectScope&&(next.previewing||next.objectSelection?.active!==mesh?.name||next.objectSelection?.selected?.length!==1||
-    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;nativeEdgeOverlay=nextNativeEdgeOverlay;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;faceNormalsOn=!!next.faceNormalsOn;vertexNormalsOn=!!next.vertexNormalsOn;splitNormalsOn=!!next.splitNormalsOn;edgeMeasureOn=!!next.edgeMeasureOn;faceAreaOn=!!next.faceAreaOn;edgeAngleOn=!!next.edgeAngleOn;faceAngleOn=!!next.faceAngleOn;elementIndexOn=!!next.elementIndexOn;edgeMeasureSpace=next.edgeMeasureSpace??'LOCAL';faceNormalLength=next.faceNormalLength??FACE_NORMAL_LENGTH_DEFAULT;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged||markerStyleChanged)draw();else choose()}}
+    next.objectSelection.selected[0]!==mesh?.name)))endGrab(false);mode=next.mode;sel=next.sel;activeElement=Number.isInteger(next.activeElement)&&sel.includes(next.activeElement)?next.activeElement:null;tool=next.tool;selectBoxTool=!!next.selectBoxTool;selectCircleTool=!!next.selectCircleTool;selectLassoTool=!!next.selectLassoTool;if(!selectCircleTool&&!circle.isActive())paintCircleIndicator(null);wire=next.wire;nativeEdgeOverlay=nextNativeEdgeOverlay;nativeEdgeCrease=nextNativeEdgeCrease;nativeEdgeBevelWeight=nextNativeEdgeBevelWeight;nativeEdgeSharp=nextNativeEdgeSharp;nativeEdgeSeam=nextNativeEdgeSeam;shading=next.shading||'SOLID';materialType=next.materialType;previewing=!!next.previewing;faceOrientation=!!next.faceOrientation;faceNormalsOn=!!next.faceNormalsOn;vertexNormalsOn=!!next.vertexNormalsOn;splitNormalsOn=!!next.splitNormalsOn;edgeMeasureOn=!!next.edgeMeasureOn;faceAreaOn=!!next.faceAreaOn;edgeAngleOn=!!next.edgeAngleOn;faceAngleOn=!!next.faceAngleOn;elementIndexOn=!!next.elementIndexOn;edgeMeasureSpace=next.edgeMeasureSpace??'LOCAL';faceNormalLength=next.faceNormalLength??FACE_NORMAL_LENGTH_DEFAULT;mirror=next.mirror;objectSelection=next.objectSelection;forbiddenObjectPicks=next.forbiddenObjectPicks??new Set();busy=next.busy;display=next.display;xray=next.xray;operandWire=next.operandWire||'';cursorPoint=next.cursor?convert(next.cursor):null;grids.visible=next.grid;host.dataset.tool=tool;if(leftLoop)resetLoop();if(tool!=='box')clearBox();if(!moving){if(displayChanged||markerStyleChanged)draw();else choose()}}
   function project(type){
     const next=type==='ortho'?orthographic:perspective
     if(next===camera)return

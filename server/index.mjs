@@ -400,6 +400,8 @@ async function op(raw){
        adjust.name!==raw.object||adjust.kind!==raw.data?.kind||
        (adjust.geometryMode||'object')!==(raw.data?.geometryMode||'object')))
     throw fail(409,'只可以调整当前最后一次添加的几何体');
+  if(adjust?.geometryMode==='edit'&&adjust.f9Disabled===true)
+    throw fail(409,'此编辑拖放暂不支持 F9 重算；请撤销后重新放置');
   const vid=randomUUID();
   const output=versionFile(vid);
   try{
@@ -715,7 +717,7 @@ async function handle(req,res){
        req.headers['content-type']?.split(';')[0]!=='application/json')throw fail(403,'选区请求未获本机授权');
     const data=await payload(req);
     if(!data||typeof data.object!=='string'||!data.object||data.object.length>256||
-       !data.selection||typeof data.selection!=='object'||(['NON_MANIFOLD','LOOSE','INTERIOR_FACES','FACES_BY_SIDES','SIMILAR_EDGE_LENGTH','SIMILAR_FACE_AREA','SIMILAR_EDGE_DIRECTION','SIMILAR_EDGE_FACES','SIMILAR_FACE_PERIMETER','SIMILAR_FACE_NORMAL','SIMILAR_FACE_MATERIAL','SIMILAR_FACE_SIDES','SIMILAR_VERT_EDGES','SIMILAR_VERT_FACES','SIMILAR_VERT_NORMAL','SIMILAR_EDGE_SEAM','SIMILAR_EDGE_SHARPNESS','SIMILAR_FACE_SMOOTH','SIMILAR_FACE_COPLANAR','SIMILAR_EDGE_FACE_ANGLE','SIMILAR_EDGE_CREASE','SIMILAR_EDGE_BEVEL'].includes(data.selection.kind)&&Object.keys(data).sort().join(',')!=='object,revision,selection'))throw fail(400,'选区扩展参数无效');
+       !data.selection||typeof data.selection!=='object'||(['NON_MANIFOLD','LOOSE','INTERIOR_FACES','FACES_BY_SIDES','SIMILAR_EDGE_LENGTH','SIMILAR_FACE_AREA','SIMILAR_EDGE_DIRECTION','SIMILAR_EDGE_FACES','SIMILAR_FACE_PERIMETER','SIMILAR_FACE_NORMAL','SIMILAR_FACE_MATERIAL','SIMILAR_FACE_SIDES','SIMILAR_VERT_EDGES','SIMILAR_VERT_FACES','SIMILAR_VERT_NORMAL','SIMILAR_EDGE_SEAM','SIMILAR_EDGE_SHARPNESS','SIMILAR_FACE_SMOOTH','SIMILAR_FACE_COPLANAR','SIMILAR_EDGE_FACE_ANGLE','SIMILAR_EDGE_CREASE','SIMILAR_EDGE_BEVEL','SIMILAR_VERT_CREASE','SIMILAR_VERT_GROUPS'].includes(data.selection.kind)&&Object.keys(data).sort().join(',')!=='object,revision,selection'))throw fail(400,'选区扩展参数无效');
     const result=await enqueue(async()=>{
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'select_region',object:data.object,data:data.selection});

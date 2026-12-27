@@ -57,3 +57,50 @@ test('native outer grouping follows seam > bevel > crease > sharp without changi
   ])
   assert.equal(nativeEdgeMarkerGroups(edges,hidden,[],[],null,[[2,NaN]]).groups.length,0)
 })
+
+test('independent native crease visibility masks only crease before native marker priority, preserves source and edge identity',()=>{
+ const edges=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]], hidden={v:new Set([6]),e:new Set()}
+ const sharp=[0,1],seam=[0],creases=[[0,.75],[1,.75],[2,.5],[3,.5],[5,.8]],bevel=[[0,.5],[3,.625]]
+ const copies=structuredClone({edges,sharp,seam,creases,bevel})
+ const group=visibility=>nativeEdgeMarkerGroups(edges,hidden,sharp,seam,creases,bevel,visibility)
+ const on=group({crease:true}),off=group({crease:false})
+ assert.deepEqual(on.groups.map(g=>[g.kind,g.ids,g.strength]),[['seam',[0],1],['crease',[1],12/15],['crease',[2],8/15],['bevel',[3],159/255]])
+ assert.deepEqual(off.groups.map(g=>[g.kind,g.ids,g.strength]),[['seam',[0],1],['sharp',[1],1],['bevel',[3],159/255]])
+ assert.deepEqual([...off.markedIds],[0,1,3])
+ assert.deepEqual(group({}),on);assert.deepEqual(group({crease:true}),on)
+ assert.deepEqual({edges,sharp,seam,creases,bevel},copies)
+})
+
+test('native bevel visibility independently masks weight, re-exposes crease then sharp, ordinary selection keeps edge IDs',()=>{
+ const edges=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]],hidden={v:new Set([6]),e:new Set()}
+ const sharp=[0,1,2],seam=[0],creases=[[0,.75],[1,.75],[3,.5]],bevel=[[0,.5],[1,.625],[2,.5],[4,.25],[5,.8]]
+ const copies=structuredClone({edges,sharp,seam,creases,bevel})
+ const plan=visibility=>nativeEdgeMarkerGroups(edges,hidden,sharp,seam,creases,bevel,visibility)
+ const kinds=v=>v.groups.map(g=>[g.kind,g.ids,g.strength])
+ assert.deepEqual(kinds(plan({})),[['seam',[0],1],['bevel',[1],159/255],['bevel',[2],127/255],['crease',[3],8/15],['bevel',[4],63/255]])
+ assert.deepEqual(kinds(plan({bevel:false})),[['seam',[0],1],['crease',[1],12/15],['sharp',[2],1],['crease',[3],8/15]])
+ assert.deepEqual(kinds(plan({bevel:false,crease:false})),[['seam',[0],1],['sharp',[1,2],1]])
+ assert.deepEqual(kinds(plan({bevel:true,crease:false})),[['seam',[0],1],['bevel',[1],159/255],['bevel',[2],127/255],['bevel',[4],63/255]])
+ assert.deepEqual([...plan({bevel:false}).markedIds],[0,1,2,3])
+ assert.deepEqual({edges,sharp,seam,creases,bevel},copies)
+})
+
+test('all four native visibility flags mask independently before marker priority, exhaustive 16 toggle combinations',()=>{
+ const edges=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]],hidden={v:new Set([6]),e:new Set()}
+ const sharp=[0,1,3],seam=[0],creases=[[0,.75],[1,.75],[2,.5],[5,.8]],bevel=[[0,.5],[2,.625],[5,.8]]
+ const copies=structuredClone({edges,sharp,seam,creases,bevel})
+ for(let mask=0;mask<16;mask++){
+   const visibility={crease:!!(mask&1),sharp:!!(mask&2),bevel:!!(mask&4),seam:!!(mask&8)}
+   const p=nativeEdgeMarkerGroups(edges,hidden,sharp,seam,creases,bevel,visibility)
+   const byId=new Map(p.groups.flatMap(g=>g.ids.map(i=>[i,g.kind])))
+   const expected=[
+     visibility.seam?'seam':visibility.bevel?'bevel':visibility.crease?'crease':visibility.sharp?'sharp':null,
+     visibility.crease?'crease':visibility.sharp?'sharp':null,
+     visibility.bevel?'bevel':visibility.crease?'crease':null,
+     visibility.sharp?'sharp':null,null,null
+   ]
+   assert.deepEqual(edges.map((_,i)=>byId.get(i)??null),expected)
+   assert.deepEqual([...p.markedIds],expected.flatMap((kind,i)=>kind?[i]:[]))
+ }
+ assert.deepEqual({edges,sharp,seam,creases,bevel},copies)
+})
