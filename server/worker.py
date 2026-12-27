@@ -1,5 +1,10 @@
 """Persistent Blender background worker. All coordinates are Blender object-local."""
 import bpy
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-97"))
+try:
+    from wireframe import apply_wireframe
+finally:
+    sys.path.pop(0)
 import bmesh
 import json
 import math
@@ -13,6 +18,11 @@ finally:
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-94"))
 try:
     from native_freestyle_edge import apply_freestyle_edge
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-98"))
+try:
+    from native_freestyle_face import apply_freestyle_face
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-96"))
@@ -7242,6 +7252,8 @@ def execute(p):
             selected=apply_freestyle_edge(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'edge_collapse':
             selected=apply_edge_collapse(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        elif op == 'freestyle_face':
+            selected=apply_freestyle_face(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'unsubdivide':
             selected=apply_unsubdivide(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'edge_slide':
@@ -7556,6 +7568,8 @@ def execute(p):
                         edge.select_set(True)
                     bm.select_history.add(keep[-1])
                     bpy.context.scene.tool_settings.mesh_select_mode=(False,True,False)
+                elif op == 'wireframe':
+                    selected = apply_wireframe(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
                 elif op == 'intersect_boolean':
                     selected = apply_intersect_boolean(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
                 elif op == 'smooth_laplacian':
