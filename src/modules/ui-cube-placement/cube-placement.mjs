@@ -329,9 +329,9 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const p=worldAt(e,basePlane(depthStage.scope),axisView)
     if(!p)return null
     const box=depthStage.scope.kind==='cube'
-    const bidirectional=axisView==='top'&&depthStage.scope.display==='object'
+    const bidirectional=axisView==='top'&&(depthStage.scope.display==='object'||depthStage.scope.display==='edit'&&box)
     const spec=bidirectional?topObjectSignedDepthSpec(depthStage.scope.kind,depthStage.footprint,depthStage.anchor,p):
-      (box?(depthStage.scope.display==='object'?cardinalBoxSignedMouseHeightSpec:cardinalBoxMouseHeightSpec):(depthStage.scope.display==='object'?cardinalCircularSignedMouseHeightSpec:cardinalCircularMouseHeightSpec))(depthStage.footprint,depthStage.anchor,p,axisView)
+      (box?cardinalBoxSignedMouseHeightSpec:(depthStage.scope.display==='object'?cardinalCircularSignedMouseHeightSpec:cardinalCircularMouseHeightSpec))(depthStage.footprint,depthStage.anchor,p,axisView)
     if(!spec)return {small:true}
     // For top orthographic view, flatten the upper rim into the base plane
     // then offset its display by depth along the native chosen diagonal.
