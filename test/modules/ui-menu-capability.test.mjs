@@ -1,0 +1,23 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {edgeMenuAllowed} from '../../src/modules/ui-edge-menu/edge-menu.mjs'
+import {faceMenuAllowed} from '../../src/modules/ui-face-menu/face-menu.mjs'
+
+test('UI-VISUAL-03 maps existing edge and face capabilities into native pointer menus',()=>{
+  const edgeScope={mode:'e',mesh:{edges:[[0,1]],faces:[],hidden:{v:[],e:[],f:[]}},ids:[0]}
+  const edge= edgeMenuAllowed(edgeScope,{screw:true})
+  assert.ok(edge.includes('SCREW'))
+  const faceScope={mode:'f',mesh:{faces:[[0,1,2]],hidden:{v:[],e:[],f:[]}},ids:[0]}
+  const face=faceMenuAllowed(faceScope,{wireframe:true,intersectBoolean:true})
+  assert.ok(face.includes('WIREFRAME'))
+  assert.ok(face.includes('INTERSECT_BOOLEAN'))
+})
+
+test('UI-VISUAL-03 keeps capability rows absent when flags are not granted',()=>{
+  const edgeScope={mode:'e',mesh:{edges:[[0,1]],faces:[],hidden:{v:[],e:[],f:[]}},ids:[0]}
+  assert.ok(!edgeMenuAllowed(edgeScope).includes('SCREW'))
+  const faceScope={mode:'f',mesh:{faces:[[0,1,2]],hidden:{v:[],e:[],f:[]}},ids:[0]}
+  const face=faceMenuAllowed(faceScope)
+  assert.ok(!face.includes('WIREFRAME'))
+  assert.ok(!face.includes('INTERSECT_BOOLEAN'))
+})
