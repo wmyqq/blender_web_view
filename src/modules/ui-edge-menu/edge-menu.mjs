@@ -85,7 +85,7 @@ export function edgeMenuAllowed(scope,{extrude=false,bevel=false,bridge=false,ro
  const m=scope?.mesh,ids=scope?.ids
  const nativeSubdivide=subdivideNative||subdivide&&m?.subdivideWireBlock===null&&Array.isArray(m.faces)&&m.faces.length===0&&
   Array.isArray(ids)&&ids.length>=1&&ids.length<=16&&new Set(ids).size===ids.length&&Array.isArray(m.subdivideWireCandidates)&&ids.every(i=>m.subdivideWireCandidates.includes(i))
- const enabled={EXTRUDE:extrude,BEVEL:bevel,BRIDGE:bridge,SCREW:screw,SUBDIVIDE:nativeSubdivide,ROTATE_CW:rotate,ROTATE_CCW:rotate,LOOP_CUT:loop,
+ const enabled={EXTRUDE:extrude,BEVEL:bevel,BRIDGE:bridge,SCREW:screw,EDGE_SPLIT:edgeSplit,SUBDIVIDE:nativeSubdivide,ROTATE_CW:rotate,ROTATE_CCW:rotate,LOOP_CUT:loop,
  BEVEL_WEIGHT:attribute,CREASE:attribute,UNSUBDIVIDE:unsubdivide&&unsubdividePreflight(m,ids),OFFSET_LOOPS:offsetLoops&&offsetEdgeLoopsPreflight(m,ids),FILL_HOLES:fillHoles&&fillHolesPreflight(m,ids),SHARPNESS_ANGLE:sharpnessAngle&&sharpnessAnglePreflight(m,ids),MARK_FREESTYLE:freestyleEdge&&freestyleEdgePreflight(m,ids),CLEAR_FREESTYLE:freestyleEdge&&freestyleEdgePreflight(m,ids),EDGE_COLLAPSE:edgeCollapse&&edgeCollapsePreflight(m,ids),MARK_SEAM:flags,CLEAR_SEAM:flags,MARK_SHARP:flags,CLEAR_SHARP:flags}
  return scope?.mode==='e'?edgeRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind):[]
 }
