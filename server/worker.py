@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-94"))
+try:
+    from native_freestyle_edge import apply_freestyle_edge
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-93"))
 try:
     from smooth_laplacian import apply_smooth_laplacian
@@ -7223,6 +7228,8 @@ def execute(p):
             selected=apply_sharpness_by_angle(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'offset_edge_loops':
             selected=apply_offset_edge_loops(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        elif op == 'freestyle_edge':
+            selected=apply_freestyle_edge(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'unsubdivide':
             selected=apply_unsubdivide(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'edge_slide':

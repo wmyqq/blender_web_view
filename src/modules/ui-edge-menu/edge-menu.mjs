@@ -23,8 +23,8 @@ export const edgeRows=Object.freeze([
  ['MARK_SHARP_VERTS','按顶点标记锐边','Mark Sharp from Vertices',false],
  ['CLEAR_SHARP_VERTS','按顶点清除锐边','Clear Sharp from Vertices',false],
  ['SHARPNESS_ANGLE','按角度设置锐边','Set Sharpness by Angle',true],
- ['MARK_FREESTYLE','标记 Freestyle 边','Mark Freestyle Edge',false,true],
- ['CLEAR_FREESTYLE','清除 Freestyle 边','Clear Freestyle Edge',false]
+ ['MARK_FREESTYLE','标记 Freestyle 边','Mark Freestyle Edge',true,true],
+ ['CLEAR_FREESTYLE','清除 Freestyle 边','Clear Freestyle Edge',true]
 ].map(([kind,label,english,route,separator=false])=>Object.freeze({kind,label,english,route,separator})))
 // MESH86 strict preflight: all visible edges of a closed quad manifold.
 export function unsubdividePreflight(mesh,ids){
@@ -64,12 +64,20 @@ export function fillHolesPreflight(mesh,ids){
  return ids.every(i=>Array.isArray(mesh.edges[i])&&mesh.edges[i].length===2&&mesh.edges[i].every(v=>!hv.has(v)))
 }
 
-export function edgeMenuAllowed(scope,{extrude=false,bevel=false,bridge=false,rotate=false,loop=false,attribute=false,flags=false,subdivide=false,subdivideNative=false,unsubdivide=false,sharpnessAngle=false,offsetLoops=false,fillHoles=false}={}){
+
+export function freestyleEdgePreflight(mesh,ids){
+ if(!mesh||!Array.isArray(mesh.edges)||!Array.isArray(mesh.faces)||!Array.isArray(ids)||ids.length<1||new Set(ids).size!==ids.length)return false
+ const hv=new Set(mesh.hidden?.v??[]),he=new Set(mesh.hidden?.e??[]),hf=new Set(mesh.hidden?.f??[])
+ if(he.size||hf.size||mesh.shapeKeysEnabled===true)return false
+ if(Array.isArray(mesh.modifierInfo)&&mesh.modifierInfo.some(m=>m.showViewport!==false))return false
+ return ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<mesh.edges.length&&!he.has(i)&&Array.isArray(mesh.edges[i])&&mesh.edges[i].length===2&&mesh.edges[i].every(v=>!hv.has(v)))
+}
+export function edgeMenuAllowed(scope,{extrude=false,bevel=false,bridge=false,rotate=false,loop=false,attribute=false,flags=false,subdivide=false,subdivideNative=false,unsubdivide=false,sharpnessAngle=false,offsetLoops=false,fillHoles=false,freestyleEdge=false}={}){
  const m=scope?.mesh,ids=scope?.ids
  const nativeSubdivide=subdivideNative||subdivide&&m?.subdivideWireBlock===null&&Array.isArray(m.faces)&&m.faces.length===0&&
   Array.isArray(ids)&&ids.length>=1&&ids.length<=16&&new Set(ids).size===ids.length&&Array.isArray(m.subdivideWireCandidates)&&ids.every(i=>m.subdivideWireCandidates.includes(i))
  const enabled={EXTRUDE:extrude,BEVEL:bevel,BRIDGE:bridge,SUBDIVIDE:nativeSubdivide,ROTATE_CW:rotate,ROTATE_CCW:rotate,LOOP_CUT:loop,
- BEVEL_WEIGHT:attribute,CREASE:attribute,UNSUBDIVIDE:unsubdivide&&unsubdividePreflight(m,ids),OFFSET_LOOPS:offsetLoops&&offsetEdgeLoopsPreflight(m,ids),FILL_HOLES:fillHoles&&fillHolesPreflight(m,ids),SHARPNESS_ANGLE:sharpnessAngle&&sharpnessAnglePreflight(m,ids),MARK_SEAM:flags,CLEAR_SEAM:flags,MARK_SHARP:flags,CLEAR_SHARP:flags}
+ BEVEL_WEIGHT:attribute,CREASE:attribute,UNSUBDIVIDE:unsubdivide&&unsubdividePreflight(m,ids),OFFSET_LOOPS:offsetLoops&&offsetEdgeLoopsPreflight(m,ids),FILL_HOLES:fillHoles&&fillHolesPreflight(m,ids),SHARPNESS_ANGLE:sharpnessAngle&&sharpnessAnglePreflight(m,ids),MARK_FREESTYLE:freestyleEdge&&freestyleEdgePreflight(m,ids),CLEAR_FREESTYLE:freestyleEdge&&freestyleEdgePreflight(m,ids),MARK_SEAM:flags,CLEAR_SEAM:flags,MARK_SHARP:flags,CLEAR_SHARP:flags}
  return scope?.mode==='e'?edgeRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind):[]
 }
 export function canOpenEdgeMenu(event,canvas){

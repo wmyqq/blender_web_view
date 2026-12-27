@@ -228,7 +228,7 @@ import {canOpenPivotPie,pivotActions} from './modules/ui-pivot-pie/pivot-pie.mjs
 import {canOpenModePie,modePieActions} from './modules/ui-mode-pie/mode-pie.mjs'
 import MergePointerMenu from './modules/ui-merge-menu/MergePointerMenu.vue'
 import EdgePointerMenu from './modules/ui-edge-menu/EdgePointerMenu.vue'
-import {edgeMenuAllowed,unsubdividePreflight,sharpnessAnglePreflight,offsetEdgeLoopsPreflight,fillHolesPreflight,canOpenEdgeMenu} from './modules/ui-edge-menu/edge-menu.mjs'
+import {edgeMenuAllowed,unsubdividePreflight,sharpnessAnglePreflight,offsetEdgeLoopsPreflight,fillHolesPreflight,freestyleEdgePreflight,canOpenEdgeMenu} from './modules/ui-edge-menu/edge-menu.mjs'
 import SimilarPointerMenu from './modules/ui-similar-menu/SimilarPointerMenu.vue'
 import {similarAllowed,canOpenSimilarMenu} from './modules/ui-similar-menu/similar-menu.mjs'
 import VertexPointerMenu from './modules/ui-vertex-menu/VertexPointerMenu.vue'
@@ -8801,7 +8801,7 @@ const edgeMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.
   revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
 const edgeMenuActions=computed(()=>edgeMenuAllowed(edgeMenuScope.value,{extrude:canExtrude.value,bevel:canBevel.value,
-  bridge:bridgeEdgeLoopsMenuAvailable.value||canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value,unsubdivide:canUnsubdivide.value,sharpnessAngle:canSharpnessAngle.value,offsetLoops:canOffsetLoops.value,fillHoles:canFillHoles.value,subdivide:subdivideWireMenuAvailable.value,subdivideNative:subdivideMeshMenuAvailable.value}))
+  bridge:bridgeEdgeLoopsMenuAvailable.value||canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value,unsubdivide:canUnsubdivide.value,sharpnessAngle:canSharpnessAngle.value,offsetLoops:canOffsetLoops.value,fillHoles:canFillHoles.value,freestyleEdge:freestyleEdgePreflight(mesh.value,sel.value),subdivide:subdivideWireMenuAvailable.value,subdivideNative:subdivideMeshMenuAvailable.value}))
 function edgeMenuModalPresent(){return modePieModalPresent(false,'edge')||vp?.hasGrab()}
 function cancelEdgeMenu(intent){if(edgeMenuRequest.value===intent)edgeMenuRequest.value=null}
 watch([edgeMenuScope,edgeMenuActions,canUnsubdivide,canSharpnessAngle,canOffsetLoops,canFillHoles,edgeMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
@@ -8847,6 +8847,10 @@ async function acceptEdgeMenu(kind,intent){
   if(kind==='BRIDGE')return bridgeEdgeLoopsMenuAvailable.value?openBridgeEdgeLoops():openBridgeRims()
   if(kind==='ROTATE_CW'||kind==='ROTATE_CCW')return runRotateSelectedEdge(kind==='ROTATE_CCW')
   if(kind==='LOOP_CUT')return quickCut()
+  if(kind==='MARK_FREESTYLE'||kind==='CLEAR_FREESTYLE'){
+    if(!freestyleEdgePreflight(mesh.value,sel.value))return false
+    return edit('freestyle_edge',{mode:'e',ids:[...sel.value],clear:kind==='CLEAR_FREESTYLE'},name.value)
+  }
   if(kind==='BEVEL_WEIGHT')return openEdgeBevelWeight()
   if(kind==='CREASE')return openEdgeCrease()
   if(kind==='UNSUBDIVIDE')return openUnsubdivide()
