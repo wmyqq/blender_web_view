@@ -12,7 +12,7 @@ export const edgeRows=Object.freeze([
  ['ROTATE_CCW','逆时针旋转边','Rotate Edge CCW',true],
  ['EDGE_SLIDE','边滑移','Edge Slide',false,true],
  ['LOOP_CUT','环切并滑移','Loop Cut and Slide',true],
- ['OFFSET_LOOPS','偏移边循环','Offset Edge Loops',false],
+ ['OFFSET_LOOPS','偏移边循环','Offset Edge Loops',true],
  ['BEVEL_WEIGHT','边倒角权重','Edge Bevel Weight',true,true],
  ['CREASE','边折痕','Edge Crease',true],
  ['MARK_SEAM','标记接缝','Mark Seam',true,true],
@@ -21,7 +21,7 @@ export const edgeRows=Object.freeze([
  ['CLEAR_SHARP','清除锐边','Clear Sharp',true],
  ['MARK_SHARP_VERTS','按顶点标记锐边','Mark Sharp from Vertices',false],
  ['CLEAR_SHARP_VERTS','按顶点清除锐边','Clear Sharp from Vertices',false],
- ['SHARPNESS_ANGLE','按角度设置锐边','Set Sharpness by Angle',false],
+ ['SHARPNESS_ANGLE','按角度设置锐边','Set Sharpness by Angle',true],
  ['MARK_FREESTYLE','标记 Freestyle 边','Mark Freestyle Edge',false,true],
  ['CLEAR_FREESTYLE','清除 Freestyle 边','Clear Freestyle Edge',false]
 ].map(([kind,label,english,route,separator=false])=>Object.freeze({kind,label,english,route,separator})))
@@ -38,12 +38,28 @@ export function unsubdividePreflight(mesh,ids){
    mesh.edges.every((e,i)=>Array.isArray(e)&&e.length===2&&e.every(v=>Number.isSafeInteger(v)&&!hv.has(v)))
 }
 
-export function edgeMenuAllowed(scope,{extrude=false,bevel=false,bridge=false,rotate=false,loop=false,attribute=false,flags=false,subdivide=false,subdivideNative=false,unsubdivide=false}={}){
+// MESH87/88 strict UI preflights mirror native leaf admission.
+export function sharpnessAnglePreflight(mesh,ids){
+ if(!mesh||!Array.isArray(mesh.edges)||!Array.isArray(mesh.faces)||!Array.isArray(ids)||ids.length!==mesh.edges.length||ids.some((id,i)=>id!==i))return false
+ const hE=new Set(mesh.hidden?.e??[]),hF=new Set(mesh.hidden?.f??[])
+ return !hE.size&&!hF.size&&ids.length>0
+}
+export function offsetEdgeLoopsPreflight(mesh,ids){
+ if(!mesh||!Array.isArray(mesh.edges)||!Array.isArray(mesh.faces)||!Array.isArray(ids)||ids.length<1||ids.length>64||new Set(ids).size!==ids.length)return false
+ const hV=new Set(mesh.hidden?.v??[]),hE=new Set(mesh.hidden?.e??[]),hF=new Set(mesh.hidden?.f??[])
+ if(hF.size||ids.some(i=>!Number.isSafeInteger(i)||i<0||i>=mesh.edges.length||hE.has(i)))return false
+ if(mesh.uvInfo?.maps?.length||mesh.shapeKeysEnabled===true)return false
+ if(Array.isArray(mesh.modifierInfo)&&mesh.modifierInfo.some(m=>m.showViewport!==false))return false
+ return mesh.faces.every(f=>Array.isArray(f)&&f.length===4&&!f.some(v=>hV.has(v)))&&
+   ids.every(i=>Array.isArray(mesh.edges[i])&&mesh.edges[i].length===2&&mesh.edges[i].every(v=>!hV.has(v)))
+}
+
+export function edgeMenuAllowed(scope,{extrude=false,bevel=false,bridge=false,rotate=false,loop=false,attribute=false,flags=false,subdivide=false,subdivideNative=false,unsubdivide=false,sharpnessAngle=false,offsetLoops=false}={}){
  const m=scope?.mesh,ids=scope?.ids
  const nativeSubdivide=subdivideNative||subdivide&&m?.subdivideWireBlock===null&&Array.isArray(m.faces)&&m.faces.length===0&&
   Array.isArray(ids)&&ids.length>=1&&ids.length<=16&&new Set(ids).size===ids.length&&Array.isArray(m.subdivideWireCandidates)&&ids.every(i=>m.subdivideWireCandidates.includes(i))
  const enabled={EXTRUDE:extrude,BEVEL:bevel,BRIDGE:bridge,SUBDIVIDE:nativeSubdivide,ROTATE_CW:rotate,ROTATE_CCW:rotate,LOOP_CUT:loop,
- BEVEL_WEIGHT:attribute,CREASE:attribute,UNSUBDIVIDE:unsubdivide&&unsubdividePreflight(m,ids),MARK_SEAM:flags,CLEAR_SEAM:flags,MARK_SHARP:flags,CLEAR_SHARP:flags}
+ BEVEL_WEIGHT:attribute,CREASE:attribute,UNSUBDIVIDE:unsubdivide&&unsubdividePreflight(m,ids),OFFSET_LOOPS:offsetLoops&&offsetEdgeLoopsPreflight(m,ids),SHARPNESS_ANGLE:sharpnessAngle&&sharpnessAnglePreflight(m,ids),MARK_SEAM:flags,CLEAR_SEAM:flags,MARK_SHARP:flags,CLEAR_SHARP:flags}
  return scope?.mode==='e'?edgeRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind):[]
 }
 export function canOpenEdgeMenu(event,canvas){

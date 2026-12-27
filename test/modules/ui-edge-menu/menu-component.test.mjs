@@ -94,3 +94,14 @@ test('compiled native SUBDIVIDE row remains disabled without a matching scoped a
  assert.deepEqual(h.events.at(-1),['choose','SUBDIVIDE',req])
  assert.equal(h.a.choose('SUBDIVIDE'),false)
 })
+
+test('MESH87/88 advanced edge rows stay disabled without capability and emit one intent when enabled',async t=>{
+ const req={key:'advanced'}
+ const disabled=mount(t);assert.ok(disabled.open(req,['CREASE']));await disabled.flush()
+ for(const id of ['SHARPNESS_ANGLE','OFFSET_LOOPS'])assert.equal(disabled.rows().find(r=>kind(r)===id).props.disabled,true)
+ disabled.press('Escape');await disabled.flush()
+ for(const id of ['SHARPNESS_ANGLE','OFFSET_LOOPS']){
+  const h=mount(t);assert.ok(h.open(req,[id]));await h.flush();const row=h.rows().find(r=>kind(r)===id)
+  assert.equal(row.props.disabled,false);row.props.onClick();await h.flush();assert.deepEqual(h.events.at(-1),['choose',id,req])
+ }
+})

@@ -228,7 +228,7 @@ import {canOpenPivotPie,pivotActions} from './modules/ui-pivot-pie/pivot-pie.mjs
 import {canOpenModePie,modePieActions} from './modules/ui-mode-pie/mode-pie.mjs'
 import MergePointerMenu from './modules/ui-merge-menu/MergePointerMenu.vue'
 import EdgePointerMenu from './modules/ui-edge-menu/EdgePointerMenu.vue'
-import {edgeMenuAllowed,unsubdividePreflight,canOpenEdgeMenu} from './modules/ui-edge-menu/edge-menu.mjs'
+import {edgeMenuAllowed,unsubdividePreflight,sharpnessAnglePreflight,offsetEdgeLoopsPreflight,canOpenEdgeMenu} from './modules/ui-edge-menu/edge-menu.mjs'
 import SimilarPointerMenu from './modules/ui-similar-menu/SimilarPointerMenu.vue'
 import {similarAllowed,canOpenSimilarMenu} from './modules/ui-similar-menu/similar-menu.mjs'
 import VertexPointerMenu from './modules/ui-vertex-menu/VertexPointerMenu.vue'
@@ -2618,7 +2618,7 @@ function modePieModalPresent(excludeCollapse=false,owner='view',reactiveOnly=fal
     gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
     bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
     extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-    vertexCreaseOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
+    vertexCreaseOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
     vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()
 }
 function launchModePie(canvas,point){
@@ -7060,6 +7060,8 @@ const opCatalog=computed(()=>{
   add('to-sphere','球形化',['To Sphere','球体化'],'网格 › 变换',!!sphereEligible.value,openSphere,'Shift+Alt+S',
     '全部选中 3–64 顶点的凸平面或闭合凸壳，使用当前中点／游标枢轴。')
   add('loop','环切',['Loop Cut','Ctrl+R'],'网格 › 边',editMesh,quickCut,'Ctrl+R')
+  add('sharpness-by-angle','按角度设置锐边…',['Set Sharpness by Angle','按角度设置锐边'],'网格 › 边',canSharpnessAngle.value,openSharpnessAngle,'','原生按角度设置锐边，角度范围 0–π，支持 Extend。')
+  add('offset-edge-loops','偏移边循环…',['Offset Edge Loops','偏移边循环'],'网格 › 边',canOffsetLoops.value,openOffsetLoops,'','原生偏移边循环，支持封端端点。')
   add('unsubdivide-edges','反细分边…',['Un-Subdivide','反细分'],'网格 › 边',canUnsubdivide.value,openUnsubdivide,'','仅支持全选、封闭、完全可见的四边面网格；确认时选择 1 或 2 次迭代。')
   add('edge-bevel-weight','边倒角权重…',['Edge Bevel Weight','Bevel Weight','设置边倒角权重'],'网格 › 边',canEdgeCrease.value,openEdgeBevelWeight,'','Edge Bevel Weight：设置绝对边权重，供权重限制的倒角修改器使用，不直接倒角。')
   add('beautify-faces','优化填充面…',['Beautify Faces','优化填充'],'网格 › 面',canBeautifyFaces.value,runBeautifyFaces,'','仅支持两个共享一条边的可见三角面，先通过原生预检。')
@@ -7396,7 +7398,7 @@ watch(activeOp,row=>{
 
 function openOperatorSearch(){
   if(gltfExportOpen.value||meshFormatExportOpen.value||refImageDialog.value.open||objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
-      vertexCreaseOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||dissolveFacesDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
+      vertexCreaseOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||dissolveFacesDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
       addDialog.value||primitiveHeightDraft.value||vp?.hasGrab()||tool.value!=='select')return false
   opSearchQuery.value='';opSearchIndex.value=0;opSearchOpen.value=true
   return true
@@ -7802,7 +7804,7 @@ function keyboard(e){
       !e.target.closest('input,select,textarea,[role="dialog"]')&&openOperatorSearch()){
     e.preventDefault();return
   }
-  if(vertexCreaseOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value)return
+  if(vertexCreaseOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value)return
   if(numericTransform.value&&!e.target.closest('input,select,textarea,[role="menu"],[role="dialog"]')){if(numericTransformKey(e))e.preventDefault();return}
   const keypadPan=e.target.matches('canvas')&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
     ['Numpad2','Numpad4','Numpad6','Numpad8'].includes(e.code)
@@ -8641,7 +8643,7 @@ const pivotPieContext=computed(()=>{
      bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||
      sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||
      degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-     vertexCreaseOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||
+     vertexCreaseOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||
      sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||
      weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value)return null
   return JSON.stringify([vertexGroupDocumentEpoch.value,state.value.revision,workspace.value,name.value,display.value,
@@ -8746,6 +8748,20 @@ async function acceptVertexMenu(kind,intent){
 }
 
 // UI18: native Edge menu, deliberately scoped to a current explicit Edge selection.
+const sharpnessAngleOpen=ref(false),sharpnessAngle=ref(Math.PI/2),sharpnessExtend=ref(false),sharpnessDraft=shallowRef(null)
+const canSharpnessAngle=computed(()=>state.value?.sharpnessByAngleEnabled===true&&canTopologyPreview.value&&mode.value==='e'&&sharpnessAnglePreflight(mesh.value,sel.value))
+const sharpnessMatching=computed(()=>{const d=sharpnessDraft.value;return !!d&&canSharpnessAngle.value&&d.revision===state.value?.revision&&d.object===name.value&&d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])})
+function openSharpnessAngle(){if(!canSharpnessAngle.value||sharpnessAngleOpen.value||modePieModalPresent(false,'sharpness-angle',true)||vp?.hasGrab())return falsesharpnessDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]};sharpnessAngleOpen.value=true;return true}
+function cancelSharpnessAngle(){sharpnessAngleOpen.value=false;sharpnessDraft.value=null}
+function applySharpnessAngle(){if(!sharpnessMatching.value||!Number.isFinite(sharpnessAngle.value)||sharpnessAngle.value<0||sharpnessAngle.value>Math.PI){cancelSharpnessAngle();return false}const d=sharpnessDraft.value,a=sharpnessAngle.value,e=sharpnessExtend.value;cancelSharpnessAngle();return edit('sharpness_by_angle',{mode:'e',ids:[...d.ids],angle:a,extend:e},d.object)}
+watch(sharpnessMatching,ok=>{if(sharpnessAngleOpen.value&&!ok)cancelSharpnessAngle()},{flush:'sync'})
+const offsetLoopsOpen=ref(false),offsetCapEndpoint=ref(false),offsetLoopsDraft=shallowRef(null)
+const canOffsetLoops=computed(()=>state.value?.offsetEdgeLoopsEnabled===true&&canTopologyPreview.value&&mode.value==='e'&&offsetEdgeLoopsPreflight(mesh.value,sel.value))
+const offsetLoopsMatching=computed(()=>{const d=offsetLoopsDraft.value;return !!d&&canOffsetLoops.value&&d.revision===state.value?.revision&&d.object===name.value&&d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])})
+function openOffsetLoops(){if(!canOffsetLoops.value||offsetLoopsOpen.value||modePieModalPresent(false,'offset-loops',true)||vp?.hasGrab())return false;offsetLoopsDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]};offsetCapEndpoint.value=false;offsetLoopsOpen.value=true;return true}
+function cancelOffsetLoops(){offsetLoopsOpen.value=false;offsetLoopsDraft.value=null}
+function applyOffsetLoops(){if(!offsetLoopsMatching.value){cancelOffsetLoops();return false}const d=offsetLoopsDraft.value,c=offsetCapEndpoint.value;cancelOffsetLoops();return edit('offset_edge_loops',{mode:'e',ids:[...d.ids],capEndpoint:c},d.object)}
+watch(offsetLoopsMatching,ok=>{if(offsetLoopsOpen.value&&!ok)cancelOffsetLoops()},{flush:'sync'})
 const unsubdivideOpen=ref(false),unsubdivideIterations=ref(1),unsubdivideDraft=shallowRef(null)
 const canUnsubdivide=computed(()=>state.value?.unsubdivideEnabled===true&&canTopologyPreview.value&&mode.value==='e'&&
   !localTarget.value&&pendingFrame.value===null&&unsubdividePreflight(mesh.value,sel.value))
@@ -8770,10 +8786,10 @@ const edgeMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.
   revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
 const edgeMenuActions=computed(()=>edgeMenuAllowed(edgeMenuScope.value,{extrude:canExtrude.value,bevel:canBevel.value,
-  bridge:bridgeEdgeLoopsMenuAvailable.value||canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value,unsubdivide:canUnsubdivide.value,subdivide:subdivideWireMenuAvailable.value,subdivideNative:subdivideMeshMenuAvailable.value}))
+  bridge:bridgeEdgeLoopsMenuAvailable.value||canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value,unsubdivide:canUnsubdivide.value,sharpnessAngle:canSharpnessAngle.value,offsetLoops:canOffsetLoops.value,subdivide:subdivideWireMenuAvailable.value,subdivideNative:subdivideMeshMenuAvailable.value}))
 function edgeMenuModalPresent(){return modePieModalPresent(false,'edge')||vp?.hasGrab()}
 function cancelEdgeMenu(intent){if(edgeMenuRequest.value===intent)edgeMenuRequest.value=null}
-watch([edgeMenuScope,edgeMenuActions,canUnsubdivide,edgeMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
+watch([edgeMenuScope,edgeMenuActions,canUnsubdivide,canSharpnessAngle,canOffsetLoops,edgeMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
   const intent=edgeMenuRequest.value
   if(intent&&(blocked||view!==intent.view||proj!==intent.projection||!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
     edgeMenuRequest.value=null;edgeMenu.value?.close({restoreFocus:false})
@@ -8819,6 +8835,8 @@ async function acceptEdgeMenu(kind,intent){
   if(kind==='BEVEL_WEIGHT')return openEdgeBevelWeight()
   if(kind==='CREASE')return openEdgeCrease()
   if(kind==='UNSUBDIVIDE')return openUnsubdivide()
+  if(kind==='SHARPNESS_ANGLE')return openSharpnessAngle()
+  if(kind==='OFFSET_LOOPS')return openOffsetLoops()
   if(kind==='MARK_SEAM'||kind==='CLEAR_SEAM')return runEdgeSeam(kind==='MARK_SEAM')
   if(kind==='MARK_SHARP'||kind==='CLEAR_SHARP')return runEdgeSharp(kind==='MARK_SHARP')
   return false
@@ -8914,7 +8932,7 @@ function objectDeleteCompeting(allowSearch=false,allowObjectContext=false){
     gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
     bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
     extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-    vertexCreaseOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
+    vertexCreaseOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
     vp?.hasGrab()||vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()
 }
 function objectDeleteLiveState(allowBusy=false,allowSearch=false,allowObjectContext=false){
@@ -10646,6 +10664,8 @@ function runEditViewportAux(id){
     </DialogPortal>
   </DialogRoot>
 
+  <DialogRoot v-model:open="sharpnessAngleOpen"><DialogPortal><DialogOverlay class="veil inset-veil"/><DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}"><DialogTitle>按角度设置锐边</DialogTitle><DialogDescription>将当前全选边按 Blender 原生角度规则设置锐边。确认前不写入存档。</DialogDescription><form @submit.prevent="applySharpnessAngle"><label>角度（0–π 弧度）<input v-model.number="sharpnessAngle" type="number" min="0" max="3.141592653589793" step="any" required aria-label="锐边角度"/></label><label><input v-model="sharpnessExtend" type="checkbox"/> Extend（保留已有锐边）</label><div class="dialog-actions"><button type="button" @click="cancelSharpnessAngle">取消</button><button class="apply" type="submit" :disabled="!sharpnessMatching||!Number.isFinite(sharpnessAngle)||sharpnessAngle<0||sharpnessAngle>Math.PI">应用</button></div></form></DialogContent></DialogPortal></DialogRoot>
+  <DialogRoot v-model:open="offsetLoopsOpen"><DialogPortal><DialogOverlay class="veil inset-veil"/><DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}"><DialogTitle>偏移边循环</DialogTitle><DialogDescription>使用 Blender 原生 Offset Edge Loops。确认前不写入存档。</DialogDescription><label><input v-model="offsetCapEndpoint" type="checkbox"/> 封端端点（Cap Endpoint）</label><div class="dialog-actions"><button type="button" @click="cancelOffsetLoops">取消</button><button class="apply" type="button" :disabled="!offsetLoopsMatching" @click="applyOffsetLoops">应用</button></div></DialogContent></DialogPortal></DialogRoot>
   <DialogRoot v-model:open="unsubdivideOpen">
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
       <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">

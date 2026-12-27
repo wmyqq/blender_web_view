@@ -5,6 +5,16 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-87"))
+try:
+    from sharpness_by_angle import apply_sharpness_by_angle
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-88"))
+try:
+    from native_offset_edge_loops import apply_offset_edge_loops
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-86"))
 try:
     from unsubdivide import apply_unsubdivide
@@ -7183,7 +7193,11 @@ def execute(p):
         ob = obj_named(p.get('object'))
         require(editable(ob) or op=='object_transform' and shared_transform_allowed(ob),
                 "共享网格、链接及库覆盖几何、形态键暂时只读")
-        if op == 'unsubdivide':
+        if op == 'sharpness_by_angle':
+            selected=apply_sharpness_by_angle(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        elif op == 'offset_edge_loops':
+            selected=apply_offset_edge_loops(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        elif op == 'unsubdivide':
             selected=apply_unsubdivide(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'edge_slide':
             selected=apply_edge_slide(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
