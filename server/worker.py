@@ -4795,8 +4795,8 @@ def primitive_into_edit_mesh(ob, data):
             elif data['placement']=='TOP_ORTHO_EDIT_ICO_SPHERE':verify_transformed_edit_ico_sphere(ob,data,original_matrix)
             elif data['placement']=='TOP_ORTHO_EDIT_CYLINDER':verify_transformed_edit_cylinder(ob,data,original_matrix)
             else:verify_transformed_edit_cone(ob,data,original_matrix)
-    if cylinder_depth or cone_depth:
-        # F9's generic replay drops placement-specific constraints. Fence only this new card.
+    if cardinal_box or cylinder_depth or cone_depth:
+        # Generic F9 replay drops native pointer-placement provenance. Protect all three independent-depth lanes.
         settings['f9Disabled']=True
     return settings,selection
 

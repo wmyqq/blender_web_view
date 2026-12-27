@@ -400,7 +400,7 @@ async function op(raw){
        adjust.name!==raw.object||adjust.kind!==raw.data?.kind||
        (adjust.geometryMode||'object')!==(raw.data?.geometryMode||'object')))
     throw fail(409,'只可以调整当前最后一次添加的几何体');
-  if(adjust?.geometryMode==='edit'&&adjust.f9Disabled===true)
+  if(adjust?.geometryMode==='edit'&&(adjust.f9Disabled===true||adjust.kind==='cube'&&adjust.params?.width!==undefined))
     throw fail(409,'此编辑拖放暂不支持 F9 重算；请撤销后重新放置');
   const vid=randomUUID();
   const output=versionFile(vid);
