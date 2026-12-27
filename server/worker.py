@@ -4192,12 +4192,26 @@ CARDINAL_OBJECT_CYLINDER_PLACEMENT={
 CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT={
     **{k+'_DEPTH':v for k,v in CARDINAL_OBJECT_CYLINDER_PLACEMENT.items()},
     'TOP_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':('顶视远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
+    'TOP_ORTHO_OBJECT_CYLINDER_CENTER_DEPTH':('顶视居中',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
+    'TOP_ORTHO_OBJECT_CYLINDER_CENTER_AWAY_DEPTH':('顶视居中远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
+    'TOP_ORTHO_OBJECT_CYLINDER_CENTER_BASE_DEPTH':('顶视居中圆底',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
+    'TOP_ORTHO_OBJECT_CYLINDER_CENTER_BASE_AWAY_DEPTH':('顶视居中圆底远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
     'FRONT_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
     'BACK_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
     'RIGHT_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
     'LEFT_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
     'BOTTOM_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':('底视远向',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
 }
+# Reuse each signed, verified native orientation for the two distinct
+# Alt-origin paths. Center-depth validates the cursor plane; center-base
+# retains the existing signed start-plane depth contract.
+CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT.update({
+    marker+suffix:CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT[marker+native_suffix]
+    for marker in CARDINAL_OBJECT_CYLINDER_PLACEMENT
+    for native_suffix,suffix in (
+        ('_DEPTH','_CENTER_DEPTH'),('_AWAY_DEPTH','_CENTER_AWAY_DEPTH'),
+        ('_DEPTH','_CENTER_BASE_DEPTH'),('_AWAY_DEPTH','_CENTER_BASE_AWAY_DEPTH'))
+})
 
 def validate_cardinal_ortho_object_cylinder(data):
     independent=data['placement'] in CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT
@@ -4214,10 +4228,11 @@ def validate_cardinal_ortho_object_cylinder(data):
     require(independent or depth==radius*2,f"{label}正交圆柱体高度必须等于直径")
     half=depth/2
     position=coords(data.get('at'))
-    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*half,0,0)).x
+    centered=data['placement'].endswith(('_CENTER_DEPTH','_CENTER_AWAY_DEPTH'))
+    expected=Vector((bpy.context.scene.cursor.location[axis]+(0 if centered else sign*half),0,0)).x
     axis_name='XYZ'[axis]
     direction=('+' if sign>0 else '−')+axis_name
-    require(position[axis]==expected,f"{label}正交圆柱体必须从原生游标 {axis_name} 朝 {direction} 放置")
+    require(position[axis]==expected,f"{label}正交圆柱体中心必须在原生游标平面" if centered else f"{label}正交圆柱体必须从原生游标 {axis_name} 朝 {direction} 放置")
     extents=[half if i==axis else radius for i in range(3)]
     require(all(abs(v)+h<=10000 and Vector((v-h,0,0)).x!=Vector((v+h,0,0)).x for v,h in zip(position,extents)),
             f"{label}正交圆柱体超出有效世界范围")
@@ -4263,12 +4278,25 @@ CARDINAL_OBJECT_CONE_PLACEMENT={
 CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT={
     **{k+'_DEPTH':v for k,v in CARDINAL_OBJECT_CONE_PLACEMENT.items()},
     'TOP_ORTHO_OBJECT_CONE_AWAY_DEPTH':('顶视远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
+    'TOP_ORTHO_OBJECT_CONE_CENTER_DEPTH':('顶视居中',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
+    'TOP_ORTHO_OBJECT_CONE_CENTER_AWAY_DEPTH':('顶视居中远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
+    'TOP_ORTHO_OBJECT_CONE_CENTER_BASE_DEPTH':('顶视居中圆底',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
+    'TOP_ORTHO_OBJECT_CONE_CENTER_BASE_AWAY_DEPTH':('顶视居中圆底远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
     'FRONT_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
     'BACK_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
     'RIGHT_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
     'LEFT_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
     'BOTTOM_ORTHO_OBJECT_CONE_AWAY_DEPTH':('底视远向',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
 }
+# The signed native cone basis determines the actual apex direction.
+# Apply centered origin markers to that basis without altering other lanes.
+CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT.update({
+    marker+suffix:CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT[marker+native_suffix]
+    for marker in CARDINAL_OBJECT_CONE_PLACEMENT
+    for native_suffix,suffix in (
+        ('_DEPTH','_CENTER_DEPTH'),('_AWAY_DEPTH','_CENTER_AWAY_DEPTH'),
+        ('_DEPTH','_CENTER_BASE_DEPTH'),('_AWAY_DEPTH','_CENTER_BASE_AWAY_DEPTH'))
+})
 
 def validate_cardinal_ortho_object_cone(data):
     independent=data['placement'] in CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT
@@ -4286,10 +4314,11 @@ def validate_cardinal_ortho_object_cone(data):
     require(independent or depth==radius*2,f"{label}正交圆锥体高度必须等于底直径")
     half=depth/2
     position=coords(data.get('at'))
-    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*half,0,0)).x
+    centered=data['placement'].endswith(('_CENTER_DEPTH','_CENTER_AWAY_DEPTH'))
+    expected=Vector((bpy.context.scene.cursor.location[axis]+(0 if centered else sign*half),0,0)).x
     axis_name='XYZ'[axis]
     direction=('+' if sign>0 else '−')+axis_name
-    require(position[axis]==expected,f"{label}正交圆锥体必须从原生游标 {axis_name} 朝 {direction} 放置")
+    require(position[axis]==expected,f"{label}正交圆锥体中心必须在原生游标平面" if centered else f"{label}正交圆锥体必须从原生游标 {axis_name} 朝 {direction} 放置")
     extents=[half if i==axis else radius for i in range(3)]
     require(all(abs(v)+h<=10000 and Vector((v-h,0,0)).x!=Vector((v+h,0,0)).x for v,h in zip(position,extents)),
             f"{label}正交圆锥体超出有效世界范围")

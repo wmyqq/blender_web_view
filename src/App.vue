@@ -3410,7 +3410,8 @@ function cubePlacementPreview(spec){
   if(circularCardinal){
     const direction=(circularCardinal.sign*(spec?.height<0?-1:1)>0?'+':'−')+'XYZ'[circularCardinal.axis]
     const farDirection=(circularCardinal.sign>0?'−':'+')+'XYZ'[circularCardinal.axis]
-    status.value=spec?.stage==='depth'?(spec.height===null?'圆形底面已锁定 · 向屏幕右上定 '+direction+(scope.display==='object'||scope.display==='edit'?'／左下定 '+farDirection:'')+' 深度 · Esc取消 · 未写入存档':'斜投影定深 '+direction+' '+Math.abs(spec.height).toFixed(4)+' · 再次按左键原生创建，Esc取消 · 未写入存档'):(spec?primitivePlacementLabels[scope.kind]+'底面半径 '+spec.radius.toFixed(4)+' · 松开锁定，鼠标定深 · 未写入存档':'拖出有效圆形底面 · 未写入存档')
+    const centeredRound=scope.display==='object'&&(scope.kind==='cylinder'||scope.kind==='cone')
+    status.value=spec?.stage==='depth'?(spec.height===null?'圆形底面已锁定 · 向屏幕右上定 '+direction+(scope.display==='object'||scope.display==='edit'?'／左下定 '+farDirection:'')+' 深度'+(centeredRound?' · Alt临时居中':'')+' · Esc取消 · 未写入存档':'斜投影定深 '+direction+' '+Math.abs(spec.height).toFixed(4)+(spec.centered?' · 居中定深（总高）':'')+' · 再次按左键原生创建，Esc取消 · 未写入存档'):(spec?primitivePlacementLabels[scope.kind]+'底面半径 '+spec.radius.toFixed(4)+(spec.baseCentered?' · 起点居中':'')+' · 松开锁定，鼠标定深 · 未写入存档':'拖出有效圆形底面 · 未写入存档')
     return
   }
   const boxCardinal=scope.kind==='cube'&&scope.mouseDepth?(scope.display==='edit'?cardinalEditBoxPlacement:cardinalObjectBoxPlacement)[scope.view]:null
@@ -3421,7 +3422,7 @@ function cubePlacementPreview(spec){
     return
   }
   if(scope.mouseDepth&&(scope.rectangle||scope.kind==='cylinder'||scope.kind==='cone')&&scope.display==='object'&&scope.view==='top'&&spec?.stage==='depth'){
-    status.value=spec.height===null?'底面已锁定 · 向屏幕右上定 +Z／左下定 −Z 深度'+(scope.kind==='cube'?' · Alt临时居中／Shift固定比例（可组合）':'')+'，Esc取消 · 未写入存档':
+    status.value=spec.height===null?'底面已锁定 · 向屏幕右上定 +Z／左下定 −Z 深度'+(scope.kind==='cube'?' · Alt临时居中／Shift固定比例（可组合）':(scope.kind==='cylinder'||scope.kind==='cone')?' · Alt临时居中':'')+'，Esc取消 · 未写入存档':
       '斜投影定深 '+(spec.height<0?'−Z ':'+Z ')+Math.abs(spec.height).toFixed(4)+(spec.centered?(spec.fixedAspect?' · 居中固定比例深度':' · 居中定深（总高）'):spec.fixedAspect?' · 固定比例深度':'')+' · 再次按左键原生创建，Esc取消 · 未写入存档'
     return
   }
@@ -3431,7 +3432,7 @@ function cubePlacementPreview(spec){
     return
   }
   if(scope.mouseDepth){
-    status.value=scope.rectangle?(spec?'长方体底面 X '+spec.width.toFixed(4)+' × Y '+spec.depth.toFixed(4)+(spec.baseCentered?(spec.baseFixed?' · 起点居中正方形':' · 起点居中'):spec.baseFixed?' · 固定正方形底面':'')+' · 松开锁定，鼠标定高 · 未写入存档':'拖出有效矩形底面 · 未写入存档'):(spec?primitivePlacementLabels[scope.kind]+'底面半径 '+spec.radius.toFixed(4)+' · 松开锁定，鼠标定高 · 未写入存档':'拖出有效圆形底面 · 未写入存档')
+    status.value=scope.rectangle?(spec?'长方体底面 X '+spec.width.toFixed(4)+' × Y '+spec.depth.toFixed(4)+(spec.baseCentered?(spec.baseFixed?' · 起点居中正方形':' · 起点居中'):spec.baseFixed?' · 固定正方形底面':'')+' · 松开锁定，鼠标定高 · 未写入存档':'拖出有效矩形底面 · 未写入存档'):(spec?primitivePlacementLabels[scope.kind]+'底面半径 '+spec.radius.toFixed(4)+(spec.baseCentered?' · 起点居中':'')+' · 松开锁定，鼠标定高 · 未写入存档':'拖出有效圆形底面 · 未写入存档')
     return
   }
   if(scope.independentCylinder){
@@ -3587,13 +3588,15 @@ function commitCubePlacement(scope,spec){
   if(coneCardinal){
     const radius=spec?.radius,depth=spec?.depth,{axis,sign,marker,rotation}=coneCardinal,independent=scope.mouseDepth
     const half=depth/2,depthSign=spec?.depthSign??1,away=independent&&depthSign===-1
+    const centered=independent&&spec?.centerDepth===true,centerBase=independent&&spec?.centerBase===true
+    const placement=independent?marker+(centered?(away?'_CENTER_AWAY_DEPTH':'_CENTER_DEPTH'):centerBase?(away?'_CENTER_BASE_AWAY_DEPTH':'_CENTER_BASE_DEPTH'):(away?'_AWAY_DEPTH':'_DEPTH')):marker
     const valid=scope===cubePlacementScope()&&camera.value===scope.view&&
       Number.isFinite(radius)&&radius>=.0001&&radius<=(independent?1000:500)&&Number.isFinite(depth)&&depth>=.0001&&depth<=1000&&(independent||depth===radius*2)&&
       Array.isArray(spec.at)&&spec.at.length===3&&spec.at.every((n,i)=>Number.isFinite(n)&&Math.abs(n)+(i===axis?half:radius)<=10000)&&
-      (independent?[1,-1].includes(depthSign):depthSign===1)&&spec.at[axis]===Math.fround(scope.cursor[axis]+sign*depthSign*half)&&!modePieModalPresent()
+      (independent?[1,-1].includes(depthSign):depthSign===1)&&spec.at[axis]===Math.fround(scope.cursor[axis]+(centered?0:sign*depthSign*half))&&!modePieModalPresent()
     if(!valid){cancelCubePlacement('正交圆锥体放置已失效');return}
     cubePlacementIntent.value=null;tool.value='select'
-    void edit('primitive',{kind:'cone',geometryMode:'object',selectMode:mode.value,placement:independent?marker+(away?'_AWAY_DEPTH':'_DEPTH'):marker,
+    void edit('primitive',{kind:'cone',geometryMode:'object',selectMode:mode.value,placement,
       params:{radius1:radius,radius2:0,depth,vertices:32,end_fill_type:'NGON',uv:true},at:spec.at,rotation:away?awayPlacementRotation(scope.view,cardinalObjectConePlacement):rotation})
     return
   }
@@ -3601,13 +3604,15 @@ function commitCubePlacement(scope,spec){
   if(cylinderCardinal){
     const radius=spec?.radius,depth=spec?.depth,{axis,sign,marker,rotation}=cylinderCardinal,independent=scope.mouseDepth
     const half=depth/2,depthSign=spec?.depthSign??1,away=independent&&depthSign===-1
+    const centered=independent&&spec?.centerDepth===true,centerBase=independent&&spec?.centerBase===true
+    const placement=independent?marker+(centered?(away?'_CENTER_AWAY_DEPTH':'_CENTER_DEPTH'):centerBase?(away?'_CENTER_BASE_AWAY_DEPTH':'_CENTER_BASE_DEPTH'):(away?'_AWAY_DEPTH':'_DEPTH')):marker
     const valid=scope===cubePlacementScope()&&camera.value===scope.view&&
       Number.isFinite(radius)&&radius>=.0001&&radius<=(independent?1000:500)&&Number.isFinite(depth)&&depth>=.0001&&depth<=1000&&(independent?scope.independentCylinder:depth===radius*2)&&
       Array.isArray(spec.at)&&spec.at.length===3&&spec.at.every((n,i)=>Number.isFinite(n)&&Math.abs(n)+(i===axis?half:radius)<=10000)&&
-      (independent?[1,-1].includes(depthSign):depthSign===1)&&spec.at[axis]===Math.fround(scope.cursor[axis]+sign*depthSign*half)&&!modePieModalPresent()
+      (independent?[1,-1].includes(depthSign):depthSign===1)&&spec.at[axis]===Math.fround(scope.cursor[axis]+(centered?0:sign*depthSign*half))&&!modePieModalPresent()
     if(!valid){cancelCubePlacement('正交圆柱体放置已失效');return}
     cubePlacementIntent.value=null;tool.value='select'
-    void edit('primitive',{kind:'cylinder',geometryMode:'object',selectMode:mode.value,placement:independent?marker+(away?'_AWAY_DEPTH':'_DEPTH'):marker,
+    void edit('primitive',{kind:'cylinder',geometryMode:'object',selectMode:mode.value,placement,
       params:{radius,depth,vertices:32,end_fill_type:'NGON',uv:true},at:spec.at,rotation:away?awayPlacementRotation(scope.view,cardinalObjectCylinderPlacement):rotation})
     return
   }
@@ -3709,7 +3714,9 @@ function commitCubePlacement(scope,spec){
   if(scope?.mouseDepth){
     const box=scope.kind==='cube'&&scope.rectangle,height=box?spec?.height:spec?.depth
     const dimensions=box?[spec?.width,spec?.depth,height]:[spec?.radius,height]
-    const centered=box&&scope.display==='object'&&scope.view==='top'&&spec?.centerDepth===true
+    const roundCenterKind=scope.kind==='cone'?'CONE':scope.kind==='cylinder'?'CYLINDER':null
+    const centered=(box||roundCenterKind)&&scope.display==='object'&&scope.view==='top'&&spec?.centerDepth===true
+    const centerBase=roundCenterKind!==null&&scope.display==='object'&&scope.view==='top'&&spec?.centerBase===true
     const fixed=box&&scope.display==='object'&&scope.view==='top'&&spec?.fixedDepth===true
     const away=(box||scope.kind==='cylinder'||scope.kind==='cone')&&scope.display==='object'&&scope.view==='top'&&spec?.depthSign===-1
     const valid=scope===cubePlacementScope()&&scope.display==='object'&&scope.view==='top'&&['cube','cylinder','cone'].includes(scope.kind)&&spec&&
@@ -3720,7 +3727,7 @@ function commitCubePlacement(scope,spec){
     cubePlacementIntent.value=null;tool.value='select'
     const params=box?{width:spec.width,depth:spec.depth,height:spec.height,uv:true}:scope.kind==='cone'?{radius1:spec.radius,radius2:0,depth:spec.depth,vertices:32,end_fill_type:'NGON',uv:true}:
       {radius:spec.radius,depth:spec.depth,vertices:32,end_fill_type:'NGON',uv:true}
-    void edit('primitive',{kind:scope.kind,geometryMode:'object',selectMode:mode.value,...(centered&&fixed?{placement:away?'TOP_ORTHO_OBJECT_BOX_FIXED_CENTER_AWAY':'TOP_ORTHO_OBJECT_BOX_FIXED_CENTER_DEPTH'}:centered?{placement:away?'TOP_ORTHO_OBJECT_BOX_CENTER_AWAY':'TOP_ORTHO_OBJECT_BOX_CENTER_DEPTH'}:fixed?{placement:away?'TOP_ORTHO_OBJECT_BOX_FIXED_AWAY':'TOP_ORTHO_OBJECT_BOX_FIXED_DEPTH'}:away?{placement:box?'TOP_ORTHO_OBJECT_BOX_AWAY':scope.kind==='cone'?'TOP_ORTHO_OBJECT_CONE_AWAY_DEPTH':'TOP_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH'}:{}),params,at:spec.at,rotation:away?[180,0,0]:[0,0,0]})
+    void edit('primitive',{kind:scope.kind,geometryMode:'object',selectMode:mode.value,...(centered&&fixed?{placement:away?'TOP_ORTHO_OBJECT_BOX_FIXED_CENTER_AWAY':'TOP_ORTHO_OBJECT_BOX_FIXED_CENTER_DEPTH'}:centered?{placement:box?(away?'TOP_ORTHO_OBJECT_BOX_CENTER_AWAY':'TOP_ORTHO_OBJECT_BOX_CENTER_DEPTH'):('TOP_ORTHO_OBJECT_'+roundCenterKind+'_CENTER_'+(away?'AWAY_DEPTH':'DEPTH'))}:centerBase?{placement:'TOP_ORTHO_OBJECT_'+roundCenterKind+'_CENTER_BASE_'+(away?'AWAY_DEPTH':'DEPTH')}:fixed?{placement:away?'TOP_ORTHO_OBJECT_BOX_FIXED_AWAY':'TOP_ORTHO_OBJECT_BOX_FIXED_DEPTH'}:away?{placement:box?'TOP_ORTHO_OBJECT_BOX_AWAY':scope.kind==='cone'?'TOP_ORTHO_OBJECT_CONE_AWAY_DEPTH':'TOP_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH'}:{}),params,at:spec.at,rotation:away?[180,0,0]:[0,0,0]})
     return
   }
   if(scope?.rectangle||scope?.independentCylinder){
@@ -10720,12 +10727,12 @@ function runEditViewportAux(id){
                   <option value="FIXED">固定比例</option><option value="MOUSE">独立宽深高（鼠标）</option>
                 </select>
               </label>
-              <label v-if="display==='object'&&activePrimitivePlacement==='cylinder'" class="pivot-menu" title="固定高、顶视数值高，或六向标准正交鼠标定深（物体右上朝视图／左下远离视图；六向鼠标长方体可按Alt临时居中／Shift固定比例（可组合）；不支持滚转或吸附）">
+              <label v-if="display==='object'&&activePrimitivePlacement==='cylinder'" class="pivot-menu" title="固定高、顶视数值高，或六向正交鼠标圆底定深（物体右上朝视图／左下远离视图；六向鼠标圆底 Alt临时居中，Shift非圆截面暂不支持；不支持滚转或吸附）">
                 <select aria-label="圆柱体放置比例" :value="camera==='top'||Object.hasOwn(cardinalObjectCylinderPlacement,camera)&&cylinderPlacementAspect==='MOUSE'?cylinderPlacementAspect:'FIXED'" @change="e=>changePrimitivePlacementAspect(e,'cylinder')" :disabled="!!primitiveHeightDraft">
                   <option value="FIXED">高=直径</option><option value="INDEPENDENT" :disabled="camera!=='top'">独立半径高（数值）</option><option value="MOUSE">独立半径高（鼠标）</option>
                 </select>
               </label>
-              <label v-if="display==='object'&&activePrimitivePlacement==='cone'" class="pivot-menu" title="固定高或六向标准正交鼠标定深；顶半径0；物体右上顶尖朝视图／左下远离视图（不支持滚转或吸附）">
+              <label v-if="display==='object'&&activePrimitivePlacement==='cone'" class="pivot-menu" title="固定高或六向标准正交鼠标定深；顶半径0；物体右上顶尖朝视图／左下远离视图（六向鼠标圆底 Alt临时居中，Shift非圆截面暂不支持；不支持滚转或吸附）">
                 <select aria-label="圆锥体放置比例" :value="conePlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cone')">
                   <option value="FIXED">高=底直径</option><option value="MOUSE">独立高（鼠标）</option>
                 </select>

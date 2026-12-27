@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cardinalBoxModifierFootprintSpec,cardinalBoxModifierMouseHeightSpec,fixedCenteredTopBoxFootprintSpec,fixedTopBoxFootprintSpec,fixedTopBoxMouseHeightSpec,centeredTopBoxFootprintSpec,centeredTopBoxMouseHeightSpec,cardinalCircularSignedMouseHeightSpec,cardinalBoxSignedMouseHeightSpec,topObjectSignedDepthSpec,topCylinderSignedMouseHeightSpec,topBoxSignedMouseHeightSpec,cardinalCircularFootprintSpec,cardinalCircularMouseHeightSpec,cardinalBoxFootprintSpec,cardinalBoxMouseHeightSpec,canonicalCardinalDepthProjection,rightBoxFootprintSpec,rightBoxMouseHeightSpec,canonicalRightDepthProjection,frontBoxFootprintSpec,frontBoxMouseHeightSpec,canonicalFrontDepthProjection,cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,conePlacementApex,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {cardinalCenteredCircularFootprintSpec,cardinalCenteredCircularMouseHeightSpec,supportsRoundCenter,centeredTopCylinderFootprintSpec,centeredTopCylinderMouseHeightSpec,cardinalBoxModifierFootprintSpec,cardinalBoxModifierMouseHeightSpec,fixedCenteredTopBoxFootprintSpec,fixedTopBoxFootprintSpec,fixedTopBoxMouseHeightSpec,centeredTopBoxFootprintSpec,centeredTopBoxMouseHeightSpec,cardinalCircularSignedMouseHeightSpec,cardinalBoxSignedMouseHeightSpec,topObjectSignedDepthSpec,topCylinderSignedMouseHeightSpec,topBoxSignedMouseHeightSpec,cardinalCircularFootprintSpec,cardinalCircularMouseHeightSpec,cardinalBoxFootprintSpec,cardinalBoxMouseHeightSpec,canonicalCardinalDepthProjection,rightBoxFootprintSpec,rightBoxMouseHeightSpec,canonicalRightDepthProjection,frontBoxFootprintSpec,frontBoxMouseHeightSpec,canonicalFrontDepthProjection,cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,conePlacementApex,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -340,4 +340,36 @@ test('all canonical signed frames rotate fixed centered Box modifiers while keep
  }
  const front=cardinalBoxModifierFootprintSpec([1,-.75,2],[4,-.75,4],-.75,'front',true,false)
  assert.deepEqual(front,{width:4,depth:6,at:[1,-.75,2]})
+})
+
+test('centered fixed circular base doubles radius and independent centered height keeps native signed extent',()=>{
+ const a=[4,4,1.5],f=centeredTopCylinderFootprintSpec([1,2,1.5],a,1.5),h=Math.fround(2*Math.fround(Math.SQRT2))
+ assert.deepEqual(f,{radius:3,at:[1,2,1.5]})
+ assert.deepEqual(centeredTopCylinderFootprintSpec([1,2,1.5],[-2,4,1.5],1.5),f)
+ assert.deepEqual(centeredTopCylinderMouseHeightSpec(f,a,[5,5,1.5]),{radius:3,depth:h,at:[1,2,1.5],depthSign:1,centerDepth:true})
+ assert.deepEqual(centeredTopCylinderMouseHeightSpec(f,a,[3,3,1.5]),{radius:3,depth:h,at:[1,2,1.5],depthSign:-1,centerDepth:true})
+ assert.equal(centeredTopCylinderMouseHeightSpec(f,a,a),null)
+ assert.equal(centeredTopCylinderFootprintSpec([0,0,1],[1001,1,1],1),null)
+})
+
+test('native six-view circular Alt capability includes independent Cone and refuses noncertified lanes',()=>{
+ const s={display:'object',kind:'cone',mouseDepth:true,view:'top'}
+ assert.equal(supportsRoundCenter(s),true)
+ for(const view of ['top','front','side','back','left','bottom']){assert.equal(supportsRoundCenter({...s,view}),true);assert.equal(supportsRoundCenter({...s,kind:'cylinder',independentCylinder:true,view}),true)}
+ assert.equal(supportsRoundCenter({...s,kind:'cylinder',independentCylinder:true,view:'perspective'}),false)
+ for(const patch of [{display:'edit'},{view:'perspective'},{view:'camera'},{mouseDepth:false},{kind:'cube'},{kind:'uv_sphere'},{kind:'cylinder',independentCylinder:false}])assert.equal(supportsRoundCenter({...s,...patch}),false)
+ assert.equal(supportsRoundCenter(null),false)
+})
+
+test('centered fixed circle and free signed depth use canonical cardinal normal independently',()=>{
+ const views={top:[1,2,3],front:[1,3,-2],side:[2,3,1],back:[-1,3,2],left:[-2,3,-1],bottom:[1,-2,-3]}
+ for(const [view,axes] of Object.entries(views)){
+  const world=p=>{const q=[0,0,0];axes.forEach((a,i)=>q[Math.abs(a)-1]=Math.sign(a)*p[i]);return q}
+  const start=world([1,2,1.5]),a=world([4,4,1.5]),base=start[Math.abs(axes[2])-1]
+  const f=cardinalCenteredCircularFootprintSpec(start,a,base,view)
+  assert.deepEqual(f,{radius:3,at:start})
+  for(const sign of [-1,1])assert.deepEqual(cardinalCenteredCircularMouseHeightSpec(f,a,world([4+sign,4+sign,1.5]),view),{radius:3,depth:Math.fround(2*Math.fround(Math.SQRT2)),at:start,depthSign:sign,centerDepth:true})
+  assert.equal(cardinalCenteredCircularMouseHeightSpec(f,a,a,view),null)
+ }
+ assert.equal(cardinalCenteredCircularFootprintSpec([0,0,0],[1,1,0],0,'perspective'),null)
 })
