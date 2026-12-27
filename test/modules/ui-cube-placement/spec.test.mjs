@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cardinalCircularSignedMouseHeightSpec,cardinalBoxSignedMouseHeightSpec,topObjectSignedDepthSpec,topCylinderSignedMouseHeightSpec,topBoxSignedMouseHeightSpec,cardinalCircularFootprintSpec,cardinalCircularMouseHeightSpec,cardinalBoxFootprintSpec,cardinalBoxMouseHeightSpec,canonicalCardinalDepthProjection,rightBoxFootprintSpec,rightBoxMouseHeightSpec,canonicalRightDepthProjection,frontBoxFootprintSpec,frontBoxMouseHeightSpec,canonicalFrontDepthProjection,cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,conePlacementApex,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
+import {cardinalBoxModifierFootprintSpec,cardinalBoxModifierMouseHeightSpec,fixedCenteredTopBoxFootprintSpec,fixedTopBoxFootprintSpec,fixedTopBoxMouseHeightSpec,centeredTopBoxFootprintSpec,centeredTopBoxMouseHeightSpec,cardinalCircularSignedMouseHeightSpec,cardinalBoxSignedMouseHeightSpec,topObjectSignedDepthSpec,topCylinderSignedMouseHeightSpec,topBoxSignedMouseHeightSpec,cardinalCircularFootprintSpec,cardinalCircularMouseHeightSpec,cardinalBoxFootprintSpec,cardinalBoxMouseHeightSpec,canonicalCardinalDepthProjection,rightBoxFootprintSpec,rightBoxMouseHeightSpec,canonicalRightDepthProjection,frontBoxFootprintSpec,frontBoxMouseHeightSpec,canonicalFrontDepthProjection,cubePlacementSpec,bottomCubePlacementSpec,frontSpherePlacementSpec,rightSpherePlacementSpec,frontCylinderPlacementSpec,rightCylinderPlacementSpec,backCylinderPlacementSpec,leftCylinderPlacementSpec,bottomCylinderPlacementSpec,backSpherePlacementSpec,leftSpherePlacementSpec,bottomSpherePlacementSpec,frontCubePlacementSpec,rightCubePlacementSpec,backCubePlacementSpec,leftCubePlacementSpec,spherePlacementSpec,cylinderPlacementSpec,conePlacementSpec,conePlacementApex,icoSpherePlacementSpec,boxFootprintSpec,boxPlacementSpec,cylinderFootprintSpec,cylinderHeightSpec,canonicalTopDepthProjection,circularMouseHeightSpec,boxMouseHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from '../../../src/modules/ui-cube-placement/cube-placement.mjs'
 test('fixed cube uses larger world-plane delta, signed corner anchoring, and cursor Z bottom',()=>{
   assert.deepEqual(cubePlacementSpec([1,2,1.5],[3,3,1.5],1.5),{size:2,at:[2,3,2.5]})
   assert.deepEqual(cubePlacementSpec([1,2,-2],[-2,4,-2],-2),{size:3,at:[-.5,3.5,-.5]})
@@ -291,4 +291,53 @@ test('signed circular depth relative to each view preserves dimensions; legacy e
   assert.equal(d.depthSign,-1);assert.equal(d.at[axis],Math.fround(start[axis]-towards*d.depth/2))
   assert.equal(d.radius,f.radius);assert.equal(cardinalCircularMouseHeightSpec(f,end,away,view),null)
  }
+})
+
+test('native Alt free base doubles extents around first click, centered depth doubles signed normal span',()=>{
+ const f=centeredTopBoxFootprintSpec([1,2,1.5],[4,4,1.5],1.5)
+ assert.deepEqual(f,{width:6,depth:4,at:[1,2,1.5]})
+ const anchor=[4,4,1.5],h=Math.fround(2*Math.fround(Math.SQRT2))
+ assert.deepEqual(centeredTopBoxMouseHeightSpec(f,anchor,[5,5,1.5]),{width:6,depth:4,height:h,at:[1,2,1.5],depthSign:1,centerDepth:true})
+ assert.deepEqual(centeredTopBoxMouseHeightSpec(f,anchor,[3,3,1.5]),{width:6,depth:4,height:h,at:[1,2,1.5],depthSign:-1,centerDepth:true})
+ assert.equal(centeredTopBoxMouseHeightSpec(f,anchor,anchor),null)
+ assert.equal(centeredTopBoxFootprintSpec([0,0,1],[501,1,1],1),null)
+})
+
+test('Shift fixed base preserves signed corner and fixed depth uses largest frozen dimension, only drag sign',()=>{
+ const anchor=[4,4,1.5],f=fixedTopBoxFootprintSpec([1,2,1.5],anchor,1.5)
+ assert.deepEqual(f,{width:3,depth:3,at:[2.5,3.5,1.5]})
+ assert.deepEqual(fixedTopBoxFootprintSpec([1,2,1.5],[-2,4,1.5],1.5),{width:3,depth:3,at:[-.5,3.5,1.5]})
+ assert.deepEqual(fixedTopBoxMouseHeightSpec(f,anchor,[5,5,1.5]),{width:3,depth:3,height:3,at:[2.5,3.5,3],depthSign:1,fixedDepth:true})
+ assert.deepEqual(fixedTopBoxMouseHeightSpec(f,anchor,[3,3,1.5]),{width:3,depth:3,height:3,at:[2.5,3.5,-0],depthSign:-1,fixedDepth:true})
+ assert.deepEqual(fixedTopBoxMouseHeightSpec(f,anchor,[3,3,1.5]),fixedTopBoxMouseHeightSpec(f,anchor,[2,2,1.5]))
+ assert.equal(fixedTopBoxMouseHeightSpec(f,anchor,anchor),null)
+ const free=boxFootprintSpec([1,2,1.5],anchor,1.5);assert.equal(fixedTopBoxMouseHeightSpec(free,anchor,[3,3,1.5]).height,3)
+})
+
+test('combined Alt Shift base doubles fixed width about source but fixed centered depth does not double height',()=>{
+ const anchor=[4,4,1.5],f=fixedCenteredTopBoxFootprintSpec([1,2,1.5],anchor,1.5)
+ assert.deepEqual(f,{width:6,depth:6,at:[1,2,1.5]})
+ assert.deepEqual(fixedCenteredTopBoxFootprintSpec([1,2,1.5],[-2,4,1.5],1.5),f)
+ for(const delta of [1,-1,3,-3]){
+   assert.deepEqual(centeredTopBoxMouseHeightSpec(f,anchor,[4+delta,4+delta,1.5],true),{width:6,depth:6,height:6,at:[1,2,1.5],depthSign:Math.sign(delta),centerDepth:true,fixedDepth:true})
+ }
+ assert.equal(centeredTopBoxMouseHeightSpec(f,anchor,anchor,true),null)
+ assert.equal(fixedCenteredTopBoxFootprintSpec([0,0,1],[501,1,1],1),null)
+ const rectangle=boxFootprintSpec([1,2,1.5],anchor,1.5)
+ assert.equal(centeredTopBoxMouseHeightSpec(rectangle,anchor,[5,5,1.5],true).height,3)
+})
+
+test('all canonical signed frames rotate fixed centered Box modifiers while keeping dimension order',()=>{
+ const cases=[['front',[1,-.75,2],[4,-.75,4],[3,-.75,3],1,-1],['back',[4,-.75,2],[1,-.75,4],[2,-.75,3],1,1],['side',[.5,1,2],[.5,4,4],[.5,3,3],0,1],['left',[.5,4,2],[.5,1,4],[.5,2,3],0,-1],['bottom',[1,4,1.5],[4,2,1.5],[3,3,1.5],2,-1]]
+ for(const [view,start,end,away,axis,towards] of cases){
+  const f=cardinalBoxModifierFootprintSpec(start,end,start[axis],view,true,true)
+  assert.deepEqual([f.width,f.depth],[6,6]);assert.deepEqual(f.at,start)
+  const c=cardinalBoxModifierMouseHeightSpec(f,end,away,view,true,true)
+  assert.deepEqual(c,{width:6,depth:6,height:6,at:start,depthSign:-1,centerDepth:true,fixedDepth:true})
+  const fixed=cardinalBoxModifierMouseHeightSpec(f,end,away,view,false,true)
+  assert.equal(fixed.at[axis],Math.fround(start[axis]-towards*3));assert.equal(fixed.height,6)
+  assert.equal(cardinalBoxModifierMouseHeightSpec(f,end,end,view,true,true),null)
+ }
+ const front=cardinalBoxModifierFootprintSpec([1,-.75,2],[4,-.75,4],-.75,'front',true,false)
+ assert.deepEqual(front,{width:4,depth:6,at:[1,-.75,2]})
 })

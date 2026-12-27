@@ -113,6 +113,26 @@ export function boxFootprintSpec(start,end,baseZ){
   const valid=(v,d)=>Math.abs(v)+d/2<=10000&&Math.fround(v-d/2)!==Math.fround(v+d/2)
   return coordinate(at)&&valid(at[0],width)&&valid(at[1],depth)?{width,depth,at}:null
 }
+// The native centered base expands the bounds around the dragged destination:
+// with a free aspect, the original mouse-down point becomes the midpoint.
+function fixedTopBoxEnd(start,end,baseZ){
+  if(!coordinate(start)||!coordinate(end)||start[2]!==baseZ||end[2]!==baseZ)return null
+  const dx=end[0]-start[0],dy=end[1]-start[1],amount=Math.max(Math.abs(dx),Math.abs(dy))
+  const sign=n=>n<0||Object.is(n,-0)?-1:1
+  return [start[0]+sign(dx)*amount,start[1]+sign(dy)*amount,baseZ]
+}
+export function fixedTopBoxFootprintSpec(start,end,baseZ){
+  const fixedEnd=fixedTopBoxEnd(start,end,baseZ)
+  return fixedEnd?boxFootprintSpec(start,fixedEnd,baseZ):null
+}
+export function fixedCenteredTopBoxFootprintSpec(start,end,baseZ){
+  const fixedEnd=fixedTopBoxEnd(start,end,baseZ)
+  return fixedEnd?centeredTopBoxFootprintSpec(start,fixedEnd,baseZ):null
+}
+export function centeredTopBoxFootprintSpec(start,end,baseZ){
+  if(!coordinate(start)||!coordinate(end)||start[2]!==baseZ||end[2]!==baseZ)return null
+  return boxFootprintSpec([2*start[0]-end[0],2*start[1]-end[1],baseZ],end,baseZ)
+}
 export function boxPlacementSpec(footprint,height){
   if(!footprint||!coordinate(footprint.at)||![footprint.width,footprint.depth,height].every(v=>Number.isFinite(v)&&v>=.0001&&v<=1000))return null
   const h=Math.fround(height),[x,y,z]=footprint.at,at=[x,y,Math.fround(z+h/2)]
@@ -186,6 +206,22 @@ function topSignedMouseHeightSpec(footprint,anchor,cursor,placementSpec){
   return spec?{...spec,at:depthSign<0?[spec.at[0],spec.at[1],-spec.at[2]]:spec.at,depthSign}:null
 }
 export const topBoxSignedMouseHeightSpec=(f,a,c)=>topSignedMouseHeightSpec(f,a,c,boxPlacementSpec)
+// Native fixed depth normalizes the existing signed nonzero normal delta
+// to the largest dimension of the frozen base; the raw drag only selects sign.
+export function fixedTopBoxMouseHeightSpec(footprint,anchor,cursor){
+  const result=topSignedMouseHeightSpec(footprint,anchor,cursor,(f)=>boxPlacementSpec(f,Math.max(f.width,f.depth)))
+  return result?{...result,fixedDepth:true}:null
+}
+export function centeredTopBoxMouseHeightSpec(footprint,anchor,cursor,fixed=false){
+  const signed=mouseHeight(footprint,anchor,cursor)
+  // Source L428–440: fixed depth is already normalized to the full physical
+  // height. Centered fixed mode uses half-delta on each side, not double height.
+  const height=fixed?Math.max(footprint?.width,footprint?.depth):Math.fround(Math.abs(signed)*2)
+  if(!Number.isFinite(signed)||signed===0||!coordinate(footprint?.at)||![footprint.width,footprint.depth,height].every(v=>Number.isFinite(v)&&v>=.0001&&v<=1000))return null
+  const [x,y,z]=footprint.at,half=height/2
+  if(Math.abs(z)+half>10000||Math.fround(z-half)===Math.fround(z+half))return null
+  return {width:footprint.width,depth:footprint.depth,height,at:[x,y,Math.fround(z)],depthSign:Math.sign(signed),centerDepth:true,...(fixed?{fixedDepth:true}:{})}
+}
 export const topCylinderSignedMouseHeightSpec=(f,a,c)=>topSignedMouseHeightSpec(f,a,c,cylinderHeightSpec)
 // Sharing a circular footprint does not share a preview: Cone draws a single
 // signed apex and four generators, whereas Cylinder draws a parallel upper ring.
@@ -216,6 +252,22 @@ export function cardinalBoxMouseHeightSpec(footprint,anchor,cursor,view){
   const b=boxMouseHeightSpec({...localBoxDimensions(footprint,view),at:depthPlaneFrame(footprint.at,view)},
     depthPlaneFrame(anchor,view),depthPlaneFrame(cursor,view))
   return b?{...localBoxDimensions(b,view),height:b.height,at:depthPlaneWorld(b.at,view)}:null
+}
+// Native modifiers operate in the orthographic frame. Keep the same
+// local physical dimension ordering for the signed cardinal primitive basis.
+export function cardinalBoxModifierFootprintSpec(start,end,base,view,centered,fixed){
+  if(!Object.hasOwn(boxFrames,view)||!coordinate(start)||!coordinate(end))return null
+  const fn=centered?(fixed?fixedCenteredTopBoxFootprintSpec:centeredTopBoxFootprintSpec):fixed?fixedTopBoxFootprintSpec:boxFootprintSpec
+  const f=fn(depthPlaneFrame(start,view),depthPlaneFrame(end,view),Math.sign(boxFrames[view][2])*base)
+  return f?{...localBoxDimensions(f,view),at:depthPlaneWorld(f.at,view)}:null
+}
+export function cardinalBoxModifierMouseHeightSpec(footprint,anchor,cursor,view,centered,fixed){
+  if(!Object.hasOwn(boxFrames,view)||!footprint||!coordinate(footprint.at)||!coordinate(anchor)||!coordinate(cursor))return null
+  const fn=centered?(f,a,b)=>centeredTopBoxMouseHeightSpec(f,a,b,fixed):fixed?fixedTopBoxMouseHeightSpec:topBoxSignedMouseHeightSpec
+  const b=fn({...localBoxDimensions(footprint,view),at:depthPlaneFrame(footprint.at,view)},
+    depthPlaneFrame(anchor,view),depthPlaneFrame(cursor,view))
+  return b?{...localBoxDimensions(b,view),height:b.height,at:depthPlaneWorld(b.at,view),depthSign:b.depthSign,
+    ...(b.centerDepth?{centerDepth:true}:{}),...(b.fixedDepth?{fixedDepth:true}:{})}:null
 }
 export function cardinalBoxSignedMouseHeightSpec(footprint,anchor,cursor,view){
   if(!Object.hasOwn(boxFrames,view)||!footprint||!coordinate(footprint.at)||!coordinate(anchor)||!coordinate(cursor))return null
@@ -295,6 +347,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     return drag&&s===drag.scope&&enabled()&&sameProportionalViewStamp(drag.view,view())
   }
   const basePlane=s=>s.rightFixed||s.leftFixed?s.baseX:s.frontFixed||s.backFixed?s.baseY:s.baseZ
+  const centerScope=s=>s?.display==='object'&&s.kind==='cube'&&s.rectangle&&s.mouseDepth&&Object.hasOwn(boxFrames,s.view)
   const fixedView=s=>s.rightFixed?'side':s.leftFixed?'left':s.frontFixed?'front':s.backFixed?'back':s.bottomFixed?'bottom':'top'
   function evaluate(e){
     if(!current())return null
@@ -304,7 +357,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     const rectangle=drag.scope.kind==='cube'&&drag.scope.rectangle===true
     const circularDepth=(drag.scope.kind==='cylinder'&&drag.scope.independentCylinder===true)||(drag.scope.kind==='cone'&&drag.scope.mouseDepth===true)
     const sphere=drag.scope.kind==='uv_sphere',ico=drag.scope.kind==='ico_sphere',cylinder=drag.scope.kind==='cylinder',cone=drag.scope.kind==='cone',round=sphere||ico||cylinder||cone
-    const spec=rectangle?cardinalBoxFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope)):circularDepth?cardinalCircularFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope)):(cone||cylinder)&&drag.scope.frontFixed?frontCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.rightFixed?rightCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.backFixed?backCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.leftFixed?leftCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.bottomFixed?bottomCylinderPlacementSpec(drag.start,p,drag.scope.baseZ):(sphere||ico)&&drag.scope.frontFixed?frontSpherePlacementSpec(drag.start,p,drag.scope.baseY):(sphere||ico)&&drag.scope.rightFixed?rightSpherePlacementSpec(drag.start,p,drag.scope.baseX):(sphere||ico)&&drag.scope.backFixed?backSpherePlacementSpec(drag.start,p,drag.scope.baseY):(sphere||ico)&&drag.scope.leftFixed?leftSpherePlacementSpec(drag.start,p,drag.scope.baseX):(sphere||ico)&&drag.scope.bottomFixed?bottomSpherePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.bottomFixed?bottomCubePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.rightFixed?rightCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.leftFixed?leftCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.frontFixed?frontCubePlacementSpec(drag.start,p,drag.scope.baseY):drag.scope.backFixed?backCubePlacementSpec(drag.start,p,drag.scope.baseY):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
+    const spec=rectangle?(centerScope(drag.scope)?cardinalBoxModifierFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope),drag.centered,drag.fixedAspect):cardinalBoxFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope))):circularDepth?cardinalCircularFootprintSpec(drag.start,p,basePlane(drag.scope),fixedView(drag.scope)):(cone||cylinder)&&drag.scope.frontFixed?frontCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.rightFixed?rightCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.backFixed?backCylinderPlacementSpec(drag.start,p,drag.scope.baseY):(cone||cylinder)&&drag.scope.leftFixed?leftCylinderPlacementSpec(drag.start,p,drag.scope.baseX):(cone||cylinder)&&drag.scope.bottomFixed?bottomCylinderPlacementSpec(drag.start,p,drag.scope.baseZ):(sphere||ico)&&drag.scope.frontFixed?frontSpherePlacementSpec(drag.start,p,drag.scope.baseY):(sphere||ico)&&drag.scope.rightFixed?rightSpherePlacementSpec(drag.start,p,drag.scope.baseX):(sphere||ico)&&drag.scope.backFixed?backSpherePlacementSpec(drag.start,p,drag.scope.baseY):(sphere||ico)&&drag.scope.leftFixed?leftSpherePlacementSpec(drag.start,p,drag.scope.baseX):(sphere||ico)&&drag.scope.bottomFixed?bottomSpherePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.bottomFixed?bottomCubePlacementSpec(drag.start,p,drag.scope.baseZ):drag.scope.rightFixed?rightCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.leftFixed?leftCubePlacementSpec(drag.start,p,drag.scope.baseX):drag.scope.frontFixed?frontCubePlacementSpec(drag.start,p,drag.scope.baseY):drag.scope.backFixed?backCubePlacementSpec(drag.start,p,drag.scope.baseY):sphere?spherePlacementSpec(drag.start,p,drag.scope.baseZ):ico?icoSpherePlacementSpec(drag.start,p,drag.scope.baseZ):cylinder?cylinderPlacementSpec(drag.start,p,drag.scope.baseZ):cone?conePlacementSpec(drag.start,p,drag.scope.baseZ):cubePlacementSpec(drag.start,p,drag.scope.baseZ)
     if(!spec)return {small:true}
     const [x,y,z]=spec.at,h=round?spec.radius:spec.size/2
     const dx=rectangle?spec.width/2:h,dy=rectangle?spec.depth/2:h,bottom=drag.scope.bottomFixed?drag.scope.baseZ:rectangle||circularDepth?z:z-h
@@ -330,13 +383,13 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     if(!p)return null
     const box=depthStage.scope.kind==='cube'
     const bidirectional=axisView==='top'&&(depthStage.scope.display==='object'||depthStage.scope.display==='edit')
-    const spec=bidirectional?topObjectSignedDepthSpec(depthStage.scope.kind,depthStage.footprint,depthStage.anchor,p):
+    const spec=centerScope(depthStage.scope)?cardinalBoxModifierMouseHeightSpec(depthStage.footprint,depthStage.anchor,p,axisView,depthStage.centered,depthStage.fixedAspect):bidirectional?topObjectSignedDepthSpec(depthStage.scope.kind,depthStage.footprint,depthStage.anchor,p):
       (box?cardinalBoxSignedMouseHeightSpec:((depthStage.scope.display==='object'||depthStage.scope.display==='edit')?cardinalCircularSignedMouseHeightSpec:cardinalCircularMouseHeightSpec))(depthStage.footprint,depthStage.anchor,p,axisView)
     if(!spec)return {small:true}
     // For top orthographic view, flatten the upper rim into the base plane
     // then offset its display by depth along the native chosen diagonal.
     const height=(box?spec.height:spec.depth)*(spec.depthSign??1)
-    const [x,y,z]=depthPlaneFrame(depthStage.footprint.at,axisView),shift=height*topDiagonal
+    const [x,y,z]=depthPlaneFrame(depthStage.footprint.at,axisView),shift=height*topDiagonal/(spec.centerDepth?2:1)
     const base=project(depthPlaneWorld([x,y,z],axisView)),top=project(depthPlaneWorld([x+shift,y+shift,z],axisView))
     if(!base||!top)return {small:true}
     const corners=depthStage.corners.map(q=>({x:q.x+top.x-base.x,y:q.y+top.y-base.y}))
@@ -350,7 +403,7 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     polygon.setAttribute('points',pointsAttr(depthStage.corners))
     if(!result?.spec){
       hideDepth();coneWire.removeAttribute('d')
-      preview({stage:'depth',height:null});return
+      preview({stage:'depth',height:null,centered:!!depthStage.centered,fixedAspect:!!depthStage.fixedAspect});return
     }
     // Same native fallback diagonal as Cylinder. A cone has a single top
     // point, not an upper ring; show the four base-to-apex generators.
@@ -367,19 +420,19 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
         const a=depthStage.corners[i],b=result.corners[i];return `M${a.x} ${a.y}L${b.x} ${b.y}`
       }).join(' '))
     }
-    preview({stage:'depth',height:result.height})
+    preview({stage:'depth',height:result.height,centered:!!result.spec.centerDepth,fixedAspect:!!result.spec.fixedDepth})
   }
-  function beginDepth(s,result,stamp,id){
+  function beginDepth(s,result,stamp,id,centered,fixedAspect,last){
     const axisView=fixedView(s)
     if(!canonicalCardinalDepthProjection(result.anchor,project,axisView)){cancel(s,'鼠标定深需要未滚转的标准正交视图');return}
-    depthStage={scope:s,view:stamp,id,anchor:result.anchor,footprint:result.spec,corners:result.corners}
+    depthStage={scope:s,view:stamp,id,anchor:result.anchor,footprint:result.spec,corners:result.corners,centered,fixedAspect,last}
     drawDepth(null)
   }
   function down(e){
     if(retired===e.pointerId)retired=null
     if(depthStage){
       consume(e);retired=e.pointerId
-      if(e.pointerId!==depthStage.id||e.pointerType!=='mouse'||e.button!==0||e.ctrlKey||e.altKey||e.shiftKey||e.metaKey){abort('定高已取消');return}
+      if(e.pointerId!==depthStage.id||e.pointerType!=='mouse'||e.button!==0||e.ctrlKey||((e.altKey||e.shiftKey)&&!centerScope(depthStage.scope))||e.metaKey){abort('定高已取消');return}
       const result=depthEvaluate(e)
       if(!result){abort('放置范围或视角已变化');return}
       if(!result.spec){drawDepth(result);return}
@@ -391,13 +444,14 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     canvas.focus({preventScroll:true})
     const s=scope(),stamp=view(),start=s&&worldAt(e,basePlane(s),fixedView(s))
     if(!s||!stamp||!start){abort('当前视角或平面不能放置');return}
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,start,scope:s,view:stamp}
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,start,scope:s,view:stamp,centered:false,fixedAspect:false,last:e}
     try{canvas.setPointerCapture(e.pointerId)}catch{abort('无法捕获放置指针')}
   }
   function move(e){
     if(depthStage){
       consume(e)
       if(e.pointerId!==depthStage.id||e.buttons!==0)return
+      depthStage.last=e
       const result=depthEvaluate(e)
       if(!result){abort('放置范围或视角已变化');return}
       drawDepth(result);return
@@ -406,6 +460,9 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
     consume(e)
     if(e.pointerId!==drag.id)return
     if(!(e.buttons&1)){abort('放置拖动已中断');return}
+    drag.last=e;drawBase(e)
+  }
+  function drawBase(e){
     const result=evaluate(e)
     if(!result){abort('放置范围或视角已变化');return}
     if(result.small){hide();preview(null);return}
@@ -416,17 +473,34 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
       const a=result.apex
       coneWire.setAttribute('d',[0,8,16,24].map(i=>`M${a.x} ${a.y}L${result.corners[i].x} ${result.corners[i].y}`).join(' '))
     }else coneWire.removeAttribute('d')
-    preview(result.spec)
+    preview(centerScope(drag.scope)?{...result.spec,baseCentered:drag.centered,baseFixed:drag.fixedAspect}:result.spec)
   }
   function up(e){
     if(!drag){if(retired===e.pointerId||depthStage?.id===e.pointerId){consume(e);retired=null}return}
     consume(e)
     if(e.pointerId!==drag.id)return
-    const s=drag.scope,stamp=drag.view,id=drag.id,result=e.button===0?evaluate(e):null
+    const s=drag.scope,stamp=drag.view,id=drag.id,centered=drag.centered,fixedAspect=drag.fixedAspect,result=e.button===0?evaluate(e):null
     clear(false)
     if(!result?.spec){cancel(s,'未形成有效的拖动几何体');return}
-    if(s.mouseDepth){beginDepth(s,result,stamp,id);return}
+    if(s.mouseDepth){beginDepth(s,result,stamp,id,centered,fixedAspect,e);return}
     commit(s,result.spec)
+  }
+  // Native modal origin toggle applies only to the current stage. The base
+  // lock carries a held Alt into depth; key release restores the initial corner origin.
+  function centerKey(e){
+    const active=drag??depthStage
+    if(!active||!centerScope(active.scope))return
+    const alt=e.key==='Alt',shift=e.key==='Shift'
+    const combo=(alt||shift)&&(e.ctrlKey||e.metaKey)||(['Control','Meta'].includes(e.key)&&(active.centered||active.fixedAspect||e.altKey||e.shiftKey))
+    if(combo){consume(e);abort('组合修饰键不支持，放置已取消');return}
+    if(!alt&&!shift)return
+    consume(e)
+    if(alt)active.centered=e.type==='keydown'
+    else active.fixedAspect=e.type==='keydown'
+    if(drag){drawBase(active.last);return}
+    const result=depthEvaluate(active.last)
+    if(!result){abort('放置范围或视角已变化');return}
+    drawDepth(result)
   }
   function lost(e){if(drag?.id===e.pointerId)abort('放置指针已中断')}
   function wheel(e){if(drag||depthStage){consume(e);abort('调整视图，放置已取消')}}
@@ -436,6 +510,6 @@ export function mountCubePlacement({canvas,host,enabled,scope,view,worldAt,proje
   const listeners=[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',pointerCancel],['pointerleave',stageLeave],['lostpointercapture',lost],['blur',interrupt]]
   for(const [name,fn]of listeners)canvas.addEventListener(name,fn,true)
   canvas.addEventListener('wheel',wheel,{capture:true,passive:false})
-  win?.addEventListener('resize',interrupt);win?.addEventListener('blur',interrupt)
-  return {clear,close(){clear();for(const [name,fn]of listeners)canvas.removeEventListener(name,fn,true);canvas.removeEventListener('wheel',wheel,true);win?.removeEventListener('resize',interrupt);win?.removeEventListener('blur',interrupt);overlay.remove()}}
+  win?.addEventListener('resize',interrupt);win?.addEventListener('blur',interrupt);win?.addEventListener('keydown',centerKey,true);win?.addEventListener('keyup',centerKey,true)
+  return {clear,close(){clear();for(const [name,fn]of listeners)canvas.removeEventListener(name,fn,true);canvas.removeEventListener('wheel',wheel,true);win?.removeEventListener('resize',interrupt);win?.removeEventListener('blur',interrupt);win?.removeEventListener('keydown',centerKey,true);win?.removeEventListener('keyup',centerKey,true);overlay.remove()}}
 }
