@@ -34,3 +34,15 @@ node /tmp/ui29-browser-probe.mjs --app /path/to/integrated/app --source /tmp/ui2
 - Top→Front 选择后 G X +0.25：8 个所选网格顶点；四视图均在 Enter 前实际上传同一草稿且无写入，确认仅一次 native move，四视口均回读确认数据；Ctrl+Z 恢复原网格 GPU buffers 与归档原字节。
 
 上述记录对应本卡 CORE63 兼容补丁与最终旋转锁版本，后续 CORE65 的参考图层接入只做独立兼容回归，不把前一基线的真实浏览器结果冒称为新的实测。
+
+## CORE-65 参考图像集成回归（独立真实浏览器）
+
+原生 Blender 夹具中额外创建三个方向不重叠、颜色不同的 Image Empty，全部使用合成 PNG 并原生打包入 .blend。无外部图片或文件依赖；用实际 Chromium 截图逐像素辨认品红、青、黄色，而非读取模拟模型状态。用户窗显示全部三图，三正交窗各显示正确方向的图。点击 Top 对应像素选中原生参考图，修改其「透视」显示选项并应用，要求只有 User 窗的品红图消失；切换选择至 Front 参考图、Ctrl+Z 后四窗重新出现相同方向颜色且确认 .blend 字节恢复。退出后三个旧 WebGL contexts 全部失效，保留原单窗三图，没有额外写入。
+
+```sh
+blender -b -t 2 --factory-startup -Y --python-exit-code 13 --python test/modules/ui-29/make-reference-fixture.py -- /tmp/ui29-source.blend /tmp/ui29-reference-source.blend
+cp test/modules/ui-29/probe-reference-browser.mjs.txt /tmp/ui29-reference-probe.mjs
+node /tmp/ui29-reference-probe.mjs --app /path/to/integrated/app --source /tmp/ui29-reference-source.blend --layout wide
+```
+
+记录：`actual-app-core65-reference-result.json`。截图颜色阈值用于识别明确的三张合成测试图，不是原生 Blender 5.3.1 像素一致度。

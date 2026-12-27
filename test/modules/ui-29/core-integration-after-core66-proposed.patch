@@ -1,0 +1,416 @@
+diff --git a/src/App.vue b/src/App.vue
+index 05d0e41..d7d1d79 100644
+--- a/src/App.vue
++++ b/src/App.vue
+@@ -25,6 +25,8 @@ import PrimitivePlacementToolGroup from './modules/ui-cube-placement/PrimitivePl
+ import {boxPlacementSpec,cylinderHeightSpec,editCubeTranslationMatrix,editCubeSimilarityMatrix} from './modules/ui-cube-placement/cube-placement.mjs'
+ import SelectionModeStrip from './modules/ui-selection-tool-group/SelectionModeStrip.vue'
+ import {SELECTION_MODES,COMBINE_MODES,combineSelection} from './modules/ui-selection-tool-group/selection-mode.mjs'
++import {createQuadViewController} from './modules/ui-29/quad-view-controller.mjs'
++import './modules/ui-29/quad-view-controller.css'
+ import ViewportInfo from './modules/ui-viewport-info/ViewportInfo.vue'
+ import EditorTypeIcon from './modules/ui-editor-type/EditorTypeIcon.vue'
+ import PropertyContextIcon from './modules/ui-property-context/PropertyContextIcon.vue'
+@@ -238,6 +240,7 @@ const referenceManagementOpen=ref(false)
+ const refImageDialog=shallowRef(Object.freeze({open:false,phase:'closed',scope:null,draft:null,descriptor:null,message:''}))
+ const uvPointerMenu=ref(null),uvPointerRequest=shallowRef(null)
+ const edgeMenuRequest=shallowRef(null)
++const quadViewState=shallowRef(Object.freeze({enabled:false,activeId:'perspective',linked:false,rotationLocked:true,panes:[]}))
+ const faceMenuRequest=shallowRef(null)
+ const vertexMenuRequest=shallowRef(null)
+ const objectContextRequest=shallowRef(null)
+@@ -297,7 +300,7 @@ const nativeLayout=computed(()=>findWorkspace(layouts.value,referenceSpace.value
+ const activeLayout=computed(()=>workspace.value==='uv'?layouts.value.find(w=>w.name===UV_WORKSPACE):
+   findWorkspace(layouts.value,workspace.value==='model'?'Modeling':'Layout'))
+ const panels=computed(()=>workspace.value==='uv'?deriveUvWorkspace(activeLayout.value):derivePanels(activeLayout.value))
+-const dock=ref(null),uvWorkspaceArea=ref(null),maxViewport=ref(false),quadActive=ref(false)
++const dock=ref(null),uvWorkspaceArea=ref(null),maxViewport=ref(false)
+ const paneKey=computed(()=>JSON.stringify([workspace.value,activeLayout.value?.screen,panels.value]))
+ function canChangeDock(){return !busy.value&&!numericTransform.value&&!insetActive.value&&
+   !extrudeGesture.value&&!slideVertexGesture.value&&!duplicatePlacement.value&&
+@@ -1783,7 +1786,6 @@ async function addEmptyMaterialSlot(captured){
+ 
+ const desc={bridge_edge_loops_native:'原生桥接循环边',subdivide_mesh:'原生网格细分',subdivide_wire:'细分独立裸边',extrude_vertex_wire:'挤出独立顶点',delete_edge_loop:'删除边循环',collapse_wire:'塌陷独立线链',delete_mesh_object:'删除单个网格对象',delete_mesh_object_preserve_material:'删除对象并保留材质（Fake User）',outset_faces:'外插邻面',spin_wire:'旋绕',solidify_faces:'面实体化',dissolve_degenerate:'退化溶解',delete_loose:'删除松散元素',split_nonplanar_faces:'拆分非平面',planarize_faces:'面平面化',extrude_along_normals:'沿法线挤出',to_sphere:'球形化',bisect_mesh:'平分网格',shrink_fatten:'法向缩放',inset_individual_faces:'内插各个面',extrude_individual_faces:'挤出各个面',vertex_bevel:'顶点倒角',grid_fill:'网格填充',material_slot_create_bind:'在活动空槽新建材质',proportional_move:'比例移动顶点',knife_folded_path:'有限折面切割',knife_path:'多面共面直线切割',knife_segment:'单面切割',material_slot_bind:'绑定已有材质到活动空槽',material_slot_add_empty:'添加空材质槽',material_slot_link_mode:'更改活动材质槽链接',material_slot_move:'重排活动材质槽',material_slot_rename:'重命名活动材质',material_slot_remove:'移除未使用的活动材质槽',material_slot_attach:'追加已有材质',material_slot_color:'修改纯色材质',material_slot_create:'新建纯色材质',material_slot_assign:'分配面材质',material_slot_activate:'设置活动材质槽',edge_bevel_weight:'设置边倒角权重',vertex_group:'编辑顶点组',uv_reset:'重置所选面 UV',uv_pin:'设置 UV 固定点',uv_rename:'重命名 UV 图层',uv_average:'统一活动 UV 岛比例',uv_pack:'打包整个活动 UV 图层',uv_activate:'设置活动编辑 UV 图层',uv_create:'新建 UV 图层',uv_lightmap_pack:'光照贴图打包',uv_follow_active_quads:'沿活动四边面展开',uv_project_from_view:'从视角投影',uv_transform_selected:'编辑选中 UV 角点',uv_unwrap:'展开所选面 UV',uv_smart_project:'智能 UV 投影',uv_native_projection:'原生几何 UV 投影',edge_seam:'设置 UV 接缝',edge_sharp:'设置锐边标记',face_shading:'设置面着色',edge_crease:'设置边折痕',smooth_vertices:'平滑顶点',poke_faces:'面中心细分',rotate_edge:'旋转选中边',planar_decimate_modifier:'平面简化修改器',edge_split_modifier:'拆边修改器',weld_modifier:'焊接修改器',cube:'创建立方体',empty:'创建空网格',add:'添加顶点',make:'建边／面',move:'移动',mesh_linear:'网格旋转／缩放',cursor_place:'放置 3D 游标',cursor_to_world_origin:'3D 游标重置到世界原点',cursor_to_grid:'3D 游标原生单位栅格吸附',cursor_to_objects_selected:'3D 游标原生吸附到所选对象',viewport_pose:'保存 Blender 视角',selection_to_cursor:'选区吸附到游标',selection_to_cursor_individual:'所选顶点逐个吸附到游标',selection_to_cursor_keep_offset:'选区原生保留偏移吸附到游标',selection_to_grid:'所选顶点原生逐个吸附到单位栅格',selection_to_active:'所选顶点吸附到活动元素',cursor_to_edit_active:'3D 游标吸附到活动元素',cursor_to_edit_selected:'3D 游标原生吸附到所选网格元素',item_center:'设置选区中心坐标',objects_to_cursor:'物体组吸附到游标',objects_to_active:'选中项吸附到活动项',objects_to_cursor_individual:'选中项逐个吸附到游标',objects_to_cursor_keep_offset:'选中项原生保留偏移吸附到游标',objects_to_grid:'物体原生逐个吸附到单位栅格',delete:'删除',extrude:'挤出',duplicate_elements:'复制网格选区',split_faces:'原地拆分选面',bridge_rims:'桥接边界环',fill_rim:'填充开口为面',triangulate_faces:'三角化选面',join_tri_pair:'三角对转四边面',inset_face:'面内插',bevel_edge:'边倒角',weld_distance:'按距离合并',merge_target:'合并到目标',vertex_slide:'顶点滑移',dissolve_edge:'溶解边',connect_vertex_path:'连接顶点路径',dissolve_vertices:'溶解顶点',limited_dissolve:'有限溶解',symmetrize:'对称化',normals:'重算法线',mirror:'更新镜像',undo:'撤销',redo:'重做',history:'恢复存档',object_transform:'对象变换',object_grab_move:'物体 G 移动',object_grab_rotate:'物体 R 旋转',object_grab_scale:'物体 S 缩放',object_dimensions:'调整对象尺寸',primitive:'添加几何体',adjust_primitive:'调整几何体',boolean:'布尔',boolean_pair_difference:'快速差集修改器',boolean_pair_operation:'快速布尔修改器',boolean_bake:'应用原生布尔至网格',boolean_visibility:'布尔显示开关',mirror_visibility:'镜像显示开关',solidify:'实体化修改器',bevel_modifier:'倒角修改器',mirror_bake:'应用原生镜像至网格',loopcut:'环切',object_hide_selected:'隐藏所选对象',object_reveal_hidden:'显示隐藏对象',object_hide_unselected:'隐藏未选网格',mesh_visibility:'更新网格可见性',separate_islands:'分离所选部件',join_meshes:'合并为活动对象',duplicate_mesh:'独立复制对象',duplicate_linked_mesh:'创建共享网格副本',make_single_user_mesh:'解除选中对象的网格共享',rename_mesh:'重命名对象',apply_mesh_transform:'应用对象变换',origin_to_cursor:'设置原点到 3D 游标',origin_to_geometry:'设置原点到几何体',geometry_to_origin:'移动几何体到原点',origin_to_surface:'设置原点到表面质心',origin_to_volume:'设置原点到体积质心',visibility:'切换对象可见性',render_visibility:'切换对象渲染可见性',modifier_stack_move:'调整修改器栈顺序',mirror_reorder:'移动所选镜像',reorder_pair:'调整镜像与布尔顺序'}
+ async function edit(op,data={},objectName=name.value,knifeSource=null,gHistoryScope=null){
+-  if(vp?.isQuadView?.()){status.value="四视图仅导航，请先恢复单视口编辑";return false}
+   if(objectDeleteOpen.value){status.value='请先确认或取消对象删除；未写入存档';return false}
+   if(localTarget.value&&(!inLocalView(localTarget.value,objectName)||
+       ['cube','empty','rename_mesh','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','separate_islands','join_meshes','visibility','render_visibility','boolean','boolean_bake','mirror_bake','boolean_pair_difference','boolean_pair_operation','viewport_pose','objects_to_active','objects_to_cursor_individual','objects_to_cursor_keep_offset','objects_to_grid'].includes(op)||
+@@ -2226,8 +2228,30 @@ function meshVisibility(action){
+   return true
+ }
+ function selectedOp(op){edit(op,{mode:mode.value,ids:sel.value})}
++// Quad navigation is entirely local. Shared geometry and selection are
++// presented by all real viewport instances; only the active pane can edit.
++function canUseQuadView(){
++  const compatible=quadViewState.value.enabled||(workspace.value!=='uv'&&!uvPanelVisible.value&&canChangeDock())
++  return compatible&&online.value&&!busy.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&
++    pendingFrame.value===null&&!numericTransform.value&&!vp?.hasGrab()&&!modePieModalPresent(false,'quad-view',true)&&
++    !vp?.quadBusy?.()
++}
++function updateQuadView(next){
++  const prev=quadViewState.value
++  quadViewState.value=next
++  if(next?.view&&next?.projection){camera.value=next.view;projection.value=next.projection}
++  if(next.enabled!==prev.enabled){
++    status.value=next.enabled?'已切换四视图 · 本地视图，未写入存档':'已恢复原单视口 · 未写入存档'
++  }
++}
++function toggleQuadView(){return !!vp?.quadToggle?.()}
++function setQuadLinked(e){if(!vp?.quadSetLinked?.(e.target.checked))e.target.checked=quadViewState.value.linked}
++function setQuadRotationLocked(e){if(!vp?.quadSetRotationLocked?.(e.target.checked))e.target.checked=quadViewState.value.rotationLocked}
++watch([workspace,vertexGroupDocumentEpoch],()=>{if(quadViewState.value.enabled)vp?.quadExit?.({force:true})},{flush:'sync'})
++watch(uvPanelVisible,visible=>{if(visible&&quadViewState.value.enabled)vp?.quadExit?.({force:true})},{flush:'sync'})
+ function leaveSceneCamera(){if(inCamera.value){inCamera.value=false;vp?.showSceneCamera(null)}}
+ function toggleSceneCamera(){
++  if(vp?.quadSnapshot?.()?.enabled){status.value='先恢复单视口，再进入场景相机';return}
+   if(localTarget.value){status.value='先退出局部视图，再进入场景相机';return}
+   if(numericTransform.value)return
+   if(inCamera.value){leaveSceneCamera();status.value='已返回原视口';return}
+@@ -2236,7 +2260,7 @@ function toggleSceneCamera(){
+   tool.value='select'
+   if(vp?.showSceneCamera(c)){inCamera.value=true;status.value='只读取景 · '+c.name+' · 再按 Num0 返回'}
+ }
+-function setCam(view,fit=false){if(numericTransform.value)return;leaveSceneCamera();vp?.view(view,fit);camera.value=view;projection.value=view==='iso'?'persp':'ortho'}
++function setCam(view,fit=false){if(numericTransform.value)return;leaveSceneCamera();if(vp?.view(view,fit)===false)return;camera.value=view;projection.value=view==='iso'?'persp':'ortho'}
+ function restoreNative(){
+   exitLocalView()
+   solidColorType.value='SINGLE'
+@@ -2249,7 +2273,7 @@ function restoreNative(){
+   }
+ }
+ const viewSaveOpen=ref(false),viewSaveDraft=shallowRef(null)
+-const canSaveView=computed(()=>!localTarget.value&&online.value&&!busy.value&&!previewing.value&&!inCamera.value&&
++const canSaveView=computed(()=>!quadViewState.value.enabled&&!localTarget.value&&online.value&&!busy.value&&!previewing.value&&!inCamera.value&&
+   !numericTransform.value&&tool.value==='select'&&!!activeLayout.value?.view&&
+   activeLayout.value?.areas.filter(a=>a.kind==='VIEW_3D').length===1)
+ function openViewSave(){
+@@ -2329,6 +2353,7 @@ function exitLocalView(){
+   return true
+ }
+ function toggleLocalView(){
++  if(vp?.quadSnapshot?.()?.enabled){status.value='先恢复单视口，再切换局部视图';return false}
+   if(busy.value||numericTransform.value||tool.value!=='select'||vp?.hasGrab())return false
+   if(exitLocalView()){
+     status.value='已退出局部视图 · 未写入存档';return true
+@@ -2363,7 +2388,7 @@ function frameSelectedMeshes(allowObjectFallback=false){
+   }
+   return true
+ }
+-function toggleProjection(){if(numericTransform.value)return;leaveSceneCamera();projection.value=projection.value==='persp'?'ortho':'persp';vp?.project(projection.value)}
++function toggleProjection(){if(numericTransform.value)return;leaveSceneCamera();const next=projection.value==='persp'?'ortho':'persp';if(vp?.project(next)===false)return;projection.value=next}
+ const viewPieMenu=ref(null),viewPieRequest=shallowRef(null)
+ const viewPieContext=computed(()=>online.value&&!busy.value&&!!state.value&&!previewing.value&&
+   !numericTransform.value&&['select','move','place'].includes(tool.value)?
+@@ -2586,7 +2611,8 @@ function applyItemCenter(){
+   return edit('item_center',p.center,p.object)
+ }
+ function ws(key){
+-  if(workspace.value===key||quadActive.value||!canChangeDock())return
++  if(workspace.value===key||!canChangeDock())return
++  if(quadViewState.value.enabled&&!vp?.quadExit?.())return
+   maxViewport.value=false
+   resetNumericPreview()
+   numericTransform.value=null
+@@ -6341,21 +6367,10 @@ function toggleMaxViewport(){
+   nextTick(()=>host.value?.querySelector('canvas')?.focus({preventScroll:true}))
+   return true
+ }
+-const canOpenQuadView=computed(()=>quadActive.value||workspace.value!=='uv'&&!uvPanelVisible.value&&online.value&&!busy.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&
+- display.value==='object'&&projection.value==='persp'&&shading.value==='SOLID'&&tool.value==='select'&&!showViewportSidebar.value&&
++// Keep CORE68's UV workspace/panel and Quad View mutually exclusive while
++// allowing the active 3D pane to use the normal Object/Edit modeling routes.
++const canOpenQuadView=computed(()=>quadViewState.value.enabled||workspace.value!=='uv'&&!uvPanelVisible.value&&online.value&&!busy.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&
+  !numericTransform.value&&!insetActive.value&&!wirePreviewOwner.value&&!deleteLoopBusy.value)
+-function quadChanged(active){
+- quadActive.value=active===true
+- status.value=quadActive.value?'四视图 · 仅导航，未写入存档 · Ctrl+Alt+Q 恢复单视口':'已恢复单视口 · 未写入存档'
+-}
+-function toggleQuadView(){
+- if(vp?.isQuadView?.())return vp.exitQuadView()
+- if(!canOpenQuadView.value||!canChangeDock()||modePieModalPresent(false,'view',true))return false
+- return vp?.enterQuadView?.()===true
+-}
+-watch([()=>state.value?.revision,display,workspace,uvPanelVisible,previewing,inCamera,localTarget,tool,shading],()=>{
+- if(vp?.isQuadView?.())vp.exitQuadView(false)
+-},{flush:'sync'})
+ const opSearchOpen=ref(false),opSearchQuery=ref(''),opSearchIndex=ref(0),opSearchInput=ref(null)
+ let executingSearch=false
+ const shortestPathEligible=computed(()=>shortestPathScope({
+@@ -6858,7 +6873,7 @@ const opCatalog=computed(()=>{
+     ()=>chooseEdges(edgeSelectionSeed.value,'ring'),'Ctrl+Alt+左键')
+   add('loopselect','选边循环',['Select Edge Loop'],'选择 › 边',edgeSelectionSeed.value!==null,
+     ()=>chooseEdges(edgeSelectionSeed.value,'loop'),'Alt+左键')
+-  add('quad-view','四视图',['Quad View','Toggle Quad View','Ctrl+Alt+Q'],'视图',canOpenQuadView.value,toggleQuadView,'Ctrl+Alt+Q','首版仅普通工作区、关闭 UV 查看器后的对象模式透视实心导航；恢复单视口后编辑。')
++  add('quad-view',quadViewState.value.enabled?'恢复单视口':'切换四视图',['Quad View','Toggle Quad View','Ctrl+Alt+Q'],'视图',canOpenQuadView.value,toggleQuadView,'Ctrl+Alt+Q','普通工作区四个实际编辑视口；UV 查看器须先关闭。只有当前活动窗可确认编辑。')
+   add('maximize',maxViewport.value?'恢复分栏':'最大化 3D 视口',['Maximize Area','Toggle Maximize Area','Ctrl+Space'],'视图',canMaximizeView.value,toggleMaxViewport,'Ctrl+Space')
+   add('local-view',localTarget.value?'退出局部视图':'切换局部视图',['Local View','Toggle Local View'],'视图',!!localTarget.value||!!localEligible.value,toggleLocalView,'Num/')
+   add('frame-all','框入可见网格',['Frame All','Frame Visible Meshes','Home'],'视图',canFrameViewport.value,frameAllMeshes,'Home')
+@@ -7393,11 +7408,15 @@ async function writeKnife(payload){
+ }
+ 
+ function keyboard(e){
+-  if(vp?.isQuadView?.())return
+   if(collapseOpen.value||deleteLoopBusy.value||wirePreviewOwner.value)return
+   if(e.defaultPrevented||e.isComposing||e.keyCode===229||uvPointerRequest.value||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||objectContextRequest.value)return
+   const keyContext=getKeyboardContext(e)
+   if(keyContext.region==='uv-plane')return
++  if(e.code==='KeyQ'&&e.ctrlKey&&e.altKey&&!e.shiftKey&&!e.metaKey&&!e.repeat){
++    const canvas=host.value?.querySelector('canvas')
++    if(canvas&&e.target===canvas&&canvas.ownerDocument?.activeElement===canvas&&vp?.quadToggle?.())e.preventDefault()
++    return
++  }
+   if(['text','control','popup'].includes(keyContext.focus))return
+   if(cubePlacementIntent.value&&e.target===host.value?.querySelector('canvas')){
+     e.preventDefault()
+@@ -8055,7 +8074,7 @@ function circleBlur(){vp?.finishCircleSelect()}
+ watch([state,display,mode,tool,shading,xray,busy,localTarget,workspace,objectSelection,gridFillOpen,vertexBevelOpen,individualExtrudeOpen,individualInsetOpen,checkerOpen,shrinkFattenOpen,bisectOpen,sphereOpen,extrudeNormalsOpen,splitNonplanarOpen,deleteLooseOpen,degenerateDissolveOpen,solidifyFacesOpen,spinWireOpen,outsetOpen],()=>{vp?.checkCircleSelect()},{flush:'sync'})
+ 
+ onMounted(async()=>{
+-  try{vp=viewport(host.value,{quadChanged,toggleQuadView,loadReferenceImage:loadPackedReferenceImage,projectionViewChanged:()=>{uvViewProjectionRevision.value++},cubePlacementScope,cubePlacementPreview,commitCubePlacement,
++  try{vp=createQuadViewController(host.value,{loadReferenceImage:loadPackedReferenceImage,projectionViewChanged:()=>{uvViewProjectionRevision.value++},cubePlacementScope,cubePlacementPreview,commitCubePlacement,
+     cancelCubePlacement:(scope,reason)=>{if(scope===cubePlacementIntent.value)cancelCubePlacement(reason)},select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d,space,unavailable)=>{status.value=unavailable?'局部轴不可用：对象矩阵存在剪切或不可逆 · Esc 取消':'移动'+(axis?' '+(space==='LOCAL'?'局部 ':'世界 ')+axis.toUpperCase():'')+' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · Enter 确认，Esc 取消'},
+     objectGrabPreview:(axis,d,valid)=>{status.value=valid?'物体移动 '+(axis?'世界 '+axis.toUpperCase():'视平面')+
+       ' · '+d.map(v=>v.toFixed(3)).join(' / ')+' · X/Y/Z 约束，左键 / Enter 确认，Esc 取消 · 未写入存档':
+@@ -8094,7 +8113,7 @@ onMounted(async()=>{
+     proportionalReady:()=>proportionalSession.value?.phase==='READY',
+     proportionalWheel,proportionalCancel:reason=>proportionalController.cancel(reason||'escape'),
+     proportionalDelta:d=>proportionalController.move(d),proportionalCommit:()=>void proportionalController.confirm(),
+-    knifeFeedback:text=>{status.value=text},knifeCanceled:stopKnife,knifeCommit:writeKnife,contextMenu:openMeshContext,objectContextMenu:openObjectContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,objectBoxScope,objectBoxApply,beginPersistentBox,finishPersistentBoxClick,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
++    knifeFeedback:text=>{status.value=text},knifeCanceled:stopKnife,knifeCommit:writeKnife,contextMenu:openMeshContext,objectContextMenu:openObjectContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,objectBoxScope,objectBoxApply,beginPersistentBox,finishPersistentBoxClick,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}},{createViewport:viewport,canSwitch:canUseQuadView,onChange:updateQuadView})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
+   try{await refresh();status.value='Blender 已连接'}catch(e){err.value=e.message}
+   window.addEventListener('keydown',keyboard)
+   window.addEventListener('blur',objectDeleteInterrupt);window.addEventListener('resize',objectDeleteInterrupt)
+@@ -8992,7 +9011,7 @@ const viewportViewRows=computed(()=>[
+     viewportMenuBranch('viewpoint','视角',axisViewGroups.flatMap((pair,i)=>[...(i?[viewportMenuSep('view-axis-sep-'+i)]:[]),...pair.map(([key,label,_aliases,shortcut])=>viewportMenuRow('view-'+key,label,!numericTransform.value,()=>setCam(key),shortcut))])),
+     viewportMenuRow('view-iso','45° 用户视角',!numericTransform.value,()=>setCam('iso')),
+     viewportMenuSep('view-sep-3'),
+-    viewportMenuRow('quad-view','四视图 · 仅导航',canOpenQuadView.value,toggleQuadView,'Ctrl+Alt+Q'),
++    viewportMenuBranch('quad-area','区域',[viewportMenuRow('quad-view',quadViewState.value.enabled?'恢复单视口':'切换四视图',canOpenQuadView.value,toggleQuadView,'Ctrl+Alt+Q')]),
+     viewportMenuRow('maximize',maxViewport.value?'恢复分栏':'最大化 3D 视口',canMaximizeView.value,toggleMaxViewport,'Ctrl+Space'),
+     viewportMenuRow('reset-panels',panels.value.source?'恢复 Blender 原始分栏':'重置网页分栏',true,resetPanels),
+     viewportMenuRow('restore-native','恢复 Blender 原生视角',true,restoreNative),
+@@ -10661,8 +10680,12 @@ function runEditViewportAux(id){
+               </div>
+               <button @click="toggleProjection" title="透视／正交">{{projection==='persp'?'透视':'正交'}}</button>
+             </div>
+-            <div class="canvasarea" :class="{'sidebar-visible':showViewportSidebar}" :style="{'--model-sidebar-size':viewportRegions.width+'px'}">
++            <div class="canvasarea" :class="{'sidebar-visible':showViewportSidebar,'quad-view-enabled':quadViewState.enabled}" :style="{'--model-sidebar-size':viewportRegions.width+'px'}">
+               <div class="view" ref="host" @pointerdown.capture="cancelMaterialSlotReadFromViewport" @keydown.capture="cancelMaterialSlotReadFromViewport" @pointermove="rememberSnapPointer" @pointerleave="clearSnapPointer"></div>
++              <div v-if="quadViewState.enabled" class="quad-center-link" title="锁定三个标准正交视口的旋转；联动仅同步公共轴中心，缩放独立，用户视图不联动">
++                <label><input type="checkbox" aria-label="锁定三视图旋转" :checked="quadViewState.rotationLocked" @change="setQuadRotationLocked">锁定三视图旋转</label>
++                <label><input type="checkbox" aria-label="联动正交中心" :checked="quadViewState.linked" :disabled="!quadViewState.rotationLocked" @change="setQuadLinked">联动正交中心</label>
++              </div>
+               <DropdownMenuRoot v-model:open="meshContextOpen">
+                 <DropdownMenuTrigger as-child>
+                   <button class="mesh-context-anchor" type="button" tabindex="-1" :style="meshContextStyle" aria-label="编辑网格上下文菜单"></button>
+@@ -10676,7 +10699,7 @@ function runEditViewportAux(id){
+                   </DropdownMenuContent>
+                 </DropdownMenuPortal>
+               </DropdownMenuRoot>
+-              <ViewportInfo :view="camera" :projection="projection" :in-camera="inCamera" :camera-name="frameCamera?.name||''" :camera-type="frameCamera?.type||''"
++              <ViewportInfo v-if="!quadViewState.enabled" :view="camera" :projection="projection" :in-camera="inCamera" :camera-name="frameCamera?.name||''" :camera-type="frameCamera?.type||''"
+                 :local="!!localTarget" :previewing="previewing" :editing="display==='edit'" :scene-name="state?.scene||''"
+                 :frame="shownFrame??(state?.timeline?state.timeline.frame+(state.timeline.subframe??0):null)" :active-name="activeName||''" :active-selected="!!pickedName">
+                 <MeshWriteNotice :notice="meshReadonlyNotice" variant="viewport"/>
+@@ -10720,7 +10743,7 @@ function runEditViewportAux(id){
+                 </template>
+               </div>
+               <div class="navigation" aria-label="视口导航">
+-                <div class="gizmo">
++                <div v-if="!quadViewState.enabled" class="gizmo">
+                   <svg width="80" height="72" class="gizmo-lines" viewBox="0 0 80 72" aria-hidden="true">
+                     <path v-for="e in gizmoEndpoints" :key="e.id" :d="gizmo[e.id]?'M40 36 L'+gizmo[e.id][0]+' '+gizmo[e.id][1]:''"
+                       :stroke="e.c" :opacity="e.sign<0?.35:.85"/>
+diff --git a/src/viewport.js b/src/viewport.js
+index 08d75a3..376428a 100644
+--- a/src/viewport.js
++++ b/src/viewport.js
+@@ -1,4 +1,3 @@
+-import {mountQuadNavigation} from './modules/ui-29/quad-view.mjs'
+ import {createReferenceImageLayer} from './modules/ref-02/reference-image-layer.mjs'
+ import {createReferenceImagePicker} from './modules/ref-03/reference-image-pick.mjs'
+ import {mountCubePlacement} from './modules/ui-cube-placement/cube-placement.mjs'
+@@ -69,7 +68,6 @@ export function viewport(host, handlers){
+   const scene=new T.Scene()
+   scene.background=new T.Color('#303030')
+   const orthographic=new T.OrthographicCamera(-4,4,4,-4,.01,200000), perspective=new T.PerspectiveCamera(36,1,.01,200000)
+-  let quadNavigation=null
+   let camera=perspective,localPose=null,sceneView=null,film={zoom:1,x:0,y:0},filmDrag=null
+   const authoredCamera=new T.Camera();authoredCamera.matrixAutoUpdate=false
+   camera.position.set(5,4,5)
+@@ -308,12 +306,6 @@ export function viewport(host, handlers){
+     objectOrigins.update(entries)
+   }
+   function renderScene(){
+-    if(quadNavigation){
+-      quadNavigation.render(renderer,scene,
+-        (paneCamera,key)=>{gridView(key==='user'?'iso':key);referenceImages.prepare(paneCamera,{enabled:true,selected:objectSelection.selected,active:objectSelection.active})},
+-        ()=>{gridView(viewKey);referenceImages.prepare(camera,{enabled:true,selected:objectSelection.selected,active:objectSelection.active})})
+-      return
+-    }
+     circle?.check();lasso?.check()
+     if(proportionalViewContext)checkProportionalViewGuard()
+     // A geometry draft cannot reuse the original native polygon normals.
+@@ -372,8 +364,9 @@ export function viewport(host, handlers){
+       grids.visible=oldGrid;surroundings.visible=oldContext;aids.forEach(o=>o.visible=true)
+     }
+   }
++  let quadLastDraft=null,quadPassiveDraft=null
+   const projectionViewObserver=createProjectionViewObserver(handlers.projectionViewChanged)
+-  const frame=()=>{if(!scheduled) scheduled=requestAnimationFrame(()=>{scheduled=0;renderScene();projectionViewObserver.render(captureCurrentProjectionView())})}
++  const frame=()=>{if(!scheduled) scheduled=requestAnimationFrame(()=>{scheduled=0;renderScene();projectionViewObserver.render(captureCurrentProjectionView());if(handlers.quadPoseChanged)handlers.quadPoseChanged(currentNativePose());emitQuadLocalDraft()})}
+   const referenceImages=createReferenceImageLayer({scene,loadImage:handlers.loadReferenceImage,onChange:frame})
+   const referencePicker=createReferenceImagePicker()
+   let referencePickEntries=[],referencePickEnabled=false
+@@ -414,31 +407,6 @@ export function viewport(host, handlers){
+     if(filmDrag&&canvas.hasPointerCapture(filmDrag.id))canvas.releasePointerCapture(filmDrag.id)
+     filmDrag=null;host.classList.remove('moving-film')
+   }
+-  function enterQuadView(){
+-    if(quadNavigation||sceneView||localPose||camera!==perspective||display!=='object'||shading!=='SOLID'||tool!=='select'||busy||previewing||
+-       grab||moving||dragStart||boxDrag||circle.isActive()||lasso.isActive()||knife.isActive()||host.clientWidth<360||host.clientHeight<240)return false
+-    const back=camera.position.clone().sub(orbit.target)
+-    if(back.lengthSq()===0)return false
+-    const pose={target:orbit.target.toArray(),back:back.normalize().toArray(),up:camera.up.toArray(),span:apparentSpan(),lens,clipStart,clipEnd}
+-    const navigation=mountQuadNavigation({host,pose,onRender:frame,onExit:()=>exitQuadView(true)})
+-    if(!navigation)return false
+-    quadNavigation=navigation;orbit.enabled=false
+-    handlers.quadChanged?.(true);frame();return true
+-  }
+-  function exitQuadView(adopt=true){
+-    if(!quadNavigation)return false
+-    const current=quadNavigation;quadNavigation=null
+-    const state=current.close()
+-    orbit.enabled=!moving
+-    if(adopt&&state?.userChanged&&camera===perspective&&!sceneView){
+-      const user=state.panes.user
+-      orbit.target.fromArray(user.target)
+-      viewKey='iso';gridView(viewKey)
+-      applyPose(perspective,new T.Vector3(...user.back),new T.Vector3(...user.up),user.span)
+-      handlers.orbitStarted?.('persp','iso')
+-    }
+-    handlers.quadChanged?.(false);frame();return true
+-  }
+   function sizeRatio(){return shortSideRatio(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight))}
+   function apparentSpan(){return camera.isPerspectiveCamera?fullSpan(lens,camera.position.distanceTo(orbit.target)):longSpan/orthographic.zoom}
+   function frustum(){
+@@ -991,6 +959,7 @@ export function viewport(host, handlers){
+     frame()
+   }
+   function setMesh(next,fit=false,entries=[]){
++    quadPassiveDraft=null
+     if(boxDrag?.persistent){clearBox();handlers.cancelBox?.()}
+     cancelTransformDrag()
+     circle?.finish('scope-changed');lasso?.cancel()
+@@ -2343,12 +2312,6 @@ export function viewport(host, handlers){
+     e.preventDefault();e.stopImmediatePropagation();boxSpaceHeld=false
+   }
+   function boxSpaceBlur(){boxSpaceHeld=false}
+-  function quadViewKey(e){
+-    if(e.target!==canvas||e.defaultPrevented||e.isComposing||e.repeat||e.keyCode===229||
+-       e.code!=='KeyQ'||!e.ctrlKey||!e.altKey||e.shiftKey||e.metaKey)return
+-    if(handlers.toggleQuadView?.()){e.preventDefault();e.stopImmediatePropagation()}
+-  }
+-  canvas.addEventListener('keydown',quadViewKey,true)
+   canvas.addEventListener('keydown',boxSpaceDown,true)
+   canvas.addEventListener('keyup',boxSpaceUp,true)
+   canvas.addEventListener('blur',boxSpaceBlur)
+@@ -2523,6 +2486,7 @@ export function viewport(host, handlers){
+   canvas.addEventListener('blur',cancelEditLinearPointer)
+   linkedWindow?.addEventListener('blur',cancelEditLinearPointer)
+   const downCapture=e=>{
++    orbit.enableRotate=!handlers.quadRotationLocked?.()
+     modalClick=null
+     if(lassoPointer){
+       e.preventDefault();e.stopImmediatePropagation();lasso.cancel();return
+@@ -2666,7 +2630,7 @@ export function viewport(host, handlers){
+       canvas.setPointerCapture(e.pointerId)
+       return
+     }
+-    if(e.button===1&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&tool!=='loop'&&!moving)
++    if(e.button===1&&!handlers.quadRotationLocked?.()&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&tool!=='loop'&&!moving)
+       navGesture={x:e.clientX,y:e.clientY,id:e.pointerId,started:false}
+   }
+   const moveCapture=e=>{
+@@ -2721,7 +2685,7 @@ export function viewport(host, handlers){
+     if(handlers.proportionalActive?.()&&(!grab||!handlers.proportionalReady?.())){e.stopImmediatePropagation();return}
+     if(grab){e.stopImmediatePropagation();grab.pointer=lastMouse;grab.shift=e.shiftKey;ctxGrab();return}
+     if(boxDrag?.id===e.pointerId){e.stopImmediatePropagation();snapshotBox(e);return}
+-    if(navGesture?.id!==e.pointerId||navGesture.started||!(e.buttons&4))return
++    if(handlers.quadRotationLocked?.()||navGesture?.id!==e.pointerId||navGesture.started||!(e.buttons&4))return
+     if(Math.hypot(e.clientX-navGesture.x,e.clientY-navGesture.y)<2)return
+     navGesture.started=true
+     if(camera.isOrthographicCamera)project('persp')
+@@ -2807,14 +2771,69 @@ export function viewport(host, handlers){
+   canvas.addEventListener('pointerleave',()=>{lasso.cancel();circle.leave();paintCircleIndicator(null);knife.leave();if(tool==='loop'&&!loopSlide)ringPreview(null)})
+   const size=new ResizeObserver(aspect);size.observe(host);aspect();view('iso',true)
+   function captureCurrentProjectionView(){
+-    if(quadNavigation||sceneView||moving||grab||host.clientWidth!==aspectWidth||host.clientHeight!==aspectHeight)return null
++    if(sceneView||moving||grab||host.clientWidth!==aspectWidth||host.clientHeight!==aspectHeight)return null
+     return captureProjectionView(camera,aspectWidth,aspectHeight)
+   }
++  // Quad-view state is a local visual pose; never alters Blender document data.
++  // Mirror only actual transient native G/TransformControls geometry from
++  // the active pane. Never issue an edit or feed a passive draft back into
++  // the shared document; committed setMesh always wins.
++  function emitQuadLocalDraft(){
++    if(!handlers.quadDraftActive?.()){quadLastDraft=null;return}
++    let draft=null
++    if(meshBase?.name&&(grab?.objectScope||dragStart?.objectScope)){
++      draft={kind:'matrix',object:meshBase.name,matrix:g.matrix.toArray()}
++    }else if(meshBase?.name&&mesh===meshBase&&(grab&&!grab.proportional||dragStart)){
++      const ids=grab?[...grab.ids]:idsOfSelection()
++      const a=points?.geometry?.attributes?.position
++      if(a&&ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<a.count)){
++        draft={kind:'vertices',object:meshBase.name,changes:ids.map(i=>[i,blender(new T.Vector3(a.getX(i),a.getY(i),a.getZ(i)))])}
++      }
++    }
++    // Only relay when the actual local draft differs. The old preview is
++    // explicitly cleared on gesture termination, commit or cancellation.
++    const key=draft?JSON.stringify(draft):null
++    if(key!==quadLastDraft){quadLastDraft=key;handlers.quadDraftChanged?.(draft)}
++  }
++  function quadDraftPreview(draft){
++    if(!draft){
++      const old=quadPassiveDraft;quadPassiveDraft=null
++      if(old?.kind==='vertices')linearPreview(null)
++      else if(old?.kind==='matrix'){g.matrix.copy(old.base);g.updateMatrixWorld(true);choose();frame()}
++      return
++    }
++    if(draft.object!==meshBase?.name)return
++    if(draft.kind==='matrix'){
++      if(!Array.isArray(draft.matrix)||draft.matrix.length!==16||!draft.matrix.every(Number.isFinite))return
++      if(quadPassiveDraft?.kind==='vertices')quadDraftPreview(null)
++      if(!quadPassiveDraft)quadPassiveDraft={kind:'matrix',base:g.matrix.clone()}
++      g.matrix.fromArray(draft.matrix);g.updateMatrixWorld(true);choose();frame()
++    }else if(draft.kind==='vertices'){
++      if(!Array.isArray(draft.changes)||!draft.changes.every(row=>Array.isArray(row)&&row.length===2&&Number.isSafeInteger(row[0])&&row[0]>=0&&row[0]<meshBase.vertices.length&&
++        Array.isArray(row[1])&&row[1].length===3&&row[1].every(Number.isFinite)))return
++      if(quadPassiveDraft?.kind==='matrix')quadDraftPreview(null)
++      quadPassiveDraft={kind:'vertices'}
++      linearPreview(draft.changes)
++    }
++  }
++  function quadBusy(){
++    return !!(moving||grab||boxDrag||editLinearPointer||cursorClick||lassoPointer||circle.isActive()||
++      knife.isActive()||filmDrag||proportionalViewContext||loopSlide||navGesture||modalClick||dragStart)
++  }
++  function quadGetCenter(){return !sceneView?blender(orbit.target):null}
++  function quadSetCenter(center){
++    if(sceneView||quadBusy()||!Array.isArray(center)||center.length!==3||!center.every(Number.isFinite))return false
++    const next=convert(center), delta=next.clone().sub(orbit.target)
++    if(delta.lengthSq()<1e-20)return true
++    camera.position.add(delta);orbit.target.copy(next)
++    orbit.update();camera.updateMatrixWorld();gizmo();frame()
++    return true
++  }
+   function currentNativePose(){
+     if(sceneView)return null
+     camera.updateMatrixWorld()
+     return exportViewPose(camera.quaternion.toArray(),orbit.target.toArray(),apparentSpan(),
+       lens,clipStart,clipEnd,camera.isOrthographicCamera)
+   }
+-  return {setReferenceImages,setMesh,setState,enterQuadView,exitQuadView,isQuadView:()=>!!quadNavigation,clearCubePlacement:cubePlacement.clear,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,currentProjectionView:()=>projectionViewObserver.read(captureCurrentProjectionView()),changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,releaseEditLinearPointer,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){exitQuadView(false);referenceImages.dispose();cubePlacement.close();canvas.removeEventListener('keydown',quadViewKey,true);canvas.removeEventListener('keydown',boxSpaceDown,true);canvas.removeEventListener('keyup',boxSpaceUp,true);canvas.removeEventListener('blur',boxSpaceBlur);canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('blur',cancelEditLinearPointer);releaseEditLinearPointer();linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();configureObjectScaleAxes({X:0,Y:1,Z:2});configureRotateViewRing(true);tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();objectOrigins.close();edgeMeasurements.close();faceMeasurements.close();edgeAngles.close();faceAngles.close();elementIndices.close();proportionalCircle.remove();extrudeHandle.remove();insetHandle.remove();cancelAnimationFrame(scheduled)}}
++  return {setReferenceImages,setMesh,setState,quadBusy,quadGetCenter,quadSetCenter,quadDraftPreview,clearCubePlacement:cubePlacement.clear,hoveredLinkedElement,isLassoSelecting:()=>lasso.isActive()||!!lassoPointer,checkLassoSelect:lasso.check,cancelLassoSelect:lasso.cancel,releaseLassoPointer,beginCircleSelect,isCircleSelecting:circle.isActive,checkCircleSelect:circle.check,finishCircleSelect:circle.finish,circleSelectKey:circle.key,beginKnife:knife.begin,clearKnife:knife.clean,confirmKnife:knife.confirm,vertexSlideBasis,duplicatePlacementBasis,extrusionBasis,currentNativePose,currentProjectionView:()=>projectionViewObserver.read(captureCurrentProjectionView()),changeLoopCuts,confirmLoop,loopSlideNumberKey,linearPreview,insetPreview,weldPreview,duplicatePreview,insetBasis,linearPointerBasis,viewAxis:()=>blender(camera.getWorldDirection(new T.Vector3()).negate()),view,project,nativeView,stepPan,stepRoll,stepOpposite,alignActiveView,stepOrbit,focus,frameAll,frameSelected,localView,beginGrab,beginObjectGrab,cancelTransformDrag,releaseEditLinearPointer,beginProportionalViewGuard,checkProportionalViewGuard,clearProportionalViewGuard,setProportionalWeights,cancelProportionalGrab,hasProportionalGrab:()=>!!grab?.proportional,grabKey,hasGrab:()=>!!grab,showSceneCamera,filmAction,close(){referenceImages.dispose();cubePlacement.close();canvas.removeEventListener('keydown',boxSpaceDown,true);canvas.removeEventListener('keyup',boxSpaceUp,true);canvas.removeEventListener('blur',boxSpaceBlur);canvas.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('blur',interruptObjectBox);linkedWindow?.removeEventListener('resize',interruptObjectBox);linkedWindow?.removeEventListener('blur',clearLinkedPointer);linkedWindow?.removeEventListener('blur',cancelObjectGrab);linkedWindow?.removeEventListener('blur',cancelTransformDrag);linkedWindow?.removeEventListener('blur',cancelEditLinearPointer);releaseEditLinearPointer();linkedWindow?.removeEventListener('resize',clearLinkedPointer);lasso.cancel();releaseLassoPointer();lassoGuide.remove();circle.finish();circleGuide.remove();knife.close();size.disconnect();orbit.dispose();configureObjectScaleAxes({X:0,Y:1,Z:2});configureRotateViewRing(true);tx.dispose();axisGuide.dispose();clear();clearInsetPreview();weldPreview(null);duplicatePreview(null);clearContext();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();marquee.remove();cameraBorder.remove();cursorMarker.remove();objectOrigins.close();edgeMeasurements.close();faceMeasurements.close();edgeAngles.close();faceAngles.close();elementIndices.close();proportionalCircle.remove();extrudeHandle.remove();insetHandle.remove();cancelAnimationFrame(scheduled)}}
+ }
