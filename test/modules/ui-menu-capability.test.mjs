@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {edgeMenuAllowed} from '../../src/modules/ui-edge-menu/edge-menu.mjs'
 import {faceMenuAllowed} from '../../src/modules/ui-face-menu/face-menu.mjs'
+import {vertexMenuAllowed} from '../../src/modules/ui-vertex-menu/vertex-menu.mjs'
 
 test('UI-VISUAL-03 maps existing edge and face capabilities into native pointer menus',()=>{
   const edgeScope={mode:'e',mesh:{edges:[[0,1]],faces:[],hidden:{v:[],e:[],f:[]}},ids:[0]}
@@ -9,7 +10,7 @@ test('UI-VISUAL-03 maps existing edge and face capabilities into native pointer 
   assert.ok(edge.includes('SCREW'))
   assert.ok(edge.includes('EDGE_SPLIT'))
   const vertexScope={mode:'v',mesh:{vertices:[[0,0,0]],edges:[],faces:[],shapeKeysEnabled:true},ids:[0]}
-  const vertex=(await import('../../src/modules/ui-vertex-menu/vertex-menu.mjs')).vertexMenuAllowed(vertexScope,{blendShape:true})
+  const vertex=vertexMenuAllowed(vertexScope,{blendShape:true})
   assert.ok(vertex.includes('BLEND_SHAPE'))
   const faceScope={mode:'f',mesh:{faces:[[0,1,2]],hidden:{v:[],e:[],f:[]}},ids:[0]}
   const face=faceMenuAllowed(faceScope,{wireframe:true,intersectBoolean:true})
