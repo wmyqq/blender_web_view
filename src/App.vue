@@ -5358,134 +5358,6143 @@ function openDuplicate(linked=false,preferPointer=false){
   if(!canDuplicate.value||localTarget.value||duplicateDialog.value||duplicatePlacement.value||joinDialog.value||
      boolPreviewDialog.value||cursorDialog.value||snapDialog.value||viewSaveOpen.value||vp?.hasGrab())return false
   const basis=preferPointer?vp?.duplicatePlacementBasis(true):null
-  duplicateName.value=×~4ã†òµë(š+myØ˜˜™Ú"Un(
-brÅ²u&W6WBUbrÂuUb&W6WBuÒÂuUbrÆ6åWe&W6WBçfÇVRÆ÷VåWe&W6WBÂrrÂ~Kº^jøşKŠ®™Ú.›¹ŠêNXéşyIõUnŠhny¹niˆîzîh˜˜™Ú.ûÈÎXúşˆ;Ş˜xŞXúûÉ¾KˆŞ˜xŞik[^[È8h™>XÈ^ûÈÎKˆŞz{¾XªyÉşY»®Zé®x+8"r¢FB‚wWb×–ârÂ~Y»®Zé®h˜˜™Ú"Un(
-brÅ²u–âUbrÂu–âUb6÷&æW'2uÒÂuUbrÆ6åWe–âçfÇVRÂ‚“Óæ÷VåWe–â‡G'VR’ÂrrÂ~K¸^Šëî{Úîiˆîzã4N˜™Ú.y¨NXZ˜:kK¾Xª…UnŠy.x+Y»®Zé®j~ŠëûÈÎKˆŞz{¾Xª…Un8"r¢FB‚wWb×Vç–ârÂ~XùnkhY»®Zé®h˜˜™Ú"Un(
-brÅ²uVç–âUbrÂt6ÆV"Ub–ç2uÒÂuUbrÆ6åWe–âçfÇVRÂ‚“Óæ÷VåWe–â†fÇ6R’ÂrrÂ~K¸^kˆ^™šNiˆîzã4N˜™Ú.y¨NkK¾Xª…UnŠy.x+Y»®Zé®j~ŠëûÈÎKˆŞiKXùiÊ®˜™Ú.8"r¢FB‚wWb×&VæÖRrÂ~˜xŞYŞYÒUbY»î[.(
-brÅ²u&VæÖRUbÖrÂu&VæÖRUbÆ–W"rÂuUb˜xŞYŞYÒuÒÂuUbrÆ6åWe&VæÖRçfÇVRÆ÷VåWe&VæÖRÂrrÂ~i‹î[Èş˜xŞYŞYŞ[Ù>X˜Şiú^yÈ¾Y»î[.ûÉ¾iú^yÈ¾YšX[>™zŞi{n˜xŞYŞYŞkK¾Xª{Én‹éY»î[.8.KˆŞiKXù…UnYÙj~h‰nK»¾KÙ^Šy.ˆ›.‹ª¾K»Ş8"r¢FB‚wWbÖfW&vRrÂ~{¹şKˆkK¾Xª‚Ub[)¾jùNKè¾(
-brÅ²tfW&vR—6ÆæG266ÆRrÂtfW&vRUb—6ÆæG266ÆRrÂ~[›>YØ~[)¾[şjùNKè²uÒÂuUbrÆ6åWdfW&vRçfÇVRÆ÷VåWdfW&vRÂrrÂ~i[N[ÊXéşyIşkK¾Xª…UnKéŞhÚîXéşZx¾{ÙjÃ4N™Ú.zzş{¹şKˆy»ZûZøn[ªnûÈÎK¸^YØ~XÈ{ÊiKîûÈÎKˆŞˆz®Xªh™>XÈ^8"r¢FB‚wWb×6²rÂ~h™>XÈ^i[NKŠ®kK¾Xª‚UbY»î[.(
-brÅ²u6²—6ÆæG2rÂuUb6²rÂ~h™>XÈUUbuÒÂuUbrÆ6åWe6²çfÇVRÆ÷VåWe6²ÂrrÂ~i[N[ÊxëiÈkK¾Xª‚UbXÈ^Y»Ny¹.h™>XÈ^X‹(	3ûÈÎKˆŞX‰¾[»®h‰n˜xŞik[^[È8"r¢FB‚wWbÖ7F—fFRrÂ~Šëî{ÚîkK¾Xª{Én‹éUbY»î[.(
-brÅ²t7F—fFRUbÖrÂu6WB7F—fRUbÖuÒÂuUbrÆ6åWd7F—fFT6†ö÷6RçfÇVRÂ‚“Óæ÷VåWd7F—fFR‚t4„ôõ4Rr’ÂrrÂ~i‹î[ÈşXˆ~hÚ.XéşyIşkK¾Xª{Én‹éYËY»îûÈÎKˆŞiKXùk‹.iù>ûÈşXX¾™¨nXø¥UnYÙj~8"r¢FB‚wWbÖ7&VFRrÂ~ik[»¢UbY»î[.(
-brÅ²tæWrUbÖrÂtFBUbÖrÂt7&VFRUbÆ–W"uÒÂuUbrÆ6åWd7&VFRçfÇVRÆ÷VåWd7&VFRÂrrÂ~i‹î[Èşik[»®z›®y›ŞY»î[.h‰nZHŞX‹nXéşyIşkK¾XªY»î[.YÙj~ûÈÎ[›n[nikY»î[.ŠëîK‹®kK¾Xª8"r¢FB‚wWb×6Ö'B×&ö¦V7BrÂ~i›®ˆ;ÒUbh©^[Û(
-brÅ²u6Ö'BUb&ö¦V7BrÂ~i›®ˆ;ÒUbh©^[ÛuÒÂuUbrÆ6åWe6Ö'E&ö¦V7BçfÇVRÆ÷VåWe6Ö'E&ö¦V7BÂrrÂ~XéşyIşkK¾Xª‚UbY»î[.y¨N™Ú.Šy.[ªnh©^[Û8"r¢f÷"†6öç7B6†ö–6RöbUeõ$ô¤T5D”ôåô4„ô”4U2–FB†6†ö–6Ræ–BÆ6†ö–6RæÆ&VÂ²~(
-brÅ¶6†ö–6RæVævÆ—6‚Æ6†ö–6RæÆ&VÅÒÂuUbrÆ6åWe&ö¦V7F–öâçfÇVRÂ‚“Óæ÷VåWe&ö¦V7F–öâ†6†ö–6Rç&ö¦V7F–öâ’ÂrrÂ~XéşyIşkK¾Xª‚UbY»î[.y¨NXzKÙ^h©^[Û8"r¢FB‚wWbÖÆ–v‡FÖ×6²rÂ~XXxZ~‹KNY»îh™>XÈ^(
-brÅ²tÆ–v‡FÖ6²rÂ~XXxZ~‹KNY»îh™>XÈRuÒÂuUbrÆ6åWdÆ–v‡FÖçfÇVRÆ÷VåWdÆ–v‡FÖÂrrÂ~XéşyIòÆ–v‡FÖ6²Xø.i[Y(ÎkK¾Xª‚UbY»î[.8"r¢FB‚wWbÖföÆÆ÷rÖ7F—fR×VG2rÂ~k+şkK¾XªY¹¾‹ë™Ú.[^[È(
-brÅ²tföÆÆ÷r7F—fRVG2rÂ~k+şkK¾XªY¹¾‹ë™Ú.[^[ÈuÒÂuUbrÆ6åWdföÆÆ÷rçfÇVRÆ÷VåWdföÆÆ÷rÂrrÇWdföÆÆ÷tVÆ–v–&ÆRçfÇVRç&V6öãóò~Kº^iˆîzîy¨NXéşyIşkK¾XªY¹¾‹ë™Ú.K‹®zxŞZÙ[^[È‹ùî˜	®˜™Ú.8"r¢FB‚wWb×&ö¦V7B×f–WrrÂ~K¸îŠxnŠy.h©^[Û(
-brÅ²u&ö¦V7Bg&öÒf–WrrÂ~K¸îŠxnŠy.h©^[ÛuÒÂuUbrÆ6åWef–Wu&ö¦V7BçfÇVRÂ‚“Óæ÷VåWef–Wu&ö¦V7B†fÇ6R’ÂrrÇWef–Wu&ö¦V7DVÆ–v–&ÆRçfÇVRç&V6öãóò~K¸îyÉşZéî{Ùš^ŠxnXú>yú™‹^h©^[Û8"r¢FB‚wWb×&ö¦V7B×f–WrÖ&÷VæG2rÂ~K¸îŠxnŠy.h©^[ÛûÈ‹ëyXÎûÈ(
-brÅ²u&ö¦V7Bg&öÒf–Wr&÷VæG2rÂ~K¸îŠxnŠy.h©^[ÛûÈ‹ëyXÎûÈ’uÒÂuUbrÆ6åWef–Wu&ö¦V7BçfÇVRÂ‚“Óæ÷VåWef–Wu&ö¦V7B‡G'VR’ÂrrÇWef–Wu&ö¦V7DVÆ–v–&ÆRçfÇVRç&V6öãóò~K¸îyÉşZéî{Ùš^ŠxnXú>yú™‹^h©^[Û[›n{ÊiKîˆ{>‹ëyXÎ8"r¢FB‚wWb×Vçw&rÂ~[^[Èh˜˜™Ú.(
-brÅ²uVçw&rÂuUbVçw&rÂuUb[^[ÈuÒÂuUbrÆ6åWeVçw&çfÇVRÆ÷VåWeVçw&ÂrrÂ~XéşyIş[^[È[{.iÈkK¾Xª‚UbY»î[.y¨Niˆîzîh˜˜™Ú.ûÉ¾KùŞyYY»®Zé®x+Y(ÎX[nK¹nXË®Yùş8"r¢FB‚wFò×7†W&RrÂ~y>[Ú.XÉbrÅ²uFò7†W&RrÂ~y>KÙ>XÉbuÒÂ~{ÙjÂ(¢XùhÚ"rÂ7†W&TVÆ–v–&ÆRçfÇVRÆ÷Vå7†W&RÂu6†–gB´ÇBµ2rÀ¢~XZ˜:˜KŠÒ>(	3cBšnx+y¨NX{[›>™Ú.h‰n™zŞYX{Z;>ûÈÎKÛşyJ[Ù>X˜ŞKŠŞx+ûÈşk‹j~iê.‹ÛN8"r¢FB‚vÆö÷rÂ~xêşXˆrrÅ²tÆö÷7WBrÂt7G&Âµ"uÒÂ~{ÙjÂ(¢‹ë’rÆVF—DÖW6‚ÇV–6´7WBÂt7G&Âµ"r¢FB‚vVFvRÖ&WfVÂ×vV–v‡BrÂ~‹ëX	.Šy.iØ>˜xŞ(
-brÅ²tVFvR&WfVÂvV–v‡BrÂt&WfVÂvV–v‡BrÂ~Šëî{Úî‹ëX	.Šy.iØ>˜xÒuÒÂ~{ÙjÂ(¢‹ë’rÆ6äVFvT7&V6RçfÇVRÆ÷VäVFvT&WfVÅvV–v‡BÂrrÂtVFvR&WfVÂvV–v‡NûÉ®Šëî{Úî{¹ŞZû‹ëiØ>˜xŞûÈÎKé¾iØ>˜xŞ™™X‹ny¨NX	.Šy.KúîiKYšKÛşyJûÈÎKˆŞy»Nhê^X	.Šy.8"r¢FB‚vVFvRÖ7&V6RrÂ~‹ëh©yy^(
-brÅ²tVFvR7&V6RrÂ~Šëî{Úî‹ëh©yyRuÒÂ~{ÙjÂ(¢‹ë’rÆ6äVFvT7&V6RçfÇVRÆ÷VäVFvT7&V6R¢FB‚vÖ&²×6VÒrÂ~j~Šëhê^{ÉÒrÅ²tÖ&²6VÒrÂ~j~ŠëUbhê^{ÉÒuÒÂ~{ÙjÂ(¢‹ë’rÆ6äVFvU6†'çfÇVRÂ‚“Óç'VäVFvU6VÒ‡G'VR’ÂrrÂtÖ&²6VŞûÉ®Xú®j~Šëhê^{ÉŞûÈÎKˆŞ˜xŞik[^[ÈûÈÎK™şKˆŞh¸nXˆnxëiÈ’Un8"r¢FB‚v6ÆV"×6VÒrÂ~kˆ^™šNhê^{ÉÒrÅ²t6ÆV"6VÒrÂ~kˆ^™šBUbhê^{ÉÒuÒÂ~{ÙjÂ(¢‹ë’rÆ6äVFvU6†'çfÇVRÂ‚“Óç'VäVFvU6VÒ†fÇ6R’ÂrrÂt6ÆV"6VŞûÉ®Xú®kˆ^™šNhê^{ÉŞj~ŠëûÈÎKˆŞ˜xŞik[^[ÈûÈÎK™şKˆŞh»Îhê^xëiÈ’Un8"r¢FB‚vÖ&²×6†'rÂ~j~Šë™I‹ë’rÅ²tÖ&²6†'rÂ~Šëî{Úî™I‹ë’uÒÂ~{ÙjÂ(¢‹ë’rÆ6äVFvU6†'çfÇVRÂ‚“Óç'VäVFvU6†'‡G'VR’¢FB‚v6ÆV"×6†'rÂ~kˆ^™šN™I‹ë’rÅ²t6ÆV"6†'rÂ~Xùnkh™I‹ë’uÒÂ~{ÙjÂ(¢‹ë’rÆ6äVFvU6†'çfÇVRÂ‚“Óç'VäVFvU6†'†fÇ6R’¢FB‚w6†FR×6Öö÷F‚Öf6W2rÂ~[›>k¹yØˆ›"rÅ²u6†FR6Öö÷F‚rÂu6Öö÷F‚f6W2rÂ~™Ú.[›>k¹yØˆ›"uÒÂ~{ÙjÂ(¢™Ú"rÆ6äf6U6†F–ærçfÇVRÂ‚“Óç'Väf6U6†F–ær‡G'VR’¢FB‚w6†FRÖfÆBÖf6W2rÂ~[›>y»NyØˆ›"rÅ²u6†FRfÆBrÂtfÆBf6W2rÂ~™Ú.[›>y»NyØˆ›"uÒÂ~{ÙjÂ(¢™Ú"rÆ6äf6U6†F–ærçfÇVRÂ‚“Óç'Väf6U6†F–ær†fÇ6R’¢FB‚w6Öö÷F‚×fW'F–6W2rÂ~[›>k¹šnx+’rÅ²u6Öö÷F‚fW'F–6W2rÂ~šnx+[›>k¹uÒÂ~{ÙjÂ(¢šnx+’rÆ6å6Öö÷F…fW'F–6W2çfÇVRÇ'Vå6Öö÷F…fW'F–6W2¢FB‚wö¶RÖf6W2rÂ~™Ú.KŠŞ[ø>{¸nXˆbrÅ²uö¶Rf6W2rÂuvV–v‡FVBÖVF–âuÒÂ~{ÙjÂ(¢™Ú"rÆ6åö¶Tf6W2çfÇVRÇ'Våö¶Tf6W2¢FB‚w&÷FFRÖVFvRÖ7rrÂ~š®i{n™(ix¾‹ÚÎ‹ë’rÅ²u&÷FFRVFvR5rrÂtVFvR&÷FFR6Æö6·v—6RuÒÂ~{ÙjÂ(¢‹ë’rÆ6å&÷FFU6VÆV7FVDVFvRçfÇVRÂ‚“Óç'Vå&÷FFU6VÆV7FVDVFvR†fÇ6R’¢FB‚w&÷FFRÖVFvRÖ67rrÂ~˜ni{n™(ix¾‹ÚÎ‹ë’rÅ²u&÷FFRVFvR45rrÂtVFvR&÷FFR6÷VçFW&6Æö6·v—6RuÒÂ~{ÙjÂ(¢‹ë’rÆ6å&÷FFU6VÆV7FVDVFvRçfÇVRÂ‚“Óç'Vå&÷FFU6VÆV7FVDVFvR‡G'VR’¢FB‚v6öææV7B×fW'FW‚×F‚rÂ~‹ùîhê^šnx+‹zş[èBrÅ²t6öææV7BfW'FW‚F‚uÒÂ~šnx+’rÆ6ä6öææV7EfW'FW…F‚çfÇVRÇ'Vä6öææV7EfW'FW…F‚Ât¢r¢FB‚vF—76öÇfR×fW'F–6W2rÂ~k«nŠz>šnx+’rÅ²tF—76öÇfRfW'F–6W2uÒÂ~{ÙjÂ(¢XŠ™šBrÆ6äF—76öÇfUfW'F–6W2çfÇVRÂ‚“Óæ÷VäF—76öÇfUfW'F–6W2‚’¢FB‚w7–ÖÖWG&—¦RrÂ~Zûz{XÉbrÅ²u7–ÖÖWG&—¦RuÒÂ~{ÙjÂ(¢™Ú"rÆ6å7–ÖÖWG&—¦RçfÇVRÆ÷Vå7–ÖÖWG&—¦R¢FB‚vÆ–Ö—FVBÖF—76öÇfRrÂ~iÈ™™k«nŠz2rÅ²tÆ–Ö—FVBF—76öÇfRuÒÂ~{ÙjÂ(¢XŠ™šBrÆ6äÆ–Ö—FVDF—76öÇfRçfÇVRÆ÷VäÆ–Ö—FVDF—76öÇfR¢FB‚wfW'FW‚Ö&WfVÂrÂ~šnx+X	.Šy.(
-brÅ²t&WfVÂfW'F–6W2rÂufW'FW‚&WfVÂrÂt7G&Âµ6†–gB´"uÒÂ~{ÙjÂ(¢šnx+’rÂfW'FW„&WfVÄVÆ–v–&ÆRçfÇVRç66÷RÆ÷VåfW'FW„&WfVÂÂt7G&Âµ6†–gB´"rÂ~XéşyIşX{KˆK»~Šy.x+X	.Šy.ûÈÎ™™h‰c.jë^ûÉ¾izš(NŠxûÈÎiˆîzîzîŠêNh˜ŞXiXZ^8"r¢FB‚v&WfVÂrÂ~‹ëX	.Šy"rÅ²t&WfVÂrÂt7G&Â´"uÒÂ~{ÙjÂ(¢‹ë’rÆ6ä&WfVÂçfÇVRÀ¢‚“Óæ÷Vä–ç6WB††÷7BçfÇVRçVW'•6VÆV7F÷"‚v6çf2r’ÆfÇ6RÂv&WfVÅöVFvRr’Ât7G&Â´"r¢FB‚vW‡G'VFR×fW'FW‚×v—&RrÂ~hÊNX{®xºÎz¸¾šnx+(
-brÅ²tW‡G'VFRfW'F–6W2rÂtW‡G'VFRöæÇ’fW'F–6W2rÂufW'FW‚W‡G'VFRuÒÂ~{ÙjÂ(¢šnx+’rÆW‡G'VFUfW'FW„ÖVçTf–Æ&ÆRçfÇVRÆ÷VäW‡G'VFUfW'FW‚ÂtRrÂ~K¸^KˆKŠ®ZÚNz¸¾x+h‰n[ÈiKîŠ;{«şzºşx+ûÈÎiˆîzîiÊÎYË‹ÛNY	‹yŞzk¾ûÉ¾XéşyIşš(NŠxûÈÎzîŠêNh˜ŞXiXZ^8"r¢FB‚w7V&F—f–FRÖÖW6‚rÂ~{¸nXˆn(
-brÅ²u7V&F—f–FRrÂu7V&F—f–FRVFvW2rÂu7V&F—f–FRf6W2rÂu7V&F—f–FRfW'F–6W2uÒÂ~{ÙjÂrÇ7V&F—f–FTÖW6„ÖVçTf–Æ&ÆRçfÇVRÆ÷Vå7V&F—f–FTÖW6‚ÂrrÂ~XéşyIşx+ûÈş‹ëûÈş™Ú.{¸nXˆnûÈÎiJşhÈXˆ~i[8[›>k¹[ªnXø®Šy.{¾Yè¾zØXø.i[8"r¢FB‚w7V&F—f–FR×v—&RrÂ~{¸nXˆnxºÎz¸¾Š;‹ë(
-brÅ²u7V&F—f–FRrÂu7V&F—f–FRVFvW2rÂu7V&F—f–FR–æFWVæFVçBv—&RuÒÂ~{ÙjÂ(¢‹ë’rÇ7V&F—f–FUv—&TÖVçTf–Æ&ÆRçfÇVRÆ÷Vå7V&F—f–FUv—&RÂrrÂ~K¸^xºÎz¸¾XÙ^Š;‹ëûÈÎY»®Zé®KˆjÊzØXˆn8™»n[›>k¹ûÉ¾XéşyIşš(NŠxûÈÎzîŠêNh˜ŞXiXZ^8"r¢FB‚vW‡G'VFRrÂ~hÊNX{®˜KŠŞ‹ëûÈş™Ú"rÅ²tW‡G'VFR&Vv–öârÂtW‡G'VFRVFvW2rÂtW‡G'VFRuÒÂ~{ÙjÂ(¢hÊNX{¢rÆ6äW‡G'VFRçfÇVRÆ÷VäW‡G'VFRÂtRr¢FB‚w6‡&–æ²ÖfGFVârÂ~k9^Y	{ÊiKî(
-brÅ²u6‡&–æ²ôfGFVârÂu6‡&–æ²fGFVârÂ~iKn{ÊûÈşˆjˆ8rÂ~k9^Y	z{¾Xª‚uÒÂ~{ÙjÂ(¢XùhÚ"rÂ6‡&–æ´fGFVäVÆ–v–&ÆRçfÇVRç66÷RÆ÷Vå6‡&–æ´fGFVâÂtÇBµ2rÂ~XZ˜KˆKŠ®X{™zŞZ;>ûÈÎhÈXéşyIşk9^{«şjÚ>XÎˆjˆ8h‰n‹IşXÎiKn{ÊûÉ¾zîŠêNh˜ŞXiXZ^8"r¢FB‚v&—6V7BrÂ~[›>Xˆn{ÙjÎ(
-brÅ²t&—6V7BrÂ~[›>XˆbuÒÂ~{ÙjÂrÂ&—6V7DVÆ–v–&ÆRçfÇVRÆ÷Vä&—6V7BÂrrÂ~XZ˜X{[›>™Ú.™zŞZ;>ûÈÎ[˜:‹ÛNXˆ~™Ú.ûÈÎXéşyIşi8ŞKÙÎ8"r¢FB‚vW‡G'VFRÖæ÷&ÖÇ2rÂ~k+şk9^{«şhÊNX{®(
-brÅ²tW‡G'VFRf6W2Æöæræ÷&ÖÇ2rÂtW‡G'VFRÆöæræ÷&ÖÇ2uÒÂ~{ÙjÂ(¢hÊNX{¢rÂW‡G'VFTæ÷&ÖÇ4VÆ–v–&ÆRçfÇVRç66÷RÆ÷VäW‡G'VFTæ÷&ÖÇ2ÂrrÂ~XéşyIşXË®YùşhÊNX{®[›nk+şk9^{«şz{¾XªûÉ¾iJşhÈXÙ^™Ú.8ZI®™Ú.Y(ÎYØ~XÈXé®[ªn8"r¢FB‚w7Æ—BÖæöçÆæ"rÂ~h¸nXˆn™Ùî[›>™Ú.(
-brÅ²u7Æ—BæöâÕÆæ"f6W2rÂu7Æ—BæöçÆæ"f6W2rÂ~‹ùîhê^™Ùî[›>™Ú.™Ú.šnx+’uÒÂ~{ÙjÂ(¢™Ú"rÂ7Æ—DæöçÆæ$VÆ–v–&ÆRçfÇVRç66÷RÆ÷Vå7Æ—DæöçÆæ"ÂrrÂt&ÆVæFW"XéşyIşhÈŠy.[ªnh¸nXˆnh˜˜™Ùî[›>™Ú.ZI®‹ë™Ú.ûÈÎXÈ^hºÎy»˜+¾™Ú.ûÉ¾KˆŞz{¾Xªšnx+ûÈÎizZéî™˜^h¸nXˆnKˆŞXiXZ^8"r¢FB‚w6öÆ–F–g’Öf6W2rÂ~™Ú.ZéîKÙ>XÉbrÅ²u6öÆ–F–g’f6W2rÂtVF—BÖW6‚6öÆ–F–g’uÒÂ~{ÙjÂ(¢™Ú"rÂ6öÆ–F–g”f6W4VÆ–v–&ÆRçfÇVRç66÷RÆ÷Vå6öÆ–F–g”f6W2ÂrrÀ¢6öÆ–F–g”f6W4VÆ–v–&ÆRçfÇVRç&V6öçÇÂ~Zûh˜˜™Ú.hš~ŠÎXéşyIşiÈzÊnXû~Xé®[ªnZéîKÙ>XÉnûÈÎKùŞyYXéşZx¾™Ú.ûÉ¾KˆŞiŠşKúîiKYš8"r¢FB‚wÆæ&—¦RÖf6W2rÂ~™Ú.[›>™Ú.XÉbrÅ²tÖ¶RÆæ"f6W2rÂtfÆGFVâf6W2rÂuÆæ&—¦Rf6W2uÒÂ~{ÙjÂ(¢™Ú"rÂÆæ&—¦Tf6W4VÆ–v–&ÆRçfÇVRç66÷RÆÖ¶Tf6W5Ææ"ÂrrÂ~Zûh˜˜XéşZx¾™Ú.hš~ŠÂ&ÆVæFW"XéşyIş[›>™Ú.XÉnûÈÎKˆŞiKXùh¹>h™8"r¢FB‚vFVÆWFRÖÆö÷6RrÂ~XŠ™šNiÛîiZ>XX>{J(
-brÅ²tFVÆWFRÆö÷6RrÂtÆö÷6RrÂ~kˆ^yniÛîiZ2uÒÂ~{ÙjÂ(¢kˆ^ybrÂFVÆWFTÆö÷6TVÆ–v–&ÆRçfÇVRç66÷RÆ÷VäFVÆWFTÆö÷6RÂrrÂ~K¸^kˆ^yn˜XË®KŠŞZÚNz¸¾x+8iÛîiZ>‹ëûÉ¾ZÚNz¸¾™Ú.[ø^š¾iˆîzîY
-şyJ8"r¢FB‚vFVvVæW&FRÖF—76öÇfRrÂ~˜XÉnk«nŠz>(
-brÅ²tFVvVæW&FRF—76öÇfRrÂtF—76öÇfRFVvVæW&FRrÂ~˜XÉn‹ëk«nŠz2uÒÂ~{ÙjÂ(¢kˆ^ybrÂFVvVæW&FTF—76öÇfTVÆ–v–&ÆRçfÇVRç66÷RÆ÷VäFVvVæW&FTF—76öÇfRÂrrÂ~XéşyIşZHNynh˜˜{ÙjÎ˜XÉnXzKÙ^ûÈÎzîŠêNh˜ŞXiXZ^8"r¢FB‚w7–â×v—&RrÂ~ix¾{¹^(
-brÅ²u7–ârÂ~ix¾‹ÚÎh‰™Ú"uÒÂ~{ÙjÂ(¢‹ë’rÂ7–åv—&TVÆ–v–&ÆRçfÇVRç66÷RÆ÷Vå7–åv—&RÂrrÂ~XéşyIò&ÆVæFW"ix¾{¹^h˜˜x+h‰n‹ëûÈÎY
-¾jÚ>‹IşŠy.8XZYÈnXø®šin[îY[›nûÉ¾izš(NŠxûÈÎikŠ™Ú.™ÈXúnŠÅUn[^[È8"r¢FB‚v÷WG6WBrÂ~ZInhù.˜+¾™Ú.(
-brÅ²t÷WG6WBrÂt–ç6WB÷WG6WBrÂ~ZInhù"uÒÂ~{ÙjÂ(¢™Ú"rÂ÷WG6WDVÆ–v–&ÆRçfÇVRÆ÷Vä÷WG6WBÂrrÂ~XéşyIò÷WG6WNûÉ®K¸îiÊ®˜˜+¾™Ú.XˆnX{®ZInKê~iÚ[ŠnûÉ¾iJşhÈy»˜+¾y¨NZI®KŠ®˜™Ú.Xø®™ÙîŠxNX‰{ÙjÎ8"r¢FB‚v–æF—f–GVÂÖW‡G'VFRrÂ~hÊNX{®YNKŠ®™Ú.(
-brÅ²tW‡G'VFR–æF—f–GVÂf6W2rÂt–æF—f–GVÂf6W2rÂ~xºÎz¸¾™Ú.hÊNX{¢uÒÂ~{ÙjÂ(¢™Ú"rÂ–æF—f–GVÄW‡G'VFTVÆ–v–&ÆRçfÇVRç66÷RÆ÷Vä–æF—f–GVÄW‡G'VFRÂrrÂ~k+şYNˆz®k9^{«şXéşyIşxºÎz¸¾hÊNX{£.(	3nKŠ®Xˆnzk¾[ÈiKîY¹¾‹ë™Ú.ûÈÎizš(NŠxûÈÎzîŠêNh˜ŞXiXZ^8"r¢FB‚v–ç6WBrÂ~™Ú.Xh^hù"rÅ²t–ç6WBf6W2uÒÂ~{ÙjÂ(¢™Ú"rÆ6ä–ç6WBçfÇVRÀ¢‚“Óæ÷Vä–ç6WB††÷7BçfÇVRçVW'•6VÆV7F÷"‚v6çf2r’’Ât’r¢FB‚v–æF—f–GVÂÖ–ç6WBrÂ~Xh^hù.YNKŠ®™Ú.(
-brÅ²t–ç6WB–æF—f–GVÂf6W2rÂt–æF—f–GVÂ–ç6WBrÂ~xºÎz¸¾™Ú.Xh^hù"uÒÂ~{ÙjÂ(¢™Ú"rÂ–æF—f–GVÄ–ç6WDVÆ–v–&ÆRçfÇVRç66÷RÆ÷Vä–æF—f–GVÄ–ç6WBÂrrÂ~XéşyIşxºÎz¸¾Xh^hù".(	3bKŠ®Xˆnzk¾[ÈiKîY¹¾‹ë™Ú.ûÈÎh‰nX[™Ú.X{iÚ[Šny¨NKˆZûy»˜+¾™Ú.ûÉ¾KùŞyYXéşiÈ‹ëyXÎûÈÎk{[ªnK‹¢ûÈÎzîŠêNh˜ŞXiXZ^8"r¢FB‚w&VæÖRrÂ~˜xŞYŞYŞZû‹rÅ²u&VæÖRö&¦V7BrÂu&VæÖRuÒÂ~{Én‹é(¢Zû‹rÆ6å&VæÖRçfÇVRÆ÷Vå&VæÖRÂtc"r¢FB‚v¦ö–â×G&’×—"rÂ~KˆŠy.Zû‹ÚÎY¹¾‹ë™Ú"rÅ²uG&—2FòVG2rÂt¦ö–âG&–ævÆW2rÂtÇB´¢uÒÂ~{Én‹é(¢™Ú"rÆ6ä¦ö–åG&•—"çfÇVRÆ÷Vä¦ö–åG&•—"ÂtÇB´¢r¢FB‚wG&–æwVÆFRÖf6W2rÂ~KˆŠy.XÉn˜™Ú"rÅ²uG&–æwVÆFRf6W2rÂuG&–æwVÆFRrÂt7G&ÂµBuÒÂ~{Én‹é(¢™Ú"rÆ6åG&–æwVÆFTf6W2çfÇVRÆ÷VåG&–æwVÆFTf6W2Ât7G&ÂµBr¢FB‚vw&–BÖf–ÆÂrÂ~{ÙjÎZ¾XX^(
-brÅ²tw&–Bf–ÆÂrÂ~{ÙjÎY¹¾‹ë™Ú.Z¾XXRuÒÂ~{ÙjÂ(¢™Ú"rÂw&–Df–ÆÄVÆ–v–&ÆRçfÇVRç66÷RÆ÷Väw&–Df–ÆÂÂrrÂ~XéşyIş™zŞYXni[X{xêşZ¾XX^ûÉ¾izš(NŠxûÈÎiˆîzîzîŠêNh˜ŞXiXZ^8"r¢FB‚vf–ÆÂ×&–ÒrÂ~Z¾XX^[ÈXú>K‹®™Ú"rÅ²tf–ÆÂ&÷VæF'’rÂt6†öÆRrÂtf–ÆÂ†öÆRuÒÂ~{Én‹é(¢{ÙjÂrÆ6äf–ÆÅ&–ÒçfÇVRÆ÷Väf–ÆÅ&–Ò¢FB‚v'&–FvRÖVFvRÖÆö÷2rÂ~j^hê^[ê®xêş‹ë(
-brÅ²t'&–FvRVFvRÆö÷2uÒÂ~{Én‹é(¢{ÙjÂrÆ'&–FvTVFvTÆö÷4ÖVçTf–Æ&ÆRçfÇVRÆ÷Vä'&–FvTVFvTÆö÷2ÂrrÂ~XéşyIşx+ûÈş‹ëûÈş™Ú.j^hê^ûÈÎiJşhÈxêş{¾Yè¾8Y[›nXø®hù.XÎzØXø.i[8"r¢FB‚v'&–FvR×&–×2rÂ~j^hê^xºÎz¸¾‹ëyXÎxêòrÅ²t'&–FvR&–×2uÒÂ~{Én‹é(¢{ÙjÂrÆ6ä'&–FvU&–×2çfÇVRÆ÷Vä'&–FvU&–×2¢FB‚w7Æ—BÖf6W2rÂ~XéşYËh¸nXˆn˜™Ú"rÅ²u7Æ—Bf6W2rÂu7Æ—B6VÆV7F–öârÂu7Æ—BÖW6‚uÒÂ~{Én‹é(¢{ÙjÂrÆ6å7Æ—Df6W2çfÇVRÆ÷Vå7Æ—Df6W2Âu’r¢FB‚vGWÆ–6FRÖVÆVÖVçG2rÂ~ZHŞX‹n{ÙjÎ˜XË¢rÅ²tGWÆ–6FRÖW6‚6VÆV7F–öârÂtGWÆ–6FRvVöÖWG'’rÂtGWÆ–6FRuÒÂ~{Én‹é(¢{ÙjÂrÆ6äGWÆ–6FTVÆVÖVçG2çfÇVRÆ÷VäGWÆ–6FTVÆVÖVçG2Âu6†–gB´Br¢FB‚vGWÆ–6FRrÂ~xºÎz¸¾ZHŞX‹nZû‹rÅ²tGWÆ–6FRö&¦V7G2rÂtGWÆ–6FRuÒÂ~{Én‹é(¢Zû‹rÆ6äGWÆ–6FRçfÇVRbbÆö6ÅF&vWBçfÇVRÂ‚“Óæ÷VäGWÆ–6FR‚’Âu6†–gB´Br¢FB‚vGWÆ–6FRÖÆ–æ¶VBrÂ~X‰¾[»®X[Kª¾{ÙjÎXšşiÊÂrÅ²tGWÆ–6FRÆ–æ¶VBrÂtÆ–æ¶VBGWÆ–6FRuÒÂ~{Én‹é(¢Zû‹rÆ6äGWÆ–6FRçfÇVRbbÆö6ÅF&vWBçfÇVRÂ‚“Óæ÷VäGWÆ–6FR‡G'VR’ÂtÇB´Br¢FB‚vÇ’×G&ç6f÷&ÒrÂ~[©NyJZû‹XùhÚ"rÅ²tÇ’G&ç6f÷&ÒrÂtÇ’&÷FF–öârÂtÇ’66ÆRuÒÂ~{Én‹é(¢Zû‹rÆ6äÇ•G&ç6f÷&ÒçfÇVRÆ÷VäÇ•G&ç6f÷&ÒÂt7G&Â´r¢FB‚vÖ¶R×6–ævÆR×W6W"rÂ~Šz>™šN˜KŠŞZû‹y¨N{ÙjÎX[Kª²rÅ²tÖ¶R6–ævÆRW6W"rÂu6–ævÆRW6W"ÖW6‚uÒÂ~xšKÙ2(¢{ÙjÎi[hÚârÆ6äÖ¶U6–ævÆUW6W"çfÇVRÆ÷Vå6–ævÆUW6W$ÖW6‚¢FB‚vf6RÖ÷&–VçFF–öârÂ~™Ú.iÉŞY	j8iúRrÅ²tf6R÷&–VçFF–öârÂtf6R÷&–VçFF–öâ÷fW&Æ’uÒÂ~ŠxnY»â(¢Šhny¹brÆ6å6†÷tf6T÷&–VçFF–öâçfÇVRÇFövvÆTf6T÷&–VçFF–öâ¢FB‚væ÷&ÖÇ2ÖfÆ—rÂ~{û¾‹ÚÎh˜˜™Ú.k9^{«òrÅ²tfÆ—æ÷&ÖÇ2rÂtfÆ—f6Ræ÷&ÖÇ2uÒÂ~{ÙjÂ(¢k9^{«òrÆ6äfÆ—æ÷&ÖÇ2çfÇVRÂ‚“Óæ÷Vå&V6Æ4æ÷&ÖÇ2‡G'VR’¢FB‚væ÷&ÖÇ2Ö÷WG6–FRrÂ~˜xŞzé~h˜˜Z;>ZInKê~k9^{«òrÅ²u&V6Æ7VÆFR÷WG6–FRrÂu&V6Æ7VÆFRæ÷&ÖÇ2uÒÂ~{ÙjÂ(¢k9^{«òrÆ6å&V6Æ4æ÷&ÖÇ2çfÇVRÆ÷Vå&V6Æ4æ÷&ÖÇ2Âu6†–gB´âr¢FB‚v÷&–v–â×Fò×föÇVÖRrÂ~Xéşx+X‹‹J[ø>ûÈKÙ>zzşûÈ’rÅ²t÷&–v–âFò6VçFW"öbÖ72…föÇVÖR’rÂuföÇVÖR6VçG&ö–BuÒÂ~xšKÙ2(¢Šëî{ÚîXéşx+’rÆ6ä÷&–v–åFõföÇVÖR‚’Æ÷Vä÷&–v–åFõföÇVÖR¢FB‚v÷&–v–â×Fò×7W&f6RrÂ~Xéşx+X‹‹J[ø>ûÈŠ™Ú.ûÈ’rÅ²t÷&–v–âFò6VçFW"öbÖ72…7W&f6R’rÂu7W&f6R6VçG&ö–BuÒÂ~xšKÙ2(¢Šëî{ÚîXéşx+’rÆ6ä÷&–v–åFõ7W&f6R‚’Æ÷Vä÷&–v–åFõ7W&f6R¢FB‚vvVöÖWG'’×FòÖ÷&–v–ârÂ~XzKÙ^KÙ>X‹Xéşx+’rÅ²tvVöÖWG'’Fò÷&–v–âuÒÂ~xšKÙ2(¢Šëî{ÚîXéşx+’rÆ6ä÷&–v–åFôvVöÖWG'’‚’Æ÷VävVöÖWG'•Fô÷&–v–â¢FB‚v÷&–v–â×FòÖvVöÖWG'’rÂ~Xéşx+X‹XzKÙ^KÙ2rÅ²t÷&–v–âFòvVöÖWG'’uÒÂ~xšKÙ2(¢Šëî{ÚîXéşx+’rÆ6ä÷&–v–åFôvVöÖWG'’‚’Æ÷Vä÷&–v–åFôvVöÖWG'’¢FB‚v÷&–v–â×FòÖ7W'6÷"rÂ~Xéşx+X‹4Bk‹jrrÅ²t÷&–v–âFò4B7W'6÷"rÂu6WB÷&–v–âuÒÂ~xšKÙ2(¢Šëî{ÚîXéşx+’rÆ6äÇ•G&ç6f÷&ÒçfÇVRÆ÷Vä÷&–v–åFô7W'6÷"¢FB‚v¦ö–ârÂ~Y[›nK‹®kK¾XªZû‹rÅ²t¦ö–âö&¦V7G2rÂt¦ö–âuÒÂ~{Én‹é(¢Zû‹rÂ¦ö–å—"çfÇVRÆ÷Vä¦ö–âÂt7G&Â´¢r¢FB‚w6W&FRrÂ~Xˆnzk¾h˜˜˜:K»brÅ²u6W&FR6VÆV7F–öârÂu6W&FRuÒÂ~{ÙjÂ(¢Xˆnzk²rÆ6å6W&FRçfÇVRÆ÷Vå6W&FRÂur¢FB‚w6VÆV7B×6–Ö–Æ"×fW'BÖæ÷&ÖÂrÂ~hÈy»KËÎk9^{«şikY	˜x+’rÅ²u6VÆV7B6–Ö–Æ"fW'FW‚æ÷&ÖÂrÂufW'FW‚æ÷&ÖÂuÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fUfW'FW„æ÷&ÖÂçfÇVRÂ‚“Óæ÷Vå6–Ö–Æ$f6TÖWG&–2‚udU%Eôäõ$ÔÂr’¢FB‚w6VÆV7B×6–Ö–Æ"×fW'BÖf6W2rÂ~hÈy»˜+¾™Ú.i[˜xş˜x+’rÅ²u6VÆV7B6–Ö–Æ"fW'FW‚f6W2rÂtÖ÷VçBöbF¦6VçBf6W2uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fUfW'FW„6÷VçBçfÇVRÂ‚“Óæ÷Vå6–Ö–Æ$f6TÖWG&–2‚udU%Eôd4U2r’¢FB‚w6VÆV7B×6–Ö–Æ"×fW'BÖw&÷W2rÂ~hÈy»YÎjÚ>iØ>˜xŞšnx+{¸N˜x+’rÅ²u6VÆV7B6–Ö–Æ"fW'FW‚w&÷W2rÂufW'FW‚w&÷W26–Ö–Æ"uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fUfW'FW„6÷VçBçfÇVRÇ6VÆV7E6–Ö–Æ%fW'FW„w&÷W2¢FB‚w6VÆV7B×6–Ö–Æ"×fW'BÖ7&V6RrÂ~hÈy»KËÎx+h©yy^iØ>˜xŞ˜x+’rÅ²u6VÆV7B6–Ö–Æ"fW'FW‚7&V6RrÂufW'FW‚7&V6R6–Ö–Æ"uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fUfW'FW„6÷VçBçfÇVRÂ‚“Óæ÷Vå6–Ö–Æ$f6TÖWG&–2‚udU%Eô5$T4Rr’¢FB‚w6VÆV7B×6–Ö–Æ"×fW'BÖVFvW2rÂ~hÈy»‹ùî‹ëi[˜xş˜x+’rÅ²u6VÆV7B6–Ö–Æ"fW'FW‚VFvW2rÂtÖ÷VçBöb6öææV7F–ærVFvW2uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fUfW'FW„6÷VçBçfÇVRÂ‚“Óæ÷Vå6–Ö–Æ$f6TÖWG&–2‚udU%EôTDtU2r’¢FB‚w6VÆV7B×6–Ö–Æ"Öf6R×6–FW2rÂ~hÈy»KËÎZI®‹ë[Ú.‹ëi[˜™Ú"rÅ²u6VÆV7B6–Ö–Æ"öÇ–vöâ6–FW2rÂtf6R6–FW2uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fTf6U6–FW2çfÇVRÂ‚“Óæ÷Vå6–Ö–Æ$f6TÖWG&–2‚u4”DU2r’¢FB‚w6VÆV7B×6–Ö–Æ"Ö&VrÂ~hÈy»KËÎ™Ú.zzş˜™Ú"rÅ²u6VÆV7B6–Ö–Æ"&VrÂtf6R&VuÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fT&VçfÇVRÂ‚“Óæ÷Vå6–Ö–Æ$f6TÖWG&–2‚t$Tr’¢FB‚w6VÆV7B×6–Ö–Æ"ÖVFvRÖÆVæwF‚rÂ~hÈy»KËÎ‹ë™[ş˜‹ë’rÅ²u6VÆV7B6–Ö–Æ"VFvRÆVæwF‚rÂtVFvRÆVæwF‚uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fTVFvTÆVæwF‚çfÇVRÆ÷Vå6–Ö–Æ$VFvTÆVæwF‚¢FB‚w6VÆV7B×6–Ö–Æ"ÖVFvRÖF—&V7F–öârÂ~hÈy»KËÎikY	˜‹ë’rÅ²u6VÆV7B6–Ö–Æ"VFvRF—&V7F–öârÂtVFvRF—&V7F–öâuÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fTVFvTÆVæwF‚çfÇVRÆ÷Vå6–Ö–Æ$VFvTF—&V7F–öâ¢FB‚w6VÆV7B×6–Ö–Æ"ÖVFvRÖg&VW7G–ÆRrÂ~hÈy»YÄg&VW7G–Æ^‹ëj~Šë˜‹ë’rÅ²u6VÆV7B6–Ö–Æ"g&VW7G–ÆRVFvRÖ&·2uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fTVFvTg&VW7G–ÆRçfÇVRÇ6VÆV7E6–Ö–Æ$VFvTg&VW7G–ÆR¢FB‚w6VÆV7B×6–Ö–Æ"ÖVFvR×6†'æW72rÂ~hÈy»YÎ™I‹ëx«nh˜‹ë’rÅ²u6VÆV7B6–Ö–Æ"6†'æW72rÂtVFvR6†'æW72uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fTVFvTGG&–'WFRçfÇVRÇ6VÆV7E6–Ö–Æ$VFvU6†'æW72¢FB‚w6VÆV7B×6–Ö–Æ"ÖVFvR×6VÒrÂ~hÈy»YÎhê^{ÉŞx«nh˜‹ë’rÅ²u6VÆV7B6–Ö–Æ"6VÒrÂtVFvR6VÒuÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fTVFvTGG&–'WFRçfÇVRÇ6VÆV7E6–Ö–Æ$VFvU6VÒ¢FB‚w6VÆV7B×6–Ö–Æ"ÖVFvRÖ&WfVÂrÂ~hÈy»KËÎX	.Šy.iØ>˜xŞ˜‹ë’rÅ²u6VÆV7B6–Ö–Æ"&WfVÂvV–v‡BrÂtVFvR&WfVÂ6–Ö–Æ"uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fTVFvTGG&–'WFRçfÇVRÂ‚“Óæ÷Vå6–Ö–Æ$f6TÖWG&–2‚tTDtUô$UdTÂr’¢FB‚w6VÆV7B×6–Ö–Æ"ÖVFvRÖ7&V6RrÂ~hÈy»KËÎh©yy^iØ>˜xŞ˜‹ë’rÅ²u6VÆV7B6–Ö–Æ"7&V6RrÂtVFvR7&V6R6–Ö–Æ"uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fTVFvTGG&–'WFRçfÇVRÂ‚“Óæ÷Vå6–Ö–Æ$f6TÖWG&–2‚tTDtUô5$T4Rr’¢FB‚w6VÆV7B×6–Ö–Æ"ÖVFvRÖævÆRrÂ~hÈy»KËÎy»˜+¾™Ú.ZKŠy.˜‹ë’rÅ²u6VÆV7B6–Ö–Æ"f6RævÆW2rÂtVFvRf6RævÆRuÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fTVFvTÆVæwF‚çfÇVRÂ‚“Óæ÷Vå6–Ö–Æ$f6TÖWG&–2‚tTDtUôd4UôätÄRr’¢FB‚w6VÆV7B×6–Ö–Æ"ÖVFvRÖf6RÖ6÷VçBrÂ~hÈy»˜+¾™Ú.i[˜xş˜‹ë’rÅ²u6VÆV7B6–Ö–Æ"VFvRf6R6÷VçBrÂtÖ÷VçBöbf6W2&÷VæBâVFvRuÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fTVFvTf6T6÷VçBçfÇVRÆ÷Vå6–Ö–Æ$VFvTf6T6÷VçB¢FB‚w6VÆV7B×6–Ö–Æ"Öf6R×&Vv–öç2rÂ~˜hºy»KËÎ™Ú.XË®YùòrÅ²tf6R&Vv–öç2rÂu6VÆV7B6–Ö–Æ"f6R&Vv–öç2uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fTf6U&Vv–öç2çfÇVRÇ6VÆV7E6–Ö–Æ$f6U&Vv–öç2¢FB‚w6VÆV7B×6–Ö–Æ"Öf6RÖg&VW7G–ÆRrÂ~hÈy»YÄg&VW7G–Æ^™Ú.j~Šë˜™Ú"rÅ²u6VÆV7B6–Ö–Æ"g&VW7G–ÆRf6RÖ&·2uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fTf6Tg&VW7G–ÆRçfÇVRÇ6VÆV7E6–Ö–Æ$f6Tg&VW7G–ÆR¢FB‚w6VÆV7B×6–Ö–Æ"Öf6R×6Öö÷F‚rÂ~hÈy»YÎ[›>y»Bş[›>k¹x«nh˜™Ú"rÅ²u6VÆV7B6–Ö–Æ"fÆB6Öö÷F‚rÂtf6R6Öö÷F‚uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fTf6U6Öö÷F‚çfÇVRÇ6VÆV7E6–Ö–Æ$f6U6Öö÷F‚¢FB‚w6VÆV7B×6–Ö–Æ"ÖÖFW&–ÂrÂ~hÈy»YÎiÙ‹J˜™Ú"rÅ²u6VÆV7B6–Ö–Æ"ÖFW&–ÂrÂtf6RÖFW&–ÂuÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DÖFW&–ÂçfÇVRÇ6VÆV7D'•6–Ö–Æ$ÖFW&–Â¢FB‚w6VÆV7B×6–Ö–Æ"Ö6÷Ææ"rÂ~hÈy»KËÎX[™Ú.˜™Ú"rÅ²u6VÆV7B6–Ö–Æ"6÷Ææ"rÂtf6R6÷Ææ"uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fT&VçfÇVRÂ‚“Óæ÷Vå6–Ö–Æ$f6TÖWG&–2‚t4õÄä"r’¢FB‚w6VÆV7B×6–Ö–Æ"Öæ÷&ÖÂrÂ~hÈy»KËÎk9^{«şikY	˜™Ú"rÅ²u6VÆV7B6–Ö–Æ"æ÷&ÖÂrÂtf6Ræ÷&ÖÇ2uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fT&VçfÇVRÂ‚“Óæ÷Vå6–Ö–Æ$f6TÖWG&–2‚täõ$ÔÂr’¢FB‚w6VÆV7B×6–Ö–Æ"×W&–ÖWFW"rÂ~hÈy»KËÎY™[ş˜™Ú"rÅ²u6VÆV7B6–Ö–Æ"W&–ÖWFW"rÂtf6RW&–ÖWFW"uÒÂ~˜hº’(¢˜hºy»KËÂrÆ6å6VÆV7DæF—fT&VçfÇVRÂ‚“Óæ÷Vå6–Ö–Æ$f6TÖWG&–2‚uU$”ÔUDU"r’¢FB‚w6VÆV7BÖf6W2Ö'’×6–FW2rÂ~hÈ‹ëi[˜™Ú"rÅ²u6VÆV7Bf6W2'’6–FW2rÂu6VÆV7B'’f6R6–FW2uÒÂ~˜hº’(¢hÈx›[èXZ˜’rÆ6å6VÆV7DæF—fT'•6–FW2çfÇVRÆ÷Vä'•6–FW2¢FB‚w6VÆV7BÖ–çFW&–÷"Öf6W2rÂ~˜hºXh^˜:™Ú"rÅ²u6VÆV7B–çFW&–÷"f6W2rÂt–çFW&–÷"f6W2uÒÂ~˜hº’(¢hÈx›[èXZ˜’rÆ6å6VÆV7D–çFW&–÷$f6W2çfÇVRÇ6VÆV7D–çFW&–÷$f6W2¢FB‚w6VÆV7BÖÆö÷6RÖW‡FVæBrÂ~hš[R+riÛîiZ>XzKÙ^ûÈ{Ùš^™˜NXªûÈ’rÅ²u6VÆV7BÆö÷6RvVöÖWG'’W‡FVæBrÂu6VÆV7BÆö÷6RW‡FVæBuÒÂ~˜hº’(¢hÈx›[èXZ˜’rÆ6å6VÆV7DÆö÷6RçfÇVRÆW‡FVæDÆö÷6TvVöÖWG'’¢FB‚w6VÆV7BÖÆö÷6RrÂ~˜hºiÛîiZ>XzKÙRrÅ²u6VÆV7BÆö÷6RvVöÖWG'’rÂu6VÆV7BÆö÷6RuÒÂ~˜hº’(¢hÈx›[èXZ˜’rÆ6å6VÆV7DÆö÷6RçfÇVRÇ6VÆV7DÆö÷6TvVöÖWG'’¢FB‚w6VÆV7BÖæöâÖÖæ–föÆBrÂ~˜hº™ÙîkX[Ú"rÅ²u6VÆV7BæöâÔÖæ–föÆBrÂtæöâÖæ–föÆBuÒÂ~˜hº’(¢hÈx›[èXZ˜’rÆ6å6VÆV7DæöäÖæ–föÆBçfÇVRÇ6VÆV7DæöäÖæ–föÆDVFvW2¢FB‚w6VÆV7BÖ&÷VæF'’rÂ~hš[^X‹™zŞY‹ëyXÎxêòrÅ²u6VÆV7B&÷VæF'’Æö÷2rÂtW‡æB&÷VæF'’uÒÂ~˜hº’(¢‹ëyXÂrÆ6å6VÆV7D&÷VæF'’çfÇVRÇ6VÆV7D&÷VæF'”Æö÷2¢FB‚w6VÆV7BÖÆö÷×&Vv–öârÂ~‹ëyXÎxêş˜Xh^˜:XË®YùòrÅ²tÆö÷Fò&Vv–öârÂu6VÆV7BÆö÷–ææW"Õ&Vv–öâuÒÂ~˜hº’(¢˜hº[ê®xêòrÆ6å6VÆV7DÆö÷&Vv–öâçfÇVRÂ‚“Óç6VÆV7DÆö÷&Vv–öâ‚’¢FB‚w6VÆV7BÖÆö÷×&Vv–öâÖÆ&vW"rÂ~‹ëyXÎxêş˜hº‹è>ZJ~XË®YùòrÅ²u6VÆV7B&–vvW"Æö÷&Vv–öâuÒÂ~˜hº’(¢˜hº[ê®xêòrÆ6å6VÆV7DÆö÷&Vv–öâçfÇVRÂ‚“Óç6VÆV7DÆö÷&Vv–öâ‡G'VR’¢FB‚w6VÆV7BÖf6R×&Vv–öâÖ&÷VæF'’rÂ~™Ú.˜XË®‹ÚÎ‹ëyXÎ‹ë’rÅ²u&Vv–öâFòÆö÷rÂu6VÆV7B&÷VæF'’Æö÷uÒÂ~˜hº’(¢˜hº[ê®xêòrÆ6ä6öçfW'Df6U&Vv–öâçfÇVRÇ6VÆV7Df6U&Vv–öä&÷VæF'’¢FB‚v–çfW'BÖö&¦V7B×6VÆV7F–öârÂ~XøŞ˜Xúş˜Zû‹rÅ²t–çfW'Bö&¦V7B6VÆV7F–öârÂu6VÆV7B–çfW'6RuÒÂ~˜hº’(¢XøŞ˜’rÆ6ä–çfW'Dö&¦V7E6VÆV7F–öâçfÇVRÆ–çfW'D7W'&VçDö&¦V7E6VÆV7F–öâÂt7G&Â´’r¢FB‚v–çfW'BÖÖW6‚×6VÆV7F–öârÂ~XøŞ˜{ÙjÎXX>{JrÅ²t–çfW'B6VÆV7F–öârÂu6VÆV7B–çfW'6RuÒÂ~˜hº’(¢XøŞ˜’rÆ6ä–çfW'DÖW6…6VÆV7F–öâçfÇVRÆ–çfW'D7W'&VçDÖW6…6VÆV7F–öâÂt7G&Â´’r¢–b†F—7Æ’çfÇVSÓÓÒvVF—Br—°¢FB‚w6VÆV7BÖÆÂÖÖW6‚rÂ~XZ˜{ÙjÎXX>{JrÅ²u6VÆV7BÆÂÖW6‚VÆVÖVçG2uÒÂ~˜hº’rÆ6ä–çfW'DÖW6…6VÆV7F–öâçfÇVRÇ6VÆV7DÆÂÂtr¢FB‚w6VÆV7BÖæöæRÖÖW6‚rÂ~XùnkhXZ˜{ÙjÎXX>{JrÅ²tFW6VÆV7BÆÂÖW6‚VÆVÖVçG2rÂu6VÆV7BæöæRuÒÂ~˜hº’rÆ6ä–çfW'DÖW6…6VÆV7F–öâçfÇVRÆFW6VÆV7DÆÂÂtÇB´r¢FB‚w6VÆV7BÖ&÷‚ÖÖW6‚rÂ~jn˜’rÅ²t&÷‚6VÆV7BuÒÂ~˜hº’rÆ6ä–çfW'DÖW6…6VÆV7F–öâçfÇVRÆ&÷…FööÂÂt"r¢FB‚w6VÆV7BÖ6—&6ÆRÖÖW6‚rÂ~X‹~˜’rÅ²t6—&6ÆR6VÆV7BuÒÂ~˜hº’rÆ6ä6—&6ÆU6VÆV7B‚’Ç7F'D6—&6ÆU6VÆV7BÂt2rÂ~XÙ^XéşZx¾{ÙjÎx+ûÈş‹ëûÈş™Ú.ûÉ¾K¸^XúşŠxh‰e‚×&ûÉ¾KˆŞXiZÙj2r¢FB‚w6VÆV7BÖÆ76òÖÖW6‚rÂ~ZY~{J.˜XùnûÈz›ş˜şi»şhÚ.ûÈ’rÅ²tÆ76ò6VÆV7BrÂ~ZY~{J"uÒÂ~˜hº’rÆ6äÆ76õFööÂ‚’Ç7F'DÆ76õFööÂÂt7G&Â¾Xû>™JârÂt7G&Â¾Xû>™JîXª˜ûÈÄ7G&Âµ6†–gB¾Xû>™JîXxş˜ûÉ¾Zéî[ø>KˆŞiJşhÈi»şhÚ.ûÈÎz›ş˜şjŠ[ÈşXúşyJ[zn™JîZY~{J.i»şhÚ.ûÉ¾iÊ®XiXZ^ZÙj2r¢FB‚w6VÆV7B×6†÷'FW7B×F‚rÂ~˜hºiÈyúŞ‹zş[èBrÅ²u6VÆV7B6†÷'FW7BF‚rÂu6†÷'FW7BF‚uÒÂ~˜hº’(¢y»‹ùârÂ6†÷'FW7EF„VÆ–v–&ÆRçfÇVRbb&Vv–öåVæF–ærçfÇVRÇ6VÆV7E6†÷'FW7EF‚ÂrrÂ~hZ[Ş˜hºKŠNKŠ®XúşŠxx+h‰n‹ëûÉ¾hÈXéşZx¾{ÙjÎ[˜:‹yŞzk¾Šêzé~ûÈÎKˆŞXiZÙj>8"r¢FB‚w6VÆV7BÖVFvRÖÆö÷rÂ~‹ë[ê®xêòrÅ²tVFvRÆö÷2uÒÂ~˜hº’(¢˜hº[ê®xêòrÆVFvU6VÆV7F–öå6VVBçfÇVRÓÖçVÆÂÂ‚“Óæ6†ö÷6TVFvW2†VFvU6VÆV7F–öå6VVBçfÇVRÂvÆö÷rÇG'VR’¢FB‚w6VÆV7BÖVFvR×&–ærrÂ~‹ëxêòrÅ²tVFvR&–æw2uÒÂ~˜hº’(¢˜hº[ê®xêòrÆVFvU6VÆV7F–öå6VVBçfÇVRÓÖçVÆÂÂ‚“Óæ6†ö÷6TVFvW2†VFvU6VÆV7F–öå6VVBçfÇVRÂw&–ærrÇG'VR’¢FB‚w6VÆV7BÖÖ—'&÷"ÖÖW6‚rÂ~˜hº™YÎX8şXX>{JrÅ²u6VÆV7BÖ—'&÷"rÂtÖ—'&÷"6VÆV7F–öâuÒÂ~˜hº’rÆ6å6VÆV7E&Vv–öâçfÇVRÂ‚“Óç6VÆV7E&Vv–öâ‚tÔ•%$õ"r’¢FB‚w6VÆV7BÖçF‚ÖÖW6‚rÂ~™{N™©NXùnkh˜hº’rÅ²t6†V6¶W"FW6VÆV7BrÂu6VÆV7BçF‚rÂ~j8¾y¹Xùnkh˜hº’uÒÂ~˜hº’rÂ6†V6¶W$VÆ–v–&ÆRçfÇVRç66÷RÀ¢÷Vä6†V6¶W%6VÆV7F–öâÂrrÆ6†V6¶W$VÆ–v–&ÆRçfÇVRç&V6öçÇÂ~K¸îkK¾XªXX>{J[ÈZx¾KªNi»şXùnkhûÈşKùŞyYûÉ¾Xú®iK˜XË®ûÈÎKˆŞXiXZ^ZÙj>8"r¢FB‚w6VÆV7B×6†'ÖÖW6‚rÂ~˜hº™I‹ëûÈƒ3+ûÈ’rÅ²u6VÆV7B6†'VFvW2rÂu6†'VFvW2uÒÂ~˜hº’rÆ6å6VÆV7E6†'çfÇVRÂ‚“Óç6VÆV7E&Vv–öâ‚u4„%r’¢FB‚w6VÆV7BÖÖ÷&RrÂ~hšZJ~˜XË¢rÅ²u6VÆV7BÖ÷&RrÂtw&÷r6VÆV7F–öâuÒÂ~˜hº’(¢hšZJ~ûÈş{Ê[òrÆ6å6VÆV7E&Vv–öâçfÇVRÂ‚“Óç6VÆV7E&Vv–öâ‚tÔõ$Rr’Ât7G&Â´çVÒ²r¢FB‚w6VÆV7BÖÆW72rÂ~{Ê[ş˜XË¢rÅ²u6VÆV7BÆW72rÂu6‡&–æ²6VÆV7F–öâuÒÂ~˜hº’(¢hšZJ~ûÈş{Ê[òrÆ6å6VÆV7E&Vv–öâçfÇVRÂ‚“Óç6VÆV7E&Vv–öâ‚tÄU52r’Ât7G&Â´çVŞ(‰"r¢Ğ¢FB‚w6VÆV7BÖÆ–æ¶VBrÂ~˜hºy»‹ùîXX>{JrÅ²u6VÆV7BÆ–æ¶VBrÂtÆ–æ¶VB6VÆV7F–öâuÒÂ~˜hº’(¢y»‹ùârÆ6å6VÆV7DÆ–æ¶VBçfÇVRÇ6VÆV7DÆ–æ¶VDÖW6‚Ât7G&Â´Âr¢–b†F—7Æ’çfÇVSÓÓÒvö&¦V7Br–FB‚v†–FRÖö&¦V7G2rÂ~™©‰xşh˜˜Zû‹rÅ²t†–FR6VÆV7FVBrÂt†–FRö&¦V7G2uÒÂ~xšKÙ2(¢i‹îzK®ûÈş™©‰xòrÆ6ä†–FTö&¦V7G2çfÇVRÆ†–FU6VÆV7FVDö&¦V7G2Ât‚r¢–b†F—7Æ’çfÇVSÓÓÒvö&¦V7Br–FB‚w&WfVÂÖö&¦V7G2rÂ~i‹îzK®™©‰xşZû‹rÅ²u&WfVÂö&¦V7G2rÂu6†÷r†–FFVâö&¦V7G2uÒÂ~xšKÙ2(¢i‹îzK®ûÈş™©‰xòrÆ6å&WfVÄö&¦V7G2çfÇVRÇ&WfVÄ†–FFVäö&¦V7G2ÂtÇB´‚r¢–b†F—7Æ’çfÇVSÓÓÒvö&¦V7Br–FB‚v†–FR×Vç6VÆV7FVBÖö&¦V7G2rÂ~™©‰xşiÊ®˜{ÙjÂrÅ²t†–FRVç6VÆV7FVBö&¦V7G2uÒÂ~xšKÙ2(¢i‹îzK®ûÈş™©‰xòrÆ6ä†–FUVç6VÆV7FVDö&¦V7G2çfÇVRÆ†–FUVç6VÆV7FVDö&¦V7G2Âu6†–gB´‚r¢FB‚v†–FRÖÖW6‚rÂ~™©‰xşh˜˜XX>{JrÅ²t†–FR6VÆV7FVBuÒÂ~{ÙjÂ(¢XúşŠxh
-rrÆ6ä†–FTÖW6‚çfÇVRÂ‚“ÓæÖW6…f—6–&–Æ—G’‚t„”DRr’Ât‚r¢FB‚w&WfVÂÖÖW6‚rÂ~i‹îzK®™©‰xşXX>{JrÅ²u&WfVÂ†–FFVâuÒÂ~{ÙjÂ(¢XúşŠxh
-rrÆ6å&WfVÄÖW6‚çfÇVRÂ‚“ÓæÖW6…f—6–&–Æ—G’‚u$UdTÂr’ÂtÇB´‚r¢FB‚vFVÆWFRrÂ~XŠ™šBrÅ²tFVÆWFRrÂu&VÖ÷fRuÒÂ~{ÙjÂ(¢{Én‹érÆ6äFVÆWFRçfÇVRÆ÷VäFVÆWFRÂu‚r¢–b‡7FFRçfÇVSòæö&¦V7DFVÆWFTVæ&ÆVCÓÓ×G'VR—°¢6öç7B&WF–ã×7FFRçfÇVSòæÖFW&–Å&W6W'fTVæ&ÆVCÓÓ×G'VRbfÖW6‚çfÇVSòæÖFW&–Å6Æ÷D–æfóòç6Æ÷G3òæÆVæwFƒÓÓÓ¢–b‡&WF–â–FB‚vFVÆWFRÖö&¦V7B×&W6W'fRÖÖFW&–ÂrÂ~XŠ™šNZû‹[›nKùŞyYiÙ‹JûÈ„f¶RW6W.ûÈ’rÅ²tFVÆWFRö&¦V7B&W6W'fRÖFW&–ÂrÂtFVÆWFRö&¦V7BrÂtf¶RW6W"uÒÂ~xšKÙ2rÆ6äö&¦V7DFVÆWFTg&öÕ6V&6‚çfÇVRÆ÷Väö&¦V7DFVÆWFRÂu‚òFVÆWFRrÂ~K¸^XéşyIşš(Nj8˜	®‹ø~y¨NiÊÎYËxºÎXÚiÙ‹JûÉ¾iˆîzîzîŠêNŠëî{Úâf¶RW6W"Yîh˜ŞXŠ™šNi[NKŠ®Zû‹8"r¢VÇ6RFB‚vFVÆWFRÖö&¦V7BrÂ~XŠ™šNZû‹(
-brÅ²tFVÆWFRö&¦V7BrÂtö&¦V7BFVÆWFRuÒÂ~xšKÙ2rÆ6äö&¦V7DFVÆWFTg&öÕ6V&6‚çfÇVRÆ÷Väö&¦V7DFVÆWFRÂu‚òFVÆWFRrÂ~zîŠêNXŠ™šNi[NKŠ®xºÎz¸¾iÊÎYËiziÙ‹Jj{Ş{ÙjÎZû‹ûÈÎXéşyIşš(Nj8˜	®‹ø~Yîh˜ŞXúşXiXZ^8"r¢Ğ¢FB‚vFVÆWFRÖVFvRÖÆö÷rÂ~XŠ™šN‹ë[ê®xêş(
-brÅ²tFVÆWFRVFvRÆö÷2rÂtVFvRÆö÷2XŠ™šBuÒÂ~{ÙjÂ(¢XŠ™šBrÆFVÆWFTÆö÷ÖVçTf–Æ&ÆRçfÇVRÆ÷VäFVÆWFTÆö÷ÂrrÂ~XéşyIşXŠ™šNZèÎi[NKˆ[.yú[Ú.™zŞZ;>y¨NKŠŞ˜:Y¹¾‹ë[ê®xêşûÉ¾XXš(NŠxûÈÎXhŞzîŠêN8"r¢FB‚vF—76öÇfRrÂ~k«nŠz>‹ë’rÅ²tF—76öÇfRVFvW2uÒÂ~{ÙjÂ(¢‹ë’rÆ6ä&WfVÂçfÇVRÆ÷VäF—76öÇfR¢FB‚w6Æ–FRrÂ~šnx+k¹z{²rÅ²ufW'FW‚6Æ–FRrÂu6Æ–FRfW'F–6W2uÒÂ~{ÙjÂ(¢x+’rÆ6å6Æ–FUfW'FW‚çfÇVRÆ÷Vå6Æ–FUfW'FW‚Âu6†–gBµbr¢FB‚wvVÆBrÂ~hÈ‹yŞzk¾Y[›brÅ²tÖW&vR'’F—7Fæ6RrÂuvVÆBuÒÂ~{ÙjÂ(¢x+’rÆ6åvVÆBçfÇVRÂ‚“Óæ÷VåvVÆB‡G'VR’ÂrrÂtÒh™>[ÈY[›nik[ÈşˆùÎXÙ^ûÉ¾jÚNšy»Nhê^‹ù¾XZ^‹yŞzk¾š(NŠx8"r¢FB‚w&–ærrÂ~˜‹ëxêòrÅ²u6VÆV7BVFvR&–æruÒÂ~˜hº’(¢‹ë’rÆVFvU6VÆV7F–öå6VVBçfÇVRÓÖçVÆÂÀ¢‚“Óæ6†ö÷6TVFvW2†VFvU6VÆV7F–öå6VVBçfÇVRÂw&–ærr’Ât7G&Â´ÇB¾[zn™Jâr¢FB‚vÆö÷6VÆV7BrÂ~˜‹ë[ê®xêòrÅ²u6VÆV7BVFvRÆö÷uÒÂ~˜hº’(¢‹ë’rÆVFvU6VÆV7F–öå6VVBçfÇVRÓÖçVÆÂÀ¢‚“Óæ6†ö÷6TVFvW2†VFvU6VÆV7F–öå6VVBçfÇVRÂvÆö÷r’ÂtÇB¾[zn™Jâr¢FB‚wVB×f–WrrÂ~Y¹¾ŠxnY»ârÅ²uVBf–WrrÂuFövvÆRVBf–WrrÂt7G&Â´ÇBµuÒÂ~ŠxnY»ârÆ6ä÷VåVEf–WrçfÇVRÇFövvÆUVEf–WrÂt7G&Â´ÇBµrÂ~šinx˜K¸^išî˜	®[z^KÙÎXË®8X[>™zÒUbiú^yÈ¾YšYîy¨NZû‹jŠ[Èş˜şŠxnZéî[ø>ZûÎˆŠ®ûÉ¾h.ZHŞXÙ^ŠxnXú>Yî{Én‹é8"r¢FB‚vÖ†–Ö—¦RrÆÖ…f–Ww÷'BçfÇVSò~h.ZHŞXˆnjòs¢~iÈZJ~XÉb4BŠxnXú2rÅ²tÖ†–Ö—¦R&VrÂuFövvÆRÖ†–Ö—¦R&VrÂt7G&Âµ76RuÒÂ~ŠxnY»ârÆ6äÖ†–Ö—¦Uf–WrçfÇVRÇFövvÆTÖ…f–Ww÷'BÂt7G&Âµ76Rr¢FB‚vÆö6Â×f–WrrÆÆö6ÅF&vWBçfÇVSò~˜X{®[˜:ŠxnY»âs¢~Xˆ~hÚ.[˜:ŠxnY»ârÅ²tÆö6Âf–WrrÂuFövvÆRÆö6Âf–WruÒÂ~ŠxnY»ârÂÆö6ÅF&vWBçfÇVWÇÂÆö6ÄVÆ–v–&ÆRçfÇVRÇFövvÆTÆö6Åf–WrÂtçVÒòr¢FB‚vg&ÖRÖÆÂrÂ~jnXZ^XúşŠx{ÙjÂrÅ²tg&ÖRÆÂrÂtg&ÖRf—6–&ÆRÖW6†W2rÂt†öÖRuÒÂ~ŠxnY»ârÆ6äg&ÖUf–Ww÷'BçfÇVRÆg&ÖTÆÄÖW6†W2Ât†öÖRr¢FB‚vfö7W2rÂ~jnXZ^˜KŠÒrÅ²tg&ÖR6VÆV7FVBrÂtfö7W2rÂ~ˆ®xJnZû‹uÒÂ~ŠxnY»ârÆ6äg&ÖUf–Ww÷'BçfÇVRÆg&ÖU6VÆV7FVDÖW6†W2ÂtçVÒâr¢f÷"†6öç7B¶¶W’ÆÆ&VÂÆÆ–6W2Ç6†÷'F7WEÒöb†—5f–Wtw&÷W2æfÆB‚’¢FB†¶W’ÆÆ&VÂÆÆ–6W2Â~ŠxnY»â(¢ŠxnŠy"rÂçVÖW&–5G&ç6f÷&ÒçfÇVRÂ‚“Óç6WD6Ò†¶W’’Ç6†÷'F7WB¢FB‚w—"ÖF–ffW&Væ6RrÂ~[ú¾˜	ş[ˆ>[	NûÈKŠNKŠ®h˜˜{ÙjÎûÈ’rÅ²~[ú¾˜	ş[zî™¸brÂ~[ˆ>[	N[zî™¸brÂuV–6²&ööÆVârÂuV–6²&ööÆVâF–ffW&Væ6RrÂt&ööÆVâF–ffW&Væ6R6VÆV7FVBuÒÂ~xšKÙ2(¢[ˆ>[	BrÂV–6´&ööÅ—"çfÇVRÂ‚“Óæ÷VåV–6´F–ffW&Væ6R‚’¢FB‚v&¶RÖ&ööÆVârÂ~[©NyJ[ˆ>[	Nˆ{>Xéş{ÙjÂrÅ²tÇ’&ööÆVârÂt&¶R&ööÆVâÖöF–f–W"uÒÂ~[îh
-r(¢KúîiKYš‚rÆ6ä&¶T&ööÆVâçfÇVRÂ‚“Óç·&÷F"çfÇVSÒvÖöG2s¶÷Vä&¶T&ööÆVâ‚—Ò¢FB‚v&ööÂrÂ~Xú®Šû¾[ˆ>[	Nš(NŠx‚rÅ²t&ööÆVârÂtW†7B&ööÆVâuÒÂ~[îh
-r(¢KúîiKYš‚rÆ&ööÅ&VDöæÇ”ö¶’çfÇVRÀ¢‚“Óç·&÷F"çfÇVSÒvÖöG2s·&WfVÄÖöF–f–W$6öçG&öÇ2‚t$ôôÄTâr“¶÷Vä&ööÅ&Wf–Wr‚—Ò¢FB‚v&¶RÖÖ—'&÷"rÂ~[©NyJ™YÎX8şˆ{>Xéş{ÙjÂrÅ²tÇ’Ö—'&÷"rÂt&¶RÖ—'&÷"ÖöF–f–W"uÒÂ~[îh
-r(¢KúîiKYš‚rÆ6ä&¶TÖ—'&÷"çfÇVRÂ‚“Óç·&÷F"çfÇVSÒvÖöG2s¶Ö—'&÷$FWF–Ç2çfÇVS×G'VS¶÷Vä&¶TÖ—'&÷"‚—Ò¢FB‚vÖ—'&÷"rÂ~™YÎX8şXø.i[rÅ²tÖ—'&÷"rÂtÖ—'&÷"ÖöF–f–W"uÒÂ~[îh
-r(¢KúîiKYš‚rÇw&—F&ÆRçfÇVRÀ¢‚“Óç·6WDF—7Æ’‚vö&¦V7Br“·&÷F"çfÇVSÒvÖöG2s¶Ö—'&÷$FWF–Ç2çfÇVS×G'VS·&WfVÄÖöF–f–W$6öçG&öÇ2‚tÔ•%$õ"r—Ò¢–b†F—7Æ’çfÇVSÓÓÒvö&¦V7Br—°¢FB‚w&VfW&Væ6RÖÖævVÖVçBrÂ~Xø.ˆ>Y»îzêyn(
-brÅ²u&VfW&Væ6R–ÖvRÖævVÖVçBrÂtÖævR&VfW&Væ6R–ÖvW2uÒÂ~[îh
-r(¢Y»îX8òrÇ7FFRçfÇVSòç&VfW&Væ6TÖævVÖVçDVæ&ÆVCÓÓ×G'VRbb'W7’çfÇVRÇFövvÆU&VfW&Væ6TÖævVÖVçB¢FB‚w&VfW&Væ6RÖ–ÖvRrÂ~k{¾XªXø.ˆ>Y»îX8ş(
-brÅ²tFB&VfW&Væ6R–ÖvRrÂu&VfW&Væ6R–ÖvRrÂtFB–ÖvRV×G’uÒÂ~k{¾Xª(¢Y»îX8òrÇ&VfW&Væ6T–ÖvTFDf–Æ&ÆRçfÇVRÂ‚“Óæ÷Vå&VfW&Væ6T–ÖvR‚vFBrÂu$TdU$Tä4Rr’¢FB‚v&6¶w&÷VæBÖ–ÖvRrÂ~k{¾Xªˆ8ÎišşY»îX8ş(
-brÅ²tFB&6¶w&÷VæB–ÖvRrÂt&6¶w&÷VæB–ÖvRuÒÂ~k{¾Xª(¢Y»îX8òrÇ&VfW&Væ6T–ÖvTFDf–Æ&ÆRçfÇVRÂ‚“Óæ÷Vå&VfW&Væ6T–ÖvR‚vFBrÂt$4´u$õTäBr’¢FB‚w&VfW&Væ6RÖ–ÖvR×&÷W'F–W2rÂ~‹>i[NXø.ˆ>Y»îX8ş[îh
-~(
-brÅ²u&VfW&Væ6R–ÖvR&÷W'F–W2rÂt–ÖvRV×G’&÷W'F–W2uÒÂ~[îh
-r(¢Y»îX8òrÇ&VfW&Væ6T–ÖvTVF—Df–Æ&ÆRçfÇVRÂ‚“Óæ÷Vå&VfW&Væ6T–ÖvR‚vVF—Br’¢Ğ¢f÷"†6öç7B¶¶W’ÆÆ&VÅÒöb&–Ö—F—fW2—°¢6öç7BÆÆ÷vVCÖöæÆ–æRçfÇVRbb'W7’çfÇVRbb&Wf–Wv–ærçfÇVRbbÖöFVÄÆö6¶VBçfÇVRb`¢†F—7Æ’çfÇVSÓÓÒvö&¦V7BwÇÂ†¶W’ÓÒvV×G’rbgw&—F&ÆRçfÇVR’¢FB‚vFBÒr¶¶W’Æ¶W“ÓÓÒvV×G’sò~ik[»®z›®{ÙjÂs¢~k{¾Xªr¶Æ&VÂÅ¶Æ&VÂÂtFBr¶¶W’ç&WÆ6TÆÂ‚uòrÂrr’Ââââ†¶W“ÓÓÒvÖöæ¶W’sõ²~xËNZKBrÂu7W¦ææRrÂtÖöæ¶W’uÓ¥µÒ•ÒÂ~k{¾XªrÆÆÆ÷vVBÂ‚“Óç6†R†¶W’’¢Ğ¢&WGW&â&÷w0§Ò¢òò&ÆVæFW"Bã2ã"d”Us4EôÕEöVF—F÷%öÖVçW3¢ÖW6‚ÂfW'FW‚ÂVFvRÂf6RÂUbà¢òò6†÷röæÇ’ÖVB÷W&F–öç2æB¶VWF†Rc26FÆör2F†R6–ævÆR7F–öâ&Vv—7G'’à¦6öç7BÖöFVÆ–ætÖVçS×&Vb‚rr¦6öç7BÖöFVÆ–ætw&÷W3Õ°¢²wfW'FW‚rÂ~šnx+’rÅ²v6öææV7B×fW'FW‚×F‚rÂwfW'FW‚Ö&WfVÂrÂw6Æ–FRrÂwvVÆBuÕÒÀ¢²vVFvRrÂ~‹ë’rÅ²vW‡G'VFRrÂw7V&F—f–FRÖÖW6‚rÂw7–â×v—&RrÂv&WfVÂrÂv'&–FvRÖVFvRÖÆö÷2rÂv'&–FvR×&–×2rÂw&÷FFRÖVFvRÖ7rrÂw&÷FFRÖVFvRÖ67rrÂvÆö÷rÂvF—76öÇfRrÂw6VÆV7BÖ&÷VæF'’uÕÒÀ¢²vf6RrÂ~™Ú"rÅ²vW‡G'VFRrÂvW‡G'VFRÖæ÷&ÖÇ2rÂv–æF—f–GVÂÖW‡G'VFRrÂv–ç6WBrÂwö¶RÖf6W2rÂv÷WG6WBrÂv–æF—f–GVÂÖ–ç6WBrÂw7Æ—BÖæöçÆæ"rÂw6öÆ–F–g’Öf6W2rÂwG&–æwVÆFRÖf6W2rÂwÆæ&—¦RÖf6W2rÂv¦ö–â×G&’×—"rÂvf–ÆÂ×&–ÒrÂvw&–BÖf–ÆÂuÕĞ¥Ğ¦6öç7Bf–Ww÷'E6VÆV7DÖVçSÖ6ö×WFVB‚‚“Óçf–Ww÷'E6VÆV7EG&VR†÷6FÆörçfÇVR’¦ÆWB&WGW&åf–Ww÷'Dfö7W3ÖfÇ6P¦ÆWBVæF–ætÖW6„ÖVçSÖçVÆÀ¦ÆWB6Æ÷6–ætÖW6„ÖVçSÖfÇ6P¦gVæ7F–öâ&W7F÷&Uf–Ww÷'Dfö7W4öä6Æ÷6R†WfVçB—°¢òò&V¶Ö’FVÆ—fW"6Æ÷6RÖWFòÖfö7W2gFW"F†RöæR×6†÷B6öÖÖæBv2Ç&VG¢òò6öç7VÖVBâ7W&W72F†BöÆBG&–vvW"&W7F÷&RÂæ÷BgWGW&RW66Rö÷WG6–FRà¢–b†6Æ÷6–ætÖW6„ÖVçR—¶6Æ÷6–ætÖW6„ÖVçSÖfÇ6S¶WfVçBç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b‚&WGW&åf–Ww÷'Dfö7W2—&WGW&à¢&WGW&åf–Ww÷'Dfö7W3ÖfÇ6P¢WfVçBç&WfVçDFVfVÇB‚¢æW‡EF–6²‚‚“Óæ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ’§Ğ¦gVæ7F–öâ'Våf–Ww÷'E6VÆV7F–öâ†–B—°¢6öç7Bf–æCÒ‚“Óæ÷6FÆörçfÇVRæf–æB‡ƒÓç‚æ–CÓÓÖ–Bbg‚æVæ&ÆVB¢–b‚f–æB‚—ÇÆF—7Æ’çfÇVRÓÒvVF—Br—&WGW&à¢&WGW&åf–Ww÷'Dfö7W3×G'VP¢ÖöFVÆ–ætÖVçRçfÇVSÒrp¢æW‡EF–6²‚‚“Óç°¢–b†F—7Æ’çfÇVRÓÒvVF—Br—&WGW&à¢†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ¢f–æB‚“òç'Vâ‚¢Ò§Ğ¢òòT’Óc¢ÖF†R6ÖRÆ—fR6FÆöwVR–âF†Rv–FRæB6ö×7BÖW6‚ÖVçW2à¢òòFòæ÷BG&VBF†RÖVçR—G6VÆb26ö×WF–ærÖöFÂv†Vâ6†÷v–ærf–Æ&–Æ—G’à¦6öç7BÖW6„ÖVçT–çWG3Ö6ö×WFVB‚‚“Óç°¢6öç7BÆÆ÷vVCÖÖW&vTÆÆ÷vVB‡vVÆE66÷RçfÇVR¢6öç7BFöÖ–ã×·c¢wfW'F–6W2rÆS¢vVFvW2rÆc¢vf6W2wÕ¶ÖöFRçfÇVUĞ¢6öç7B—FV×3ÖÖW6‚çfÇVSòå¶FöÖ–åÒÆ†–FFVãÖÖW6‚çfÇVSòæ†–FFVãòå¶ÖöFRçfÇVUĞ¢6öç7BVæf–Æ&ÆSÖæWr6WB…²âââ„'&’æ—4'&’††–FFVâ“ö†–FFVã¥µÒ’Âââç6VÂçfÇVUÒ¢6öç7B†–FUVç6VÆV7FVCÖ6ä†–FTÖW6‚çfÇVRbd'&’æ—4'&’†—FV×2’bd'&’æ—4'&’††–FFVâ’b`¢—FV×2ç6öÖR‚…òÆ’“ÓâVæf–Æ&ÆRæ†2†’’¢&WGW&â¶6FÆös¥²ââæ÷6FÆörçfÇVRÀ¢¶–C¢v¶æ–fRrÆVæ&ÆVC¦¶æ–fT6å7F'BçfÇVRÇ'Vã§7F'D¶æ–fWÒÀ¢¶–C¢v6öÆÆ6RrÆVæ&ÆVC¦6öÆÆ6TÖVçTf–Æ&ÆRçfÇVRbfÖW&vUö–çFW$ÆÆ÷vVB‡vVÆE66÷RçfÇVR’æ–æ6ÇVFW2‚t4ôÄÄ4Rr’Ç'Vã¦÷Vä6öÆÆ6WÕÒÀ¢6VÆV7F–öäÖöFS¦ÖöFRçfÇVRÆÖW&vUF&vWG3§´d•%5C¦ÆÆ÷vVBæ–æ6ÇVFW2‚td•%5Br’ÄÄ5C¦ÆÆ÷vVBæ–æ6ÇVFW2‚tÄ5Br’À¢4TåDU#¦ÆÆ÷vVBæ–æ6ÇVFW2‚t4TåDU"r’Ä5U%4õ#¦ÆÆ÷vVBæ–æ6ÇVFW2‚t5U%4õ"r—ÒÆ†–FUVç6VÆV7FVGĞ§Ò¦6öç7BÆ—fTÖW6„ÖVçU66÷SÒ‚“Óâ‡¶F—7Æ“¦F—7Æ’çfÇVRÆWö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇ&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÀ¢ö&¦V7C¦æÖRçfÇVRÆÖöFS¦ÖöFRçfÇVRÆ–G3§6VÂçfÇVRÆ†—7F÷'“¦ÖW6…–6´†—7F÷'’çfÇVWÒ¦6öç7BÖW6„ÖVçUf–Ww÷'D6öçFW‡CÒ‚“Óå¶†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’ÆÖW6‚çfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÀ¢æT¶W’çfÇVRÆÖ…f–Ww÷'BçfÇVRÆÆö6ÅF&vWBçfÇVRÆ6ÖW&çfÇVRÇ&ö¦V7F–öâçfÇVRÇ6†F–ærçfÇVRÇ‡&’çfÇVRÇFööÂçfÇVUĞ¦gVæ7F–öâ6ÖTÖW6„ÖVçUf–Ww÷'B†6GW&VB—°¢&WGW&âÖW6„ÖVçUf–Ww÷'D6öçFW‡B‚’æWfW'’‚‡fÇVRÆ’“ÓçfÇVSÓÓÖ6GW&VE¶•Ò§Ğ¦gVæ7F–öâÖW6„ÖVçT6äF—7F6‚‚—°¢&WGW&âÖVçV&%fÇVRçfÇVRbbÖöFVÆ–ætÖVçRçfÇVRbbö&¦V7D6öçFW‡E&WVW7BçfÇVRbbv—&U&Wf–Wt÷væW"çfÇVRb`¢ö–çFW$ÖVçT6öæfÆ–7B‚vÖW6‚ÖÖVçRr’bbÖöFU–TÖöFÅ&W6VçB†fÇ6RÂvÖW6‚ÖÖVçRr’bbgòæ†4w&"‚§Ğ¦gVæ7F–öâ'VäÖW6„ÖVçR†7F–öâ—°¢–b‡VæF–ætÖW6„ÖVçWÇÂ²vÖW6‚rÂv6ö×7BuÒæ–æ6ÇVFW2†ÖöFVÆ–ætÖVçRçfÇVR—ÇÇö–çFW$ÖVçT6öæfÆ–7B‚vÖW6‚ÖÖVçRr’—&WGW&à¢6öç7B–çFVçCÖ6GW&TÖW6„ÖVçT–çFVçB†Æ—fTÖW6„ÖVçU66÷R‚’ÆÖW6„ÖVçT–çWG2çfÇVRÆ7F–öâ¢6öç7B6öçFW‡CÖÖW6„ÖVçUf–Ww÷'D6öçFW‡B‚’Æ6çf3Ö6öçFW‡E³Ğ¢–b‚–çFVçGÇÂ6çf3òæ—46öææV7FVB—&WGW&à¢6öç7BVæF–æs×¶–çFVçBÆ6öçFW‡GĞ¢VæF–ætÖW6„ÖVçS×VæF–æp¢6Æ÷6–ætÖW6„ÖVçS×G'VP¢&WGW&åf–Ww÷'Dfö7W3ÖfÇ6P¢ÖöFVÆ–ætÖVçRçfÇVSÒrp¢æW‡EF–6²‚‚“Óç°¢–b‡VæF–ætÖW6„ÖVçRÓ×VæF–ær—&WGW&à¢G'—°¢–b‚6çf2æ—46öææV7FVGÇÂ6ÖTÖW6„ÖVçUf–Ww÷'B†6öçFW‡B—ÇÂÖW6„ÖVçT6äF—7F6‚‚’—&WGW&à¢6çf2æfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ¢òò7–æ6‡&öæ÷W2fö7W26ÆÆ&6·2Ö’6†ævRF†RVF—BFöÖ–âÂ6VÆV7F–öâÀ¢òòö&¦V7BÂFö7VÖVçBfW'6–öâÂÖVçR÷væW"÷"WfVâ&WÆ6RF†R6çf2à¢–b‡VæF–ætÖW6„ÖVçRÓ×VæF–æwÇÆ6çf2æ÷væW$Fö7VÖVçCòæ7F—fTVÆVÖVçBÓÖ6çf7ÇÀ¢6ÖTÖW6„ÖVçUf–Ww÷'B†6öçFW‡B—ÇÂÖW6„ÖVçT6äF—7F6‚‚—ÇÀ¢6äF—7F6„ÖW6„ÖVçT–çFVçB†–çFVçBÆÆ—fTÖW6„ÖVçU66÷R‚’ÆÖW6„ÖVçT–çWG2çfÇVR’—&WGW&à¢VæF–ætÖW6„ÖVçSÖçVÆÀ¢6öç7B¶–BÆ¶–æGÓÖ–çFVçBæ7F–öà¢–b†–CÓÓÒvÖW&vR×F&vWBr—¶÷VåvVÆB‡G'VRÆ¶–æB“·&WGW&çĞ¢–b†–CÓÓÒvFVÆWFRr—¶÷VäFVÆWFU&Wf–Wr†¶–æB“·&WGW&çĞ¢–b†–CÓÓÒv†–FR×Vç6VÆV7FVBÖÖW6‚r—¶ÖW6…f—6–&–Æ—G’‚t•4ôÄDRr“·&WGW&çĞ¢ÖW6„ÖVçT–çWG2çfÇVRæ6FÆöræf–æB†—FVÓÓæ—FVÒæ–CÓÓÖ–Bbf—FVÒæVæ&ÆVCÓÓ×G'VR“òç'Vâ‚¢Öf–æÆÇ—¶–b‡VæF–ætÖW6„ÖVçSÓÓ×VæF–ær—VæF–ætÖW6„ÖVçSÖçVÆÇĞ¢Ò§Ğ¢òò6Æ÷6–ær÷"&WÆ6–ærF†R6öçF–æ–ærVF—F÷"–çfÆ–FFW2–âÖfÆ–v‡BÖVçP¢òò–çFVçG2â÷F†W"F÷Ö&"w&÷W2¶VWF†V—"÷vâW†—7F–ærF—7F6‚F‡2à§vF6‚…¶F—7Æ’ÆÖöFRÇv÷&·76RÆÆö6ÅF&vWBÇæT¶W’ÆÖ…f–Ww÷'BÆ†÷7BÆÖW6‚Æö&¦V7E6VÆV7F–öâÆæÖRÀ¢fW'FW„w&÷WFö7VÖVçDWö6‚Â‚“Óç7FFRçfÇVSòç&Wf—6–öâÆ6ÖW&Ç&ö¦V7F–öâÇ6†F–ærÇ‡&’ÇFööÂÇ6VÂÆÖW6…–6´†—7F÷'•ÒÂ‚“Óç°¢VæF–ætÖW6„ÖVçSÖçVÆÀ¢–b…²vÖW6‚rÂv6ö×7BuÒæ–æ6ÇVFW2†ÖöFVÆ–ætÖVçRçfÇVR’–ÖöFVÆ–ætÖVçRçfÇVSÒrp§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†ÖöFVÆ–ætÖVçRÇfÇVSÓç¶–b‡fÇVR–6Æ÷6–ætÖW6„ÖVçSÖfÇ6WÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦öåVæÖ÷VçFVB‚‚“Óç·VæF–ætÖW6„ÖVçSÖçVÆÃ¶6Æ÷6–ætÖW6„ÖVçSÖfÇ6WÒ ¦6öç7Bf–Ww÷'DÖVçW3Ö6ö×WFVB‚‚“Óç°¢6öç7B6FÆösÖæWrÖ†÷6FÆörçfÇVRæÖ‡ƒÓå·‚æ–BÇ…Ò’¢&WGW&âÖöFVÆ–ætw&÷W2æÖ‚…¶–BÆÆ&VÂÆ–G5Ò“Óâ‡¶–BÆÆ&VÂÆ—FV×3¦–G2æfÆDÖ†³Óç°¢6öç7B—FVÓÖ6FÆörævWB†²¢–b‚—FVÒ—&WGW&âµĞ¢òòFòæ÷BGfW'F—6RF†RVFvR7F–öâ2Væ&ÆVBg&öÒF†Rf6RÖVçR÷"f–6RfW'6à¢6öç7B6ö×F–&ÆSÖ²ÓÒvW‡G'VFRwÇÆÖöFRçfÇVSÓÓÒ†–CÓÓÒvVFvRsòvRs¢vbr¢&WGW&â·²ââæ—FVÒÆVæ&ÆVC¦—FVÒæVæ&ÆVBbf6ö×F–&ÆWÕĞ¢Ò—Ò’§Ò§vF6‚†F—7Æ’ÆÓÓç¶–b†ÒÓÒvVF—Br–ÖöFVÆ–ætÖVçRçfÇVSÒrwÒ¦gVæ7F–öâÆVæ6…f–Ww÷'D÷W&F–öâ†w&÷WÆ–B—°¢6öç7Bf–æCÒ‚“Óçf–Ww÷'DÖVçW2çfÇVRæf–æB†ÓÓæÒæ–CÓÓÖw&÷W“òæ—FV×2æf–æB‡ƒÓç‚æ–CÓÓÖ–Bbg‚æVæ&ÆVB¢–b‚f–æB‚—ÇÆF—7Æ’çfÇVRÓÒvVF—Br—&WGW&à¢òò–ÖÖVF–FRö¶Rõ&÷FFRVFvRVF—G2FöâwB÷Vâæ÷F†W"F–Æörâ¶VWF†P¢òò6çf2fö7W6VB–ç7FVBöbÆWGF–ær&V¶fö7W2F†RÖVçRG&–vvW"à¢–b…²wö¶RÖf6W2rÂw&÷FFRÖVFvRÖ7rrÂw&÷FFRÖVFvRÖ67ruÒæ–æ6ÇVFW2†–B’—&WGW&åf–Ww÷'Dfö7W3×G'VP¢ÖöFVÆ–ætÖVçRçfÇVSÒrp¢æW‡EF–6²‚‚“Óç°¢–b†F—7Æ’çfÇVRÓÒvVF—Br—&WGW&à¢†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ¢f–æB‚“òç'Vâ‚¢Ò§Ğ¢òò–â&ÆVæFW"d”Us4EôÕEöVF—EöÖW6…ö6öçFW‡EöÖVçRF†R7W'&VçB6VÆV7F–öâFöÖ–à¢òòFV6–FW2F†Rf—6–&ÆR6öÇVÖââÆ–¶RF†RæF—fRÖVçRÂ÷Væ–ær—B—2æ÷B–6²à¦6öç7BÖW6„6öçFW‡D÷Vã×&Vb†fÇ6R’ÆÖW6„6öçFW‡Eö–çC×6†ÆÆ÷u&Vb†çVÆÂ¦6öç7BÖW6„6öçFW‡Dw&÷W3×°¢c¥²v'&–FvRÖVFvRÖÆö÷2rÂw7V&F—f–FRÖÖW6‚rÂw7–â×v—&RrÂw6Æ–FRrÂwfW'FW‚Ö&WfVÂrÂwvVÆBrÂw6W&FRrÂv†–FRÖÖW6‚rÂw&WfVÂÖÖW6‚rÂvFVÆWFRuÒÀ¢S¥²w7V&F—f–FRÖÖW6‚rÂw7–â×v—&RrÂvW‡G'VFRrÂv&WfVÂrÂv'&–FvRÖVFvRÖÆö÷2rÂv'&–FvR×&–×2rÂvÆö÷rÂvF—76öÇfRrÂw6VÆV7BÖ&÷VæF'’rÂv†–FRÖÖW6‚rÂw&WfVÂÖÖW6‚rÂvFVÆWFRuÒÀ¢c¥²v'&–FvRÖVFvRÖÆö÷2rÂw7V&F—f–FRÖÖW6‚rÂvW‡G'VFRrÂvW‡G'VFRÖæ÷&ÖÇ2rÂv–æF—f–GVÂÖW‡G'VFRrÂv–ç6WBrÂv–æF—f–GVÂÖ–ç6WBrÂw7Æ—BÖæöçÆæ"rÂw6öÆ–F–g’Öf6W2rÂwG&–æwVÆFRÖf6W2rÂv¦ö–â×G&’×—"rÂw7Æ—BÖf6W2rÂvæ÷&ÖÇ2Ö÷WG6–FRrÂvæ÷&ÖÇ2ÖfÆ—rÂv†–FRÖÖW6‚rÂw&WfVÂÖÖW6‚rÂvFVÆWFRuĞ§Ğ¦6öç7BW‡G'VFT6öçFW‡DöæÇ“×&Vb†fÇ6R¦6öç7BÖW6„6öçFW‡D—FV×3Ö6ö×WFVB‚‚“Óâ†W‡G'VFT6öçFW‡DöæÇ’çfÇVSõ²vW‡G'VFRrÂvW‡G'VFRÖæ÷&ÖÇ2rÂv–æF—f–GVÂÖW‡G'VFRuÓ¦ÖW6„6öçFW‡Dw&÷W5¶ÖöFRçfÇVUÒ’æfÆDÖ†¶W“Óç°¢6öç7B—FVÓÖ÷6FÆörçfÇVRæf–æB‡ƒÓç‚æ–CÓÓÖ¶W’¢&WGW&â—FVÓõ¶—FVÕÓ¥µĞ§Ò’¦6öç7BÖW6„6öçFW‡EF—FÆSÖ6ö×WFVB‚‚“ÓæW‡G'VFT6öçFW‡DöæÇ’çfÇVSò~hÊNX{¢+rW‡G'VFRs¢‡·c¢~šnx+’rÆS¢~‹ë’rÆc¢~™Ú"wÒ•¶ÖöFRçfÇVUÒ²r+r˜KŠÒr·6VÂçfÇVRæÆVæwF‚¦6öç7BÖW6„6öçFW‡E7G–ÆSÖ6ö×WFVB‚‚“Óâ‡¶ÆVgC¢†ÖW6„6öçFW‡Eö–çBçfÇVSòå³×ÇÃ’²w‚rÇF÷¢†ÖW6„6öçFW‡Eö–çBçfÇVSòå³×ÇÃ’²w‚wÒ’¦gVæ7F–öâ÷VäÖW6„6öçFW‡B‡ö–çBÆW‡G'VFTöæÇ“ÖfÇ6R—°¢–b†ö&¦V7DFVÆWFT÷VâçfÇVWÇÇv—&U&Wf–Wt÷væW"çfÇVWÇÆFVÆWFTÆö÷'W7’çfÇVWÇÂw&—F&ÆRçfÇVWÇÆF—7Æ’çfÇVRÓÒvVF—BwÇÇFööÂçfÇVRÓÒw6VÆV7BwÇÆ–ä6ÖW&çfÇVWÇÇ&Wf–Wv–ærçfÇVWÇÀ¢çVÖW&–5G&ç6f÷&ÒçfÇVWÇÆ–ç6WD7F—fRçfÇVWÇÆ–æF—f–GVÄ–ç6WD÷VâçfÇVWÇÆ6†V6¶W$÷VâçfÇVWÇÇ6‡&–æ´fGFVä÷VâçfÇVWÇÆ&—6V7D÷VâçfÇVWÇÇ7†W&T÷VâçfÇVWÇÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVWÇÇ7Æ—DæöçÆæ$÷VâçfÇVWÇÆFVÆWFTÆö÷6T÷VâçfÇVWÇÆFVvVæW&FTF—76öÇfT÷VâçfÇVWÇÇ6öÆ–F–g”f6W4÷VâçfÇVWÇÇ7–åv—&T÷VâçfÇVWÇÆ÷WG6WD÷VâçfÇVWÇÆW‡G'VFT7F—fRçfÇVWÇÆGWÆ–6FTVÆVÖVçG47F—fRçfÇVWÇÀ¢6Æ–FUfW'FW„7F—fRçfÇVWÇÇ6†FTÖVçRçfÇVWÇÇ6æF–ÆörçfÇVWÇÆÖöFVÆ–ætÖVçRçfÇVWÇÆ÷6V&6„÷VâçfÇVWÇÀ¢'&’æ—4'&’‡ö–çB—ÇÇö–çBæÆVæwF‚ÓÓ'ÇÂö–çBæWfW'’„çVÖ&W"æ—4f–æ—FR’—&WGW&âfÇ6P¢W‡G'VFT6öçFW‡DöæÇ’çfÇVSÖW‡G'VFTöæÇ¢ÖW6„6öçFW‡Eö–çBçfÇVS×ö–ç@¢ÖW6„6öçFW‡D÷VâçfÇVS×G'VP¢&WGW&âG'VP§Ğ¦gVæ7F–öâ6öçFW‡E&WGW&äfö7W2†R—°¢Rç&WfVçDFVfVÇB‚¢†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ§Ğ¦gVæ7F–öâÆVæ6„ÖW6„6öçFW‡B†–B—°¢–b‚ÖW6„6öçFW‡D÷VâçfÇVR—&WGW&à¢ÖW6„6öçFW‡D÷VâçfÇVSÖfÇ6P¢æW‡EF–6²‚‚“Óç°¢–b†F—7Æ’çfÇVRÓÒvVF—BwÇÂw&—F&ÆRçfÇVWÇÆ–ä6ÖW&çfÇVWÇÇ&Wf–Wv–ærçfÇVR—&WGW&à¢6öç7B÷ÖÖW6„6öçFW‡D—FV×2çfÇVRæf–æB‡ƒÓç‚æ–CÓÓÖ–Bbg‚æVæ&ÆVB¢–b†÷—°¢†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ¢÷ç'Vâ‚¢Ğ¢Ò§Ğ§vF6‚…¶F—7Æ’ÆÖöFRÆ6ÖW&Ç&Wf–Wv–ærÆ–ä6ÖW&ÒÂ‚“Óç¶ÖW6„6öçFW‡D÷VâçfÇVSÖfÇ6WÒ¦6öç7B÷6V&6…&W7VÇG3Ö6ö×WFVB‚‚“ÓæÖVçU&W7VÇG2†÷6FÆörçfÇVRÆ÷6V&6…VW'’çfÇVR’¦6öç7B7F—fT÷Ö6ö×WFVB‚‚“Óæ÷6V&6…&W7VÇG2çfÇVU¶÷6V&6„–æFW‚çfÇVUÒ§vF6‚†÷6V&6…VW'’Â‚“Óç¶÷6V&6„–æFW‚çfÇVSÓÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†÷6V&6…&W7VÇG2Ç&÷w3Óç¶–b†÷6V&6„–æFW‚çfÇVSã×&÷w2æÆVæwF‚–÷6V&6„–æFW‚çfÇVSÓÒ§vF6‚†7F—fT÷Ç&÷sÓç°¢–b†÷6V&6„÷VâçfÇVRbg&÷r–Fö7VÖVçBævWDVÆVÖVçD'”–B‚v÷2Òr·&÷ræ–B“òç67&öÆÄ–çFõf–Wr‡¶&Æö6³¢væV&W7BwÒ§ÒÇ¶fÇW6ƒ¢w÷7BwÒ ¦gVæ7F–öâ÷Vä÷W&F÷%6V&6‚‚—°¢–b†vÇFdW‡÷'D÷VâçfÇVWÇÆÖW6„f÷&ÖDW‡÷'D÷VâçfÇVWÇÇ&Vd–ÖvTF–ÆörçfÇVRæ÷VçÇÆö&¦V7DFVÆWFT÷VâçfÇVWÇÇv—&U&Wf–Wt÷væW"çfÇVWÇÆFVÆWFTÆö÷'W7’çfÇVWÇÆ–æF—f–GVÄ–ç6WD÷VâçfÇVWÇÆ6†V6¶W$÷VâçfÇVWÇÇ6‡&–æ´fGFVä÷VâçfÇVWÇÆ&—6V7D÷VâçfÇVWÇÇ7†W&T÷VâçfÇVWÇÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVWÇÇ7Æ—DæöçÆæ$÷VâçfÇVWÇÆFVÆWFTÆö÷6T÷VâçfÇVWÇÆFVvVæW&FTF—76öÇfT÷VâçfÇVWÇÇ6öÆ–F–g”f6W4÷VâçfÇVWÇÇ7–åv—&T÷VâçfÇVWÇÆ÷WG6WD÷VâçfÇVWÇÆ'W7’çfÇVWÇÂöæÆ–æRçfÇVWÇÇ&Wf–Wv–ærçfÇVWÇÆ–ä6ÖW&çfÇVWÇÆçVÖW&–5G&ç6f÷&ÒçfÇVWÇÆ–ç6WD7F—fRçfÇVWÇÀ¢VFvT7&V6T÷VâçfÇVWÇÆF—76öÇfUfW'F–6W4÷VâçfÇVWÇÇ7–ÖÖWG&—¦T÷VâçfÇVWÇÆÆ–Ö—FVDF—76öÇfT÷VâçfÇVWÇÇvVÆDF–ÆörçfÇVWÇÆFVÆWFTF–ÆörçfÇVWÇÆF—76öÇfTF–ÆörçfÇVWÇÆ&ööÅ&Wf–WtF–ÆörçfÇVWÇÇ6æF–ÆörçfÇVWÇÆ7W'6÷$F–ÆörçfÇVWÇÀ¢FDF–ÆörçfÇVWÇÇ&–Ö—F—fT†V–v‡DG&gBçfÇVWÇÇgòæ†4w&"‚—ÇÇFööÂçfÇVRÓÒw6VÆV7Br—&WGW&âfÇ6P¢÷6V&6…VW'’çfÇVSÒrs¶÷6V&6„–æFW‚çfÇVSÓ¶÷6V&6„÷VâçfÇVS×G'VP¢&WGW&âG'VP§Ğ¦gVæ7F–öâÆVæ6„÷W&F÷"†–B—°¢6öç7B—FVÓÖ÷6FÆörçfÇVRæf–æB‡&÷sÓç&÷ræ–CÓÓÖ–Bbg&÷ræVæ&ÆVB¢–b‚÷6V&6„÷VâçfÇVWÇÂ—FV×ÇÆ'W7’çfÇVR—&WGW&à¢W†V7WF–æu6V&6ƒ×G'VP¢÷6V&6„÷VâçfÇVSÖfÇ6P¢æW‡EF–6²‚‚“Óç°¢G'—°¢†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ¢6öç7Bg&W6ƒÖ÷6FÆörçfÇVRæf–æB‡&÷sÓç&÷ræ–CÓÓÖ–Bbg&÷ræVæ&ÆVB¢–b†g&W6‚bb'W7’çfÇVR–g&W6‚ç'Vâ‚¢Öf–æÆÇ—¶W†V7WF–æu6V&6ƒÖfÇ6WĞ¢Ò§Ğ¦gVæ7F–öâ6V&6„ÖVçT¶W—2†R—°¢–b†Ræ—46ö×÷6–ær—&WGW&à¢–b†Ræ¶W“ÓÓÒt'&÷tF÷vâwÇÆRæ¶W“ÓÓÒt'&÷uWr—°¢Rç&WfVçDFVfVÇB‚¢÷6V&6„–æFW‚çfÇVS×7FWÖVçU6VÆV7F–öâ†÷6V&6„–æFW‚çfÇVRÆ÷6V&6…&W7VÇG2çfÇVRæÆVæwF‚ÆRæ¶W“ÓÓÒt'&÷tF÷vâsó¢Ó¢ÖVÇ6R–b†Ræ¶W“ÓÓÒtVçFW"r—°¢Rç&WfVçDFVfVÇB‚¢–b†7F—fT÷çfÇVR–ÆVæ6„÷W&F÷"†7F—fT÷çfÇVRæ–B¢Ğ§Ğ¦6öç7BÆö÷÷væVD¶W—3Õ·¶÷væW#¢vÖöFÂrÆÖöFÃ¢vÆö÷rÆ¶W“¢w"rÆ7G&Ä¶W“§G'VRÇ&WVC§G'VRÆ7F–öã¢v†öÆBÖÆö÷wÕĞ¦6öç7Bö–çFW$FDÖVçS×&Vb†çVÆÂ’Çö–çFW$FE&WVW7C×6†ÆÆ÷u&Vb†çVÆÂ¦6öç7BÆÆ÷uö–çFW$FCÖ6ö×WFVB‚‚“Óå²vö&¦V7BrÂvVF—BuÒæ–æ6ÇVFW2†F—7Æ’çfÇVR’bföæÆ–æRçfÇVRbb'W7’çfÇVRb`¢7FFRçfÇVRbb&Wf–Wv–ærçfÇVRbb–ä6ÖW&çfÇVRbbÆö6ÅF&vWBçfÇVRbbÖöFVÄÆö6¶VBçfÇVRbgVæF–ætg&ÖRçfÇVSÓÓÖçVÆÂb`¢çVÖW&–5G&ç6f÷&ÒçfÇVRbe²w6VÆV7BrÂvÖ÷fRrÂwÆ6RuÒæ–æ6ÇVFW2‡FööÂçfÇVR’b`¢†F—7Æ’çfÇVSÓÓÒvö&¦V7BwÇÇw&—F&ÆRçfÇVRbbÖW6‚çfÇVSòæö&¦V7D†–FFVâ’¦6öç7Bö–çFW$FD6öçFW‡CÖ6ö×WFVB‚‚“ÓæÆÆ÷uö–çFW$FBçfÇVSô¥4ôâç7G&–æv–g’…°¢fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇ7FFRçfÇVRç&Wf—6–öâÆæÖRçfÇVRÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÇFööÂçfÇVRÇ6VÂçfÇVP¥Ò“¦çVÆÂ¦gVæ7F–öâ6æ6VÅö–çFW$FB†–çFVçB—°¢–b‡ö–çFW$FE&WVW7BçfÇVSÓÓÖ–çFVçB—ö–çFW$FE&WVW7BçfÇVSÖçVÆÀ§Ğ§vF6‚‡ö–çFW$FD6öçFW‡BÆ¶W“Óç°¢6öç7B–çFVçC×ö–çFW$FE&WVW7BçfÇVP¢–b†–çFVçBbf–çFVçBæ¶W’ÓÖ¶W’—°¢ö–çFW$FE&WVW7BçfÇVSÖçVÆÀ¢ö–çFW$FDÖVçRçfÇVSòæ6Æ÷6R‡·&W7F÷&Tfö7W3¦fÇ6WÒ¢Ğ§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâö–çFW$FDÖöFÅ&W6VçB†W†6ÇVFT6öÆÆ6SÖfÇ6RÆW†6ÇVFTVFvSÖfÇ6RÆW†6ÇVFTf6SÖfÇ6RÆW†6ÇVFTFVÆWFTÆö÷ÖfÇ6RÆW†6ÇVFUfW'FWƒÖfÇ6RÇv—&T÷væW#ÖçVÆÂ—°¢6öç7BF–ÆösÒu·&öÆSÒ&F–Æör%Õ¶FF×7FFSÒ&÷Vâ%Òr²†W†6ÇVFT6öÆÆ6Sòs¦æ÷B‚æ6öÆÆ6R×v—&RÖF–Æör’s¢rr’²†W†6ÇVFTFVÆWFTÆö÷òs¦æ÷B‚æFVÆWFRÖVFvRÖÆö÷ÖF–Æör’s¢rr’²‡v—&T÷væW#ÓÓÒw7V&F—f–FRÖÖW6‚sòs¦æ÷B‚ç7V&F—f–FRÖÖW6‚ÖF–Æör’s§v—&T÷væW#ÓÓÒv'&–FvRÖVFvRÖÆö÷2sòs¦æ÷B‚æ'&–FvRÖVFvRÖÆö÷2ÖF–Æör’s§v—&T÷væW#ÓÓÒw7V&F—f–FR×v—&Rsòs¦æ÷B‚ç7V&F—f–FR×v—&RÖF–Æör’s§v—&T÷væW#ÓÓÒvW‡G'VFR×fW'FW‚sòs¦æ÷B‚æW‡G'VFR×fW'FW‚ÖF–Æör’s¢rr¢6öç7BÖVçSÒu·&öÆSÒ&ÖVçR%Õ¶FF×7FFSÒ&÷Vâ%Òr²†W†6ÇVFTVFvSòs¦æ÷B‚æVFvR×ö–çFW"×÷W’s¢rr’²†W†6ÇVFTf6Sòs¦æ÷B‚æf6R×ö–çFW"×÷W’s¢rr’²†W†6ÇVFUfW'FWƒòs¦æ÷B‚çfW'FW‚×ö–çFW"×÷W’s¢rr’²‡v—&T÷væW#ÓÓÒvö&¦V7BÖ6öçFW‡Bsòs¦æ÷B‚æö&¦V7BÖ6öçFW‡B×÷W’s¢rr’²‡v—&T÷væW#ÓÓÒwWbsòs¦æ÷B‚çWb×ö–çFW"×÷W’s¢rr¢&WGW&âvÆö&ÅF†—2æFö7VÖVçCòçVW'•6VÆV7F÷"†F–Æör²rÅ·&öÆSÒ&ÆW'FF–Æör%Õ¶FF×7FFSÒ&÷Vâ%ÒÂr¶ÖVçR§Ğ¢òò6†&VBö–çFW"ÖVçW2æWfW"F—7F6‚7&÷72æ÷F†W"Æ—fR–çFVçBâWfÇVFR@¢òò6ÆÂF–ÖRÂgFW"F†RÆFW"6WGW&Vg2&R–æ—F–Æ—¦VB†fö–BvF6†W"DE¢’à¦gVæ7F–öâö–çFW$ÖVçT6öæfÆ–7B†÷væW"—°¢&WGW&âvÇFdW‡÷'D÷VâçfÇVWÇÆÖW6„f÷&ÖDW‡÷'D÷VâçfÇVWÇÆ÷væW"ÓÒw&VfW&Væ6RÖ–ÖvRrbg&Vd–ÖvTF–ÆörçfÇVRæ÷VçÇÇ&–Ö—F—fT†V–v‡DG&gBçfÇVWÇÆö&¦V7DFVÆWFT÷VâçfÇVWÇÆ÷væW"ÓÒwWbrbgWeö–çFW%&WVW7BçfÇVWÇÆ÷væW"ÓÒvö&¦V7BÖ6öçFW‡Brbfö&¦V7D6öçFW‡E&WVW7BçfÇVWÇÂv—&U&Wf–Wt÷væW"çfÇVRbf÷væW"Ó×v—&U&Wf–Wt÷væW"çfÇVWÇÆ÷væW"ÓÒvFVÆWFRÖÆö÷rbfFVÆWFTÆö÷'W7’çfÇVWÇÆ÷væW"ÓÒwfW'FW‚rbgfW'FW„ÖVçU&WVW7BçfÇVWÇÆ÷væW"ÓÒvVFvRrbfVFvTÖVçU&WVW7BçfÇVWÇÆ÷væW"ÓÒvf6Rrbff6TÖVçU&WVW7BçfÇVWÇÆ÷væW"ÓÒvFBrbb‡ö–çFW$FE&WVW7BçfÇVWÇÇö–çFW$FDÖVçRçfÇVSòæ—4÷Vâ‚’—ÇÀ¢÷væW"ÓÒwf–Wrrbgf–Wu–U&WVW7BçfÇVWÇÆ÷væW"ÓÒw—f÷Brbg—f÷E–U&WVW7BçfÇVWÇÀ¢÷væW"ÓÒvÖW&vRrbfÖW&vTÖVçU&WVW7BçfÇVWÇÆ÷væW"ÓÒvFVÆWFRrbfFVÆWFTÖVçU&WVW7BçfÇVWÇÆ÷væW"ÓÒw6–Ö–Æ"rbg6–Ö–Æ$ÖVçU&WVW7BçfÇVP§Ğ¦gVæ7F–öâ÷Våö–çFW$FB†R—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’Æ¶W“×ö–çFW$FD6öçFW‡BçfÇVP¢–b‚6çf7ÇÆ6çf2æ÷væW$Fö7VÖVçCòæ7F—fTVÆVÖVçBÓÖ6çf7ÇÇö–çFW$ÖVçT6öæfÆ–7B‚vFBr—ÇÇö–çFW$FDÖöFÅ&W6VçB‚—ÇÀ¢6ä÷VäÖW6„FB†RÇ¶ÖöFS¦F—7Æ’çfÇVRÇf–Ww÷'C¦6çf2Æ&Æö6¶VC¢¶W—ÇÂgòæ†4w&"‚—Ò—ÇÀ¢ö–çFW$FE&WVW7BçfÇVWÇÂö–çFW$FDÖVçRçfÇVR—&WGW&âfÇ6P¢6öç7B–çFVçCÔö&¦V7Bæg&VW¦R‡¶¶W’ÆÖöFS¦F—7Æ’çfÇVWÒ¢òòö–çFW"6ö÷&F–æFW2÷6—F–öâF†RÖVçRöæÇ“²6†R‚’¶VW2æF—fR4B7W'6÷"Æ6VÖVçBà¢–b‚ö–çFW$FDÖVçRçfÇVRæ÷VäB‡·f–Ww÷'C¦6çf2Æ6Æ–VçEƒ§6æö–çFW#òç‚Æ6Æ–VçE“§6æö–çFW#òç’ÆÖöFS¦–çFVçBæÖöFRÇ&WVW7C¦–çFVçGÒ’—&WGW&âfÇ6P¢ö–çFW$FE&WVW7BçfÇVSÖ–çFVç@¢ÖVçV&%fÇVRçfÇVSÒrp¢&WGW&âG'VP§Ğ¦gVæ7F–öâ66WEö–çFW$FB†¶–æBÆ–çFVçB—°¢–b‚–çFVçGÇÇö–çFW$FE&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢ö–çFW$FE&WVW7BçfÇVSÖçVÆÀ¢–b†–çFVçBæ¶W’Ó×ö–çFW$FD6öçFW‡BçfÇVWÇÆ–çFVçBæÖöFRÓÖF—7Æ’çfÇVWÇÇö–çFW$ÖVçT6öæfÆ–7B‚vFBr—ÇÇö–çFW$FDÖöFÅ&W6VçB‚—ÇÀ¢gòæ†4w&"‚—ÇÆ¶–æCÓÓÒvV×G’rbf–çFVçBæÖöFSÓÓÒvVF—Br—&WGW&âfÇ6P¢–b…²w&VfW&Væ6RÖ–ÖvRrÂv&6¶w&÷VæBÖ–ÖvRuÒæ–æ6ÇVFW2†¶–æB’¢&WGW&â–çFVçBæÖöFSÓÓÒvö&¦V7Brbg&VfW&Væ6T–ÖvTFDf–Æ&ÆRçfÇVRbf÷Vå&VfW&Væ6T–ÖvR‚vFBrÆ¶–æCÓÓÒv&6¶w&÷VæBÖ–ÖvRsòt$4´u$õTäBs¢u$TdU$Tä4Rr¢–b‚&–Ö—F—fW2ç6öÖR‚…¶¶W•Ò“Óæ¶W“ÓÓÖ¶–æB’—&WGW&âfÇ6P¢6†R†¶–æB¢&WGW&âG'VP§Ğ ¢òòÔU4ƒC3¢F†RæF—fR’GfW'F—6W2vFVB6&–Æ—G’âöæÇ’v†öÆRÀ¢òò–æFWVæFVçFÇ’6VÆV7FVB÷VâÆö÷6R×v—&RF‡2Ö’&V6‚—G2æF—fR&Wf–Wrà¦6öç7B6öÆÆ6TvVæW&F–öã×&Vbƒ’Æ6öÆÆ6U7FFS×6†ÆÆ÷u&Vb„ö&¦V7Bæg&VW¦R‡·†6S¢v–FÆRrÇ7FvS¢rwÒ’¦6öç7B6öÆÆ6T÷VãÖ6ö×WFVB‚‚“Óå²wVæF–ærrÂw&VG’rÂvW'&÷"uÒæ–æ6ÇVFW2†6öÆÆ6U7FFRçfÇVRç†6R’¦gVæ7F–öâ6öÆÆ6TÆ—fU7FFR‚—°¢&WGW&â¶Væ&ÆVC§7FFRçfÇVSòæ6öÆÆ6Uv—&TVæ&ÆVCÓÓ×G'VRbf6åF÷öÆöw•&Wf–WrçfÇVRb`¢ÖW6‚çfÇVSòæö&¦V7D†–FFVâbbÆö6ÅF&vWBçfÇVRbgVæF–ætg&ÖRçfÇVSÓÓÖçVÆÂÀ¢ÖW6ƒ¦ÖW6‚çfÇVRÆö&¦V7C¦æÖRçfÇVRÇ&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆWö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÀ¢v÷&·76S§v÷&·76RçfÇVRÆvVæW&F–öã¦6öÆÆ6TvVæW&F–öâçfÇVRÆÖöFS¦ÖöFRçfÇVRÆ–G3§6VÂçfÇVWĞ§Ğ¦6öç7B6öÆÆ6TVÆ–v–&ÆSÖ6ö×WFVB‚‚“Óæ6öÆÆ6TVÆ–v–&–Æ—G’†6öÆÆ6TÆ—fU7FFR‚’’¦6öç7B6öÆÆ6TÖVçTf–Æ&ÆSÖ6ö×WFVB‚‚“Óæ6öÆÆ6U7FFRçfÇVRç†6SÓÓÒv–FÆRrbb6öÆÆ6TVÆ–v–&ÆRçfÇVR¦gVæ7F–öâ6öÆÆ6T&Æö6¶VB‚—·&WGW&âö–çFW$ÖVçT6öæfÆ–7B‚v6öÆÆ6Rr—ÇÆÖöFU–TÖöFÅ&W6VçB‡G'VR—ÇÇgòæ†4w&"‚—Ğ¦gVæ7F–öâ6öÆÆ6U÷7B‡&÷WFRÆ&öG’—·&WGW&â’‡&÷WFRÇ¶ÖWF†öC¢uõ5BrÆ†VFW'3§²t6öçFVçBÕG—Rs¢vÆ–6F–öâö§6öârÂu‚ÔÖöFVÆW"ÕFö¶Vâs¦WF‡ÒÀ¢&öG“¤¥4ôâç7G&–æv–g’†&öG’—Ò—Ğ¦6öç7B6öÆÆ6T6öçG&öÆÆW#Ö7&VFT6öÆÆ6T6öçG&öÆÆW"‡°¢vWDÆ—fS¦6öÆÆ6TÆ—fU7FFRÆ&Æö6¶VC¦6öÆÆ6T&Æö6¶VBÀ¢&Wf–Ws¦6ÖCÓæ6öÆÆ6U÷7B‚rö’÷&Wf–WrÖ6öÆÆ6RrÆ6ÖB’À¢6æ6VÃ¦6ÖCÓæ6öÆÆ6U÷7B‚rö’ö6æ6VÂÖ6öÆÆ6RrÆ6ÖB’À¢6öÖÖ—C¢†6ÖBÇ&V6V—B“ÓæVF—B†6ÖBæ÷Æ6ÖBæFFÆ6ÖBæö&¦V7BÇ&V6V—B’À¢öå7FFS¦æW‡CÓç°¢6öç7B&Wf–÷W3Ö6öÆÆ6U7FFRçfÇVP¢6öÆÆ6U7FFRçfÇVSÖæW‡@¢–b†æW‡Bç†6SÓÓÒw&VG’r—gòçvVÆE&Wf–Wr†æW‡Bç&Wf–Wr¢VÇ6R–b‡&Wf–÷W2ç†6SÓÓÒw&VG’r—gòçvVÆE&Wf–Wr†çVÆÂ¢ÒÀ¢öä6öÖÖ—DW'&÷#¢‚“Óç¶W'"çfÇVSÒ~ZÎ™›~hùKªNx«nhizk9^zîŠêNûÈÎŠû~jZû[Ù>X˜ŞZÙj>ûÈÎKˆŞŠh˜xŞZHŞhùKªN8"s·7FGW2çfÇVSÒ~ZÎ™›~{¹>iéÎ™Èjš¨ÂwĞ§Ò¦gVæ7F–öâ÷Vä6öÆÆ6R‚—·&WGW&â6öÆÆ6T6öçG&öÆÆW"æ÷Vâ‚—Ğ¦gVæ7F–öâ6Æ÷6T6öÆÆ6R‚—·&WGW&â6öÆÆ6T6öçG&öÆÆW"æ6æ6VÂ‚—Ğ¦gVæ7F–öâ–çFW''WD6öÆÆ6R‚—¶6öÆÆ6TvVæW&F–öâçfÇVR²³¶6öÆÆ6T6öçG&öÆÆW"æö'6W'fR‚—Ğ¦gVæ7F–öâ6WD6öÆÆ6TF–Æör†÷Vâ—¶–b‚÷Vâ–6Æ÷6T6öÆÆ6R‚—Ğ¦gVæ7F–öâÇ”6öÆÆ6R†6GW&VB—·&WGW&â6öÆÆ6T6öçG&öÆÆW"æÇ’†6GW&VBÇG'VR—Ğ¦6öç7B6öÆÆ6T6äÇ“Ö6ö×WFVB‚‚“Óæ6öÆÆ6U7FFRçfÇVRç†6SÓÓÒw&VG’rbg6ÖT6öÆÆ6U66÷R†6öÆÆ6U7FFRçfÇVRç66÷RÆ6öÆÆ6TVÆ–v–&ÆRçfÇVR’  ¦gVæ7F–öâÖW&vUö–çFW$ÆÆ÷vVB‡66÷R—°¢&WGW&âÖW&vTÆÆ÷vVB‡66÷RÇ¶6öÆÆ6S¦6öÆÆ6TÖVçTf–Æ&ÆRçfÇVWÒ§Ğ¢òòÒ÷vç2æF—fR×7G–ÆRö–çFW"ÖVçRâ6†ö÷6–ær&÷röæÇ’VçFW'2F†P¢òòW†—7F–ær&VBÖöæÇ’vVÆB&Wf–Ws²Ç’&VÖ–ç2F†R6öÆR&6†—fRw&—FRà¦6öç7BÖW&vTÖVçS×&Vb†çVÆÂ’ÆÖW&vTÖVçU&WVW7C×6†ÆÆ÷u&Vb†çVÆÂ¦6öç7BÖW&vU÷W&Æö6¶VCÖ6ö×WFVB‚‚“ÓâvVÆE66÷RçfÇVWÇÆ6öÆÆ6T÷VâçfÇVWÇÆFVÆWFTÆö÷'W7’çfÇVWÇÇvVÆDF–ÆörçfÇVWÇÇ&Vv–öåVæF–ærçfÇVWÇÀ¢VæF–ætg&ÖRçfÇVRÓÖçVÆÇÇÆ–ç6WD7F—fRçfÇVWÇÆW‡G'VFT7F—fRçfÇVWÇÇ6Æ–FUfW'FW„7F—fRçfÇVWÇÆGWÆ–6FTVÆVÖVçG47F—fRçfÇVWÇÀ¢GWÆ–6FUÆ6VÖVçBçfÇVWÇÆ¶æ–fU66÷RçfÇVWÇÇ&÷÷'F–öæÅ6W76–öâçfÇVWÇÆÖW6„6öçFW‡D÷VâçfÇVWÇÆÖöFVÆ–ætÖVçRçfÇVWÇÆ÷6V&6„÷VâçfÇVWÇÀ¢w&–Df–ÆÄ÷VâçfÇVWÇÇfW'FW„&WfVÄ÷VâçfÇVWÇÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVWÇÆ–æF—f–GVÄ–ç6WD÷VâçfÇVWÇÆ6†V6¶W$÷VâçfÇVWÇÀ¢6‡&–æ´fGFVä÷VâçfÇVWÇÆ&—6V7D÷VâçfÇVWÇÇ7†W&T÷VâçfÇVWÇÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVWÇÇ7Æ—DæöçÆæ$÷VâçfÇVWÇÀ¢FVÆWFTÆö÷6T÷VâçfÇVWÇÆFVvVæW&FTF—76öÇfT÷VâçfÇVWÇÇ6öÆ–F–g”f6W4÷VâçfÇVWÇÇ7–åv—&T÷VâçfÇVWÇÆ÷WG6WD÷VâçfÇVWÇÀ¢ö–çFW$FE&WVW7BçfÇVWÇÇf–Wu–U&WVW7BçfÇVWÇÆ7W'6÷$F–ÆörçfÇVWÇÇ6æF–ÆörçfÇVWÇÆFVÆWFTF–ÆörçfÇVWÇÆF—76öÇfTF–ÆörçfÇVR¦gVæ7F–öâ6æ6VÄÖW&vTÖVçR†–çFVçB—°¢–b†ÖW&vTÖVçU&WVW7BçfÇVSÓÓÖ–çFVçB–ÖW&vTÖVçU&WVW7BçfÇVSÖçVÆÀ§Ğ§vF6‚…·vVÆE66÷RÆÖW&vU÷W&Æö6¶VBÆ6öÆÆ6TÖVçTf–Æ&ÆUÒÂ…·66÷RÆ&Æö6¶VEÒ“Óç°¢6öç7B–çFVçCÖÖW&vTÖVçU&WVW7BçfÇVP¢–b†–çFVçBbb†&Æö6¶VGÇÂ6ÖTÖW&vU66÷R†–çFVçBç66÷RÇ66÷R—ÇÆ–çFVçBæÆÆ÷vVBæ¦ö–â‚rÂr’ÓÖÖW&vUö–çFW$ÆÆ÷vVB‡66÷R’æ¦ö–â‚rÂr’’—°¢ÖW&vTÖVçU&WVW7BçfÇVSÖçVÆÃ¶ÖW&vTÖVçRçfÇVSòæ6Æ÷6R‡·&W7F÷&Tfö7W3¦fÇ6WÒ¢Ğ§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâ÷VäÖW&vTÖVçR†R—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’Ç66÷S×vVÆE66÷RçfÇVP¢–b‚66÷WÇÆÖW&vU÷W&Æö6¶VBçfÇVWÇÆÖW&vTÖVçU&WVW7BçfÇVWÇÂÖW&vTÖVçRçfÇVWÇÇö–çFW$ÖVçT6öæfÆ–7B‚vÖW&vRr—ÇÇö–çFW$FDÖöFÅ&W6VçB‚—ÇÀ¢gòæ†4w&"‚—ÇÇgòæ—46—&6ÆU6VÆV7F–æsòâ‚—ÇÇgòæ—4Æ76õ6VÆV7F–æsòâ‚—ÇÂ6ä÷VäÖW&vTÖVçR†RÆ6çf2’—&WGW&âfÇ6P¢6öç7B–çFVçCÔö&¦V7Bæg&VW¦R‡·66÷RÆÆÆ÷vVC¦ÖW&vUö–çFW$ÆÆ÷vVB‡66÷R—Ò¢–b‚ÖW&vTÖVçRçfÇVRæ÷VäB‡·f–Ww÷'C¦6çf2Æ6Æ–VçEƒ§6æö–çFW#òç‚Æ6Æ–VçE“§6æö–çFW#òç’Ç&WVW7C¦–çFVçBÀ¢ÆÆ÷vVC¦–çFVçBæÆÆ÷vVBÆ6öÆÆ6TVæ&ÆVC¦–çFVçBæÆÆ÷vVBæ–æ6ÇVFW2‚t4ôÄÄ4Rr—Ò’—&WGW&âfÇ6P¢ÖW&vTÖVçU&WVW7BçfÇVSÖ–çFVç@¢&WGW&âG'VP§Ğ¦7–æ2gVæ7F–öâ66WDÖW&vTÖVçR†¶–æBÆ–çFVçB—°¢–b‚–çFVçGÇÆÖW&vTÖVçU&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢òòF†RÖVçRw2&öÆSÖÖVçRDôÒæöFR—2&VÖ÷fVB&Vf÷&R6†V6¶–ær÷F†W"÷W2à¢v—BæW‡EF–6²‚¢–b†ÖW&vTÖVçU&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢ÖW&vTÖVçU&WVW7BçfÇVSÖçVÆÀ¢–b†ÖW&vU÷W&Æö6¶VBçfÇVWÇÂ6ÖTÖW&vU66÷R†–çFVçBç66÷RÇvVÆE66÷RçfÇVR—ÇÀ¢–çFVçBæÆÆ÷vVBæ–æ6ÇVFW2†¶–æB—ÇÂÖW&vUö–çFW$ÆÆ÷vVB‡vVÆE66÷RçfÇVR’æ–æ6ÇVFW2†¶–æB—ÇÇö–çFW$ÖVçT6öæfÆ–7B‚vÖW&vRr—ÇÇö–çFW$FDÖöFÅ&W6VçB‚—ÇÀ¢gòæ†4w&"‚—ÇÇgòæ—46—&6ÆU6VÆV7F–æsòâ‚—ÇÇgòæ—4Æ76õ6VÆV7F–æsòâ‚’—&WGW&âfÇ6P¢&WGW&â¶–æCÓÓÒt4ôÄÄ4Rsö÷Vä6öÆÆ6R‚“¦÷VåvVÆB‡G'VRÆ¶–æB§Ğ ¢òò‚ôFVÆWFR÷Vç2F†RæF—fR×6†VBÖVçRv—F†÷WB6VÆV7F–ærö6öçfW'F–ærVÆVÖVçG2à¦6öç7BFVÆWFTÖVçS×&Vb†çVÆÂ’ÆFVÆWFTÖVçU&WVW7C×6†ÆÆ÷u&Vb†çVÆÂ¦6öç7BFVÆWFTÖVçTÆÆ÷vVCÖ6ö×WFVB‚‚“ÓæFVÆWFTÆÆ÷vVB†FVÆWFU66÷RçfÇVRÇ¶F—76öÇfUfW'F–6W3¦6äF—76öÇfUfW'F–6W2çfÇVRÀ¢F—76öÇfTVFvW3¦6ä&WfVÂçfÇVRÆÆ–Ö—FVDF—76öÇfS¦6äÆ–Ö—FVDF—76öÇfRçfÇVRÆVFvTÆö÷3¦FVÆWFTÆö÷ÖVçTf–Æ&ÆRçfÇVWÒ’¦gVæ7F–öâ6æ6VÄFVÆWFTÖVçR†–çFVçB—¶–b†FVÆWFTÖVçU&WVW7BçfÇVSÓÓÖ–çFVçB–FVÆWFTÖVçU&WVW7BçfÇVSÖçVÆÇĞ§vF6‚…¶FVÆWFU66÷RÆFVÆWFTÖVçTÆÆ÷vVEÒÂ…·66÷RÆÆÆ÷vVEÒ“Óç°¢6öç7B–çFVçCÖFVÆWFTÖVçU&WVW7BçfÇVP¢–b†–çFVçBbb‚6ÖTFVÆWFU66÷R†–çFVçBç66÷RÇ66÷R—ÇÆ–çFVçBæÆÆ÷vVBæ¦ö–â‚rÂr’ÓÖÆÆ÷vVBæ¦ö–â‚rÂr’’—°¢FVÆWFTÖVçU&WVW7BçfÇVSÖçVÆÃ¶FVÆWFTÖVçRçfÇVSòæ6Æ÷6R‡·&W7F÷&Tfö7W3¦fÇ6WÒ¢Ğ§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâFVÆWFTÖVçTÖöFÅ&W6VçB‚—°¢òò&WW6RF†R'&öB6ÆÂ×F–ÖRÖöFRfÆÆ&6²wV&B†–æ6ÇVFW2VæÖ÷VçFVB&V¶¢òòF–Æöw2övW7GW&W2’ÂæB6†V6²WfW'’VW"ö–çFW"&WVW7BÂ–æ6ÇVF–ærf–Wrà¢&WGW&âö–çFW$ÖVçT6öæfÆ–7B‚vFVÆWFRr—ÇÆÖöFU–TÖöFÅ&W6VçB‚—ÇÇgòæ†4w&"‚§Ğ¦gVæ7F–öâ÷VäFVÆWFTÖVçR†R—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’Ç66÷SÖFVÆWFU66÷RçfÇVP¢–b‚6ä÷VäFVÆWFTÖVçR†RÆ6çf2—ÇÆFVÆWFTÖVçU&WVW7BçfÇVWÇÆFVÆWFTÖVçTÖöFÅ&W6VçB‚’—&WGW&âfÇ6P¢òòö&¦V7BÖÖöFR‚ôFVÆWFR—2F–ffW&VçB&ÆVæFW"÷W&F÷"Âæ÷BÖW6‚æFVÆWFRà¢–b†F—7Æ’çfÇVSÓÓÒvö&¦V7Br—°¢–b†'W7’çfÇVWÇÇ&Wf–Wv–ærçfÇVR—&WGW&âfÇ6P¢–b‡7FFRçfÇVSòæö&¦V7DFVÆWFTVæ&ÆVCÓÓ×G'VR—°¢–b‚÷Väö&¦V7DFVÆWFR‚’—7FGW2çfÇVSÒ~Šû~˜hºXúşXŠ™šNy¨NXÙ^KŠ®iÊÎYË{ÙjÎûÉ¾iÊ®KúîiKšyºâp¢ÖVÇ6R7FGW2çfÇVSÒ~xšKÙ>XŠ™šN[{.XÎyJh‰n[Ù>X˜ŞYîzºşKˆŞiJşhÈûÉ¾iÊ®KúîiKšyºâp¢&WGW&âG'VP¢Ğ¢–b‚66÷WÇÂFVÆWFTÖVçTÆÆ÷vVBçfÇVRæÆVæwF‡ÇÂFVÆWFTÖVçRçfÇVR—&WGW&âfÇ6P¢6öç7B–çFVçCÔö&¦V7Bæg&VW¦R‡·66÷RÆÆÆ÷vVC¥²ââæFVÆWFTÖVçTÆÆ÷vVBçfÇVU×Ò¢–b‚FVÆWFTÖVçRçfÇVRæ÷VäB‡·f–Ww÷'C¦6çf2Æ6Æ–VçEƒ§6æö–çFW#òç‚Æ6Æ–VçE“§6æö–çFW#òç’Ç&WVW7C¦–çFVçBÆÆÆ÷vVC¦–çFVçBæÆÆ÷vVGÒ’—&WGW&âfÇ6P¢FVÆWFTÖVçU&WVW7BçfÇVSÖ–çFVç@¢&WGW&âG'VP§Ğ¦7–æ2gVæ7F–öâ66WDFVÆWFTÖVçR†¶–æBÆ–çFVçB—°¢–b‚–çFVçGÇÆFVÆWFTÖVçU&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢òòF†RÖVçRw2&öÆSÖÖVçRDôÒæöFRæVVG2Fò&R&VÖ÷fVB&Vf÷&RF†RÖöFÂ6†V6²à¢v—BæW‡EF–6²‚¢–b†FVÆWFTÖVçU&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢FVÆWFTÖVçU&WVW7BçfÇVSÖçVÆÀ¢–b†FVÆWFTÖVçTÖöFÅ&W6VçB‚—ÇÂ6ÖTFVÆWFU66÷R†–çFVçBç66÷RÆFVÆWFU66÷RçfÇVR—ÇÀ¢–çFVçBæÆÆ÷vVBæ–æ6ÇVFW2†¶–æB—ÇÂFVÆWFTÖVçTÆÆ÷vVBçfÇVRæ–æ6ÇVFW2†¶–æB’—&WGW&âfÇ6P¢–b†¶–æCÓÓÒvF—76öÇfR×fW'F–6W2r—&WGW&â÷VäF—76öÇfUfW'F–6W2‚¢–b†¶–æCÓÓÒvF—76öÇfRÖVFvW2r—&WGW&â÷VäF—76öÇfR‚¢–b†¶–æCÓÓÒvÆ–Ö—FVBÖF—76öÇfRr—&WGW&â÷VäÆ–Ö—FVDF—76öÇfR‚¢–b†¶–æCÓÓÒvVFvRÖÆö÷2r—&WGW&â÷VäFVÆWFTÆö÷‚¢&WGW&â÷VäFVÆWFU&Wf–Wr†¶–æB§Ğ ¢òò6†–gB´r—26öçFW‡GVÂ6VÆV7B6–Ö–Æ#²W†—7F–ærvV"6VÆV7F÷'2&R&VBÖöæÇ’à¢òòF†R7W'&VçB6VÆV7F–öâ—2æ÷BG&ç6f÷&ÖVB÷"&V6ö×WFVBVçF–Â6†ö÷6–ær&÷rà¦6öç7B6–Ö–Æ$ÖVçS×&Vb†çVÆÂ’Ç6–Ö–Æ$ÖVçU&WVW7C×6†ÆÆ÷u&Vb†çVÆÂ¦6öç7B6–Ö–Æ%66÷SÖ6ö×WFVB‚‚“Óæ6GW&TFVÆWFU66÷R‡¶Væ&ÆVC¦6åF÷öÆöw•&Wf–WrçfÇVRbbÖW6‚çfÇVSòæö&¦V7D†–FFVâÀ¢ÖW6ƒ¦ÖW6‚çfÇVRÆö&¦V7C¦æÖRçfÇVRÇ&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆWö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÀ¢v÷&·76S§v÷&·76RçfÇVRÆÆö6ÅF&vWC¦Æö6ÅF&vWBçfÇVRÆö&¦V7E6VÆV7F–öã¦ö&¦V7E6VÆV7F–öâçfÇVRÆÖöFS¦ÖöFRçfÇVRÆ–G3§6VÂçfÇVWÒ’¦6öç7B6–Ö–Æ$ÖVçTÆÆ÷vVCÖ6ö×WFVB‚‚“Óç6–Ö–Æ$ÆÆ÷vVB‡6–Ö–Æ%66÷RçfÇVRÇ·fW'FW„æ÷&ÖÃ¦6å6VÆV7DæF—fUfW'FW„æ÷&ÖÂçfÇVRÇfW'FW„f6W3¦6å6VÆV7DæF—fUfW'FW„6÷VçBçfÇVRÇfW'FW„VFvW3¦6å6VÆV7DæF—fUfW'FW„6÷VçBçfÇVRÇfW'FW„7&V6S¦6å6VÆV7DæF—fUfW'FW„6÷VçBçfÇVRÇfW'FW„w&÷W3¦6å6VÆV7DæF—fUfW'FW„6÷VçBçfÇVRÆVFvTÖWG&–3¦6å6VÆV7DæF—fTVFvTÆVæwF‚çfÇVRÆVFvTÆVæwFƒ¦6å6VÆV7DæF—fTVFvTÆVæwF‚çfÇVRÀ¢VFvTf6T6÷VçC¦6å6VÆV7DæF—fTVFvTf6T6÷VçBçfÇVRÆVFvTf6TævÆS¦6å6VÆV7DæF—fTVFvTÆVæwF‚çfÇVRÆVFvT7&V6S¦6å6VÆV7DæF—fTVFvTGG&–'WFRçfÇVRÆVFvT&WfVÃ¦6å6VÆV7DæF—fTVFvTGG&–'WFRçfÇVRÆVFvU6VÓ¦6å6VÆV7DæF—fTVFvTGG&–'WFRçfÇVRÆVFvU6†'¦6å6VÆV7DæF—fTVFvTGG&–'WFRçfÇVRÆVFvTg&VW7G–ÆS¦6å6VÆV7DæF—fTVFvTg&VW7G–ÆRçfÇVRÆf6TÖWG&–3¦6å6VÆV7DæF—fT&VçfÇVRÆf6T&V¦6å6VÆV7DæF—fT&VçfÇVRÆf6U6–FW3¦6å6VÆV7DæF—fTf6U6–FW2çfÇVRÆf6UW&–ÖWFW#¦6å6VÆV7DæF—fT&VçfÇVRÆf6TÖFW&–Ã¦6å6VÆV7DÖFW&–ÂçfÇVRÆf6U6Öö÷Fƒ¦6å6VÆV7DæF—fTf6U6Öö÷F‚çfÇVRÆf6Tg&VW7G–ÆS¦6å6VÆV7DæF—fTf6Tg&VW7G–ÆRçfÇVRÆf6U&Vv–öç3¦6å6VÆV7DæF—fTf6U&Vv–öç2çfÇVRÆf6T6÷Ææ#¦6å6VÆV7DæF—fT&VçfÇVWÒ’¦gVæ7F–öâ6æ6VÅ6–Ö–Æ$ÖVçR†–çFVçB—¶–b‡6–Ö–Æ$ÖVçU&WVW7BçfÇVSÓÓÖ–çFVçB—6–Ö–Æ$ÖVçU&WVW7BçfÇVSÖçVÆÇĞ§vF6‚…·6–Ö–Æ%66÷RÇ6–Ö–Æ$ÖVçTÆÆ÷vVEÒÂ…·66÷RÆÆÆ÷vVEÒ“Óç°¢6öç7B–çFVçC×6–Ö–Æ$ÖVçU&WVW7BçfÇVP¢–b†–çFVçBbb‚6ÖTFVÆWFU66÷R†–çFVçBç66÷RÇ66÷R—ÇÆ–çFVçBæÆÆ÷vVBæ¦ö–â‚rÂr’ÓÖÆÆ÷vVBæ¦ö–â‚rÂr’’—°¢6–Ö–Æ$ÖVçU&WVW7BçfÇVSÖçVÆÃ·6–Ö–Æ$ÖVçRçfÇVSòæ6Æ÷6R‡·&W7F÷&Tfö7W3¦fÇ6WÒ¢Ğ§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâ6–Ö–Æ$ÖVçTÖöFÅ&W6VçB‚—°¢&WGW&âö–çFW$ÖVçT6öæfÆ–7B‚w6–Ö–Æ"r—ÇÆÖöFU–TÖöFÅ&W6VçB‚—ÇÇgòæ†4w&"‚§Ğ¦gVæ7F–öâ÷Vå6–Ö–Æ$ÖVçR†R—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’Ç66÷S×6–Ö–Æ%66÷RçfÇVP¢–b‚66÷WÇÂ6ä÷Vå6–Ö–Æ$ÖVçR†RÆ6çf2—ÇÇ6–Ö–Æ$ÖVçU&WVW7BçfÇVWÇÇ6–Ö–Æ$ÖVçTÖöFÅ&W6VçB‚—ÇÂ6–Ö–Æ$ÖVçRçfÇVR—&WGW&âfÇ6P¢6öç7B–çFVçCÔö&¦V7Bæg&VW¦R‡·66÷RÆÆÆ÷vVC¥²ââç6–Ö–Æ$ÖVçTÆÆ÷vVBçfÇVU×Ò¢–b‚6–Ö–Æ$ÖVçRçfÇVRæ÷VäB‡·f–Ww÷'C¦6çf2Æ6Æ–VçEƒ§6æö–çFW#òç‚Æ6Æ–VçE“§6æö–çFW#òç’À¢&WVW7C¦–çFVçBÆÖöFS§66÷RæÖöFRÆÆÆ÷vVC¦–çFVçBæÆÆ÷vVGÒ’—&WGW&âfÇ6P¢6–Ö–Æ$ÖVçU&WVW7BçfÇVSÖ–çFVç@¢&WGW&âG'VP§Ğ¦7–æ2gVæ7F–öâ66WE6–Ö–Æ$ÖVçR†¶–æBÆ–çFVçB—°¢–b‚–çFVçGÇÇ6–Ö–Æ$ÖVçU&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢v—BæW‡EF–6²‚¢–b‡6–Ö–Æ$ÖVçU&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢6–Ö–Æ$ÖVçU&WVW7BçfÇVSÖçVÆÀ¢–b‡6–Ö–Æ$ÖVçTÖöFÅ&W6VçB‚—ÇÂ6ÖTFVÆWFU66÷R†–çFVçBç66÷RÇ6–Ö–Æ%66÷RçfÇVR—ÇÀ¢–çFVçBæÆÆ÷vVBæ–æ6ÇVFW2†¶–æB—ÇÂ6–Ö–Æ$ÖVçTÆÆ÷vVBçfÇVRæ–æ6ÇVFW2†¶–æB’—&WGW&âfÇ6P¢–b†¶–æCÓÓÒtTDtUôÄTäuD‚r—&WGW&â÷Vå6–Ö–Æ$VFvTÆVæwF‚‚¢–b†¶–æCÓÓÒtTDtUôD•"r—&WGW&â÷Vå6–Ö–Æ$VFvTF—&V7F–öâ‚¢–b†¶–æCÓÓÒtTDtUôd4U2r—&WGW&â÷Vå6–Ö–Æ$VFvTf6T6÷VçB‚¢–b†¶–æCÓÓÒtTDtUôd4UôätÄRr—&WGW&â÷Vå6–Ö–Æ$f6TÖWG&–2‚tTDtUôd4UôätÄRr¢–b†¶–æCÓÓÒtTDtUô5$T4Rr—&WGW&â÷Vå6–Ö–Æ$f6TÖWG&–2‚tTDtUô5$T4Rr¢–b†¶–æCÓÓÒtTDtUô$UdTÂr—&WGW&â÷Vå6–Ö–Æ$f6TÖWG&–2‚tTDtUô$UdTÂr¢–b†¶–æCÓÓÒtTDtUõ4TÒr—&WGW&â6VÆV7E6–Ö–Æ$VFvU6VÒ‚¢–b†¶–æCÓÓÒtTDtUõ4„%r—&WGW&â6VÆV7E6–Ö–Æ$VFvU6†'æW72‚¢–b†¶–æCÓÓÒtTDtUôe$TU5E”ÄRr—&WGW&â6VÆV7E6–Ö–Æ$VFvTg&VW7G–ÆR‚¢–b†¶–æCÓÓÒudU%Eôäõ$ÔÂr—&WGW&â÷Vå6–Ö–Æ$f6TÖWG&–2‚udU%Eôäõ$ÔÂr¢–b†¶–æCÓÓÒudU%Eôd4U2r—&WGW&â÷Vå6–Ö–Æ$f6TÖWG&–2‚udU%Eôd4U2r¢–b†¶–æCÓÓÒudU%EôTDtU2r—&WGW&â÷Vå6–Ö–Æ$f6TÖWG&–2‚udU%EôTDtU2r¢–b†¶–æCÓÓÒudU%Eô5$T4Rr—&WGW&â÷Vå6–Ö–Æ$f6TÖWG&–2‚udU%Eô5$T4Rr¢–b†¶–æCÓÓÒudU%Eôu$õU2r—&WGW&â6VÆV7E6–Ö–Æ%fW'FW„w&÷W2‚¢–b†¶–æCÓÓÒtd4UôÔDU$”Âr—&WGW&â6VÆV7D'•6–Ö–Æ$ÖFW&–Â‚¢–b†¶–æCÓÓÒtd4Uõ4ÔôõD‚r—&WGW&â6VÆV7E6–Ö–Æ$f6U6Öö÷F‚‚¢–b†¶–æCÓÓÒtd4Uõ$Tt”ôå2r—&WGW&â6VÆV7E6–Ö–Æ$f6U&Vv–öç2‚¢–b†¶–æCÓÓÒtd4Uôe$TU5E”ÄRr—&WGW&â6VÆV7E6–Ö–Æ$f6Tg&VW7G–ÆR‚¢–b†¶–æCÓÓÒtd4Uô$Tr—&WGW&â÷Vå6–Ö–Æ$f6TÖWG&–2‚t$Tr¢–b†¶–æCÓÓÒtd4Uõ4”DU2r—&WGW&â÷Vå6–Ö–Æ$f6TÖWG&–2‚u4”DU2r¢–b†¶–æCÓÓÒtd4UõU$”ÔUDU"r—&WGW&â÷Vå6–Ö–Æ$f6TÖWG&–2‚uU$”ÔUDU"r¢–b†¶–æCÓÓÒtd4Uôäõ$ÔÂr—&WGW&â÷Vå6–Ö–Æ$f6TÖWG&–2‚täõ$ÔÂr¢–b†¶–æCÓÓÒtd4Uô4õÄä"r—&WGW&â÷Vå6–Ö–Æ$f6TÖWG&–2‚t4õÄä"r¢&WGW&âfÇ6P§Ğ §vF6‚…·6†÷'FW7EF„VÆ–v–&ÆRÇfW'FW„w&÷WFö7VÖVçDWö6‚ÆÖW6„6öçFW‡D÷VâÆÖöFVÆ–ætÖVçRÆ÷6V&6„÷VåÒÂ‚“Óç°¢6†÷'FW7EF„Wö6‚²°§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦öåVæÖ÷VçFVB‚‚“Óç·6†÷'FW7EF„Wö6‚²·Ò ¦gVæ7F–öâ¶æ–fTÆ—fU7FFR‚—°¢6öç7B6öçFW‡D&Æö6³Ö¶æ–fT6öçFW‡D&Æö6²‡7FFRçfÇVRÆæÖRçfÇVRÆ÷W&æEv—&RçfÇVR¢&WGW&â¶ö&¦V7C¦æÖRçfÇVRÆWö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇ&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆÖW6ƒ¦ÖW6‚çfÇVRÆ6öçFW‡D&Æö6²À¢Væ&ÆVC¢6öçFW‡D&Æö6²bgw&—F&ÆRçfÇVRbfF—7Æ’çfÇVSÓÓÒvVF—Brbb‡FööÂçfÇVSÓÓÒw6VÆV7BwÇÇFööÂçfÇVSÓÓÒv¶æ–fRr’b`¢ÖöFVÄÆö6¶VBçfÇVRbbÖW6‚çfÇVSòæö&¦V7D†–FFVâbg6†F–ærçfÇVSÓÓÒu4ôÄ”Brbb‡&’çfÇVRb`¢&Wf–Wv–ærçfÇVRbb–ä6ÖW&çfÇVRbbÆö6ÅF&vWBçfÇVRbgVæF–ætg&ÖRçfÇVSÓÓÖçVÆÂbbgòæ†4w&"‚’b`¢–ç6WD7F—fRçfÇVRbbW‡G'VFT7F—fRçfÇVRbb6Æ–FUfW'FW„7F—fRçfÇVRbbGWÆ–6FUÆ6VÖVçBçfÇVRb`¢GWÆ–6FTVÆVÖVçG47F—fRçfÇVRbbçVÖW&–5G&ç6f÷&ÒçfÇVRbbÖW6„6öçFW‡D÷VâçfÇVRbb÷6V&6„÷VâçfÇVRb`¢&Vv–öåVæF–ærçfÇVWĞ§Ğ¦6öç7B¶æ–fT6å7F'CÖ6ö×WFVB‚‚“Óâ6GW&T¶æ–fU66÷R†¶æ–fTÆ—fU7FFR‚’’bb¶æ–fU66÷RçfÇVRbgFööÂçfÇVSÓÓÒw6VÆV7Br¢òòF†RæF—fRFööÆ&"w&÷W2¶æ–fRæB&—6V7Bâ&—6V7Bw2W†—7F–ær÷W&F÷ ¢òòöæÇ’W‡÷6W2Æö6ÂÖ†—2çVÖW&–26öÖÖæBÂæ÷Bf–Ww÷'BG&rvW7GW&Rà¦6öç7B¶æ–fTw&÷WÖVçTVæ&ÆVCÖ6ö×WFVB‚‚“Óæ&—6V7DÆ—fU7FFR‚’æVæ&ÆVBbb&—6V7D÷VâçfÇVR¦6öç7B¶æ–fUFööÄÆ&VÃÖ6ö×WFVB‚‚“ÓæÖW6‚çfÇVSòæ¶æ–fTföÆFVEF„&Æö6³ÓÓÖçVÆÇÇÆÖW6‚çfÇVSòæ¶æ–fUF„&Æö6³ÓÓÖçVÆÃò~Xˆ~X›"¶æ–f^ûÈ„¾ûÈ’s¢~XÙ^™Ú.Xˆ~X›"¶æ–f^ûÈ„¾ûÈ’r¦6öç7B¶æ–fUFööÅ&V6öãÖ6ö×WFVB‚‚“ÓæÖW6‚çfÇVSòæ¶æ–fT&Æö6³óò†ÖW6‚çfÇVSòæ¶æ–fTföÆFVEF„&Æö6³ÓÓÖçVÆÃòt¶æ–f^ûÉ®YÎ™Ú.8X[™Ú.h‰nXù~™™h©™Ú"+r²s ¢ÖW6‚çfÇVSòæ¶æ–fUF„&Æö6³ÓÓÖçVÆÃòt¶æ–f^ûÉ®KŠNKŠ®XúşŠx‹ëyXÎx+ûÈÎXÙ^™Ú.h‰b.(	3‚KŠ®‹ùî{ºŞX[™Ú.X{™Ú"+r²s ¢~XÙ^™Ú.Xˆ~X›"¶æ–f^ûÉ®YÎKˆXúşŠxKŠ^jÎX{[›>™Ú.y¨NKŠNKŠ®‹ëyXÎx+’+r²r’¦6öç7B&—6V7Dw&÷W&V6öãÖ6ö×WFVB‚‚“Óæ&—6V7DVÆ–v–&ÆRçfÇVSò~XéşyIş[˜:‹ÛN[›>XˆnûÉ®i[XÎzîŠêNh˜ŞXiXZ^ûÈÎi¨.izh¹n{«şš(NŠx‚s¦ÖW6‚çfÇVSòæ&—6V7D&Æö6³óò~YÊ™Ú.jŠ[ÈşXZ˜XÙ^KˆX{™zŞZ;>YîXúş[›>Xˆbr¦gVæ7F–öâ'Vä¶æ–fT&—6V7Dw&÷W†–B—°¢–b†¶æ–fTÖöFÅ&W6VçB‚’—&WGW&à¢–b†–CÓÓÒv¶æ–fRrbf¶æ–fT6å7F'BçfÇVR—&WGW&â7F'D¶æ–fR‚¢–b†–CÓÓÒv&—6V7Brbf¶æ–fTw&÷WÖVçTVæ&ÆVBçfÇVRbf&—6V7DVÆ–v–&ÆRçfÇVR—&WGW&â÷Vä&—6V7B‚§Ğ¦gVæ7F–öâ¶æ–fTÖöFÅ&W6VçB‚—°¢&WGW&â–æF—f–GVÄ–ç6WD÷VâçfÇVWÇÆ6†V6¶W$÷VâçfÇVWÇÇ6‡&–æ´fGFVä÷VâçfÇVWÇÆ&—6V7D÷VâçfÇVWÇÇ7†W&T÷VâçfÇVWÇÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVWÇÇ7Æ—DæöçÆæ$÷VâçfÇVWÇÆFVÆWFTÆö÷6T÷VâçfÇVWÇÆFVvVæW&FTF—76öÇfT÷VâçfÇVWÇÇ6öÆ–F–g”f6W4÷VâçfÇVWÇÇ7–åv—&T÷VâçfÇVWÇÆ÷WG6WD÷VâçfÇVWÇÂvÆö&ÅF†—2æFö7VÖVçCòçVW'•6VÆV7F÷"‚u·&öÆSÒ&F–Æör%Õ¶FF×7FFSÒ&÷Vâ%ÒÅ·&öÆSÒ&ÆW'FF–Æör%Õ¶FF×7FFSÒ&÷Vâ%ÒÅ·&öÆSÒ&ÖVçR%Õ¶FF×7FFSÒ&÷Vâ%Òr§Ğ¦gVæ7F–öâ7F'D¶æ–fR‚—°¢–b‚gÇÆ¶æ–fU66÷RçfÇVWÇÇFööÂçfÇVRÓÒw6VÆV7BwÇÆ¶æ–fTÖöFÅ&W6VçB‚’—&WGW&à¢6öç7BÆ—fSÖ¶æ–fTÆ—fU7FFR‚’Æ6GW&VCÖ6GW&T¶æ–fU66÷R†Æ—fR¢–b‚6GW&VB—°¢7FGW2çfÇVSÖÆ—fRæÖW6ƒòæ¶æ–fT&Æö6·ÇÆÆ—fRæ6öçFW‡D&Æö6·ÇÂ~XÙ^™Ú.Xˆ~X›.™ÈYÊXúşXiXéşZx¾{ÙjÎy¨N{Én‹éjŠ[ÈşY(ÎZéî[ø>ŠxnXú>Y
-şXªûÉ¾X[>™zÒ‚Õ&8"p¢&WGW&à¢Ğ¢6öç7B&V6öã×gæ&Vv–ä¶æ–fR‚¢–b‡&V6öâ—·7FGW2çfÇVS×&V6öã·&WGW&çĞ¢FööÂçfÇVSÒv¶æ–fRs¶¶æ–fU66÷RçfÇVSÖ6GW&V@¢†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ§Ğ¦gVæ7F–öâ7F÷¶æ–fR‡&V6öãÒ~[{.Xùnkh‚¶æ–fRXˆ~X›.ûÈÎiÊ®XiXZ^ZÙj>8"r—°¢–b‚¶æ–fU66÷RçfÇVR—&WGW&à¢¶æ–fU66÷RçfÇVSÖçVÆÃ·gòæ6ÆV$¶æ–fR‚¢–b‡FööÂçfÇVSÓÓÒv¶æ–fRr—FööÂçfÇVSÒw6VÆV7Bp¢7FGW2çfÇVS×&V6öà§Ğ¦gVæ7F–öâ¶æ–fT÷WG6–FR†WfVçB—°¢–b†¶æ–fU66÷RçfÇVRbfWfVçBçF&vWBÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’—7F÷¶æ–fR‚§Ğ¦gVæ7F–öâ¶æ–fT&ÇW"‚—¶–b†¶æ–fU66÷RçfÇVR—7F÷¶æ–fR‚—Ğ¦7–æ2gVæ7F–öâw&—FT¶æ–fR‡–ÆöB—°¢6öç7B66÷SÖ¶æ–fU66÷RçfÇVP¢6öç7B&WVW7CÒ¶æ–fTÖöFÅ&W6VçB‚’bb„'&’æ—4'&’‡–ÆöCòæf6W2¢ò‡–ÆöBçö–çG3òæÆVæwFƒã#ö¶æ–fTföÆFVD6öÖÖæB‡66÷RÆ¶æ–fTÆ—fU7FFR‚’Ç–ÆöB“¦¶æ–fUF„6öÖÖæB‡66÷RÆ¶æ–fTÆ—fU7FFR‚’Ç–ÆöB’¢¦¶æ–fT6öÖÖæB‡66÷RÆ¶æ–fTÆ—fU7FFR‚’Ç–ÆöB’¢7F÷¶æ–fR‡&WVW7Cò~jÚ>YÊXiXZ^XéşyIşXˆ~‹ë(
-bs¢~XéşZx¾{ÙjÎh‰n{Én‹éx«nh[{.XùXÉnûÈÎiÊ®XiXZ^Xˆ~‹ë8"r¢–b‡&WVW7B–v—BVF—B‡&WVW7Bæ÷Ç&WVW7BæFFÇ&WVW7Bæö&¦V7BÇ66÷R§Ğ ¦gVæ7F–öâ¶W–&ö&B†R—°¢–b†vÇFdW‡÷'D÷VâçfÇVWÇÆÖW6„f÷&ÖDW‡÷'D÷VâçfÇVWÇÇgòæ—5VEf–Wsòâ‚’—&WGW&à¢–b‡6†T6vT÷væW"bfRçF&vWCÓÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’—°¢–b†Ræ6öFSÓÓÒtW66Rr—¶Rç&WfVçDFVfVÇB‚“·7F÷6†T6vR‚“·&WGW&çĞ¢–b‚†Ræ7G&Ä¶W—ÇÆRæÖWF¶W’’be²t¶W•¢rÂt¶W•’uÒæ–æ6ÇVFW2†Ræ6öFR’—7F÷6†T6vR‚¢VÇ6R–b‚Ræ6öFRç7F'G5v—F‚‚tçV×Br’—¶Rç&WfVçDFVfVÇB‚“·7FGW2çfÇVSÒ~[Ú.h™JîXéşZx¾zËÎûÉ®x+˜XéşZx¾{J.[É^YîYÊ[îh
-~KŠŞ‹é>XZ^[˜:YÙj~ûÈÄW62˜X{¢s·&WGW&çĞ¢Ğ¢–b†6öÆÆ6T÷VâçfÇVWÇÆFVÆWFTÆö÷'W7’çfÇVWÇÇv—&U&Wf–Wt÷væW"çfÇVR—&WGW&à¢–b†RæFVfVÇE&WfVçFVGÇÆRæ—46ö×÷6–æwÇÆRæ¶W”6öFSÓÓÓ##—ÇÇWeö–çFW%&WVW7BçfÇVWÇÆö&¦V7DFVÆWFT÷VâçfÇVWÇÇö–çFW$FDÖVçRçfÇVSòæ—4÷Vâ‚—ÇÇf–Wu–U&WVW7BçfÇVWÇÇ—f÷E–U&WVW7BçfÇVWÇÆÖW&vTÖVçU&WVW7BçfÇVWÇÆFVÆWFTÖVçU&WVW7BçfÇVWÇÇ6–Ö–Æ$ÖVçU&WVW7BçfÇVWÇÆVFvTÖVçU&WVW7BçfÇVWÇÆf6TÖVçU&WVW7BçfÇVWÇÇfW'FW„ÖVçU&WVW7BçfÇVWÇÆö&¦V7D6öçFW‡E&WVW7BçfÇVR—&WGW&à¢6öç7B¶W”6öçFW‡CÖvWD¶W–&ö&D6öçFW‡B†R¢–b†¶W”6öçFW‡Bç&Vv–öãÓÓÒwWb×ÆæRr—&WGW&à¢–b…²wFW‡BrÂv6öçG&öÂrÂw÷WuÒæ–æ6ÇVFW2†¶W”6öçFW‡Bæfö7W2’—&WGW&à¢–b†7V&UÆ6VÖVçD–çFVçBçfÇVRbfRçF&vWCÓÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’—°¢Rç&WfVçDFVfVÇB‚¢–b†Ræ6öFSÓÓÒtW66Rr–6æ6VÄ7V&UÆ6VÖVçB‚¢&WGW&à¢Ğ¢–b†÷WG6WD÷VâçfÇVWÇÆvÆö&ÅF†—2æFö7VÖVçCòçVW'•6VÆV7F÷"‚ræ÷WG6WBÖF–Æöu¶FF×7FFSÒ&÷Vâ%Òr’—&WGW&à¢–b†FVvVæW&FTF—76öÇfT÷VâçfÇVWÇÆvÆö&ÅF†—2æFö7VÖVçCòçVW'•6VÆV7F÷"‚ræFVvVæW&FRÖF—76öÇfRÖF–Æöu¶FF×7FFSÒ&÷Vâ%Òr’—&WGW&à¢òòF†W6RVF—B6†÷'F7WG2&VÆöærFòF†Rfö7W6VBÖ–â4B6çf2Âæ÷BFòWfW'¢òò6çf2÷"F†Rv–æF÷râÇ’&Vf÷&RÖöFÂ&÷WF–ær6òæ÷F†W"&Vv–öâw2çVÖ&W ¢òò¶W—7G&ö¶W26ææ÷BÆV²–çFò7FvVBG&ç6f÷&ÒV—F†W"à¢òò6ÖW&¶W—BæBÆö6Âf–Wr&VÆöærFòF†R6ÖRfö7W6VB&Vv–öâà¢–b…²t¶W”brÂt¶W”rrÂtF–v—CrÂtF–v—C"rÂtF–v—C2rÂuF"uÒæ–æ6ÇVFW2†Ræ6öFR—ÇÀ¢õâƒó¤çV×E³Ó•×ÄçV×DFV6–ÖÇÄçV×DF—f–FR’BòçFW7B†Ræ6öFR’—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r¢–b‚6çf7ÇÆRçF&vWBÓÖ6çf7ÇÆ6çf2æ÷væW$Fö7VÖVçCòæ7F—fTVÆVÖVçBÓÖ6çf7ÇÀ¢vÆö&ÅF†—2æFö7VÖVçCòçVW'•6VÆV7F÷"‚u·&öÆSÒ&F–Æör%Õ¶FF×7FFSÒ&÷Vâ%ÒÅ·&öÆSÒ&ÆW'FF–Æör%Õ¶FF×7FFSÒ&÷Vâ%ÒÅ·&öÆSÒ&ÖVçR%Õ¶FF×7FFSÒ&÷Vâ%Òr’—&WGW&à¢Ğ¢òòg&W6†Ç’Ö÷VçFVB&V¶F–Æör÷vç2¶W–&ö&B–çWBWfVâ&Vf÷&Rfö7W2Ö÷fW2à¢–b‡6‡&–æ´fGFVä÷VâçfÇVWÇÆvÆö&ÅF†—2æFö7VÖVçCòçVW'•6VÆV7F÷"‚rç6‡&–æ²ÖfGFVâÖF–Æöu¶FF×7FFSÒ&÷Vâ%Òr’—&WGW&à¢–b‡gòæ—4Æ76õ6VÆV7F–ær‚—ÇÇFööÂçfÇVSÓÓÒvÆ76òr—°¢–b†RçF&vWCÓÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’—°¢–b†Ræ6öFSÓÓÒtW66Rr—¶Rç&WfVçDFVfVÇB‚“¶6æ6VÄÆ76õFööÂ‚—Ğ¢VÇ6R–b†Ræ6öFSÓÓÒuF"r–6æ6VÄÆ76õFööÂ‚¢VÇ6RRç&WfVçDFVfVÇB‚¢Ğ¢&WGW&à¢Ğ¢–b‡gòæ—46—&6ÆU6VÆV7F–ær‚’—¶–b†RçF&vWBæÖF6†W2‚v6çf2r’—¶Rç&WfVçDFVfVÇB‚“·gæ6—&6ÆU6VÆV7D¶W’†R—×&WGW&çĞ¢–b‡&÷÷'F–öæÅ6W76–öâçfÇVR—°¢–b‡&÷÷'F–öæÅ6W76–öâçfÇVRç†6RÓÒt4ôÔÔ•ED”ärrbbgòæ6†V6µ&÷÷'F–öæÅf–WtwV&B‚’—¶–b†RçF&vWBæÖF6†W2‚v6çf2r’–Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒtW66Rr—¶Rç&WfVçDFVfVÇB‚“·&÷÷'F–öæÄ6öçG&öÆÆW"æ6æ6VÂ‚vW66Rr“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒuvUWwÇÆRæ6öFSÓÓÒuvTF÷vâr—¶Rç&WfVçDFVfVÇB‚“¶6†ævU&÷÷'F–öæÅ&F—W2†æW‡E&÷÷'F–öæÅ&F—W2‡&÷÷'F–öæÅ&F—W2çfÇVRÆRæ6öFSÓÓÒuvUWsó¢Ó’“·&WGW&çĞ¢–b‡&÷÷'F–öæÅ6W76–öâçfÇVRç†6SÓÓÒu$TE’rbggòæw&$¶W’†R’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒtVçFW"wÇÆRæ6öFSÓÓÒtçV×DVçFW"wÇÆRçF&vWBæÖF6†W2‚v6çf2r’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b†¶æ–fU66÷RçfÇVR—°¢–b†Ræ6öFSÓÓÒuF"r—·7F÷¶æ–fR‚“·&WGW&çĞ¢–b‚Ræ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfRçF&vWCÓÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’—°¢–b†Ræ6öFSÓÓÒtW66Rr—¶Rç&WfVçDFVfVÇB‚“·7F÷¶æ–fR‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒtVçFW"wÇÆRæ6öFSÓÓÒtçV×DVçFW"r—¶Rç&WfVçDFVfVÇB‚“¶–b‚Rç&WVB—gòæ6öæf—&Ô¶æ–fR‚“·&WGW&çĞ¢Ğ¢&WGW&à¢Ğ¢–b†&VF–ÆörçfÇVWÇÆVFvTÆVæwF„F–ÆörçfÇVWÇÆVFvTF—&V7F–öäF–ÆörçfÇVWÇÆVFvTf6T6÷VçDF–ÆörçfÇVWÇÆÖöFVÆ–ætÖVçRçfÇVWÇÆÖW6„6öçFW‡D÷VâçfÇVWÇÆF–ÖVç6–öäF–ÆörçfÇVWÇÆ—FVÔ6VçFW$F–ÆörçfÇVWÇÆ'•6–FW4F–ÆörçfÇVWÇÇWe6Ö'D÷VâçfÇVWÇÇWe&ö¦V7F–öä÷VâçfÇVWÇÇWdÆ–v‡FÖ÷VâçfÇVWÇÇWef–Wu&ö¦V7D÷VâçfÇVWÇÇWdföÆÆ÷t÷VâçfÇVWÇÇWeVçw&÷VâçfÇVWÇÇWd7&VFT÷VâçfÇVWÇÇWd7F—fFT÷VâçfÇVWÇÇWe6´÷VâçfÇVWÇÇWdfW&vT÷VâçfÇVWÇÇWe&VæÖT÷VâçfÇVWÇÇWe–ä÷VâçfÇVWÇÇWe&W6WD÷VâçfÇVWÇÆÖFW&–Ä7&VFT÷VâçfÇVWÇÆÖFW&–Ä6öÆ÷$÷VâçfÇVWÇÆÖFW&–ÄGF6„÷VâçfÇVWÇÆÖFW&–Ä7&VFT&–æD÷VâçfÇVWÇÆÖFW&–Ä&–æD÷VâçfÇVWÇÆÖFW&–Å&VÖ÷fT÷VâçfÇVWÇÆÖFW&–Å&VæÖT÷VâçfÇVWÇÆÖFW&–ÄÆ–æ´ÖöFT÷VâçfÇVR—&WGW&à¢–b†GWÆ–6FUÆ6VÖVçBçfÇVR—¶Rç&WfVçDFVfVÇB‚“¶GWÆ–6FUÆ6VÖVçD¶W’†R“·&WGW&çĞ¢–b†W‡G'VFTvW7GW&RçfÇVR—¶Rç&WfVçDFVfVÇB‚“¶W‡G'VFT¶W’†R“·&WGW&çĞ¢–b†–ç6WDvW7GW&RçfÇVR—¶Rç&WfVçDFVfVÇB‚“¶–ç6WD¶W’†R“·&WGW&çĞ¢–b‡6Æ–FUfW'FW„vW7GW&RçfÇVR—°¢Rç&WfVçDFVfVÇB‚¢–b†Ræ6öFSÓÓÒtW66Rr–6æ6VÅfW'FW…6Æ–FR‚¢–b‚†Ræ6öFSÓÓÒtVçFW"wÇÆRæ6öFSÓÓÒtçV×DVçFW"r’bbRç&WVB–Ç•6Æ–FUfW'FW‚‚¢&WGW&à¢Ğ¢–b†&—6V7D÷VâçfÇVWÇÇ7F6µ—$÷VâçfÇVWÇÆæÖVD&ÆVæD÷VâçfÇVWÇÆÖW6„f÷&ÖDW‡÷'D÷VâçfÇVWÇÆvÇFdW‡÷'D÷VâçfÇVWÇÆ÷6V&6„÷VâçfÇVWÇÇf–Wu6fT÷VâçfÇVWÇÇ6Æ–FUfW'FW„÷VâçfÇVWÇÇ6W&FTF–ÆörçfÇVWÇÆ¦ö–äF–ÆörçfÇVWÇÆGWÆ–6FTF–ÆörçfÇVWÇÇ&VæÖTF–ÆörçfÇVWÇÆÇ•G&ç6f÷&ÔF–ÆörçfÇVWÇÆ÷&–v–äF–ÆörçfÇVWÇÇ6–ævÆUW6W$F–ÆörçfÇVWÇÆæ÷&ÖÇ4F–ÆörçfÇVWÇÇ7Æ—DF–ÆörçfÇVWÇÆ'&–FvTF–ÆörçfÇVWÇÆf–ÆÄF–ÆörçfÇVWÇÆw&–Df–ÆÄ÷VâçfÇVWÇÇfW'FW„&WfVÄ÷VâçfÇVWÇÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVWÇÆ–æF—f–GVÄ–ç6WD÷VâçfÇVWÇÆ6†V6¶W$÷VâçfÇVWÇÇ6‡&–æ´fGFVä÷VâçfÇVWÇÇG&–æwVÆFTF–ÆörçfÇVWÇÇG&•—$F–ÆörçfÇVWÇÆ&¶T&ööÆVäF–ÆörçfÇVWÇÆ&¶TÖ—'&÷$F–ÆörçfÇVWÇÆW‡G'VFTF–ÆörçfÇVWÇÆGWÆ–6FTVÆVÖVçG4F–ÆörçfÇVWÇÇ6†FTÖVçRçfÇVWÇÇ6öÆ–D6öÆ÷$÷VâçfÇVWÇÇ7†W&T÷VâçfÇVWÇÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVWÇÇ7Æ—DæöçÆæ$÷VâçfÇVWÇÆFVÆWFTÆö÷6T÷VâçfÇVWÇÆFVvVæW&FTF—76öÇfT÷VâçfÇVWÇÇ6öÆ–F–g”f6W4÷VâçfÇVWÇÇ7–åv—&T÷VâçfÇVWÇÆ÷WG6WD÷VâçfÇVR—&WGW&à¢–b†Ræ6öFSÓÓÒtc2rbbRç6†–gD¶W’bbRæÇD¶W’bbRæ7G&Ä¶W’bbRæÖWF¶W’b`¢RçF&vWBæ6Æ÷6W7B‚v–çWBÇ6VÆV7BÇFW‡F&VÅ·&öÆSÒ&F–Æör%Òr’bf÷Vä÷W&F÷%6V&6‚‚’—°¢Rç&WfVçDFVfVÇB‚“·&WGW&à¢Ğ¢–b†VFvT7&V6T÷VâçfÇVWÇÆF—76öÇfUfW'F–6W4÷VâçfÇVWÇÇ7–ÖÖWG&—¦T÷VâçfÇVWÇÆÆ–Ö—FVDF—76öÇfT÷VâçfÇVWÇÇ6†'F–ÆörçfÇVWÇÆÖ—'&÷$F–ÆörçfÇVWÇÇ6æF–ÆörçfÇVWÇÆ–ç6WDF–ÆörçfÇVWÇÆ7W'6÷$F–ÆörçfÇVWÇÇvVÆDF–ÆörçfÇVWÇÆF—76öÇfTF–ÆörçfÇVWÇÆFVÆWFTF–ÆörçfÇVWÇÆ&ööÅ&Wf–WtF–ÆörçfÇVR—&WGW&à¢–b†çVÖW&–5G&ç6f÷&ÒçfÇVRbbRçF&vWBæ6Æ÷6W7B‚v–çWBÇ6VÆV7BÇFW‡F&VÅ·&öÆSÒ&ÖVçR%ÒÅ·&öÆSÒ&F–Æör%Òr’—¶–b†çVÖW&–5G&ç6f÷&Ô¶W’†R’–Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢6öç7B¶W—EãÖRçF&vWBæÖF6†W2‚v6çf2r’bfRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’b`¢²tçV×C"rÂtçV×CBrÂtçV×CbrÂtçV×C‚uÒæ–æ6ÇVFW2†Ræ6öFR¢6öç7B¶W—E&öÆÃÖRçF&vWBæÖF6†W2‚v6çf2r’bfRç6†–gD¶W’bbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’b`¢²tçV×CBrÂtçV×CbuÒæ–æ6ÇVFW2†Ræ6öFR¢–b†Rç&WVBbfRçF&vWBæÖF6†W2‚v6çf2r’be²t¶W•2rÂt¶W”òuÒæ–æ6ÇVFW2†Ræ6öFR’bfRæ7G&Ä¶W’bbRæÖWF¶W’bbRæÇD¶W’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†RçF&vWBæ6Æ÷6W7B‚v–çWBÇ6VÆV7BÇFW‡F&VÅ·&öÆSÒ&ÖVçR%ÒÅ·&öÆSÒ&F–Æör%Òr—ÇÆRç&WVBbb†¶W—EçÇÆ¶W—E&öÆÂ’—&WGW&à¢–b†Ræ6öFSÓÓÒt¶W”²rbbRç&WVBbbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bbRç6†–gD¶W’b`¢RçF&vWCÓÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’bfF—7Æ’çfÇVSÓÓÒvVF—BrbfÖW6‚çfÇVSòæ¶æ–fT&Æö6²Ó×VæFVf–æVB—°¢Rç&WfVçDFVfVÇB‚“·7F'D¶æ–fR‚“·&WGW&à¢Ğ¢6öç7B³ÖRæ¶W’çFôÆ÷vW$66R‚¢6öç7BvçG4÷VãÖRçF&vWBæÖF6†W2‚v6çf2r’bf&ÆVæD÷Vä¶W’†R¢–b‡vçG4÷Vâ—°¢Rç&WfVçDFVfVÇB‚¢–b‚öæÆ–æRçfÇVWÇÆ'W7’çfÇVWÇÇ&Wf–Wv–ærçfÇVWÇÆ–ä6ÖW&çfÇVWÇÇgòæ†4w&"‚—ÇÇFööÂçfÇVSÓÓÒvÆö÷wÇÇFööÂçfÇVSÓÓÒv&÷‚r—°¢7FGW2çfÇVSÒ~Šû~XX{¹>iÙş[Ù>X˜Şi8ŞKÙÎ[›nY¹îX‹ZÙj>[Š~ûÈÎXhŞh™>[Èæ&ÆVæBp¢&WGW&à¢Ğ¢f–ÆU–6¶W"çfÇVSòæ6Æ–6²‚¢&WGW&à¢Ğ¢6öç7BæF—fTf–ÆT¶W“ÖRçF&vWBæÖF6†W2‚v6çf2r“ö&ÆVæE6fT¶W’†R“¦çVÆÀ¢–b†æF—fTf–ÆT¶W’—°¢Rç&WfVçDFVfVÇB‚¢–b‚öæÆ–æRçfÇVWÇÆ'W7’çfÇVWÇÇ&Wf–Wv–ærçfÇVWÇÆ–ä6ÖW&çfÇVWÇÇgòæ†4w&"‚—ÇÇFööÂçfÇVSÓÓÒvÆö÷wÇÇFööÂçfÇVSÓÓÒv&÷‚r—°¢7FGW2çfÇVSÒ~Šû~XX{¹>iÙş[Ù>X˜Şi8ŞKÙÎ[›nY¹îX‹ZÙj>[Š~ûÈÎXhŞKˆ¾‹ÛÒæ&ÆVæBp¢&WGW&à¢Ğ¢–b†æF—fTf–ÆT¶W“ÓÓÒvæÖVBr–÷VäæÖVD&ÆVæB‚¢VÇ6RF÷væÆöD&ÆVæB‚¢&WGW&à¢Ğ¢–b‡FööÂçfÇVSÓÓÒvÆö÷rbfRçF&vWBæÖF6†W2‚v6çf2r’—°¢òò6V6öæB7G&Âµ"—2÷væVB'’F†RW†—7F–ær7WBÂæ÷BF†R'&÷w6W"à¢–b‡&÷WFU6†÷'F7WB†RÇ²ââæ¶W”6öçFW‡BÆÖöFÃ¢vÆö÷wÒÆÆö÷÷væVD¶W—2’ç&WfVçDFVfVÇB—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢òò¶VWF†Rv†öÆRvW7GW&RÖöFÃ¢Vç&VÆFVBVF—B÷v÷&·76R6†÷'F7WG2×W7@¢òòæWfW"&WÆ6RÆ—fR7WB÷"6W6RâVç&VÆFVBæF—fRw&—FRà¢–b‚Ræ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bbRç6†–gD¶W’—°¢–b†Ræ6öFSÓÓÒtW66Rr—¶Rç&WfVçDFVfVÇB‚“¶6æ6VÄ7WB‚“·&WGW&çĞ¢–b‡gòæÆö÷6Æ–FTçVÖ&W$¶W’†R’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒtVçFW"wÇÆRæ6öFSÓÓÒtçV×DVçFW"r—°¢Rç&WfVçDFVfVÇB‚¢–b‚gòæ6öæf—&ÔÆö÷‚’—7FGW2çfÇVSÒ~XXh*ÎXÎYÊXúşxêşXˆ~y¨NY¹¾‹ë™Ú.‹[~Zx¾‹ëûÈÎiÊ®XiXZ^ZÙj2p¢&WGW&à¢Ğ¢6öç7BÖ÷VçC×µvUW£ÅvTF÷vã¢ÓÄçV×DFC£ÄçV×E7V'G&7C¢ÓÕ¶Ræ6öFUĞ¢–b†Ö÷VçBbggòæ6†ævTÆö÷7WG2†Ö÷VçB’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b‚õå³ÓEÒBòçFW7B†²’bggòæ6†ævTÆö÷7WG2„çVÖ&W"†²’ÇG'VR’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢Ğ¢òòÆVfR'&÷w6W"fö7W2æB&W6W'fVB6†÷'F7WG2ÆöæRÂ'WBFöâwB'Và¢òògW'F†W"&ÆVæFW"Æ–æ²6†÷'F7WBF—7F6‚v†–ÆRF†R&–ær—27FvVBà¢&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒtW66Rrbggòæ6æ6VÅG&ç6f÷&ÔG&r‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b‡gòæw&$¶W’†R’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒuW&–öBr—°¢–b†÷Vå—f÷E–R†R’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒt&6·V÷FRr—°¢–b†÷Våf–Wu–R†R’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒu76RrbfRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’b`¢RçF&vWBæÖF6†W2‚v6çf2r’bgFövvÆTÖ…f–Ww÷'B‚’—°¢Rç&WfVçDFVfVÇB‚“·&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒt†öÖRrbbRæÇD¶W’bbRæ7G&Ä¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bfg&ÖTÆÄÖW6†W2‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒtçV×DF—f–FRrbbRæÇD¶W’bbRæ7G&Ä¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bgFövvÆTÆö6Åf–Wr‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒtçV×CrbbRæÇD¶W’bbRæÖWF¶W’bbRæ7G&Ä¶W’—¶Rç&WfVçDFVfVÇB‚“·FövvÆU66VæT6ÖW&‚“·&WGW&çĞ¢–b†–ä6ÖW&çfÇVRbfRæ6öFSÓÓÒtW66Rr—¶Rç&WfVçDFVfVÇB‚“¶ÆVfU66VæT6ÖW&‚“·&WGW&çĞ¢–b†–ä6ÖW&çfÇVRbb†Ræ6öFRç7F'G5v—F‚‚tçV×Br’bb²tçV×C"rÂtçV×CBrÂtçV×CbrÂtçV×C‚rÂtçV×DFV6–ÖÂuÒæ–æ6ÇVFW2†Ræ6öFR’’—&WGW&à¢–b†¶W—EçÇÆ¶W—E&öÆÂ—°¢–b‚&Wf–Wv–ærçfÇVRbb'W7’çfÇVRbgFööÂçfÇVRÓÒv&÷‚rb`¢†¶W—Eã÷gòç7FWâ†Ræ6öFR“§gòç7FW&öÆÂ†Ræ6öFR’’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ ¢–b†Ræ6öFSÓÓÒt¶W”"rbfRæ7G&Ä¶W’bfRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWCÓÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’bfF—7Æ’çfÇVSÓÓÒvVF—BrbfÖöFRçfÇVSÓÓÒwbr—°¢Rç&WfVçDFVfVÇB‚¢–b‚÷VåfW'FW„&WfVÂ‚’—7FGW2çfÇVS×fW'FW„&WfVÄVÆ–v–&ÆRçfÇVRç&V6öãóò~[Ù>X˜Şizk9^[ÈZx¾šnx+X	.Šy"p¢&WGW&à¢Ğ¢–b†³ÓÓÒv"rbfRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷Vä–ç6WB†RçF&vWBÇG'VRÂv&WfVÅöVFvRr’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒt¶W•RrbbRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’—°¢–b†÷VåWeö–çFW$ÖVçR†R’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒt¶W”RrbfRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’—°¢–b†÷VäVFvTÖVçR†R’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒt¶W”brbfRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’—°¢–b†÷Väf6TÖVçR†R’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒt¶W•brbfRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’—°¢–b†÷VåfW'FW„ÖVçR†R’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒt¶W”rrbfRç6†–gD¶W’bbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’—°¢–b†÷Vå6–Ö–Æ$ÖVçR†R’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b…²t¶W•‚rÂtFVÆWFRuÒæ–æ6ÇVFW2†Ræ6öFR’bbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bbRç6†–gD¶W’—°¢–b†÷VäFVÆWFTÖVçR†R’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b‚†Ræ6öFSÓÓÒtçV×DFBwÇÆRæ6öFSÓÓÒtçV×E7V'G&7Br’bfRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’b`¢RçF&vWBæÖF6†W2‚v6çf2r’bfF—7Æ’çfÇVSÓÓÒvVF—Br—°¢Rç&WfVçDFVfVÇB‚¢6VÆV7E&Vv–öâ†Ræ6öFSÓÓÒtçV×DFBsòtÔõ$Rs¢tÄU52r¢&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒt¶W”ÂrbbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’—°¢–b‡6VÆV7D†÷fW&VDÆ–æ¶VB†R’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b†³ÓÓÒvÂrbfRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bg6VÆV7DÆ–æ¶VDÖW6‚‚’—°¢Rç&WfVçDFVfVÇB‚“·&WGW&à¢Ğ¢–b†³ÓÓÒv‚rbfF—7Æ’çfÇVSÓÓÒvö&¦V7BrbfRç6†–gD¶W’bbRæÇD¶W’bbRæ7G&Ä¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf†–FUVç6VÆV7FVDö&¦V7G2‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†³ÓÓÒv‚rbfF—7Æ’çfÇVSÓÓÒvö&¦V7BrbfRæÇD¶W’bbRæ7G&Ä¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bg&WfVÄ†–FFVäö&¦V7G2‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†³ÓÓÒv‚rbfF—7Æ’çfÇVSÓÓÒvö&¦V7BrbbRæ7G&Ä¶W’bbRæÖWF¶W’bbRæÇD¶W’bbRç6†–gD¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf†–FU6VÆV7FVDö&¦V7G2‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†³ÓÓÒv‚rbbRæ7G&Ä¶W’bbRæÖWF¶W’bb†RæÇD¶W’bfRç6†–gD¶W’’bfRçF&vWBæÖF6†W2‚v6çf2r’b`¢ÖW6…f—6–&–Æ—G’†RæÇD¶W“òu$UdTÂs¦Rç6†–gD¶W“òt•4ôÄDRs¢t„”DRr’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒt¶W”RrbfRæÇD¶W’bbRæ7G&Ä¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfRçF&vWCÓÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’bfF—7Æ’çfÇVSÓÓÒvVF—BrbfÖöFRçfÇVSÓÓÒvbr—°¢6öç7B&V7CÖRçF&vWBævWD&÷VæF–æt6Æ–VçE&V7B‚¢–b†÷VäÖW6„6öçFW‡B…·6æö–çFW#÷6æö–çFW"ç‚×&V7BæÆVgC§&V7Bçv–GF‚ó"Ç6æö–çFW#÷6æö–çFW"ç’×&V7BçF÷§&V7Bæ†V–v‡Bó%ÒÇG'VR’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢Ğ¢–b‚†³ÓÓÒvâwÇÆ³ÓÓÒwBr’bbRç6†–gD¶W’bbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’b`¢FövvÆUf–Ww÷'E&Vv–öâ†³ÓÓÒvâsòw6–FV&"s¢wFööÆ&"r’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒt¶W”ârbfRç6†–gD¶W’bbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷Vå&V6Æ4æ÷&ÖÇ2‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†³ÓÓÒvc"rbbRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷Vå&VæÖR‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒt¶W”BrbfRæÇD¶W’bbRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷VäGWÆ–6FR‡G'VRÇG'VR’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†³ÓÓÒv¢rbfRæÇD¶W’bbRç6†–gD¶W’bbRæ7G&Ä¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷Vä¦ö–åG&•—"‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†³ÓÓÒwBrbfRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷VåG&–æwVÆFTf6W2‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†³ÓÓÒw’rbbRç6†–gD¶W’bbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷Vå7Æ—Df6W2‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†³ÓÓÒvBrbfRç6†–gD¶W’bbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bb†F—7Æ’çfÇVSÓÓÒvVF—Bsö÷VäGWÆ–6FTVÆVÖVçG2‡G'VR“¦÷VäGWÆ–6FR†fÇ6RÇG'VR’’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒt¶W”rbfRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷VäÇ•G&ç6f÷&Ò‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†³ÓÓÒv¢rbfRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷Vä¦ö–â‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†³ÓÓÒwrbbRç6†–gD¶W’bbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷Vå6W&FR‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†³ÓÓÒwbrbfRç6†–gD¶W’bbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷Vå6Æ–FUfW'FW‚‡G'VR’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒt¶W”Òr—°¢–b†÷VäÖW&vTÖVçR†R’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b†³ÓÓÒv’rbbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷Vä–ç6WB†RçF&vWBÇG'VR’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒt¶W•2rbfRæÇD¶W’bbRæ7G&Ä¶W’bbRæÖWF¶W’bbRç6†–gD¶W’b`¢RçF&vWCÓÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’bfF—7Æ’çfÇVSÓÓÒvVF—BrbfÖW6‚çfÇVSòç6‡&–æ´fGFVä&Æö6²Ó×VæFVf–æVB—°¢Rç&WfVçDFVfVÇB‚¢–b‚÷Vå6‡&–æ´fGFVâ‚’—7FGW2çfÇVS×6‡&–æ´fGFVäVÆ–v–&ÆRçfÇVRç&V6öãóò~Šû~XX{¹>iÙş[Ù>X˜Şi8ŞKÙÂp¢&WGW&à¢Ğ¢–b†Rç6†–gD¶W’bf³ÓÓÒw2rbbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷Vå6æ‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒt¶W•"rbbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfF—7Æ’çfÇVSÓÓÒvö&¦V7Brb`¢RçF&vWCÓÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’bfRçF&vWBæ÷væW$Fö7VÖVçCòæ7F—fTVÆVÖVçCÓÓÖRçF&vWB—°¢Rç&WfVçDFVfVÇB‚“·7F'Dö&¦V7Dw&"‚w&÷FFRr“·&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒt¶W•2rbbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfF—7Æ’çfÇVSÓÓÒvö&¦V7Brb`¢RçF&vWCÓÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’bfRçF&vWBæ÷væW$Fö7VÖVçCòæ7F—fTVÆVÖVçCÓÓÖRçF&vWB—°¢Rç&WfVçDFVfVÇB‚“·7F'Dö&¦V7Dw&"‚w66ÆRr“·&WGW&à¢Ğ¢–b‚†³ÓÓÒw"wÇÆ³ÓÓÒw2r’bbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bg7F'DçVÖW&–5G&ç6f÷&Ò†³ÓÓÒw"sòw&÷FFRs¢w66ÆRr’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒtc’rbg6†'F§W7FÖVçBçfÇVR—¶Rç&WfVçDFVfVÇB‚“·6†÷u6†'F§W7FÖVçB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒtc’rbfÖ—'&÷$F§W7FÖVçBçfÇVR—¶Rç&WfVçDFVfVÇB‚“·6†÷tÖ—'&÷$F§W7FÖVçB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒtc’rbg7FFRçfÇVSòæÆ7DVFvT7&V6RbbRæ7G&Ä¶W’bbRæÇD¶W’bbRç6†–gD¶W’bbRæÖWF¶W’bbRç&WVB—¶Rç&WfVçDFVfVÇB‚“¶÷VäÆ7DVFvT7&V6R‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒtc’rbg7FFRçfÇVSòæÆ7DVFvT&WfVÅvV–v‡BbbRæ7G&Ä¶W’bbRæÇD¶W’bbRç6†–gD¶W’bbRæÖWF¶W’bbRç&WVB—¶Rç&WfVçDFVfVÇB‚“¶÷VäÆ7DVFvT&WfVÅvV–v‡B‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒtc’rbg7FFRçfÇVSòæÆ7DFB—¶Rç&WfVçDFVfVÇB‚“¶6öæf–wW&TÆ7DFB‚“·&WGW&çĞ¢–b†Rç6†–gD¶W’bf³ÓÓÒvrbbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’—°¢–b†÷Våö–çFW$FB†R’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒt¶W”òrbbRæ7G&Ä¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bfF—7Æ’çfÇVSÓÓÒvVF—Br—°¢Rç&WfVçDFVfVÇB‚¢–b†RæÇD¶W’—¶–b‚'W7’çfÇVRbbgòæ†4w&"‚’—&÷÷'F–öæÄ6öææV7FVBçfÇVSÒ&÷÷'F–öæÄ6öææV7FVBçfÇVWĞ¢VÇ6RFövvÆU&÷÷'F–öæÂ‚¢&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒt¶W”rrbbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfF—7Æ’çfÇVSÓÓÒvö&¦V7Br—°¢Rç&WfVçDFVfVÇB‚“·7F'Dö&¦V7Dw&"‚“·&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒt¶W”rrbbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfF—7Æ’çfÇVSÓÓÒvVF—Brb`¢w&—F&ÆRçfÇVRbbÖöFVÄÆö6¶VBçfÇVRbbÖW6‚çfÇVSòæö&¦V7D†–FFVâbgFööÂçfÇVRÓÒvÆö÷rbgFööÂçfÇVRÓÒv&÷‚r—°¢–b‡7F'E&÷÷'F–öæÄw&"‚—ÇÇgòæ&Vv–äw&"‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢Ğ¢–b†Ræ6öFSÓÓÒtçV×C’rbbRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’—°¢–b‚–ä6ÖW&çfÇVRbb&Wf–Wv–ærçfÇVRbb'W7’çfÇVRbgFööÂçfÇVRÓÒv&÷‚rbggòç7FW÷÷6—FR‚’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b†Ræ6öFRç7F'G5v—F‚‚tçV×Br’bbRæÇD¶W’bbRæÖWF¶W’—°¢6öç7B&W6WC×´çV×C¦Ræ7G&Ä¶W“òv&6²s¢vg&öçBrÄçV×C3¦Ræ7G&Ä¶W“òvÆVgBs¢w6–FRrÄçV×Cs¦Ræ7G&Ä¶W“òv&÷GFöÒs¢wF÷wĞ¢–b‡&W6WE¶Ræ6öFUÒ—°¢–b†Rç6†–gD¶W’—°¢–b‚RçF&vWBæÖF6†W2‚v6çf2r’—&WGW&à¢Rç&WfVçDFVfVÇB‚¢–b‡&Wf–Wv–ærçfÇVWÇÆ–ä6ÖW&çfÇVWÇÆ'W7’çfÇVWÇÇFööÂçfÇVSÓÓÒv&÷‚wÇÇFööÂçfÇVSÓÓÒvÆö÷r—&WGW&à¢–b†F—7Æ’çfÇVRÓÒvö&¦V7BwÇÂö&¦V7E–6¶VBçfÇVWÇÂgòæÆ–vä7F—fUf–Wr‡&W6WE¶Ræ6öFUÒ’—°¢7FGW2çfÇVSÒ~[˜:‹ÛNZû›Ù™ÈŠhxšKÙ>jŠ[ÈşKˆ¾XÙ^˜išî˜	®{ÙjÎûÈizXøŞ[Nh‰nXš®Xˆ~ûÈ’s·&WGW&à¢Ğ¢7FGW2çfÇVSÒ~[{.Zû›Ùr¶æÖRçfÇVR²r[˜:‹ÛB+riÊ®XiXZ^ZÙj2p¢&WGW&à¢Ğ¢Rç&WfVçDFVfVÇB‚“·6WD6Ò‡&W6WE¶Ræ6öFUÒ“·&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒtçV×CRr—¶Rç&WfVçDFVfVÇB‚“·FövvÆU&ö¦V7F–öâ‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒtçV×DFV6–ÖÂr—¶Rç&WfVçDFVfVÇB‚“¶g&ÖU6VÆV7FVDÖW6†W2‚“·&WGW&çĞ¢–b…²tçV×C"rÂtçV×CBrÂtçV×CbrÂtçV×C‚uÒæ–æ6ÇVFW2†Ræ6öFR’bbRæ7G&Ä¶W’bbRç6†–gD¶W’—¶Rç&WfVçDFVfVÇB‚“·gòç7FW÷&&—B†Ræ6öFR“·&WGW&çĞ¢Ğ¢–b†Ræ6öFSÓÓÒuF"r—°¢–b†Ræ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’—°¢–b†÷VäÖöFU–R†R’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b‚Rç6†–gD¶W’bbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bb'W7’çfÇVRbb&Wf–Wv–ærçfÇVRb`¢FööÂçfÇVRÓÒv&÷‚rbb†F—7Æ’çfÇVSÓÓÒvVF—BwÇÆö&¦V7E–6¶VBçfÇVR’—°¢Rç&WfVçDFVfVÇB‚“·6WDF—7Æ’†F—7Æ’çfÇVSÓÓÒvVF—Bsòvö&¦V7Bs¢vVF—Br¢Ğ¢&WGW&à¢Ğ¢–b†³ÓÓÒw¢rbbRæÇD¶W’bbRæ7G&Ä¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷Vå6†FTÖVçR†RçF&vWB’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†RæÇD¶W’bf³ÓÓÒw¢rbfRçF&vWBæÖF6†W2‚v6çf2r’—¶Rç&WfVçDFVfVÇB‚“·‡&’çfÇVSÒ‡&’çfÇVS·&WGW&çĞ¢–b†Ræ6öFSÓÓÒt¶W”2rbbRæ7G&Ä¶W’bbRæÖWF¶W’bbRæÇD¶W’bbRç6†–gD¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’—¶Rç&WfVçDFVfVÇB‚“¶–b‚7F'D6—&6ÆU6VÆV7B‚’—7FGW2çfÇVSÒ~X‹~˜’2K¸^iJşhÈišî˜	®{ÙjÎ8Zéî[ø>ŠxnY»îY(ÎZèÎi[NYË®išşˆÈ>Y»Bs·&WGW&çĞ¢–b†³ÓÓÒv"rbbRæ7G&Ä¶W’bbRæÖWF¶W’bbRæÇD¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’—¶Rç&WfVçDFVfVÇB‚“¶&÷…FööÂ‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒt¶W•"rbfRæ7G&Ä¶W’bbRç6†–gD¶W’bbRæÇD¶W’bbRæÖWF¶W’b`¢RçF&vWCÓÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’bfRçF&vWBæ÷væW$Fö7VÖVçCòæ7F—fTVÆVÖVçCÓÓÖRçF&vWB—°¢òòFòæ÷B&VÆöBF†RvV"g&öÒ—G2f–Ww÷'BÂ'WBæWfW"WFòÖVçFW"VF—BÖöFRà¢Rç&WfVçDFVfVÇB‚¢–b‚V–6´7WB‚’—7FGW2çfÇVSÒ~xêşXˆ~™ÈŠhXúşXiy¨N{Én‹éjŠ[Èş{ÙjÂp¢&WGW&à¢Ğ¢–b‚†Ræ7G&Ä¶W—ÇÆRæÖWF¶W’’bf³ÓÓÒw¢r—¶Rç&WfVçDFVfVÇB‚“¶VF—B†Rç6†–gD¶W“òw&VFòs¢wVæFòr“·&WGW&çĞ¢–b†Ræ7G&Ä¶W’bbRæÇD¶W’bbRç6†–gD¶W’bbRæÖWF¶W’bfRæ6öFSÓÓÒt¶W”’rbfRçF&vWBæÖF6†W2‚v6çf2r’bb†F—7Æ’çfÇVSÓÓÒvVF—Bsö–çfW'D7W'&VçDÖW6…6VÆV7F–öâ‚“¦–çfW'D7W'&VçDö&¦V7E6VÆV7F–öâ‚’’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒt¶W”rbbRæ7G&Ä¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bb†RæÇD¶W“öFW6VÆV7DÆÂ‚“§6VÆV7DÆÂ‚’’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒt¶W•2rbfRç6†–gD¶W’bfRæÇD¶W’bbRæ7G&Ä¶W’bbRæÖWF¶W’bbRç&WVBbfRçF&vWBæÖF6†W2‚v6çf2r’bfF—7Æ’çfÇVSÓÓÒvVF—Br—°¢Rç&WfVçDFVfVÇB‚“¶–b‚÷Vå7†W&R‚’—7FGW2çfÇVSÒ~y>[Ú.XÉn™ÈŠh˜KŠŞZèÎi[NXúşXiX{[Ú.8"s·&WGW&à¢Ğ¢–b†Ræ7G&Ä¶W—ÇÆRæÖWF¶W—ÇÆRæÇD¶W’—&WGW&à¢–b…²tF–v—CrÂtF–v—C"rÂtF–v—C2uÒæ–æ6ÇVFW2†Ræ6öFR’—°¢òò×VÇF’ÖFöÖ–âöW‡æB6VÆV7F–öâ—2æ÷B–WB7W÷'FVC¢æWfW"6–ÆVçFÇ¢òòG&ç6ÆFRÖöF–f–VB7G&ö¶R–çFòF–ffW&VçB6–ævÆRÖFöÖ–â6VÆV7F–öâà¢–b‚Rç6†–gD¶W’bfF—7Æ’çfÇVSÓÓÒvVF—Brbb'W7’çfÇVRbb&Wf–Wv–ærçfÇVRbfö&¦V7E–6¶VBçfÇVRbgFööÂçfÇVRÓÒv&÷‚r—°¢Rç&WfVçDFVfVÇB‚“·6WDÖöFR†ÖöFW5´çVÖ&W"†Ræ6öFRæB‚Ó’’ÓÕ³Ò¢Ğ¢&WGW&à¢Ğ¢–b†Ræ6öFSÓÓÒt¶W”RrbfÖöFRçfÇVSÓÓÒwbrbfF—7Æ’çfÇVSÓÓÒvVF—BrbbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bbRç&WVB—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r¢–b†6çf2bfRçF&vWCÓÓÖ6çf2bf6çf2æ÷væW$Fö7VÖVçCòæ7F—fTVÆVÖVçCÓÓÖ6çf2bf÷VäW‡G'VFUfW'FW‚‚’–Rç&WfVçDFVfVÇB‚¢&WGW&à¢Ğ¢–b†³ÓÓÒvRrbbRæ7G&Ä¶W’bbRæÇD¶W’bbRæÖWF¶W’bbRç6†–gD¶W’bfRçF&vWBæÖF6†W2‚v6çf2r’bf÷VäW‡G'VFR‡G'VR’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†³ÓÓÒv¢rbbRç6†–gD¶W’bbRç&WVBbfRçF&vWBæÖF6†W2‚v6çf2r’bg'Vä6öææV7EfW'FW…F‚‚’—¶Rç&WfVçDFVfVÇB‚“·&WGW&çĞ¢–b†Ræ6öFSÓÓÒt¶W”brbbRç6†–gD¶W’bfF—7Æ’çfÇVSÓÓÒvVF—Brbgw&—F&ÆRçfÇVRbbÖöFVÄÆö6¶VBçfÇVRb`¢ÖW6‚çfÇVSòæö&¦V7D†–FFVâbgFööÂçfÇVRÓÒv&÷‚rbfÖöFRçfÇVSÓÓÒwbrbg6VÂçfÇVRæÆVæwFƒãÓ"—°¢Rç&WfVçDFVfVÇB‚“·6VÆV7FVD÷‚vÖ¶Rr“·&WGW&à¢Ğ¢–b†³ÓÓÒvW66Rr—¶–b‡FööÂçfÇVSÓÓÒvÆö÷r–6æ6VÄ7WB‚“¶VÇ6R–b‡FööÂçfÇVSÓÓÒv&÷‚r–6æ6VÄ&÷‚‚“¶VÇ6W·6VÂçfÇVSÕµÓ·FööÂçfÇVSÒw6VÆV7Bw×Ğ§Ğ¦6öç7BÖFW&–Ä7&VFT&–æD÷Vã×&Vb†fÇ6R’ÆÖFW&–Ä7&VFT&–æE6W76–öã×6†ÆÆ÷u&Vb†çVÆÂ¦6öç7BÖFW&–Ä7&VFT&–æE7FÆS×&Vb†fÇ6R’ÆÖFW&–Ä7&VFT&–æEVæF–æs×&Vb†fÇ6R¦6öç7BÖFW&–Ä7&VFT&–æDæÖS×&Vb‚rr’ÆÖFW&–Ä7&VFT&–æD†Wƒ×&Vb„DTdTÅEôÔDU$”Åô5$TDUô„U‚¦ÆWBÖFW&–Ä7&VFT&–æEG&–vvW#ÖçVÆÀ¦gVæ7F–öâÖFW&–Ä7&VFT&–æDÆ—fU7FFR‚—°¢&WGW&â¶–æfó¦ö&¦V7E–6¶VBçfÇVSöÖW6‚çfÇVSòæÖFW&–Å6Æ÷D–æfó¦çVÆÂÆ7&VFT&–æD&Æö6³¦ÖW6‚çfÇVSòæÖFW&–Å6Æ÷D7&VFT&–æD&Æö6²À¢ö&¦V7C¦æÖRçfÇVRÆWö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇ&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆF—7Æ“¦F—7Æ’çfÇVRÀ¢f6T6÷VçC¦ÖW6‚çfÇVSòæ6÷VçCòå³%ÒÇv÷&·76S§v÷&·76RçfÇVRÀ¢Væ&ÆVC§&÷F"çfÇVSÓÓÒvÖFW&–Ârbgw&—F&ÆRçfÇVRbbÖöFVÄÆö6¶VBçfÇVRbbÖW6‚çfÇVSòæö&¦V7D†–FFVâb`¢Æö6ÅF&vWBçfÇVRbbçVÖW&–5G&ç6f÷&ÒçfÇVRbb–ç6WD7F—fRçfÇVRbbW‡G'VFT7F—fRçfÇVRbb6Æ–FUfW'FW„7F—fRçfÇVRb`¢GWÆ–6FUÆ6VÖVçBçfÇVRbbGWÆ–6FTVÆVÖVçG47F—fRçfÇVRbb&Vv–öåVæF–ærçfÇVRbbÖW6„6öçFW‡D÷VâçfÇVRb`¢÷6V&6„÷VâçfÇVRbbvVÆDF–ÆörçfÇVRbbFVÆWFTF–ÆörçfÇVRbgVæF–ætg&ÖRçfÇVSÓÓÖçVÆÂbbgòæ†4w&"‚’b`¢ÖFW&–ÅVæF–ærçfÇVSÓÓÖçVÆÂbbÖFW&–Ä76–våVæF–ærçfÇVRbbÖFW&–Å6Æ÷Df6W5VæF–ærçfÇVRb`¢ÖFW&–ÄÖ÷fUVæF–ærçfÇVSÓÓÖçVÆÂbbÖFW&–ÄÆ–æ´ÖöFUVæF–ærçfÇVRbbÖFW&–ÄV×G”FEVæF–ærçfÇVRb`¢ÖFW&–ÄGF6„÷VâçfÇVRbbÖFW&–Ä7&VFT÷VâçfÇVRbbÖFW&–Ä&–æD÷VâçfÇVRbbÖFW&–Ä&–æEVæF–ærçfÇVRb`¢ÖFW&–Ä7&VFT&–æEVæF–ærçfÇVRbb&÷÷'F–öæÅ6W76–öâçfÇVRbb¶æ–fU66÷RçfÇVRbgFööÂçfÇVSÓÓÒw6VÆV7BrÀ¢F—6&ÆVE&V6öã¢~[Ù>X˜ŞZû‹KˆŞkº‹k>YÊkK¾Xªz›®j{Şik[»®iÙ‹Jy¨NiÚK»n8"wĞ§Ğ¦6öç7BÖFW&–Ä7&VFT&–æDVÆ–v–&ÆSÖ6ö×WFVB‚‚“ÓæÖFW&–Ä7&VFT&–æDVÆ–v–&–Æ—G’†ÖFW&–Ä7&VFT&–æDÆ—fU7FFR‚’Ç&VDÖFW&–Å6Æ÷G2’¦6öç7BÖFW&–Ä7&VFT&–æD6öçG&öÇ3Ö6ö×WFVB‚‚“Óç°¢6öç7B&Æö6³ÖÖW6‚çfÇVSòæÖFW&–Å6Æ÷D7&VFT&–æD&Æö6°¢&WGW&â&Æö6³ÓÓÖçVÆÇÇÇG—Vöb&Æö6³ÓÓÒw7G&–ærrbf&Æö6²çG&–Ò‚“öÖFW&–Ä7&VFT&–æDVÆ–v–&ÆRçfÇVS¦çVÆÀ§Ò¦gVæ7F–öâvF6„ÖFW&–Ä7&VFT&–æE66÷R‚—°¢vF6‚†ÖFW&–Ä7&VFT&–æDVÆ–v–&ÆRÆVÆ–v–&ÆSÓç°¢–b†ÖFW&–Ä7&VFT&–æD÷VâçfÇVRbb6ÖTÖFW&–Ä7&VFT&–æE66÷R†ÖFW&–Ä7&VFT&–æE6W76–öâçfÇVRÆVÆ–v–&ÆRç66÷R’¢ÖFW&–Ä7&VFT&–æE7FÆRçfÇVS×G'VP¢ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§Ğ¦gVæ7F–öâ÷VäÖFW&–Ä7&VFT&–æB†vW7GW&R—°¢–b†ÖFW&–Ä7&VFT&–æD÷VâçfÇVWÇÆvÆö&ÅF†—2æFö7VÖVçCòçVW'•6VÆV7F÷"‚u·&öÆSÒ&F–Æör%Õ¶FF×7FFSÒ&÷Vâ%ÒÅ·&öÆSÒ&ÆW'FF–Æör%Õ¶FF×7FFSÒ&÷Vâ%ÒÅ·&öÆSÒ&ÖVçR%Õ¶FF×7FFSÒ&÷Vâ%Òr’—&WGW&à¢6öç7BVÆ–v–&ÆSÖÖFW&–Ä7&VFT&–æDVÆ–v–&–Æ—G’†ÖFW&–Ä7&VFT&–æDÆ—fU7FFR‚’Ç&VDÖFW&–Å6Æ÷G2¢–b‚6ÖTÖFW&–Ä7&VFT&–æE66÷R†vW7GW&Sòç66÷RÆVÆ–v–&ÆRç66÷R’—&WGW&à¢ÖFW&–Ä7&VFT&–æEG&–vvW#ÖvW7GW&RçG&–vvW ¢ÖFW&–Ä7&VFT&–æDæÖRçfÇVSÒrs¶ÖFW&–Ä7&VFT&–æD†W‚çfÇVSÔDTdTÅEôÔDU$”Åô5$TDUô„U€¢ÖFW&–Ä7&VFT&–æE6W76–öâçfÇVSÖVÆ–v–&ÆRç66÷S¶ÖFW&–Ä7&VFT&–æE7FÆRçfÇVSÖfÇ6S¶ÖFW&–Ä7&VFT&–æD÷VâçfÇVS×G'VP§Ğ¦gVæ7F–öâ&WGW&äÖFW&–Ä7&VFT&–æDfö7W2†WfVçB—°¢WfVçBç&WfVçDFVfVÇB‚¢6öç7BF&vWCÖÖFW&–Ä7&VFT&–æEG&–vvW#òæ—46öææV7FVBbbÖFW&–Ä7&VFT&–æEG&–vvW"æF—6&ÆVCğ¢ÖFW&–Ä7&VFT&–æEG&–vvW#¦†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r¢ÖFW&–Ä7&VFT&–æEG&–vvW#ÖçVÆÀ¢F&vWCòæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ§Ğ¦7–æ2gVæ7F–öâ6öæf—&ÔÖFW&–Ä7&VFT&–æB†6GW&VB—°¢–b‚ÖFW&–Ä7&VFT&–æD÷VâçfÇVWÇÆ6GW&VBÓÖÖFW&–Ä7&VFT&–æE6W76–öâçfÇVR—&WGW&à¢6öç7BÖFW&–ÄæÖSÖÖFW&–Ä7&VFT&–æDæÖRçfÇVRÆ†WƒÖÖFW&–Ä7&VFT&–æD†W‚çfÇVP¢6öç7B&WVW7CÖÖFW&–Ä7&VFT&–æD6öÖÖæB‡·66÷S¦6GW&VBÆæÖS¦ÖFW&–ÄæÖRÆ†W‡ÒÀ¢ÖFW&–Ä7&VFT&–æDÆ—fU7FFR‚’Ç&VDÖFW&–Å6Æ÷G2ÆÖFW&–Ä7&VFT&–æE7FÆRçfÇVR¢–b‚&WVW7B—&WGW&à¢ÖFW&–Ä7&VFT&–æD÷VâçfÇVSÖfÇ6P¢ÖFW&–Ä7&VFT&–æEVæF–ærçfÇVS×G'VP¢G'—°¢–b†v—BVF—B‡&WVW7Bæ÷Ç&WVW7BæFFÇ&WVW7Bæö&¦V7B’bf6GW&VBæWö6ƒÓÓ×fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRb`¢6GW&VBæö&¦V7CÓÓÖæÖRçfÇVR—°¢–b†ÖF6†W4ÖFW&–Ä7&VFT&–æE&V6V—B‡7FFRçfÇVRÆ6GW&VBÆÖFW&–ÄæÖRÆ†W‚Ç&VDÖFW&–Å6Æ÷G2’—°¢7FGW2çfÇVSÒ~[{.ik[»¢r¶ÖFW&–ÄæÖR²r[›nZ¾XZ^iÙ‹Jj{Ò2r¶6GW&VBæ–æFW‚²r+riÊ®i»NiK™Ú.{J.[ÉRp¢ÖVÇ6W°¢W'"çfÇVSÒ~[{.iKnX‹ZÙj>Y8Ş[©NûÈÎKØnik[»®[›n{¹Zé®iÙ‹JY¹îhš~KˆŞKˆˆ{N8.Šû~jZûkK¾Xªj{ŞûÈÎKˆŞŠh˜xŞZHŞhùKªN8"p¢7FGW2çfÇVSÒ~z›®j{Şik[»®iÙ‹J{¹>iéÎ™Èjš¨Âp¢Ğ¢Ğ¢Öf–æÆÇ—¶ÖFW&–Ä7&VFT&–æEVæF–ærçfÇVSÖfÇ6WĞ§Ğ ¦6öç7BÖFW&–Ä&–æD÷Vã×&Vb†fÇ6R’ÆÖFW&–Ä&–æE6W76–öã×6†ÆÆ÷u&Vb†çVÆÂ’ÆÖFW&–Ä&–æE7FÆS×&Vb†fÇ6R’ÆÖFW&–Ä&–æEVæF–æs×&Vb†fÇ6R¦6öç7BÖFW&–Ä&–æEVW'“×&Vb‚rr’ÆÖFW&–Ä&–æE6VÆV7FVC×&Vb†çVÆÂ’ÆÖFW&–Ä&–æD6FÆös×6†ÆÆ÷u&Vb†çVÆÂ¦6öç7BÖFW&–Ä&–æE&WVW7C×&Vbƒ’ÆÖFW&–Ä&–æDÆöF–æs×&Vb†fÇ6R’ÆÖFW&–Ä&–æDW'&÷#×&Vb†çVÆÂ¦ÆWBÖFW&–Ä&–æEF–ÖW#ÖçVÆÂÆÖFW&–Ä&–æD&÷'CÖçVÆÂÆÖFW&–Ä&–æEG&–vvW#ÖçVÆÀ¦gVæ7F–öâÖFW&–Ä&–æDÆ—fU7FFR‚—°¢&WGW&â¶–æfó¦ö&¦V7E–6¶VBçfÇVSöÖW6‚çfÇVSòæÖFW&–Å6Æ÷D–æfó¦çVÆÂÆ&–æD&Æö6³¦ÖW6‚çfÇVSòæÖFW&–Å6Æ÷D&–æD&Æö6²À¢ö&¦V7C¦æÖRçfÇVRÆWö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇ&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆF—7Æ“¦F—7Æ’çfÇVRÀ¢f6T6÷VçC¦ÖW6‚çfÇVSòæ6÷VçCòå³%ÒÇv÷&·76S§v÷&·76RçfÇVRÀ¢Væ&ÆVC§&÷F"çfÇVSÓÓÒvÖFW&–Ârbgw&—F&ÆRçfÇVRbbÖöFVÄÆö6¶VBçfÇVRbbÖW6‚çfÇVSòæö&¦V7D†–FFVâb`¢Æö6ÅF&vWBçfÇVRbbçVÖW&–5G&ç6f÷&ÒçfÇVRbb–ç6WD7F—fRçfÇVRbbW‡G'VFT7F—fRçfÇVRbb6Æ–FUfW'FW„7F—fRçfÇVRb`¢GWÆ–6FUÆ6VÖVçBçfÇVRbbGWÆ–6FTVÆVÖVçG47F—fRçfÇVRbb&Vv–öåVæF–ærçfÇVRbbÖW6„6öçFW‡D÷VâçfÇVRb`¢÷6V&6„÷VâçfÇVRbbvVÆDF–ÆörçfÇVRbbFVÆWFTF–ÆörçfÇVRbgVæF–ætg&ÖRçfÇVSÓÓÖçVÆÂbbgòæ†4w&"‚’b`¢ÖFW&–ÅVæF–ærçfÇVSÓÓÖçVÆÂbbÖFW&–Ä76–våVæF–ærçfÇVRbbÖFW&–Å6Æ÷Df6W5VæF–ærçfÇVRb`¢ÖFW&–ÄÖ÷fUVæF–ærçfÇVSÓÓÖçVÆÂbbÖFW&–ÄÆ–æ´ÖöFUVæF–ærçfÇVRbbÖFW&–ÄV×G”FEVæF–ærçfÇVRb`¢ÖFW&–Ä&–æEVæF–ærçfÇVRbgFööÂçfÇVSÓÓÒw6VÆV7BrÀ¢F—6&ÆVE&V6öã¢~[Ù>X˜ŞZû‹KˆŞkº‹k>{¹Zé®[{.iÈiÙ‹Jy¨NiÚK»n8"wĞ§Ğ¦6öç7BÖFW&–Ä&–æDVÆ–v–&ÆSÖ6ö×WFVB‚‚“ÓæÖFW&–Ä&–æDVÆ–v–&–Æ—G’†ÖFW&–Ä&–æDÆ—fU7FFR‚’Ç&VDÖFW&–Å6Æ÷G2’¦6öç7BÖFW&–Ä&–æD6öçG&öÇ3Ö6ö×WFVB‚‚“Óç°¢6öç7B&Æö6³ÖÖW6‚çfÇVSòæÖFW&–Å6Æ÷D&–æD&Æö6°¢&WGW&â&Æö6³ÓÓÖçVÆÇÇÇG—Vöb&Æö6³ÓÓÒw7G&–ærrbf&Æö6²çG&–Ò‚“öÖFW&–Ä&–æDVÆ–v–&ÆRçfÇVS¦çVÆÀ§Ò¦gVæ7F–öâ–çfÆ–FFTÖFW&–Ä&–æD6FÆör‚—°¢ÖFW&–Ä&–æE&WVW7BçfÇVR²°¢–b†ÖFW&–Ä&–æEF–ÖW"ÓÖçVÆÂ–6ÆV%F–ÖV÷WB†ÖFW&–Ä&–æEF–ÖW"¢ÖFW&–Ä&–æEF–ÖW#ÖçVÆÀ¢ÖFW&–Ä&–æD&÷'Còæ&÷'B‚“¶ÖFW&–Ä&–æD&÷'CÖçVÆÀ¢ÖFW&–Ä&–æD6FÆörçfÇVSÖçVÆÃ¶ÖFW&–Ä&–æE6VÆV7FVBçfÇVSÖçVÆÃ¶ÖFW&–Ä&–æDÆöF–ærçfÇVSÖfÇ6S¶ÖFW&–Ä&–æDW'&÷"çfÇVSÖçVÆÀ§Ğ¦gVæ7F–öâÖFW&–Ä&–æE&WVW7D7W'&VçB†6GW&VB—°¢–b‚ÖFW&–Ä&–æD÷VâçfÇVWÇÆÖFW&–Ä&–æE7FÆRçfÇVR—&WGW&âçVÆÀ¢6öç7BÆ—fSÖÖFW&–Ä&–æDVÆ–v–&–Æ—G’†ÖFW&–Ä&–æDÆ—fU7FFR‚’Ç&VDÖFW&–Å6Æ÷G2’ç66÷P¢–b‚6ÖTÖFW&–Ä&–æE66÷R†ÖFW&–Ä&–æE6W76–öâçfÇVRÆÆ—fR’—&WGW&âçVÆÀ¢6öç7Bæ÷sÖÖFW&–Ä&–æE&WVW7D6öçFW‡B†Æ—fRÆÖFW&–Ä&–æE&WVW7BçfÇVRÆÖFW&–Ä&–æEVW'’çfÇVR¢–b‚æ÷wÇÆæ÷rç&WVW7BÓÖ6GW&VBç&WVW7GÇÆæ÷rçÓÖ6GW&VBçÇÆæ÷ræ–æFW‚ÓÖ6GW&VBæ–æFW‡ÇÀ¢æ÷ræö&¦V7BÓÖ6GW&VBæö&¦V7GÇÆæ÷rç&Wf—6–öâÓÖ6GW&VBç&Wf—6–öçÇÆæ÷ræWö6‚ÓÖ6GW&VBæWö6‚—&WGW&âçVÆÀ¢&WGW&âæ÷p§Ğ¦gVæ7F–öâ66†VGVÆTÖFW&–Ä&–æD6FÆör†FVÆ“Óƒ—°¢–çfÆ–FFTÖFW&–Ä&–æD6FÆör‚¢–b‚ÖFW&–Ä&–æD÷VâçfÇVWÇÆÖFW&–Ä&–æE7FÆRçfÇVR—&WGW&à¢6öç7BÆ—fSÖÖFW&–Ä&–æDVÆ–v–&–Æ—G’†ÖFW&–Ä&–æDÆ—fU7FFR‚’Ç&VDÖFW&–Å6Æ÷G2’ç66÷P¢–b‚6ÖTÖFW&–Ä&–æE66÷R†ÖFW&–Ä&–æE6W76–öâçfÇVRÆÆ—fR’—&WGW&à¢6öç7B6GW&VCÖÖFW&–Ä&–æE&WVW7D6öçFW‡B†Æ—fRÆÖFW&–Ä&–æE&WVW7BçfÇVRÆÖFW&–Ä&–æEVW'’çfÇVR¢–b‚6GW&VB—&WGW&à¢ÖFW&–Ä&–æDÆöF–ærçfÇVS×G'VP¢ÖFW&–Ä&–æEF–ÖW#×6WEF–ÖV÷WB†7–æ2‚“Óç°¢ÖFW&–Ä&–æEF–ÖW#ÖçVÆÀ¢–b‚ÖFW&–Ä&–æE&WVW7D7W'&VçB†6GW&VB’—°¢–b†ÖFW&–Ä&–æE&WVW7BçfÇVSÓÓÖ6GW&VBç&WVW7B–ÖFW&–Ä&–æDÆöF–ærçfÇVSÖfÇ6P¢&WGW&à¢Ğ¢6öç7B6öçG&öÆÆW#ÖæWr&÷'D6öçG&öÆÆW"‚“¶ÖFW&–Ä&–æD&÷'CÖ6öçG&öÆÆW ¢G'—°¢6öç7BÖæWrU$Å6V&6…&×2‡¶ö&¦V7C¦6GW&VBæö&¦V7BÇ&Wf—6–öã¥7G&–ær†6GW&VBç&Wf—6–öâ’Ç¦6GW&VBçÒ¢6öç7B&W7VÇCÖv—B’‚rö’öÖFW&–ÂÖÆ–'&'’Ö&–æCòr·Ç¶†VFW'3§²u‚ÔÖöFVÆW"ÕFö¶Vâs¦WF‡ÒÀ¢6–væÃ¤&÷'E6–væÂæç’…¶6öçG&öÆÆW"ç6–væÂÄ&÷'E6–væÂçF–ÖV÷WBƒS•Ò—Ò¢6öç7Bæ÷sÖÖFW&–Ä&–æE&WVW7D7W'&VçB†6GW&VB¢–b‚æ÷wÇÆ6öçG&öÆÆW"ç6–væÂæ&÷'FVB—&WGW&à¢6öç7B6†V6¶VC×&VDÖFW&–Ä&–æD6FÆör‡&W7VÇBÆ6GW&VBÆæ÷r¢ÖFW&–Ä&–æD6FÆörçfÇVSÖ6†V6¶VBæ6FÆös¶ÖFW&–Ä&–æDW'&÷"çfÇVSÖ6†V6¶VBç&V6öà¢Ö6F6‚†R—°¢–b‚ÖFW&–Ä&–æE&WVW7D7W'&VçB†6GW&VB—ÇÆ6öçG&öÆÆW"ç6–væÂæ&÷'FVB—&WGW&à¢ÖFW&–Ä&–æDW'&÷"çfÇVSÖRæÖW76vP¢–b†Ræ6öFSÓÓÓC’–ÖFW&–Ä&–æE7FÆRçfÇVS×G'VP¢Öf–æÆÇ—°¢–b†ÖFW&–Ä&–æD&÷'CÓÓÖ6öçG&öÆÆW"—¶ÖFW&–Ä&–æD&÷'CÖçVÆÃ¶ÖFW&–Ä&–æDÆöF–ærçfÇVSÖfÇ6WĞ¢Ğ¢ÒÆFVÆ’§Ğ§vF6‚†ÖFW&–Ä&–æDVÆ–v–&ÆRÆVÆ–v–&ÆSÓç°¢–b†ÖFW&–Ä&–æD÷VâçfÇVRbbÖFW&–Ä&–æE7FÆRçfÇVRbb6ÖTÖFW&–Ä&–æE66÷R†ÖFW&–Ä&–æE6W76–öâçfÇVRÆVÆ–v–&ÆRç66÷R’—°¢ÖFW&–Ä&–æE7FÆRçfÇVS×G'VS¶–çfÆ–FFTÖFW&–Ä&–æD6FÆör‚¢Ğ§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†ÖFW&–Ä&–æEVW'’Â‚“Óç¶–b†ÖFW&–Ä&–æD÷VâçfÇVR—66†VGVÆTÖFW&–Ä&–æD6FÆör‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†ÖFW&–Ä&–æD÷VâÆ÷VãÓç¶–b‚÷Vâ––çfÆ–FFTÖFW&–Ä&–æD6FÆör‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâ÷VäÖFW&–Ä&–æB†vW7GW&R—°¢–b†ÖFW&–Ä&–æD÷VâçfÇVWÇÆvÆö&ÅF†—2æFö7VÖVçCòçVW'•6VÆV7F÷"‚u·&öÆSÒ&F–Æör%Õ¶FF×7FFSÒ&÷Vâ%ÒÅ·&öÆSÒ&ÆW'FF–Æör%Õ¶FF×7FFSÒ&÷Vâ%ÒÅ·&öÆSÒ&ÖVçR%Õ¶FF×7FFSÒ&÷Vâ%Òr’—&WGW&à¢6öç7BVÆ–v–&ÆSÖÖFW&–Ä&–æDVÆ–v–&–Æ—G’†ÖFW&–Ä&–æDÆ—fU7FFR‚’Ç&VDÖFW&–Å6Æ÷G2¢–b‚6ÖTÖFW&–Ä&–æE66÷R†vW7GW&Sòç66÷RÆVÆ–v–&ÆRç66÷R’—&WGW&à¢ÖFW&–Ä&–æEG&–vvW#ÖvW7GW&RçG&–vvW ¢ÖFW&–Ä&–æEVW'’çfÇVSÒrs¶ÖFW&–Ä&–æE6W76–öâçfÇVSÖVÆ–v–&ÆRç66÷S¶ÖFW&–Ä&–æE7FÆRçfÇVSÖfÇ6S¶ÖFW&–Ä&–æD÷VâçfÇVS×G'VP¢66†VGVÆTÖFW&–Ä&–æD6FÆörƒ§Ğ¦gVæ7F–öâ&WGW&äÖFW&–Ä&–æDfö7W2†WfVçB—°¢WfVçBç&WfVçDFVfVÇB‚¢6öç7BF&vWCÖÖFW&–Ä&–æEG&–vvW#òæ—46öææV7FVBbbÖFW&–Ä&–æEG&–vvW"æF—6&ÆVCğ¢ÖFW&–Ä&–æEG&–vvW#¦†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r¢ÖFW&–Ä&–æEG&–vvW#ÖçVÆÀ¢F&vWCòæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ§Ğ¦7–æ2gVæ7F–öâ6öæf—&ÔÖFW&–Ä&–æB†6GW&VB—°¢–b‚ÖFW&–Ä&–æD÷VâçfÇVWÇÆÖFW&–Ä&–æDÆöF–ærçfÇVWÇÆ6GW&VBÓÖÖFW&–Ä&–æE6W76–öâçfÇVR—&WGW&à¢6öç7BÖFW&–ÄæÖSÖÖFW&–Ä&–æE6VÆV7FVBçfÇVP¢6öç7BÆ—fS×²ââæÖFW&–Ä&–æDÆ—fU7FFR‚’Æ6FÆöu&WVW7C¦ÖFW&–Ä&–æE&WVW7BçfÇVRÇVW'“¦ÖFW&–Ä&–æEVW'’çfÇVWĞ¢6öç7B&WVW7CÖÖFW&–Ä&–æD6öÖÖæB‡·66÷S¦6GW&VBÆæÖS¦ÖFW&–ÄæÖRÆ6FÆös¦ÖFW&–Ä&–æD6FÆörçfÇVWÒÀ¢Æ—fRÇ&VDÖFW&–Å6Æ÷G2ÆÖFW&–Ä&–æE7FÆRçfÇVR¢–b‚&WVW7B—&WGW&à¢ÖFW&–Ä&–æD÷VâçfÇVSÖfÇ6P¢ÖFW&–Ä&–æEVæF–ærçfÇVS×G'VP¢G'—°¢–b†v—BVF—B‡&WVW7Bæ÷Ç&WVW7BæFFÇ&WVW7Bæö&¦V7B’bf6GW&VBæWö6ƒÓÓ×fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRb`¢6GW&VBæö&¦V7CÓÓÖæÖRçfÇVR—°¢–b†ÖF6†W4ÖFW&–Ä&–æE&V6V—B‡7FFRçfÇVRÆ6GW&VBÆÖFW&–ÄæÖRÇ&VDÖFW&–Å6Æ÷G2’—°¢7FGW2çfÇVSÒ~[{.{¹Zé¢r¶ÖFW&–ÄæÖR²rX‹iÙ‹Jj{Ò2r¶6GW&VBæ–æFW‚²r+riÊ®i»NiK™Ú.{J.[ÉRp¢ÖVÇ6W°¢W'"çfÇVSÒ~[{.iKnX‹ZÙj>Y8Ş[©NûÈÎKØn{¹Zé®iÙ‹JY¹îhš~KˆŞKˆˆ{N8.Šû~jZûkK¾Xªj{ŞûÈÎKˆŞŠh˜xŞZHŞhùKªN8"p¢7FGW2çfÇVSÒ~iÙ‹Jj{Ş{¹Zé®{¹>iéÎ™Èjš¨Âp¢Ğ¢Ğ¢Öf–æÆÇ—¶ÖFW&–Ä&–æEVæF–ærçfÇVSÖfÇ6WĞ§Ğ ¦6öç7B&÷÷'F–öæÄöã×&Vb†fÇ6R’Ç&÷÷'F–öæÄ6öææV7FVC×&Vb†fÇ6R’Ç&÷÷'F–öæÅ&F—W3×&Vbƒ¦gVæ7F–öâ&÷÷'F–öæÄÆ—fR‚—°¢&WGW&â¶Væ&ÆVC§w&—F&ÆRçfÇVRbbÖöFVÄÆö6¶VBçfÇVRbbÆö6ÅF&vWBçfÇVRbbçVÖW&–5G&ç6f÷&ÒçfÇVRbb–ç6WD7F—fRçfÇVRb`¢W‡G'VFT7F—fRçfÇVRbb6Æ–FUfW'FW„7F—fRçfÇVRbbGWÆ–6FTVÆVÖVçG47F—fRçfÇVRbb&Vv–öåVæF–ærçfÇVRb`¢¶æ–fU66÷RçfÇVRbgVæF–ætg&ÖRçfÇVSÓÓÖçVÆÂbbÖW6„6öçFW‡D÷VâçfÇVRbgFööÂçfÇVSÓÓÒw6VÆV7BrÀ¢&÷÷'F–öæÄÖ÷fT&Æö6³¦ÖW6‚çfÇVSòç&÷÷'F–öæÄÖ÷fT&Æö6²ÆF—7Æ“¦F—7Æ’çfÇVRÆÖöFS¦ÖöFRçfÇVRÀ¢Wö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇ&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆö&¦V7C¦æÖRçfÇVRÀ¢–G3¥²ââç6VÂçfÇVUÒÇfW'FW„6÷VçC¦ÖW6‚çfÇVSòçfW'F–6W3òæÆVæwF‚À¢f–Wt¶W“¥·v÷&·76RçfÇVRÆ6ÖW&çfÇVRÇ&ö¦V7F–öâçfÇVRÆÖ…f–Ww÷'BçfÇVUÒæ¦ö–â‚s¢r—Ğ§Ğ¦6öç7B&÷÷'F–öæÄf–Æ&–Æ—G“Ö6ö×WFVB‚‚“Óç&÷÷'F–öæÅ66÷R‡&÷÷'F–öæÄÆ—fR‚’’¦6öç7B&÷÷'F–öæÅ&V6öãÖ6ö×WFVB‚‚“ÓçG—VöbÖW6‚çfÇVSòç&÷÷'F–öæÄÖ÷fT&Æö6³ÓÓÒw7G&–ærsöÖW6‚çfÇVRç&÷÷'F–öæÄÖ÷fT&Æö6³ ¢&÷÷'F–öæÄf–Æ&–Æ—G’çfÇVSò~jùNKè²rK¸^iJşhÈXÙ^KŠ®XúşXiXéşZx¾{ÙjÎy¨Nšnx+˜hº8"s¢u6Öö÷F‚XéşyIşiØ>˜xŞš(NŠxûÈ‹ùKËÎXzKÙ^ûÈûÈÎzîŠêNYîyK&ÆVæFW"yÉşjÚ>z{¾Xª8"r¦6öç7B&÷÷'F–öæÄ6öçG&öÆÆW#Ö7&VFU&÷÷'F–öæÅ6W76–öâ‡¶vWDÆ—fS§&÷÷'F–öæÄÆ—fRÀ¢&VC¦&öG“Óæ’‚rö’÷&÷÷'F–öæÂ×&Wf–WrrÇ¶ÖWF†öC¢uõ5BrÆ†VFW'3§²t6öçFVçBÕG—Rs¢vÆ–6F–öâö§6öârÂu‚ÔÖöFVÆW"ÕFö¶Vâs¦WF‡ÒÀ¢&öG“¤¥4ôâç7G&–æv–g’†&öG’’Ç6–væÃ¤&÷'E6–væÂçF–ÖV÷WBƒS—Ò’À¢öå7FFS¦¦ö#Óç°¢&÷÷'F–öæÅ6W76–öâçfÇVSÖ¦ö ¢–b‚¦ö"—·gòæ6ÆV%&÷÷'F–öæÅf–WtwV&B‚“·&WGW&çĞ¢–b†¦ö"ç†6RÓÒt4ôÔÔ•ED”ärrbbgòæ6†V6µ&÷÷'F–öæÅf–WtwV&B‚’—·&÷÷'F–öæÄ6öçG&öÆÆW"æ6æ6VÂ‚wf–Ww÷'BÖ6†ævVBr“·&WGW&çĞ¢–b†¦ö"ç†6SÓÓÒu$TE’r—°¢–b‡gòæ†5&÷÷'F–öæÄw&"‚’—gç6WE&÷÷'F–öæÅvV–v‡G2†¦ö"çvV–v‡G2Æ¦ö"ç6WGF–æw2ç&F—W2¢VÇ6R–b‚gòæ&Vv–äw&"‡·vV–v‡G3¦¦ö"çvV–v‡G2Ç&F—W3¦¦ö"ç6WGF–æw2ç&F—W7Ò’—°¢&÷÷'F–öæÄ6öçG&öÆÆW"æ6æ6VÂ‚~ŠxnXú>[{.XùXÉnûÈÎiÊ®[ÈZx¾jùNKè¾z{¾Xª‚r“·&WGW&à¢Ğ¢7FGW2çfÇVSÒ~jùNKè²r+r6Öö÷F‚+r[{.Xùn[é~XéşyIşiØ>˜xŞûÈÎš(NŠxiÊ®XiXZRp¢ÖVÇ6R–b†¦ö"ç†6SÓÓÒut•D”ärr—°¢gòç6WE&÷÷'F–öæÅvV–v‡G2†çVÆÂÆ¦ö"ç6WGF–æw2ç&F—W2¢7FGW2çfÇVSÒ~Šû¾Xùb&ÆVæFW"XéşyIşjùNKè¾iØ>˜xŞ(
-b+rW62Xùnkh‚p¢ÖVÇ6R–b†¦ö"ç†6SÓÓÒtU%$õ"r—°¢gòç6WE&÷÷'F–öæÅvV–v‡G2†çVÆÂÆ¦ö"ç6WGF–æw2ç&F—W2¢7FGW2çfÇVSÖ¦ö"æW'&÷"²r+rW6>Xùnkh‚p¢Ğ¢ÒÀ¢öä6æ6VÃ§&V6öãÓç·gòæ6æ6VÅ&÷÷'F–öæÄw&"‚“·7FGW2çfÇVS×&V6öãÓÓÒw66÷RÖ6†ævVBsò~YË®išşh‰n˜hº[{.XùXÉnûÈÎjùNKè¾z{¾Xª[{.Xùnkh‚s¥²wf–Ww÷'BÖ6†ævVBrÂwf–Ww÷'B×&W6—¦RrÂv6ÖW&Ö6†ævRuÒæ–æ6ÇVFW2‡&V6öâ“ò~ŠxnXú>[{.XùXÉnûÈÎjùNKè¾z{¾Xª[{.XùnkhûÈÎiÊ®XiXZRs¢~jùNKè¾z{¾Xª[{.XùnkhûÈÎiÊ®XiXZRwÒÀ¢6öÖÖ—C¦7–æ2‡¶ö&¦V7BÇ&Wf—6–öâÆFFÒ“Óç°¢–b‡7FFRçfÇVSòç&Wf—6–öâÓ×&Wf—6–öçÇÆæÖRçfÇVRÓÖö&¦V7B—&WGW&âfÇ6P¢6öç7Bö³Öv—BVF—B‚w&÷÷'F–öæÅöÖ÷fRrÆFFÆö&¦V7B¢–b†ö²bg7FFRçfÇVSòç&Wf—6–öãÓÓ×&Wf—6–öâ³bfæÖRçfÇVSÓÓÖö&¦V7B—°¢6öç7BÖ÷fVD6÷VçC×7FFRçfÇVSòç&÷÷'F–öæÄÖ÷fSòæÖ÷fVD6÷Vç@¢–b‚çVÖ&W"æ—56fT–çFVvW"†Ö÷fVD6÷VçB—ÇÆÖ÷fVD6÷VçCÃÇÆÖ÷fVD6÷VçCæÖW6‚çfÇVSòçfW'F–6W3òæÆVæwF‚—°¢W'"çfÇVSÒ~[{.hê^iKnZÙj>Y8Ş[©NûÈÎKØnjùNKè¾z{¾XªY¹îhš~KˆŞKˆˆ{NûÈÎŠû~jZûšyºîûÈÎKˆŞŠh˜xŞŠù^8"p¢7FGW2çfÇVSÒ~jùNKè¾z{¾Xª{¹>iéÎ™Èjš¨Âp¢Ğ¢Ğ¢&WGW&âö°¢ÒÀ§Ò§vF6‚‡&÷÷'F–öæÄf–Æ&–Æ—G’Â‚“Óç&÷÷'F–öæÄ6öçG&öÆÆW"ç7–æ2‚’Ç¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâFövvÆU&÷÷'F–öæÂ‚—°¢–b‡&÷÷'F–öæÅ6W76–öâçfÇVWÇÆ'W7’çfÇVWÇÆF—7Æ’çfÇVRÓÒvVF—BwÇÇgòæ†4w&"‚’—&WGW&à¢&÷÷'F–öæÄöâçfÇVSÒ&÷÷'F–öæÄöâçfÇVP¢7FGW2çfÇVS×&÷÷'F–öæÄöâçfÇVSò~jùNKè¾z{¾Xª[{.Y
-şyJ‚+r6Öö÷F‚+rrs¢~jùNKè¾z{¾Xª[{.X[>™zÒ+rišî˜	¢rp§Ğ¦gVæ7F–öâ6†ævU&÷÷'F–öæÅ&F—W2†æW‡B—°¢–b‚çVÖ&W"æ—4f–æ—FR†æW‡B—ÇÆæW‡CÂãÇÆæW‡Cã—&WGW&âfÇ6P¢–b‡&÷÷'F–öæÅ6W76–öâçfÇVRbb&÷÷'F–öæÄ6öçG&öÆÆW"ç&F—W2†æW‡B’—&WGW&âfÇ6P¢&÷÷'F–öæÅ&F—W2çfÇVSÖæW‡C·&WGW&âG'VP§Ğ¦gVæ7F–öâ&÷÷'F–öæÅv†VVÂ†R—°¢6öç7B7FW×&÷÷'F–öæÅv†VVÅ7FW2†R¢–b‡7FW–6†ævU&÷÷'F–öæÅ&F—W2†æW‡E&÷÷'F–öæÅ&F—W2‡&÷÷'F–öæÅ&F—W2çfÇVRÇ7FW’§Ğ¦gVæ7F–öâ7F'E&÷÷'F–öæÄw&"‚—°¢–b‡&÷÷'F–öæÄöâçfÇVRbb&÷÷'F–öæÅ6W76–öâçfÇVRbb‚gòæ&Vv–å&÷÷'F–öæÅf–WtwV&B‚’’—°¢7FGW2çfÇVSÒ~[Ù>X˜ŞŠxnXú>KˆŞˆ;Ş[ÈZx¾jùNKè¾z{¾Xª‚s·&WGW&âG'VP¢Ğ¢6öç7B&W7VÇC×&÷÷'F–öæÄ6öçG&öÆÆW"ç7F'B‡¶öã§&÷÷'F–öæÄöâçfÇVRÇ&F—W3§&÷÷'F–öæÅ&F—W2çfÇVRÀ¢6öææV7FVDöæÇ“§&÷÷'F–öæÄ6öææV7FVBçfÇVRÆfÆÆöfc¢u4ÔôõD‚wÒ¢–b‡&W7VÇCÓÓÒv&Æö6¶VBr—·gòæ6ÆV%&÷÷'F–öæÅf–WtwV&B‚“·7FGW2çfÇVS×&÷÷'F–öæÅ&V6öâçfÇVR²r+rXúşX[>™zÒòKÛşyJišî˜	¢rwĞ¢&WGW&â&W7VÇBÓÒwÆ–âp§Ğ¦gVæ7F–öâ&÷÷'F–öæÄ÷WG6–FR†R—¶–b‡&÷÷'F–öæÅ6W76–öâçfÇVRbfRçF&vWBÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’—&÷÷'F–öæÄ6öçG&öÆÆW"æ6æ6VÂ‚v÷WG6–FRr—Ğ¦gVæ7F–öâ&÷÷'F–öæÄ&ÇW"‚—·&÷÷'F–öæÄ6öçG&öÆÆW"æ6æ6VÂ‚v&ÇW"r—Ğ¦gVæ7F–öâ&÷÷'F–öæÅv–æF÷u&W6—¦R‚—·&÷÷'F–öæÄ6öçG&öÆÆW"æ6æ6VÂ‚wf–Ww÷'B×&W6—¦Rr—Ğ ¦6öç7Bö&¦V7D6—&6ÆU&÷w3Ö6ö×WFVB‚‚“Óæö&¦V7D6—&6ÆT÷&–v–ç2‡7FFRçfÇVR’¦gVæ7F–öâ6—&6ÆU6VÆV7F–öå7FFR‚—°¢–b†F—7Æ’çfÇVSÓÓÒvö&¦V7Br—°¢–b‚öæÆ–æRçfÇVWÇÆ'W7’çfÇVWÇÇ&Wf–Wv–ærçfÇVWÇÆ–ä6ÖW&çfÇVWÇÆÆö6ÅF&vWBçfÇVWÇÆçVÖW&–5G&ç6f÷&ÒçfÇVWÇÀ¢ö&¦V7DFVÆWFT÷VâçfÇVWÇÂ²w6VÆV7BrÂv6—&6ÆRuÒæ–æ6ÇVFW2‡FööÂçfÇVR—ÇÇ6†F–ærçfÇVRÓÒu4ôÄ”BwÇÇgòæ†4w&"‚—ÇÀ¢ö&¦V7D6—&6ÆU&÷w2çfÇVR—&WGW&âçVÆÀ¢&WGW&â¶Wö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇ&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆö&¦V7C¦æÖRçfÇVRÆÖöFS¢vö&¦V7BrÀ¢‡&“§‡&’çfÇVRÆ7F—fS¦ö&¦V7E6VÆV7F–öâçfÇVRæ7F—fRÇv÷&·76S§v÷&·76RçfÇVRÆ÷&–v–ç3¦ö&¦V7D6—&6ÆU&÷w2çfÇVWĞ¢Ğ¢–b‚w&—F&ÆRçfÇVWÇÆÖöFVÄÆö6¶VBçfÇVWÇÆF—7Æ’çfÇVRÓÒvVF—BwÇÂ²wbrÂvRrÂvbuÒæ–æ6ÇVFW2†ÖöFRçfÇVR—ÇÀ¢²w6VÆV7BrÂv6—&6ÆRuÒæ–æ6ÇVFW2‡FööÂçfÇVR—ÇÇ6†F–ærçfÇVRÓÒu4ôÄ”BwÇÆ–ä6ÖW&çfÇVWÇÇ&Wf–Wv–ærçfÇVWÇÆÆö6ÅF&vWBçfÇVWÇÀ¢çVÖW&–5G&ç6f÷&ÒçfÇVWÇÆ–ç6WD7F—fRçfÇVWÇÆW‡G'VFT7F—fRçfÇVWÇÆGWÆ–6FTVÆVÖVçG47F—fRçfÇVWÇÇ6Æ–FUfW'FW„7F—fRçfÇVWÇÀ¢&Vv–öåVæF–ærçfÇVWÇÆ¶æ–fU66÷RçfÇVWÇÇ&÷÷'F–öæÅ6W76–öâçfÇVWÇÆw&–Df–ÆÄ÷VâçfÇVWÇÇfW'FW„&WfVÄ÷VâçfÇVWÇÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVWÇÆ–æF—f–GVÄ–ç6WD÷VâçfÇVWÇÆ6†V6¶W$÷VâçfÇVWÇÇ6‡&–æ´fGFVä÷VâçfÇVWÇÆ&—6V7D÷VâçfÇVWÇÇ7†W&T÷VâçfÇVWÇÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVWÇÇ7Æ—DæöçÆæ$÷VâçfÇVWÇÆFVÆWFTÆö÷6T÷VâçfÇVWÇÆFVvVæW&FTF—76öÇfT÷VâçfÇVWÇÇ6öÆ–F–g”f6W4÷VâçfÇVWÇÇ7–åv—&T÷VâçfÇVWÇÆ÷WG6WD÷VâçfÇVWÇÆÖW6„6öçFW‡D÷VâçfÇVWÇÆ÷6V&6„÷VâçfÇVWÇÀ¢ÖW6‚çfÇVSòæö&¦V7D†–FFVçÇÆÖW6‚çfÇVSòæÖöF–f–W$–æfóòæÆVæwF‡ÇÇgòæ†4w&"‚—ÇÀ¢¶ÖW6‚çfÇVSòçfW'F–6W3òæÆVæwF‚ÆÖW6‚çfÇVSòæVFvW3òæÆVæwF‚ÆÖW6‚çfÇVSòæf6W3òæÆVæwF…ÒæWfW'’†ãÓäçVÖ&W"æ—56fT–çFVvW"†â’bfãÃÓƒ—ÇÀ¢çVÖ&W"æ—56fT–çFVvW"†ÖW6‚çfÇVSòçG&“òæÆVæwF‚—ÇÆÖW6‚çfÇVRçG&’æÆVæwFƒã#—&WGW&âçVÆÀ¢&WGW&â¶Wö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇ&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆö&¦V7C¦æÖRçfÇVRÆÖöFS¦ÖöFRçfÇVRÇ‡&“§‡&’çfÇVWĞ§Ğ¦gVæ7F–öâ6ä6—&6ÆU6VÆV7B‚—·&WGW&âFööÂçfÇVSÓÓÒw6VÆV7Brbb6—&6ÆU6VÆV7F–öå7FFR‚—Ğ¢òòF†RFööÆ&"÷W&F÷"—2F—7F–æ7Bv—Eöf÷%ö–çWCÖfÇ6R7G&ö¶Râ2—0¢òò7F–ÆÂF†RW†—7F–ærÖöFÂÂv—F‚—G2÷vâ&F—W2æB6†–gBôÔÔ"7V'G&7F–öâà¦gVæ7F–öâ7F—fFU6VÆV7D6—&6ÆR‚—°¢–b‚6ä6—&6ÆU6VÆV7B‚’—&WGW&à¢6VÆV7D&÷…FööÂçfÇVSÖfÇ6S·6VÆV7DÆ76õFööÂçfÇVSÖfÇ6S·6VÆV7D6—&6ÆUFööÂçfÇVS×G'VP¢7FGW2çfÇVSÒ~hÈ{ºŞYÈ˜ûÉ®[zn™JîhÈšnjşjŠ[ÈşûÈÅ6†–gBXª˜ûÈÄ7G&ÂXxş˜ûÉ¾iÛî[È{¹>iÙşiÊÎzÉNûÈÎ[z^X[~KùŞyY’+riÊ®XiXZ^ZÙj2p¢†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ§Ğ§vF6‚‡FööÂÇfÇVSÓç¶–b‡fÇVRÓÒw6VÆV7BrbgfÇVRÓÒv6—&6ÆRr—6VÆV7D6—&6ÆUFööÂçfÇVSÖfÇ6WÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚…¶F—7Æ’Çv÷&·76UÒÂ‚“Óç·6VÆV7D6—&6ÆUFööÂçfÇVSÖfÇ6WÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâ6†ævT6—&6ÆUFööÅ&F—W2‡fÇVR—°¢–b‚çVÖ&W"æ—56fT–çFVvW"‡fÇVR—ÇÇfÇVSÃÇÇfÇVSä4•$4ÄUõ$D•U5ôÔ‚—&WGW&âfÇ6P¢6—&6ÆUFööÅ&F—W2çfÇVS×fÇVS·&WGW&âG'VP§Ğ¦gVæ7F–öâW'6—7FVçD6—&6ÆT÷F–öç2‚—°¢&WGW&â6VÆV7D6—&6ÆUFööÂçfÇVRbf6ä6—&6ÆU6VÆV7B‚“÷·W'6—7FVçC§G'VRÇ&F—W3¦6—&6ÆUFööÅ&F—W2çfÇVRÆÖöFS§6VÆV7F–öåFööÄÖöFW2çfÇVRæ6—&6ÆWÓ¦çVÆÀ§Ğ¦gVæ7F–öâ&Vv–åW'6—7FVçD6—&6ÆR†6VçFW"—°¢6öç7B÷F–öç3×W'6—7FVçD6—&6ÆT÷F–öç2‚¢–b‚÷F–öç7ÇÂg—&WGW&âfÇ6P¢FööÂçfÇVSÒv6—&6ÆRp¢–b‚gæ&Vv–ä6—&6ÆU6VÆV7B‡²ââæ÷F–öç2Æ6VçFW'Ò’—·FööÂçfÇVSÒw6VÆV7Bs·7FGW2çfÇVSÒ~[Ù>X˜Ş{ÙjÎh‰nŠxnŠy.KˆŞˆ;Ş[ÈZx¾hÈ{ºŞYÈ˜’s·&WGW&âfÇ6WĞ¢7FGW2çfÇVSÒ~hÈ{ºŞYÈ˜ûÉ®[Ù>X˜ŞzÉNX‰"+riÊ®XiXZ^ZÙj2p¢&WGW&âG'VP§Ğ¦gVæ7F–öâ7F'D6—&6ÆU6VÆV7B‚—°¢–b‚6ä6—&6ÆU6VÆV7B‚’—&WGW&âfÇ6P¢FööÂçfÇVSÒv6—&6ÆRp¢–b‚gòæ&Vv–ä6—&6ÆU6VÆV7B‚’—·FööÂçfÇVSÒw6VÆV7Bs·7FGW2çfÇVSÒ~[Ù>X˜Ş{ÙjÎh‰nŠxnŠy.KˆŞˆ;Ş[ÈZx¾X‹~˜’2s·&WGW&âfÇ6WĞ¢7FGW2çfÇVSÒ†F—7Æ’çfÇVSÓÓÒvö&¦V7Bsò~xšKÙ>X‹~˜’>ûÈXéşx+ûÈûÉ¢s¢~X‹~˜’>ûÉ¢r’²~[zn™JîXªûÈÅ6†–gB[zn™Jîh‰nKŠŞ™JîXxşûÈÎk¹®‹Úî‹>XØ®[èNûÈÄW62şXû>™JâôVçFW.{¹>iÙò+riÊ®XiXZ^ZÙj2p¢&WGW&âG'VP§Ğ¦gVæ7F–öâ66WD6—&6ÆU6VÆV7F–öâ‡&W7VÇB—°¢6öç7B66÷SÖ6—&6ÆU6VÆV7F–öå7FFR‚¢–b‡FööÂçfÇVRÓÒv6—&6ÆRwÇÂ66÷R—&WGW&à¢–b‡66÷RæÖöFSÓÓÒvö&¦V7Br—°¢6öç7B7W'&VçCÖö&¦V7E6VÆV7F–öâçfÇVP¢6öç7BÆÆ÷vVCÖæWr6WB…²ââç66÷Ræ÷&–v–ç2æÖ†óÓæòææÖR’Âââæ7W'&VçBç6VÆV7FVEÒ¢–b‚'&’æ—4'&’‡&W7VÇCòç6VÆV7FVB—ÇÆæWr6WB‡&W7VÇBç6VÆV7FVB’ç6—¦RÓ×&W7VÇBç6VÆV7FVBæÆVæwF‡ÇÀ¢&W7VÇBç6VÆV7FVBæWfW'’†ãÓæÆÆ÷vVBæ†2†â’’—&WGW&à¢òòæF—fR2FöW2æ÷B6†ævRF†R7F—fRö&¦V7C²æòæF—fR&6†—fRw&—FRà¢fö–BÇ”ö&¦V7E6VÆV7F–öâ‡¶7F—fS¦7W'&VçBæ7F—fRÇ6VÆV7FVC§&W7VÇBç6VÆV7FVGÒ¢7FGW2çfÇVSÒ~xšKÙ>X‹~˜’+r[{.˜’r·&W7VÇBç6VÆV7FVBæÆVæwF‚²rKŠ®Zû‹+riÊ®XiXZ^ZÙj2p¢&WGW&à¢Ğ¢6öç7B6÷VçCÖÖöFRçfÇVSÓÓÒwbsöÖW6‚çfÇVRçfW'F–6W2æÆVæwFƒ¦ÖöFRçfÇVSÓÓÒvRsöÖW6‚çfÇVRæVFvW2æÆVæwFƒ¦ÖW6‚çfÇVRæf6W2æÆVæwF€¢–b‚'&’æ—4'&’‡&W7VÇCòç6VÆV7FVB—ÇÂ'&’æ—4'&’‡&W7VÇCòæ†—7F÷'’—ÇÆæWr6WB‡&W7VÇBç6VÆV7FVB’ç6—¦RÓ×&W7VÇBç6VÆV7FVBæÆVæwF‡ÇÀ¢&W7VÇBç6VÆV7FVBæWfW'’†–CÓäçVÖ&W"æ—56fT–çFVvW"†–B’bf–CãÓbf–CÆ6÷VçB’—&WGW&à¢6öç7B6VÆV7FVCÖæWr6WB‡&W7VÇBç6VÆV7FVB’Æ†—7F÷'“ÖÖW6…–6´†—7F÷'’çfÇVRæf–ÇFW"†–CÓç6VÆV7FVBæ†2†–B’¢–b††—7F÷'’æÆVæwF‚Ó×&W7VÇBæ†—7F÷'’æÆVæwF‡ÇÂ†—7F÷'’æWfW'’‚†–BÆ’“Óæ–CÓÓ×&W7VÇBæ†—7F÷'•¶•Ò’—&WGW&à¢6VÂçfÇVS×&W7VÇBç6VÆV7FVC¶ÖW6…–6´†—7F÷'’çfÇVSÖ†—7F÷'¢7FGW2çfÇVSÒ~YÈ˜’+r[{.˜’r·6VÂçfÇVRæÆVæwF‚²rr¶Æ&VÇ5¶ÖöFRçfÇVUÒ²r+riÊ®XiXZ^ZÙj2p§Ğ¦gVæ7F–öâf–æ—6„6—&6ÆU6VÆV7F–öâ‡&V6öâ—°¢–b‡FööÂçfÇVSÓÓÒv6—&6ÆRr—FööÂçfÇVSÒw6VÆV7Bp¢7FGW2çfÇVSÒ‡&V6öãÓÓÒw7G&ö¶RÖVæBsò~YÈ˜iÊÎzÉN[{.{¹>iÙşûÈÎ[z^X[~KùŞyY’s§&V6öãÓÓÒw66÷RÖ6†ævVBsò~ŠxnXú>8Zû‹h‰n{Én‹éx«nh[{.XùXÉnûÈÎX‹~˜[{.{¹>iÙòs¢~X‹~˜[{.{¹>iÙòr’²r+rXéş˜XË®KùŞyY’+riÊ®XiXZ^ZÙj2p§Ğ¦gVæ7F–öâ6—&6ÆT÷WG6–FR†R—°¢–b‡gòæ—46—&6ÆU6VÆV7F–ær‚’bfRçF&vWBÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’—gæf–æ—6„6—&6ÆU6VÆV7B‚§Ğ¦gVæ7F–öâ6—&6ÆT&ÇW"‚—·gòæf–æ—6„6—&6ÆU6VÆV7B‚—Ğ§vF6‚…·7FFRÆF—7Æ’ÆÖöFRÇFööÂÇ6†F–ærÇ‡&’Æ'W7’ÆÆö6ÅF&vWBÇv÷&·76RÆö&¦V7E6VÆV7F–öâÆw&–Df–ÆÄ÷VâÇfW'FW„&WfVÄ÷VâÆ–æF—f–GVÄW‡G'VFT÷VâÆ–æF—f–GVÄ–ç6WD÷VâÆ6†V6¶W$÷VâÇ6‡&–æ´fGFVä÷VâÆ&—6V7D÷VâÇ7†W&T÷VâÆW‡G'VFTæ÷&ÖÇ4÷VâÇ7Æ—DæöçÆæ$÷VâÆFVÆWFTÆö÷6T÷VâÆFVvVæW&FTF—76öÇfT÷VâÇ6öÆ–F–g”f6W4÷VâÇ7–åv—&T÷VâÆ÷WG6WD÷VåÒÂ‚“Óç·gòæ6†V6´6—&6ÆU6VÆV7B‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ ¦öäÖ÷VçFVB†7–æ2‚“Óç°¢G'—·g×f–Ww÷'B††÷7BçfÇVRÇ·VD6†ævVBÇFövvÆUVEf–WrÆÆöE&VfW&Væ6T–ÖvS¦ÆöE6¶VE&VfW&Væ6T–ÖvRÆÖFW&–ÅFW‡GW&U66÷RÆÆöDÖFW&–ÅFW‡GW&RÆÖFW&–ÅFW‡GW&U7FGW3§fÇVSÓç¶ÖFW&–Å&Wf–WtÖW76vRçfÇVS×fÇVWÒÇ&ö¦V7F–öåf–Wt6†ævVC¢‚“Óç·Wef–Wu&ö¦V7F–öå&Wf—6–öâçfÇVR²·ÒÆ7V&UÆ6VÖVçE66÷RÆ7V&UÆ6VÖVçE&Wf–WrÆ6öÖÖ—D7V&UÆ6VÖVçBÀ¢6æ6VÄ7V&UÆ6VÖVçC¢‡66÷RÇ&V6öâ“Óç¶–b‡66÷SÓÓÖ7V&UÆ6VÖVçD–çFVçBçfÇVR–6æ6VÄ7V&UÆ6VÖVçB‡&V6öâ—ÒÇ6VÆV7C¦6†ö÷6RÆVFvU6VÆV7C¦6†ö÷6TVFvW2ÆFBÆÖ÷fS§6†–gBÆö&¦V7C¦÷Väö&¦V7BÆ7WC¦7WDBÆ6æ6VÄ7WBÆ7WD6÷VçC¦ãÓç¶Æö÷6÷VçBçfÇVSÖçÒÆw&%&Wf–Ws¢††—2ÆBÇ76RÇVæf–Æ&ÆR“Óç·7FGW2çfÇVS×Væf–Æ&ÆSò~[˜:‹ÛNKˆŞXúşyJûÉ®Zû‹yú™‹^ZÙYÊXš®Xˆ~h‰nKˆŞXúş˜b+rW62Xùnkh‚s¢~z{¾Xª‚r²††—3òrr²‡76SÓÓÒtÄô4Âsò~[˜:‚s¢~K‰nyXÂr’¶†—2çFõWW$66R‚“¢rr’²r+rr¶BæÖ‡cÓçbçFôf—†VBƒ2’’æ¦ö–â‚ròr’²r+rVçFW"zîŠêNûÈÄW62Xùnkh‚wÒÀ¢ö&¦V7Dw&%&Wf–Ws¢††—2ÆBÇfÆ–B“Óç·7FGW2çfÇVS×fÆ–Cò~xšKÙ>z{¾Xª‚r²††—3ò~K‰nyXÂr¶†—2çFõWW$66R‚“¢~Šxn[›>™Ú"r’°¢r+rr¶BæÖ‡cÓçbçFôf—†VBƒ2’’æ¦ö–â‚ròr’²r+r‚õ’õ¢{ªniÙşûÈÎ[zn™JâòVçFW"zîŠêNûÈÄW62Xùnkh‚+riÊ®XiXZ^ZÙj2s ¢~z{¾Xª‹h^X{®ˆÈ>Y»NûÈÄW62Xùnkhh‰n˜xŞikz{¾Xª‚wÒÀ¢ö&¦V7EFööÄÖ÷fU66÷RÀ¢ö&¦V7EFööÄÖ÷fU&Wf–Ws¢††—2ÆBÇfÆ–B“Óç·7FGW2çfÇVS×fÆ–Cò~xšKÙ>z{¾Xªh˜¾iøBr²††—3ò~K‰nyXÂr¶†—3¢~Šxn[›>™Ú"r’°¢r+rr¶BæÖ‡cÓçbçFôf—†VBƒ2’’æ¦ö–â‚ròr’²r+riÛî[È›Êj~zîŠêNûÈÄW62Xùnkh‚+riÊ®XiXZ^ZÙj2s ¢~z{¾Xª‹h^X{®ˆÈ>Y»NûÈÄW62Xùnkhh‰nh¹nY¹îˆÈ>Y»NXhRwÒÀ¢ö&¦V7Dw&$6öÖÖ—C¦6öÖÖ—Dö&¦V7Dw&"À¢ö&¦V7E&÷FFU&Wf–Ws¢††—2ÆævÆRÇfÆ–B“Óç¶6öç7BF—&V7F–öãÖ†—3ò~K‰nyXÂr¶†—2çFõWW$66R‚“¢~ŠxnŠy"p¢7FGW2çfÇVS×fÆ–Cò~xšKÙ>ix¾‹ÚÂr¶F—&V7F–öâ²r+rr¶ævÆRçFôf—†VBƒ"’²|++r‚õ’õ¢{ªniÙşûÈÎ[zn™JâòVçFW"zîŠêNûÈÄW62Xùnkh‚+riÊ®XiXZ^ZÙj2s ¢~xšKÙ>ix¾‹ÚÂr¶F—&V7F–öâ²r+rz{¾Xª›Êj~zk¾[ÈXéşx+h‰n‹é>XZ^Šy.[ªnûÈ‹ÛNhê^‹ù[›>ŠÎŠxn{«ş[›>™Ú.i{nŠû~y»Nhê^‹é>XZ^ûÈ’+riÊ®XiXZ^ZÙj2wÒÀ¢ö&¦V7EFööÅ&÷FFU66÷RÀ¢ö&¦V7EFööÅ&÷FFU&Wf–Ws¢††—2ÆævÆRÇfÆ–B“Óç¶6öç7BF—&V7F–öãÖ†—3ÓÓÒtRsò~ŠxnY	s¢~K‰nyXÂr¶†—0¢7FGW2çfÇVS×fÆ–Cò~xšKÙ>ix¾‹ÚÎh˜¾iøBr¶F—&V7F–öâ²r+rr¶ævÆRçFôf—†VBƒ"’²|++riÛî[È›Êj~zîŠêNûÈÄW62Xùnkh‚+riÊ®XiXZ^ZÙj2s ¢~xšKÙ>ix¾‹ÚÎh˜¾iøBr¶F—&V7F–öâ²r+r[Ù>X˜ŞŠy.[ªniziXûÈÎh¹nY¹îh‰bW62Xùnkh‚+riÊ®XiXZ^ZÙj2wÒÀ¢ö&¦V7E&÷FFT6öÖÖ—C¦6öÖÖ—Dö&¦V7E&÷FFRÀ¢ö&¦V7E&÷FFT6æ6VÆVC¢‚“Óç·7FGW2çfÇVSÒ~ix¾‹ÚÎ[{.Xùnkhh‰nŠy.[ªnK‹®™»b+riÊ®XiXZ^ZÙj2wÒÀ¢ö&¦V7E66ÆU&Wf–Ws¢††—2Æf7F÷"ÇfÆ–BÇ&V6öâ“Óç°¢7FGW2çfÇVS×fÆ–Cò~xšKÙ>{ÊiKâr²††—3ò~K‰nyXÂr¶†—3¢~YØ~XÈr’²r+rr¶f7F÷"çFôf—†VBƒB’²rXÒ+r‚õ’õ¢{ªniÙşûÈÎ[zn™JâòVçFW"zîŠêNûÈÄW62Xùnkh‚+riÊ®XiXZ^ZÙj2s ¢~xšKÙ>{ÊiKâr²††—3ò~K‰nyXÂr¶†—3¢~YØ~XÈr’²r+rr·&V6öâ²r+riÊ®XiXZ^ZÙj2wÒÀ¢VF—DÆ–æV%FööÅ66÷RÇ7F'DVF—DÆ–æV%FööÂÆW‡G'VFUFööÅ66÷RÇ7F'DW‡G'VFUFööÂÆ–ç6WEFööÅ66÷RÇ7F'D–ç6WEFööÂÆ&WfVÅFööÅ66÷RÇ7F'D&WfVÅFööÂÀ¢ö&¦V7EFööÅ66ÆU66÷RÀ¢ö&¦V7EFööÅ66ÆU&Wf–Ws¢††—2Æf7F÷"ÇfÆ–B“Óç¶6öç7BF—&V7F–öãÖ†—3ÓÓÒu…•¢sò~YØ~XÈs¢~K‰nyXÂr¶†—0¢7FGW2çfÇVS×fÆ–Cò~xšKÙ>{ÊiKîh˜¾iøBr¶F—&V7F–öâ²r+rr¶f7F÷"çFôf—†VBƒB’²rXÒ+riÛî[È›Êj~zîŠêNûÈÄW62Xùnkh‚+riÊ®XiXZ^ZÙj2s ¢~xšKÙ>{ÊiKîh˜¾iøBr¶F—&V7F–öâ²r+rŠû~K¸îKŠŞ[ø>ZInKê~h¹nXªûÈÎKùŞhÈjÚ>XŞi[ûÈƒã(	3ûÈ’+riÊ®XiXZ^ZÙj2wÒÀ¢ö&¦V7E66ÆT6öÖÖ—C¦6öÖÖ—Dö&¦V7E66ÆRÀ¢ö&¦V7E66ÆT6æ6VÆVC¢‚“Óç·7FGW2çfÇVSÒ~{ÊiKî[{.Xùnkhh‰nXŞi[K‹¢+riÊ®XiXZ^ZÙj2wÒÀ¢Æ76õ66÷S¢‚“Óâ¶æ–fTÖöFÅ&W6VçB‚“öÆ76õ6VÆV7F–öå7FFR‚“¦çVÆÂÇW'6—7FVçDÆ76ôf–Æ&ÆRÀ¢W'6—7FVçE6VÆV7F–öäÖöFS¦VffV7F—fU6VÆV7F–öäÖöFRÇW'6—7FVçE6VÆV7F–öä6öÖ&–æS§6VÆV7F–öä6öÖ&–æTÆÆ÷vVBÀ¢Æ76õ6VÆV7F–öã¢‚“ÓæF—7Æ’çfÇVSÓÓÒvö&¦V7Bs÷·6VÆV7FVC¦ö&¦V7E6VÆV7F–öâçfÇVRç6VÆV7FVBÆ†—7F÷'“¥µ×Ó§·6VÆV7FVC§6VÂçfÇVRÆ†—7F÷'“¦ÖW6…–6´†—7F÷'’çfÇVWÒÀ¢Æ76ôÇ“¦66WDÆ76õ6VÆV7F–öâÆÆ76ôf–æ—6ƒ¦f–æ—6„Æ76õ6VÆV7F–öâÀ¢6—&6ÆU66÷S¢‚“ÓçFööÂçfÇVSÓÓÒv6—&6ÆRsö6—&6ÆU6VÆV7F–öå7FFR‚“¦çVÆÂÇW'6—7FVçD6—&6ÆT÷F–öç2Æ&Vv–åW'6—7FVçD6—&6ÆRÆ6—&6ÆUFööÅ&F—W46†ævVC¦6†ævT6—&6ÆUFööÅ&F—W2Æ6—&6ÆU6VÆV7F–öã¢‚“ÓæF—7Æ’çfÇVSÓÓÒvö&¦V7Bs÷·6VÆV7FVC¦ö&¦V7E6VÆV7F–öâçfÇVRç6VÆV7FVBÆ†—7F÷'“¥µ×Ó§·6VÆV7FVC§6VÂçfÇVRÆ†—7F÷'“¦ÖW6…–6´†—7F÷'’çfÇVWÒÀ¢6—&6ÆTÇ“¦66WD6—&6ÆU6VÆV7F–öâÆ6—&6ÆTf–æ—6ƒ¦f–æ—6„6—&6ÆU6VÆV7F–öâÆ6—&6ÆT'VFvWC¦ÖW76vSÓç·7FGW2çfÇVSÖÖW76vWÒÀ¢&÷÷'F–öæÄ7F—fS¢‚“Óâ&÷÷'F–öæÅ6W76–öâçfÇVRÀ¢&÷÷'F–öæÅ&VG“¢‚“Óç&÷÷'F–öæÅ6W76–öâçfÇVSòç†6SÓÓÒu$TE’rÀ¢&÷÷'F–öæÅv†VVÂÇ&÷÷'F–öæÄ6æ6VÃ§&V6öãÓç&÷÷'F–öæÄ6öçG&öÆÆW"æ6æ6VÂ‡&V6öçÇÂvW66Rr’À¢&÷÷'F–öæÄFVÇF¦CÓç&÷÷'F–öæÄ6öçG&öÆÆW"æÖ÷fR†B’Ç&÷÷'F–öæÄ6öÖÖ—C¢‚“Óçfö–B&÷÷'F–öæÄ6öçG&öÆÆW"æ6öæf—&Ò‚’À¢¶æ–fTfVVF&6³§FW‡CÓç·7FGW2çfÇVS×FW‡GÒÆ¶æ–fT6æ6VÆVC§7F÷¶æ–fRÆ¶æ–fT6öÖÖ—C§w&—FT¶æ–fRÆ6öçFW‡DÖVçS¦÷VäÖW6„6öçFW‡BÆö&¦V7D6öçFW‡DÖVçS¦÷Väö&¦V7D6öçFW‡BÇÆ6T7W'6÷#§Æ6T7W'6÷$g&öÕf–WrÆ6åÆ6T7W'6÷#¢‚“Óæ6åÆ6T7W'6÷"çfÇVRbb7W'6÷$F–ÆörçfÇVRbb6æF–ÆörçfÇVRbb–ç6WD7F—fRçfÇVRÆÆ–æV%ö–çFW#¢†ÇÇ6†–gB“ÓæGWÆ–6FUÆ6VÖVçBçfÇVSöGWÆ–6FUÆ6VÖVçEö–çFW"†ÇÇ6†–gB“¦W‡G'VFTvW7GW&RçfÇVSöW‡G'VFUö–çFW$WfVçB†ÇÇ6†–gB“§6Æ–FUfW'FW„vW7GW&RçfÇVS÷6Æ–FUfW'FW…ö–çFW"†Ç“¦–ç6WDvW7GW&RçfÇVSö–ç6WEö–çFW$WfVçB†Ç“¦Æ–æV%ö–çFW"†Ç’ÆÆ–æV$7F—fS¢‚“ÓâçVÖW&–5G&ç6f÷&ÒçfÇVWÇÂ–ç6WDvW7GW&RçfÇVWÇÂ6Æ–FUfW'FW„vW7GW&RçfÇVWÇÂW‡G'VFTvW7GW&RçfÇVWÇÂGWÆ–6FUÆ6VÖVçBçfÇVRÆÆ–æV%v†VVÃ¦–ç6WEv†VVÂÆw&$6æ6VÆVC¢‚“Óç·7FGW2çfÇVSÒ~z{¾Xª[{.Xùnkhh‰n‹yŞzk¾K‹®™»bwÒÆ&÷ƒ¦&÷…6VÆV7F–öâÆ6æ6VÄ&÷‚Æö&¦V7D&÷…66÷RÆö&¦V7D&÷„Ç’Æ&Vv–åW'6—7FVçD&÷‚Æf–æ—6…W'6—7FVçD&÷„6Æ–6²Ç6Æ–FS§6Æ–FT7WBÆ÷&&—E7F'FVC¢‡Æ¶W“Òv—6òr“Óç¶6ÖW&çfÇVSÖ¶W“·&ö¦V7F–öâçfÇVS×ÒÆv—¦Öó¦Óç¶v—¦ÖòçfÇVSÖ×Ò—Ö6F6‚†R—¶W'"çfÇVSÒ~izk9^Y
-şXª‚vV$tÂ.ûÉ¢r¶RæÖW76vWĞ¢G'—¶v—B&Vg&W6‚‚“·7FGW2çfÇVSÒt&ÆVæFW"[{.‹ùîhêRwÖ6F6‚†R—¶W'"çfÇVSÖRæÖW76vWĞ¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v¶W–F÷vârÆ¶W–&ö&B¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆö&¦V7DFVÆWFT–çFW''WB“·v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆö&¦V7DFVÆWFT–çFW''WB¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–ç6WD&ÇW"¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆÆö÷&ÇW"¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ¶æ–fT&ÇW"¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆÆ76ô&ÇW"¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆÆ76ô&ÇW"¢v–æF÷ræFDWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÆÆ76ô÷WG6–FRÇG'VR¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ6—&6ÆT&ÇW"¢v–æF÷ræFDWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÆ6—&6ÆT÷WG6–FRÇG'VR¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÇ&÷÷'F–öæÄ&ÇW"¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÇ&÷÷'F–öæÅv–æF÷u&W6—¦R¢v–æF÷ræFDWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÇ&÷÷'F–öæÄ÷WG6–FRÇG'VR¢v–æF÷ræFDWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÆ¶æ–fT÷WG6–FRÇG'VR¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ6æ6VÅF÷öÆöw”öå&W6—¦R¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ6Æ÷6Tw&–Df–ÆÂ¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ6Æ÷6Tw&–Df–ÆÂ¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ6Æ÷6UfW'FW„&WfVÂ¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ6Æ÷6UfW'FW„&WfVÂ¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WE6‡&–æ´fGFVâ¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WE6‡&–æ´fGFVâ¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WD&—6V7B¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WD&—6V7B¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WE7†W&R¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WE7†W&R¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WDW‡G'VFTæ÷&ÖÇ2¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WDW‡G'VFTæ÷&ÖÇ2¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WE7Æ—DæöçÆæ"¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WE7Æ—DæöçÆæ"¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WDFVÆWFTÆö÷6R¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WDFVÆWFTÆö÷6R¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WDFVvVæW&FTF—76öÇfR¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WDFVvVæW&FTF—76öÇfR¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WE6öÆ–F–g”f6W2¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WE6öÆ–F–g”f6W2¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WE7–åv—&R¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WE7–åv—&R¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WD÷WG6WB¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WD÷WG6WB¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ6Æ÷6T–æF—f–GVÄW‡G'VFR¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ6Æ÷6T–æF—f–GVÄW‡G'VFR¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ6Æ÷6T–æF—f–GVÄ–ç6WB¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ6Æ÷6T–æF—f–GVÄ–ç6WB¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WD6†V6¶W%6VÆV7F–öâ¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WD6†V6¶W%6VÆV7F–öâ¢v–æF÷ræFDWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÆ–ç6WD÷WFW%ö–çFW"ÇG'VR¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆF—6Ö—756æöå&W6—¦R¢F–6¶W#×6WD–çFW'fÂ†7–æ2‚“Óç°¢–b†'W7’çfÇVWÇÆFö7VÖVçBæ†–FFVâ—&WGW&à¢G'—°¢6öç7B#Öv—B’‚rö’÷fW'6–öâr¢–b‚'W7’çfÇVRbb‚öæÆ–æRçfÇVWÇÇ"ç&Wf—6–öâÓ×7FFRçfÇVSòç&Wf—6–öâ’—°¢'W7’çfÇVS×G'VP¢G'—¶v—B&Vg&W6‚‚“¶W'"çfÇVSÒrs·7FGW2çfÇVSÒ~[{.YÎjÚR&ÆVæFW"wÖf–æÆÇ—¶'W7’çfÇVSÖfÇ6WĞ¢Ğ¢Ö6F6‡¶öæÆ–æRçfÇVSÖfÇ6S·7FGW2çfÇVSÒ~‹ùîhê^KŠŞijŞûÈÎzØ[è^h.ZHÒwĞ¢ÒÃ##§Ò§vF6‚…¶ÖW6‚Â‚“Óç7FFRçfÇVSòç&Wf—6–öâÇfW'FW„w&÷WFö7VÖVçDWö6‚Çv÷&·76RÆF—7Æ’ÆÖöFRÇ6†F–ærÇ‡&’ÇFööÂÀ¢&Wf–Wv–ærÆ–ä6ÖW&ÆÆö6ÅF&vWBÆ'W7’Æö&¦V7E6VÆV7F–öâÆ÷W&æEv—&UÒÂ‚“Óç°¢–b†¶æ–fU66÷RçfÇVR—7F÷¶æ–fR‚~{Én‹éˆÈ>Y»Nh‰nŠxnY»î[{.XùXÉnûÈÎXÙ^™Ú.Xˆ~X›.[{.Xùnkh8"r§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6„ÖFW&–Ä7&VFT&–æE66÷R‚§vF6‚†w&–Df–ÆÄVÆ–v–&ÆRÇfÇVSÓç¶–b†w&–Df–ÆÄ÷VâçfÇVRbb6ÖTw&–E66÷R†w&–Df–ÆÅ6W76–öâçfÇVRÇfÇVRç66÷R’–6Æ÷6Tw&–Df–ÆÂ‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‡fW'FW„&WfVÄVÆ–v–&ÆRÇfÇVSÓç¶–b‡fW'FW„&WfVÄ÷VâçfÇVRbb6ÖUfW'FW„&WfVÅ66÷R‡fW'FW„&WfVÅ6W76–öâçfÇVRÇfÇVRç66÷R’–6Æ÷6UfW'FW„&WfVÂ‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÇ7†W&T÷VâçfÇVRÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVRÇ7Æ—DæöçÆæ$÷VâçfÇVRÆFVÆWFTÆö÷6T÷VâçfÇVRÆFVvVæW&FTF—76öÇfT÷VâçfÇVRÇ6öÆ–F–g”f6W4÷VâçfÇVRÇ7–åv—&T÷VâçfÇVRÆ÷WG6WD÷VâçfÇVUÒÀ¢‚“Óç·fW'FW„&WfVÅ&V6V—DvVæW&F–öâ²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‡6‡&–æ´fGFVäVÆ–v–&ÆRÇfÇVSÓç¶–b‡6‡&–æ´fGFVä÷VâçfÇVRbb6ÖU6‡&–æ´fGFVå66÷R‡6‡&–æ´fGFVå6W76–öâçfÇVRÇfÇVRç66÷R’–6Æ÷6U6‡&–æ´fGFVâ‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÀ¢&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÇFööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÆ–æF—f–GVÄ–ç6WD÷VâçfÇVRÆ6†V6¶W$÷VâçfÇVRÆ&—6V7D÷VâçfÇVRÇ7†W&T÷VâçfÇVRÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVRÇ7Æ—DæöçÆæ$÷VâçfÇVRÆFVÆWFTÆö÷6T÷VâçfÇVRÆFVvVæW&FTF—76öÇfT÷VâçfÇVRÇ6öÆ–F–g”f6W4÷VâçfÇVRÇ7–åv—&T÷VâçfÇVRÆ÷WG6WD÷VâçfÇVUÒÀ¢‚“Óç·6‡&–æ´fGFVå&V6V—DvVæW&F–öâ²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†&—6V7DVÆ–v–&ÆRÇfÇVSÓç¶–b†&—6V7D÷VâçfÇVRbb6ÖT&—6V7E66÷R†&—6V7E6W76–öâçfÇVRÇfÇVR’–6Æ÷6T&—6V7B‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÀ¢&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÇFööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÆ–æF—f–GVÄ–ç6WD÷VâçfÇVRÆ6†V6¶W$÷VâçfÇVRÇ6‡&–æ´fGFVä÷VâçfÇVRÇ7†W&T÷VâçfÇVRÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVRÇ7Æ—DæöçÆæ$÷VâçfÇVRÆFVÆWFTÆö÷6T÷VâçfÇVRÆFVvVæW&FTF—76öÇfT÷VâçfÇVRÇ6öÆ–F–g”f6W4÷VâçfÇVRÇ7–åv—&T÷VâçfÇVRÆ÷WG6WD÷VâçfÇVUÒÀ¢‚“Óç¶&—6V7DvVæW&F–öâ²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‡7†W&TVÆ–v–&ÆRÇfÇVSÓç¶–b‡7†W&T÷VâçfÇVRbb6ÖU7†W&U66÷R‡7†W&U6W76–öâçfÇVRÇfÇVR’–6Æ÷6U7†W&R‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÀ¢—f÷DÖöFRçfÇVRÆ7W'6÷%v÷&ÆBçfÇVRÇ&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÇFööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÇ&÷÷'F–öæÄöâçfÇVRÀ¢ö&¦V7E6VÆV7F–öâçfÇVRÆö&¦V7E–6¶VBçfÇVRÆÖöFVÄÆö6¶VBçfÇVRÀ¢–æF—f–GVÄ–ç6WD÷VâçfÇVRÆ6†V6¶W$÷VâçfÇVRÇ6‡&–æ´fGFVä÷VâçfÇVRÆ&—6V7D÷VâçfÇVRÆw&–Df–ÆÄ÷VâçfÇVRÇfW'FW„&WfVÄ÷VâçfÇVRÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVRÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVRÇ7Æ—DæöçÆæ$÷VâçfÇVRÆFVÆWFTÆö÷6T÷VâçfÇVRÆFVvVæW&FTF—76öÇfT÷VâçfÇVRÇ6öÆ–F–g”f6W4÷VâçfÇVRÇ7–åv—&T÷VâçfÇVRÆ÷WG6WD÷VâçfÇVUÒÀ¢‚“Óç·7†W&U&V6V—DWö6‚²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦öåVæÖ÷VçFVB‚‚“Óç·7†W&U&V6V—DWö6‚²·Ò§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÀ¢&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÇFööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÆö&¦V7E–6¶VBçfÇVRÆÖöFVÄÆö6¶VBçfÇVRÀ¢&Vv–öåVæF–ærçfÇVRÆçVÖW&–5G&ç6f÷&ÒçfÇVRÆ–ç6WD7F—fRçfÇVRÆW‡G'VFT7F—fRçfÇVRÇ6Æ–FUfW'FW„7F—fRçfÇVRÆGWÆ–6FTVÆVÖVçG47F—fRçfÇVRÀ¢GWÆ–6FUÆ6VÖVçBçfÇVRÆ¶æ–fU66÷RçfÇVRÇ&÷÷'F–öæÅ6W76–öâçfÇVRÆÖW6„6öçFW‡D÷VâçfÇVRÆÖöFVÆ–ætÖVçRçfÇVRÆ÷6V&6„÷VâçfÇVRÀ¢w&–Df–ÆÄ÷VâçfÇVRÇfW'FW„&WfVÄ÷VâçfÇVRÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVRÆ–æF—f–GVÄ–ç6WD÷VâçfÇVRÆ6†V6¶W$÷VâçfÇVRÇ6‡&–æ´fGFVä÷VâçfÇVRÀ¢&—6V7D÷VâçfÇVRÇ7†W&T÷VâçfÇVRÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVRÇ7Æ—DæöçÆæ$÷VâçfÇVRÆFVÆWFTÆö÷6T÷VâçfÇVRÆFVvVæW&FTF—76öÇfT÷VâçfÇVRÇ6öÆ–F–g”f6W4÷VâçfÇVRÇ7–åv—&T÷VâçfÇVRÆ÷WG6WD÷VâçfÇVUÒÂ‚“Óç·Ææ&—¦Tf6W5&V6V—DvVæW&F–öâ²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦öåVæÖ÷VçFVB‚‚“Óç·Ææ&—¦Tf6W5&V6V—DvVæW&F–öâ²·Ò§vF6‚‡7Æ—DæöçÆæ$VÆ–v–&ÆRÇfÇVSÓç¶–b‡7Æ—DæöçÆæ$÷VâçfÇVRbb6ÖU7Æ—DæöçÆæ%66÷R‡7Æ—DæöçÆæ%6W76–öâçfÇVRÇfÇVRç66÷R’–6Æ÷6U7Æ—DæöçÆæ"‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÀ¢&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÇFööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÆö&¦V7E–6¶VBçfÇVRÆÖöFVÄÆö6¶VBçfÇVRÀ¢&Vv–öåVæF–ærçfÇVRÆçVÖW&–5G&ç6f÷&ÒçfÇVRÆ–ç6WD7F—fRçfÇVRÆW‡G'VFT7F—fRçfÇVRÇ6Æ–FUfW'FW„7F—fRçfÇVRÆGWÆ–6FTVÆVÖVçG47F—fRçfÇVRÀ¢GWÆ–6FUÆ6VÖVçBçfÇVRÆ¶æ–fU66÷RçfÇVRÇ&÷÷'F–öæÅ6W76–öâçfÇVRÆÖW6„6öçFW‡D÷VâçfÇVRÆÖöFVÆ–ætÖVçRçfÇVRÆ÷6V&6„÷VâçfÇVRÀ¢w&–Df–ÆÄ÷VâçfÇVRÇfW'FW„&WfVÄ÷VâçfÇVRÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVRÆ–æF—f–GVÄ–ç6WD÷VâçfÇVRÆ6†V6¶W$÷VâçfÇVRÇ6‡&–æ´fGFVä÷VâçfÇVRÀ¢&—6V7D÷VâçfÇVRÇ7†W&T÷VâçfÇVRÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVRÆFVÆWFTÆö÷6T÷VâçfÇVRÆFVvVæW&FTF—76öÇfT÷VâçfÇVRÇ6öÆ–F–g”f6W4÷VâçfÇVRÇ7–åv—&T÷VâçfÇVRÆ÷WG6WD÷VâçfÇVUÒÀ¢‚“Óç·7Æ—DæöçÆæ%&V6V—DvVæW&F–öâ²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦öåVæÖ÷VçFVB‚‚“Óç·7Æ—DæöçÆæ%&V6V—DvVæW&F–öâ²·Ò §vF6‚†FVÆWFTÆö÷6TVÆ–v–&ÆRÇfÇVSÓç¶–b†FVÆWFTÆö÷6T÷VâçfÇVRbb6ÖTFVÆWFTÆö÷6U66÷R†FVÆWFTÆö÷6U6W76–öâçfÇVRÇfÇVRç66÷R’–6Æ÷6TFVÆWFTÆö÷6R‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÀ¢&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÇFööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÆö&¦V7E–6¶VBçfÇVRÆÖöFVÄÆö6¶VBçfÇVRÀ¢&Vv–öåVæF–ærçfÇVRÆçVÖW&–5G&ç6f÷&ÒçfÇVRÆ–ç6WD7F—fRçfÇVRÆW‡G'VFT7F—fRçfÇVRÇ6Æ–FUfW'FW„7F—fRçfÇVRÆGWÆ–6FTVÆVÖVçG47F—fRçfÇVRÀ¢GWÆ–6FUÆ6VÖVçBçfÇVRÆ¶æ–fU66÷RçfÇVRÇ&÷÷'F–öæÅ6W76–öâçfÇVRÆÖW6„6öçFW‡D÷VâçfÇVRÆÖöFVÆ–ætÖVçRçfÇVRÆ÷6V&6„÷VâçfÇVRÀ¢w&–Df–ÆÄ÷VâçfÇVRÇfW'FW„&WfVÄ÷VâçfÇVRÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVRÆ–æF—f–GVÄ–ç6WD÷VâçfÇVRÆ6†V6¶W$÷VâçfÇVRÇ6‡&–æ´fGFVä÷VâçfÇVRÀ¢&—6V7D÷VâçfÇVRÇ7†W&T÷VâçfÇVRÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVRÇ7Æ—DæöçÆæ$÷VâçfÇVRÆFVvVæW&FTF—76öÇfT÷VâçfÇVRÇ6öÆ–F–g”f6W4÷VâçfÇVRÇ7–åv—&T÷VâçfÇVRÆ÷WG6WD÷VâçfÇVUÒÀ¢‚“Óç¶FVÆWFTÆö÷6U&V6V—DvVæW&F–öâ²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦öåVæÖ÷VçFVB‚‚“Óç¶FVÆWFTÆö÷6U&V6V—DvVæW&F–öâ²·Ò§vF6‚†FVvVæW&FTF—76öÇfTVÆ–v–&ÆRÇfÇVSÓç¶–b†FVvVæW&FTF—76öÇfT÷VâçfÇVRbb6ÖTFVvVæW&FTF—76öÇfU66÷R†FVvVæW&FTF—76öÇfU6W76–öâçfÇVRÇfÇVRç66÷R’–6Æ÷6TFVvVæW&FTF—76öÇfR‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÀ¢&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÇFööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÆö&¦V7E–6¶VBçfÇVRÆÖöFVÄÆö6¶VBçfÇVRÀ¢&Vv–öåVæF–ærçfÇVRÆçVÖW&–5G&ç6f÷&ÒçfÇVRÆ–ç6WD7F—fRçfÇVRÆW‡G'VFT7F—fRçfÇVRÇ6Æ–FUfW'FW„7F—fRçfÇVRÆGWÆ–6FTVÆVÖVçG47F—fRçfÇVRÀ¢GWÆ–6FUÆ6VÖVçBçfÇVRÆ¶æ–fU66÷RçfÇVRÇ&÷÷'F–öæÅ6W76–öâçfÇVRÆÖW6„6öçFW‡D÷VâçfÇVRÆÖöFVÆ–ætÖVçRçfÇVRÆ÷6V&6„÷VâçfÇVRÀ¢w&–Df–ÆÄ÷VâçfÇVRÇfW'FW„&WfVÄ÷VâçfÇVRÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVRÆ–æF—f–GVÄ–ç6WD÷VâçfÇVRÆ6†V6¶W$÷VâçfÇVRÇ6‡&–æ´fGFVä÷VâçfÇVRÀ¢&—6V7D÷VâçfÇVRÇ7†W&T÷VâçfÇVRÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVRÇ7Æ—DæöçÆæ$÷VâçfÇVRÆFVÆWFTÆö÷6T÷VâçfÇVRÇ6öÆ–F–g”f6W4÷VâçfÇVRÇ7–åv—&T÷VâçfÇVRÆ÷WG6WD÷VâçfÇVUÒÀ¢‚“Óç¶FVvVæW&FTF—76öÇfU&V6V—DvVæW&F–öâ²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦öåVæÖ÷VçFVB‚‚“Óç¶FVvVæW&FTF—76öÇfU&V6V—DvVæW&F–öâ²·Ò§vF6‚‡6öÆ–F–g”f6W4VÆ–v–&ÆRÇfÇVSÓç¶–b‡6öÆ–F–g”f6W4÷VâçfÇVRbb6ÖU6öÆ–F–g”f6W566÷R‡6öÆ–F–g”f6W56W76–öâçfÇVRÇfÇVRç66÷R’–6Æ÷6U6öÆ–F–g”f6W2‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÀ¢&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÇFööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÆö&¦V7E–6¶VBçfÇVRÆÖöFVÄÆö6¶VBçfÇVRÀ¢&Vv–öåVæF–ærçfÇVRÆçVÖW&–5G&ç6f÷&ÒçfÇVRÆ–ç6WD7F—fRçfÇVRÆW‡G'VFT7F—fRçfÇVRÇ6Æ–FUfW'FW„7F—fRçfÇVRÆGWÆ–6FTVÆVÖVçG47F—fRçfÇVRÀ¢GWÆ–6FUÆ6VÖVçBçfÇVRÆ¶æ–fU66÷RçfÇVRÇ&÷÷'F–öæÅ6W76–öâçfÇVRÆÖW6„6öçFW‡D÷VâçfÇVRÆÖöFVÆ–ætÖVçRçfÇVRÆ÷6V&6„÷VâçfÇVRÀ¢w&–Df–ÆÄ÷VâçfÇVRÇfW'FW„&WfVÄ÷VâçfÇVRÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVRÆ–æF—f–GVÄ–ç6WD÷VâçfÇVRÆ6†V6¶W$÷VâçfÇVRÇ6‡&–æ´fGFVä÷VâçfÇVRÀ¢&—6V7D÷VâçfÇVRÇ7†W&T÷VâçfÇVRÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVRÇ7Æ—DæöçÆæ$÷VâçfÇVRÆFVÆWFTÆö÷6T÷VâçfÇVRÆFVvVæW&FTF—76öÇfT÷VâçfÇVRÇ7–åv—&T÷VâçfÇVRÆ÷WG6WD÷VâçfÇVUÒÀ¢‚“Óç·6öÆ–F–g”f6W4Wö6‚²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦öåVæÖ÷VçFVB‚‚“Óç·6öÆ–F–g”f6W4Wö6‚²·Ò§vF6‚†÷WG6WDVÆ–v–&ÆRÇfÇVSÓç¶–b†÷WG6WD÷VâçfÇVRbb6ÖT÷WG6WE66÷R†÷WG6WE6W76–öâçfÇVRÇfÇVR’–6Æ÷6T÷WG6WB‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÀ¢&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÇFööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÆö&¦V7E–6¶VBçfÇVRÆÖöFVÄÆö6¶VBçfÇVRÀ¢&Vv–öåVæF–ærçfÇVRÆçVÖW&–5G&ç6f÷&ÒçfÇVRÆ–ç6WD7F—fRçfÇVRÆW‡G'VFT7F—fRçfÇVRÇ6Æ–FUfW'FW„7F—fRçfÇVRÆGWÆ–6FTVÆVÖVçG47F—fRçfÇVRÀ¢GWÆ–6FUÆ6VÖVçBçfÇVRÆ¶æ–fU66÷RçfÇVRÇ&÷÷'F–öæÅ6W76–öâçfÇVRÆÖW6„6öçFW‡D÷VâçfÇVRÆÖöFVÆ–ætÖVçRçfÇVRÆ÷6V&6„÷VâçfÇVRÀ¢w&–Df–ÆÄ÷VâçfÇVRÇfW'FW„&WfVÄ÷VâçfÇVRÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVRÆ–æF—f–GVÄ–ç6WD÷VâçfÇVRÆ6†V6¶W$÷VâçfÇVRÇ6‡&–æ´fGFVä÷VâçfÇVRÀ¢&—6V7D÷VâçfÇVRÇ7†W&T÷VâçfÇVRÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVRÇ7Æ—DæöçÆæ$÷VâçfÇVRÆFVÆWFTÆö÷6T÷VâçfÇVRÆFVvVæW&FTF—76öÇfT÷VâçfÇVRÀ¢6öÆ–F–g”f6W4÷VâçfÇVRÇ7–åv—&T÷VâçfÇVUÒÀ¢‚“Óç¶÷WG6WDvVæW&F–öâ²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦öåVæÖ÷VçFVB‚‚“Óç¶÷WG6WDvVæW&F–öâ²·Ò§vF6‚†–æF—f–GVÄW‡G'VFTVÆ–v–&ÆRÇfÇVSÓç¶–b†–æF—f–GVÄW‡G'VFT÷VâçfÇVRbb6ÖT–æF—f–GVÄW‡G'VFU66÷R†–æF—f–GVÄW‡G'VFU6W76–öâçfÇVRÇfÇVRç66÷R’–6Æ÷6T–æF—f–GVÄW‡G'VFR‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†6†V6¶W$VÆ–v–&ÆRÇfÇVSÓç¶–b†6†V6¶W$÷VâçfÇVRbb6ÖT6†V6¶W%66÷R†6†V6¶W%6W76–öâçfÇVRÇfÇVRç66÷R’–6Æ÷6T6†V6¶W%6VÆV7F–öâ‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚…·6VÂÆÖW6…–6´†—7F÷'’ÆÖöFRÆF—7Æ’ÇFööÂÆæÖRÇv÷&·76RÇ&Wf–Wv–ærÆ–ä6ÖW&ÆÆö6ÅF&vWBÆ'W7’ÆöæÆ–æRÇVæF–ætg&ÖRÀ¢ÖW6„6öçFW‡D÷VâÆÖöFVÆ–ætÖVçRÆ÷6V&6„÷VâÇfW'FW„w&÷WFö7VÖVçDWö6‚ÆÖW6‚Æ6åF÷öÆöw•&Wf–WrÀ¢–ç6WD7F—fRÆW‡G'VFT7F—fRÇ6Æ–FUfW'FW„7F—fRÆGWÆ–6FTVÆVÖVçG47F—fRÆGWÆ–6FUÆ6VÖVçBÆ¶æ–fU66÷RÇ&÷÷'F–öæÅ6W76–öâÀ¢w&–Df–ÆÄ÷VâÇfW'FW„&WfVÄ÷VâÆ–æF—f–GVÄW‡G'VFT÷VâÆ–æF—f–GVÄ–ç6WD÷VâÇ6‡&–æ´fGFVä÷VâÆ&—6V7D÷VâÇ7†W&T÷VâÆW‡G'VFTæ÷&ÖÇ4÷VâÇ7Æ—DæöçÆæ$÷VâÆFVÆWFTÆö÷6T÷VâÆFVvVæW&FTF—76öÇfT÷VâÇ6öÆ–F–g”f6W4÷VâÇ7–åv—&T÷VâÆ÷WG6WD÷VâÂ‚“Óç7FFRçfÇVSòç&Wf—6–öåÒÂ‚“Óç¶6†V6¶W$Wö6‚²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦öåVæÖ÷VçFVB‚‚“Óç¶6†V6¶W$Wö6‚²·Ò§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÇ7†W&T÷VâçfÇVRÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVRÇ7Æ—DæöçÆæ$÷VâçfÇVRÆFVÆWFTÆö÷6T÷VâçfÇVRÆFVvVæW&FTF—76öÇfT÷VâçfÇVRÇ6öÆ–F–g”f6W4÷VâçfÇVRÇ7–åv—&T÷VâçfÇVRÆ÷WG6WD÷VâçfÇVUÒÀ¢‚“Óç¶–æF—f–GVÄW‡G'VFU&V6V—DvVæW&F–öâ²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†–æF—f–GVÄ–ç6WDVÆ–v–&ÆRÇfÇVSÓç¶–b†–æF—f–GVÄ–ç6WD÷VâçfÇVRbb6ÖT–æF—f–GVÄ–ç6WE66÷R†–æF—f–GVÄ–ç6WE6W76–öâçfÇVRÇfÇVRç66÷R’–6Æ÷6T–æF—f–GVÄ–ç6WB‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÀ¢&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÇVæF–ætg&ÖRçfÇVRÇFööÂçfÇVRÆ6†V6¶W$÷VâçfÇVRÇ6‡&–æ´fGFVä÷VâçfÇVRÆ&—6V7D÷VâçfÇVRÇ7†W&T÷VâçfÇVRÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVRÇ7Æ—DæöçÆæ$÷VâçfÇVRÆFVÆWFTÆö÷6T÷VâçfÇVRÆFVvVæW&FTF—76öÇfT÷VâçfÇVRÇ6öÆ–F–g”f6W4÷VâçfÇVRÇ7–åv—&T÷VâçfÇVRÆ÷WG6WD÷VâçfÇVUÒÀ¢‚“Óç¶–æF—f–GVÄ–ç6WE&V6V—DvVæW&F–öâ²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†W‡G'VFTæ÷&ÖÇ4VÆ–v–&ÆRÇfÇVSÓç¶–b†W‡G'VFTæ÷&ÖÇ4÷VâçfÇVRbb6ÖTW‡G'VFTæ÷&ÖÇ566÷R†W‡G'VFTæ÷&ÖÇ56W76–öâçfÇVRÇfÇVRç66÷R’–6Æ÷6TW‡G'VFTæ÷&ÖÇ2‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÀ¢&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÇFööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÆ–æF—f–GVÄ–ç6WD÷VâçfÇVRÆ6†V6¶W$÷VâçfÇVRÇ6‡&–æ´fGFVä÷VâçfÇVRÆ&—6V7D÷VâçfÇVRÇ7†W&T÷VâçfÇVRÇ7Æ—DæöçÆæ$÷VâçfÇVRÆFVÆWFTÆö÷6T÷VâçfÇVRÆFVvVæW&FTF—76öÇfT÷VâçfÇVRÇ6öÆ–F–g”f6W4÷VâçfÇVRÇ7–åv—&T÷VâçfÇVRÆ÷WG6WD÷VâçfÇVUÒÀ¢‚“Óç¶W‡G'VFTæ÷&ÖÇ5&V6V—DvVæW&F–öâ²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‡7–åv—&TVÆ–v–&ÆRÇfÇVSÓç¶–b‡7–åv—&T÷VâçfÇVRbb6ÖU7–åv—&U66÷R‡7–åv—&U6W76–öâçfÇVRÇfÇVRç66÷R’–6Æ÷6U7–åv—&R‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÀ¢&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÇFööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÆö&¦V7E–6¶VBçfÇVRÆÖöFVÄÆö6¶VBçfÇVRÀ¢&Vv–öåVæF–ærçfÇVRÆçVÖW&–5G&ç6f÷&ÒçfÇVRÆ–ç6WD7F—fRçfÇVRÆW‡G'VFT7F—fRçfÇVRÇ6Æ–FUfW'FW„7F—fRçfÇVRÆGWÆ–6FTVÆVÖVçG47F—fRçfÇVRÀ¢GWÆ–6FUÆ6VÖVçBçfÇVRÆ¶æ–fU66÷RçfÇVRÇ&÷÷'F–öæÅ6W76–öâçfÇVRÆÖW6„6öçFW‡D÷VâçfÇVRÆÖöFVÆ–ætÖVçRçfÇVRÆ÷6V&6„÷VâçfÇVRÀ¢w&–Df–ÆÄ÷VâçfÇVRÇfW'FW„&WfVÄ÷VâçfÇVRÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVRÆ–æF—f–GVÄ–ç6WD÷VâçfÇVRÆ6†V6¶W$÷VâçfÇVRÇ6‡&–æ´fGFVä÷VâçfÇVRÀ¢&—6V7D÷VâçfÇVRÇ7†W&T÷VâçfÇVRÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVRÇ7Æ—DæöçÆæ$÷VâçfÇVRÆFVÆWFTÆö÷6T÷VâçfÇVRÆFVvVæW&FTF—76öÇfT÷VâçfÇVRÇ6öÆ–F–g”f6W4÷VâçfÇVRÆ÷WG6WD÷VâçfÇVUÒÀ¢‚“Óç·7–åv—&U&V6V—DvVæW&F–öâ²·ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦öåVæÖ÷VçFVB‚‚“Óç·7–åv—&U&V6V—DvVæW&F–öâ²·Ò§vF6‚…¶ÖFW&–Å6Æ÷Df6U6VÆV7F–öâÇv÷&·76RÇ&÷F"Æö&¦V7E6VÆV7F–öåÒÂ‚“ÓæÖFW&–Å6Æ÷Df6W5&VFW"æ–çfÆ–FFR‚’Ç¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†ÖFW&–ÄÆ–æ´ÖöFTVÆ–v–&ÆRÆVÆ–v–&ÆSÓç°¢–b†ÖFW&–ÄÆ–æ´ÖöFT÷VâçfÇVRbbÖFW&–ÄÆ–æ´ÖöFT6öæf—&ÖF–öä7W'&VçB†ÖFW&–ÄÆ–æ´ÖöFU6W76–öâçfÇVRÆVÆ–v–&ÆR’¢ÖFW&–ÄÆ–æ´ÖöFU7FÆRçfÇVS×G'VP§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†ÖFW&–Å&VæÖTVÆ–v–&ÆRÆVÆ–v–&ÆSÓç°¢–b†ÖFW&–Å&VæÖT÷VâçfÇVRbb6ÖTÖFW&–Å&VæÖU66÷R†ÖFW&–Å&VæÖU6W76–öâçfÇVRÆVÆ–v–&ÆRç66÷R’¢ÖFW&–Å&VæÖU7FÆRçfÇVS×G'VP§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†ÖFW&–Å&VÖ÷fTVÆ–v–&ÆRÆVÆ–v–&ÆSÓç°¢–b†ÖFW&–Å&VÖ÷fT÷VâçfÇVRbb6ÖTÖFW&–Å&VÖ÷fU66÷R†ÖFW&–Å&VÖ÷fU6W76–öâçfÇVRÆVÆ–v–&ÆRç66÷R’¢ÖFW&–Å&VÖ÷fU7FÆRçfÇVS×G'VP§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦öåVæÖ÷VçFVB‚‚“Óç¶–çfÆ–FFTÖFW&–Ä&–æD6FÆör‚“¶–çfÆ–FFTÖFW&–ÄGF6„6FÆör‚“·gòæ6æ6VÄÆ76õ6VÆV7B‚“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆÆ76ô&ÇW"“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆÆ76ô&ÇW"“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÆÆ76ô÷WG6–FRÇG'VR“·gòæf–æ—6„6—&6ÆU6VÆV7B‚“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ6—&6ÆT&ÇW"“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÆ6—&6ÆT÷WG6–FRÇG'VR“·&÷÷'F–öæÄ6öçG&öÆÆW"æ6æ6VÂ‚“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÇ&÷÷'F–öæÄ&ÇW"“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÇ&÷÷'F–öæÅv–æF÷u&W6—¦R“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÇ&÷÷'F–öæÄ÷WG6–FRÇG'VR“¶ÖFW&–Å6Æ÷Df6W5&VFW"æ–çfÆ–FFR‚“¶–ç6WEVWVRæ–çfÆ–FFR‚“¶W‡G'VFUVWVRæ–çfÆ–FFR‚“¶GWÆ–6FTVÆVÖVçG5VWVRæ–çfÆ–FFR‚“·7Æ—EVWVRæ–çfÆ–FFR‚“¶'&–FvUVWVRæ–çfÆ–FFR‚“¶f–ÆÅVWVRæ–çfÆ–FFR‚“·G&–æwVÆFUVWVRæ–çfÆ–FFR‚“·G&•—%VWVRæ–çfÆ–FFR‚“¶6ÆV$–çFW'fÂ‡F–6¶W"“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v¶W–F÷vârÆ¶W–&ö&B“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–ç6WD&ÇW"“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆÆö÷&ÇW"“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ¶æ–fT&ÇW"“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÆ¶æ–fT÷WG6–FRÇG'VR“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ6æ6VÅF÷öÆöw”öå&W6—¦R“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ6Æ÷6Tw&–Df–ÆÂ“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ6Æ÷6Tw&–Df–ÆÂ“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ6Æ÷6UfW'FW„&WfVÂ“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ6Æ÷6UfW'FW„&WfVÂ“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WE6‡&–æ´fGFVâ“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WE6‡&–æ´fGFVâ“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WD&—6V7B“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WD&—6V7B“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WE7†W&R“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WE7†W&R“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WDW‡G'VFTæ÷&ÖÇ2“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WDW‡G'VFTæ÷&ÖÇ2“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WE7Æ—DæöçÆæ"“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WE7Æ—DæöçÆæ"“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WDFVÆWFTÆö÷6R“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WDFVÆWFTÆö÷6R“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WDFVvVæW&FTF—76öÇfR“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WDFVvVæW&FTF—76öÇfR“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WE6öÆ–F–g”f6W2“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WE6öÆ–F–g”f6W2“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WE7–åv—&R“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WE7–åv—&R“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WD÷WG6WB“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WD÷WG6WB“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ6Æ÷6T–æF—f–GVÄW‡G'VFR“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ6Æ÷6T–æF—f–GVÄW‡G'VFR“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ6Æ÷6T–æF—f–GVÄ–ç6WB“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ6Æ÷6T–æF—f–GVÄ–ç6WB“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WD6†V6¶W%6VÆV7F–öâ“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WD6†V6¶W%6VÆV7F–öâ“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÆ–ç6WD÷WFW%ö–çFW"ÇG'VR“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆF—6Ö—756æöå&W6—¦R“·gòæ6Æ÷6R‚—Ò¢òòF†RæF—fRW&–öB–R—2âVF—BÖÖöFR6†÷'F7WBFòF†RW†—7F–ær'&÷w6W""õ0¢òò6öçG&öÇ2öæÇ’âæV—F†W"÷Væ–æræ÷"6†ö÷6–ærW'6—7G2&ÆVæFW"FööÂ6WGF–ærà¦6öç7B—f÷E–TÖVçS×&Vb†çVÆÂ’Ç—f÷E–U&WVW7C×6†ÆÆ÷u&Vb†çVÆÂ¦6öç7B—f÷E–T6öçFW‡CÖ6ö×WFVB‚‚“Óç°¢–b‚7FFRçfÇVWÇÂw&—F&ÆRçfÇVWÇÆF—7Æ’çfÇVRÓÒvVF—BwÇÆÖöFVÄÆö6¶VBçfÇVWÇÀ¢öæÆ–æRçfÇVWÇÆ'W7’çfÇVWÇÇ&Wf–Wv–ærçfÇVWÇÆ–ä6ÖW&çfÇVWÇÆÆö6ÅF&vWBçfÇVWÇÀ¢VæF–ætg&ÖRçfÇVRÓÖçVÆÇÇÇFööÂçfÇVRÓÒw6VÆV7BwÇÇ&Vv–öåVæF–ærçfÇVWÇÀ¢–ç6WD7F—fRçfÇVWÇÆW‡G'VFT7F—fRçfÇVWÇÇ6Æ–FUfW'FW„7F—fRçfÇVWÇÆGWÆ–6FTVÆVÖVçG47F—fRçfÇVWÇÀ¢çVÖW&–5G&ç6f÷&ÒçfÇVWÇÆGWÆ–6FUÆ6VÖVçBçfÇVWÇÇ&÷÷'F–öæÅ6W76–öâçfÇVWÇÆ¶æ–fU66÷RçfÇVWÇÀ¢FDF–ÆörçfÇVWÇÇ&–Ö—F—fT†V–v‡DG&gBçfÇVWÇÆÖVçV&%fÇVRçfÇVWÇÇö–çFW$FE&WVW7BçfÇVWÇÇf–Wu–U&WVW7BçfÇVWÇÆÖW&vTÖVçU&WVW7BçfÇVWÇÀ¢ÖöFVÆ–ætÖVçRçfÇVWÇÆÖW6„6öçFW‡D÷VâçfÇVWÇÆF–ÖVç6–öäF–ÆörçfÇVWÇÆ—FVÔ6VçFW$F–ÆörçfÇVWÇÆ'•6–FW4F–ÆörçfÇVWÇÀ¢We6Ö'D÷VâçfÇVWÇÇWe&ö¦V7F–öä÷VâçfÇVWÇÇWdÆ–v‡FÖ÷VâçfÇVWÇÇWef–Wu&ö¦V7D÷VâçfÇVWÇÇWdföÆÆ÷t÷VâçfÇVWÇÇWeVçw&÷VâçfÇVWÇÇWd7&VFT÷VâçfÇVWÇÇWd7F—fFT÷VâçfÇVWÇÇWe6´÷VâçfÇVWÇÇWdfW&vT÷VâçfÇVWÇÀ¢We&VæÖT÷VâçfÇVWÇÇWe–ä÷VâçfÇVWÇÇWe&W6WD÷VâçfÇVWÇÆÖFW&–Ä7&VFT÷VâçfÇVWÇÆÖFW&–Ä6öÆ÷$÷VâçfÇVWÇÀ¢ÖFW&–ÄGF6„÷VâçfÇVWÇÆÖFW&–Ä7&VFT&–æD÷VâçfÇVWÇÆÖFW&–Ä&–æD÷VâçfÇVWÇÆÖFW&–Å&VÖ÷fT÷VâçfÇVWÇÀ¢ÖFW&–Å&VæÖT÷VâçfÇVWÇÆÖFW&–ÄÆ–æ´ÖöFT÷VâçfÇVWÇÆ&—6V7D÷VâçfÇVWÇÇ7F6µ—$÷VâçfÇVWÇÆæÖVD&ÆVæD÷VâçfÇVWÇÆÖW6„f÷&ÖDW‡÷'D÷VâçfÇVWÇÆvÇFdW‡÷'D÷VâçfÇVWÇÀ¢÷6V&6„÷VâçfÇVWÇÇf–Wu6fT÷VâçfÇVWÇÇ6Æ–FUfW'FW„÷VâçfÇVWÇÇ6W&FTF–ÆörçfÇVWÇÆ¦ö–äF–ÆörçfÇVWÇÀ¢GWÆ–6FTF–ÆörçfÇVWÇÇ&VæÖTF–ÆörçfÇVWÇÆÇ•G&ç6f÷&ÔF–ÆörçfÇVWÇÆ÷&–v–äF–ÆörçfÇVWÇÇ6–ævÆUW6W$F–ÆörçfÇVWÇÀ¢æ÷&ÖÇ4F–ÆörçfÇVWÇÇ7Æ—DF–ÆörçfÇVWÇÆ'&–FvTF–ÆörçfÇVWÇÆf–ÆÄF–ÆörçfÇVWÇÆw&–Df–ÆÄ÷VâçfÇVWÇÀ¢fW'FW„&WfVÄ÷VâçfÇVWÇÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVWÇÆ–æF—f–GVÄ–ç6WD÷VâçfÇVWÇÆ6†V6¶W$÷VâçfÇVWÇÀ¢6‡&–æ´fGFVä÷VâçfÇVWÇÇG&–æwVÆFTF–ÆörçfÇVWÇÇG&•—$F–ÆörçfÇVWÇÆ&¶T&ööÆVäF–ÆörçfÇVWÇÀ¢&¶TÖ—'&÷$F–ÆörçfÇVWÇÆW‡G'VFTF–ÆörçfÇVWÇÆGWÆ–6FTVÆVÖVçG4F–ÆörçfÇVWÇÇ6†FTÖVçRçfÇVWÇÇ6öÆ–D6öÆ÷$÷VâçfÇVWÇÀ¢7†W&T÷VâçfÇVWÇÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVWÇÇ7Æ—DæöçÆæ$÷VâçfÇVWÇÆFVÆWFTÆö÷6T÷VâçfÇVWÇÀ¢FVvVæW&FTF—76öÇfT÷VâçfÇVWÇÇ6öÆ–F–g”f6W4÷VâçfÇVWÇÇ7–åv—&T÷VâçfÇVWÇÆ÷WG6WD÷VâçfÇVWÇÀ¢VFvT7&V6T÷VâçfÇVWÇÆF—76öÇfUfW'F–6W4÷VâçfÇVWÇÇ7–ÖÖWG&—¦T÷VâçfÇVWÇÆÆ–Ö—FVDF—76öÇfT÷VâçfÇVWÇÀ¢6†'F–ÆörçfÇVWÇÆÖ—'&÷$F–ÆörçfÇVWÇÇ6æF–ÆörçfÇVWÇÆ–ç6WDF–ÆörçfÇVWÇÆ7W'6÷$F–ÆörçfÇVWÇÀ¢vVÆDF–ÆörçfÇVWÇÆF—76öÇfTF–ÆörçfÇVWÇÆFVÆWFTF–ÆörçfÇVWÇÆ&ööÅ&Wf–WtF–ÆörçfÇVR—&WGW&âçVÆÀ¢&WGW&â¥4ôâç7G&–æv–g’…·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇ7FFRçfÇVRç&Wf—6–öâÇv÷&·76RçfÇVRÆæÖRçfÇVRÆF—7Æ’çfÇVRÀ¢ÖöFRçfÇVRÇ6VÂçfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÆö&¦V7E–6¶VBçfÇVRÇFööÂçfÇVRÆ6ÖW&çfÇVRÇ&ö¦V7F–öâçfÇVRÀ¢—f÷D÷fW'&–FRçfÇVRÆæF—fU—f÷BçfÇVRÆ7W'6÷%v÷&ÆBçfÇVUÒ§Ò¦gVæ7F–öâ—f÷E–TÆÆ÷vVB‚—·&WGW&â—f÷D7F–öç2æf–ÇFW"†–CÓæ–CÓÓÒtÔTD”åõô”åBwÇÂ7W'6÷%v÷&ÆBçfÇVR—Ğ¦gVæ7F–öâ6æ6VÅ—f÷E–R†–çFVçB—¶–b‡—f÷E–U&WVW7BçfÇVSÓÓÖ–çFVçB——f÷E–U&WVW7BçfÇVSÖçVÆÇĞ§vF6‚‡—f÷E–T6öçFW‡BÆ¶W“Óç°¢6öç7B–çFVçC×—f÷E–U&WVW7BçfÇVP¢–b†–çFVçBbf–çFVçBæ¶W’ÓÖ¶W’—·—f÷E–U&WVW7BçfÇVSÖçVÆÃ·—f÷E–TÖVçRçfÇVSòæ6Æ÷6R‡·&W7F÷&Tfö7W3¦fÇ6WÒ—Ğ§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâ÷Vå—f÷E–R†R—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’Æ¶W“×—f÷E–T6öçFW‡BçfÇVP¢–b‚¶W—ÇÂgÇÇgæ†4w&"‚—ÇÇgæ—46—&6ÆU6VÆV7F–ær‚—ÇÇgæ—4Æ76õ6VÆV7F–ær‚—ÇÀ¢—f÷E–U&WVW7BçfÇVWÇÇö–çFW$ÖVçT6öæfÆ–7B‚w—f÷Br—ÇÇö–çFW$FDÖöFÅ&W6VçB‚—ÇÂ6ä÷Vå—f÷E–R†RÆ6çf2—ÇÂ—f÷E–TÖVçRçfÇVR—&WGW&âfÇ6P¢6öç7B–çFVçCÔö&¦V7Bæg&VW¦R‡¶¶W—Ò¢–b‚—f÷E–TÖVçRçfÇVRæ÷VäB‡·f–Ww÷'C¦6çf2Æ6Æ–VçEƒ§6æö–çFW#òç‚Æ6Æ–VçE“§6æö–çFW#òç’Ç&WVW7C¦–çFVçBÀ¢ÆÆ÷vVC§—f÷E–TÆÆ÷vVB‚’Æ7W'&VçC§—f÷DÖöFRçfÇVWÒ’—&WGW&âfÇ6P¢—f÷E–U&WVW7BçfÇVSÖ–çFVç@¢&WGW&âG'VP§Ğ¦gVæ7F–öâ66WE—f÷E–R†–BÆ–çFVçB—°¢–b‚–çFVçGÇÇ—f÷E–U&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢—f÷E–U&WVW7BçfÇVSÖçVÆÀ¢–b†–çFVçBæ¶W’Ó×—f÷E–T6öçFW‡BçfÇVWÇÂgÇÇgæ†4w&"‚—ÇÇgæ—46—&6ÆU6VÆV7F–ær‚—ÇÇgæ—4Æ76õ6VÆV7F–ær‚—ÇÀ¢ö–çFW$ÖVçT6öæfÆ–7B‚w—f÷Br—ÇÇö–çFW$FDÖöFÅ&W6VçB‚—ÇÂ—f÷E–TÆÆ÷vVB‚’æ–æ6ÇVFW2†–B’—&WGW&âfÇ6P¢&WGW&â6WE—f÷DÖöFR†–B§Ğ  ¢òòT“#¢æF—fRfW'FW‚ÖVçRÂW†—7F–ær&÷fVâ÷W&F–öç2öæÇ’â'&÷w6W"7FP¢òò¶VW2&–÷&—G’÷WG6–FRF†RvVçV–æVÇ’fö7W6VBÂVÆ–v–&ÆRfW'FW‚VF—F÷"à¦6öç7BfW'FW„ÖVçS×&Vb†çVÆÂ’ÇfW'FW„ÖVçT'WGFöã×6†ÆÆ÷u&Vb†çVÆÂ¦6öç7BfW'FW„ÖVçU66÷SÖ6ö×WFVB‚‚“Óæ6GW&TFVÆWFU66÷R‡¶Væ&ÆVC¦6åF÷öÆöw•&Wf–WrçfÇVRbfÖöFRçfÇVSÓÓÒwbrb`¢ÖW6‚çfÇVSòæö&¦V7D†–FFVâbbÆö6ÅF&vWBçfÇVRbgVæF–ætg&ÖRçfÇVSÓÓÖçVÆÂÆÖW6ƒ¦ÖW6‚çfÇVRÆö&¦V7C¦æÖRçfÇVRÀ¢&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆWö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇv÷&·76S§v÷&·76RçfÇVRÆÆö6ÅF&vWC¦Æö6ÅF&vWBçfÇVRÀ¢ö&¦V7E6VÆV7F–öã¦ö&¦V7E6VÆV7F–öâçfÇVRÆÖöFS¦ÖöFRçfÇVRÆ–G3§6VÂçfÇVWÒ’¦6öç7BfW'FW„ÖVçT7F–öç3Ö6ö×WFVB‚‚“ÓçfW'FW„ÖVçTÆÆ÷vVB‡fW'FW„ÖVçU66÷RçfÇVRÇ¶&WfVÃ¢fW'FW„&WfVÄVÆ–v–&ÆRçfÇVRç66÷RÀ¢6öææV7C¦6ä6öææV7EfW'FW…F‚çfÇVRÇ6Æ–FS¦6å6Æ–FUfW'FW‚çfÇVRÇ6Öö÷Fƒ¦6å6Öö÷F…fW'F–6W2çfÇVRÆW‡G'VFS¦W‡G'VFUfW'FW„ÖVçTf–Æ&ÆRçfÇVWÒ’¦gVæ7F–öâfW'FW„ÖVçTÖöFÅ&W6VçB‚—·&WGW&âÖöFU–TÖöFÅ&W6VçB†fÇ6RÂwfW'FW‚r—ÇÇgòæ†4w&"‚—Ğ¦gVæ7F–öâ6æ6VÅfW'FW„ÖVçR†–çFVçB—¶–b‡fW'FW„ÖVçU&WVW7BçfÇVSÓÓÖ–çFVçB—fW'FW„ÖVçU&WVW7BçfÇVSÖçVÆÇĞ¢òò6öææV7F—f—G’F–væ÷7F–72&R6ö×WFVBÆ¦–Ç’öæÇ’v†–ÆR÷Væ–ær÷W6–ærF†P¢òòfW'FW‚ÖVçRÂæ÷BöâWfW'’÷&F–æ'’VF—BÖÖöFR6VÆV7F–öâv†Vâ—B—26Æ÷6VBà§vF6‚…·fW'FW„ÖVçU66÷RÇfW'FW„&WfVÄVÆ–v–&ÆRÆ6ä6öææV7EfW'FW…F‚Æ6å6Æ–FUfW'FW‚Æ6å6Öö÷F…fW'F–6W2ÆW‡G'VFUfW'FW„ÖVçTf–Æ&ÆRÇfW'FW„ÖVçTÖöFÅ&W6VçBÆ6ÖW&Ç&ö¦V7F–öåÒÂ‚“Óç°¢6öç7B–çFVçC×fW'FW„ÖVçU&WVW7BçfÇVP¢–b†–çFVçBbb‡fW'FW„ÖVçTÖöFÅ&W6VçB‚—ÇÆ6ÖW&çfÇVRÓÖ–çFVçBçf–WwÇÇ&ö¦V7F–öâçfÇVRÓÖ–çFVçBç&ö¦V7F–öçÇÀ¢6ÖTFVÆWFU66÷R†–çFVçBç66÷RÇfW'FW„ÖVçU66÷RçfÇVR—ÇÆ–çFVçBæÆÆ÷vVBæ¦ö–â‚rÂr’Ó×fW'FW„ÖVçT7F–öç2çfÇVRæ¦ö–â‚rÂr’’—°¢fW'FW„ÖVçU&WVW7BçfÇVSÖçVÆÃ·fW'FW„ÖVçRçfÇVSòæ6Æ÷6R‡·&W7F÷&Tfö7W3¦fÇ6WÒ¢Ğ§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâÆVæ6…fW'FW„ÖVçR†6çf2Çö–çB—°¢6öç7B66÷S×fW'FW„ÖVçU66÷RçfÇVP¢–b‚6çf7ÇÂ66÷WÇÇfW'FW„ÖVçU&WVW7BçfÇVWÇÇfW'FW„ÖVçTÖöFÅ&W6VçB‚—ÇÂfW'FW„ÖVçRçfÇVR—&WGW&âfÇ6P¢6öç7B–çFVçCÔö&¦V7Bæg&VW¦R‡·66÷RÆ6çf2Çf–Ws¦6ÖW&çfÇVRÇ&ö¦V7F–öã§&ö¦V7F–öâçfÇVRÆÆÆ÷vVC¤ö&¦V7Bæg&VW¦R…²ââçfW'FW„ÖVçT7F–öç2çfÇVUÒ—Ò¢–b‚fW'FW„ÖVçRçfÇVRæ÷VäB‡·f–Ww÷'C¦6çf2Æ6Æ–VçEƒ§ö–çCòç‚Æ6Æ–VçE“§ö–çCòç’Ç&WVW7C¦–çFVçBÆÖöFS¢wbrÆÆÆ÷vVC¦–çFVçBæÆÆ÷vVGÒ’—&WGW&âfÇ6P¢fW'FW„ÖVçU&WVW7BçfÇVSÖ–çFVç@¢&WGW&âG'VP§Ğ¦gVæ7F–öâ÷VåfW'FW„ÖVçR†R—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r¢&WGW&â6ä÷VåfW'FW„ÖVçR†RÆ6çf2’bfÆVæ6…fW'FW„ÖVçR†6çf2Ç6æö–çFW"§Ğ¢òò¶VWDôÒÖöæÇ’wV&G2B7GVÂ6ÆÂF–ÖRÂfö–F–ær7FÆRF—6&ÆVB66†Rà¦6öç7BfW'FW„ÖVçT'WGFöäF—6&ÆVCÖ6ö×WFVB‚‚“ÓâfW'FW„ÖVçU66÷RçfÇVWÇÂfW'FW„ÖVçU&WVW7BçfÇVWÇÆÖöFU–TÖöFÅ&W6VçB†fÇ6RÂwfW'FW‚rÇG'VR’¦gVæ7F–öâ÷VåfW'FW„ÖVçTg&öÔ'WGFöâ†R—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’Ç&V7CÖ6çf3òævWD&÷VæF–æt6Æ–VçE&V7B‚’Æ'WGFöãÖSòæ7W'&VçEF&vW@¢–b‚&V7GÇÂ'WGFöçÇÆ'WGFöâÓ×fW'FW„ÖVçT'WGFöâçfÇVWÇÆ'WGFöâæF—6&ÆVGÇÇfW'FW„ÖVçT'WGFöäF—6&ÆVBçfÇVR—&WGW&âfÇ6P¢6öç7B&÷VæG3Ö'WGFöâævWD&÷VæF–æt6Æ–VçE&V7B‚¢6öç7BƒÖRæFWF–ÃãbdçVÖ&W"æ—4f–æ—FR†Ræ6Æ–VçE‚“öRæ6Æ–VçEƒ¢†&÷VæG2æÆVgB¶&÷VæG2ç&–v‡B’ó ¢6öç7B“ÖRæFWF–ÃãbdçVÖ&W"æ—4f–æ—FR†Ræ6Æ–VçE’“öRæ6Æ–VçE“¢†&÷VæG2çF÷¶&÷VæG2æ&÷GFöÒ’ó ¢&WGW&âÆVæ6…fW'FW„ÖVçR†6çf2Ç·ƒ¤ÖF‚æÖ‚‡&V7BæÆVgBÄÖF‚æÖ–â‡&V7Bç&–v‡BÇ‚’’Ç“¤ÖF‚æÖ‚‡&V7BçF÷ÄÖF‚æÖ–â‡&V7Bæ&÷GFöÒÇ’’—Ò§Ğ¦7–æ2gVæ7F–öâ66WEfW'FW„ÖVçR†¶–æBÆ–çFVçB—°¢–b‚–çFVçGÇÇfW'FW„ÖVçU&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢v—BæW‡EF–6²‚¢–b‡fW'FW„ÖVçU&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢fW'FW„ÖVçU&WVW7BçfÇVSÖçVÆÀ¢–b‡fW'FW„ÖVçTÖöFÅ&W6VçB‚—ÇÆ–çFVçBæ6çf2ÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r—ÇÆ–çFVçBæ6çf2æ÷væW$Fö7VÖVçCòæ7F—fTVÆVÖVçBÓÖ–çFVçBæ6çf7ÇÀ¢–çFVçBçf–WrÓÖ6ÖW&çfÇVWÇÆ–çFVçBç&ö¦V7F–öâÓ×&ö¦V7F–öâçfÇVWÇÂ6ÖTFVÆWFU66÷R†–çFVçBç66÷RÇfW'FW„ÖVçU66÷RçfÇVR—ÇÀ¢–çFVçBæÆÆ÷vVBæ–æ6ÇVFW2†¶–æB—ÇÂfW'FW„ÖVçT7F–öç2çfÇVRæ–æ6ÇVFW2†¶–æB’—&WGW&âfÇ6P¢–b†¶–æCÓÓÒtU…E%TDRr—&WGW&â÷VäW‡G'VFUfW'FW‚‚¢–b†¶–æCÓÓÒt$UdTÂr—&WGW&â÷VåfW'FW„&WfVÂ‚¢–b†¶–æCÓÓÒtäUuôTDtUôd4Rr—·6VÆV7FVD÷‚vÖ¶Rr“·&WGW&âG'VWĞ¢–b†¶–æCÓÓÒt4ôääT5EõD‚r—&WGW&â'Vä6öææV7EfW'FW…F‚‚¢–b†¶–æCÓÓÒu4Ä”DRr—&WGW&â÷Vå6Æ–FUfW'FW‚‚¢–b†¶–æCÓÓÒu4ÔôõD‚r—&WGW&â'Vå6Öö÷F…fW'F–6W2‚¢&WGW&âfÇ6P§Ğ ¢òòT“ƒ¢æF—fRVFvRÖVçRÂFVÆ–&W&FVÇ’66÷VBFò7W'&VçBW‡Æ–6—BVFvR6VÆV7F–öâà¦6öç7BVFvTÖVçS×&Vb†çVÆÂ’ÆVFvTÖVçT'WGFöã×6†ÆÆ÷u&Vb†çVÆÂ¦6öç7BVFvTÖVçU66÷SÖ6ö×WFVB‚‚“Óæ6GW&TFVÆWFU66÷R‡¶Væ&ÆVC¦6åF÷öÆöw•&Wf–WrçfÇVRbfÖöFRçfÇVSÓÓÒvRrb`¢ÖW6‚çfÇVSòæö&¦V7D†–FFVâbbÆö6ÅF&vWBçfÇVRbgVæF–ætg&ÖRçfÇVSÓÓÖçVÆÂÆÖW6ƒ¦ÖW6‚çfÇVRÆö&¦V7C¦æÖRçfÇVRÀ¢&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆWö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇv÷&·76S§v÷&·76RçfÇVRÆÆö6ÅF&vWC¦Æö6ÅF&vWBçfÇVRÀ¢ö&¦V7E6VÆV7F–öã¦ö&¦V7E6VÆV7F–öâçfÇVRÆÖöFS¦ÖöFRçfÇVRÆ–G3§6VÂçfÇVWÒ’¦6öç7BVFvTÖVçT7F–öç3Ö6ö×WFVB‚‚“ÓæVFvTÖVçTÆÆ÷vVB†VFvTÖVçU66÷RçfÇVRÇ¶W‡G'VFS¦6äW‡G'VFRçfÇVRÆ&WfVÃ¦6ä&WfVÂçfÇVRÀ¢'&–FvS¦'&–FvTVFvTÆö÷4ÖVçTf–Æ&ÆRçfÇVWÇÆ6ä'&–FvU&–×2çfÇVRÇ&÷FFS¦6å&÷FFU6VÆV7FVDVFvRçfÇVRÆÆö÷¢Æö÷6öçFW‡BçfÇVRÆGG&–'WFS¦6äVFvT7&V6RçfÇVRÆfÆw3¦6äVFvU6†'çfÇVRÇ7V&F—f–FS§7V&F—f–FUv—&TÖVçTf–Æ&ÆRçfÇVRÇ7V&F—f–FTæF—fS§7V&F—f–FTÖW6„ÖVçTf–Æ&ÆRçfÇVWÒ’¦gVæ7F–öâVFvTÖVçTÖöFÅ&W6VçB‚—·&WGW&âÖöFU–TÖöFÅ&W6VçB†fÇ6RÂvVFvRr—ÇÇgòæ†4w&"‚—Ğ¦gVæ7F–öâ6æ6VÄVFvTÖVçR†–çFVçB—¶–b†VFvTÖVçU&WVW7BçfÇVSÓÓÖ–çFVçB–VFvTÖVçU&WVW7BçfÇVSÖçVÆÇĞ§vF6‚…¶VFvTÖVçU66÷RÆVFvTÖVçT7F–öç2ÆVFvTÖVçTÖöFÅ&W6VçBÆ6ÖW&Ç&ö¦V7F–öåÒÂ…·66÷RÆÆÆ÷vVBÆ&Æö6¶VBÇf–WrÇ&ö¥Ò“Óç°¢6öç7B–çFVçCÖVFvTÖVçU&WVW7BçfÇVP¢–b†–çFVçBbb†&Æö6¶VGÇÇf–WrÓÖ–çFVçBçf–WwÇÇ&ö¢ÓÖ–çFVçBç&ö¦V7F–öçÇÂ6ÖTFVÆWFU66÷R†–çFVçBç66÷RÇ66÷R—ÇÆ–çFVçBæÆÆ÷vVBæ¦ö–â‚rÂr’ÓÖÆÆ÷vVBæ¦ö–â‚rÂr’’—°¢VFvTÖVçU&WVW7BçfÇVSÖçVÆÃ¶VFvTÖVçRçfÇVSòæ6Æ÷6R‡·&W7F÷&Tfö7W3¦fÇ6WÒ¢Ğ§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâÆVæ6„VFvTÖVçR†6çf2Çö–çB—°¢6öç7B66÷SÖVFvTÖVçU66÷RçfÇVP¢–b‚6çf7ÇÂ66÷WÇÆVFvTÖVçU&WVW7BçfÇVWÇÆVFvTÖVçTÖöFÅ&W6VçB‚—ÇÂVFvTÖVçRçfÇVR—&WGW&âfÇ6P¢6öç7B–çFVçCÔö&¦V7Bæg&VW¦R‡·66÷RÆ6çf2Çf–Ws¦6ÖW&çfÇVRÇ&ö¦V7F–öã§&ö¦V7F–öâçfÇVRÆÆÆ÷vVC¤ö&¦V7Bæg&VW¦R…²ââæVFvTÖVçT7F–öç2çfÇVUÒ—Ò¢–b‚VFvTÖVçRçfÇVRæ÷VäB‡·f–Ww÷'C¦6çf2Æ6Æ–VçEƒ§ö–çCòç‚Æ6Æ–VçE“§ö–çCòç’À¢&WVW7C¦–çFVçBÆÖöFS¢vRrÆÆÆ÷vVC¦–çFVçBæÆÆ÷vVGÒ’—&WGW&âfÇ6P¢VFvTÖVçU&WVW7BçfÇVSÖ–çFVç@¢&WGW&âG'VP§Ğ¦gVæ7F–öâ÷VäVFvTÖVçR†R—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r¢&WGW&â6ä÷VäVFvTÖVçR†RÆ6çf2’bfÆVæ6„VFvTÖVçR†6çf2Ç6æö–çFW"§Ğ¢òòDôÒÖöæÇ’÷'FÇ2&R6†V6¶VBg&W6‚'’ÆVæ6‚ö66WBÂæ÷B66†VB–â6ö×WFVB'WGFöâ7FFRà¦6öç7BVFvTÖVçT'WGFöäF—6&ÆVCÖ6ö×WFVB‚‚“ÓâVFvTÖVçU66÷RçfÇVWÇÂVFvTÖVçU&WVW7BçfÇVWÇÆÖöFU–TÖöFÅ&W6VçB†fÇ6RÂvVFvRrÇG'VR’¦gVæ7F–öâ÷VäVFvTÖVçTg&öÔ'WGFöâ†R—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’Ç&V7CÖ6çf3òævWD&÷VæF–æt6Æ–VçE&V7B‚’Æ'WGFöãÖSòæ7W'&VçEF&vW@¢–b‚&V7GÇÂ'WGFöçÇÆ'WGFöâÓÖVFvTÖVçT'WGFöâçfÇVWÇÆ'WGFöâæF—6&ÆVGÇÆVFvTÖVçT'WGFöäF—6&ÆVBçfÇVR—&WGW&âfÇ6P¢6öç7B&÷VæG3Ö'WGFöâævWD&÷VæF–æt6Æ–VçE&V7B‚¢6öç7BƒÖRæFWF–ÃãbdçVÖ&W"æ—4f–æ—FR†Ræ6Æ–VçE‚“öRæ6Æ–VçEƒ¢†&÷VæG2æÆVgB¶&÷VæG2ç&–v‡B’ó ¢6öç7B“ÖRæFWF–ÃãbdçVÖ&W"æ—4f–æ—FR†Ræ6Æ–VçE’“öRæ6Æ–VçE“¢†&÷VæG2çF÷¶&÷VæG2æ&÷GFöÒ’ó ¢&WGW&âÆVæ6„VFvTÖVçR†6çf2Ç·ƒ¤ÖF‚æÖ‚‡&V7BæÆVgBÄÖF‚æÖ–â‡&V7Bç&–v‡BÇ‚’’Ç“¤ÖF‚æÖ‚‡&V7BçF÷ÄÖF‚æÖ–â‡&V7Bæ&÷GFöÒÇ’’—Ò§Ğ¦7–æ2gVæ7F–öâ66WDVFvTÖVçR†¶–æBÆ–çFVçB—°¢–b‚–çFVçGÇÆVFvTÖVçU&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢v—BæW‡EF–6²‚¢–b†VFvTÖVçU&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢VFvTÖVçU&WVW7BçfÇVSÖçVÆÀ¢–b†VFvTÖVçTÖöFÅ&W6VçB‚—ÇÆ–çFVçBæ6çf2ÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r—ÇÆ–çFVçBæ6çf2æ÷væW$Fö7VÖVçCòæ7F—fTVÆVÖVçBÓÖ–çFVçBæ6çf7ÇÀ¢–çFVçBçf–WrÓÖ6ÖW&çfÇVWÇÆ–çFVçBç&ö¦V7F–öâÓ×&ö¦V7F–öâçfÇVWÇÂ6ÖTFVÆWFU66÷R†–çFVçBç66÷RÆVFvTÖVçU66÷RçfÇVR—ÇÀ¢–çFVçBæÆÆ÷vVBæ–æ6ÇVFW2†¶–æB—ÇÂVFvTÖVçT7F–öç2çfÇVRæ–æ6ÇVFW2†¶–æB’—&WGW&âfÇ6P¢–b†¶–æCÓÓÒu5T$D•d”DRr—&WGW&â7V&F—f–FTÖW6„ÖVçTf–Æ&ÆRçfÇVSö÷Vå7V&F—f–FTÖW6‚‚“¦÷Vå7V&F—f–FUv—&R‚¢–b†¶–æCÓÓÒtU…E%TDRr—&WGW&â÷VäW‡G'VFR‚¢–b†¶–æCÓÓÒt$UdTÂr—&WGW&â÷Vä–ç6WB††÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’ÆfÇ6RÂv&WfVÅöVFvRr¢–b†¶–æCÓÓÒt%$”DtRr—&WGW&â'&–FvTVFvTÆö÷4ÖVçTf–Æ&ÆRçfÇVSö÷Vä'&–FvTVFvTÆö÷2‚“¦÷Vä'&–FvU&–×2‚¢–b†¶–æCÓÓÒu$õDDUô5rwÇÆ¶–æCÓÓÒu$õDDUô45rr—&WGW&â'Vå&÷FFU6VÆV7FVDVFvR†¶–æCÓÓÒu$õDDUô45rr¢–b†¶–æCÓÓÒtÄôõô5UBr—&WGW&âV–6´7WB‚¢–b†¶–æCÓÓÒt$UdTÅõtT”t…Br—&WGW&â÷VäVFvT&WfVÅvV–v‡B‚¢–b†¶–æCÓÓÒt5$T4Rr—&WGW&â÷VäVFvT7&V6R‚¢–b†¶–æCÓÓÒtÔ$µõ4TÒwÇÆ¶–æCÓÓÒt4ÄT%õ4TÒr—&WGW&â'VäVFvU6VÒ†¶–æCÓÓÒtÔ$µõ4TÒr¢–b†¶–æCÓÓÒtÔ$µõ4„%wÇÆ¶–æCÓÓÒt4ÄT%õ4„%r—&WGW&â'VäVFvU6†'†¶–æCÓÓÒtÔ$µõ4„%r¢&WGW&âfÇ6P§Ğ ¢òòT““¢W†7BæF—fRf6RÖVçR÷&FW"ÂW†—7F–ærfÆ–FFVB&÷WFW2öæÇ’à¢òò7G&Â´bÖ’&VÆöærFòF†R'&÷w6W#²f6RÖFöÖ–â†VFW"fÆÆ&6²6†&W2F†R66÷Rà¦6öç7Bf6TÖVçS×&Vb†çVÆÂ’Æf6TÖVçT'WGFöã×6†ÆÆ÷u&Vb†çVÆÂ¦6öç7Bf6TÖVçU66÷SÖ6ö×WFVB‚‚“Óæ6GW&TFVÆWFU66÷R‡¶Væ&ÆVC¦6åF÷öÆöw•&Wf–WrçfÇVRbfÖöFRçfÇVSÓÓÒvbrb`¢ÖW6‚çfÇVSòæö&¦V7D†–FFVâbbÆö6ÅF&vWBçfÇVRbgVæF–ætg&ÖRçfÇVSÓÓÖçVÆÂÆÖW6ƒ¦ÖW6‚çfÇVRÆö&¦V7C¦æÖRçfÇVRÀ¢&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆWö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇv÷&·76S§v÷&·76RçfÇVRÆÆö6ÅF&vWC¦Æö6ÅF&vWBçfÇVRÀ¢ö&¦V7E6VÆV7F–öã¦ö&¦V7E6VÆV7F–öâçfÇVRÆÖöFS¦ÖöFRçfÇVRÆ–G3§6VÂçfÇVWÒ’¦6öç7Bf6TÖVçT7F–öç3Ö6ö×WFVB‚‚“Óæf6TÖVçTÆÆ÷vVB†f6TÖVçU66÷RçfÇVRÇ¶W‡G'VFS¦6äW‡G'VFRçfÇVRÀ¢W‡G'VFTæ÷&ÖÇ3¢W‡G'VFTæ÷&ÖÇ4VÆ–v–&ÆRçfÇVRç66÷RÆ–æF—f–GVÄW‡G'VFS¢–æF—f–GVÄW‡G'VFTVÆ–v–&ÆRçfÇVRç66÷RÀ¢–ç6WC¦6ä–ç6WBçfÇVRÇö¶S¦6åö¶Tf6W2çfÇVRÇG&–æwVÆFS¦6åG&–æwVÆFTf6W2çfÇVRÇG&•—#¦6ä¦ö–åG&•—"çfÇVRÀ¢6öÆ–F–g“¢6öÆ–F–g”f6W4VÆ–v–&ÆRçfÇVRç66÷RÇ6†FS¦6äf6U6†F–ærçfÇVWÒ’¦gVæ7F–öâf6TÖVçTÖöFÅ&W6VçB‚—·&WGW&âÖöFU–TÖöFÅ&W6VçB†fÇ6RÂvf6Rr—ÇÇgòæ†4w&"‚—Ğ¦gVæ7F–öâ6æ6VÄf6TÖVçR†–çFVçB—¶–b†f6TÖVçU&WVW7BçfÇVSÓÓÖ–çFVçB–f6TÖVçU&WVW7BçfÇVSÖçVÆÇĞ§vF6‚…¶f6TÖVçU66÷RÆf6TÖVçT7F–öç2Æf6TÖVçTÖöFÅ&W6VçBÆ6ÖW&Ç&ö¦V7F–öåÒÂ…·66÷RÆÆÆ÷vVBÆ&Æö6¶VBÇf–WrÇ&ö¥Ò“Óç°¢6öç7B–çFVçCÖf6TÖVçU&WVW7BçfÇVP¢–b†–çFVçBbb†&Æö6¶VGÇÇf–WrÓÖ–çFVçBçf–WwÇÇ&ö¢ÓÖ–çFVçBç&ö¦V7F–öçÇÂ6ÖTFVÆWFU66÷R†–çFVçBç66÷RÇ66÷R—ÇÆ–çFVçBæÆÆ÷vVBæ¦ö–â‚rÂr’ÓÖÆÆ÷vVBæ¦ö–â‚rÂr’’—°¢f6TÖVçU&WVW7BçfÇVSÖçVÆÃ¶f6TÖVçRçfÇVSòæ6Æ÷6R‡·&W7F÷&Tfö7W3¦fÇ6WÒ¢Ğ§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâÆVæ6„f6TÖVçR†6çf2Çö–çB—°¢6öç7B66÷SÖf6TÖVçU66÷RçfÇVP¢–b‚6çf7ÇÂ66÷WÇÆf6TÖVçU&WVW7BçfÇVWÇÆf6TÖVçTÖöFÅ&W6VçB‚—ÇÂf6TÖVçRçfÇVR—&WGW&âfÇ6P¢6öç7B–çFVçCÔö&¦V7Bæg&VW¦R‡·66÷RÆ6çf2Çf–Ws¦6ÖW&çfÇVRÇ&ö¦V7F–öã§&ö¦V7F–öâçfÇVRÆÆÆ÷vVC¤ö&¦V7Bæg&VW¦R…²ââæf6TÖVçT7F–öç2çfÇVUÒ—Ò¢–b‚f6TÖVçRçfÇVRæ÷VäB‡·f–Ww÷'C¦6çf2Æ6Æ–VçEƒ§ö–çCòç‚Æ6Æ–VçE“§ö–çCòç’Ç&WVW7C¦–çFVçBÆÖöFS¢vbrÆÆÆ÷vVC¦–çFVçBæÆÆ÷vVGÒ’—&WGW&âfÇ6P¢f6TÖVçU&WVW7BçfÇVSÖ–çFVç@¢&WGW&âG'VP§Ğ¦gVæ7F–öâ÷Väf6TÖVçR†R—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r¢&WGW&â6ä÷Väf6TÖVçR†RÆ6çf2’bfÆVæ6„f6TÖVçR†6çf2Ç6æö–çFW"§Ğ¦6öç7Bf6TÖVçT'WGFöäF—6&ÆVCÖ6ö×WFVB‚‚“Óâf6TÖVçU66÷RçfÇVWÇÂf6TÖVçU&WVW7BçfÇVWÇÆÖöFU–TÖöFÅ&W6VçB†fÇ6RÂvf6RrÇG'VR’¦gVæ7F–öâ÷Väf6TÖVçTg&öÔ'WGFöâ†R—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’Ç&V7CÖ6çf3òævWD&÷VæF–æt6Æ–VçE&V7B‚’Æ'WGFöãÖSòæ7W'&VçEF&vW@¢–b‚&V7GÇÂ'WGFöçÇÆ'WGFöâÓÖf6TÖVçT'WGFöâçfÇVWÇÆ'WGFöâæF—6&ÆVGÇÆf6TÖVçT'WGFöäF—6&ÆVBçfÇVR—&WGW&âfÇ6P¢6öç7B&÷VæG3Ö'WGFöâævWD&÷VæF–æt6Æ–VçE&V7B‚¢6öç7BƒÖRæFWF–ÃãbdçVÖ&W"æ—4f–æ—FR†Ræ6Æ–VçE‚“öRæ6Æ–VçEƒ¢†&÷VæG2æÆVgB¶&÷VæG2ç&–v‡B’ó ¢6öç7B“ÖRæFWF–ÃãbdçVÖ&W"æ—4f–æ—FR†Ræ6Æ–VçE’“öRæ6Æ–VçE“¢†&÷VæG2çF÷¶&÷VæG2æ&÷GFöÒ’ó ¢&WGW&âÆVæ6„f6TÖVçR†6çf2Ç·ƒ¤ÖF‚æÖ‚‡&V7BæÆVgBÄÖF‚æÖ–â‡&V7Bç&–v‡BÇ‚’’Ç“¤ÖF‚æÖ‚‡&V7BçF÷ÄÖF‚æÖ–â‡&V7Bæ&÷GFöÒÇ’’—Ò§Ğ¦7–æ2gVæ7F–öâ66WDf6TÖVçR†¶–æBÆ–çFVçB—°¢–b‚–çFVçGÇÆf6TÖVçU&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢v—BæW‡EF–6²‚¢–b†f6TÖVçU&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢f6TÖVçU&WVW7BçfÇVSÖçVÆÀ¢–b†f6TÖVçTÖöFÅ&W6VçB‚—ÇÆ–çFVçBæ6çf2ÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r—ÇÆ–çFVçBæ6çf2æ÷væW$Fö7VÖVçCòæ7F—fTVÆVÖVçBÓÖ–çFVçBæ6çf7ÇÀ¢–çFVçBçf–WrÓÖ6ÖW&çfÇVWÇÆ–çFVçBç&ö¦V7F–öâÓ×&ö¦V7F–öâçfÇVWÇÂ6ÖTFVÆWFU66÷R†–çFVçBç66÷RÆf6TÖVçU66÷RçfÇVR—ÇÀ¢–çFVçBæÆÆ÷vVBæ–æ6ÇVFW2†¶–æB—ÇÂf6TÖVçT7F–öç2çfÇVRæ–æ6ÇVFW2†¶–æB’—&WGW&âfÇ6P¢–b†¶–æCÓÓÒtU…E%TDRr—&WGW&â÷VäW‡G'VFR‚¢–b†¶–æCÓÓÒtU…E%TDUôäõ$ÔÅ2r—&WGW&â÷VäW‡G'VFTæ÷&ÖÇ2‚¢–b†¶–æCÓÓÒtU…E%TDUô”äD•d”ETÂr—&WGW&â÷Vä–æF—f–GVÄW‡G'VFR‚¢–b†¶–æCÓÓÒt”å4UBr—&WGW&â÷Vä–ç6WB††÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’ÆfÇ6R¢–b†¶–æCÓÓÒuô´Rr—&WGW&â'Våö¶Tf6W2‚¢–b†¶–æCÓÓÒuE$”äuTÄDRr—&WGW&â÷VåG&–æwVÆFTf6W2‚¢–b†¶–æCÓÓÒuE$•5õDõõTE2r—&WGW&â÷Vä¦ö–åG&•—"‚¢–b†¶–æCÓÓÒu4ôÄ”D”e’r—&WGW&â÷Vå6öÆ–F–g”f6W2‚¢–b†¶–æCÓÓÒu4„DUõ4ÔôõD‚wÇÆ¶–æCÓÓÒu4„DUôdÄBr—&WGW&â'Väf6U6†F–ær†¶–æCÓÓÒu4„DUõ4ÔôõD‚r¢&WGW&âfÇ6P§Ğ ¢òò4õ$S2W‡Æ–6—Bö&¦V7BÖFVÆWFR6öæf—&ÖF–öã²4õ$SBÖFW&–Â&W6W'fRW6W26W&FR&ööbæBW‡Æ–6—BöÆ–7’à¢òòÖFW&–Â×&W6W'fR6&–Æ—G’—2v—F††VÆBv†VâV—F†W"¶–ÆÂ7v—F6‚—27F—fRà¢òò6W&FRg&öÒÖW6‚ÖVÆVÖVçB‚ÖVçRà¦6öç7Bö&¦V7DFVÆWFU6W76–öã×6†ÆÆ÷u&Vb†çVÆÂ’Æö&¦V7DFVÆWFU&ööc×6†ÆÆ÷u&Vb†çVÆÂ’Æö&¦V7DFVÆWFU7FvS×&Vb‚rr¦6öç7Bö&¦V7DFVÆWFTvVæW&F–öã×&Vbƒ’Æö&¦V7DFVÆWFU6WVVæ6S×&Vbƒ¦ÆWBö&¦V7DFVÆWFU&V6V—DvVæW&F–öãÓ ¦gVæ7F–öâö&¦V7DFVÆWFT6ö×WF–ær†ÆÆ÷u6V&6ƒÖfÇ6RÆÆÆ÷tö&¦V7D6öçFW‡CÖfÇ6R—°¢&WGW&â6öÆÆ6T÷VâçfÇVWÇÆFVÆWFTÆö÷'W7’çfÇVWÇÂv—&U&Wf–Wt÷væW"çfÇVWÇÂ‚ÆÆ÷tö&¦V7D6öçFW‡Bbfö&¦V7D6öçFW‡E&WVW7BçfÇVR—ÇÇö–çFW$FE&WVW7BçfÇVWÇÇö–çFW$FDÖVçRçfÇVSòæ—4÷Vâ‚—ÇÇf–Wu–U&WVW7BçfÇVWÇÇ—f÷E–U&WVW7BçfÇVWÇÆÖW&vTÖVçU&WVW7BçfÇVWÇÀ¢FVÆWFTÖVçU&WVW7BçfÇVWÇÇ6–Ö–Æ$ÖVçU&WVW7BçfÇVWÇÆVFvTÖVçU&WVW7BçfÇVWÇÆf6TÖVçU&WVW7BçfÇVWÇÇfW'FW„ÖVçU&WVW7BçfÇVWÇÆ&VF–ÆörçfÇVWÇÆVFvTÆVæwF„F–ÆörçfÇVWÇÆVFvTF—&V7F–öäF–ÆörçfÇVWÇÆVFvTf6T6÷VçDF–ÆörçfÇVWÇÀ¢FDF–ÆörçfÇVWÇÇ&–Ö—F—fT†V–v‡DG&gBçfÇVWÇÇ&Vv–öåVæF–ærçfÇVWÇÆÖöFVÆ–ætÖVçRçfÇVWÇÆÖW6„6öçFW‡D÷VâçfÇVWÇÆF–ÖVç6–öäF–ÆörçfÇVWÇÆ—FVÔ6VçFW$F–ÆörçfÇVWÇÆ'•6–FW4F–ÆörçfÇVWÇÀ¢We6Ö'D÷VâçfÇVWÇÇWe&ö¦V7F–öä÷VâçfÇVWÇÇWdÆ–v‡FÖ÷VâçfÇVWÇÇWef–Wu&ö¦V7D÷VâçfÇVWÇÇWdföÆÆ÷t÷VâçfÇVWÇÇWeVçw&÷VâçfÇVWÇÇWd7&VFT÷VâçfÇVWÇÇWd7F—fFT÷VâçfÇVWÇÇWe6´÷VâçfÇVWÇÇWdfW&vT÷VâçfÇVWÇÇWe&VæÖT÷VâçfÇVWÇÇWe–ä÷VâçfÇVWÇÇWe&W6WD÷VâçfÇVWÇÀ¢ÖFW&–Ä7&VFT÷VâçfÇVWÇÆÖFW&–Ä6öÆ÷$÷VâçfÇVWÇÆÖFW&–ÄGF6„÷VâçfÇVWÇÆÖFW&–Ä7&VFT&–æD÷VâçfÇVWÇÆÖFW&–Ä&–æD÷VâçfÇVWÇÆÖFW&–Å&VÖ÷fT÷VâçfÇVWÇÆÖFW&–Å&VæÖT÷VâçfÇVWÇÆÖFW&–ÄÆ–æ´ÖöFT÷VâçfÇVWÇÀ¢GWÆ–6FUÆ6VÖVçBçfÇVWÇÆW‡G'VFTvW7GW&RçfÇVWÇÆ–ç6WDvW7GW&RçfÇVWÇÇ6Æ–FUfW'FW„vW7GW&RçfÇVWÇÇ&÷÷'F–öæÅ6W76–öâçfÇVWÇÆ¶æ–fU66÷RçfÇVWÇÀ¢–ç6WD7F—fRçfÇVWÇÆW‡G'VFT7F—fRçfÇVWÇÇ6Æ–FUfW'FW„7F—fRçfÇVWÇÆGWÆ–6FTVÆVÖVçG47F—fRçfÇVWÇÀ¢&—6V7D÷VâçfÇVWÇÇ7F6µ—$÷VâçfÇVWÇÆæÖVD&ÆVæD÷VâçfÇVWÇÆÖW6„f÷&ÖDW‡÷'D÷VâçfÇVWÇÆvÇFdW‡÷'D÷VâçfÇVWÇÂ‚ÆÆ÷u6V&6‚bf÷6V&6„÷VâçfÇVR—ÇÇf–Wu6fT÷VâçfÇVWÇÇ6Æ–FUfW'FW„÷VâçfÇVWÇÇ6W&FTF–ÆörçfÇVWÇÆ¦ö–äF–ÆörçfÇVWÇÀ¢GWÆ–6FTF–ÆörçfÇVWÇÇ&VæÖTF–ÆörçfÇVWÇÆÇ•G&ç6f÷&ÔF–ÆörçfÇVWÇÆ÷&–v–äF–ÆörçfÇVWÇÇ6–ævÆUW6W$F–ÆörçfÇVWÇÆæ÷&ÖÇ4F–ÆörçfÇVWÇÇ7Æ—DF–ÆörçfÇVWÇÆ'&–FvTF–ÆörçfÇVWÇÆf–ÆÄF–ÆörçfÇVWÇÀ¢w&–Df–ÆÄ÷VâçfÇVWÇÇfW'FW„&WfVÄ÷VâçfÇVWÇÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVWÇÆ–æF—f–GVÄ–ç6WD÷VâçfÇVWÇÆ6†V6¶W$÷VâçfÇVWÇÇ6‡&–æ´fGFVä÷VâçfÇVWÇÇG&–æwVÆFTF–ÆörçfÇVWÇÇG&•—$F–ÆörçfÇVWÇÀ¢&¶T&ööÆVäF–ÆörçfÇVWÇÆ&¶TÖ—'&÷$F–ÆörçfÇVWÇÆW‡G'VFTF–ÆörçfÇVWÇÆGWÆ–6FTVÆVÖVçG4F–ÆörçfÇVWÇÇ6†FTÖVçRçfÇVWÇÇ6öÆ–D6öÆ÷$÷VâçfÇVWÇÇ7†W&T÷VâçfÇVWÇÀ¢W‡G'VFTæ÷&ÖÇ4÷VâçfÇVWÇÇ7Æ—DæöçÆæ$÷VâçfÇVWÇÆFVÆWFTÆö÷6T÷VâçfÇVWÇÆFVvVæW&FTF—76öÇfT÷VâçfÇVWÇÇ6öÆ–F–g”f6W4÷VâçfÇVWÇÇ7–åv—&T÷VâçfÇVWÇÆ÷WG6WD÷VâçfÇVWÇÀ¢VFvT7&V6T÷VâçfÇVWÇÆF—76öÇfUfW'F–6W4÷VâçfÇVWÇÇ7–ÖÖWG&—¦T÷VâçfÇVWÇÆÆ–Ö—FVDF—76öÇfT÷VâçfÇVWÇÇ6†'F–ÆörçfÇVWÇÆÖ—'&÷$F–ÆörçfÇVWÇÇ6æF–ÆörçfÇVWÇÆ–ç6WDF–ÆörçfÇVWÇÆ7W'6÷$F–ÆörçfÇVWÇÇvVÆDF–ÆörçfÇVWÇÆF—76öÇfTF–ÆörçfÇVWÇÆFVÆWFTF–ÆörçfÇVWÇÆ&ööÅ&Wf–WtF–ÆörçfÇVWÇÀ¢gòæ†4w&"‚—ÇÇgòæ—4Æ76õ6VÆV7F–æsòâ‚—ÇÇgòæ—46—&6ÆU6VÆV7F–æsòâ‚§Ğ¦gVæ7F–öâö&¦V7DFVÆWFTÆ—fU7FFR†ÆÆ÷t'W7“ÖfÇ6RÆÆÆ÷u6V&6ƒÖfÇ6RÆÆÆ÷tö&¦V7D6öçFW‡CÖfÇ6R—°¢&WGW&â¶Væ&ÆVC§7FFRçfÇVSòæö&¦V7DFVÆWFTVæ&ÆVCÓÓ×G'VRbföæÆ–æRçfÇVRbb†ÆÆ÷t'W7—ÇÂ'W7’çfÇVR’b`¢ö&¦V7E–6¶VBçfÇVRbbÖöFVÄÆö6¶VBçfÇVRbb&VDöæÇ”ö&¦V7BçfÇVRbb&Wf–Wv–ærçfÇVRbgVæF–ætg&ÖRçfÇVSÓÓÖçVÆÂb`¢–ä6ÖW&çfÇVRbbÆö6ÅF&vWBçfÇVRbbçVÖW&–5G&ç6f÷&ÒçfÇVRbgFööÂçfÇVSÓÓÒw6VÆV7Brbbö&¦V7DFVÆWFT6ö×WF–ær†ÆÆ÷u6V&6‚ÆÆÆ÷tö&¦V7D6öçFW‡B’À¢ÖFW&–Å&W6W'fTVæ&ÆVC§7FFRçfÇVSòæÖFW&–Å&W6W'fTVæ&ÆVCÓÓ×G'VRÀ¢7FFS§7FFRçfÇVRÆö&¦V7C¦æÖRçfÇVRÆF—7Æ“¦F—7Æ’çfÇVRÇ6VÆV7F–öã¦ö&¦V7E6VÆV7F–öâçfÇVRÆÖW6ƒ¦ÖW6‚çfÇVRÀ¢v÷&·76S§v÷&·76RçfÇVRÆWö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆvVæW&F–öã¦ö&¦V7DFVÆWFTvVæW&F–öâçfÇVRÆ6ÖW&¦6ÖW&çfÇVRÇ&ö¦V7F–öã§&ö¦V7F–öâçfÇVWĞ§Ğ¦6öç7Bö&¦V7DFVÆWFU66÷SÖ6ö×WFVB‚‚“Óæ6GW&Tö&¦V7DFVÆWFU66÷R†ö&¦V7DFVÆWFTÆ—fU7FFR‚’’¦6öç7B6äö&¦V7DFVÆWFTg&öÕ6V&6ƒÖ6ö×WFVB‚‚“Óâ6GW&Tö&¦V7DFVÆWFU66÷R†ö&¦V7DFVÆWFTÆ—fU7FFR†fÇ6RÇG'VR’’¦gVæ7F–öâ6æ6VÄö&¦V7DFVÆWFU&W6W'fU&ööb‡66÷RÇ&ööbÇ6WVVæ6R—°¢6öç7B&WVW7CÖö&¦V7DFVÆWFU&W6W'fT6æ6VÄ6öÖÖæB‡66÷RÇ&ööbÇ6WVVæ6R¢–b‚&WVW7B—&WGW&à¢òòÖF6†–ærFö¶Vâ÷6WVVæ6RöæÇ’âFVÆ–VB6æ6VÂ6ææ÷B&WF—&RæWvW ¢òòæF—fR&ööbÂæ÷"FöW26æ6VÆÆF–öâWfW"6ÆÂâVF—BVæGö–çBà¢fö–B’‚rö’ö6æ6VÂÖÖFW&–Â×&W6W'fRÖFVÆWFRrÇ¶ÖWF†öC¢uõ5BrÆ†VFW'3§²t6öçFVçBÕG—Rs¢vÆ–6F–öâö§6öârÂu‚ÔÖöFVÆW"ÕFö¶Vâs¦WF‡ÒÀ¢&öG“¤¥4ôâç7G&–æv–g’‡&WVW7B—Ò’æ6F6‚‚‚“Óç·Ò§Ğ¦gVæ7F–öâ6Æ÷6Tö&¦V7DFVÆWFR‚—°¢–b‚ö&¦V7DFVÆWFT÷VâçfÇVRbbö&¦V7DFVÆWFU6W76–öâçfÇVR—&WGW&âfÇ6P¢6öç7B66÷SÖö&¦V7DFVÆWFU6W76–öâçfÇVRÇ&ööcÖö&¦V7DFVÆWFU&ööbçfÇVRÇ6WVVæ6SÖö&¦V7DFVÆWFU6WVVæ6RçfÇVP¢ö&¦V7DFVÆWFT÷VâçfÇVSÖfÇ6S¶ö&¦V7DFVÆWFU6W76–öâçfÇVSÖçVÆÃ¶ö&¦V7DFVÆWFU&ööbçfÇVSÖçVÆÀ¢ö&¦V7DFVÆWFTvVæW&F–öâçfÇVR²°¢7FGW2çfÇVSÒ~[{.XùnkhZû‹XŠ™šNûÉ¾iÊ®XiXZ^ZÙj2p¢–b‡66÷SòæÖFW&–Â–6æ6VÄö&¦V7DFVÆWFU&W6W'fU&ööb‡66÷RÇ&ööbÇ6WVVæ6R¢&WGW&âG'VP§Ğ¦gVæ7F–öâ&WGW&äö&¦V7DFVÆWFTfö7W2†R—°¢Rç&WfVçDFVfVÇB‚¢–b‚ö–çFW$FDÖöFÅ&W6VçB‚’–†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ§Ğ§vF6‚†ö&¦V7DFVÆWFU66÷RÆg&W6ƒÓç°¢–b†ö&¦V7DFVÆWFU6W76–öâçfÇVRbb6ÖTö&¦V7DFVÆWFU66÷R†ö&¦V7DFVÆWFU6W76–öâçfÇVRÆg&W6‚’–6Æ÷6Tö&¦V7DFVÆWFR‚§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·7FFRçfÇVRÆæÖRçfÇVRÆF—7Æ’çfÇVRÇv÷&·76RçfÇVRÇfW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÆÖW6‚çfÇVRÀ¢FööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÇ&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÆçVÖW&–5G&ç6f÷&ÒçfÇVRÀ¢6ÖW&çfÇVRÇ&ö¦V7F–öâçfÇVRÆö&¦V7DFVÆWFT6ö×WF–ær‚’Æö&¦V7DFVÆWFTvVæW&F–öâçfÇVUÒÂ‚“Óç°¢ö&¦V7DFVÆWFU&V6V—DvVæW&F–öâ²°¢–b†ö&¦V7DFVÆWFT÷VâçfÇVRbfö&¦V7DFVÆWFU6W76–öâçfÇVRb`¢6ÖTö&¦V7DFVÆWFU66÷R†ö&¦V7DFVÆWFU6W76–öâçfÇVRÆ6GW&Tö&¦V7DFVÆWFU66÷R†ö&¦V7DFVÆWFTÆ—fU7FFR‚’’’–6Æ÷6Tö&¦V7DFVÆWFR‚§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦7–æ2gVæ7F–öâ6†V6´ö&¦V7DFVÆWFR‡66÷RÇ6WVVæ6R—°¢6öç7B&WVW7CÖö&¦V7DFVÆWFU&VfÆ–v‡D6öÖÖæB‡66÷RÆö&¦V7DFVÆWFTÆ—fU7FFR‚’Ç6WVVæ6R¢–b‚&WVW7B—&WGW&à¢G'—°¢6öç7B&W7VÇCÖv—B’‡66÷RæÖFW&–Ãòrö’÷&VfÆ–v‡BÖÖFW&–Â×&W6W'fRÖFVÆWFRs¢rö’÷&VfÆ–v‡BÖö&¦V7BÖFVÆWFRrÀ¢¶ÖWF†öC¢uõ5BrÆ†VFW'3§²t6öçFVçBÕG—Rs¢vÆ–6F–öâö§6öârÂu‚ÔÖöFVÆW"ÕFö¶Vâs¦WF‡ÒÆ&öG“¤¥4ôâç7G&–æv–g’‡&WVW7B—Ò¢–b‚ö&¦V7DFVÆWFT÷VâçfÇVWÇÆö&¦V7DFVÆWFU6W76–öâçfÇVRÓ×66÷WÇÆö&¦V7DFVÆWFU6WVVæ6RçfÇVRÓ×6WVVæ6WÇÀ¢6ÖTö&¦V7DFVÆWFU66÷R‡66÷RÆö&¦V7DFVÆWFU66÷RçfÇVR’—°¢–b‡66÷RæÖFW&–Â–6æ6VÄö&¦V7DFVÆWFU&W6W'fU&ööb‡66÷RÇ&W7VÇBÇ6WVVæ6R¢&WGW&à¢Ğ¢–b‚fÆ–Dö&¦V7DFVÆWFU&VfÆ–v‡B‡&W7VÇBÇ66÷RÇ6WVVæ6R’—¶ö&¦V7DFVÆWFU7FvRçfÇVSÒ~XéşyIşš(Nj8Y¹îhš~KˆŞKˆˆ{NûÉ¾KˆŞXúşXŠ™šBs·&WGW&çĞ¢ö&¦V7DFVÆWFU&ööbçfÇVS×66÷RæÖFW&–Ãôö&¦V7Bæg&VW¦R‡²ââç&W7VÇBÆÖFW&–Ã¤ö&¦V7Bæg&VW¦R‡²ââç&W7VÇBæÖFW&–ÇÒ—Ò“¤ö&¦V7Bæg&VW¦R‡&W7VÇB¢ö&¦V7DFVÆWFU7FvRçfÇVS×66÷RæÖFW&–Ãğ¢~XéşyIşš(Nj8˜	®‹ø~8.Xú®iÈiˆîzî˜hº(	ÎXŠ™šNZû‹[›nKùŞyYiÙ‹JûÈ„f¶RW6W.ûÈ(	Şh˜ŞXiXZ^ûÉ¾XùnkhKˆŞKúîiKšyºî8"s ¢~XéşyIşš(Nj8˜	®‹ø~8.zîŠêNYîh˜ŞXŠ™šN[›nXiXZ^ZÙj>ûÉ¾XùnkhKˆŞKúîiKšyºî8"p¢Ö6F6‚†W'&÷"—°¢–b†ö&¦V7DFVÆWFT÷VâçfÇVRbfö&¦V7DFVÆWFU6W76–öâçfÇVSÓÓ×66÷Rbfö&¦V7DFVÆWFU6WVVæ6RçfÇVSÓÓ×6WVVæ6R—°¢ö&¦V7DFVÆWFU&ööbçfÇVSÖçVÆÃ¶ö&¦V7DFVÆWFU7FvRçfÇVSÖW'&÷#òæÖW76vWÇÂ~XéşyIşš(Nj8iÊ®˜	®‹ø~ûÉ¾KˆŞXúşXŠ™šBp¢Ğ¢Ğ§Ğ¦gVæ7F–öâ÷Väö&¦V7DFVÆWFR‚—°¢–b‚ö&¦V7DFVÆWFU66÷RçfÇVWÇÆö&¦V7DFVÆWFT÷VâçfÇVWÇÇö–çFW$FDÖöFÅ&W6VçB‚’—&WGW&âfÇ6P¢ö&¦V7DFVÆWFTvVæW&F–öâçfÇVR²°¢6öç7B66÷SÖö&¦V7DFVÆWFU66÷RçfÇVP¢–b‚66÷R—&WGW&âfÇ6P¢ö&¦V7DFVÆWFU6W76–öâçfÇVS×66÷S¶ö&¦V7DFVÆWFU&ööbçfÇVSÖçVÆÃ¶ö&¦V7DFVÆWFT÷VâçfÇVS×G'VP¢ö&¦V7DFVÆWFU7FvRçfÇVSÒ~jÚ>YÊjš¨ÎXéşyIşZû‹Y(ÎKéŞ‹YnX[>{;¾(
-bp¢6öç7B6WVVæ6SÒ²¶ö&¦V7DFVÆWFU6WVVæ6RçfÇVP¢fö–B6†V6´ö&¦V7DFVÆWFR‡66÷RÇ6WVVæ6R¢&WGW&âG'VP§Ğ¦gVæ7F–öâÆVæ6„ö&¦V7DFVÆWFTg&öÔÖVçR‚—°¢ÖVçV&%fÇVRçfÇVSÒrp¢æW‡EF–6²‚‚“Óç¶†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ“¶÷Väö&¦V7DFVÆWFR‚—Ò§Ğ¦7–æ2gVæ7F–öâ6öæf—&Ôö&¦V7DFVÆWFR†6GW&VB—°¢6öç7B·66÷RÇ&ööbÇ6WVVæ6RÆ6†ö–6WÓÖ6GW&VCó÷·Ğ¢–b‚ö&¦V7DFVÆWFT÷VâçfÇVWÇÆö&¦V7DFVÆWFU6W76–öâçfÇVRÓ×66÷WÇÆö&¦V7DFVÆWFU&ööbçfÇVRÓ×&öögÇÆö&¦V7DFVÆWFU6WVVæ6RçfÇVRÓ×6WVVæ6R—&WGW&âfÇ6P¢6öç7B6öç6VçC×66÷SòæÖFW&–Ãö6†ö–6S§G'VP¢6öç7B&WVW7CÖ6öæf—&ÖVDö&¦V7DFVÆWFT6öÖÖæB‡66÷RÆö&¦V7DFVÆWFTÆ—fU7FFR‚’Ç&ööbÇ6WVVæ6RÆ6öç6VçB¢–b‚&WVW7B—&WGW&âfÇ6P¢6öç7B&V6V—DvVæW&F–öãÖö&¦V7DFVÆWFU&V6V—DvVæW&F–öà¢ö&¦V7DFVÆWFU6W76–öâçfÇVSÖçVÆÃ¶ö&¦V7DFVÆWFU&ööbçfÇVSÖçVÆÃ¶ö&¦V7DFVÆWFT÷VâçfÇVSÖfÇ6P¢&WGW&âVF—B‡&WVW7Bæ÷Ç&WVW7BæFFÇ&WVW7Bæö&¦V7BÇ·66÷RÇ&ööbÇ6WVVæ6RÇ&V6V—DvVæW&F–öâÆ6†ö–6S¦6öç6VçGÒ§Ğ¦gVæ7F–öâö&¦V7DFVÆWFT–çFW''WB‚—¶–b†ö&¦V7DFVÆWFT÷VâçfÇVR–6Æ÷6Tö&¦V7DFVÆWFR‚“¶VÇ6Rö&¦V7DFVÆWFU&V6V—DvVæW&F–öâ²·Ğ¦öåVæÖ÷VçFVB‚‚“Óç¶ö&¦V7DFVÆWFT–çFW''WB‚“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆö&¦V7DFVÆWFT–çFW''WB“·v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆö&¦V7DFVÆWFT–çFW''WB—Ò ¢òòÆ76ò—2öæR×6†÷B'&÷w6W"ÖöæÇ’6VÆV7F–öââæòÖW6‚6öÖÖæB—2F—7F6†VBà§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÀ¢ÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÆö&¦V7E6VÆV7F–öâçfÇVRÆö&¦V7E–6¶VBçfÇVRÆÖöFVÄÆö6¶VBçfÇVRÇ&Wf–Wv–ærçfÇVRÀ¢–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÇFööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÆçVÖW&–5G&ç6f÷&ÒçfÇVRÆöæÆ–æRçfÇVRÀ¢6öÆÆ6T&Æö6¶VB‚•ÒÆ–çFW''WD6öÆÆ6RÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†'W7’Â‚“Óæ6öÆÆ6T6öçG&öÆÆW"æö'6W'fR‚’Ç¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÆæÖRçfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÀ¢ÖW6‚çfÇVRÅ²ââç6VÂçfÇVUÒÆö&¦V7E6VÆV7F–öâçfÇVRÆö&¦V7E–6¶VBçfÇVRÆÖöFVÄÆö6¶VBçfÇVRÇ&Wf–Wv–ærçfÇVRÀ¢–ä6ÖW&çfÇVRÆÆö6ÅF&vWBçfÇVRÇFööÂçfÇVRÇVæF–ætg&ÖRçfÇVRÆçVÖW&–5G&ç6f÷&ÒçfÇVRÆöæÆ–æRçfÇVRÀ¢7FFRçfÇVSòæFVÆWFTVFvTÆö÷Væ&ÆVBÆFVÆWFTÆö÷&Æö6¶VB‚•ÒÆ–çFW''WDFVÆWFTÆö÷Ç¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†'W7’Â‚“ÓæFVÆWFTÆö÷6öçG&öÆÆW"æö'6W'fR‚’Ç¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‚‚“Óå·7FFRçfÇVSòç&Wf—6–öâÇfW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇv÷&·76RçfÇVRÆF—7Æ’çfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÇ&VDöæÇ”ö&¦V7BçfÇVRÆöæÆ–æRçfÇVRÆ'W7’çfÇVRÇ&Wf–Wv–ærçfÇVRÆ–ä6ÖW&çfÇVRÆçVÖW&–5G&ç6f÷&ÒçfÇVRÆÆö6ÅF&vWBçfÇVRÇVæF–ætg&ÖRçfÇVRÇFööÂçfÇVUÒÂ‚“Óç&Vd–ÖvT6öçG&öÆÆW"æö'6W'fR‚’Ç¶fÇW6ƒ¢w7–æ2wÒ¦6öç7Bv—&U66÷UvF6ƒÕ·fW'FW„w&÷WFö7VÖVçDWö6‚ÆæÖRÂ‚“Óç7FFRçfÇVSòç&Wf—6–öâÇv÷&·76RÆF—7Æ’ÆÖöFRÆÖW6‚Â‚“Óä¥4ôâç7G&–æv–g’‡6VÂçfÇVR’À¢ö&¦V7E6VÆV7F–öâÆö&¦V7E–6¶VBÆÖöFVÄÆö6¶VBÇ&Wf–Wv–ærÆ–ä6ÖW&ÆÆö6ÅF&vWBÇFööÂÇVæF–ætg&ÖRÆçVÖW&–5G&ç6f÷&ÒÆöæÆ–æRÆ6ÖW&Ç&ö¦V7F–öåĞ¢òò¶VWF†R7GVÂVF—BÖ6öçFW‡B–FVçF—G’6W&FRg&öÒ&V7F—fRÖöFÂ÷væW'6†—à¢òòâ÷vâVæF–ærö6öæf–wW&–ær÷væW"6†ævW2F†RVW"w2&Æö6¶W"æB6âG&–vvW ¢òòæW7FVB7–æ6‡&öæ÷W2gVRWFFW2âfÇ7’öWV—fÆVçB&Æö6¶W"—2æ÷Bâ$¢òòVF—BÖ6öçFW‡BG&ç6—F–öââV&Æ—6‚F†RÆ7BfÇVR&Vf÷&R–çfö¶–ær–çFW''WF–öà¢òò6ò&V7W'6—fVÇ’–çfÆ–FFVBFWVæFVæ6–W26ææ÷B6æ6VÂF†V—"÷vâ÷væW"à¦gVæ7F–öâvF6…v—&U66÷R†6&–Æ—G’Æ–çFW''WB—°¢ÆWB&Wf–÷W3ÖçVÆÀ¢vF6‚…²ââçv—&U66÷UvF6‚Â‚“Óç7FFRçfÇVSòå¶6&–Æ—G•ÓÓÓ×G'VUÒÆ7W'&VçCÓç°¢6öç7B&Vf÷&S×&Wf–÷W3·&Wf–÷W3Õ²ââæ7W'&VçEĞ¢–b†&Vf÷&Rbf7W'&VçBç6öÖR‚‡fÇVRÆ’“Óâö&¦V7Bæ—2‡fÇVRÆ&Vf÷&U¶•Ò’’––çFW''WB‚¢ÒÇ¶fÇW6ƒ¢w7–æ2rÆ–ÖÖVF–FS§G'VWÒ§Ğ¦gVæ7F–öâvF6…v—&UVW"†÷væW"Æ–çFW''WB—°¢ÆWB&Wf–÷W3ÖçVÆÀ¢vF6‚‚‚“Óâv—&TVF—D&Æö6¶VB†÷væW"ÇG'VR’Æ&Æö6¶VCÓç°¢6öç7B&Vf÷&S×&Wf–÷W3·&Wf–÷W3Ö&Æö6¶V@¢–b†&Vf÷&SÓÓÖfÇ6Rbf&Æö6¶VB––çFW''WB‚¢ÒÇ¶fÇW6ƒ¢w7–æ2rÆ–ÖÖVF–FS§G'VWÒ§Ğ§vF6…v—&U66÷R‚w7V&F—f–FTÖW6„Væ&ÆVBrÆ–çFW''WE7V&F—f–FTÖW6‚§vF6…v—&UVW"‚w7V&F—f–FRÖÖW6‚rÆ–çFW''WE7V&F—f–FTÖW6‚§vF6…v—&U66÷R‚v'&–FvTVFvTÆö÷4Væ&ÆVBrÆ–çFW''WD'&–FvTVFvTÆö÷2§vF6…v—&UVW"‚v'&–FvRÖVFvRÖÆö÷2rÆ–çFW''WD'&–FvTVFvTÆö÷2§vF6…v—&U66÷R‚w7V&F—f–FUv—&TVæ&ÆVBrÆ–çFW''WE7V&F—f–FUv—&R§vF6…v—&U66÷R‚vW‡G'VFUfW'FW„Væ&ÆVBrÆ–çFW''WDW‡G'VFUfW'FW‚§vF6…v—&UVW"‚w7V&F—f–FR×v—&RrÆ–çFW''WE7V&F—f–FUv—&R§vF6…v—&UVW"‚vW‡G'VFR×fW'FW‚rÆ–çFW''WDW‡G'VFUfW'FW‚§vF6‚…¶W‡G'VFUfW'FW„†—2ÆW‡G'VFUfW'FW„F—7Fæ6UÒÂ‚“Óç¶–b†W‡G'VFUfW'FW…7FFRçfÇVRç†6RÓÒv–FÆRr––çFW''WDW‡G'VFUfW'FW‚‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚†'W7’Â‚“Óç¶'&–FvTVFvTÆö÷46öçG&öÆÆW"æö'6W'fR‚“·7V&F—f–FUv—&T6öçG&öÆÆW"æö'6W'fR‚“¶W‡G'VFUfW'FW„6öçG&öÆÆW"æö'6W'fR‚“·7V&F—f–FTÖW6„6öçG&öÆÆW"æö'6W'fR‚—ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦öäÖ÷VçFVB‚‚“Óç°¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WEv—&U&Wf–Ww2¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WEv—&U&Wf–Ww2¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WDFVÆWFTÆö÷¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WDFVÆWFTÆö÷¢v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WD6öÆÆ6R¢v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WD6öÆÆ6R§Ò¦öåVæÖ÷VçFVB‚‚“Óç°¢v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WEv—&U&Wf–Ww2¢v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WEv—&U&Wf–Ww2¢–çFW''WEv—&U&Wf–Ww2‚“¶6Æ÷6U7V&F—f–FUv—&R‚“¶6Æ÷6TW‡G'VFUfW'FW‚‚“¶6Æ÷6T'&–FvTVFvTÆö÷2‚“¶6Æ÷6U7V&F—f–FTÖW6‚‚¢v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WDFVÆWFTÆö÷¢v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WDFVÆWFTÆö÷¢FVÆWFTÆö÷vVæW&F–öâçfÇVR²³¶6Æ÷6TFVÆWFTÆö÷‚¢v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚v&ÇW"rÆ–çFW''WD6öÆÆ6R¢v–æF÷rç&VÖ÷fTWfVçDÆ—7FVæW"‚w&W6—¦RrÆ–çFW''WD6öÆÆ6R¢6öÆÆ6TvVæW&F–öâçfÇVR²³¶6Æ÷6T6öÆÆ6R‚§Ò ¦gVæ7F–öâÆ76õ6VÆV7F–öå7FFR‡¶ÖVçSÖfÇ6WÓ×·Ò—°¢–b†F—7Æ’çfÇVSÓÓÒvö&¦V7Br—°¢–b‚öæÆ–æRçfÇVWÇÆ'W7’çfÇVWÇÇ&Wf–Wv–ærçfÇVWÇÆ–ä6ÖW&çfÇVWÇÆÆö6ÅF&vWBçfÇVWÇÆçVÖW&–5G&ç6f÷&ÒçfÇVWÇÀ¢ö&¦V7DFVÆWFT÷VâçfÇVWÇÂ²w6VÆV7BrÂvÆ76òuÒæ–æ6ÇVFW2‡FööÂçfÇVR—ÇÇ6†F–ærçfÇVRÓÒu4ôÄ”BwÇÇgòæ†4w&"‚—ÇÀ¢gòæ—46—&6ÆU6VÆV7F–ær‚—ÇÂ‚ÖVçRbb†÷6V&6„÷VâçfÇVWÇÆÖVçV&%fÇVRçfÇVR’—ÇÇ6†FTÖVçRçfÇVWÇÀ¢6æF–ÆörçfÇVWÇÆ7W'6÷$F–ÆörçfÇVWÇÂö&¦V7D6—&6ÆU&÷w2çfÇVR—&WGW&âçVÆÀ¢&WGW&â¶Wö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇ&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆö&¦V7C¦æÖRçfÇVRÆÖöFS¢vö&¦V7BrÀ¢‡&“§‡&’çfÇVRÇv÷&·76S§v÷&·76RçfÇVRÇFööÃ§FööÂçfÇVRÆ7F—fS¦ö&¦V7E6VÆV7F–öâçfÇVRæ7F—fRÆ÷&–v–ç3¦ö&¦V7D6—&6ÆU&÷w2çfÇVWĞ¢Ğ¢–b‚w&—F&ÆRçfÇVWÇÆÖöFVÄÆö6¶VBçfÇVWÇÆF—7Æ’çfÇVRÓÒvVF—BwÇÂ²wbrÂvRrÂvbuÒæ–æ6ÇVFW2†ÖöFRçfÇVR—ÇÀ¢²w6VÆV7BrÂvÆ76òuÒæ–æ6ÇVFW2‡FööÂçfÇVR—ÇÇ6†F–ærçfÇVRÓÒu4ôÄ”BwÇÆ–ä6ÖW&çfÇVWÇÇ&Wf–Wv–ærçfÇVWÇÆÆö6ÅF&vWBçfÇVWÇÀ¢çVÖW&–5G&ç6f÷&ÒçfÇVWÇÆ–ç6WD7F—fRçfÇVWÇÆW‡G'VFT7F—fRçfÇVWÇÆGWÆ–6FTVÆVÖVçG47F—fRçfÇVWÇÇ6Æ–FUfW'FW„7F—fRçfÇVWÇÀ¢GWÆ–6FUÆ6VÖVçBçfÇVWÇÇ&Vv–öåVæF–ærçfÇVWÇÆ¶æ–fU66÷RçfÇVWÇÇ&÷÷'F–öæÅ6W76–öâçfÇVWÇÆw&–Df–ÆÄ÷VâçfÇVWÇÇfW'FW„&WfVÄ÷VâçfÇVWÇÆ–æF—f–GVÄW‡G'VFT÷VâçfÇVWÇÆ–æF—f–GVÄ–ç6WD÷VâçfÇVWÇÆ6†V6¶W$÷VâçfÇVWÇÇ6‡&–æ´fGFVä÷VâçfÇVWÇÆ&—6V7D÷VâçfÇVWÇÇ7†W&T÷VâçfÇVWÇÆW‡G'VFTæ÷&ÖÇ4÷VâçfÇVWÇÇ7Æ—DæöçÆæ$÷VâçfÇVWÇÆFVÆWFTÆö÷6T÷VâçfÇVWÇÆFVvVæW&FTF—76öÇfT÷VâçfÇVWÇÇ6öÆ–F–g”f6W4÷VâçfÇVWÇÇ7–åv—&T÷VâçfÇVWÇÆ÷WG6WD÷VâçfÇVWÇÀ¢ÖW6„6öçFW‡D÷VâçfÇVWÇÂ‚ÖVçRbb†÷6V&6„÷VâçfÇVWÇÆÖöFVÆ–ætÖVçRçfÇVR’—ÇÇVæF–ætg&ÖRçfÇVRÓÖçVÆÇÇÀ¢6†FTÖVçRçfÇVWÇÇ6æF–ÆörçfÇVWÇÆ7W'6÷$F–ÆörçfÇVWÇÆÖW6‚çfÇVSòæö&¦V7D†–FFVçÇÆÖW6‚çfÇVSòæÖöF–f–W$–æfóòæÆVæwF‡ÇÀ¢gòæ†4w&"‚—ÇÇgòæ—46—&6ÆU6VÆV7F–ær‚—ÇÂ‡FööÂçfÇVSÓÓÒvÆ76òrbb‡&’çfÇVR—ÇÀ¢¶ÖW6‚çfÇVSòçfW'F–6W3òæÆVæwF‚ÆÖW6‚çfÇVSòæVFvW3òæÆVæwF‚ÆÖW6‚çfÇVSòæf6W3òæÆVæwF…ÒæWfW'’†ãÓäçVÖ&W"æ—56fT–çFVvW"†â’bfãÃÓƒ—ÇÀ¢çVÖ&W"æ—56fT–çFVvW"†ÖW6‚çfÇVSòçG&“òæÆVæwF‚—ÇÆÖW6‚çfÇVRçG&’æÆVæwFƒã#—&WGW&âçVÆÀ¢&WGW&â¶Wö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇ&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆö&¦V7C¦æÖRçfÇVRÆÖöFS¦ÖöFRçfÇVRÀ¢‡&“§‡&’çfÇVRÇv÷&·76S§v÷&·76RçfÇVRÇFööÃ§FööÂçfÇVWĞ§Ğ¦gVæ7F–öâ6äÆ76õFööÂ‚—·&WGW&â†F—7Æ’çfÇVSÓÓÒvö&¦V7BwÇÇ‡&’çfÇVR’bgFööÂçfÇVSÓÓÒw6VÆV7BrbbÆ76õ6VÆV7F–öå7FFR‡¶ÖVçS§G'VWÒ—Ğ¢òò&ÆVæFW"w2W'6—7FVçBFööÂ—24Ä”4µôE$rÂæ÷BF†RÖVçRw2öæR×6†÷BÆ76òà¢òògVÆÂ4UBôDBõ5T"—27W÷'FVBöæÇ’f÷"÷&F–æ'’ö&¦V7B÷&–v–ç2æB‚Õ&¢òòVF—BvVöÖWG'“²F†RW†—7F–ær4ôÄ”BVF—B7G&Âµ$Ô"6†÷'F7WB7F—26W&FRà¦gVæ7F–öâ7F—fFU6VÆV7DÆ76ò‚—°¢–b‚6äÆ76õFööÂ‚’—&WGW&à¢6VÆV7D&÷…FööÂçfÇVSÖfÇ6S·6VÆV7D6—&6ÆUFööÂçfÇVSÖfÇ6S·6VÆV7DÆ76õFööÂçfÇVS×G'VP¢7FGW2çfÇVSÒ†F—7Æ’çfÇVSÓÓÒvö&¦V7Bsò~hÈ{ºŞXéşx+ZY~{J"s¢~hÈ{ºŞz›ş˜şZY~{J"r’²~ûÉ®XÙ^X{¾išî˜	®˜hºûÈÎ[zn™Jîh¹nX{®™zŞY‹zş[èNhÈšnjşjŠ[ÈşûÈÅ6†–gBXª˜ûÈÄ7G&ÂXxş˜ûÉ¾iÛî[ÈYîKùŞyY[z^X[r+riÊ®XiXZ^ZÙj2p¢†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ§Ğ¦gVæ7F–öâW'6—7FVçDÆ76ôf–Æ&ÆR‚—·&WGW&â6VÆV7DÆ76õFööÂçfÇVRbf6äÆ76õFööÂ‚—Ğ¦6öç7B6VÆV7F–öåFööÄ7F—fSÖ6ö×WFVB‚‚“Óç6VÆV7D&÷…FööÂçfÇVRbe²w6VÆV7BrÂv&÷‚uÒæ–æ6ÇVFW2‡FööÂçfÇVR“òv&÷‚s ¢6VÆV7D6—&6ÆUFööÂçfÇVRbe²w6VÆV7BrÂv6—&6ÆRuÒæ–æ6ÇVFW2‡FööÂçfÇVR“òv6—&6ÆRs ¢6VÆV7DÆ76õFööÂçfÇVRbe²w6VÆV7BrÂvÆ76òuÒæ–æ6ÇVFW2‡FööÂçfÇVR“òvÆ76òs§FööÂçfÇVSÓÓÒw6VÆV7Bsòw6VÆV7Bs¦çVÆÂ¦6öç7B6VÆV7F–öåFööÄVæ&ÆVCÖ6ö×WFVB‚‚“Óâ‡·6VÆV7C§G'VRÆ&÷ƒ¦6å6VÆV7D&÷…FööÂçfÇVRÆ6—&6ÆS¦6ä6—&6ÆU6VÆV7B‚’ÆÆ76ó¦6äÆ76õFööÂ‚—Ò’¢òòæF—fR‚Õ&’ö–çBæBf6R—FW&F÷'26¶—6Æ—VBö†–FFVâVÆVÖVçG2à¢òòVFvRäB†2F–ffW&VçBf—'7B×72÷'F–ÂÖfÆÆ&6²6öçG&7BÂæBF†P¢òòV&Æ–W"6öÆ–B–6¶–ær—6âwB6ö×ÆWFRæF—fRf—6–&–Æ—G’”B&ööbà¦gVæ7F–öâ6VÆV7F–öä6öÖ&–æTÆÆ÷vVB‚—°¢&WGW&âF—7Æ’çfÇVSÓÓÒvö&¦V7BwÇÆF—7Æ’çfÇVSÓÓÒvVF—Brbg‡&’çfÇVRbg6†F–ærçfÇVSÓÓÒu4ôÄ”Brb`¢²wbrÂvbuÒæ–æ6ÇVFW2†ÖöFRçfÇVR’bbÖW6‚çfÇVSòæÖöF–f–W$–æfóòæÆVæwF‚b`¢¶ÖW6‚çfÇVSòçfW'F–6W3òæÆVæwF‚ÆÖW6‚çfÇVSòæVFvW3òæÆVæwF‚ÆÖW6‚çfÇVSòæf6W3òæÆVæwF…ÒæWfW'’†ãÓäçVÖ&W"æ—56fT–çFVvW"†â’bfãÃÓƒ’b`¢çVÖ&W"æ—56fT–çFVvW"†ÖW6‚çfÇVSòçG&“òæÆVæwF‚’bfÖW6‚çfÇVRçG&’æÆVæwFƒÃÓ# §Ğ¦gVæ7F–öâVffV7F—fU6VÆV7F–öäÖöFR†–B—°¢6öç7BfÇVS×6VÆV7F–öåFööÄÖöFW2çfÇVU¶–EĞ¢&WGW&â4ôÔ$”äUôÔôDU2æ–æ6ÇVFW2‡fÇVR’bb6VÆV7F–öä6öÖ&–æTÆÆ÷vVB‚“òu4UBs§fÇVP§Ğ¦gVæ7F–öâ6†ævU6VÆV7F–öåFööÄÖöFR‡fÇVR—°¢6öç7B–C×6VÆV7F–öåFööÄ7F—fRçfÇVP¢–b‚²v&÷‚rÂv6—&6ÆRrÂvÆ76òuÒæ–æ6ÇVFW2†–B—ÇÇFööÂçfÇVRÓÒw6VÆV7BwÇÂ6VÆV7F–öåFööÄVæ&ÆVBçfÇVU¶–E×ÇÂ…4TÄT5D”ôåôÔôDU2æ–æ6ÇVFW2‡fÇVR—ÇÆ–BÓÒv6—&6ÆRrbg6VÆV7F–öä6öÖ&–æTÆÆ÷vVB‚’bd4ôÔ$”äUôÔôDU2æ–æ6ÇVFW2‡fÇVR’’—&WGW&à¢6VÆV7F–öåFööÄÖöFW2çfÇVU¶–EÓ×fÇVP¢†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ§Ğ¦gVæ7F–öâ7v—F6…6VÆV7F–öåFööÂ†–B—°¢–b‚6VÆV7F–öåFööÄVæ&ÆVBçfÇVU¶–EÒ—&WGW&à¢6öç7B7F–öç3×·6VÆV7C¦7F—fFU6VÆV7F–öåFööÂÆ&÷ƒ¦7F—fFU6VÆV7D&÷‚Æ6—&6ÆS¦7F—fFU6VÆV7D6—&6ÆRÆÆ76ó¦7F—fFU6VÆV7DÆ76÷Ğ¢7F–öç5¶–EÓòâ‚¢†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ§Ğ§vF6‚‡FööÂÇfÇVSÓç¶–b‡fÇVRÓÒw6VÆV7BrbgfÇVRÓÒvÆ76òr—6VÆV7DÆ76õFööÂçfÇVSÖfÇ6WÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚…¶F—7Æ’Çv÷&·76UÒÂ‚“Óç·6VÆV7DÆ76õFööÂçfÇVSÖfÇ6WÒÇ¶fÇW6ƒ¢w7–æ2wÒ§vF6‚‡‡&’ÇfÇVSÓç¶–b†F—7Æ’çfÇVSÓÓÒvVF—BrbbfÇVR—6VÆV7DÆ76õFööÂçfÇVSÖfÇ6WÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâ7F'DÆ76õFööÂ‚—°¢–b‚6äÆ76õFööÂ‚’—&WGW&âfÇ6P¢FööÂçfÇVSÒvÆ76òp¢†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ¢7FGW2çfÇVSÒ†F—7Æ’çfÇVSÓÓÒvö&¦V7Bsò~xšKÙ>Xéşx+ZY~{J.ûÉ®[zn™Jîi»şhÚ.ûÈÅ6†–gN[zn™JîXªûÈÄ7G&Î[zn™JîXxòs¢~z›ş˜şZY~{J.i»şhÚ.ûÉ®[zn™Jîh¹nX{®zèXÙ^™zŞY‹zş[èBr’²~ûÈÎiÛî[ÈzîŠêNûÈÄW62Xùnkh‚+riÊ®XiXZ^ZÙj2p¢&WGW&âG'VP§Ğ¦gVæ7F–öâ66WDÆ76õ6VÆV7F–öâ‡&W7VÇBÆFWF–Â—°¢6öç7B66÷SÖÆ76õ6VÆV7F–öå7FFR‚¢–b‚66÷WÇÆ¶æ–fTÖöFÅ&W6VçB‚’—&WGW&à¢–b‡66÷RæÖöFSÓÓÒvö&¦V7Br—°¢6öç7B7W'&VçCÖö&¦V7E6VÆV7F–öâçfÇVRÆÆÆ÷vVCÖæWr6WB…²ââç66÷Ræ÷&–v–ç2æÖ†óÓæòææÖR’Âââæ7W'&VçBç6VÆV7FVEÒ¢–b‚'&’æ—4'&’‡&W7VÇCòç6VÆV7FVB—ÇÆæWr6WB‡&W7VÇBç6VÆV7FVB’ç6—¦RÓ×&W7VÇBç6VÆV7FVBæÆVæwF‡ÇÀ¢&W7VÇBç6VÆV7FVBæWfW'’†ãÓæÆÆ÷vVBæ†2†â’’—&WGW&à¢fö–BÇ”ö&¦V7E6VÆV7F–öâ‡¶7F—fS¦7W'&VçBæ7F—fRÇ6VÆV7FVC§&W7VÇBç6VÆV7FVGÒ¢7FGW2çfÇVSÒ~xšKÙ>ZY~{J"+r[{.˜’r·&W7VÇBç6VÆV7FVBæÆVæwF‚²rKŠ®Zû‹+riÊ®XiXZ^ZÙj2p¢&WGW&à¢Ğ¢6öç7B6÷VçCÖÖöFRçfÇVSÓÓÒwbsöÖW6‚çfÇVRçfW'F–6W2æÆVæwFƒ¦ÖöFRçfÇVSÓÓÒvRsöÖW6‚çfÇVRæVFvW2æÆVæwFƒ¦ÖW6‚çfÇVRæf6W2æÆVæwF€¢6öç7B†–FFVãÖæWr6WB†ÖW6‚çfÇVRæ†–FFVãòå¶ÖöFRçfÇVU×ÇÅµÒ¢–b‚'&’æ—4'&’‡&W7VÇCòç6VÆV7FVB—ÇÂ'&’æ—4'&’‡&W7VÇCòæ†—7F÷'’—ÇÆæWr6WB‡&W7VÇBç6VÆV7FVB’ç6—¦RÓ×&W7VÇBç6VÆV7FVBæÆVæwF‡ÇÀ¢&W7VÇBç6VÆV7FVBæWfW'’†–CÓäçVÖ&W"æ—56fT–çFVvW"†–B’bf–CãÓbf–CÆ6÷VçBbb†–FFVâæ†2†–B’’—&WGW&à¢6öç7B6VÆV7FVCÖæWr6WB‡&W7VÇBç6VÆV7FVB’Æ†—7F÷'“ÖÖW6…–6´†—7F÷'’çfÇVRæf–ÇFW"†–CÓç6VÆV7FVBæ†2†–B’¢–b††—7F÷'’æÆVæwF‚Ó×&W7VÇBæ†—7F÷'’æÆVæwF‡ÇÂ†—7F÷'’æWfW'’‚†–BÆ’“Óæ–CÓÓ×&W7VÇBæ†—7F÷'•¶•Ò’—&WGW&à¢6VÂçfÇVS×&W7VÇBç6VÆV7FVC¶ÖW6…–6´†—7F÷'’çfÇVSÖ†—7F÷'¢7FGW2çfÇVSÒ~ZY~{J"+r[{.˜’r·6VÂçfÇVRæÆVæwF‚²rr¶Æ&VÇ5¶ÖöFRçfÇVUÒ²r+riÊ®XiXZ^ZÙj2p§Ğ¦gVæ7F–öâf–æ—6„Æ76õ6VÆV7F–öâ‡·&V6öâÆÖW76vWÓ×·Ò—°¢–b‡FööÂçfÇVSÓÓÒvÆ76òr—FööÂçfÇVSÒw6VÆV7Bp¢–b‡&V6öãÓÓÒvf–æ—6†VBr—7FGW2çfÇVR³Òr+rr²†ÖW76vWÇÂrr¢VÇ6R7FGW2çfÇVSÖÖW76vWÇÂ~ZY~{J.[{.XùnkhûÈÎiÊ®iKXù˜XË®8"p§Ğ¦gVæ7F–öâ6æ6VÄÆ76õFööÂ‚—°¢–b‚gòæ6æ6VÄÆ76õ6VÆV7B‚’bgFööÂçfÇVSÓÓÒvÆ76òr–f–æ—6„Æ76õ6VÆV7F–öâ‚§Ğ¦gVæ7F–öâÆ76ô÷WG6–FR†R—°¢–b†RçF&vWBÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’bb‡gòæ—4Æ76õ6VÆV7F–ær‚—ÇÇFööÂçfÇVSÓÓÒvÆ76òr’–6æ6VÄÆ76õFööÂ‚§Ğ¦gVæ7F–öâÆ76ô&ÇW"‚—¶6æ6VÄÆ76õFööÂ‚“·gòç&VÆV6TÆ76õö–çFW#òâ‚—Ğ§vF6‚‚‚“Óå¶Æ76õ6VÆV7F–öå7FFR‚’Å²ââç6VÂçfÇVUÒÅ²ââæÖW6…–6´†—7F÷'’çfÇVUÒÆö&¦V7E6VÆV7F–öâçfÇVUÒÂ‚“Óç°¢gòæ6†V6´Æ76õ6VÆV7B‚¢–b‡FööÂçfÇVSÓÓÒvÆ76òrbbÆ76õ6VÆV7F–öå7FFR‚’–6æ6VÄÆ76õFööÂ‚§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ  ¢òòT“#¢6÷W&6RÖÆ–væVBö&¦V7B6öçFW‡BÖVçRâÆ–â$Ô"&WF–ç2W†—7F–æp¢òò6VÆV7F–öã²ÆÂVæ&ÆVB&÷w2&÷WFRFòF†R÷&–v–æÂ&Wf–Wrö6öæf—&ÒF‡2à¦6öç7Bö&¦V7D6öçFW‡DÖVçS×&Vb†çVÆÂ¦gVæ7F–öâö&¦V7D6öçFW‡D&Æö6¶VB‡&V7F—fTöæÇ“ÖfÇ6RÇF÷6æÖfÇ6R—°¢&WGW&â‚‡F÷6æò²vö&¦V7BrÂv÷bÖ6ö×7BuÒæ–æ6ÇVFW2†ÖVçV&%fÇVRçfÇVR—ÇÆö&¦V7D6öçFW‡E&WVW7BçfÇVS¦ÖVçV&%fÇVRçfÇVR—ÇÀ¢ÖöFU–TÖöFÅ&W6VçB†fÇ6RÂvö&¦V7BÖ6öçFW‡BrÇ&V7F—fTöæÇ’—ÇÇgòæ†4w&"‚’§Ğ¦gVæ7F–öâö&¦V7D6öçFW‡E&÷WFU&VF–6FW2‚—°¢6öç7B&÷w3×7FFRçfÇVSòæö&¦V7G3óõµÒÇ6VÆV7F–öãÖö&¦V7E6VÆV7F–öâçfÇVRÆ7F—fS×6VÆV7F–öâæ7F—fP¢6öç7B&÷s×&÷w2æf–æB†óÓæòææÖSÓÓÖ7F—fR’ÆÓÖÖW6‚çfÇVP¢6öç7BF&vWCÒ&÷rbg&÷ræ¶–æCÓÓÒtÔU4‚rbf6å6VÆV7Dö&¦V7B‡&÷r’bg6VÆV7F–öâç6VÆV7FVBæ–æ6ÇVFW2†7F—fR’b`¢7F—fSÓÓÖæÖRçfÇVRbfÓòææÖSÓÓÖ7F—fRbbÒæö&¦V7D†–FFVà¢6öç7B6–ævÆS×F&vWBbg6VÆV7F–öâç6VÆV7FVBæÆVæwFƒÓÓÓbbÆö6ÅF&vWBçfÇVP¢òòF†RæF—fR&Wf–Wr&VÖ–ç2WF†÷&—FF—fRf÷"FWVæFVæ7’6†V6·2æ÷B–à¢òòF†R7FFR–ÆöBâF—6&ÆR¶æ÷vâ7G'V7GW&Â&Æö6¶W'2&Vf÷&R&Wf–Wrà¢6öç7BæöæV×G“Ô'&’æ—4'&’†Óòæ6÷VçB’bfÒæ6÷VçE³Óã ¢6öç7Bæô6†–ÆG&VãÒ&÷w2ç6öÖR†óÓæòç&VçCÓÓÖ7F—fR¢6öç7BæôÖöF–f–W'3Ô'&’æ—4'&’†ÓòæÖöF–f–W'2’bfÒæÖöF–f–W'2æÆVæwFƒÓÓÓ ¢6öç7Bæõ÷6—F–öäÆö6·3Ô'&’æ—4'&’†ÓòçG&ç6f÷&ÔÆö6·3òç÷6—F–öâ’bfÒçG&ç6f÷&ÔÆö6·2ç÷6—F–öâæWfW'’‡cÓçcÓÓÖfÇ6R¢6öç7B&6S×6–ævÆRbf6äGWÆ–6FRçfÇVRbg&÷rç&VçCÓÓÖçVÆÂbfæô6†–ÆG&VâbfæôÖöF–f–W'2bfæöæV×G’bfæõ÷6—F–öäÆö6·0¢6öç7BGWÆ–6FSÖ&6Rbd'&’æ—4'&’‡&÷ræ6öÆÆV7F–öç2’bg&÷ræ6öÆÆV7F–öç2æÆVæwFƒÓÓÓ¢6öç7B—#Ö¦ö–å—"çfÇVRÆ÷F†W#×—"bg&÷w2æf–æB†óÓæòææÖSÓÓ×—"ç6÷W&6R¢6öç7B¦ö–ã×F&vWBbb—"bg—"æö&¦V7CÓÓÖ7F—fRbbÆö6ÅF&vWBçfÇVRbg&÷ræVF—F&ÆSÓÓ×G'VRbf÷F†W#òæVF—F&ÆSÓÓ×G'VRb`¢&÷rç&VçCÓÓÖçVÆÂbf÷F†W"ç&VçCÓÓÖçVÆÂbd'&’æ—4'&’‡&÷ræ6öÆÆV7F–öç2’bg&÷ræ6öÆÆV7F–öç2æÆVæwFƒÓÓÓb`¢'&’æ—4'&’†÷F†W"æ6öÆÆV7F–öç2’bf÷F†W"æ6öÆÆV7F–öç2æÆVæwFƒÓÓÓbg&÷ræ6öÆÆV7F–öç5³ÓÓÓÖ÷F†W"æ6öÆÆV7F–öç5³ÒbfæôÖöF–f–W'0¢6öç7BÖG&—ƒÖÓòæÖG&—‚Æ7W'6÷#×7FFRçfÇVSòçG&ç6f÷&Õ—f÷Còæ7W'6÷%v÷&Æ@¢6öç7B÷&–v–äÖ÷fVCÔ'&’æ—4'&’†ÖG&—‚’bfÖG&—‚æÆVæwFƒÓÓÓbbfÖG&—‚æWfW'’„çVÖ&W"æ—4f–æ—FR’b`¢'&’æ—4'&’†7W'6÷"’bf7W'6÷"æÆVæwFƒÓÓÓ2bf7W'6÷"æWfW'’„çVÖ&W"æ—4f–æ—FR’b`¢ÖF‚æ‡—÷B‚ââæ7W'6÷"æÖ‚‡bÆ’“ÓçbÖÖG&—…¶’£B³5Ò’“ãRÓ`¢6öç7B÷&–v–ävVöÖWG'“Ö&6Rbf6äÇ•G&ç6f÷&ÒçfÇVRbd'&’æ—4'&’†Òç&÷FF–öâ’bfÒç&÷FF–öâæWfW'’„çVÖ&W"æ—4f–æ—FR’b`¢'&’æ—4'&’†Òç66ÆR’bfÒç66ÆRæÆVæwFƒÓÓÓ2bfÒç66ÆRæWfW'’‡cÓäçVÖ&W"æ—4f–æ—FR‡b’bgcãÓRÓRbgcÃÓ¢6öç7B÷&–v–ãÖ÷&–v–ävVöÖWG'’bf÷&–v–äÖ÷fV@¢òòF†R&VÂæF—fR7W'6÷"Fò6VÆV7FVB66WG2F†RW‡Æ–6—B7W'&VçB66VæR—f÷Bà¢òòF†R'&÷w6W"7–çF†WF–2—f÷BfÆÆ&6²—2æ÷BWf–FVæ6Rà¢6öç7B6æ×F&vWBbbÆö6ÅF&vWBçfÇVRbf6åÆ6T7W'6÷"çfÇVRb`¢'&’æ—4'&’†7W'6÷"’bf7W'6÷"æÆVæwFƒÓÓÓ2bf7W'6÷"æWfW'’‡cÓäçVÖ&W"æ—4f–æ—FR‡b’bdÖF‚æ'2‡b“ÃÓ¢&WGW&â´¤ô”ã¢¦ö–âÄEUÄ”4DS¢GWÆ–6FRÄEUÄ”4DUôÄ”ä´TC¢GWÆ–6FRÀ¢$TäÔS¢‡6–ævÆRbf6å&VæÖRçfÇVRbb&VDöæÇ”ö&¦V7BçfÇVRbbÖöFVÄÆö6¶VBçfÇVR’Äõ$”t”åô5U%4õ#¢÷&–v–âÄõ$”t”åôtTôÔUE%“¢÷&–v–ävVöÖWG'’ÄtTôÔUE%•ôõ$”t”ã¢÷&–v–ävVöÖWG'’Äõ$”t”åô4TåDU%ôôeôÔ53¢†÷&–v–ävVöÖWG'’bfÒæ6÷VçE³%Óã’Äõ$”t”åô4TåDU%ôôeõdôÅTÔS¢†÷&–v–ävVöÖWG'’bf6ä÷&–v–åFõföÇVÖR‚’’À¢DTÄUDS¢6GW&Tö&¦V7DFVÆWFU66÷R†ö&¦V7DFVÆWFTÆ—fU7FFR†fÇ6RÆfÇ6RÇG'VR’’À¢4äô5U%4õ%ôõ$”t”ã¢‚Æö6ÅF&vWBçfÇVRbf÷&–v–äf–Æ&ÆRçfÇVR’Å4äô5U%4õ%ôu$”C¢7W'6÷$w&–Df–Æ&ÆRçfÇVRÀ¢4äõ4TÄT5D”ôåôu$”C¢‡Væ—Dw&–E66÷Tf–Æ&ÆRçfÇVRbfö&¦V7E6æFôw&–Df–Æ&ÆR‡6VÆV7F–öâÇ&÷w2’’À¢4äô5U%4õ%õ4TÄT5DTC¢‚Æö6ÅF&vWBçfÇVRbf6åÆ6T7W'6÷"çfÇVRbfö&¦V7D7W'6÷%Fõ6VÆV7FVDf–Æ&ÆR‡6VÆV7F–öâÇ&÷w2À¢7FFRçfÇVSòçG&ç6f÷&Õ—f÷CòæÖöFRÇ7FFRçfÇVSòæ7W'6÷$ö&¦V7E6VÆV7FVDf–Æ&ÆR’’Å4äô5U%4õ%ô5D•dS¢6æÀ¢4äõ4TÄT5D”ôåô5D•dS¢‡F&vWBbbÆö6ÅF&vWBçfÇVRbf6åÆ6T7W'6÷"çfÇVRbfö&¦V7E6æFô7F—fTf–Æ&ÆR‡6VÆV7F–öâÇ&÷w2’’À¢4äõ4TÄT5D”ôåô5U%4õ#¢‡6æbfö&¦V7E6æFô7W'6÷$–æF—f–GVÄf–Æ&ÆR‡6VÆV7F–öâÇ&÷w2’’À¢4äõ4TÄT5D”ôåô5U%4õ%ôôde4UC¢‡6æbfö&¦V7E6æ¶VWöfg6WDf–Æ&ÆR‡6VÆV7F–öâÇ&÷w2Ç7FFRçfÇVSòçG&ç6f÷&Õ—f÷CòæÖöFRÇ7FFRçfÇVSòæ7W'6÷$ö&¦V7E6VÆV7FVDf–Æ&ÆR’—Ğ§Ğ¦gVæ7F–öâ6GW&Tö&¦V7D6öçFW‡E66÷R‡F÷6æÖfÇ6R—°¢&WGW&â6GW&Tö&¦V7D6öçFW‡B‡¶Væ&ÆVC¢‡7FFRçfÇVRbföæÆ–æRçfÇVRbb'W7’çfÇVRb`¢&Wf–Wv–ærçfÇVRbgVæF–ætg&ÖRçfÇVSÓÓÖçVÆÂbb–ä6ÖW&çfÇVRbbçVÖW&–5G&ç6f÷&ÒçfÇVRbbö&¦V7D6öçFW‡D&Æö6¶VB‡G'VRÇF÷6æ’’À¢F—7Æ“¦F—7Æ’çfÇVRÇFööÃ§FööÂçfÇVRÇ&Wf—6–öã§7FFRçfÇVSòç&Wf—6–öâÆWö6ƒ§fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÀ¢v÷&·76S§v÷&·76RçfÇVRÆ6ÖW&¦6ÖW&çfÇVRÇ&ö¦V7F–öã§&ö¦V7F–öâçfÇVRÆÆö6ÅF&vWC¦Æö6ÅF&vWBçfÇVRÀ¢6VÆV7F–öã¦ö&¦V7E6VÆV7F–öâçfÇVRÆö&¦V7G3§7FFRçfÇVSòæö&¦V7G2ÆÆÆ÷vVC¦ö&¦V7D6öçFW‡E&÷WFU&VF–6FW2‚’À¢æF—fU—f÷DÖöFS§7FFRçfÇVSòçG&ç6f÷&Õ—f÷CòæÖöFWÒ§Ğ¦6öç7Bö&¦V7D6öçFW‡E66÷SÖ6ö×WFVB‚‚“Óæ6GW&Tö&¦V7D6öçFW‡E66÷R‚’¦gVæ7F–öâ6ÖTö&¦V7D6öçFW‡D–çFVçB†–çFVçBÇ66÷SÖö&¦V7D6öçFW‡E66÷RçfÇVR—°¢&WGW&â–çFVçBbf–çFVçBç7FFSÓÓ×7FFRçfÇVRbf–çFVçBæÖW6ƒÓÓÖÖW6‚çfÇVRbf–çFVçBç6VÆV7F–öãÓÓÖö&¦V7E6VÆV7F–öâçfÇVRb`¢–çFVçBç66VæSÓÓ×7FFRçfÇVSòç66VæRbf–çFVçBæg&ÖSÓÓ×7FFRçfÇVSòæg&ÖRbf–çFVçBææÖSÓÓÖæÖRçfÇVRb`¢–çFVçBæ6çf3ÓÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’bg6ÖTö&¦V7D6öçFW‡B†–çFVçBç66÷RÇ66÷R§Ğ¦gVæ7F–öâ6æ6VÄö&¦V7D6öçFW‡B†–çFVçB—°¢–b†ö&¦V7D6öçFW‡E&WVW7BçfÇVSÓÓÖ–çFVçB–ö&¦V7D6öçFW‡E&WVW7BçfÇVSÖçVÆÀ§Ğ¢òò&Vb–FVçF—G’†æ÷BÖW&VÇ’6W&–Æ—¦VBWVÆ—G’’Â66VæRög&ÖRæBW†7@¢òò6VÆV7FVBæÖW2ö7F—fS²7–æ6‡&öæ÷W26æ6VÆÆF–öâÖ¶W2$7FÆRf÷&WfW"à¢òòF†R6Æ÷6VB6öçFW‡BÖVçRFöW2æ÷B66â66VæR&÷w2÷"&VfÆ–v‡BVÆ–v–&–Æ—G’à¢òòG&6²F†R&WVW7BÆöæRVçF–Ââ7GVÂ÷VâÂF†Vâö'6W'fRF†RW†7B66÷Rà§vF6‚‚‚“Óæö&¦V7D6öçFW‡E&WVW7BçfÇVSõ¶6GW&Tö&¦V7D6öçFW‡E66÷R‚’Ç7FFRçfÇVRÆÖW6‚çfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÆæÖRçfÇVRÆ†÷7BçfÇVUÓ¦çVÆÂÆÆ—fSÓç°¢6öç7B–çFVçCÖö&¦V7D6öçFW‡E&WVW7BçfÇVP¢–b†–çFVçBbb6ÖTö&¦V7D6öçFW‡D–çFVçB†–çFVçBÆÆ—fSòå³ÓóöçVÆÂ’—°¢ö&¦V7D6öçFW‡E&WVW7BçfÇVSÖçVÆÃ¶ö&¦V7D6öçFW‡DÖVçRçfÇVSòæ6Æ÷6R‡·&W7F÷&Tfö7W3¦fÇ6WÒ¢Ğ§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâ÷Väö&¦V7D6öçFW‡B†WfVçB—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r’Ç66÷SÖ6GW&Tö&¦V7D6öçFW‡E66÷R‚¢–b‚6çf7ÇÆ6çf2æ÷væW$Fö7VÖVçCòæ7F—fTVÆVÖVçBÓÖ6çf7ÇÆö&¦V7D6öçFW‡E&WVW7BçfÇVWÇÀ¢6ä÷Väö&¦V7D6öçFW‡B†WfVçBÇ¶6çf2Ç66÷RÆ&Æö6¶VC¦ö&¦V7D6öçFW‡D&Æö6¶VB‚—Ò—ÇÂö&¦V7D6öçFW‡DÖVçRçfÇVR—&WGW&âfÇ6P¢6öç7B–çFVçCÔö&¦V7Bæg&VW¦R‡·66÷RÆ6çf2Ç7FFS§7FFRçfÇVRÆÖW6ƒ¦ÖW6‚çfÇVRÇ6VÆV7F–öã¦ö&¦V7E6VÆV7F–öâçfÇVRÀ¢æÖS¦æÖRçfÇVRÇ66VæS§7FFRçfÇVSòç66VæRÆg&ÖS§7FFRçfÇVSòæg&ÖWÒ¢–b‚ö&¦V7D6öçFW‡DÖVçRçfÇVRæ÷VäB‡·f–Ww÷'C¦6çf2Æ6Æ–VçEƒ¦WfVçBæ6Æ–VçE‚Æ6Æ–VçE“¦WfVçBæ6Æ–VçE’Ç&WVW7C¦–çFVçBÇ66÷WÒ’—&WGW&âfÇ6P¢ö&¦V7D6öçFW‡E&WVW7BçfÇVSÖ–çFVç@¢&WGW&âG'VP§Ğ¦7–æ2gVæ7F–öâ66WDö&¦V7D6öçFW‡B†¶–æBÆ–çFVçB—°¢–b‚–çFVçGÇÆö&¦V7D6öçFW‡E&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢v—BæW‡EF–6²‚¢–b†ö&¦V7D6öçFW‡E&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢òò&RÖ6GW&RB6ÆÂF–ÖRÂWfVâ–b6†ÆÆ÷r6÷W&6RÖWFFFv2&WÆ6V@¢òò–âÆ6S²66†VB6ö×WFVB66÷R—2æ÷B7Vff–6–VçBw&—FRWF†÷&—G’à¢6öç7B66÷SÖ6GW&Tö&¦V7D6öçFW‡E66÷R‚¢6öç7B6†–ÆE&÷WFW3Õ²tõ$”t”åô5U%4õ"rÂtõ$”t”åôtTôÔUE%’rÂttTôÔUE%•ôõ$”t”ârÂtõ$”t”åô4TåDU%ôôeôÔ52rÂtõ$”t”åô4TåDU%ôôeõdôÅTÔRuÒæ–æ6ÇVFW2†¶–æB“öö&¦V7D6öçFW‡D÷&–v–äÆÆ÷vVC ¢²u4äô5U%4õ%ôõ$”t”ârÂu4äô5U%4õ%ôu$”BrÂu4äõ4TÄT5D”ôåôu$”BrÂu4äô5U%4õ%õ4TÄT5DTBrÂu4äô5U%4õ%ô5D•dRrÂu4äõ4TÄT5D”ôåô5D•dRrÂu4äõ4TÄT5D”ôåô5U%4õ"rÂu4äõ4TÄT5D”ôåô5U%4õ%ôôde4UBuÒæ–æ6ÇVFW2†¶–æB“öö&¦V7D6öçFW‡E6æÆÆ÷vVC¦ö&¦V7D6öçFW‡DÆÆ÷vV@¢6öç7BW&Ö—GFVCÖ6†–ÆE&÷WFW2‡66÷R’Æ÷&–v–æÃÖ6†–ÆE&÷WFW2†–çFVçBç66÷R¢6öç7BfÆ–CÒ‡6ÖTö&¦V7D6öçFW‡D–çFVçB†–çFVçBÇ66÷R’bbö&¦V7D6öçFW‡D&Æö6¶VB‚’b`¢–çFVçBæ6çf2æ÷væW$Fö7VÖVçCòæ7F—fTVÆVÖVçCÓÓÖ–çFVçBæ6çf2bgW&Ö—GFVBæ–æ6ÇVFW2†¶–æB’bf÷&–v–æÂæ–æ6ÇVFW2†¶–æB’¢òò&VÆV6–ær§W7BF†—2ÖVçR$Tdõ$R–çfö¶–ærF†RW7F&Æ—6†VB†æFÆW"—0¢òòæV6W76'’f÷"æ÷&ÖÂ4õ$S266÷Röæöæ6RvVæW&F–öâæBÖöFÂ÷væW'6†—à¢ö&¦V7D6öçFW‡E&WVW7BçfÇVSÖçVÆÀ¢–b‚fÆ–B—&WGW&âfÇ6P¢–b†¶–æCÓÓÒt¤ô”âr—&WGW&â÷Vä¦ö–â‚¢–b†¶–æCÓÓÒtEUÄ”4DRr—&WGW&â÷VäGWÆ–6FR†fÇ6RÆfÇ6R¢–b†¶–æCÓÓÒtEUÄ”4DUôÄ”ä´TBr—&WGW&â÷VäGWÆ–6FR‡G'VRÆfÇ6R¢–b†¶–æCÓÓÒu$TäÔRr—&WGW&â÷Vå&VæÖR‚¢–b†¶–æCÓÓÒtõ$”t”åô5U%4õ"r—&WGW&â÷Vä÷&–v–åFô7W'6÷"‚¢–b†¶–æCÓÓÒtõ$”t”åôtTôÔUE%’r—&WGW&â÷Vä÷&–v–åFôvVöÖWG'’‚¢–b†¶–æCÓÓÒttTôÔUE%•ôõ$”t”âr—&WGW&â÷VävVöÖWG'•Fô÷&–v–â‚¢–b†¶–æCÓÓÒtõ$”t”åô4TåDU%ôôeôÔ52r—&WGW&â÷Vä÷&–v–åFõ7W&f6R‚¢–b†¶–æCÓÓÒtõ$”t”åô4TåDU%ôôeõdôÅTÔRr—&WGW&â÷Vä÷&–v–åFõföÇVÖR‚¢–b†¶–æCÓÓÒtDTÄUDRr—&WGW&â÷Väö&¦V7DFVÆWFR‚¢òò4ä—2&VçBÂæWfW"6öÖÖæBâöæÇ’fW&–f–VB6†–ÆB6öÖÖ—G0¢òòW†—7F–ær7W'6÷%÷Æ6RF&vWG2W6–ærF†RW†7Bg&÷¦Vâ6VÆV7F–öâà¢&WGW&âw&—FTö&¦V7E6æ†¶–æBÆ–çFVçBç66÷R§Ğ¦gVæ7F–öâw&—FTö&¦V7E6æ†¶–æBÇ66÷R—°¢–b†¶–æCÓÓÒu4äô5U%4õ%ôõ$”t”âr—&WGW&âVF—B‚v7W'6÷%÷Fõ÷v÷&ÆEö÷&–v–ârÇ·Ò¢–b†¶–æCÓÓÒu4äô5U%4õ%ôu$”Br—&WGW&âVF—B‚v7W'6÷%÷Fõöw&–BrÇ·Ò¢–b†¶–æCÓÓÒu4äõ4TÄT5D”ôåôu$”Br—&WGW&âVF—B‚vö&¦V7G5÷Fõöw&–BrÇ¶ö&¦V7G3¥²ââç66÷Rç6VÆV7FVEÒÆ7F—fS§66÷Ræ7F—fWÒ¢–b†¶–æCÓÓÒu4äô5U%4õ%õ4TÄT5DTBr—&WGW&âVF—B‚v7W'6÷%÷Fõöö&¦V7G5÷6VÆV7FVBrÇ¶ö&¦V7G3¥²ââç66÷Rç6VÆV7FVE×Ò¢–b†¶–æCÓÓÒu4äô5U%4õ%ô5D•dRr—&WGW&âVF—B‚v7W'6÷%÷Æ6RrÇ·F&vWC¢tô$¤T5Eô5D•dRrÆ7F—fS§66÷Ræ7F—fRÆö&¦V7G3¥²ââç66÷Rç6VÆV7FVE×Ò¢–b†¶–æCÓÓÒu4äõ4TÄT5D”ôåô5D•dRr—&WGW&âVF—B‚vö&¦V7G5÷Fõö7F—fRrÇ¶ö&¦V7G3¥²ââç66÷Rç6VÆV7FVEÒÆ7F—fS§66÷Ræ7F—fWÒ¢–b†¶–æCÓÓÒu4äõ4TÄT5D”ôåô5U%4õ"r—&WGW&âVF—B‚vö&¦V7G5÷Fõö7W'6÷%ö–æF—f–GVÂrÇ¶ö&¦V7G3¥²ââç66÷Rç6VÆV7FVEÒÆ7F—fS§66÷Ræ7F—fWÒ¢–b†¶–æCÓÓÒu4äõ4TÄT5D”ôåô5U%4õ%ôôde4UBr—&WGW&âVF—B‚vö&¦V7G5÷Fõö7W'6÷%ö¶VWööfg6WBrÇ¶ö&¦V7G3¥²ââç66÷Rç6VÆV7FVEÒÆ7F—fS§66÷Ræ7F—fWÒ¢&WGW&âfÇ6P§Ğ ¢òòö&¦V7B(i"6æW6W2F†R6ÖRæF—fRÖ6†V6¶VB66÷RæBF—7F6‚2$Ô"à¢òòöæÇ’F†R7W'&VçFÇ’÷VæVBö&¦V7BÖVçRæB—G2÷vâ7V&ÖVçR&RW†V×@¢òòg&öÒF†R6ö×WF–ærÖÖVçRwV&Bâ6Æ÷6–ær÷&WÆ6–ærF†R66÷R&WF—&W2—Bà¦6öç7BF÷6æ–çFVçC×6†ÆÆ÷u&Vb†çVÆÂ¦ÆWBF÷6æ&WGW&äfö7W3ÖçVÆÀ¦gVæ7F–öâ&WGW&åF÷6æfö7W2†WfVçB—°¢6öç7B6çf3×F÷6æ&WGW&äfö7W0¢F÷6æ&WGW&äfö7W3ÖçVÆÀ¢–b‚6çf3òæ—46öææV7FVB—&WGW&à¢WfVçBç&WfVçDFVfVÇB‚¢6çf2æfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ§Ğ¦gVæ7F–öâWFFUF÷6æ†÷Vâ—°¢F÷6æ–çFVçBçfÇVSÖçVÆÀ¢–b‚÷Vâ—&WGW&à¢6öç7B66÷SÖ6GW&Tö&¦V7D6öçFW‡E66÷R‡G'VR’Æ6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r¢–b‚66÷WÇÂ6çf2—&WGW&à¢F÷6æ–çFVçBçfÇVSÔö&¦V7Bæg&VW¦R‡·66÷RÆ6çf2Ç7FFS§7FFRçfÇVRÆÖW6ƒ¦ÖW6‚çfÇVRÇ6VÆV7F–öã¦ö&¦V7E6VÆV7F–öâçfÇVRÀ¢æÖS¦æÖRçfÇVRÇ66VæS§7FFRçfÇVSòç66VæRÆg&ÖS§7FFRçfÇVSòæg&ÖWÒ§Ğ¦6öç7BF÷6æÆÆ÷vVCÖ6ö×WFVB‚‚“Óæö&¦V7D6öçFW‡E6æÆÆ÷vVB‡F÷6æ–çFVçBçfÇVSòç66÷R’§vF6‚‚‚“ÓçF÷6æ–çFVçBçfÇVSõ¶6GW&Tö&¦V7D6öçFW‡E66÷R‡G'VR’Ç7FFRçfÇVRÆÖW6‚çfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÆæÖRçfÇVRÆ†÷7BçfÇVUÓ¦çVÆÂÆÆ—fSÓç°¢–b‡F÷6æ–çFVçBçfÇVRbb6ÖTö&¦V7D6öçFW‡D–çFVçB‡F÷6æ–çFVçBçfÇVRÆÆ—fSòå³ÓóöçVÆÂ’—F÷6æ–çFVçBçfÇVSÖçVÆÀ§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâ6†ö÷6UF÷6æ†¶–æB—°¢6öç7B–çFVçC×F÷6æ–çFVçBçfÇVRÇ66÷SÖ6GW&Tö&¦V7D6öçFW‡E66÷R‡G'VR¢6öç7B6ö×WF–æsÖvÆö&ÅF†—2æFö7VÖVçCòçVW'•6VÆV7F÷"‚u·&öÆSÒ&F–Æör%Õ¶FF×7FFSÒ&÷Vâ%ÒÅ·&öÆSÒ&ÆW'FF–Æör%Õ¶FF×7FFSÒ&÷Vâ%ÒÅ·&öÆSÒ&ÖVçR%Õ¶FF×7FFSÒ&÷Vâ%Ó¦æ÷B‚æö&¦V7BÖÖVçV&"ÖÖVçR“¦æ÷B‚æö&¦V7BÖÖVçV&"×6æ“¦æ÷B‚æö&¦V7B×f–Ww÷'BÖ6ö×7B’r¢6öç7BfÆ–CÒ†–çFVçBbb6ö×WF–ærbg6ÖTö&¦V7D6öçFW‡D–çFVçB†–çFVçBÇ66÷R’b`¢ö&¦V7D6öçFW‡E6æÆÆ÷vVB†–çFVçBç66÷R’æ–æ6ÇVFW2†¶–æB’bfö&¦V7D6öçFW‡E6æÆÆ÷vVB‡66÷R’æ–æ6ÇVFW2†¶–æB’¢F÷6æ–çFVçBçfÇVSÖçVÆÀ¢–b‚fÆ–B—&WGW&âfÇ6P¢F÷6æ&WGW&äfö7W3Ö–çFVçBæ6çf0¢ÖVçV&%fÇVRçfÇVSÒrp¢&WGW&âw&—FTö&¦V7E6æ†¶–æBÇ66÷R§Ğ  ¢òòGvò7GVÂ&V¶ÖVçV&'2ÂöæRW†6ÇW6—fRÖVçR÷væW"â6Æ÷6–ær†–FFVà¢òò&ö÷BæWfW"6ÆV'2â7F—fRÖVçR–âF†R÷F†W"&ö÷Bà¦6öç7Bö&¦V7Ef–Ww÷'DÖVçT¶W—3ÖæWr6WB…²v÷b×f–WrrÂv÷b×6VÆV7BrÂv÷bÖFBrÂvö&¦V7BrÂv÷bÖ6ö×7BuÒ¦6öç7BvÆö&ÄÖVçV&$ÖöFVÃÖ6ö×WFVB‡°¢vWC¢‚“Óæö&¦V7Ef–Ww÷'DÖVçT¶W—2æ†2†ÖVçV&%fÇVRçfÇVR“òrs¦ÖVçV&%fÇVRçfÇVRÀ¢6WC§fÇVSÓç¶–b‡fÇVWÇÂö&¦V7Ef–Ww÷'DÖVçT¶W—2æ†2†ÖVçV&%fÇVRçfÇVR’–ÖVçV&%fÇVRçfÇVS×fÇVWÇÂrwĞ§Ò¦6öç7Bö&¦V7Ef–Ww÷'DÖVçV&$ÖöFVÃÖ6ö×WFVB‡°¢vWC¢‚“Óæö&¦V7Ef–Ww÷'DÖVçT¶W—2æ†2†ÖVçV&%fÇVRçfÇVR“öÖVçV&%fÇVRçfÇVS¢rrÀ¢6WC§fÇVSÓç¶–b‡fÇVWÇÆö&¦V7Ef–Ww÷'DÖVçT¶W—2æ†2†ÖVçV&%fÇVRçfÇVR’–ÖVçV&%fÇVRçfÇVS×fÇVWÇÂrwĞ§Ò§vF6‚†F—7Æ’Â‚“Óç¶ÖVçV&%fÇVRçfÇVSÒrwÒ¢òò&ÆVæFW"Bã2ã"d”Us4EôÕEöVF—F÷%öÖVçW3¢6öÖÖöâf–WrÂæBF†RW†—7F–æp¢òòÖW6‚ÖFBÆ—7B†F—&V7B–âVF—BÖW6‚ÂæW7FVBVæFW"FB(i"ÖW6‚–âö&¦V7BÖöFR’à¦6öç7Bf–Ww÷'DÖVçU&÷sÒ†–BÆÆ&VÂÆVæ&ÆVBÇ'VâÇ6†÷'F7WCÒrrÆfö7W3×G'VR“Óâ‡¶–BÆÆ&VÂÆVæ&ÆVC¢Væ&ÆVBÇ'VâÇ6†÷'F7WBÆfö7W7Ò¦6öç7Bf–Ww÷'DÖVçU6WÖ–CÓâ‡¶–BÇ6W&F÷#§G'VWÒ¦6öç7Bf–Ww÷'DÖVçT'&æ6ƒÒ†–BÆÆ&VÂÆ6†–ÆG&VâÆW‡G&×·Ò“Óâ‡¶–BÆÆ&VÂÆ6†–ÆG&VâÂââæW‡G&Ò¦6öç7Bf–Ww÷'E&–Ö—F—fU&÷w3Ö6ö×WFVB‚‚“Óç°¢6öç7BVF—F–æsÖF—7Æ’çfÇVSÓÓÒvVF—Bp¢6öç7BÆÆ÷vVCÖöæÆ–æRçfÇVRbb'W7’çfÇVRbb&Wf–Wv–ærçfÇVRbbÖöFVÄÆö6¶VBçfÇVRbb‚VF—F–æwÇÇw&—F&ÆRçfÇVR¢&WGW&â&–Ö—F—fW2æf–ÇFW"‚…¶¶–æEÒ“ÓâVF—F–æwÇÆ¶–æBÓÒvV×G’r’æfÆDÖ‚…¶¶–æBÆÆ&VÅÒ“Óç°¢6öç7B—FVÓ×f–Ww÷'DÖVçU&÷r‚vFBÒr¶¶–æBÆÆ&VÂÆÆÆ÷vVBÂ‚“Óç6†R†¶–æB’¢&WGW&â¶–æCÓÓÒvw&–BwÇÆ¶–æCÓÓÒvV×G’sõ·f–Ww÷'DÖVçU6W‚vFB×6WÒr¶¶–æB’Æ—FVÕÓ¥¶—FVÕĞ¢Ò§Ò¦6öç7Bf–Ww÷'Ef–Wu&÷w3Ö6ö×WFVB‚‚“Óå°¢f–Ww÷'DÖVçU&÷r‚w6†÷r×FööÆ&"rÇf–Ww÷'E&Vv–öç2çfÇVRçFööÆ&#ò~™©‰xşŠxnXú>[z^X[~jòs¢~i‹îzK®ŠxnXú>[z^X[~jòrÆ6åFövvÆUf–Ww÷'E&Vv–öç2çfÇVRÂ‚“ÓçFövvÆUf–Ww÷'E&Vv–öâ‚wFööÆ&"r’ÂuBr’À¢f–Ww÷'DÖVçU&÷r‚w6†÷r×6–FV&"rÇ6†÷uf–Ww÷'E6–FV&"çfÇVSò~™©‰xşŠxnXú>Kê~jòs¢~i‹îzK®ŠxnXú>Kê~jòrÆ6åFövvÆUf–Ww÷'E&Vv–öç2çfÇVRÂ‚“ÓçFövvÆUf–Ww÷'E&Vv–öâ‚w6–FV&"r’Âtâr’À¢f–Ww÷'DÖVçU6W‚wf–Wr×6WÓr’À¢f–Ww÷'DÖVçU&÷r‚vg&ÖR×6VÆV7FVBrÂ~jnXZ^˜KŠÒrÆ6äg&ÖUf–Ww÷'BçfÇVRÂ‚“Óæg&ÖU6VÆV7FVDÖW6†W2‚’ÂtçVÒâr’À¢f–Ww÷'DÖVçU&÷r‚vg&ÖRÖÆÂrÂ~jnXZ^XúşŠx{ÙjÂrÆ6äg&ÖUf–Ww÷'BçfÇVRÆg&ÖTÆÄÖW6†W2Ât†öÖRr’À¢f–Ww÷'DÖVçU&÷r‚w&ö¦V7F–öârÂ~˜şŠxnûÈşjÚ>KªBrÇG'VRÇFövvÆU&ö¦V7F–öâÂtçVÓRr’À¢f–Ww÷'DÖVçU&÷r‚vÆö6Â×f–WrrÆÆö6ÅF&vWBçfÇVSò~˜X{®[˜:ŠxnY»âs¢~Xˆ~hÚ.[˜:ŠxnY»ârÂÆö6ÅF&vWBçfÇVWÇÆÆö6ÄVÆ–v–&ÆRçfÇVRÇFövvÆTÆö6Åf–WrÂtçVÒòr’À¢f–Ww÷'DÖVçU6W‚wf–Wr×6WÓ"r’À¢f–Ww÷'DÖVçT'&æ6‚‚v6ÖW&2rÂ~y»iË¢rÅ·f–Ww÷'DÖVçU&÷r‚v6ÖW&×FövvÆRrÆ–ä6ÖW&çfÇVSò~‹ùNY¹îXéşŠxnXú2s¢~YË®išşy»iË®XùnišòrÆ–ä6ÖW&çfÇVWÇÂg&ÖT6ÖW&çfÇVRbbÆö6ÅF&vWBçfÇVRbbçVÖW&–5G&ç6f÷&ÒçfÇVRÇFövvÆU66VæT6ÖW&ÂtçVÓr•Ò’À¢f–Ww÷'DÖVçT'&æ6‚‚wf–Wwö–çBrÂ~ŠxnŠy"rÆ†—5f–Wtw&÷W2æfÆDÖ‚‡—"Æ’“Óå²âââ†“õ·f–Ww÷'DÖVçU6W‚wf–WrÖ†—2×6WÒr¶’•Ó¥µÒ’Âââç—"æÖ‚…¶¶W’ÆÆ&VÂÅöÆ–6W2Ç6†÷'F7WEÒ“Óçf–Ww÷'DÖVçU&÷r‚wf–WrÒr¶¶W’ÆÆ&VÂÂçVÖW&–5G&ç6f÷&ÒçfÇVRÂ‚“Óç6WD6Ò†¶W’’Ç6†÷'F7WB’•Ò’’À¢f–Ww÷'DÖVçU&÷r‚wf–WrÖ—6òrÂsC\+yJh‹~ŠxnŠy"rÂçVÖW&–5G&ç6f÷&ÒçfÇVRÂ‚“Óç6WD6Ò‚v—6òr’’À¢f–Ww÷'DÖVçU6W‚wf–Wr×6WÓ2r’À¢f–Ww÷'DÖVçU&÷r‚wVB×f–WrrÂ~Y¹¾ŠxnY»â+rK¸^ZûÎˆŠ¢rÆ6ä÷VåVEf–WrçfÇVRÇFövvÆUVEf–WrÂt7G&Â´ÇBµr’À¢f–Ww÷'DÖVçU&÷r‚vÖ†–Ö—¦RrÆÖ…f–Ww÷'BçfÇVSò~h.ZHŞXˆnjòs¢~iÈZJ~XÉb4BŠxnXú2rÆ6äÖ†–Ö—¦Uf–WrçfÇVRÇFövvÆTÖ…f–Ww÷'BÂt7G&Âµ76Rr’À¢f–Ww÷'DÖVçU&÷r‚w&W6WB×æVÇ2rÇæVÇ2çfÇVRç6÷W&6Sò~h.ZHÒ&ÆVæFW"XéşZx¾Xˆnjòs¢~˜xŞ{Úî{Ùš^XˆnjòrÇG'VRÇ&W6WEæVÇ2’À¢f–Ww÷'DÖVçU&÷r‚w&W7F÷&RÖæF—fRrÂ~h.ZHÒ&ÆVæFW"XéşyIşŠxnŠy"rÇG'VRÇ&W7F÷&TæF—fR’À¢f–Ww÷'DÖVçU&÷r‚w6fR×f–WrrÂ~KùŞZÙ[Ù>X˜ŞŠxnŠy.X‹&ÆVæFW"rÆ6å6fUf–WrçfÇVRÆ÷Våf–Wu6fRÂrrÆfÇ6R¢Ò ¦6öç7Bö&¦V7Ef–Ww÷'Dw&÷W3Ö6ö×WFVB‚‚“Óç°¢6öç7B&÷s×f–Ww÷'DÖVçU&÷rÇ6W×f–Ww÷'DÖVçU6WÆ'&æ6ƒ×f–Ww÷'DÖVçT'&æ6€¢6öç7BF—6&ÆVCÒ†–BÆÆ&VÂ“Óâ‡¶–BÆÆ&VÂÆVæ&ÆVC¦fÇ6RÇVæ–×ÆVÖVçFVC§G'VWÒ¢6öç7B&–Ö—F—fW5&÷w3×f–Ww÷'E&–Ö—F—fU&÷w2çfÇVP¢6öç7Bf–Wu&÷w3×f–Ww÷'Ef–Wu&÷w2çfÇVP¢6öç7B6VÆV7EG—U&÷w3Õ°¢ââæö&¦V7E6VÆV7EG—U&÷w2æÖ‚†—FVÒÆ’“Óæ—FVÓÓÓÖçVÆÃ÷6W‚w6VÆV7B×G—R×6WÒr¶’“ ¢ö&¦V7E6VÆV7EG—U7W÷'FVB†—FVÕ³Ò“÷&÷r‚w6VÆV7B×G—RÒr¶—FVÕ³ÒÆ—FVÕ³ÒÆ6å6VÆV7Dö&¦V7EG—R†—FVÕ³Ò’Â‚“Óç6VÆV7Dö&¦V7EG—R†—FVÕ³Ò’“ ¢F—6&ÆVB‚w6VÆV7B×G—RÒr¶—FVÕ³ÒÆ—FVÕ³Ò’’À¢6W‚w6VÆV7B×G—RÖW‡FVæBÖF—f–FW"r’À¢&÷r‚w6VÆV7B×G—RÖW‡FVæBÖÆ&VÂrÂ~hš[^˜XË®ûÈ{Ùš^™˜NXªûÈ’rÆfÇ6R’À¢ââæö&¦V7E6VÆV7EG—U&÷w2æf–ÇFW"†—FVÓÓæ—FVÒbfö&¦V7E6VÆV7EG—U7W÷'FVB†—FVÕ³Ò’’æÖ‚…¶¶–æBÆÆ&VÅÒ“Óà¢&÷r‚w6VÆV7B×G—RÖW‡FVæBÒr¶¶–æBÂ~hš[R+rr¶Æ&VÂÆ6å6VÆV7Dö&¦V7EG—R†¶–æB’Â‚“Óç6VÆV7Dö&¦V7EG—R†¶–æBÇG'VR’’¢Ğ¢6öç7B6VÆV7Dw&÷WVE&÷w3Õ°¢ââæw&÷WVE&÷w2æÖ‚…¶¶–æBÆÆ&VÅÒ“Óæw&÷WVEG—U7W÷'FVB†¶–æB“ğ¢&÷r‚w6VÆV7BÖw&÷WVBÒr¶¶–æBÆÆ&VÂÆ6å6VÆV7Dö&¦V7Dw&÷WVB†¶–æB’Â‚“Óç6VÆV7Dö&¦V7Dw&÷WVB†¶–æB’“ ¢F—6&ÆVB‚w6VÆV7BÖw&÷WVBÒr¶¶–æBÆÆ&VÂ’’À¢6W‚w6VÆV7BÖw&÷WVBÖW‡FVæBÖF—f–FW"r’Ç&÷r‚w6VÆV7BÖw&÷WVBÖW‡FVæBÖÆ&VÂrÂ~hš[^˜XË®ûÈ{Ùš^™˜NXªûÈ’rÆfÇ6R’À¢ââæw&÷WVE&÷w2æf–ÇFW"‚…¶¶–æEÒ“Óæw&÷WVEG—U7W÷'FVB†¶–æB’’æÖ‚…¶¶–æBÆÆ&VÅÒ“Óà¢&÷r‚w6VÆV7BÖw&÷WVBÖW‡FVæBÒr¶¶–æBÂ~hš[R+rr¶Æ&VÂÆ6å6VÆV7Dö&¦V7Dw&÷WVB†¶–æB’Â‚“Óç6VÆV7Dö&¦V7Dw&÷WVB†¶–æBÇG'VR’’¢Ğ¢6öç7B6VÆV7DÆ–æ¶VE&÷w3Õ°¢&÷r‚w6VÆV7BÖÆ–æ¶VBÖFFrÂ~xšKÙ>i[hÚârÆ6å6VÆV7DÆ–æ¶VDFF‚’Â‚“Óç6VÆV7Dö&¦V7DÆ–æ¶VDFF‚’’À¢&÷r‚w6VÆV7BÖÆ–æ¶VBÖÖFW&–ÂrÂ~iÙ‹J‚rÆ6å6VÆV7DÆ–æ¶VDÖFW&–Â‚’Â‚“Óç6VÆV7Dö&¦V7DÆ–æ¶VDÖFW&–Â‚’’ÆF—6&ÆVB‚w6VÆV7BÖÆ–æ¶VBÖ6öÆÆV7F–öârÂ~™¸nY‚r’À¢F—6&ÆVB‚w6VÆV7BÖÆ–æ¶VB×'F–6ÆRrÂ~{).ZÙ{;¾{¹òr’ÆF—6&ÆVB‚w6VÆV7BÖÆ–æ¶VBÖÆ–'&'’rÂ~[©2r’À¢F—6&ÆVB‚w6VÆV7BÖÆ–æ¶VBÖÆ–'&'’ÖFFrÂ~[©>ûÈxšKÙ>i[hÚîûÈ’r’À¢6W‚w6VÆV7BÖÆ–æ¶VBÖW‡FVæBÖF—f–FW"r’Ç&÷r‚w6VÆV7BÖÆ–æ¶VBÖW‡FVæBÖÆ&VÂrÂ~hš[^˜XË®ûÈ{Ùš^™˜NXªûÈ’rÆfÇ6R’À¢&÷r‚w6VÆV7BÖÆ–æ¶VBÖW‡FVæBÖFFrÂ~hš[R+rxšKÙ>i[hÚârÆ6å6VÆV7DÆ–æ¶VDFF‚’Â‚“Óç6VÆV7Dö&¦V7DÆ–æ¶VDFF‡G'VR’’À¢&÷r‚w6VÆV7BÖÆ–æ¶VBÖW‡FVæBÖÖFW&–ÂrÂ~hš[R+riÙ‹J‚rÆ6å6VÆV7DÆ–æ¶VDÖFW&–Â‚’Â‚“Óç6VÆV7Dö&¦V7DÆ–æ¶VDÖFW&–Â‡G'VR’¢Ğ¢6öç7B6VÆV7E&÷w3Õ°¢&÷r‚w6VÆV7BÖÆÂrÂ~XZ˜’rÆ6ä–çfW'Dö&¦V7E6VÆV7F–öâçfÇVRÇ6VÆV7DÆÂÂtr’À¢&÷r‚w6VÆV7BÖæöæRrÂ~XùnkhXZ˜’rÆ6ä–çfW'Dö&¦V7E6VÆV7F–öâçfÇVRÆFW6VÆV7DÆÂÂtÇB´r’À¢&÷r‚w6VÆV7BÖ–çfW'BrÂ~XøŞ˜’rÆ6ä–çfW'Dö&¦V7E6VÆV7F–öâçfÇVRÆ–çfW'D7W'&VçDö&¦V7E6VÆV7F–öâÂt7G&Â´’r’À¢6W‚w6VÆV7B×6WÓr’Ç&÷r‚w6VÆV7BÖ&÷‚rÂ~jn˜’rÆ6äö&¦V7D&÷‚çfÇVRÆ&÷…FööÂÂt"r’Ç&÷r‚w6VÆV7BÖ6—&6ÆRrÂ~X‹~˜’rÆ6ä6—&6ÆU6VÆV7B‚’Ç7F'D6—&6ÆU6VÆV7BÂt2r’Ç&÷r‚w6VÆV7BÖÆ76òrÂ~ZY~{J.˜hº’rÆ6äÆ76õFööÂ‚’Ç7F'DÆ76õFööÂÂt7G&Â¾Xû>™Jâr’À¢6W‚w6VÆV7B×6WÓ"r’Ç²ââç&÷r‚w6VÆV7BÖ6ÖW&rÂ~˜hºkK¾Xªy»iË¢rÂ6ÖW&6VÆV7F–öåF&vWB‚’Æ6†ö÷6T7F—fT6ÖW&’ÇF—FÆS¦6ÖW&6VÆV7F–öåF&vWB‚“òææÖWÇÂ~[Ù>X˜ŞXø.ˆ>ŠxnXú>k*iÈXúşŠx8Xúş˜y¨NXéşyIşy»iË¢wÒÇ²ââç&÷r‚w6VÆV7BÖÖ—'&÷"rÂ~™YÎX8ş˜hº’rÆ6å6VÆV7Dö&¦V7DÖ—'&÷"‚’Â‚“Óæ6†ö÷6Tö&¦V7DÖ—'&÷"‚’’ÇF—FÆS¢~hÈXéşyIş[znXû>YŞz{Y(Î{ÉnXû~˜hºûÈÎKˆŞhÈz›®™{NKØŞ{ÚâwÒÇ&÷r‚w6VÆV7BÖÖ—'&÷"ÖW‡FVæBrÂ~hš[R+r™YÎX8ş˜hºûÈ{Ùš^™˜NXªûÈ’rÆ6å6VÆV7Dö&¦V7DÖ—'&÷"‚’Â‚“Óæ6†ö÷6Tö&¦V7DÖ—'&÷"‡G'VR’’ÆF—6&ÆVB‚w6VÆV7B×&æFöÒrÂ~™¨şiË®˜hº’r’À¢6W‚w6VÆV7B×6WÓ2r’ÆF—6&ÆVB‚w6VÆV7BÖÖ÷&RÖÆW72rÂ~hšZJ~ûÈş{Ê[ş˜hº’r’Ç6W‚w6VÆV7B×6WÓBr’À¢'&æ6‚‚w6VÆV7B×G—RrÂ~hÈ{¾Yè¾XZ˜’rÇ6VÆV7EG—U&÷w2Ç¶6öçFVçD6Æ73¢vö&¦V7B×6VÆV7B×G—RÖÖVçRrÆ&–Æ&VÃ¢~hÈ{¾Yè¾XZ˜’6VÆV7B'’G—RwÒ’Æ'&æ6‚‚w6VÆV7BÖw&÷WVBrÂ~h‰{¸N˜hº’rÇ6VÆV7Dw&÷WVE&÷w2Ç¶6öçFVçD6Æ73¢vö&¦V7B×6VÆV7BÖw&÷WVBÖÖVçRrÆ&–Æ&VÃ¢~h‰{¸N˜hº’6VÆV7Bw&÷WVBwÒ’Æ'&æ6‚‚w6VÆV7BÖÆ–æ¶VBrÂ~y»‹ùî˜hº’rÇ6VÆV7DÆ–æ¶VE&÷w2Ç¶&–Æ&VÃ¢~y»‹ùî˜hº’6VÆV7BÆ–æ¶VBrÆ6öçFVçD6Æ73¢vö&¦V7B×6VÆV7BÖÆ–æ¶VBÖÖVçRwÒ’Ç&÷r‚w6VÆV7B×GFW&ârÂ~hÈjŠ[Èş˜hº(
-brÆ6å6VÆV7Dö&¦V7EGFW&â‚’Æ÷Väö&¦V7EGFW&âÂrrÆfÇ6R¢Ğ¢6öç7Bö&¦V7E&÷w3Õ°¢'&æ6‚‚wG&ç6f÷&ÒrÂ~XùhÚ"rÅ·&÷r‚vÖ÷fRrÂ~z{¾Xª‚rÆö&¦V7Dw&$VÆ–v–&ÆR‚’Â‚“ÓæÆVæ6„ö&¦V7Dw&$g&öÔÖVçR‚vÖ÷fRr’ÂtrrÆfÇ6R’À¢&÷r‚w&÷FFRrÂ~ix¾‹ÚÂrÆö&¦V7Dw&$VÆ–v–&ÆR‚w&÷FFRr’Â‚“ÓæÆVæ6„ö&¦V7Dw&$g&öÔÖVçR‚w&÷FFRr’Âu"rÆfÇ6R’À¢&÷r‚w66ÆRrÂ~{ÊiKârÆö&¦V7Dw&$VÆ–v–&ÆR‚w66ÆRr’Â‚“ÓæÆVæ6„ö&¦V7Dw&$g&öÔÖVçR‚w66ÆRr’Âu2rÆfÇ6R•Ò’À¢'&æ6‚‚v÷&–v–ârÂ~Šëî{ÚîXéşx+’rÆö&¦V7D6öçFW‡D÷&–v–å&÷w2æÖ†—FVÓÓâ‡²ââç&÷r†—FVÒæ¶–æBÆ—FVÒæÆ&VÂÆ—FVÒæ¶–æCÓÓÒtõ$”t”åô4TåDU%ôôeõdôÅTÔRsö6ä÷&–v–åFõföÇVÖR‚“¦—FVÒæ¶–æCÓÓÒtõ$”t”åô4TåDU%ôôeôÔ52sö6ä÷&–v–åFõ7W&f6R‚“¥²tõ$”t”åôtTôÔUE%’rÂttTôÔUE%•ôõ$”t”âuÒæ–æ6ÇVFW2†—FVÒæ¶–æB“ö6ä÷&–v–åFôvVöÖWG'’‚“¦—FVÒæ¶–æCÓÓÒtõ$”t”åô5U%4õ"sö6äÇ•G&ç6f÷&ÒçfÇVS¦fÇ6RÆ—FVÒæ¶–æCÓÓÒtõ$”t”åô4TåDU%ôôeõdôÅTÔRsö÷Vä÷&–v–åFõföÇVÖS¦—FVÒæ¶–æCÓÓÒtõ$”t”åô4TåDU%ôôeôÔ52sö÷Vä÷&–v–åFõ7W&f6S¦—FVÒæ¶–æCÓÓÒttTôÔUE%•ôõ$”t”âsö÷VävVöÖWG'•Fô÷&–v–ã¦—FVÒæ¶–æCÓÓÒtõ$”t”åôtTôÔUE%’sö÷Vä÷&–v–åFôvVöÖWG'“¦÷Vä÷&–v–åFô7W'6÷"ÂrrÆfÇ6R’ÇF—FÆS¦—FVÒæVævÆ—6‚ÇVæ–×ÆVÖVçFVC¢—FVÒç&÷WFWÒ’’Ç¶&–Æ&VÃ¢~Šëî{ÚîXéşx+’6WB÷&–v–âwÒ’À¢'&æ6‚‚w6ærÂ~Y™˜BrÆö&¦V7D6öçFW‡E6æ&÷w2æfÆDÖ†—FVÓÓå°¢âââ†—FVÒç6W&F÷#õ·6W‚vö&¦V7B×6æ×6Wr•Ó¥µÒ’À¢²ââç&÷r†—FVÒæ¶–æBÆ—FVÒæÆ&VÂÇF÷6æÆÆ÷vVBçfÇVRæ–æ6ÇVFW2†—FVÒæ¶–æB’Â‚“Óæ6†ö÷6UF÷6æ†—FVÒæ¶–æB’ÂrrÆfÇ6R’ÇF—FÆS¦—FVÒæVævÆ—6‚ÇVæ–×ÆVÖVçFVC¢—FVÒç&÷WFWĞ¢Ò’Ç¶6öçFVçD6Æ73¢vö&¦V7BÖÖVçV&"×6ærÆ&–Æ&VÃ¢~Y™˜B6æwÒ’À¢6W‚vö&¦V7B×6WÓr’À¢&÷r‚vGWÆ–6FRrÂ~xºÎz¸¾ZHŞX‹nZû‹rÆ6äGWÆ–6FRçfÇVRbbÆö6ÅF&vWBçfÇVRÂ‚“Óæ÷VäGWÆ–6FR‚’Âu6†–gB´BrÆfÇ6R’À¢&÷r‚vGWÆ–6FRÖÆ–æ¶VBrÂ~X‰¾[»®X[Kª¾{ÙjÎXšşiÊÂrÆ6äGWÆ–6FRçfÇVRbbÆö6ÅF&vWBçfÇVRÂ‚“Óæ÷VäGWÆ–6FR‡G'VR’ÂtÇB´BrÆfÇ6R’À¢&÷r‚v¦ö–ârÂ~Y[›nK‹®kK¾XªZû‹rÂ¦ö–å—"çfÇVRÆ÷Vä¦ö–âÂt7G&Â´¢rÆfÇ6R’À¢&÷r‚vÇ’rÂ~[©NyJZû‹XùhÚ"rÆ6äÇ•G&ç6f÷&ÒçfÇVRÆ÷VäÇ•G&ç6f÷&ÒÂt7G&Â´rÆfÇ6R’À¢&÷r‚w&VæÖRrÂ~˜xŞYŞYŞZû‹rÆ6å&VæÖRçfÇVRÆ÷Vå&VæÖRÂtc"rÆfÇ6R’À¢6W‚vö&¦V7B×6WÓ"r’À¢&÷r‚w6–ævÆR×W6W"rÂ~Šz>™šN˜KŠŞZû‹y¨N{ÙjÎX[Kª²rÆ6äÖ¶U6–ævÆUW6W"çfÇVRÆ÷Vå6–ævÆUW6W$ÖW6‚ÂrrÆfÇ6R’À¢&÷r‚v&ööÆVârÂ~[ú¾˜	ş[ˆ>[	NûÈKŠNKŠ®h˜˜{ÙjÎûÈ’rÂV–6´&ööÅ—"çfÇVRÂ‚“Óæ÷VåV–6´F–ffW&Væ6R‚’ÂrrÆfÇ6R’À¢6W‚vö&¦V7B×6WÓ2r’À¢'&æ6‚‚w6†÷v†–FRrÂ~i‹îzK®ûÈş™©‰xòrÅ°¢&÷r‚v†–FR×6VÆV7FVBrÂ~™©‰xşh˜˜Zû‹rÆ6ä†–FTö&¦V7G2çfÇVRÆ†–FU6VÆV7FVDö&¦V7G2Ât‚r’À¢&÷r‚v†–FR×Vç6VÆV7FVBrÂ~™©‰xşiÊ®˜{ÙjÂrÆ6ä†–FUVç6VÆV7FVDö&¦V7G2çfÇVRÆ†–FUVç6VÆV7FVDö&¦V7G2Âu6†–gB´‚r’À¢&÷r‚w&WfVÂrÂ~i‹îzK®™©‰xşZû‹rÆ6å&WfVÄö&¦V7G2çfÇVRÇ&WfVÄ†–FFVäö&¦V7G2ÂtÇB´‚r•Ò’À¢âââ‡7FFRçfÇVSòæö&¦V7DFVÆWFTVæ&ÆVCÓÓ×G'VSõ·&÷r‚vFVÆWFRÖö&¦V7BrÆö&¦V7DFVÆWFU66÷RçfÇVSòæÖFW&–Ãò~XŠ™šNZû‹[›nKùŞyYiÙ‹JûÈ„f¶RW6W.ûÈ(
-bs¢~XŠ™šNZû‹(
-brÂö&¦V7DFVÆWFU66÷RçfÇVRÆÆVæ6„ö&¦V7DFVÆWFTg&öÔÖVçRÂu‚òFVÆWFRrÆfÇ6R•Ó¥µÒ¢Ğ¢&WGW&â°¢¶–C¢v÷b×f–WrrÆÆ&VÃ¢~ŠxnY»ârÆ—FV×3§f–Wu&÷w7ÒÀ¢¶–C¢v÷b×6VÆV7BrÆÆ&VÃ¢~˜hº’rÆ—FV×3§6VÆV7E&÷w7ÒÀ¢¶–C¢v÷bÖFBrÆÆ&VÃ¢~k{¾XªrÆ—FV×3¥¶'&æ6‚‚vÖW6‚ÖFBrÂ~{ÙjÂrÇ&–Ö—F—fW5&÷w2’ÆF—6&ÆVB‚vFBÖ7W'fRrÂ~i».{«òr’ÆF—6&ÆVB‚vFB×7W&f6RrÂ~i».™Ú"r’ÆF—6&ÆVB‚vFBÖÖWF&ÆÂrÂ~‰èŞy2r’ÆF—6&ÆVB‚vFB×FW‡BrÂ~ih~iÊÂr’ÆF—6&ÆVB‚vFB×föÇVÖRrÂ~KÙ>zzòr’ÆF—6&ÆVB‚vFBÖw&V6R×Væ6–ÂrÂ~‰ÊzÉBr’Ç6W‚vFB×6W×G—W2r’ÆF—6&ÆVB‚vFBÖ&ÖGW&RrÂ~šªiëbr’ÆF—6&ÆVB‚vFBÖÆGF–6RrÂ~i›njÂr’ÆF—6&ÆVB‚vFBÖV×G’Öö&¦V7BrÂ~z›®xšKÙ2r’Æ'&æ6‚‚vFBÖ–ÖvRrÂ~Y»îX8òrÅ·&÷r‚vFB×&VfW&Væ6RÖ–ÖvRrÂ~Xø.ˆ2rÇ&VfW&Væ6T–ÖvTFDf–Æ&ÆRçfÇVRÂ‚“Óæ÷Vå&VfW&Væ6T–ÖvR‚vFBrÂu$TdU$Tä4Rr’ÂrrÆfÇ6R’Ç&÷r‚vFBÖ&6¶w&÷VæBÖ–ÖvRrÂ~ˆ8ÎišòrÇ&VfW&Væ6T–ÖvTFDf–Æ&ÆRçfÇVRÂ‚“Óæ÷Vå&VfW&Væ6T–ÖvR‚vFBrÂt$4´u$õTäBr’ÂrrÆfÇ6R•Ò’ÆF—6&ÆVB‚vFBÖÆ–v‡BrÂ~xşXX’r’ÆF—6&ÆVB‚vFBÖ6ÖW&rÂ~y»iË¢r•×ÒÀ¢¶–C¢vö&¦V7BrÆÆ&VÃ¢~xšKÙ2rÆ—FV×3¦ö&¦V7E&÷w2Æ6öçFVçD6Æ73¢vö&¦V7BÖÖVçV&"ÖÖVçRwĞ¢Ğ§Ò¦gVæ7F–öâWFFTö&¦V7Ef–Ww÷'E7V&ÖVçR†–BÆ÷Vâ—¶–b†–CÓÓÒw6ær—WFFUF÷6æ†÷Vâ—Ğ¦gVæ7F–öâ&WGW&äö&¦V7Ef–Ww÷'DÖVçTfö7W2†WfVçB—·&WGW&åF÷6æfö7W2†WfVçB“¶–b‚WfVçBæFVfVÇE&WfVçFVB—&W7F÷&Uf–Ww÷'Dfö7W4öä6Æ÷6R†WfVçB—Ğ¦gVæ7F–öâ'Väö&¦V7Ef–Ww÷'DÖVçR†–B—°¢–b†F—7Æ’çfÇVRÓÒvö&¦V7BwÇÂö&¦V7Ef–Ww÷'DÖVçT¶W—2æ†2†ÖVçV&%fÇVRçfÇVR’—&WGW&âfÇ6P¢gVæ7F–öâf–æB†—FV×2—¶f÷"†6öç7B—FVÒöb—FV×2—¶–b†—FVÒæ–CÓÓÖ–B—&WGW&â—FVÓ¶6öç7B6†–ÆCÖ—FVÒæ6†–ÆG&Vâbff–æB†—FVÒæ6†–ÆG&Vâ“¶–b†6†–ÆB—&WGW&â6†–ÆG×&WGW&âçVÆÇĞ¢6öç7B—FVÓÖf–æB†ö&¦V7Ef–Ww÷'Dw&÷W2çfÇVRæfÆDÖ†w&÷WÓæw&÷Wæ—FV×2’¢–b‚—FVÓòæVæ&ÆVGÇÇG—Vöb—FVÒç'VâÓÒvgVæ7F–öâr—&WGW&âfÇ6P¢òòW†—7F–ærÖöFÂ&÷WFW2&WF–âF†V—"÷vâfö7W2ö6Æ÷6R†æFÆ–ærÂ–æ6ÇVF–ærrõ"À¢òò6ææBFVÆWF–öââ–ÖÖVF–FRf–Ww÷'B7F–öç2&W7F÷&Rfö7W2gFW"6Æ÷6Rà¢–b†—FVÒæfö7W2—·&WGW&åf–Ww÷'Dfö7W3×G'VS¶ÖVçV&%fÇVRçfÇVSÒrwĞ¢–b†–CÓÓÒvFB×&VfW&Væ6RÖ–ÖvRwÇÆ–CÓÓÒvFBÖ&6¶w&÷VæBÖ–ÖvRr–ÖVçV&%fÇVRçfÇVSÒrp¢&WGW&â—FVÒç'Vâ‚§Ğ ¢òò&ÆVæFW"Bã2ã"d”Us4EôÕE÷WeöÖæB”ÔtUôÕE÷Wg5÷Vçw&à¢òòW†—7F–ærUbVF—F÷"gVæ7F–öç2&R6W&FRÂW‡Æ–6—FÇ’Æ&VÆÆVBW‡FVç6–öç2à¦6öç7Bf–Ww÷'EWe&÷w3Ö6ö×WFVB‚‚“Óç°¢6öç7B6FÆösÖæWrÖ†÷6FÆörçfÇVRæÖ†—FVÓÓå¶—FVÒæ–BÆ—FVÕÒ’¢6öç7B&÷s×f–Ww÷'DÖVçU&÷rÇ6W×f–Ww÷'DÖVçU6WÆ'&æ6ƒ×f–Ww÷'DÖVçT'&æ6€¢6öç7BF—6&ÆVCÒ†–BÆÆ&VÂ“Óâ‡¶–BÆÆ&VÂÆVæ&ÆVC¦fÇ6RÇVæ–×ÆVÖVçFVC§G'VWÒ¢6öç7B6öÖÖæCÒ†–BÆÆ&VÂÆfö7W3ÖfÇ6R“Óç°¢6öç7B—FVÓÖ6FÆörævWB†–B¢&WGW&â²ââç&÷r†–BÆÆ&VÃóö—FVÓòæÆ&VÂÂ—FVÓòæVæ&ÆVBÆ—FVÓòç'VâÆ—FVÓòç6†÷'F7WCóòrrÆfö7W2’ÇF—FÆS¦—FVÓòæ†VÇĞ¢Ğ¢&WGW&â°¢&÷r‚wWb×f–WvW"×FövvÆRrÇv÷&·76RçfÇVSÓÓÒwWbsòuUb[z^KÙÎXË®Y»®Zé®iú^yÈ¾Yš‚s§Wd÷VâçfÇVSò~X[>™zÒUbiú^yÈ¾Yš‚s¢~h™>[ÈUbiú^yÈ¾Yš‚rÇv÷&·76RçfÇVRÓÒwWbrbb‡Wd÷VâçfÇVWÇÆ6ä÷VåWbçfÇVR’ÇFövvÆUWb’À¢6W‚wWb×f–WvW"×6Wr’À¢'&æ6‚‚wWb×Vçw&ÖÖVçRrÂ~[^[ÈrÅ°¢ââåUeõTåu$ôÔUD„ôE2æÖ†ÖWF†öCÓç&÷r‚wWb×Vçw&Òr¶ÖWF†öBçfÇVRÆÖWF†öBæÆ&VÂÆ6åWeVçw&çfÇVRÂ‚“Óç°¢–b‚÷VåWeVçw&‚’—&WGW&âfÇ6P¢WeVçw&ÖWF†öBçfÇVSÖÖWF†öBçfÇVP¢&WGW&âG'VP¢ÒÂrrÆfÇ6R’’À¢F—6&ÆVB‚wWb×Vçw&ÖÖ–æ–×VÒ×7G&WF6‚rÂ~iÈ[şh¸KËûÈ„Ö–æ–×VÒ7G&WF6ûÈ’r’À¢6W‚wWb×Vçw&×&ö¦V7F–öç2r’À¢6öÖÖæB‚wWb×6Ö'B×&ö¦V7BrÂ~i›®ˆ;ÒUbh©^[Ûr’Æ6öÖÖæB‚wWbÖÆ–v‡FÖ×6²rÂ~XXxZ~‹KNY»îh™>XÈRr’Æ6öÖÖæB‚wWbÖföÆÆ÷rÖ7F—fR×VG2rÂ~k+şkK¾XªY¹¾‹ë™Ú.[^[Èr’À¢6W‚wWb×Vçw&×&–Ö—F—fW2r’À¢6öÖÖæB‚wWbÖ7V&R×&ö¦V7BrÂ~z¸¾ikKÙ>h©^[Ûr’Æ6öÖÖæB‚wWbÖ7–Æ–æFW"×&ö¦V7BrÂ~YÈniûKÙ>h©^[Ûr’Æ6öÖÖæB‚wWb×7†W&R×&ö¦V7BrÂ~y>KÙ>h©^[Ûr¢Ò’À¢6W‚wWb×&ö¦V7B×6Wr’À¢6öÖÖæB‚wWb×&ö¦V7B×f–WrrÂ~K¸îŠxnŠy.h©^[Ûr’Æ6öÖÖæB‚wWb×&ö¦V7B×f–WrÖ&÷VæG2rÂ~K¸îŠxnŠy.h©^[ÛûÈ‹ëyXÎûÈ’r’À¢6W‚wWb×6VÒ×6Wr’À¢6öÖÖæB‚vÖ&²×6VÒrÂ~j~Šëhê^{ÉÒrÇG'VR’Æ6öÖÖæB‚v6ÆV"×6VÒrÂ~kˆ^™šNhê^{ÉÒrÇG'VR’À¢6W‚wWb×&W6WB×6Wr’À¢6öÖÖæB‚wWb×&W6WBrÂ~˜xŞ{Úîh˜˜™Ú"Un(
-br’À¢6W‚wWbÖW‡FVç6–öâ×6Wr’À¢'&æ6‚‚wWbÖVF—F÷"Ö÷W&F–öç2rÂuUb{Én‹éYši8ŞKÙÎûÈhš[^ûÈ’rÅ°¢6öÖÖæB‚wWb×–âr’Æ6öÖÖæB‚wWb×Vç–âr’Ç6W‚wWbÖVF—F÷"×6²×6Wr’Æ6öÖÖæB‚wWb×6²r’Æ6öÖÖæB‚wWbÖfW&vRr¢Ò’À¢'&æ6‚‚wWbÖÆ–W"Ö÷W&F–öç2rÂuUbY»î[.ûÈhš[^ûÈ’rÅ°¢6öÖÖæB‚wWbÖ7&VFRr’Æ6öÖÖæB‚wWbÖ7F—fFRr’Æ6öÖÖæB‚wWb×&VæÖRr¢Ò¢Ğ§Ò¢òòæ'&÷rf–Ww÷'BÇ&VG’7VæG2Gvò÷÷fW"ÆWfVÇ2öâ—G26ö×7BÖVçRà¢òòfÆGFVâF†—2UbÆWfVÂ6òWfW'’7W÷'FVB7F–öâ&VÖ–ç2Ö÷W6RÖFG&W76&ÆS°¢òò¶VWF†R6ÖRÆ—fR&÷w2Â”G2ÂÖWF†öG2æB6öæf—&ÖF–öâ†æFÆW"à¦6öç7Bf–Ww÷'D6ö×7EWe&÷w3Ö6ö×WFVB‚‚“Óçf–Ww÷'EWe&÷w2çfÇVRæfÆDÖ†—FVÓÓæ—FVÒæ6†–ÆG&Vãõ°¢²ââçf–Ww÷'DÖVçU&÷r‚wWbÖ6ö×7BÖ†VF–ærÒr¶—FVÒæ–BÆ—FVÒæÆ&VÂÆfÇ6RÆçVÆÂ’ÇF—FÆS¢~Xˆn{¸Nj~š)‚wÒÀ¢ââæ—FVÒæ6†–ÆG&Và¥Ó¥¶—FVÕÒ’¢òòUbÓRÖVçRW6W2F†RW†—7F–ærÆ—fR&÷r&Vv—7G'’æBæWfW"7V&Ö—G2vVöÖWG'’—G6VÆbà¦6öç7BWeö–çFW$6öçFW‡CÖ6ö×WFVB‚‚“Óä¥4ôâç7G&–æv–g’…·fW'FW„w&÷WFö7VÖVçDWö6‚çfÇVRÇ7FFRçfÇVSòç&Wf—6–öâÀ¢v÷&·76RçfÇVRÆF—7Æ’çfÇVRÆÖöFRçfÇVRÆæÖRçfÇVRÆÆö6ÅF&vWBçfÇVRÆ6ÖW&çfÇVRÇ&ö¦V7F–öâçfÇVRÀ¢Wd÷VâçfÇVRÇWdÖçfÇVRÆÖW6‚çfÇVSòçWd–æfóòæ7F—fRÇ6VÂçfÇVRÆö&¦V7E6VÆV7F–öâçfÇVRÇWdÖVçTÆÆ÷vVB‡f–Ww÷'EWe&÷w2çfÇVR•Ò’¦gVæ7F–öâWeö–çFW$&Æö6¶VB‚—·&WGW&âöæÆ–æRçfÇVWÇÆ'W7’çfÇVWÇÇ&Wf–Wv–ærçfÇVWÇÇFööÂçfÇVRÓÒw6VÆV7BwÇÆÖöFU–TÖöFÅ&W6VçB†fÇ6RÂwWbr—ÇÂgòæ†4w&"‚—Ğ¦gVæ7F–öâ6æ6VÅWeö–çFW$ÖVçR†–çFVçB—¶–b‡Weö–çFW%&WVW7BçfÇVSÓÓÖ–çFVçB—Weö–çFW%&WVW7BçfÇVSÖçVÆÇĞ§vF6‚…·Weö–çFW$6öçFW‡BÇWeö–çFW$&Æö6¶VBÆÖW6…ÒÂ…¶¶W’Æ&Æö6¶VBÆ7W'&VçDÖW6…Ò“Óç°¢6öç7B–çFVçC×Weö–çFW%&WVW7BçfÇVP¢–b†–çFVçBbb†&Æö6¶VGÇÆ¶W’ÓÖ–çFVçBæ¶W—ÇÆ7W'&VçDÖW6‚ÓÖ–çFVçBæÖW6‚’—°¢Weö–çFW%&WVW7BçfÇVSÖçVÆÃ·Weö–çFW$ÖVçRçfÇVSòæ6Æ÷6R‡·&W7F÷&Tfö7W3¦fÇ6WÒ¢Ğ§ÒÇ¶fÇW6ƒ¢w7–æ2wÒ¦gVæ7F–öâ÷VåWeö–çFW$ÖVçR†R—°¢6öç7B6çf3Ö†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r¢–b‚6ä÷VåWdÖVçR†RÆ6çf2ÆF—7Æ’çfÇVRÇWeö–çFW$&Æö6¶VB‚’—ÇÇWeö–çFW%&WVW7BçfÇVWÇÂWeö–çFW$ÖVçRçfÇVR—&WGW&âfÇ6P¢6öç7B–çFVçCÔö&¦V7Bæg&VW¦R‡¶¶W“§Weö–çFW$6öçFW‡BçfÇVRÆÖW6ƒ¦ÖW6‚çfÇVRÆ6çf7Ò¢6öç7BÆÆ÷vVC×WdÖVçTÆÆ÷vVB‡f–Ww÷'EWe&÷w2çfÇVR¢–b‚Weö–çFW$ÖVçRçfÇVRæ÷VäB‡·f–Ww÷'C¦6çf2Æ6Æ–VçEƒ§6æö–çFW#òç‚Æ6Æ–VçE“§6æö–çFW#òç’Ç&WVW7C¦–çFVçBÆÆÆ÷vVBÆF—7Æ“¦F—7Æ’çfÇVWÒ’—&WGW&âfÇ6P¢Weö–çFW%&WVW7BçfÇVSÖ–çFVçC·&WGW&âG'VP§Ğ¦7–æ2gVæ7F–öâ66WEWeö–çFW$ÖVçR†–BÆ–çFVçB—°¢–b‚–çFVçGÇÇWeö–çFW%&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢v—BæW‡EF–6²‚¢–b‡Weö–çFW%&WVW7BçfÇVRÓÖ–çFVçB—&WGW&âfÇ6P¢Weö–çFW%&WVW7BçfÇVSÖçVÆÀ¢–b‡Weö–çFW$&Æö6¶VB‚—ÇÇWeö–çFW$6öçFW‡BçfÇVRÓÖ–çFVçBæ¶W—ÇÆÖW6‚çfÇVRÓÖ–çFVçBæÖW6‡ÇÀ¢–çFVçBæ6çf2ÓÖ†÷7BçfÇVSòçVW'•6VÆV7F÷"‚v6çf2r—ÇÆ–çFVçBæ6çf2æ÷væW$Fö7VÖVçCòæ7F—fTVÆVÖVçBÓÖ–çFVçBæ6çf7ÇÀ¢WdÖVçTÆÆ÷vVB‡f–Ww÷'EWe&÷w2çfÇVR’æ–æ6ÇVFW2†–B’—&WGW&âfÇ6P¢gVæ7F–öâf–æB‡&÷w2—¶f÷"†6öç7B&÷röb&÷w2—¶–b‡&÷ræ–CÓÓÖ–B—&WGW&â&÷s¶6öç7B6†–ÆC×&÷ræ6†–ÆG&Vâbff–æB‡&÷ræ6†–ÆG&Vâ“¶–b†6†–ÆB—&WGW&â6†–ÆG×&WGW&âçVÆÇĞ¢6öç7B&÷sÖf–æB‡f–Ww÷'EWe&÷w2çfÇVR¢&WGW&â&÷sòæVæ&ÆVBbgG—Vöb&÷rç'VãÓÓÒvgVæ7F–öâs÷&÷rç'Vâ‚“¦fÇ6P§Ğ ¦gVæ7F–öâ'VäVF—Ef–Ww÷'DW‚†–B—°¢–b†F—7Æ’çfÇVRÓÒvVF—BwÇÂ²vVF—B×f–WrrÂvVF—BÖFBrÂvVF—B×WbrÂv6ö×7BuÒæ–æ6ÇVFW2†ÖöFVÆ–ætÖVçRçfÇVR’—&WGW&âfÇ6P¢6öç7B—FV×3ÖÖöFVÆ–ætÖVçRçfÇVSÓÓÒvVF—B×f–Wrs÷f–Ww÷'Ef–Wu&÷w2çfÇVS¦ÖöFVÆ–ætÖVçRçfÇVSÓÓÒvVF—BÖFBs÷f–Ww÷'E&–Ö—F—fU&÷w2çfÇVS ¢ÖöFVÆ–ætÖVçRçfÇVSÓÓÒvVF—B×Wbs÷f–Ww÷'EWe&÷w2çfÇVS¥²ââçf–Ww÷'Ef–Wu&÷w2çfÇVRÂââçf–Ww÷'E&–Ö—F—fU&÷w2çfÇVRÂââçf–Ww÷'EWe&÷w2çfÇVUĞ¢gVæ7F–öâf–æB‡&÷w2—¶f÷"†6öç7B—FVÒöb&÷w2—¶–b†—FVÒæ–CÓÓÖ–B—&WGW&â—FVÓ¶6öç7B6†–ÆCÖ—FVÒæ6†–ÆG&Vâbff–æB†—FVÒæ6†–ÆG&Vâ“¶–b†6†–ÆB—&WGW&â6†–ÆG×&WGW&âçVÆÇĞ¢6öç7B—FVÓÖf–æB†—FV×2¢–b‚—FVÓòæVæ&ÆVGÇÇG—Vöb—FVÒç'VâÓÒvgVæ7F–öâr—&WGW&âfÇ6P¢òò6ÖR6Æ÷6Röfö7W26öçG&7B2W†—7F–ærVF—BÖVçR7F–öç2âf–Wr6fRæ@¢òòUb6öæf—&ÖF–öç2÷vâF†V—"F–Æörfö7W2âW†—7F–ær÷W&F÷'2&VÖ–âWF†÷&—FF—fRà¢–b†—FVÒæfö7W2—&WGW&åf–Ww÷'Dfö7W3×G'VP¢ÖöFVÆ–ætÖVçRçfÇVSÒrp¢&WGW&â—FVÒç'Vâ‚§Ğ £Â÷67&—Cà £ÇFV×ÆFSà¢Äö&¦V7D6öçFW‡DÖVçR&VcÒ&ö&¦V7D6öçFW‡DÖVçR"6†ö÷6SÒ&66WDö&¦V7D6öçFW‡B"6æ6VÃÒ&6æ6VÄö&¦V7D6öçFW‡B"óà¢Å&VfW&Væ6T–ÖvTF–Æör§7FFSÒ'&Vd–ÖvTF–Æör"¦6âÖÇ“Ò'&VfW&Væ6T–ÖvT6äÇ’ ¢6Æ÷6SÒ&6Æ÷6U&VfW&Væ6T–ÖvR"6öæf–wW&SÒ'&Vd–ÖvT6öçG&öÆÆW"æ6öæf–wW&R"6†ö÷6SÒ'&Vd–ÖvT6öçG&öÆÆW"æ6†ö÷6R"6ÆV"Ö–ÖvSÒ'&Vd–ÖvT6öçG&öÆÆW"æ6ÆV$–ÖvR ¢6öæf—&ÓÒ&Ç•&VfW&Væ6T–ÖvR"&WGW&âÖfö7W3Ò&6öçFW‡E&WGW&äfö7W2"óà¢Äö&¦V7DFDÖVçR&VcÒ'ö–çFW$FDÖVçR"¦Væ&ÆVCÒ&ÆÆ÷uö–çFW$FB"§&VfW&Væ6RÖVæ&ÆVCÒ'7FFSòç&VfW&Væ6T–ÖvTVæ&ÆVCÓÓ×G'VRbfF—7Æ“ÓÓÒvö&¦V7Br"FCÒ&66WEö–çFW$FB"6æ6VÃÒ&6æ6VÅö–çFW$FB"óà¢Åf–Wtæf–vF–öå–R&VcÒ'f–Wu–TÖVçR"6†ö÷6SÒ&66WEf–Wu–R"6æ6VÃÒ&6æ6VÅf–Wu–R"óà¢ÅG&ç6f÷&Õ—f÷E–R&VcÒ'—f÷E–TÖVçR"6†ö÷6SÒ&66WE—f÷E–R"6æ6VÃÒ&6æ6VÅ—f÷E–R"óà¢ÅWeö–çFW$ÖVçR&VcÒ'Weö–çFW$ÖVçR"6†ö÷6SÒ&66WEWeö–çFW$ÖVçR"6æ6VÃÒ&6æ6VÅWeö–çFW$ÖVçR"óà¢ÄÖW&vUö–çFW$ÖVçR&VcÒ&ÖW&vTÖVçR"6†ö÷6SÒ&66WDÖW&vTÖVçR"6æ6VÃÒ&6æ6VÄÖW&vTÖVçR"óà¢ÅfW'FW…ö–çFW$ÖVçR&VcÒ'fW'FW„ÖVçR"6†ö÷6SÒ&66WEfW'FW„ÖVçR"6æ6VÃÒ&6æ6VÅfW'FW„ÖVçR"óà¢ÄVFvUö–çFW$ÖVçR&VcÒ&VFvTÖVçR"6†ö÷6SÒ&66WDVFvTÖVçR"6æ6VÃÒ&6æ6VÄVFvTÖVçR"óà¢Å6–Ö–Æ%ö–çFW$ÖVçR&VcÒ'6–Ö–Æ$ÖVçR"6†ö÷6SÒ&66WE6–Ö–Æ$ÖVçR"6æ6VÃÒ&6æ6VÅ6–Ö–Æ$ÖVçR"óà¢Äf6Uö–çFW$ÖVçR&VcÒ&f6TÖVçR"6†ö÷6SÒ&66WDf6TÖVçR"6æ6VÃÒ&6æ6VÄf6TÖVçR"óà¢ÄFVÆWFUö–çFW$ÖVçR&VcÒ&FVÆWFTÖVçR"6†ö÷6SÒ&66WDFVÆWFTÖVçR"6æ6VÃÒ&6æ6VÄFVÆWFTÖVçR"óà¢Äö&¦V7DFVÆWFTF–Æör¦÷VãÒ&ö&¦V7DFVÆWFT÷Vâ"§6W76–öãÒ&ö&¦V7DFVÆWFU6W76–öâ"§&VfÆ–v‡CÒ&ö&¦V7DFVÆWFU&ööb ¢§6WVVæ6SÒ&ö&¦V7DFVÆWFU6WVVæ6R"§7FvSÒ&ö&¦V7DFVÆWFU7FvR"WFFS¦÷VãÒ'cÓç¶–b‚b–6Æ÷6Tö&¦V7DFVÆWFR‚—Ò ¢6öæf—&ÓÒ&6öæf—&Ôö&¦V7DFVÆWFR"&WGW&âÖfö7W3Ò'&WGW&äö&¦V7DFVÆWFTfö7W2"óà£ÆF—b¦6Æ73Ò%²wv÷&¶&Væ6‚rÇ²wf–Ww÷'BÖÖ‚s¦Ö…f–Ww÷'GÕÒ#à¢Æ–çWB&VcÒ&f–ÆU–6¶W""G—SÒ&f–ÆR"†–FFVâ66WCÒ"æ&ÆVæB"6†ævSÒ&–×÷'Df–ÆR#à¢Æ†VFW"6Æ73Ò'F÷&"#à¢ÆF—b6Æ73Ò&'&æB"F—FÆSÒ$&ÆVæFW"Æ–æ²#ãÄ–6öâæÖSÒ&Æövò"§6—¦SÒ##"óãÆ#ä&ÆVæFW"Æ–æ³Âö#ãÂöF—cà¢ÄÖVçV&%&ö÷B6Æ73Ò&&"ÖÖVçR"bÖÖöFVÃÒ&vÆö&ÄÖVçV&$ÖöFVÂ#à¢ÄÖVçV&$ÖVçRfÇVSÒ&f–ÆR#ãÄÖVçV&%G&–vvW#îih~K»cÂôÖVçV&%G&–vvW#ãÄÖVçV&%÷'FÃãÄÖVçV&$6öçFVçB6Æ73Ò'÷"§6–FRÖöfg6WCÒ#"#à¢ÄÖVçV&$—FVÒ6VÆV7CÒ&f–ÆU–6¶W"æ6Æ–6²‚’"¦F—6&ÆVCÒ"öæÆ–æWÇÆ'W7’#ãÄ–6öâæÖSÒ&föÆFW""óîh™>[Èæ&ÆVæBÆ¶&Cä7G&Â´óÂö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒ6VÆV7CÒ&VF—B‚vV×G’r’"¦F—6&ÆVCÒ"öæÆ–æWÇÆ'W7’#ãÄ–6öâæÖSÒ'ÇW2"óîik[»®z›®{ÙjÃÂôÖVçV&$—FVÓà¢ÄÖVçV&%6W&F÷"6Æ73Ò'6W"óà¢ÄÖVçV&$—FVÒ6VÆV7CÒ&F÷væÆöD&ÆVæB"¦F—6&ÆVCÒ"öæÆ–æR#ãÄ–6öâæÖSÒ&F÷væÆöB"óîKˆ¾‹ÛŞ[Ù>X˜Òæ&ÆVæBÆ¶&Cä7G&Âµ3Âö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒ6VÆV7CÒ&÷VäæÖVD&ÆVæB‚’"¦F—6&ÆVCÒ"öæÆ–æWÇÆ'W7’#ãÄ–6öâæÖSÒ&F÷væÆöB"óîXúnZÙK‹¢æ&ÆVæN(
-bÆ¶&Cä7G&Âµ6†–gBµ3Âö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒ6VÆV7CÒ&÷VäæÖVD&ÆVæB‡G'VR’"¦F—6&ÆVCÒ"öæÆ–æWÇÆ'W7—ÇÂ7FFSòæ†—7F÷'“òæÆVæwF‚#ãÄ–6öâæÖSÒ&F÷væÆöB"óîKˆ¾‹ÛŞXènXû.ZÙj>(
-cÂôÖVçV&$—FVÓà¢ÄÖVçV&%6W&F÷"6Æ73Ò'6W"óà¢ÄÖVçV&%7V#ãÄÖVçV&%7V%G&–vvW#îZûÎX{¢(£ÂôÖVçV&%7V%G&–vvW#à¢ÄÖVçV&%÷'FÃãÄÖVçV&%7V$6öçFVçB6Æ73Ò'÷"§6–FRÖöfg6WCÒ#2#à¢ÄÖVçV&$—FVÒ¦F—6&ÆVCÒ"ÖW6„f÷&ÖDW‡÷'DÖVçTf–Æ&ÆR"6VÆV7CÒ&÷VäÖW6„f÷&ÖDW‡÷'B‚tô$¢r’#åvfVg&öçB‚æö&¢(
-cÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒ¦F—6&ÆVCÒ"ÖW6„f÷&ÖDW‡÷'DÖVçTf–Æ&ÆR"6VÆV7CÒ&÷VäÖW6„f÷&ÖDW‡÷'B‚td%‚r’#äd%‚‚æf'‚(
-cÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒ¦F—6&ÆVCÒ"vÇFdW‡÷'DÖVçTf–Æ&ÆR"6VÆV7CÒ&÷VävÇFdW‡÷'B#ævÅDb"ã‚ævÆ"òævÇFb(
-cÂôÖVçV&$—FVÓà¢ÂôÖVçV&%7V$6öçFVçCãÂôÖVçV&%÷'FÃà¢ÂôÖVçV&%7V#à¢ÂôÖVçV&$6öçFVçCãÂôÖVçV&%÷'FÃãÂôÖVçV&$ÖVçSà¢ÄÖVçV&$ÖVçRfÇVSÒ&VF—B#ãÄÖVçV&%G&–vvW#î{Én‹éÂôÖVçV&%G&–vvW#ãÄÖVçV&%÷'FÃãÄÖVçV&$6öçFVçB6Æ73Ò'÷"§6–FRÖöfg6WCÒ#"#à¢ÄÖVçV&$—FVÒ6VÆV7CÒ&÷Vä÷W&F÷%6V&6‚#îˆùÎXÙ^i	Î{J"Æ¶&Cäc3Âö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"6å&VæÖR"6VÆV7CÒ&÷Vå&VæÖR#î˜xŞYŞYŞZû‹Æ¶&Cäc#Âö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"6ä¦ö–åG&•—""6VÆV7CÒ&÷Vä¦ö–åG&•—"#îKˆŠy.Zû‹ÚÎY¹¾‹ë™Ú"Æ¶&CäÇB´£Âö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"6åG&–æwVÆFTf6W2"6VÆV7CÒ&÷VåG&–æwVÆFTf6W2#îKˆŠy.XÉn˜™Ú"Æ¶&Cä7G&ÂµCÂö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"6äf–ÆÅ&–Ò"6VÆV7CÒ&÷Väf–ÆÅ&–Ò#îZ¾XX^[ÈXú>K‹®™Ú#ÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"'&–FvTVFvTÆö÷4ÖVçTf–Æ&ÆRbb6ä'&–FvU&–×2"6VÆV7CÒ&'&–FvTVFvTÆö÷4ÖVçTf–Æ&ÆSö÷Vä'&–FvTVFvTÆö÷2‚“¦÷Vä'&–FvU&–×2‚’#îj^hê^[ê®xêş‹ë“ÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"6å7Æ—Df6W2"6VÆV7CÒ&÷Vå7Æ—Df6W2#îXéşYËh¸nXˆn˜™Ú"Æ¶&Cå“Âö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"6äGWÆ–6FTVÆVÖVçG2"6VÆV7CÒ&÷VäGWÆ–6FTVÆVÖVçG2#îZHŞX‹n{ÙjÎ˜XË¢Æ¶&Cå6†–gB´CÂö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"6äGWÆ–6FWÇÂÆö6ÅF&vWB"6VÆV7CÒ&÷VäGWÆ–6FR‚’#îxºÎz¸¾ZHŞX‹nZû‹Æ¶&Cå6†–gB´CÂö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"6äGWÆ–6FWÇÂÆö6ÅF&vWB"6VÆV7CÒ&÷VäGWÆ–6FR‡G'VR’#îX‰¾[»®X[Kª¾{ÙjÎXšşiÊÂÆ¶&CäÇB´CÂö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"6äÇ•G&ç6f÷&Ò"6VÆV7CÒ&÷VäÇ•G&ç6f÷&Ò#î[©NyJZû‹XùhÚ"Æ¶&Cä7G&Â´Âö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"¦ö–å—""6VÆV7CÒ&÷Vä¦ö–â#îY[›nK‹®kK¾XªZû‹Æ¶&Cä7G&Â´£Âö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&%6W&F÷"6Æ73Ò'6W"óà¢ÄÖVçV&$—FVÒ¦F—6&ÆVCÒ&'W7—ÇÂöæÆ–æWÇÂ7FFSòçVæFò"6VÆV7CÒ&VF—B‚wVæFòr’#îi*N™HÆ¶&Cä7G&Â£Âö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒ¦F—6&ÆVCÒ&'W7—ÇÂöæÆ–æWÇÂ7FFSòç&VFò"6VÆV7CÒ&VF—B‚w&VFòr’#î˜xŞX¢Æ¶&Cä7G&Â6†–gB£Âö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&%6W&F÷"6Æ73Ò'6W"óà¢ÄÖVçV&$—FVÒbÖf÷#Ò"†‚Æ’’–â7FFSòæ†—7F÷'—ÇÅµÒ"¦¶W“Ò&’"¦F—6&ÆVCÒ&'W7—ÇÂöæÆ–æWÇÆ–ä6ÖW&ÇÇ&Wf–Wv–æwÇÆ“ÓÓ×7FFRæ7W'6÷""6VÆV7CÒ&VF—B‚v†—7F÷'’rÇ¶–æFWƒ¦—Ò’#îXènXû"·¶’³×Ò+r·¶‡×ÓÂôÖVçV&$—FVÓà¢ÄÖVçV&%6W&F÷"6Æ73Ò'6W"óà ¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"6ä–çfW'DÖW6…6VÆV7F–öâ"6VÆV7CÒ&–çfW'D7W'&VçDÖW6…6VÆV7F–öâ#îXøŞ˜{ÙjÎXX>{JÆ¶&Cä7G&Â´“Âö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"6ä–çfW'DÖW6…6VÆV7F–öâ"6VÆV7CÒ'6VÆV7DÆÂ#îXZ˜’Æ¶&CäÂö¶&CãÂôÖVçV&$—FVÓà¢ÄÖVçV&$—FVÒbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦F—6&ÆVCÒ"6ä–çfW'DÖW6…6VÆV7F–öâ"6VÆV7CÒ&FW6VÆV7DÆÂ#îXùnkhXZ˜’Æ¶&CäÇB´Âö¶&CãÂôÖVçV&$—FVÓà¢ÂôÖVçV&$6öçFVçCãÂôÖVçV&%÷'FÃãÂôÖVçV&$ÖVçSà¢ÂôÖVçV&%&ö÷Cà¢Ææb6Æ73Ò'v÷&·76W2"&–ÖÆ&VÃÒ.[z^KÙÎXË¢#ãÆ'WGFöâbÖf÷#Ò%¶¶W’ÇF—FÆUÒ–âv÷&·76W2"¦¶W“Ò&¶W’"¦&–×&W76VCÒ'v÷&·76SÓÓÖ¶W’"6Æ–6³Ò'w2†¶W’’#ç··F—FÆW×ÓÂö'WGFöããÂöæcà¢ÆF—b6Æ73Ò'&–v‡F†VB#à¢Ç7â6Æ73Ò&Væv–æR#ãÆ’¦6Æ73Ò'¶öæÆ–æWÒ#ãÂö“ç·¶öæÆ–æSòt&ÆVæFW"r·7FFRçfW'6–öã¢~zk¾{«òw×ÓÂ÷7ãà¢ÆbÖ–cÒ&öæÆ–æR"6Æ73Ò&F÷væÆöB"‡&VcÒ"ö’öF÷væÆöB"F÷væÆöB&–ÖÆ&VÃÒ.Kˆ¾‹ÛÒæ&ÆVæB#ãÄ–6öâæÖSÒ&F÷væÆöB"óâÇ7ãâæ&ÆVæCÂ÷7ããÂöà¢ÄF–Æöu&ö÷Cà¢ÄF–ÆöuG&–vvW"6Æ73Ò'7V&R"F—FÆSÒ.XéşyIş[ˆ>[Kˆî[ú¾hÛ~™Jâ"&–ÖÆ&VÃÒ.XéşyIş[ˆ>[Kˆî[ú¾hÛ~™Jâ#ãÄ–6öâæÖSÒ&–æfò"óãÂôF–ÆöuG&–vvW#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â"óãÄF–Æöt6öçFVçB6Æ73Ò&†VÇ#à¢ÄF–ÆöuF—FÆSä&ÆVæFW"XéşyIş[ˆ>[ZûxZsÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîKº^Kˆ¾XË®YùşiÚ^ˆz®[Ù>X˜Ò&ÆVæFW"Yîzºşy¨N[z^KÙÎXË®i[hÚîûÈÎKˆŞiŠş{Ùš^š(NŠëîkˆ^XÙ^8#ÂôF–ÆötFW67&—F–öãà¢ÆFÂ6Æ73Ò'&VÆV6R×&÷fVææ6R"&–ÖÆ&VÃÒ.x˜iÊÎKˆîk©zZûxZr#à¢ÆF—cãÆGCä&ÆVæFW"Æ–æ²[©NyJƒÂöGCãÆFCç·¶&VÆV6W×ÓÂöFCãÂöF—cà¢ÆF—cãÆGCî[Ù>X˜Ò&ÆVæFW"YîzºóÂöGCãÆFCç··'VçF–ÖU7VÖÖ'’‡7FFSòçfW'6–öâÆöæÆ–æR’çfW'6–öçÇÂ~(	Bw×Ò+r··'VçF–ÖU7VÖÖ'’‡7FFSòçfW'6–öâÆöæÆ–æR’æÆ&VÇ×ÓÂöFCãÂöF—cà¢ÆF—cãÆGCîYîzºşièN[»®hùKªCÂöGCãÆFCç··'VçF–ÖT'V–ÆE7VÖÖ'’‡7FFSòæ'V–ÆD†6‚ÆöæÆ–æR’æÆ&VÇ×ÓÂöFCãÂöF—cà¢ÆF—cãÆGCîZéikZûxZ~k©zÂöGCãÆFCãÆ¦‡&VcÒ&&ÆVæFW%6÷W&6TÆ–æ²"F&vWCÒ%ö&Ææ²"&VÃÒ&æö÷VæW"æ÷&VfW'&W"#ä&ÆVæFW"·¶&ÆVæFW%&VfW&Væ6RçfW'6–öç×Ò+rÆ6öFSç·¶&ÆVæFW%&VfW&Væ6Ræ6öÖÖ—Bç6Æ–6RƒÃ"—×ÓÂö6öFSãÂöãÂöFCãÂöF—cà¢ÂöFÃà¢Çî{Ùš^hÈh˜X‰~k©zZûxZ~[ÈXùûÉ¾Zéî™˜^[»®jŠyK[{.ZèŠ8^y¨NizZKB&ÆVæFW"hš~ŠÎ8.jÚNZèŠ8^XÈ^KˆŞY
-²&ÆVæFW"K¨Î‹ù¾X‹nûÈÎK™şKˆŞK¸îk©z{ÉnŠù8#Â÷à¢Ç6VÆV7BbÖÖöFVÃÒ'&VfW&Væ6U76R"&–ÖÆ&VÃÒ$&ÆVæFW"XéşyIş[z^KÙÎXË¢#ãÆ÷F–öâbÖf÷#Ò&Âöb7FFSòæÆ–÷WGÇÅµÒ"¦¶W“Ò&ÂææÖR"§fÇVSÒ&ÂææÖR#ç·¶ÂææÖW×ÓÂö÷F–öããÂ÷6VÆV7Cà¢ÆF—b6Æ73Ò&æF—fRÖ&V2#ãÇ7âbÖf÷#Ò"†Æ’’–âæF—fTÆ–÷WCòæ&V7ÇÅµÒ"¦¶W“Ò&’#ç·¶&VæÖR†—×Ò+r·¶çw×Ò9r·¶æ‡×ÓÂ÷7ããÂöF—cà¢ÇîxšKÙ>jŠ[Èşz{¾Xª[z^X[~ûÉ®[znKê~z{¾XªY»îj~køkK¾K‰nyXÂ…•¢h˜¾iøNûÈÎh¹nXªzîŠêNûÉ¾i[XÎKØŞ{ÚîK¸ŞYÊ[îh
-~Y(ÂâKê~jş8$rz{¾XªûÉ¥‚õ’õ¢{ªniÙşX‹K‰nyXÎ‹ÛNûÈÎXhŞhÈYÎ‹ÛNŠz>™šNûÉ¾[zn™Jîh‰bVçFW"zîŠêNûÈÄW62XùnkhûÈK¸^išî˜	®Xúşz{¾XªXÙ^xšKÙ>ûÈ8.xšKÙ>jŠ[Èò"{¹^ˆz®‹ª¾Xéşx+Kº^ŠxnŠy.‹ÛNix¾‹ÚÎûÈÅ‚õ’õ¢Xúş{ªniÙşK‰nyXÎ‹ÛNûÈ˜xŞZHŞŠz>™šNûÈûÉ¾›Êj~h‰n‹é>XZ^Šy.[ªnûÈÎ[zn™JâòVçFW"zîŠêNûÈÄW62Xùnkh8.xšKÙ>jŠ[Èò2{¹^ˆz®‹ª¾Xéşx+YØ~XÈ{ÊiKîûÉµ‚õ’õ¢K¸^hê^Xù~Kˆî[˜:‹ÛNZû›Ùy¨NK‰nyXÎ‹ÛNûÈÎ›Êj~h‰njÚ>XŞi[‹é>XZ^ûÈÎ[zn™JâòVçFW"zîŠêNûÈÄW62Xùnkh8.›Êj~KŠŞ™Jîix¾‹ÚÎûÈÅ6†–gB²KŠŞ™Jî[›>z{¾ûÉ¾k¹®‹Úî{ÊiKî8.[ş™Jîy¹‚ûÈó>ûÈórXˆ~ŠxnŠy.ûÈÄ7G&ÂXˆ~XøŞ™Ú.ûÈÃ.ûÈóNûÈónûÈó‚ix¾‹ÚÎûÈÃRXˆ~˜şŠxnûÈşjÚ>KªN8.ˆ®xJnKÉ®KùŞyY[Ù>X˜ŞŠxnŠy.8.ŠxnXú>ˆ®xJnYâF"Xˆ~jŠ[ÈşûÈÄ7G&Âµ"xêşXˆ~Y(Îk¹z{¾8.˜hº[z^X[~Kˆ²6†–gB¾Xû>™JîiKî{Úâ4Bk‹j~8#Â÷à¢Çî[Ù>X˜ŞXˆnjşûÉ§··æVÇ2ç6÷W&6Sö7F—fTÆ–÷WBææÖR²ry¨B&ÆVæFW"XË®YùşjùNKè²s¢~{Ùš^ZH~yJ[ˆ>[ûÈ‹ù{¸NXË®Yùş[	®KˆŞiJşhÈûÈ’w×Ş8.[©^˜:i{n™{N‹ÛNXúşiú^yÈ²&ÆVæFW"k.XÎYîy¨N[Š~ûÈÎKˆŞKùŞZÙ[Š~h‰ni»NiKX[>™Jî[Š~ûÉ¾{Én‹éXènXû.YÊ8Î{Én‹é8ŞˆùÎXÙ^8.XúşK¸îZJ~{«.iú^yÈ¾y»iË®8xşXXY(Îz›®Zû‹y¨NXú®Šû¾[îh
-~ûÉµUbiú^yÈ¾YšiJşhÈXéşZx¾Y»î[.iú^yÈ¾8i‹î[Èşik[»®8Xˆ~hÚ.kK¾Xª{Én‹é[.8i[NY»îh™>XÈ^8{¹şKˆ[)¾jùNKè¾KˆîhÈ™Ú.XéşyIş[^[ÈûÉ¾X[nZè2Ub{Én‹é8™¹^X‹¾8XªyK¾Y(ÎX[nZè2&ÆVæFW"{Én‹éYš[	®iÊ®z{¾jHŞ8#Â÷à¢ÄF–Æöt6Æ÷6R6Æ73Ò&Ç’#îX[>™zÓÂôF–Æöt6Æ÷6Sà¢ÂôF–Æöt6öçFVçCãÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà¢ÂöF—cà¢Âö†VFW#à¢ÄæF—fTvÇFdW‡÷'DF–Æör§7FFSÒ&vÇFdW‡÷'E7FFR"WFFS¦÷VãÒ'6WDvÇFdW‡÷'D÷Vâ ¢WFFS¦G&gCÒ&vÇFdW‡÷'D6öçG&öÆÆW"çWFFTG&gB"6öæf—&ÓÒ&vÇFdW‡÷'D6öçG&öÆÆW"æ6öæf—&Ò"&WGW&âÖfö7W3Ò&6öçFW‡E&WGW&äfö7W2"óà¢ÄæF—fTÖW6„f÷&ÖDW‡÷'DF–Æör§7FFSÒ&ÖW6„f÷&ÖDW‡÷'E7FFR"WFFS¦÷VãÒ'6WDÖW6„f÷&ÖDW‡÷'D÷Vâ ¢WFFS¦G&gCÒ&ÖW6„f÷&ÖDW‡÷'D6öçG&öÆÆW"çWFFTG&gB"6öæf—&ÓÒ&ÖW6„f÷&ÖDW‡÷'D6öçG&öÆÆW"æ6öæf—&Ò"&WGW&âÖfö7W3Ò&6öçFW‡E&WGW&äfö7W2"óà¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&æÖVD&ÆVæD÷Vâ#à¢ÄF–Æöu÷'FÃà¢ÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇæÖVBÖ&ÆVæB#à¢ÄF–ÆöuF—FÆSç·¶æÖVD&ÆVæD†—7F÷'“ò~Kˆ¾‹ÛŞXènXû.ZÙj2s¢~XúnZÙK‹¢&ÆVæFW"ih~K»bw×ÓÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öâbÖ–cÒ&æÖVD&ÆVæD†—7F÷'’#îZûÎX{®h˜˜XènXû.y¨Bæ&ÆVæBXšşiÊÎûÈÎ[Ù>X˜Ò'·¶æÖVD&ÆVæE&Wg×ÒKˆŞKÉ®Y¹î˜8#ÂôF–ÆötFW67&—F–öãà¢ÄF–ÆötFW67&—F–öâbÖVÇ6Sî[n[Ù>X˜Ò'·¶æÖVD&ÆVæE&Wg×ÒKˆ¾‹ÛŞh‰KˆKŠ®yÉşjÚ>y¨Bæ&ÆVæBXšşiÊÎûÈÎKˆŞKÉ®˜xŞYŞYŞh‰nKúîiKh™>[Èy¨N[z^zˆ¾8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&F÷væÆöDæÖVD&ÆVæB#à¢ÆÆ&VÂbÖ–cÒ&æÖVD&ÆVæD†—7F÷'’#îXènXû.ZÙj2Ç6VÆV7BbÖÖöFVÂæçVÖ&W#Ò&æÖVD&ÆVæE6Æ÷B"&–ÖÆ&VÃÒ.XènXû.ZÙj2#à¢Æ÷F–öâbÖf÷#Ò"†Æ&VÂÆ’’–â7FFSòæ†—7F÷'—ÇÅµÒ"¦¶W“Ò&’"§fÇVSÒ&’#îXènXû"·¶’³×Ò+r·¶Æ&VÇ××·¶“ÓÓ×7FFRæ7W'6÷#ò~ûÈ[Ù>X˜ŞûÈ’s¢rw×ÓÂö÷F–öãà¢Â÷6VÆV7CãÂöÆ&VÃà¢ÆÆ&VÃîKˆ¾‹ÛŞih~K»nYÒÆ–çWBbÖÖöFVÃÒ&æÖVD&ÆVæDG&gB"WFöfö7W2&–ÖÆ&VÃÒ.Kˆ¾‹ÛŞih~K»nYÒ"Ö†ÆVæwFƒÒ#"WFö6ö×ÆWFSÒ&öfb#ãÂöÆ&VÃà¢ÇbÖ–cÒ"æÖVD&ÆVæD—47W'&VçB"&öÆSÒ'7FGW2#îšyºîx˜iÊÎ[{.XùûÈÎŠû~X[>™zŞYî˜xŞikh™>[È8#Â÷à¢ÇbÖVÇ6RÖ–cÒ"æÖVD&ÆVæE6fR"&öÆSÒ'7FGW2#îŠû~‹é>XZ^iÈiXy¨Nih~K»nYŞûÈÎXú®ˆ;ŞXúnZÙK‹¢æ&ÆVæN8#Â÷à¢ÇbÖVÇ6R&öÆSÒ'7FGW2#ç·¶æÖVD&ÆVæE6fW×Ò+rKˆ¾‹ÛŞi{nKˆŞXiXZ^[z^zˆ³Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#ãÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâG—SÒ'7V&Ö—B"6Æ73Ò&Ç’"¦F—6&ÆVCÒ"æÖVD&ÆVæE6fWÇÂæÖVD&ÆVæD—47W'&VçGÇÂæÖVD&ÆVæE6Æ÷Dô²#îKˆ¾‹ÛŞYŞYŞXšşiÊÃÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà¢ÄF–Æöu&ö÷B¦÷VãÒ"&–Ö—F—fT†V–v‡DG&gB"WFFS¦÷VãÒ&÷VãÓç¶–b‚÷Vâbg&–Ö—F—fT†V–v‡DG&gB–6æ6VÅ&–Ö—F—fT†V–v‡B‚—Ò#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â&–Ö—F—fR×fV–Â"óãÄF–Æöt6öçFVçB6Æ73Ò&†VÇFBÖF–Æör"¦6Æ73Ò'&–Ö—F—fT†V–v‡DG&gCòç66÷Ræ–æFWVæFVçD7–Æ–æFW#òv7–Æ–æFW"Ö†V–v‡BÖF–Æörs¢v&÷‚Ö†V–v‡BÖF–Æörr ¢6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSç··&–Ö—F—fT†V–v‡DæÖW×Ò+rš¹[ªb£ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãî[{.h¹nX{§··&–Ö—F—fT†V–v‡DG&gCòç66÷Ræ–æFWVæFVçD7–Æ–æFW#ò~YÈn[Ú"s¢~xºÎz¸¾yú[Ú"w×Ş[©^™Ú.8.‹é>XZ^K‰nyXÂ¢š¹[ªnûÈÎzîŠêNYîh˜ŞyK&ÆVæFW"XéşyIşX‰¾[»®ûÈÎ[©^™Ú.KØŞK¨îk‹jr®8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&ÒbÖ–cÒ'&–Ö—F—fT†V–v‡DG&gB"æ÷fÆ–FFR7V&Ö—Bç&WfVçCÒ&6öæf—&Õ&–Ö—F—fT†V–v‡B#à¢ÆF—b6Æ73Ò'&–Ö—F—fRÖ÷F–öç2#ãÆF—b6Æ73Ò'&–Ö—F—fRÖvVöÖWG'’#à¢ÇFV×ÆFRbÖ–cÒ'&–Ö—F—fT†V–v‡DG&gBç66÷Ræ–æFWVæFVçD7–Æ–æFW"#à¢ÆÆ&VÂ6Æ73Ò'&–Ö—F—fR×&Ò×&÷r#ãÇ7ãîXØ®[èCÂ÷7ããÆ÷WGWCç··&–Ö—F—fT†V–v‡DG&gBæfö÷G&–çBç&F—W2çFôf—†VBƒB—×ÓÂö÷WGWCãÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò'&–Ö—F—fR×&Ò×&÷r#ãÇ7ãî[©^™Ú.y»N[èCÂ÷7ããÆ÷WGWCç·²‡&–Ö—F—fT†V–v‡DG&gBæfö÷G&–çBç&F—W2£"’çFôf—†VBƒB—×ÓÂö÷WGWCãÂöÆ&VÃà¢Â÷FV×ÆFSãÇFV×ÆFRbÖVÇ6Sà¢ÆÆ&VÂ6Æ73Ò'&–Ö—F—fR×&Ò×&÷r#ãÇ7ãîZëŞ[ªbƒÂ÷7ããÆ÷WGWCç··&–Ö—F—fT†V–v‡DG&gBæfö÷G&–çBçv–GF‚çFôf—†VBƒB—×ÓÂö÷WGWCãÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò'&–Ö—F—fR×&Ò×&÷r#ãÇ7ãîk{[ªb“Â÷7ããÆ÷WGWCç··&–Ö—F—fT†V–v‡DG&gBæfö÷G&–çBæFWF‚çFôf—†VBƒB—×ÓÂö÷WGWCãÂöÆ&VÃà¢Â÷FV×ÆFSà¢ÆÆ&VÂ6Æ73Ò'&–Ö—F—fR×&Ò×&÷r#ãÇ7ãîš¹[ªb£Â÷7ããÆ–çWBG—SÒ&çVÖ&W""Ö–ãÒ"ã"ÖƒÒ#"7FWÒ&ç’"¦&–ÖÆ&VÃÒ'&–Ö—F—fT†V–v‡DæÖR²~š¹[ªb¢r"bÖÖöFVÂæçVÖ&W#Ò'&–Ö—F—fT†V–v‡B#ãÂöÆ&VÃà¢ÂöF—cãÂöF—cà¢ÇbÖ–cÒ"&–Ö—F—fT†V–v‡E&W7VÇB"6Æ73Ò'v&â"&öÆSÒ&ÆW'B#îš¹[ªnš¾YÊ‚ã(	3Xh^ûÈÎK‰NKˆŞ‹h^‹ø~K‰nyXÎYÙj~ˆÈ>Y»N8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#ãÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâG—SÒ'7V&Ö—B"6Æ73Ò&Ç’"¦F—6&ÆVCÒ"&–Ö—F—fT†V–v‡E&W7VÇGÇÂ7V&UÆ6VÖVçE66÷R‚’#îX‰¾[»§··&–Ö—F—fT†V–v‡DæÖW×ÓÂö'WGFöãà¢ÂöF—cãÂöf÷&Óà¢ÂôF–Æöt6öçFVçCãÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&FDF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â&–Ö—F—fR×fV–Â"óãÄF–Æöt6öçFVçB6Æ73Ò&†VÇFBÖF–Æör#à¢ÄF–ÆöuF—FÆSî‹>i[NKˆ®KˆjÚR+r·¶FDæÖW×ÓÆ¶&B&–Ö†–FFVãÒ'G'VR#äc“Âö¶&CãÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîYÊ‚&ÆVæFW"KŠŞ˜xŞzé~‹ùjÊX‰¾[»®ûÈÎKˆŞZ)îXªZû‹h‰ni*N™HjÚ^i[8#ÇFV×ÆFRbÖ–cÒ&FDG&gCòç&×3òçv–GF‚Ó×VæFVf–æVGÇÆFDG&gCòæ¶–æCÓÓÒv7–Æ–æFW"r#âKØŞ{ÚîiŠşZû‹KŠŞ[ø>ûÉ¾˜xŞzé~[®Zûi{nKùŞyYKŠŞ[ø>ûÈÎ[©^™Ú.KˆŞKÉ®ˆz®Xª˜xŞik‹KNYk‹j~8#ÇFV×ÆFRbÖ–cÒ&FDG&gCòç&×3òçv–GF‚Ó×VæFVf–æVB#âZëŞ8š¹Kˆîk{[ªnK‹®Zû‹[˜:‚8®8’‹ÛN[®Zû8#Â÷FV×ÆFSãÂ÷FV×ÆFSãÂôF–ÆötFW67&—F–öãà¢ÆF—bbÖ–cÒ&FDG&gB"6Æ73Ò'&–Ö—F—fRÖ÷F–öç2#à¢ÆF—b6Æ73Ò'&–Ö—F—fRÖvVöÖWG'’#à¢ÆÆ&VÂbÖf÷#Ò%¶¶W•Ò–âFD÷F–öäVçG&–W2"¦¶W“Ò&¶W’"6Æ73Ò'&–Ö—F—fR×&Ò×&÷r#à¢Ç7ãç··&–Ö—F—fTÆ&VÇ5¶¶W•×ÇÆ¶W—×ÓÂ÷7ãà¢Ç6VÆV7BbÖ–cÒ&¶W’æVæG5v—F‚‚vf–ÆÅ÷G—Rr’"bÖÖöFVÃÒ&FDG&gBç&×5¶¶W•Ò"¦&–ÖÆ&VÃÒ'&–Ö—F—fTÆ&VÇ5¶¶W•Ò#à¢Æ÷F–öâbÖf÷#Ò%·fÇVRÆÆ&VÅÒ–âf–ÆÄ÷F–öç2"¦¶W“Ò'fÇVR"§fÇVSÒ'fÇVR#ç·¶Æ&VÇ×ÓÂö÷F–öãà¢Â÷6VÆV7Cà¢Æ–çWBbÖVÇ6RbÖÖöFVÂæçVÖ&W#Ò&FDG&gBç&×5¶¶W•Ò"¦&–ÖÆ&VÃÒ'&–Ö—F—fTÆ&VÇ5¶¶W•Ò"G—SÒ&çVÖ&W""§7FWÒ&–çFVvW%&÷2æ†2†¶W’“ó¢ã#à¢ÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò'&–Ö—F—fR×&Ò×&÷r&–Ö—F—fR×Wb×&÷r#ãÇ7ãîyIşh‰UcÂ÷7ããÆ–çWBG—SÒ&6†V6¶&÷‚"bÖÖöFVÃÒ&FDG&gBç&×2çWb#ãÂöÆ&VÃà¢ÂöF—cà¢ÆF—b6Æ73Ò'&–Ö—F—fR×G&ç6f÷&×2#à¢ÆF—b6Æ73Ò'&–Ö—F—fR×fV7F÷"Öw&÷W#à¢Æ#îKØŞ{ÚãÂö#à¢ÆF—b6Æ73Ò'&–Ö—F—fRÖ†—2Öf–VÆG2#à¢ÆÆ&VÂbÖf÷#Ò"…òÆ’’–âFDG&gBæB"¦¶W“Ò&’"6Æ73Ò'&–Ö—F—fRÖ†—2Öf–VÆB#à¢Ç7â&–Ö†–FFVãÒ'G'VR#ç·²u…•¢u¶•××ÓÂ÷7ãà¢Æ–çWBG—SÒ&çVÖ&W""7FWÒ"ã"¦&–ÖÆ&VÃÒ"~X‰¾[»®KØŞ{Úâr²u…•¢u¶•Ò"bÖÖöFVÂæçVÖ&W#Ò&FDG&gBæE¶•Ò#à¢ÂöÆ&VÃà¢ÂöF—cà¢ÂöF—cà¢ÆF—b6Æ73Ò'&–Ö—F—fR×fV7F÷"Öw&÷W#à¢Æ#îix¾‹ÚÎûÈ[ªnûÈ“Âö#à¢ÆF—b6Æ73Ò'&–Ö—F—fRÖ†—2Öf–VÆG2#à¢ÆÆ&VÂbÖf÷#Ò"…òÆ’’–âFDG&gBç&÷FF–öâ"¦¶W“Ò&’"6Æ73Ò'&–Ö—F—fRÖ†—2Öf–VÆB#à¢Ç7â&–Ö†–FFVãÒ'G'VR#ç·²u…•¢u¶•××ÓÂ÷7ãà¢Æ–çWBG—SÒ&çVÖ&W""7FWÒ#"¦&–ÖÆ&VÃÒ"~X‰¾[»®ix¾‹ÚÂr²u…•¢u¶•Ò"bÖÖöFVÂæçVÖ&W#Ò&FDG&gBç&÷FF–öå¶•Ò#à¢ÂöÆ&VÃà¢ÂöF—cà¢ÂöF—cà¢ÂöF—cà¢ÂöF—cà¢ÇbÖ–cÒ&W'""6Æ73Ò'v&â"&öÆSÒ&ÆW'B#ç·¶W''×ÓÂ÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#ãÄF–Æöt6Æ÷6SîXùnkhƒÂôF–Æöt6Æ÷6SãÆ'WGFöâ6Æ73Ò&Ç’"¦F—6&ÆVCÒ&'W7—ÇÂ7FFSòæÆ7DFB"6Æ–6³Ò&Ç”FB#î˜xŞzé~jÚNXzKÙ^KÙ3Âö'WGFöããÂöF—cà¢ÂôF–Æöt6öçFVçCãÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&—FVÔ6VçFW$F–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ6ö÷&F–æFRÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîŠëî{Úî˜XË®KŠŞ[ø3ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîzØ˜xş[›>z{¾˜XË®KŠŞy¨NXë¾˜xŞšnx+ûÈÎKùŞhÈ˜XË®[Ú.x«nKˆîZû‹Xéşx+8.zîŠêNYîh˜ŞKùŞZÙ8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&ÒbÖ–cÒ&—FVÔ6VçFW$G&gB"æ÷fÆ–FFR7V&Ö—Bç&WfVçCÒ&Ç”—FVÔ6VçFW"#à¢ÆF—b6Æ73Ò&6ö÷&F–æFRÖf–VÆG2#à¢ÆÆ&VÂbÖf÷#Ò"††—2Æ’’–â²u‚rÂu’rÂu¢uÒ"¦¶W“Ò&†—2#ç·¶†—7×ŞûÈ‡·¶—FVÔ6VçFW$G&gBç76SÓÓÒutõ$ÄBsò~K‰nyXÂs¢~iÊÎYËw×ŞûÈ¢Æ–çWBG—SÒ&çVÖ&W""7FWÒ&ç’"bÖÖöFVÂæçVÖ&W#Ò&—FVÔ6VçFW$f–VÆG5¶•Ò"¦&–ÖÆ&VÃÒ"~yºîj~KŠŞ[ø2r¶†—2"óà¢ÂöÆ&VÃà¢ÂöF—cà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶—FVÔ6VçFW%7FGW7×ÓÂ÷à¢ÇbÖ–cÒ&—FVÔ6VçFW%&W7VÇB#ç·¶—FVÔ6VçFW%&W7VÇBæ6÷VçG×ÒKŠ®šnx+’+r™Ù.ˆ›.K‹®z{¾XªYî[ˆ>{«óÂ÷à¢ÇbÖ–cÒ&—FVÔ6VçFW%&W7VÇCòæÖöF–f–W'4öÖ—GFVB#îš(NŠxK‹®XéşZx¾{ÙjÎûÈÎKúîiKYšYÊzîŠêNYîi»Nik8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"—FVÔ6VçFW%&W7VÇB#î[©NyJ{¹şKˆ[›>z{³Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&F–ÖVç6–öäF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ6ö÷&F–æFRÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSî‹>i[NZû‹[®ZûƒÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîhÈZû‹ˆz®‹ª²‚õ’õ¢‹ÛNY(ÎYË®išşXÙ^KØŞŠëî{Úî[®Zû8.zîŠêNYîXú®iKXù[ø^Šhy¨N{ÊiKîXÎûÈÎKˆŞz{¾XªXéşx+h‰niK{ÙjÎšnx+8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&ÒbÖ–cÒ&F–ÖVç6–öäG&gB"æ÷fÆ–FFR7V&Ö—Bç&WfVçCÒ&Ç”F–ÖVç6–öç2#à¢ÆF—b6Æ73Ò&6ö÷&F–æFRÖf–VÆG2#à¢ÆÆ&VÂbÖf÷#Ò"††—2Æ’’–â²u‚rÂu’rÂu¢uÒ"¦¶W“Ò&†—2#ç·¶†—7×ŞûÈ‡·¶F–ÖVç6–öäG&gBçVæ—G×ŞûÈ¢Æ–çWBG—SÒ&çVÖ&W""7FWÒ&ç’"¦&–ÖÆ&VÃÒ"~yºîj~[®Zû‚r¶†—2"¦F—6&ÆVCÒ"F–ÖVç6–öäG&gBæÆö6¶VE¶•Ò"bÖÖöFVÂæçVÖ&W#Ò&F–ÖVç6–öåfÇVW5¶•Ò"óà¢ÂöÆ&VÃà¢ÂöF—cà¢Ç6Æ73Ò&–ç6WB×7FvR#îzîŠêNX˜ŞKˆŞXiXZ^ZÙj>8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"F–ÖVç6–öå–ÆöB#îXiXZ^[®ZûƒÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&7W'6÷$F–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ7W'6÷"ÖF–Æör#à¢ÄF–ÆöuF—FÆSîiKî{Úâ4Bk‹jsÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãî‹é>XZ^K‰nyXÂ‚õ’õ¢YÙj~8.Xú®z{¾XªYË®išşk‹j~ûÈÎKˆŞz{¾Xª{ÙjÎ8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&6öÖÖ—D7W'6÷"#à¢ÆF—b6Æ73Ò&7W'6÷"Öf÷&Ò#à¢ÆÆ&VÂbÖf÷#Ò"††—2Æ’’–â²u‚rÂu’rÂu¢uÒ"¦¶W“Ò&†—2#ç·¶†—7×Ğ¢Æ–çWBbÖÖöFVÃÒ&7W'6÷$G&gE¶•Ò"¦&–ÖÆ&VÃÒ"~k‹jrr¶†—2"G—SÒ&çVÖ&W""7FWÒ&ç’"Ö–ãÒ"Ó"ÖƒÒ#"&WV—&VBóà¢ÂöÆ&VÃà¢ÂöF—cà¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#ãÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"7W'6÷$6†ævVGÇÂ6åÆ6T7W'6÷"#î[©NyJYÙjsÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢Ç6V7F–öâbÖ–cÒ&–ç6WDvW7GW&R"6Æ73Ò&–ç6WB×ö–çFW"Ö‡VB"¦&–ÖÆ&VÃÒ&&WfVÄG&gCò~›Êj~X	.Šy"s¢~›Êj~Xh^hù"r#à¢Ç7G&öæsç·¶–ç6WEF—FÆW×Ò+r·¶&WfVÄG&gCò~Xşz{¾˜xòs¢~Xé®[ªbw×Ò·¶–ç6WEF†–6¶æW77×ÓÇFV×ÆFRbÖ–cÒ&&WfVÄG&gB#â+r·¶&WfVÅ6VvÖVçG7×ÒjëSÂ÷FV×ÆFSãÂ÷7G&öæsà¢Ç7â&öÆSÒ'7FGW2#ç·¶–ç6WE7FvW×ÓÂ÷7ãà¢Ç6ÖÆÃç·¶&WfVÄG&gCò~›Êj~h‰ni[ZÙ~‹>Xşz{¾˜xò+rk¹®‹ÚîiKjë^i[s¢~›Êj~h‰ni[ZÙ~‹>Xé®[ªbw×Ò+r·¶–ç6WDG&gCòçFööÅ66÷Sò~iÛî[È[zn™JâòVçFW"[©NyJ‚s¢~[zn™JâòVçFW"[©NyJ‚w×Ò+rXû>™JâòW62XùnkhƒÂ÷6ÖÆÃà¢Â÷6V7F–öãà¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&–ç6WDF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò'&WGW&ä–ç6WDfö7W2#à¢ÄF–ÆöuF—FÆSç·¶–ç6WEF—FÆW×Ò+r·¶&WfVÄG&gCòt7G&Â´"s¢t’w×ÓÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öâbÖ–cÒ&&WfVÄG&gB#îZû[şYè¾[™zŞX{{ÙjÎy¨NKˆiÚX{j;X¢(	3Bjë^X	.Šy.8.Xşz{¾˜xşKÛşyJ{ÙjÎiÊÎYËXÙ^KØŞûÈÎk+şy»˜+¾™Ú.K¸îXéşj;˜xşX‹ikZInk+şûÈÎKˆŞiŠşKŠNiÚikZInk+şy¨N‹yŞzk¾8#ÂôF–ÆötFW67&—F–öãà¢ÄF–ÆötFW67&—F–öâbÖVÇ6Sîk+ş˜™Ú.ZIn‹ëyXÎzØ‹yŞXh^{Ê8.iJşhÈ(	33"KŠ®™Ú.ûÉ¾ZI®™Ú.[ø^š¾X[‹ë‹ùî˜	®8X[[›>™Ú.ûÈÎZIn‹ëyXÎK‹®X{[Ú.K‰NizZÙN8.Xé®[ªniŠş{ÙjÎiÊÎYËXÙ^KØŞûÈÎzîŠêNYîXiXZR&ÆVæFW.8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”–ç6WB#à¢ÇãÆÆ&VÃç·¶&WfVÄG&gCò~Xşz{¾˜xşûÈ„öfg6WNûÈ’s¢~Xh^hù.Xé®[ªbw×ÒÆ–çWBbÖÖöFVÃÒ&–ç6WEF†–6¶æW72"G—SÒ&çVÖ&W""Ö–ãÒ#ã"ÖƒÒ#"7FWÒ&ç’"&WV—&VBóãÂöÆ&VÃãÂ÷à¢ÇbÖ–cÒ&&WfVÄG&gB#ãÆÆ&VÃîjë^i[Æ–çWBbÖÖöFVÃÒ&&WfVÅ6VvÖVçG2"G—SÒ&çVÖ&W""Ö–ãÒ#"ÖƒÒ#B"7FWÒ#"&WV—&VBóãÂöÆ&VÃãÂ÷à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶–ç6WE7FvW×ÓÂ÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"fÆ–D–ç6WGÇÂÖF6†–æt–ç6WGÇÂ–ç6WD&÷fVB#ç·¶&WfVÄG&gCò~[©NyJX	.Šy"s¢~[©NyJXh^hù"w×ÓÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷B¦÷VãÒ&6öÆÆ6T÷Vâ"WFFS¦÷VãÒ'6WD6öÆÆ6TF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ6öÆÆ6R×v—&RÖF–Æör"6Æ÷6RÖWFòÖfö7W3Ò&6öçFW‡E&WGW&äfö7W2#à¢ÄF–ÆöuF—FÆSîZÎ™›~xºÎz¸¾{«ş™;â+r6öÆÆ6SÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîK¸^iJşhÈZèÎi[N8K©.y»xºÎz¸¾y¨N[ÈiKî{«ş™;îûÉ¾jøşKŠ®‹ùî˜	®Xˆn˜xşXùh‰KˆKŠ®XéşyIşšnx+8.KˆŞiŠşX‹KŠŞ[ø>ûÈÎKˆŞiJşhÈ™Ú.ZÎ™›~8#ÂôF–ÆötFW67&—F–öãà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶6öÆÆ6U7FFRç7FvW×ÓÂ÷à¢ÇFV×ÆFRbÖ–cÒ&6öÆÆ6U7FFRç&Wf–Wr#à¢ÇîXéşyIşš(NŠxûÉ§·¶6öÆÆ6U7FFRç&Wf–Wræ6ö×öæVçG2æÆVæwF‡×ÒKŠ®‹ùî˜	®Xˆn˜xò+rx+ûÈş‹ëûÈş™Ú"·¶6öÆÆ6U7FFRç&Wf–Wræ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"·¶6öÆÆ6U7FFRç&Wf–WrægFW"æ¦ö–â‚~ûÈòr—×ÓÂ÷à¢Çî™Ù.ˆ›.j~Šëi‹îzK®Zéî™˜^XéşyIşKùŞyYx+8.zîŠêNh˜ŞXiXZ^ZÙj>ûÉ¾iÊ®˜xºÎz¸¾{«ş™;îKùŞyY8#Â÷à¢Â÷FV×ÆFSà¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ&'WGFöâ"¦F—6&ÆVCÒ"6öÆÆ6T6äÇ’"6Æ–6³Ò&Ç”6öÆÆ6R†6öÆÆ6U7FFR’#î[©NyJZÎ™›sÂö'WGFöãà¢ÂöF—cà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷B¦÷VãÒ&FVÆWFTÆö÷÷Vâ"WFFS¦÷VãÒ'6WDFVÆWFTÆö÷F–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇFVÆWFRÖVFvRÖÆö÷ÖF–Æör"6Æ÷6RÖWFòÖfö7W3Ò&6öçFW‡E&WGW&äfö7W2#à¢ÄF–ÆöuF—FÆSîXŠ™šN‹ë[ê®xêò+rFVÆWFRVFvRÆö÷3ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîK¸^iJşhÈZèÎi[NKˆ[.yú[Ú.™zŞZ;>y¨NKŠŞ˜:Y¹¾‹ë[ê®xêşûÈÎKùŞyYZInY»NŠy.x+Y(Î™zŞZ;>8.KˆŞiŠşišî˜	®k«nŠz>‹ëûÈÎKˆŞiJşhÈK»¾hHş‹ëxêş8.KÛşyJXéşyIş›¹ŠêBf6R7Æ—N8#ÂôF–ÆötFW67&—F–öãà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶FVÆWFTÆö÷7FFRç7FvW×ÓÂ÷à¢ÇFV×ÆFRbÖ–cÒ&FVÆWFTÆö÷7FFRç&Wf–Wr#à¢ÇîXéşyIşš(NŠxûÉ®x+ûÈş‹ëûÈş™Ú"·¶FVÆWFTÆö÷7FFRç&Wf–Wræ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"·¶FVÆWFTÆö÷7FFRç&Wf–WrægFW"æ¦ö–â‚~ûÈòr—×ÓÂ÷à¢Çî™Ù.ˆ›.{«şK‹®XéşyIşKùŞyY‹ëûÉ¾[Ù>X˜Şj™ˆ›.KŠŞ˜:[ê®xêş[nz{¾™šN8.zîŠêNh˜ŞXiXZ^ZÙj>8#Â÷à¢Â÷FV×ÆFSà¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ&'WGFöâ"¦F—6&ÆVCÒ"FVÆWFTÆö÷6äÇ’"6Æ–6³Ò&Ç”FVÆWFTÆö÷†FVÆWFTÆö÷7FFR’#î[©NyJXŠ™šN‹ë[ê®xêóÂö'WGFöãà¢ÂöF—cà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄæF—fU7V&F—f–FTF–Æör¦÷VãÒ'7V&F—f–FTÖW6„÷Vâ"§7FFSÒ'7V&F—f–FTÖW6…7FFR"§66÷SÒ'7V&F—f–FTÖW6…66÷R"¦G&gCÒ'7V&F—f–FTÖW6„G&gB ¢¦6â×&Wf–WsÒ'7V&F—f–FTÖW6„6å&Wf–Wr"¦6âÖÇ“Ò'7V&F—f–FTÖW6„6äÇ’"WFFS¦÷VãÒ'6WE7V&F—f–FTÖW6„F–Æör ¢WFFS¦G&gCÒ'6WE7V&F—f–FTÖW6„G&gB"&Wf–WsÒ'&Wf–Wu7V&F—f–FTÖW6‚"F—66&CÒ&F—66&E7V&F—f–FTÖW6‚"6öæf—&ÓÒ&Ç•7V&F—f–FTÖW6‚"&WGW&âÖfö7W3Ò&6öçFW‡E&WGW&äfö7W2"óà¢ÄæF—fT'&–FvTVFvTÆö÷4F–Æör¦÷VãÒ&'&–FvTVFvTÆö÷4÷Vâ"§7FFSÒ&'&–FvTVFvTÆö÷57FFR"§66÷SÒ&'&–FvTVFvTÆö÷566÷R"¦G&gCÒ&'&–FvTVFvTÆö÷4G&gB ¢¦6â×&Wf–WsÒ&'&–FvTVFvTÆö÷46å&Wf–Wr"¦6âÖÇ“Ò&'&–FvTVFvTÆö÷46äÇ’"WFFS¦÷VãÒ'6WD'&–FvTVFvTÆö÷4F–Æör ¢WFFS¦G&gCÒ'6WD'&–FvTVFvTÆö÷4G&gB"&Wf–WsÒ'&Wf–Wt'&–FvTVFvTÆö÷2"F—66&CÒ&F—66&D'&–FvTVFvTÆö÷2"6öæf—&ÓÒ&Ç”'&–FvTVFvTÆö÷2"&WGW&âÖfö7W3Ò&6öçFW‡E&WGW&äfö7W2"óà¢ÄF–Æöu&ö÷B¦÷VãÒ'7V&F—f–FUv—&T÷Vâ"WFFS¦÷VãÒ'6WE7V&F—f–FUv—&TF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ7V&F—f–FR×v—&RÖF–Æör"6Æ÷6RÖWFòÖfö7W3Ò&6öçFW‡E&WGW&äfö7W2#à¢ÄF–ÆöuF—FÆSî{¸nXˆnxºÎz¸¾Š;‹ë’+r7V&F—f–FSÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîK¸^iJşhÈ(	3biÚK©.y»xºÎz¸¾y¨NŠ;‹ëûÉ¾Y»®Zé®KˆjÊzØXˆn8™»n[›>k¹ûÈÎKˆŞiJşhÈ™Ú.h‰nK»¾hHş‹ëxêş8#ÂôF–ÆötFW67&—F–öãà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç··7V&F—f–FUv—&U7FFRç7FvW×ÓÂ÷à¢ÇbÖ–cÒ'7V&F—f–FUv—&U7FFRç&Wf–Wr#îXéşyIşš(NŠxûÉ®x+ûÈş‹ëûÈş™Ú"··7V&F—f–FUv—&U7FFRç&Wf–Wræ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"··7V&F—f–FUv—&U7FFRç&Wf–WrægFW"æ¦ö–â‚~ûÈòr—×Ş8.™Ù.ˆ›.K‹®XéşyIş{¸nXˆn‹ëXø®ikšnx+ûÈÎzîŠêNh˜ŞXiXZ^8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ&'WGFöâ"¦F—6&ÆVCÒ"7V&F—f–FUv—&T6äÇ’"6Æ–6³Ò&Ç•7V&F—f–FUv—&R‡7V&F—f–FUv—&U7FFR’#î[©NyJ{¸nXˆcÂö'WGFöãà¢ÂöF—cà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷B¦÷VãÒ&W‡G'VFUfW'FW„÷Vâ"WFFS¦÷VãÒ'6WDW‡G'VFUfW'FW„F–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇW‡G'VFR×fW'FW‚ÖF–Æör"6Æ÷6RÖWFòÖfö7W3Ò&6öçFW‡E&WGW&äfö7W2#à¢ÄF–ÆöuF—FÆSîhÊNX{®xºÎz¸¾šnx+’+rW‡G'VFRfW'F–6W3ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîK¸^KˆKŠ®ZÚNz¸¾x+h‰n[ÈiKîŠ;{«şzºşx+8.iˆîzîiÊÎYË‹ÛNY	‹yŞzk¾ûÈ™Ùî™»nûÈûÈÎXéşyIşZ)îXªKˆKŠ®x+Y(ÎKˆiÚ‹ëûÉ¾KˆŞKÉ®hÊNX{®™Ú.h‰nZI®KŠ®x+8#ÂôF–ÆötFW67&—F–öãà¢ÇãÆÆ&VÃîiÊÎYË‹ÛBÇ6VÆV7BbÖÖöFVÃÒ&W‡G'VFUfW'FW„†—2"¦F—6&ÆVCÒ&W‡G'VFUfW'FW…7FFRç†6RÓÒv–FÆRr#ãÆ÷F–öãåƒÂö÷F–öããÆ÷F–öãå“Âö÷F–öããÆ÷F–öãå£Âö÷F–öããÂ÷6VÆV7CãÂöÆ&VÃãÂ÷à¢ÇãÆÆ&VÃî‹yŞzk¾ûÈiÊÎYËXÙ^KØŞûÈ’Æ–çWBbÖÖöFVÃÒ&W‡G'VFUfW'FW„F—7Fæ6R"G—SÒ&çVÖ&W""Ö–ãÒ"Ó"ÖƒÒ#"7FWÒ&ç’"¦F—6&ÆVCÒ&W‡G'VFUfW'FW…7FFRç†6RÓÒv–FÆRr"óãÂöÆ&VÃãÂ÷à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶W‡G'VFUfW'FW…7FFRç7FvWÇÂ~Z¾Xi‹ÛNY	‹yŞzk¾ûÈÎXhŞŠêzé~XéşyIşš(NŠxûÉ¾iÊ®XiXZ^ZÙj2w×ÓÂ÷à¢ÇbÖ–cÒ&W‡G'VFUfW'FW…7FFRç&Wf–Wr#îXéşyIşš(NŠxûÉ®x+ûÈş‹ëûÈş™Ú"·¶W‡G'VFUfW'FW…7FFRç&Wf–Wræ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"·¶W‡G'VFUfW'FW…7FFRç&Wf–WrægFW"æ¦ö–â‚~ûÈòr—×Ş8.™Ù.ˆ›.K‹®XéşyIşikx+Kˆîik‹ëûÈÎzîŠêNh˜ŞXiXZ^8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâG—SÒ&'WGFöâ"¦F—6&ÆVCÒ"W‡G'VFUfW'FW„6å&Wf–Wr"6Æ–6³Ò'&Wf–WtW‡G'VFUfW'FW‚#îŠêzé~š(NŠxƒÂö'WGFöãà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ&'WGFöâ"¦F—6&ÆVCÒ"W‡G'VFUfW'FW„6äÇ’"6Æ–6³Ò&Ç”W‡G'VFUfW'FW‚†W‡G'VFUfW'FW…7FFR’#î[©NyJhÊNX{£Âö'WGFöãà¢ÂöF—cà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'vVÆDF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&6öçFW‡E&WGW&äfö7W2#à¢ÄF–ÆöuF—FÆSç··vVÆE6WGF–æw3÷vVÆDÆ&VÃ¢~Y[›b+rÒw×ÓÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãç·²vVÆE6WGF–æw3ò~˜hºY[›nik[Èş8"s§vVÆD¶–æCÓÓÒtD•5Dä4Rsò~K¸^Y[›n‹yŞzk¾Xh^y¨N˜KŠŞšnx+ûÉ¾‹yŞzk¾KÛşyJ{ÙjÎiÊÎYËXÙ^KØŞ8.™Ù.ˆ›.j~ŠëiŠşY[›nYîy¨NKùŞyYx+8"s¢~Xú®Y[›n˜KŠŞšnx+ûÈÎ™Ù.ˆ›.j~ŠëiŠşY[›nYîy¨NKùŞyYx+8"w×ÓÂôF–ÆötFW67&—F–öãà¢ÆF—bbÖ–cÒ"vVÆE6WGF–æw2#à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢Æ'WGFöâ¦F—6&ÆVCÒ"vVÆDG&gCòæ÷&FW""6Æ–6³Ò&6†ö÷6UvVÆD¶–æB‚td•%5Br’#îX‹šin˜x+“Âö'WGFöãà¢Æ'WGFöâ¦F—6&ÆVCÒ"vVÆDG&gCòæ÷&FW""6Æ–6³Ò&6†ö÷6UvVÆD¶–æB‚tÄ5Br’#îX‹iÊ¾˜x+“Âö'WGFöãà¢ÂöF—cà¢ÇbÖ–cÒ"vVÆDG&gCòæ÷&FW"#î˜	KŠ®x+X{¾šnx+YîûÈÎh˜ŞXúşKº^hÈ˜hºš®[¨şY[›n8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢Æ'WGFöâ6Æ–6³Ò&6†ö÷6UvVÆD¶–æB‚t4TåDU"r’#îX‹KŠŞ[ø3Âö'WGFöãà¢Æ'WGFöâ6Æ–6³Ò&6†ö÷6UvVÆD¶–æB‚t5U%4õ"r’#îX‹4Bk‹jsÂö'WGFöãà¢Æ'WGFöâ6Æ73Ò&Ç’"6Æ–6³Ò&6†ö÷6UvVÆD¶–æB‚tD•5Dä4Rr’#îhÈ‹yŞzk³Âö'WGFöãà¢ÂöF—cà¢ÂöF—cà¢Æf÷&ÒbÖVÇ6R7V&Ö—Bç&WfVçCÒ&Ç•vVÆB#à¢ÇbÖ–cÒ'vVÆD¶–æCÓÓÒtD•5Dä4Rr#ãÆÆ&VÃîY[›n‹yŞzk²Æ–çWBbÖÖöFVÃÒ'vVÆDF—7Fæ6R"G—SÒ&çVÖ&W""Ö–ãÒ#ã"ÖƒÒ#"7FWÒ&ç’"&WV—&VBóãÂöÆ&VÃãÂ÷à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç··vVÆE7FvW×ÓÂ÷à¢ÇbÖ–cÒ'vVÆE&W7VÇBbf÷&FW$ÖW&vR‡vVÆD¶–æB’#îKùŞyYšnx+’··vVÆDG&gBæ÷&FW%·vVÆD¶–æCÓÓÒtd•%5Bsó§vVÆDG&gBæ÷&FW"æÆVæwF‚ÓÒ³×ÓÂ÷à¢ÇbÖ–cÒ'vVÆE&W7VÇB#î[nXxş[	··vVÆE&W7VÇBæ&Vf÷&U³Ò×vVÆE&W7VÇBægFW%³××ÒKŠ®šnx+’+rx+ûÈş‹ëûÈş™Ú"··vVÆE&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"··vVÆE&W7VÇBægFW"æ¦ö–â‚~ûÈòr—×ÓÂ÷à¢ÇbÖ–cÒ'vVÆE&W7VÇBbgvVÆE&W7VÇBæ&Vf÷&U³%ÓçvVÆE&W7VÇBægFW%³%Ò"&öÆSÒ&ÆW'B#îzîŠêNYî[nz{¾™šB··vVÆE&W7VÇBæ&Vf÷&U³%Ò×vVÆE&W7VÇBægFW%³%××ÒKŠ®™Ú.8#Â÷à¢ÇbÖ–cÒ'vVÆE&W7VÇCòæÖöF–f–W'4öÖ—GFVB#îK¸^š(NŠxXéş{ÙjÎûÈÎKúîiKYšzîŠêNYî˜xŞikŠêzé~8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"vVÆDÖF6†–æwÇÂvVÆEfÆ–GÇÂvVÆE&W7VÇB#î[©NyJY[›cÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢Ç6V7F–öâbÖ–cÒ'6Æ–FUfW'FW„vW7GW&R"6Æ73Ò&–ç6WB×ö–çFW"Ö‡VB"&–ÖÆ&VÃÒ.›Êj~šnx+k¹z{²#à¢Ç7G&öæsîšnx+k¹z{³ÇFV×ÆFRbÖ–cÒ'6Æ–FUfW'FW„6†ö–6R#â+riÉŞšnx+’··6Æ–FUfW'FW„6†ö–6Ræ–B³×Ò+rjùNKè²··6Æ–FUfW'FW„6†ö–6Ræf7F÷'×ÓÂ÷FV×ÆFSãÂ÷7G&öæsà¢Ç7â&öÆSÒ'7FGW2#ç··6Æ–FUfW'FW…7FvW×ÓÂ÷7ãà¢Ç6ÖÆÃîk+şXúşŠx‹ëz{¾Xª›Êjr+r[zn™JâòVçFW"[©NyJ‚+rXû>™JâòW62XùnkhƒÂ÷6ÖÆÃà¢Â÷6V7F–öãà¢Ç6V7F–öâbÖ–cÒ&GWÆ–6FUÆ6VÖVçB"6Æ73Ò&–ç6WB×ö–çFW"Ö‡VB"&–ÖÆ&VÃÒ.iKî{Úî{ÙjÎXšşiÊÂ#à¢Ç7G&öæsç·¶GWÆ–6FUÆ6VÖVçBæ¶–æCÓÓÒvö&¦V7Bsò†GWÆ–6FTÆ–æ¶VCò~iKî{ÚîX[Kª¾{ÙjÎXšşiÊÂs¢~iKî{ÚîxºÎz¸¾Zû‹XšşiÊÂr“¢~iKî{Úî{ÙjÎXšşiÊÂw×Ò+r··Æ6VÖVçD†–çG×ÓÂ÷7G&öæsà¢Ç7ãîK‰nyXÎXşz{²‚ò’ò®ûÉ§··Æ6VÖVçDöfg6WG2æWfW'’‡ƒÓç‚ÓÒrr“÷Æ6VÖVçDöfg6WG2æ¦ö–â‚ròr“¢~KˆŞXúşyJ‚w×ÓÂ÷7ãà¢Ç7â&öÆSÒ'7FGW2#ç··Æ6VÖVçE7FGW7×ÓÂ÷7ãà¢Ç7ãå‚õ’õ¢™H‹ÛB+r[zn™JâôVçFW"zîŠêB+rW62şXû>™JîXùnkhi[NjÊZHŞX‹cÂ÷7ãà¢Â÷6V7F–öãà¢Ç6V7F–öâbÖ–cÒ&W‡G'VFTvW7GW&R"6Æ73Ò&–ç6WB×ö–çFW"Ö‡VB"&–ÖÆ&VÃÒ.›Êj~k9^{«şhÊNX{¢#à¢Ç7G&öæsîk+şk9^{«şhÊNX{¢+r·´çVÖ&W"æ—4f–æ—FR†W‡G'VFTF—7Fæ6R“öW‡G'VFTF—7Fæ6S¢~‹h^X{®ˆÈ>Y»Bw×ÓÂ÷7G&öæsà¢Ç7â&öÆSÒ'7FGW2#ç·¶W‡G'VFU7FvW×ÓÂ÷7ãà¢Ç6ÖÆÃî›Êj~h‰n™JîXZ^‹yŞzk²+r·¶W‡G'VFTG&gCòçFööÅ66÷Sò~iÛî[È[zn™JâôVçFW"zîŠêBs¢~[zn™JâôVçFW"zîŠêBw×Ò+rXû>™JâôW62XùnkhƒÂ÷6ÖÆÃà¢Â÷6V7F–öãà¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'6†FTÖVçR#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â6æ×fV–Â"óà¢ÄF–Æöt6öçFVçB¦6Æ73Ò'6†FUÆ6VÖVçCòw6æ×–R6†FR×–Rs¢v†VÇ6†FRÖÆ—7Br"§7G–ÆSÒ'6†FU7G–ÆR ¢¶W–F÷vãÒ'6†FTÖVçT¶W—2"6Æ÷6RÖWFòÖfö7W3Ò'&WGW&å6†FTfö7W2#à¢ÆF—b¦6Æ73Ò'6†FUÆ6VÖVçCòw6æÖ†VBs¢rr#à¢ÄF–ÆöuF—FÆSîŠxnXú>yØˆ›"+r£ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öâ¦6Æ73Ò'6†FUÆ6VÖVçCòw6æÖ’s¢rr#îXú®iKXù{Ùš^ŠxnXú>8.[zn™Jîy¹ikY	K‹®{«şjnûÈÎXû>K‹®Zéî[ø>ûÉ¾z›ş˜şK¸ŞyJ‚ÇBµ®8.iÙ‹Jš(NŠxKˆîk‹.iù>[	®iÊ®Zéîxë8#ÂôF–ÆötFW67&—F–öãà¢ÄF–Æöt6Æ÷6RbÖ–cÒ'6†FUÆ6VÖVçB"2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò'6æÖ6æ6VÂ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢ÂöF—cà¢ÆF—b¦6Æ73Ò'6†FUÆ6VÖVçCòw6æ×7ö¶W2s¢w6†FRÖ÷F–öç2r#à¢Æ'WGFöâbÖf÷#Ò'6Æ÷B–â6†FU6Æ÷G2"¦¶W“Ò'6Æ÷BçfÇVR"G—SÒ&'WGFöâ"¦6Æ73Ò"w6æÒr·6Æ÷BæF—&V7F–öâ ¢¦&–ÖÆ&VÃÒ'6Æ÷BæÆ&VÂ"¦&–×&W76VCÒ'6Æ÷BæVæ&ÆVC÷6†F–æsÓÓ×6Æ÷BçfÇVS§VæFVf–æVB ¢¦F—6&ÆVCÒ"6Æ÷BæVæ&ÆVB"6Æ–6³Ò'6WE6†F–ær‡6Æ÷BçfÇVR’#à¢··6Æ÷BæÆ&VÇ×ÒÇ6ÖÆÂbÖ–cÒ"6Æ÷BæVæ&ÆVB#îiÊ®ZéîxëÂ÷6ÖÆÃà¢Âö'WGFöãà¢ÂöF—cà¢ÄF–Æöt6Æ÷6RbÖ–cÒ"6†FUÆ6VÖVçB"2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&W‡G'VFTF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ#à¢ÄF–ÆöuF—FÆSîhÊNX{®˜KŠŞ‹ëûÈş™Ú"+rSÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãî™Ù.ˆ›.{«şjni‹îzK®ikZ)îzºş˜:ûÈÎkX^ˆ›.{«şiŠşKê~Z8‹Úî[¹>8.ikY	8‹yŞzk¾Y(Îh¹>h™zîŠêNYîh˜ŞXiXZ^8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”W‡G'VFR#à¢ÆÆ&VÃîhÊNX{®ikY	Ç6VÆV7B&–ÖÆ&VÃÒ.hÊNX{®ikY	"bÖÖöFVÃÒ&W‡G'VFTF—&V7F–öâ#à¢Æ÷F–öâbÖ–cÒ&W‡G'VFTG&gCòæÖöFSÓÓÒvbr"fÇVSÒ$äõ$ÔÂ#î˜™Ú.k9^{«óÂö÷F–öãà¢Æ÷F–öâfÇVSÒ%‚#îK‰nyXÂƒÂö÷F–öããÆ÷F–öâfÇVSÒ%’#îK‰nyXÂ“Âö÷F–öããÆ÷F–öâfÇVSÒ%¢#îK‰nyXÂ£Âö÷F–öãà¢Â÷6VÆV7CãÂöÆ&VÃà¢ÆÆ&VÃîK‰nyXÎ‹yŞzk²Æ–çWBG—SÒ&çVÖ&W""&–ÖÆ&VÃÒ.hÊNX{®K‰nyXÎ‹yŞzk²"bÖÖöFVÂæçVÖ&W#Ò&W‡G'VFTF—7Fæ6R"Ö–ãÒ"Ó"ÖƒÒ#"7FWÒ&ç’"óãÂöÆ&VÃà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶W‡G'VFU7FvW×ÓÂ÷à¢ÇbÖ–cÒ&W‡G'VFU&W7VÇB#ç·¶W‡G'VFU&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"·¶W‡G'VFU&W7VÇBæ6÷VçBæ¦ö–â‚~ûÈòr—×ŞûÈx+ûÈş‹ëûÈş™Ú.ûÈ“Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"W‡G'VFU&W7VÇB#î[©NyJhÊNX{£Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'&VæÖTF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ#à¢ÄF–ÆöuF—FÆSî˜xŞYŞYŞZû‹+rc#ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîXú®KúîiKZû‹YŞz{ûÈÎKˆŞiK{ÙjÎi[hÚîy¨NYŞz{8XzKÙ^Y(ÎKØŞ{Úî8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç•&VæÖR#à¢ÆÆ&VÃîZû‹ikYŞz{Æ–çWBbÖÖöFVÃÒ'&VæÖUFW‡B"&–ÖÆ&VÃÒ.Zû‹ikYŞz{"Ö†ÆVæwFƒÒ#c2"fö7W3Ò"FWfVçBçF&vWBç6VÆV7B‚’"óãÂöÆ&VÃà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç··&VæÖUfÆ–FF–öçÇÂ~Xúş˜xŞYŞYÒ+riÊ®XiXZ^ZÙj2w×ÓÂ÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"&VæÖTÖF6†–æwÇÂ&VæÖUfÆ–FF–öâ#î[©NyJ˜xŞYŞYÓÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'G&•—$F–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîKˆŠy.Zû‹ÚÎY¹¾‹ë™Ú"+rÇB´£ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîxø®y®ˆ›.j~X{®[nz{¾™šNy¨NXZÎX[ZûŠy.{«ş8.Xú®Y[›nKŠNKŠ®y»˜+¾8YÎ[›>™Ú.8[îh
-~‹ùî{ºŞy¨NKˆŠy.™Ú.ûÉµUb{ÉŞ8™I‹ëY(ÎiÙ‹J‹ëyXÎKÉ®Š*¾KùŞyY8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”¦ö–åG&•—"#à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç··G&•—%7FvW×ÓÂ÷à¢ÇbÖ–cÒ'G&•—%&W7VÇB#ã"KŠ®KˆŠy.™Ú"(i"KŠ®Y¹¾‹ë™Ú"+r··G&•—%&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"··G&•—%&W7VÇBæ6÷VçBæ¦ö–â‚~ûÈòr—×ŞûÈx+ûÈş‹ëûÈş™Ú.ûÈ“Â÷à¢ÇbÖ–cÒ'G&•—%&W7VÇCòæÖöF–f–W'4öÖ—GFVB#îK¸^š(NŠxXéş{ÙjÎ8.KúîiKYš{¹>iéÎYÊzîŠêNYîi»NikûÈÎiz~{ÙjÎKº^ZIny¨NKúîiKYšiXiéÎKˆŞYÊjÚNš(NŠxKŠŞ8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"G&•—%&W7VÇGÇÂG&•—%&×2#î[©NyJY[›cÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'G&–æwVÆFTF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîKˆŠy.XÉn˜™Ú"+r7G&ÂµCÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãî™Ù.ˆ›.j~X{®KÉ®XiXZ^y¨NyÉşZéîZûŠy.‹ë8$&ÆVæFW"˜x~yJ›¹ŠêB&VWG’ikk9^ûÈÎXú®h¸nh˜˜y¨NZI®‹ë™Ú.ûÈÎKˆŞz{¾Xªšnx+h‰nKúîiKiÊ®˜™Ú.8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç•G&–æwVÆFTf6W2#à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç··G&–æwVÆFU7FvW×ÓÂ÷à¢ÇbÖ–cÒ'G&–æwVÆFU&W7VÇB#ç··G&–æwVÆFU&W7VÇBçF&vWG7×ÒKŠ®˜™Ú"(i"··G&–æwVÆFU&W7VÇBçG&–ævÆW4ÖFW×ÒKŠ®KˆŠy.™Ú"+r··G&–æwVÆFU&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"··G&–æwVÆFU&W7VÇBæ6÷VçBæ¦ö–â‚~ûÈòr—×ŞûÈx+ûÈş‹ëûÈş™Ú.ûÈ“Â÷à¢ÇbÖ–cÒ'G&–æwVÆFU&W7VÇCòæÖöF–f–W'4öÖ—GFVB#îK¸^š(NŠxXéş{ÙjÎ8.KúîiKYš{¹>iéÎYÊzîŠêNYîi»NikûÈÎikZ)î™Ú.KˆŞKÉ®ˆz®Xª[^[ÈUn8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"G&–æwVÆFU&W7VÇGÇÂG&–æwVÆFU&×2#î[©NyJKˆŠy.XÉcÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢Ä–æF—f–GVÄ–ç6WDF–ÆörbÖÖöFVÃ¦÷VãÒ&–æF—f–GVÄ–ç6WD÷Vâ"§6W76–öãÒ&–æF—f–GVÄ–ç6WE6W76–öâ"bÖÖöFVÃ¦G&gCÒ&–æF—f–GVÄ–ç6WDG&gB ¢6öæf—&ÓÒ&Ç”–æF—f–GVÄ–ç6WB"&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢Ä6†V6¶W%6VÆV7F–öäF–Æör¦÷VãÒ&6†V6¶W$÷Vâ"§6W76–öãÒ&6†V6¶W%6W76–öâ"bÖÖöFVÃ¦G&gCÒ&6†V6¶W$G&gB ¢WFFS¦÷VãÒ'fÇVSÓç¶–b‚fÇVR–6Æ÷6T6†V6¶W%6VÆV7F–öâ‚—Ò"6öæf—&ÓÒ&Ç”6†V6¶W%6VÆV7F–öâ ¢&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢Å6‡&–æ´fGFVäF–ÆörbÖÖöFVÃ¦÷VãÒ'6‡&–æ´fGFVä÷Vâ"§6W76–öãÒ'6‡&–æ´fGFVå6W76–öâ"bÖÖöFVÃ¦G&gCÒ'6‡&–æ´fGFVäG&gB ¢6öæf—&ÓÒ&Ç•6‡&–æ´fGFVâ"&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢Ä&—6V7DF–ÆörbÖÖöFVÃ¦÷VãÒ&&—6V7D÷Vâ"§6W76–öãÒ&&—6V7E6W76–öâ"bÖÖöFVÃ¦G&gCÒ&&—6V7DG&gB ¢6öæf—&ÓÒ&Ç”&—6V7B"&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢ÅFõ7†W&TF–ÆörbÖÖöFVÃ¦÷VãÒ'7†W&T÷Vâ"§6W76–öãÒ'7†W&U6W76–öâ"bÖÖöFVÃ¦G&gCÒ'7†W&TG&gB"6öæf—&ÓÒ&Ç•7†W&R ¢&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢ÄW‡G'VFTæ÷&ÖÇ4F–ÆörbÖÖöFVÃ¦÷VãÒ&W‡G'VFTæ÷&ÖÇ4÷Vâ"§6W76–öãÒ&W‡G'VFTæ÷&ÖÇ56W76–öâ"bÖÖöFVÃ¦G&gCÒ&W‡G'VFTæ÷&ÖÇ4G&gB ¢6öæf—&ÓÒ&Ç”W‡G'VFTæ÷&ÖÇ2"&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢Å7Æ—DæöçÆæ$F–ÆörbÖÖöFVÃ¦÷VãÒ'7Æ—DæöçÆæ$÷Vâ"§6W76–öãÒ'7Æ—DæöçÆæ%6W76–öâ"bÖÖöFVÃ¦G&gCÒ'7Æ—DæöçÆæ$G&gB ¢6öæf—&ÓÒ&Ç•7Æ—DæöçÆæ""&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢ÄFVÆWFTÆö÷6TF–ÆörbÖÖöFVÃ¦÷VãÒ&FVÆWFTÆö÷6T÷Vâ"§6W76–öãÒ&FVÆWFTÆö÷6U6W76–öâ"bÖÖöFVÃ¦G&gCÒ&FVÆWFTÆö÷6TG&gB ¢6öæf—&ÓÒ&Ç”FVÆWFTÆö÷6R"&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢ÄFVvVæW&FTF—76öÇfTF–ÆörbÖÖöFVÃ¦÷VãÒ&FVvVæW&FTF—76öÇfT÷Vâ"§6W76–öãÒ&FVvVæW&FTF—76öÇfU6W76–öâ"bÖÖöFVÃ¦G&gCÒ&FVvVæW&FTF—76öÇfTG&gB ¢6öæf—&ÓÒ&Ç”FVvVæW&FTF—76öÇfR"&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢Å6öÆ–F–g”f6W4F–ÆörbÖÖöFVÃ¦÷VãÒ'6öÆ–F–g”f6W4÷Vâ"§6W76–öãÒ'6öÆ–F–g”f6W56W76–öâ"bÖÖöFVÃ¦G&gCÒ'6öÆ–F–g”f6W4G&gB"6öæf—&ÓÒ&Ç•6öÆ–F–g”f6W2 ¢&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢Å7–åv—&TF–ÆörbÖÖöFVÃ¦÷VãÒ'7–åv—&T÷Vâ"§6W76–öãÒ'7–åv—&U6W76–öâ"bÖÖöFVÃ¦G&gCÒ'7–åv—&TG&gB ¢6öæf—&ÓÒ&Ç•7–åv—&R"&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢Ä÷WG6WDF–ÆörbÖÖöFVÃ¦÷VãÒ&÷WG6WD÷Vâ"§6W76–öãÒ&÷WG6WE6W76–öâ"bÖÖöFVÃ¦G&gCÒ&÷WG6WDG&gB ¢6öæf—&ÓÒ&Ç”÷WG6WB"&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢Ä–æF—f–GVÄW‡G'VFTF–ÆörbÖÖöFVÃ¦÷VãÒ&–æF—f–GVÄW‡G'VFT÷Vâ"§6W76–öãÒ&–æF—f–GVÄW‡G'VFU6W76–öâ"bÖÖöFVÃ¦G&gCÒ&–æF—f–GVÄW‡G'VFTG&gB ¢6öæf—&ÓÒ&Ç”–æF—f–GVÄW‡G'VFR"&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢ÅfW'FW„&WfVÄF–ÆörbÖÖöFVÃ¦÷VãÒ'fW'FW„&WfVÄ÷Vâ"§6W76–öãÒ'fW'FW„&WfVÅ6W76–öâ"bÖÖöFVÃ¦G&gCÒ'fW'FW„&WfVÄG&gB ¢6öæf—&ÓÒ&Ç•fW'FW„&WfVÂ"&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢Äw&–Df–ÆÄF–ÆörbÖÖöFVÃ¦÷VãÒ&w&–Df–ÆÄ÷Vâ"§6W76–öãÒ&w&–Df–ÆÅ6W76–öâ"bÖÖöFVÃ¦G&gCÒ&w&–Df–ÆÄG&gB ¢6öæf—&ÓÒ&Ç”w&–Df–ÆÂ"&WGW&âÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò"óà¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&f–ÆÄF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîZ¾XX^[ÈXú>K‹®™Ú#ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãî™Ù.ˆ›.XË®YùşiŠò&ÆVæFW"Šêzé~y¨Nik™Ú.8.K¸^[™zŞKˆiÚ‹ùKËÎX[™Ú.y¨NzèXÙ^[ÈXú>‹ëyXÎûÉ¾KˆŞz{¾Xªx+8KˆŞXªXh^˜:[ˆ>{«ş8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”f–ÆÅ&–Ò#à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶f–ÆÅ7FvW×ÓÂ÷à¢ÇbÖ–cÒ&f–ÆÅ&W7VÇB#îikZ)âKŠ¢·¶f–ÆÅ&W7VÇBç6–FW7×Ò‹ë™Ú"+r·¶f–ÆÅ&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"·¶f–ÆÅ&W7VÇBæ6÷VçBæ¦ö–â‚~ûÈòr—×ŞûÈx+ûÈş‹ëûÈş™Ú.ûÈ“Â÷à¢ÇbÖ–cÒ&f–ÆÅ&W7VÇCòæÖöF–f–W'4öÖ—GFVB#îK¸^š(NŠxXéş{ÙjÎ8.KúîiKYš{¹>iéÎYÊzîŠêNYîi»NikûÈÎikZ)î™Ú.KˆŞKÉ®ˆz®Xª[^[ÈUn8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"f–ÆÅ&W7VÇGÇÂf–ÆÅ&×2#î[©NyJŠ^™Ú#Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&'&–FvTF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîj^hê^‹ëyXÎxêóÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãî™Ù.ˆ›.j~X{®ik‹ùîhê^‹ë8.˜KŠNiÚ‹ëi[y»YÎ8Xˆnzk¾K‰N‹ùKËÎ[›>ŠÎy¨NX{‹ëyXÎxêşûÈÎzîŠêNXú®k{¾XªY¹¾‹ë™Ú.ûÈÎKˆŞz{¾XªXéşšnx+8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”'&–FvU&–×2#à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶'&–FvU7FvW×ÓÂ÷à¢ÇbÖ–cÒ&'&–FvU&W7VÇB#îikZ)â·¶'&–FvU&W7VÇBæf6W7×ÒKŠ®Y¹¾‹ë™Ú"+r·¶'&–FvU&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"·¶'&–FvU&W7VÇBæ6÷VçBæ¦ö–â‚~ûÈòr—×ŞûÈx+ûÈş‹ëûÈş™Ú.ûÈ“Â÷à¢ÇbÖ–cÒ&'&–FvU&W7VÇCòæÖöF–f–W'4öÖ—GFVB#îK¸^š(NŠxXéş{ÙjÎ8.KúîiKYš{¹>iéÎYÊzîŠêNYîi»NikûÈÎikZ)î™Ú.KˆŞKÉ®ˆz®Xª[^[ÈUn8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"'&–FvU&W7VÇGÇÂ'&–FvU&×2#î[©NyJj^hêSÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'7Æ—DF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîXéşYËh¸nXˆn˜™Ú"+r“ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãî™Ù.ˆ›.j~X{®KÉ®ijŞ[Èy¨NX[yJ‹ë8.™Ú.KˆŞz{¾Xª8KˆŞXŠ™Ú.ûÈÎK™şKˆŞX‰¾[»®ikZû‹ûÉ¾h¸n[ÈYîXúşXÙ^xºÎ˜hºKŠN‹ë8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç•7Æ—Df6W2#à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç··7Æ—E7FvW×ÓÂ÷à¢ÇbÖ–cÒ'7Æ—E&W7VÇB#îijŞ[È··7Æ—E&W7VÇBæ–ææW"æÆVæwF‡×ÒiÚX[yJ‹ë’+r··7Æ—E&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"··7Æ—E&W7VÇBæ6÷VçBæ¦ö–â‚~ûÈòr—×ŞûÈx+ûÈş‹ëûÈş™Ú.ûÈ“Â÷à¢ÇbÖ–cÒ'7Æ—E&W7VÇCòæÖöF–f–W'4öÖ—GFVB#îK¸^š(NŠxXéş{ÙjÎ8.KúîiKYš{¹>iéÎYÊzîŠêNYîi»NikûÈÎ™YÎX8şxH®hê^Xúşˆ;ŞYÊi‹îzK®Kˆ®˜xŞikhê^{ÉŞ8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"7Æ—E&W7VÇGÇÂ7Æ—E&×2#î[©NyJXéşYËh¸nXˆcÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&6öÆÆV7F–öä6†ö–6T÷Vâ#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSî˜hº™¸nYƒÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãç·¶6öÆÆV7F–öä6†ö–6U66÷SòæW‡FVæCò~KùŞyYXéş˜XË®ûÈÎ˜hºKˆKŠ®Zéî™˜^™¸nY[›nZ)î˜X[ny»Nhê^h‰Y8"s¢~hÈ’&ÆVæFW"›¹ŠêNi»şhÚ.ŠxNX‰[{.kˆ^z›®XúşŠx˜XË®8.˜hºKˆKŠ®Zéî™˜^™¸nYûÉ¾XùnkhKùŞhÈkˆ^z›®8"w×ÓÂôF–ÆötFW67&—F–öãà¢Æ'WGFöâbÖf÷#Ò&6†ö–6R–â6öÆÆV7F–öä6†ö–6U66÷Sòæ6†ö–6W7ÇÅµÒ"¦¶W“Ò&6†ö–6Ræ–B"6Æ73Ò'v–FR ¢G—SÒ&'WGFöâ"¦F—6&ÆVCÒ"6öÆÆV7F–öä6†ö–6UfÆ–GÇÂ6†ö–6Rç6VÆV7F–öâ"6Æ–6³Ò&6†ö÷6Tw&÷WVD6öÆÆV7F–öâ†6†ö–6Ræ–B’ ¢§F—FÆSÒ&6†ö–6Rç6VÆV7F–öãò~Šú^™¸nYy¨NXúşŠx8Xúş˜y»Nhê^h‰Y‚s¢~jÚN™¸nYY
-¾{Ùš^[	®KˆŞiJşhÈ˜hºy¨NZû‹{¾Yè²r#à¢·¶6†ö–6RææÖW×Ò+r·¶6†ö–6Rç6VÆV7F–öãö6†ö–6Ræ6÷VçB²rKŠ®Zû‹s¢~i¨.KˆŞiJşhÈw×Ğ¢Âö'WGFöãà¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#ãÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6SãÂöF—cà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&ö&¦V7EGFW&ä÷Vâ#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîhÈjŠ[Èş˜hº“ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîKÛşyJ‚&ÆVæFW"XéşyIşYŞz{jŠ[ÈşûÉ¢®8ş8¶&5Ş8²&5ÒzØ˜	®˜XŞzÊn8.K¸^˜hº[Ù>X˜ŞXúşŠx8Xúş˜xšKÙ>8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ'6VÆV7Dö&¦V7EGFW&â#à¢ÆÆ&VÃîjŠ[ÈòÆ–çWBG—SÒ'FW‡B"&–ÖÆ&VÃÒ.YŞz{jŠ[Èò"bÖÖöFVÃÒ&ö&¦V7EGFW&åFW‡B"¦F—6&ÆVCÒ&ö&¦V7EGFW&åVæF–ær#ãÂöÆ&VÃà¢ÆF—b6Æ73Ò'&÷r#à¢ÆÆ&VÃãÆ–çWBG—SÒ&6†V6¶&÷‚"bÖÖöFVÃÒ&ö&¦V7EGFW&ä66R"¦F—6&ÆVCÒ&ö&¦V7EGFW&åVæF–ær#âXË®XˆnZJ~[şXi“ÂöÆ&VÃà¢ÆÆ&VÃãÆ–çWBG—SÒ&6†V6¶&÷‚"bÖÖöFVÃÒ&ö&¦V7EGFW&äW‡FVæB"¦F—6&ÆVCÒ&ö&¦V7EGFW&åVæF–ær#âhš[^˜XË£ÂöÆ&VÃà¢ÂöF—cà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶ö&¦V7EGFW&äW'&÷'ÇÂ‚ö&¦V7EGFW&åfÆ–Cò~jŠ[ÈşiÈZI¢cBKŠ¢UDbÓ‚ZÙ~ˆ¨.ûÈÎK‰Nš¾KùŞhÈ[Ù>X˜Ş[ú¾xZrs¦ö&¦V7EGFW&åVæF–æsò~jÚ>YÊŠû¾XùnXéşyIşXË˜XŞ(
-bs¢~K¸^iKXù˜XË¢+riÊ®XiXZ^ZÙj2r—×ÓÂ÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"ö&¦V7EGFW&åfÆ–GÇÆö&¦V7EGFW&åVæF–ær#î˜hº“Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&VFvTÆVæwF„F–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîhÈy»KËÎ‹ë™[ş˜‹ë“ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîyK&ÆVæFW"XéşyIşjùN‹è>˜KŠŞ‹ëy¨NK‰nyXÎ™[ş[ªn[›>ikûÉ¾hÈhÈ~Zé®jùN‹è>ik[ÈşK¸^‹ûŞXªXúşŠx‹ëûÈÎKùŞyYXø.ˆ>‹ëY(Îy»Nhê^h»îXùnXènXû.8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç•6–Ö–Æ$VFvTÆVæwF‚#à¢ÆÆ&VÃî‹ë™[ş[›>ikZë[zâÆ–çWBG—SÒ&çVÖ&W""Ö–ãÒ#"ÖƒÒ#"7FWÒ&ç’"&–ÖÆ&VÃÒ.‹ë™[ş[›>ikZë[zâ"bÖÖöFVÂæçVÖ&W#Ò&VFvTÆVæwF…FöÆW&æ6R#ãÂöÆ&VÃà¢ÆÆ&VÃîjùN‹è>ik[ÈòÇ6VÆV7B&–ÖÆ&VÃÒ.‹ë™[şjùN‹è2"bÖÖöFVÃÒ&VFvTÆVæwF„6ö×&R#ãÆ÷F–öâfÇVSÒ$UTÂ#îzØK¨ãÂö÷F–öããÆ÷F–öâfÇVSÒ$u$TDU"#îZI®K¨ãÂö÷F–öããÆ÷F–öâfÇVSÒ$ÄU52#î[	K¨ãÂö÷F–öããÂ÷6VÆV7CãÂöÆ&VÃà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶VFvTÆVæwF„G&gEfÆ–Cò†VFvTÆVæwF…&VG“ò~XéşyIò&ÆVæFW"[nŠêzé~˜XË¢+riÊ®XiXZ^ZÙj2s¢~XéşZx¾Xø.ˆ>˜XË®[{.iKXùûÈÎŠû~˜xŞikh™>[ÈYŞKºBr“¢~Šû~‹é>XZRX‹y¨Ni[ZÙrw×ÓÂ÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"VFvTÆVæwF…&VG’#î˜hºy»KËÎ‹ë“Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&VFvTf6T6÷VçDF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîhÈy»˜+¾™Ú.i[˜xş˜‹ë“ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîyK&ÆVæFW"XéşyIşjùN‹è>jøşiÚ‹ë‹ùîhê^y¨NXéşZx¾™Ú.i[˜xşûÉ¾zØK¨î8ZJ~K¨îh‰n[şK¨îK»¾KˆXø.ˆ>‹ëiÚK»ni{n‹ûŞXªXúşŠx‹ëûÈÎKùŞyYy»Nhê^h»îXùnXènXû.8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç•6–Ö–Æ$VFvTf6T6÷VçB#à¢ÆÆ&VÃîjùN‹è>ik[ÈòÇ6VÆV7B&–ÖÆ&VÃÒ.y»˜+¾™Ú.i[jùN‹è2"bÖÖöFVÃÒ&VFvTf6T6÷VçD6ö×&R#ãÆ÷F–öâfÇVSÒ$UTÂ#îzØK¨ãÂö÷F–öããÆ÷F–öâfÇVSÒ$u$TDU"#îZJ~K¨ãÂö÷F–öããÆ÷F–öâfÇVSÒ$ÄU52#î[şK¨ãÂö÷F–öããÂ÷6VÆV7CãÂöÆ&VÃà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶VFvTf6T6÷VçDG&gEfÆ–Cò†VFvTf6T6÷VçE&VG“ò~XéşyIò&ÆVæFW"[nŠêzé~˜XË¢+riÊ®XiXZ^ZÙj2s¢~XéşZx¾Xø.ˆ>˜XË®[{.iKXùûÈÎŠû~˜xŞikh™>[ÈYŞKºBr“¢~Šû~˜hºiÈiXjùN‹è>ik[Èòw×ÓÂ÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"VFvTf6T6÷VçE&VG’#î‹ûŞXªy»KËÎ‹ë“Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&VFvTF—&V7F–öäF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîhÈy»KËÎikY	˜‹ë“ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîyK&ÆVæFW"XéşyIşjùN‹è>K‰nyXÎYÙj~ZKŠy.ûÈÎKˆŞXË®Xˆn‹ëy¨NjÚ>XøŞikY	ûÉ¾K¸^‹ûŞXªXúşŠx‹ë8.˜XÉnXúşŠx‹ëizk9^hùKé¾iÈiXikY	ûÈÎ[nh¹.{¹ŞiÊÎjÊiú^Šú.8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç•6–Ö–Æ$VFvTF—&V7F–öâ#à¢ÆÆ&VÃîikY	Šy.[ªnZë[zâÆ–çWBG—SÒ&çVÖ&W""Ö–ãÒ#"ÖƒÒ#“"7FWÒ&ç’"&–ÖÆ&VÃÒ.ikY	Šy.[ªnZë[zâ"bÖÖöFVÂæçVÖ&W#Ò&VFvTF—&V7F–öäFVw&VW2#ãÂöÆ&VÃà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶VFvTF—&V7F–öäG&gEfÆ–Cò†VFvTF—&V7F–öå&VG“ò~XéşyIò&ÆVæFW"[nŠêzé~˜XË¢+riÊ®XiXZ^ZÙj2s¢~XéşZx¾Xø.ˆ>˜XË®[{.iKXùûÈÎŠû~˜xŞikh™>[ÈYŞKºBr“¢~Šû~‹é>XZRX‹“[ªny¨Ni[ZÙrw×ÓÂ÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"VFvTF—&V7F–öå&VG’#î˜hºy»KËÎ‹ë“Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&&VF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSç·¶f6TÖWG&–3ÓÓÒudU%Eô5$T4Rsò~hÈy»KËÎx+h©yy^iØ>˜xŞ˜x+’s¦f6TÖWG&–3ÓÓÒtTDtUô$UdTÂsò~hÈy»KËÎX	.Šy.iØ>˜xŞ˜‹ë’s¦f6TÖWG&–3ÓÓÒtTDtUô5$T4Rsò~hÈy»KËÎh©yy^iØ>˜xŞ˜‹ë’s¦f6TÖWG&–3ÓÓÒtTDtUôd4UôätÄRsò~hÈy»KËÎy»˜+¾™Ú.ZKŠy.˜‹ë’s¦f6TÖWG&–3ÓÓÒudU%Eôäõ$ÔÂsò~hÈy»KËÎk9^{«şikY	˜x+’s¦f6TÖWG&–3ÓÓÒudU%Eôd4U2sò~hÈy»˜+¾™Ú.i[˜xş˜x+’s¦f6TÖWG&–3ÓÓÒudU%EôTDtU2sò~hÈy»‹ùî‹ëi[˜xş˜x+’s¢~hÈy»KËÂr¶ÖWG&–4Æ&VÂ²~˜™Ú"w×ÓÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãç·¶f6TÖWG&–3ÓÓÒudU%Eô5$T4Rsò~yK&ÆVæFW"XéşyIşjùN‹è>XéşZx¾šnx+h©yy^[îh
-r7&V6U÷fW'NûÈ…ô”åBôdÄôNûÈûÈÎk*iÈjÚN[îh
-~[.XÛ>hÈ“Xø.KˆîûÉ¾Xú®˜hºx+ûÈÎKˆŞŠëî{Úîh‰nX‰¾[»®h©yy^ûÈÎxºÎz¸¾K¨î‹ëh©yy^8"s¦f6TÖWG&–3ÓÓÒtTDtUô$UdTÂsò~yK&ÆVæFW"XéşyIşjùN‹è>XéşZx¾‹ëX	.Šy.iØ>˜xÒ&WfVÅ÷vV–v‡EöVFv^ûÈ„TDtRôdÄôNûÈûÈÎk*iÈjÚN[îh
-~[.XÛ>hÈ“Xø.KˆîûÉ¾Xú®˜hº‹ëûÈÎKˆŞŠëî{ÚîiØ>˜xŞûÈÎK™şKˆŞhš~ŠÎX	.Šy.8"s¦f6TÖWG&–3ÓÓÒtTDtUô5$T4Rsò~yK&ÆVæFW"XéşyIşjùN‹è>XéşZx¾‹ëh©yy^[îh
-r7&V6UöVFv^ûÈ„TDtRôdÄôNûÈûÈÎk*iÈjÚN[îh
-~[.XÛ>hÈ“Xø.KˆîûÉ¾Xú®˜hº‹ëûÈÎKˆŞŠëî{Úîh‰nX‰¾[»®h©yy^8"s¦f6TÖWG&–3ÓÓÒtTDtUôd4UôätÄRsò~yK&ÆVæFW"XéşyIşjùN‹è>˜+¾hê^™Ú.K‰nyXÎizY	ZKŠy.ûÈÎ™ˆXÎK‹®[Ê~[ªnûÈKˆŞiŠşŠy.[ªn{ÊiKîXÎûÈ8.Š;‹ëXø®‹ëyXÎ‹ëKˆŞXø.KˆîXË˜XŞûÉ¾Kˆ™Ú.Kº^Kˆ®hÈXéşyIó“+Y¹î˜ZHNynûÈÎXéşXø.ˆ>‹ëXø®XènXû.KùŞyY8"s¦f6TÖWG&–3ÓÓÒudU%Eôäõ$ÔÂsò~yK&ÆVæFW"XéşyIşjùN‹è>XéşZx´$ÖW6šnx+y¨NK‰nyXÎiÈY	k9^{«şûÉ¾iziX˜XÉnk9^{«şh¹.{¹Şiú^Šú.ûÈÎKˆŞh¨®XøŞY	k9^{«şŠxnKÙÎYÎY	8"s¦f6TÖWG&–3ÓÓÒudU%Eôd4U2sò~yK&ÆVæFW"XéşyIşjùN‹è>Xø.ˆ>šnx+‹ùîhê^y¨NXéşZx¾™Ú.i[˜xşûÉ¾K¸^‹ûŞXªXË˜XŞXúşŠxšnx+ûÈÎKùŞyYy»Nhê^h»îXùnXènXû.8"s¦f6TÖWG&–3ÓÓÒudU%EôTDtU2sò~yK&ÆVæFW"XéşyIşjùN‹è>Xø.ˆ>šnx+‹ùîhê^y¨NXéşZx¾‹ëi[˜xşûÉ¾K¸^‹ûŞXªXË˜XŞXúşŠxšnx+ûÈÎKùŞyYy»Nhê^h»îXùnXènXû.8"s¦f6TÖWG&–3ÓÓÒu4”DU2sò~yK&ÆVæFW"XéşyIşjùN‹è>[Ù>X˜ŞXø.ˆ>™Ú.y¨NXéşZx¾ZI®‹ë[Ú.‹ëi[ûÈÎK¸^‹ûŞXªXË˜XŞXúşŠx™Ú.ûÈÎKùŞyYy»Nhê^h»îXùnXènXû.8"s¦f6TÖWG&–3ÓÓÒt4õÄä"sò~yK&ÆVæFW"XéşyIşjùN‹è>K‰nyXÎ[›>™Ú.{;¾i[ûÉ¾YÎk9^{«şˆÎKˆŞYÎKØŞ{Úîy¨N™Ú.KˆŞKˆZé®XË˜XŞ8.XÙ^KˆXéşyIş™ˆXÎYÎi{n™™X‹nY¹¾{»N[›>™Ú.‹yŞzk¾8[›>™Ú.Xşz{¾Y(ÎZKŠy.ûÈ™ˆXÂ9rƒ+ûÈûÈÎK¸^‹ûŞXªXË˜XŞXúşŠx™Ú.8"s¦f6TÖWG&–3ÓÓÒtäõ$ÔÂsò~yK&ÆVæFW"XéşyIşhÈK‰nyXÎk9^{«şZKŠy.Šêzé~ûÈÎiÈY	k9^{«şKˆîXøŞY	k9^{«şKˆŞYÎûÉ¾K¸^‹ûŞXªXË˜XŞXúşŠx™Ú.ûÈÎ˜XÉnXúşŠx™Ú.[nh¹.{¹Şiú^Šú.8"s¢~yK&ÆVæFW"XéşyIşŠêzé~XéşZx¾™Ú.y¨NK‰nyXÂr¶ÖWG&–4Æ&VÂ²~ûÈÎK¸^‹ûŞXªXË˜XŞXúşŠx™Ú.[›nKùŞyYy»Nhê^h»îXùnXènXû.8"w×ÓÇFV×ÆFRbÖ–cÒ"6÷VçDÖWG&–2#îZë[zîXÙ^KØŞK‹¢·¶ÖWG&–5Væ—G×Ş8#Â÷FV×ÆFSãÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç•6–Ö–Æ$&V#à¢ÆÆ&VÂbÖ–cÒ"6÷VçDÖWG&–2#î{¹ŞZûZë[zâÆ–çWBG—SÒ&çVÖ&W""Ö–ãÒ#"¦ÖƒÒ&æwVÆ$ÖWG&–3óƒ£"7FWÒ&ç’"¦&–ÖÆ&VÃÒ&ÖWG&–4Æ&VÂ²~Zë[zâr"bÖÖöFVÂæçVÖ&W#Ò&&VF‡&W6†öÆB#ãÂöÆ&VÃà¢ÆÆ&VÂbÖ–cÒ"æwVÆ$ÖWG&–2bb²t4õÄä"rÂtTDtUôd4UôätÄRuÒæ–æ6ÇVFW2†f6TÖWG&–2’#îjùN‹è>ik[ÈòÇ6VÆV7B¦&–ÖÆ&VÃÒ&ÖWG&–4Æ&VÂ²~jùN‹è2r"bÖÖöFVÃÒ&&V6ö×&R#ãÆ÷F–öâfÇVSÒ$UTÂ#îzØK¨ãÂö÷F–öããÆ÷F–öâfÇVSÒ$u$TDU"#îZI®K¨ãÂö÷F–öããÆ÷F–öâfÇVSÒ$ÄU52#î[	K¨ãÂö÷F–öããÂ÷6VÆV7CãÂöÆ&VÃà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶&VG&gEfÆ–Cò†&V&VG“ò~XéşyIò&ÆVæFW"[nŠêzé~˜XË¢+riÊ®XiXZ^ZÙj2s¢~XéşZx¾Xø.ˆ>˜XË®[{.iKXùûÈÎŠû~˜xŞikh™>[ÈYŞKºBr“¢†6÷VçDÖWG&–3ò~Šû~˜hºiÈiXjùN‹è>ik[Èòs¦æwVÆ$ÖWG&–3ò~Šû~‹é>XZRX‹ƒ[ªny¨Ni[ZÙrs¢~Šû~‹é>XZRX‹y¨Ni[ZÙrr—×ÓÂ÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"&V&VG’#ç·µ²tTDtUô5$T4RrÂtTDtUô$UdTÂrÂtTDtUôd4UôätÄRuÒæ–æ6ÇVFW2†f6TÖWG&–2“ò~˜hºy»KËÎ‹ë’s¥²udU%EôTDtU2rÂudU%Eôd4U2rÂudU%Eôäõ$ÔÂrÂudU%Eô5$T4RuÒæ–æ6ÇVFW2†f6TÖWG&–2“ò~˜hºy»KËÎx+’s¢~˜hºy»KËÎ™Ú"w×ÓÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&'•6–FW4F–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîhÈ‹ëi[˜™Ú#ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîyK&ÆVæFW"XéşyIşhÈXéşZx¾™Ú.y¨N‹ëi[jùN‹è>ûÈÎjhÚî[Ù>X˜Şx+8‹ëh‰n™Ú.˜hºjŠ[Èş‹ùNY¹îyÉşZéî˜XË®8.KˆŞKÉ®KÛşyJi‹îzK®yJKˆŠy.™Ú.ûÈÎK™şKˆŞ˜™©‰xşy¨N™Ú.8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”'•6–FW2#à¢ÆF—b6Æ73Ò'&÷r#à¢Ç6VÆV7B&–ÖÆ&VÃÒ.‹ëi[jùN‹è2"bÖÖöFVÃÒ'6–FT6ö×&R#ãÆ÷F–öâfÇVSÒ$ÄU52#î[	K¨ãÂö÷F–öããÆ÷F–öâfÇVSÒ$UTÂ#îzØK¨ãÂö÷F–öããÆ÷F–öâfÇVSÒ$u$TDU"#îZI®K¨ãÂö÷F–öããÆ÷F–öâfÇVSÒ$äõDUTÂ#îKˆŞzØK¨ãÂö÷F–öããÂ÷6VÆV7Cà¢Æ–çWBG—SÒ&çVÖ&W""Ö–ãÒ#2"ÖƒÒ##CsCƒ3cCr"7FWÒ#"&–ÖÆ&VÃÒ.jøş™Ú.‹ëi["bÖÖöFVÂæçVÖ&W#Ò'6–FT6÷VçB#à¢ÂöF—cà¢ÆÆ&VÃãÆ–çWBG—SÒ&6†V6¶&÷‚"bÖÖöFVÃÒ'6–FTW‡FVæB#î‹ûŞXªX‹[Ù>X˜Ş˜XË£ÂöÆ&VÃà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç··6–FTG&gEfÆ–Cò‡6–FU&VG“ò~XéşyIò&ÆVæFW"[nŠêzé~˜XË¢+riÊ®XiXZ^ZÙj2s¢~XéşZx¾˜XË®[{.iKXùûÈÎŠû~˜xŞikh™>[ÈYŞKºBr“¢~Šû~‹é>XZR2ˆ{2#CsCƒ3cCry¨Ni[Ni[‹ëi[w×ÓÂ÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"6–FU&VG’#î˜hºXË˜XŞ™Ú#Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&æ÷&ÖÇ4F–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSç·¶æ÷&ÖÇ4G&gCòæfÆ—ò~{û¾‹ÚÎh˜˜™Ú.k9^{«òs¢~˜xŞzé~h˜˜Z;>ZInKê~k9^{«ò+r6†–gB´âw×ÓÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãç·¶æ÷&ÖÇ4G&gCòæfÆ—ò~XøŞ‹ÚÎh˜˜™Ú.y¨Nšnx+{¹^[¨şûÈÎ[ÈiKî™Ú.K™şXúşi8ŞKÙÎ8.iÊ®˜™Ú.KˆŞiK8"s¢~K¸^KúîjÚ>h˜˜y¨NZèÎi[N™zŞYZ;>ûÈÎX[nK¹niÊ®˜™Ú.KˆŞiK8.[ÈiKî™Ú.h‰n˜:XˆnZ;>˜hºKˆŞhš~ŠÎ8"w×ÓÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç•&V6Æ4æ÷&ÖÇ2#à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶æ÷&ÖÇ57FvW×ÓÂ÷à¢ÇbÖ–cÒ&æ÷&ÖÇ5&W7VÇB#ç·¶æ÷&ÖÇ4G&gCòæfÆ—òrs¢~h˜˜’r¶æ÷&ÖÇ5&W7VÇBç6†VÆÇ2²rKŠ®Z;>KÙ>8w××·¶æ÷&ÖÇ5&W7VÇBç6VÆV7FVG×ÒKŠ®™Ú.ûÈÎ{û¾‹ÚÂ·¶æ÷&ÖÇ5&W7VÇBæ6†ævVBæÆVæwF‡×ÒKŠ®™Ú.8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"æ÷&ÖÇ5&W7VÇGÇÂæ÷&ÖÇ5&×2#ç·¶æ÷&ÖÇ4G&gCòæfÆ—ò~[©NyJ{û¾‹ÚÂs¢~[©NyJZInKê~k9^{«òw×ÓÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'6–ævÆUW6W$F–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîŠz>™šN˜KŠŞZû‹y¨N{ÙjÎX[Kª³ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîXú®{¹’··6–ævÆUW6W$G&gCòæö&¦V7G×ÒZHŞX‹nKˆK»Ş{ÙjÎ8.Zû‹KˆŞz{¾XªûÈÎX[nK¹nZû‹{º~{ºŞKÛşyJXéş{ÙjÎ8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&6öÖÖ—E6–ævÆUW6W$ÖW6‚#à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç··6–ævÆUW6W%7FvW×ÓÂ÷à¢ÇFV×ÆFRbÖ–cÒ'6–ævÆUW6W%&W7VÇB#à¢Çî[Ù>X˜Ò··6–ævÆUW6W%&W7VÇBçW6W'7×ÒKŠ®Zû‹X[Kª¾8Ç··6–ævÆUW6W%&W7VÇBæFFæÖW×Ş8Ş8#Â÷à¢ÇîzîŠêNYîûÈÎ˜KŠŞZû‹XúşXÙ^xºÎ{Én‹éûÉ¾Xéş{ÙjÎKùŞyY’··6–ævÆUW6W%&W7VÇBçW6W'2Ó×ÒKŠ®KÛşyJˆ^8#Â÷à¢Â÷FV×ÆFSà¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"6–ævÆUW6W%&W7VÇGÇÂ6–ævÆUW6W%&×2#îŠz>™šNX[Kª³Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&÷&–v–äF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSç·¶÷&–v–äG&gCòæ¶–æCÓÓÒwföÇVÖRsò~Xéşx+X‹‹J[ø>ûÈKÙ>zzşûÈ’s¦÷&–v–äG&gCòæ¶–æCÓÓÒw7W&f6Rsò~Xéşx+X‹‹J[ø>ûÈŠ™Ú.ûÈ’s¦÷&–v–äG&gCòæ¶–æCÓÓÒvvVöÖWG'’Ö÷&–v–âsò~XzKÙ^KÙ>X‹Xéşx+’s¦÷&–v–äG&gCòæ¶–æCÓÓÒvvVöÖWG'’sò~Xéşx+X‹XzKÙ^KÙ2s¢~Xéşx+X‹4Bk‹jrw×ÓÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãç·¶÷&–v–äG&gCòæö&¦V7G×ŞûÉ§·¶÷&–v–äG&gCòæ¶–æCÓÓÒwföÇVÖRsò~K¸^iJşhÈXÙ^KŠ®ZInY	Kˆˆ{N8™Ùî™»nKÙ>zzşy¨NX{[™zŞZ;>ûÈKˆŞiJşhÈ[ÈiKî8X{Z;>8ZI®Z;>ûÈ8.hÈXéşyIşKÙ>zzş‹J[ø>z{¾XªZû‹Xéşx+ûÈÎK‰nyXÎXzKÙ^KØŞ{ÚîXø¢4Bk‹j~KˆŞXù8"s¦÷&–v–äG&gCòæ¶–æCÓÓÒw7W&f6Rsò~hÈXéşZx¾{ÙjÎ[˜:Š™Ú.zzşXªiØ>Šêzé~XéşyIş˜xŞ[ø>ûÈÎXú®z{¾XªZû‹Xéşx+ûÉ¾K‰nyXÎXzKÙ^KØŞ{Úî84Bk‹j~KˆŞXù8"s¦÷&–v–äG&gCòæ¶–æCÓÓÒvvVöÖWG'’Ö÷&–v–âsò~Xú®[›>z{¾{ÙjÎKÛşX[nXzKÙ^KŠŞ[ø>[Ù.X‹Zû‹Xéşx+8.Zû‹Xéşx+Xø®XùhÚ.KˆŞXùûÈÎ{ÙjÎy¨NK‰nyXÎKØŞ{ÚîKÉ®iKXù8"s¢~Xú®z{¾XªZû‹Xéşx+ûÈÎ{ÙjÎYÊK‰nyXÎKŠŞy¨NKØŞ{ÚîY(Â4Bk‹j~KˆŞXù8"w×ÓÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&6öÖÖ—D÷&–v–åFô7W'6÷"#à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶÷&–v–å7FvW×ÓÂ÷à¢ÇFV×ÆFRbÖ–cÒ&÷&–v–å&W7VÇB#à¢Çî[Ù>X˜ŞK‰nyXÎXéşx+ûÉ§··G&ç6f÷&ÕG&—ÆWB†÷&–v–å&W7VÇBæöÆD÷&–v–â—×ÓÂ÷à¢ÇbÖ–cÒ&÷&–v–äG&gCòæ¶–æCÓÓÒvvVöÖWG'’Ö÷&–v–âr#îXzKÙ^KÙ>K‰nyXÎKØŞz{¾ûÈXéşyIş{¹>iéÎûÈûÉ§··G&ç6f÷&ÕG&—ÆWB†÷&–v–å&W7VÇBçv÷&ÆE6†–gB—×ÓÂ÷à¢ÇbÖVÇ6Sîyºîj~K‰nyXÎXéşx+ûÉ§··G&ç6f÷&ÕG&—ÆWB†÷&–v–å&W7VÇBæ÷&–v–â—×ÓÂ÷à¢ÇbÖ–cÒ&÷&–v–äG&gCòæ¶–æCÓÓÒwföÇVÖRr#îXéşyIşiÈzÊnXû~[˜:KÙ>zzşûÉ§·´çVÖ&W"†÷&–v–å&W7VÇBæÆö6ÅföÇVÖRçFõ&V6—6–öâƒr’—×ÓÂ÷à¢ÇbÖ–cÒ&÷&–v–äG&gCòæ¶–æBÓÒv7W'6÷"r#îXéşyIşXzKÙ^KŠŞ[ø>ûÉ§·¶÷&–v–å&W7VÇBæ6VçFW#ÓÓÒudôÅTÔRsò~KÙ>zzş‹J[ø>ûÈ…föÇVÖ^ûÈ’s¦÷&–v–å&W7VÇBæ6VçFW#ÓÓÒu5U$d4Rsò~Š™Ú.zzş˜xŞ[ø>ûÈ…7W&f6^ûÈ’s¦÷&–v–å&W7VÇBæ6VçFW#ÓÓÒt$õTäE2sò~XÈ^Y»Ny¹.KŠŞ[ø>ûÈ„&÷VæG>ûÈ’s¢~KŠŞx+ûÈ„ÖVF–îûÈ’w×ÓÂ÷à¢Â÷FV×ÆFSà¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"÷&–v–å&W7VÇGÇÂ÷&–v–å&×2#ç·¶÷&–v–äG&gCòæ¶–æCÓÓÒvvVöÖWG'’Ö÷&–v–âsò~z{¾XªXzKÙ^KÙ2s¢~Šëî{ÚîXéşx+’w×ÓÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&Ç•G&ç6f÷&ÔF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSî[©NyJZû‹XùhÚ"+r7G&Â´ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãç·¶Ç•G&ç6f÷&ÔG&gCòæö&¦V7G×ŞûÉ®[nXùhÚ.XiXZ^{ÙjÎi[hÚîûÈÎK‰nyXÎz›®™{NKŠŞy¨NXzKÙ^KØŞ{ÚîKˆŞXù8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&6öÖÖ—DÇ•G&ç6f÷&Ò#à¢ÆÆ&VÃî[©NyJˆÈ>Y»@¢Ç6VÆV7BbÖÖöFVÃÒ&Ç•G&ç6f÷&Ô¶–æB"&–ÖÆ&VÃÒ.[©NyJXùhÚ.ˆÈ>Y»B#à¢Æ÷F–öâfÇVSÒ%$õDD”ôåõ44ÄR#îix¾‹ÚÎY(Î{ÊiKãÂö÷F–öãà¢Æ÷F–öâfÇVSÒ%$õDD”ôâ#îK¸^ix¾‹ÚÃÂö÷F–öãà¢Æ÷F–öâfÇVSÒ%44ÄR#îK¸^{ÊiKãÂö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶Ç•G&ç6f÷&Õ7FvW×ÓÂ÷à¢ÇFV×ÆFRbÖ–cÒ&Ç•G&ç6f÷&Õ&W7VÇB#à¢Çîix¾‹ÚÎûÈ[ªnûÈûÉ§··G&ç6f÷&ÕG&—ÆWB†Ç•G&ç6f÷&Õ&W7VÇBæöÆE&÷FF–öâ—×Ò(i"··G&ç6f÷&ÕG&—ÆWB†Ç•G&ç6f÷&Õ&W7VÇBç&÷FF–öâ—×ÓÂ÷à¢Çî{ÊiKîûÉ§··G&ç6f÷&ÕG&—ÆWB†Ç•G&ç6f÷&Õ&W7VÇBæöÆE66ÆR—×Ò(i"··G&ç6f÷&ÕG&—ÆWB†Ç•G&ç6f÷&Õ&W7VÇBç66ÆR—×ÓÂ÷à¢Â÷FV×ÆFSà¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"Ç•G&ç6f÷&Õ&W7VÇGÇÂÇ•G&ç6f÷&Õ&×2#î[©NyJXùhÚ#Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&GWÆ–6FTVÆVÖVçG4F–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîZHŞX‹n{ÙjÎ˜XË¢+r6†–gB´CÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîYÊYÎKˆ{ÙjÎKŠŞZHŞX‹nh˜˜x+8‹ëh‰n™Ú.ûÈÎKˆŞKˆîXéşXzKÙ^xH®hê^8.™Ù.ˆ›.iŠşXšşiÊÎKØŞ{Úî8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”GWÆ–6FTVÆVÖVçG2#à¢ÆF—b6Æ73Ò&GWÆ–6FRÖöfg6WG2#à¢ÆÆ&VÂbÖf÷#Ò"††—2Æ’’–â²u‚rÂu’rÂu¢uÒ"¦¶W“Ò&†—2#ç·¶†—7×Ğ¢Æ–çWBG—SÒ&çVÖ&W""¦&–ÖÆ&VÃÒ"~˜XË®K‰nyXÎXşz{²r¶†—2"bÖÖöFVÂæçVÖ&W#Ò&VÆVÖVçDöfg6WG5¶•Ò"7FWÒ&ç’"Ö–ãÒ"Ó"ÖƒÒ#"óà¢ÂöÆ&VÃà¢ÂöF—cà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶VÆVÖVçDGWÆ–6FU7FGW7×ÓÂ÷à¢ÇbÖ–cÒ&VÆVÖVçDGWÆ–6FU&W7VÇB#ç·¶VÆVÖVçDGWÆ–6FU&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"·¶VÆVÖVçDGWÆ–6FU&W7VÇBæ6÷VçBæ¦ö–â‚~ûÈòr—×ŞûÈx+ûÈş‹ëûÈş™Ú.ûÈ“Â÷à¢ÇbÖ–cÒ&VÆVÖVçDGWÆ–6FU&W7VÇBbfVÆVÖVçDöfg6WG2æWfW'’‡ƒÓçƒÓÓÓ’#î™»nXşz{¾ûÉ®XšşiÊÎKˆîXéşXzKÙ^˜xŞXúûÈÎKØnKˆŞKÉ®xH®hê^8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"VÆVÖVçDGWÆ–6FU&W7VÇB#î[©NyJ˜XË®ZHŞX‹cÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&GWÆ–6FTF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ#à¢ÄF–ÆöuF—FÆSç·¶GWÆ–6FTÆ–æ¶VCò~X‰¾[»®X[Kª¾{ÙjÎXšşiÊÂ+rÇB´Bs¢~xºÎz¸¾ZHŞX‹nZû‹+r6†–gB´Bw×ÓÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãç·¶GWÆ–6FTÆ–æ¶VCò~™Ù.ˆ›.iŠşXšşiÊÎKØŞ{Úî8.XéşZû‹Y(ÎXšşiÊÎX[yJYÎKˆ{ÙjÎûÉ¾{Ùš^™HZé®KŠNˆ^y¨NXzKÙ^{Én‹éûÈÎKØnXúşKº^XÙ^xºÎKúîiKZû‹XùhÚ.8"s¢~KùŞyYXéşZû‹8.™Ù.ˆ›.iŠşXšşiÊÎy¨Nš(NŠxKØŞ{ÚîûÉ¾zîŠêNYîKŠNK»ny¨N{ÙjÎXúşXˆnXŠ¾{Én‹é8"w×ÓÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”GWÆ–6FR#à¢ÆÆ&VÃîXšşiÊÎYŞz{Æ–çWBbÖÖöFVÃÒ&GWÆ–6FTæÖR"&–ÖÆ&VÃÒ.XšşiÊÎYŞz{"Æ6V†öÆFW#Ò.yYz›®ˆz®Xª{ÉnXûr"Ö†ÆVæwFƒÒ#c2"óãÂöÆ&VÃà¢ÆF—b6Æ73Ò&GWÆ–6FRÖöfg6WG2#à¢ÆÆ&VÂbÖf÷#Ò"††—2Æ’’–â²u‚rÂu’rÂu¢uÒ"¦¶W“Ò&†—2#ç·¶†—7×Ğ¢Æ–çWBG—SÒ&çVÖ&W""¦&–ÖÆ&VÃÒ"~K‰nyXÎXşz{²r¶†—2"bÖÖöFVÂæçVÖ&W#Ò&GWÆ–6FTöfg6WG5¶•Ò"7FWÒ&ç’"Ö–ãÒ"Ó"ÖƒÒ#"óà¢ÂöÆ&VÃà¢ÂöF—cà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶GWÆ–6FU7FvW×ÓÂ÷à¢ÇbÖ–cÒ&GWÆ–6FU&W7VÇB#ç·¶GWÆ–6FU&W7VÇBææÖW×Ò+r·¶GWÆ–6FU&W7VÇBæ6÷VçBæ¦ö–â‚~ûÈòr—×ŞûÈx+ûÈş‹ëûÈş™Ú.ûÈ“Â÷à¢ÇbÖ–cÒ&GWÆ–6FU&W7VÇBbfGWÆ–6FU&W7VÇBæöfg6WBæWfW'’‡ƒÓçƒÓÓÓ’#î™»nXşz{¾ûÉ®XšşiÊÎKÉ®KˆîXéşZû‹˜xŞXú8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"GWÆ–6FU&W7VÇGÇÂGWÆ–6FU&×2#ç·¶GWÆ–6FTÆ–æ¶VCò~[©NyJX[Kª¾ZHŞX‹bs¢~[©NyJxºÎz¸¾ZHŞX‹bw×ÓÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&¦ö–äF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ#à¢ÄF–ÆöuF—FÆSîY[›nK‹®kK¾XªZû‹+r7G&Â´£ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîKùŞyYkK¾XªZû‹·¶¦ö–äG&gCòæö&¦V7G×Òy¨NXéşx+KˆîXùhÚ.8.h¨¢·¶¦ö–äG&gCòç6÷W&6W×Òy¨N{ÙjÎXéşKØŞ[›nXZ^YîûÈÎz{¾™šNiÚ^k©Zû‹iÊÎ‹ª¾ûÉ¾KˆŞKÉ®xH®hê^šnx+8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”¦ö–â#à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶¦ö–å7FvW×ÓÂ÷à¢ÇbÖ–cÒ&¦ö–å&W7VÇB#îkK¾XªZû‹·¶¦ö–å&W7VÇBçF&vWD6÷VçBæ¦ö–â‚~ûÈòr—×ÒûÈ²iÚ^k©·¶¦ö–å&W7VÇBç6÷W&6T6÷VçBæ¦ö–â‚~ûÈòr—×Ò(i"·¶¦ö–å&W7VÇBçF÷FÂæ¦ö–â‚~ûÈòr—×ŞûÈx+ûÈş‹ëûÈş™Ú.ûÈ“Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"¦ö–äÖF6†–æwÇÂ¦ö–å&W7VÇB#î[©NyJZû‹Y[›cÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'6W&FTF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ#à¢ÄF–ÆöuF—FÆSîXˆnzk¾h˜˜˜:K»b+rÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîh¨®ZèÎi[Ny¨Ny»‹ùî˜:K»nXùh‰xºÎz¸²&ÆVæFW"Zû‹ûÈÎKˆŞiKXùZè>h˜YÊy¨NKØŞ{ÚîûÉ¾KˆŞYÎZû‹™{NKˆŞXhŞX[yJ{ÙjÎ8.šinx˜KˆŞiJşhÈXˆ~[ÈK¸Şy»‹ùîy¨N‹ë8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç•6W&FR#à¢ÆÆ&VÃîikZû‹YŞz{Æ–çWBbÖÖöFVÃÒ'6W&FTæÖR"&–ÖÆ&VÃÒ.ikZû‹YŞz{"Æ6V†öÆFW#Ò.yYz›®yK&ÆVæFW"YŞYÒ"Ö†ÆVæwFƒÒ#c2"óãÂöÆ&VÃà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç··6W&FU7FvW×ÓÂ÷à¢ÇbÖ–cÒ'6W&FU&W7VÇB#îXéşZû‹KùŞyY’··6W&FU&W7VÇBç&VÖ–æ–æræ¦ö–â‚~ûÈòr—×ŞûÉ¾ikZû‹··6W&FU&W7VÇBç6W&FVBæ¦ö–â‚~ûÈòr—×ŞûÈx+ûÈş‹ëûÈş™Ú.ûÈ“Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"6W&FTÖF6†–æwÇÂ6W&FU&W7VÇB#î[©NyJXˆnzk³Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'6Æ–FUfW'FW„÷Vâ#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ#à¢ÄF–ÆöuF—FÆSîšnx+k¹z{²+r6†–gBµcÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîXú®z{¾Xªh˜˜x+ûÈÎk+şKˆiÚ[{.iÈy»˜+¾‹ë8#ãRiŠşXéş‹ëKŠŞx+ûÉ¾™Ù.ˆ›.x+Kº>ŠhùKªNYîy¨NKØŞ{Úî8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç•6Æ–FUfW'FW‚#à¢ÇãÆÆ&VÃîk+ş‹ëiÉŞY	¢Ç6VÆV7BbÖÖöFVÃÒ'6Æ–FUfW'FW…F—"&–ÖÆ&VÃÒ.k¹z{¾y»˜+¾x+’#à¢Æ÷F–öâbÖf÷#Ò&–B–â6Æ–FUfW'FW…&–Ç2"¦¶W“Ò&–B"§fÇVSÒ&–B#îšnx+’·¶–B³×ŞûÈ‡·¶ÖW6‚çfW'F–6W5¶–EÒæÖ‡cÓäçVÖ&W"‡bçFôf—†VBƒ2’’’æ¦ö–â‚rÂr—×ŞûÈ“Âö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃãÂ÷à¢ÇãÆÆ&VÃîjùNKè²Æ–çWBbÖÖöFVÃÒ'6Æ–FUfW'FW…&F–ò"&–ÖÆ&VÃÒ.k¹z{¾jùNKè²"G—SÒ&çVÖ&W""Ö–ãÒ"ã"ÖƒÒ"ã“’"7FWÒ&ç’"&WV—&VBóãÂöÆ&VÃãÂ÷à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç··6Æ–FUfW'FW…7FvW×ÓÂ÷à¢ÇbÖ–cÒ'6Æ–FUfW'FW…&W7VÇB#îx+ûÈş‹ëûÈş™Ú.K¸ŞiŠò··6Æ–FUfW'FW…&W7VÇBæ6÷VçBæ¦ö–â‚~ûÈòr—×ÓÂ÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"6Æ–FUfW'FW„ÖF6†–æwÇÂ6Æ–FUfW'FW…fÆ–GÇÂ6Æ–FUfW'FW…&W7VÇB#î[©NyJk¹z{³Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'f–Wu6fT÷Vâ#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ#à¢ÄF–ÆöuF—FÆSîKùŞZÙ[Ù>X˜ŞŠxnŠy.X‹&ÆVæFW#ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîXú®i»Nik··f–Wu6fTG&gCòçv÷&·76W×Òy¨B4BŠxnXú>ûÈÎKˆŞz{¾XªYË®išşy»iË®h‰nK»¾KÙ^Zû‹8#ÂôF–ÆötFW67&—F–öãà¢Çîh©^[ÛûÉ§··f–Wu6fTG&gCòç&ö¦V7F–öãÓÓÒtõ%D„òsò~jÚ>KªBs¢~˜şŠxbw×Ò+rxJn‹yÒ··f–Wu6fTG&gCòæÆVç7×ÓÂ÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ&'WGFöâ"¦F—6&ÆVCÒ"6å6fUf–Wr"6Æ–6³Ò&Ç•f–Wu6fR#îKùŞZÙŠxnŠy#Âö'WGFöãà¢ÂöF—cà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&÷6V&6„÷Vâ#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â÷6V&6‚×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ÷6V&6‚ ¢÷VâÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶÷6V&6„–çWCòæfö7W2‚—Ò ¢6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶–b‚W†V7WF–æu6V&6‚–†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ—Ò#à¢ÄF–ÆöuF—FÆSîˆùÎXÙ^i	Î{J"Æ¶&Cäc3Âö¶&CãÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîXú®i‹îzK®[Ù>X˜ŞjŠ[ÈşXúşyJy¨NšûÈÎiJşhÈKŠŞˆ»ih~i	Î{J.8#ÂôF–ÆötFW67&—F–öãà¢Æ–çWB&VcÒ&÷6V&6„–çWB"bÖÖöFVÃÒ&÷6V&6…VW'’"&–ÖÆ&VÃÒ.i	Î{J.[»®jŠYŞKºB"Æ6V†öÆFW#Ò.Kè¾Zh.ûÉ®xêşXˆ~8&WfVÎ8[ˆ>[	B ¢&öÆSÒ&6öÖ&ö&÷‚"&–ÖW‡æFVCÒ'G'VR"&–Ö6öçG&öÇ3Ò&÷×6V&6‚Ö÷F–öç2"¦&–Ö7F—fVFW66VæFçCÒ&7F—fT÷òv÷2Òr¶7F—fT÷æ–C§VæFVf–æVB ¢¶W–F÷vãÒ'6V&6„ÖVçT¶W—2"óà¢ÇVÂ–CÒ&÷×6V&6‚Ö÷F–öç2"&öÆSÒ&Æ—7F&÷‚"&–ÖÆ&VÃÒ.YŞKºNi	Î{J.{¹>iéÂ#à¢ÆÆ’bÖf÷#Ò"‡&÷rÆ’’–â÷6V&6…&W7VÇG2"¦–CÒ"v÷2Òr·&÷ræ–B"¦¶W“Ò'&÷ræ–B"&öÆSÒ&÷F–öâ ¢¦&–×6VÆV7FVCÒ&÷6V&6„–æFWƒÓÓÖ’"§F—FÆSÒ'&÷ræ†VÇÇÇVæFVf–æVB"¦&–ÖFW67&—F–öãÒ'&÷ræ†VÇÇÇVæFVf–æVB"Ö÷W6VVçFW#Ò&÷6V&6„–æFWƒÖ’"Ö÷W6VF÷vâç&WfVçB6Æ–6³Ò&ÆVæ6„÷W&F÷"‡&÷ræ–B’#à¢Ç7ããÆ#ç··&÷ræÆ&VÇ×ÓÂö#ãÇ6ÖÆÃç··&÷rçF‡×ÓÂ÷6ÖÆÃãÂ÷7ããÆ¶&BbÖ–cÒ'&÷rç6†÷'F7WB#ç··&÷rç6†÷'F7WG×ÓÂö¶&Cà¢ÂöÆ“à¢Â÷VÃà¢ÇbÖ–cÒ"÷6V&6…&W7VÇG2æÆVæwF‚"&öÆSÒ'7FGW2#îk*iÈXúşyJYŞKºCÂ÷à¢Ç6Æ73Ò&†–çB#î(i(i2˜hº’+rVçFW"h™>[È+rW62XùnkhƒÂ÷à¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&&¶TÖ—'&÷$F–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSî[©NyJ™YÎX8şˆ{>Xéş{ÙjÃÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîzîŠêNh˜Şh¨¢&ÆVæFW"™YÎX8şXzKÙ^XiXZ^Xéş{ÙjÎûÈÎ[›nz{¾™šNjÚN™YÎX8şKúîiKYš8#ÂôF–ÆötFW67&—F–öãà¢ÇbÖ–cÒ&&¶TÖ—'&÷$G&gB#îyºîj~ûÉ§·¶&¶TÖ—'&÷$G&gBæö&¦V7G×Ò+rKúîiKYšûÉ§·¶&¶TÖ—'&÷$G&gBæ&¶RæÖöF–f–W'×ÓÂ÷à¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”&¶TÖ—'&÷"#à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶&¶TÖ—'&÷%7FvW×ÓÂ÷à¢ÇFV×ÆFRbÖ–cÒ&&¶TÖ—'&÷%&W7VÇB#à¢ÇîXéş{ÙjÂx+ûÈş‹ëûÈş™Ú.ûÉ§·¶&¶TÖ—'&÷%&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"·¶&¶TÖ—'&÷%&W7VÇBægFW"æ¦ö–â‚~ûÈòr—×ÓÂ÷à¢Çî™YÎX8ş‹ÛB·¶Ö—'&÷$&¶T†W7×Ò+rxH®{ÉÒ·¶&¶TÖ—'&÷%&W7VÇBç6WGF–æw2æÖW&vSò~[ÈY
-òs¢~X[>™zÒw×Ò+rŠ8Xš¢·¶&¶TÖ—'&÷%&W7VÇBç6WGF–æw2æ6Æ—–æsò~[ÈY
-òs¢~X[>™zÒw×ÓÂ÷à¢ÇîKØŞK¨î[˜:™YÎX8ş[›>™Ú.ûÉ§·¶Ö—'&÷$&¶UÆæW7×ÓÂ÷à¢ÇbÖ–cÒ&&¶TÖ—'&÷%&W7VÇBç&WF–æVCòæÆVæwF‚#îKùŞyYYî{ºŞXúş{Én‹éKúîiKYšûÉ§·¶&¶TÖ—'&÷%&W7VÇBç&WF–æVBæ¦ö–â‚.8"—×ÓÂ÷à¢Â÷FV×ÆFSà¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"&¶TÖ—'&÷%&W7VÇGÇÂ&¶TÖ—'&÷%&×2#îzîŠêN[©NyJ™YÎX8óÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&&¶T&ööÆVäF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSî[©NyJ[ˆ>[	Nˆ{>Xéş{ÙjÃÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîzîŠêNYîh¨¢&ÆVæFW"k.XÎ{¹>iéÎXiXZ^yºîj~y¨NXéş{ÙjÎûÈÎz{¾™šNjÚN[ˆ>[	NKúîiKYšûÉ¾KˆŞKÉ®XŠ™šNh‰nz{¾XªXˆ~X›.KÙ>8#ÂôF–ÆötFW67&—F–öãà¢ÇbÖ–cÒ&&¶T&ööÆVäG&gB#îyºîj~ûÉ§·¶&¶T&ööÆVäG&gBæö&¦V7G×Ò+rXˆ~X›.KÙ>ûÉ§·¶&¶T&ööÆVäG&gBæ&¶Ræ÷W&æG×ÓÂ÷à¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”&¶T&ööÆVâ#à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶&¶T&ööÆVå7FvW×ÓÂ÷à¢ÇbÖ–cÒ&&¶T&ööÆVå&W7VÇB#îx+ûÈş‹ëûÈş™Ú.ûÉ§·¶&¶T&ööÆVå&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"·¶&¶T&ööÆVå&W7VÇBægFW"æ¦ö–â‚~ûÈòr—×ÓÂ÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"&¶T&ööÆVå&W7VÇGÇÂ&¶T&ööÆVå&×2#îzîŠêN[©NyJ[ˆ>[	CÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'7F6µ—$÷Vâ#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ#à¢ÄF–ÆöuF—FÆSîš(NŠx‹>hÚ.™YÎX8şKˆî[ˆ>[	Nš®[¨óÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîyK&ÆVæFW"K‹Ni{nk.XÎ8.zîŠêNXú®iKXùKŠNKŠ®KúîiKYšy¨NXXYîûÈÎKˆŞ[©NyJKúîiKYšh‰nXŠ™šNXˆ~X›.KÙ>8#ÂôF–ÆötFW67&—F–öãà¢Ç&öÆSÒ'7FGW2"6Æ73Ò&–ç6WB×7FvR#ç··7F6µ—%7FGW7×ÓÂ÷à¢ÇbÖ–cÒ'7F6µ—%&Wf–Wr#î[Ù>X˜ŞûÉ§··7F6µ—%&Wf–Wræ÷&FW"æ¦ö–â‚r(i"r—×ŞûÈ‡··7F6µ—%&Wf–Wræ&Vf÷&Ræ¦ö–â‚~ûÈòr—×ŞûÈ“Â÷à¢ÇbÖ–cÒ'7F6µ—%&Wf–Wr#î‹>i[NYîûÉ§··7F6µ—%&Wf–WrææW‡Bæ¦ö–â‚r(i"r—×ŞûÈ‡··7F6µ—%&Wf–WrægFW"æ¦ö–â‚~ûÈòr—×ŞûÈ“Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#ãÄF–Æöt6Æ÷6SîXùnkhƒÂôF–Æöt6Æ÷6SãÆ'WGFöâ6Æ73Ò&Ç’"¦F—6&ÆVCÒ"7F6µ—%&Wf–WwÇÂ6å7v7F6µ—""6Æ–6³Ò&Ç•7F6µ—"#îzîŠêN‹>i[Nš®[¨óÂö'WGFöããÂöF—cà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&&ööÅ&Wf–WtF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ#à¢ÄF–ÆöuF—FÆSç·¶&ööÅ&Wf–WtG&gCòç—#ò~[ú¾˜	ş[ˆ>[	B+r&ÆVæFW"U„5Bs¢~Xú®Šû¾[ˆ>[	Nš(NŠx‚w×ÓÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãä&ÆVæFW"U„5BYÊK‹Ni{nYË®išşŠêzé~8.š(NŠxi{nK¸^YÊŠxnXú>™©Xë¾Xˆ~X›.KÙ>ûÈÎX[>™zŞXÛ>h.ZHŞûÈÎKˆŞKúîiKZÙj>8#ÂôF–ÆötFW67&—F–öãà¢ÇbÖ–cÒ&&ööÅ&Wf–WtG&gCòç—"#îyºîj~ûÉ§·¶&ööÅ&Wf–WtG&gBæö&¦V7G×Ò+rXˆ~X›.KÙ>ûÉ§·¶&ööÅ&Wf–WtG&gBæ÷W&æG×Ş8.zîŠêNYîKùŞyYKŠNK»nY(ÎXéş{ÙjÎ8#Â÷à¢Æ'WGFöâbÖ–cÒ&&ööÅ&Wf–WtG&gCòç—""G—SÒ&'WGFöâ"¦F—6&ÆVCÒ"&ööÅ&Wf–WtÖF6†–æwÇÆ'W7’"6Æ73Ò'v–FR ¢F—FÆSÒ.Xú®KªNhÚ.kK¾Xªyºîj~KˆîXˆ~X›.KÙ>ûÈÎKˆŞXiXZ^ZÙj2"6Æ–6³Ò'7vV–6´&ööÆVå&öÆW2#îKªNhÚ.yºîj~Y(ÎXˆ~X›.KÙ3Âö'WGFöãà¢ÆÆ&VÂbÖ–cÒ&&ööÅ&Wf–WtG&gCòç—"#î[ˆ>[	N‹ùzép¢Ç6VÆV7B&–ÖÆ&VÃÒ.[ú¾˜	ş[ˆ>[	N‹ùzér"§fÇVSÒ&&ööÅ&Wf–WtG&gBæ÷W&F–öâ"6†ævSÒ&6†ævUV–6´&ööÆVâ‚FWfVçBçF&vWBçfÇVR’#à¢Æ÷F–öâbÖf÷#Ò%¶–BÆÆ&VÅÒ–âV–6´&ööÄÖöFW2"¦¶W“Ò&–B"§fÇVSÒ&–B#ç·¶Æ&VÇ×ÓÂö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶&ööÅ&Wf–Wu7FvW×ÓÂ÷à¢ÇbÖ–cÒ$çVÖ&W"æ—4f–æ—FR†&ööÅ&Wf–Wu&W7VÇCòçföÇVÖTFVÇFg&7F–öâ’#îy»Zûyºîj~KÙ>zzò·¶&ööÅ&Wf–Wu&W7VÇBçföÇVÖTFVÇFg&7F–öããòr²s¢rw××·²†&ööÅ&Wf–Wu&W7VÇBçföÇVÖTFVÇFg&7F–öâ£’çFôf—†VBƒ—×Ò^8#Â÷à¢ÇbÖ–cÒ&&ööÅ&Wf–Wu&W7VÇCòæÖ—'&÷$–çWB#îXXk.XÎXéş™YÎX8ò·¶&ööÅ&Wf–Wu&W7VÇBæÖ—'&÷$–çWG×ŞûÈ‡·¶&ööÅ&Wf–Wu&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×ŞûÈûÈÎXhŞ‹ûŞXªU„5B[zî™¸n8#Â÷à¢ÇbÖ–cÒ&&ööÅ&Wf–Wu&W7VÇCòç6VÔVFvW2#îXéşzËÎZÙK¸ŞiŠş[ÈiKîXØ®‹ëûÉ··¶&ööÅ&Wf–Wu&W7VÇBç6VÔVFvW7×ÒiÚiÊÎYË·¶&ööÅ&Wf–Wu&W7VÇBç6VÔ†—7×ÓÓ{ÉŞ‹ëyK&ÆVæFW"™YÎX8şxH®YYîXhŞŠêzé~[zî™¸n8#Â÷à¢ÇbÖ–cÒ&&ööÅ&Wf–Wu&W7VÇB#î{¹>iéÎx+ûÈş‹ëûÈş™Ú"·¶&ööÅ&Wf–Wu&W7VÇBæ6÷VçBæ¦ö–â‚~ûÈòr—×ÓÇFV×ÆFRbÖ–cÒ"&ööÅ&Wf–Wu&W7VÇBæ6÷VçE³%Ò#îûÈÎ{¹>iéÎiz™Ú#Â÷FV×ÆFSãÂ÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îX[>™zŞš(NŠxƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ&'WGFöâ"¦F—6&ÆVCÒ"&ööÅ&Wf–WtÖF6†–æwÇÂ&ööÅ&Wf–Wu&W7VÇB"6Æ–6³Ò'V&Æ—6„&ööÅ&Wf–Wr#îKùŞZÙK‹®KúîiKYšƒÂö'WGFöãà¢ÂöF—cà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&FVÆWFTF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ#à¢ÄF–ÆöuF—FÆSîXŠ™šB+rƒÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãî{ª.ˆ›.j~X{®[è^z{¾™šNy¨NXzKÙ^ûÉ¾Zh.iéÎ[ˆÎiÉ¾Xë¾hèKŠŞ{«şˆÎKˆŞhÉnkIîûÈÎŠû~˜8Îk«nŠz>‹ë8Ş8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”FVÆWFR#à¢ÆF—b6Æ73Ò'&÷r#à¢Æ'WGFöâbÖf÷#Ò%¶¶W’ÆÆ&VÅÒ–âFVÆWFT6†ö–6W5¶FVÆWFTG&gCòæÖöFUÓóõµÒ"¦¶W“Ò&¶W’"G—SÒ&'WGFöâ ¢¦&–×&W76VCÒ&FVÆWFT¶–æCÓÓÖ¶W’"6Æ–6³Ò&FVÆWFT¶–æCÖ¶W’#ç·¶Æ&VÇ×ÓÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&FVÆWFTG&gCòæÖöFSÓÓÒwbr"¦F—6&ÆVCÒ"6äF—76öÇfUfW'F–6W2"G—SÒ&'WGFöâ"6Æ–6³Ò&÷VäF—76öÇfUfW'F–6W2‡G'VR’#îk«nŠz>šnx+“Âö'WGFöãà¢Æ'WGFöâbÖ–cÒ&FVÆWFTG&gCòæÖöFSÓÓÒvRr"¦F—6&ÆVCÒ"6ä&WfVÂ"G—SÒ&'WGFöâ"6Æ–6³Ò&÷VäFVÆWFTF—76öÇfR#îk«nŠz>‹ë“Âö'WGFöãà¢ÂöF—cà¢ÇbÖ–cÒ&FVÆWFT¶–æB"6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶FVÆWFU7FvW×ÓÂ÷à¢ÇbÖ–cÒ&FVÆWFU&W7VÇB#îx+ûÈş‹ëûÈş™Ú"·¶FVÆWFU&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"·¶FVÆWFU&W7VÇBægFW"æ¦ö–â‚~ûÈòr—×ÓÂ÷à¢ÇbÖ–cÒ&FVÆWFU&W7VÇCòæ&Vf÷&U³%ÓæFVÆWFU&W7VÇCòægFW%³%Ò#î[nz{¾™šB·¶FVÆWFU&W7VÇBæ&Vf÷&U³%ÒÖFVÆWFU&W7VÇBægFW%³%××ÒKŠ®™Ú.8#Â÷à¢ÇbÖ–cÒ&FVÆWFU&W7VÇCòæÖ&¶W'5G'Væ6FVB#îš(NŠxj~Šë[{.hŠ®ijŞûÈÎŠêi[K¸ŞŠhny¹nXZ˜:{¹>iéÎ8#Â÷à¢ÇbÖ–cÒ&FVÆWFU&W7VÇCòæÖöF–f–W'4öÖ—GFVB#îK¸^š(NŠxXéş{ÙjÎûÈÎKúîiKYšzîŠêNYî˜xŞikŠêzé~8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"FVÆWFTÖF6†–æwÇÂFVÆWFU&W7VÇB#î[©NyJXŠ™šCÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&F—76öÇfUfW'F–6W4÷Vâ#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîk«nŠz>šnx+“ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîhÈ’&ÆVæFW"XéşyIşŠxNX‰k«nŠz2·¶F—76öÇfUfW'F–6W4G&gCòæ–G2æÆVæwF‡×ÒKŠ®˜KŠŞšnx+ûÈÎy»˜+¾™Ú.y¨Nh¹>h™Xúşˆ;ŞiKXù8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”F—76öÇfUfW'F–6W2#à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"6äF—76öÇfUfW'F–6W2#î[©NyJk«nŠz>šnx+“Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'7–ÖÖWG&—¦T÷Vâ#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîZûz{XÉb7–ÖÖWG&—¦SÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîKº^xšKÙ>[˜:YÙj~K‹®XxnûÈÎ[nk©Kê~ZHŞX‹nX‹XúnKˆKê~8.Šû~˜hºZèÎi[Ny¨NxºÎz¸¾{ÙjÎ˜:K»n8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç•7–ÖÖWG&—¦R#à¢ÆÆ&VÃîZHŞX‹nikY	¢Ç6VÆV7BbÖÖöFVÃÒ'7–ÖÖWG&—¦TF—&V7F–öâ"&–ÖÆ&VÃÒ.Zûz{XÉnZHŞX‹nikY	#à¢Æ÷F–öâbÖf÷#Ò&B–â7–ÖÖWG&—¦TF—&V7F–öç2"¦¶W“Ò&B"§fÇVSÒ&B#ç·¶G×Ò(i"·¶E³ÓÓÓÒrÒsòr²s¢rÒw××·¶E³××ÓÂö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢ÆÆ&VÃîY[›n‹yŞzk²Æ–çWBbÖÖöFVÃÒ'7–ÖÖWG&—¦TF—7Fæ6R"G—SÒ&çVÖ&W""Ö–ãÒ#"ÖƒÒ#"7FWÒ&ç’"&WV—&VB&–ÖÆ&VÃÒ.Zûz{XÉnY[›n‹yŞzk²"óãÂöÆ&VÃà¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"6å7–ÖÖWG&—¦WÇÂ7–ÖÖWG&—¦UfÆ–B#î[©NyJZûz{XÉcÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&VFvT7&V6T÷Vâ#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSç·¶VFvT7&V6Tc”F–Æösò†&WfVÅvV–v‡DF–Æösò~‹>i[NKˆ®KˆjÚ^ûÉ®‹ëX	.Šy.iØ>˜xÒs¢~‹>i[NKˆ®KˆjÚ^ûÉ®‹ëh©yyRr“¦&WfVÅvV–v‡DF–Æösò~‹ëX	.Šy.iØ>˜xÒs¢~‹ëh©yyRw×ÓÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãç·¶&WfVÅvV–v‡DF–Æösò~[nh˜iÈ˜KŠŞ‹ëŠëîK‹®YÎKˆiØ>˜xŞ8#kˆ^™šNûÈÃK‹®iÈZJ~iØ>˜xŞûÉ¾[{.iÈiØ>˜xŞ™™X‹nûÈ…vV–v‡NûÈy¨NX	.Šy.KúîiKYšKÉ®Šû¾XùnZè>ûÈÎKˆŞy»Nhê^hš~ŠÎX	.Šy.8.zîŠêNX˜ŞKˆŞXiXZ^ZÙj>8"s¢~[nh˜iÈ˜KŠŞ‹ëŠëîK‹®YÎKˆi[XÎ8#kˆ^™šNh©yy^ûÈÃKÛşyJiÈZJ~{¸nXˆnh©yy^8.zîŠêNX˜ŞKˆŞXiXZ^ZÙj>8"w×ÓÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”VFvT7&V6R#à¢ÆÆ&VÃç·¶&WfVÅvV–v‡DF–Æösò~iØ>˜xŞûÈƒ(	3ûÈ’s¢~h©yy^ûÈƒ(	3ûÈ’w×ÒÆ–çWBbÖÖöFVÂæçVÖ&W#Ò&VFvT7&V6UfÇVR"¦&–ÖÆ&VÃÒ&&WfVÅvV–v‡DF–Æösò~‹ëX	.Šy.iØ>˜xÒs¢~‹ëh©yy^[Ë®[ªbr"G—SÒ&çVÖ&W""Ö–ãÒ#"ÖƒÒ#"7FWÒ&ç’"&WV—&VBóãÂöÆ&VÃà¢ÇbÖ–cÒ&VFvT7&V6Tc”F–Æör"6Æ73Ò&–ç6WB×7FvR#îYû®K¨îXéşZx¾ZÙj>˜xŞikŠêzé~YÎKˆ‹ë˜XË®ûÉ¾i»şhÚ.Kˆ®KˆjÚ^ûÈÎKˆŞZ)îXªi*N™HjÚ^šªN8#Â÷à¢ÇbÖ–cÒ&VFvT7&V6Tc”F–ÆörbbVFvT7&V6UfÆ–B"6Æ73Ò&–ç6WB×7FvR#îŠû~‹é>XZ^KˆŞYÎy¨B(	3·¶&WfVÅvV–v‡DF–Æösò~iØ>˜xÒs¢~h©yyRw×ŞXÎ8#Â÷à¢ÇbÖ–cÒ"VFvT7&V6TÖF6†–ær"6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#îYË®išşh‰n˜hº[{.XùXÉnûÈÎŠû~X[>™zŞYî˜xŞŠù^8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"VFvT7&V6UfÆ–GÇÂVFvT7&V6TÖF6†–ær#ç·¶VFvT7&V6Tc”F–Æösò†&WfVÅvV–v‡DF–Æösò~˜xŞzé~‹ëX	.Šy.iØ>˜xÒs¢~˜xŞzé~‹ëh©yyRr“¦&WfVÅvV–v‡DF–Æösò~[©NyJ‹ëX	.Šy.iØ>˜xÒs¢~[©NyJ‹ëh©yyRw×ÓÂö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&Æ–Ö—FVDF—76öÇfT÷Vâ#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîiÈ™™k«nŠz3ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîj™{«şj~X{®[nz{¾™šNy¨N‹ë8.KùŞhªNiÙ‹JXˆnyXÎ8hê^{ÉŞ8™I‹ëY(ÂUbXˆnyXÎûÉ¾zîŠêNX˜ŞKˆŞXiXZ^ZÙj>8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”Æ–Ö—FVDF—76öÇfR#à¢ÆÆ&VÃîŠy.[ªn™ˆXÎûÈŒ+ûÈ’Æ–çWBbÖÖöFVÂæçVÖ&W#Ò&Æ–Ö—FVDF—76öÇfTævÆR"&–ÖÆ&VÃÒ.iÈ™™k«nŠz>Šy.[ªnûÈ[ªnûÈ’"G—SÒ&çVÖ&W""Ö–ãÒ#"ÖƒÒ#ƒ"7FWÒ&ç’"&WV—&VBóãÂöÆ&VÃà¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶Æ–Ö—FVDF—76öÇfU7FvW×ÓÂ÷à¢ÇbÖ–cÒ&Æ–Ö—FVDF—76öÇfU&W7VÇB#îx+ûÈş‹ëûÈş™Ú"·¶Æ–Ö—FVDF—76öÇfU&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"·¶Æ–Ö—FVDF—76öÇfU&W7VÇBægFW"æ¦ö–â‚~ûÈòr—×ÓÂ÷à¢ÇbÖ–cÒ&Æ–Ö—FVDF—76öÇfU&W7VÇCòæÖ&¶W'5G'Væ6FVB#îXú®i‹îzK®˜:Xˆnz{¾™šN‹ëûÈÎŠêi[Šhny¹nZèÎi[N{¹>iéÎ8#Â÷à¢ÇbÖ–cÒ&Æ–Ö—FVDF—76öÇfU&W7VÇCòæÖöF–f–W'4öÖ—GFVB#îK¸^š(NŠxXéş{ÙjÎûÈÎKúîiKYšzîŠêNYî˜xŞikŠêzé~8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"fÆ–DÆ–Ö—FVDævÆWÇÂÆ–Ö—FVDF—76öÇfTÖF6†–æwÇÂÆ–Ö—FVDF—76öÇfU&W7VÇB#î[©NyJiÈ™™k«nŠz3Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&F—76öÇfTF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â–ç6WB×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSîk«nŠz>‹ë“ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîz{¾™šNKˆiÚX[[›>™Ú.Xh^‹ëûÈÎh¨®KŠNKê~Y[›nh‰KˆKŠ®™Ú.8.j™{«ş[nz{¾™šNûÈÎ™Ù.{«şKùŞyYûÈÎKˆŞKÉ®hÉnkIî8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&Ç”F—76öÇfR#à¢Ç6Æ73Ò&–ç6WB×7FvR"&öÆSÒ'7FGW2#ç·¶F—76öÇfU7FvW×ÓÂ÷à¢ÇbÖ–cÒ&F—76öÇfU&W7VÇB#îx+ûÈş‹ëûÈş™Ú"·¶F—76öÇfU&W7VÇBæ&Vf÷&Ræ¦ö–â‚~ûÈòr—×Ò(i"·¶F—76öÇfU&W7VÇBægFW"æ¦ö–â‚~ûÈòr—×ÓÂ÷à¢ÇbÖ–cÒ&F—76öÇfU&W7VÇCòæÖöF–f–W'4öÖ—GFVB#îK¸^š(NŠxXéş{ÙjÎûÈÎKúîiKYšzîŠêNYî˜xŞikŠêzé~8#Â÷à¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îXùnkhƒÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"F—76öÇfTÖF6†–æwÇÂF—76öÇfU&W7VÇB#î[©NyJk«nŠz3Âö'WGFöãà¢ÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'6†'F–Æör#à¢ÄF–Æöu÷'FÃà¢ÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSî‹>i[NKˆ®KˆjÚ^ûÉ®˜hº™I‹ë“ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîKº^i8ŞKÙÎX˜Şy¨N˜XË®K‹®Yû®z˜xŞzé~ûÈÎKˆŞKÉ®{JşXªKˆ®KˆjÊy¨N{¹>iéÎûÈÎK™şKˆŞKÉ®XiXZRæ&ÆVæN8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&F§W7E6†'#à¢ÆÆ&VÃî™I‹ëŠy.[ªnûÈŒ+ûÈ’Æ–çWBbÖÖöFVÂæçVÖ&W#Ò'6†'ævÆTG&gB"&–ÖÆ&VÃÒ.™I‹ëŠy.[ªnûÈ[ªnûÈ’"G—SÒ&çVÖ&W""Ö–ãÒ#ã"ÖƒÒ#ƒ"7FWÒ&ç’"&WV—&VBóãÂöÆ&VÃà¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#ãÄF–Æöt6Æ÷6RG—SÒ&'WGFöâ#îXùnkhƒÂôF–Æöt6Æ÷6SãÆ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"fÆ–E6†'ævÆWÇÂ6å6VÆV7E6†'#î˜xŞzé~™I‹ë˜XË£Âö'WGFöããÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ&Ö—'&÷$F–Æör#à¢ÄF–Æöu÷'FÃà¢ÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ–ç6WBÖ†VÇ"6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÄF–ÆöuF—FÆSî‹>i[NKˆ®KˆjÚ^ûÉ®˜hº™YÎX8şXX>{JÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîhÈZû‹[˜:YÙj~‹ÛNûÈÎK¸îi8ŞKÙÎX˜Şy¨N˜XË®˜xŞzé~ûÉ¾KˆŞKÉ®XiXZRæ&ÆVæN8#ÂôF–ÆötFW67&—F–öãà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&F§W7DÖ—'&÷"#à¢Æf–VÆG6WCãÆÆVvVæCî[˜:™YÎX8ş‹ÛCÂöÆVvVæCà¢ÆÆ&VÂbÖf÷#Ò&†—2–âÖ—'&÷$†W2"¦¶W“Ò&†—2#ãÆ–çWBG—SÒ&6†V6¶&÷‚"§fÇVSÒ&†—2"bÖÖöFVÃÒ&Ö—'&÷$†W4G&gB"óâ·¶†—7×ÓÂöÆ&VÃà¢Âöf–VÆG6WCà¢ÆÆ&VÃãÆ–çWBG—SÒ&6†V6¶&÷‚"bÖÖöFVÃÒ&Ö—'&÷$W‡FVæDG&gB"óâKùŞyYXéş˜XË£ÂöÆ&VÃà¢ÆF—b6Æ73Ò&F–ÆörÖ7F–öç2#ãÄF–Æöt6Æ÷6RG—SÒ&'WGFöâ#îXùnkhƒÂôF–Æöt6Æ÷6SãÆ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"6äF§W7DÖ—'&÷'ÇÂÖ—'&÷$†W4G&gBæÆVæwF‚#î˜xŞzé~™YÎX8ş˜XË£Âö'WGFöããÂöF—cà¢Âöf÷&Óà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄF–Æöu&ö÷BbÖÖöFVÃ¦÷VãÒ'6æF–Æör#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’¦6Æ73Ò%²wfV–ÂrÇ²w6æ×fV–Âs§6æÆ6VÖVçGÕÒ"óà¢ÄF–Æöt6öçFVçB¦6Æ73Ò'6æÆ6VÖVçCòw6æ×–Rs¢v†VÇ7W'6÷"×6ær"§7G–ÆSÒ'6æ7G–ÆR ¢6Æ÷6RÖWFòÖfö7W3Ò&SÓç¶Rç&WfVçDFVfVÇB‚“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚—Ò#à¢ÆF—b6Æ73Ò'6æÖ†VB#à¢ÄF–ÆöuF—FÆSîY™˜B+r6†–gBµ3ÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öâ¦6Æ73Ò'²w6æÖ’s§6æÆ6VÖVçGÒ#ç··6æG&gCòæF—7Æ“ÓÓÒvVF—Bsò~KùŞyYXşz{¾i{nz{¾Xª˜XË®KŠŞ[ø>ûÉ¾KˆŞKùŞyYXşz{¾[n˜XË®šnx+XéşyIşk~YX‹k‹j~h‰niˆîzîy¨NkK¾XªXX>{JûÈKˆŞxH®hê^ûÈ8"s¢~Kº^h˜˜XúşŠxZû‹y¨NK‰nyXÎXéşx+Šêzé~KŠŞ[ø>8"w×Òxˆ›.˜šKˆŞXúşyJ8$W62Xùnkh8#ÂôF–ÆötFW67&—F–öãà¢ÄF–Æöt6Æ÷6RbÖ–cÒ'6æÆ6VÖVçB"6Æ73Ò'6æÖ6æ6VÂ#îXùnkhƒÂôF–Æöt6Æ÷6Sà¢ÂöF—cà¢ÆF—b¦6Æ73Ò'6æÆ6VÖVçCòw6æ×7ö¶W2s¢w6æÖ7F–öç2r#à¢Æ'WGFöâbÖf÷#Ò'6Æ÷B–â‡6æÆ6VÖVçC÷6æ6Æ÷G3§6æ6Æ÷G2æf–ÇFW"‡3Óç6æ–×ÆVÖVçFVBæ†2‡2æ–B’’’ ¢¦¶W“Ò'6Æ÷Bæ–B"G—SÒ&'WGFöâ"¦6Æ73Ò"w6æÒr·6Æ÷BæF—&V7F–öâ"¦FFÖF—&V7F–öãÒ'6Æ÷BæF—&V7F–öâ ¢¦F—6&ÆVCÒ"f–Æ&ÆU6æ‡6Æ÷Bæ–B’"§F—FÆSÒ'6Æ÷Bæ–CÓÓÒw6VÆV7F–öâÖw&–Bsò~K¸^iJşhÈ[{.ŠøZéîy¨N˜şŠxcXÙ^KØŞXúşŠxj^jÎûÉ¾XéşyIş˜	xšKÙ>h‰n˜	šnx+Y™˜NûÈÎKˆŞxH®hêRs§6Æ÷Bæ–CÓÓÒv7W'6÷"Öw&–Bsò~K¸^iJşhÈ[{.ŠøZéîy¨N˜şŠxcXÙ^KØŞXúşŠxj^jÎûÉ¾i[Ni[KØŞ{Úîiz™ÈY™˜Bs§6æG&gCòæF—7Æ“ÓÓÒvVF—Brbe²w6VÆV7F–öâÖ7W'6÷"rÂw6VÆV7F–öâÖ7F—fRrÂv7W'6÷"Ö7F—fRrÂv7W'6÷"×6VÆV7F–öârÂw6VÆV7F–öâÖ7W'6÷"Ööfg6WBuÒæ–æ6ÇVFW2‡6Æ÷Bæ–B“ò†ÖW6ƒòæVF—E6æ7W'6÷$&Æö6·ÇÂ‡6Æ÷Bæ–CÓÓÒw6VÆV7F–öâÖ7W'6÷"Ööfg6WBsò~hÈXéşyIşiê.‹ÛNKùŞyYXşz{¾ûÉ¾kK¾XªXX>{Jiê.‹ÛNš¾ZèÎi[Ny»Nhê^x+˜XènXû"s§6Æ÷Bæ–CÓÓÒv7W'6÷"×6VÆV7F–öâsò~yÉşZéîXéşyIşiê.‹ÛNY(Î˜XË®ûÉ¾iz™ÈkK¾XªXX>{Js§6Æ÷Bæ–CÓÓÒv7W'6÷"Ö7F—fRsò~™ÈŠhZèÎi[Ny»Nhê^x+˜XènXû.ûÉ¾k‹j~Y™˜NX‹kK¾XªXX>{JûÈÎix¾‹ÚÎKˆŞXù‚s§6Æ÷Bæ–CÓÓÒw6VÆV7F–öâÖ7F—fRsò~™ÈŠhZèÎi[Ny»Nhê^x+˜XènXû.ûÉ¾XéşyIşk~YX‹kK¾XªXX>{JûÈÎKˆŞxH®hêRs¢~XéşyIşh˜˜šnx+k~YûÈÎKˆŞxH®hêRr’“§VæFVf–æVB"6Æ–6³Ò&6†ö÷6U6æ‡6Æ÷Bæ–B’#à¢··6Æ÷BæÆ&VÇ×ÓÇ6ÖÆÂbÖ–cÒ"6æ–×ÆVÖVçFVBæ†2‡6Æ÷Bæ–B’#îiÊ®ZéîxëÂ÷6ÖÆÃà¢Âö'WGFöãà¢ÂöF—cà¢ÆF—bbÖ–cÒ"6æÆ6VÖVçB"6Æ73Ò&F–ÆörÖ7F–öç2#ãÄF–Æöt6Æ÷6SîXùnkhƒÂôF–Æöt6Æ÷6SãÂöF—cà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà ¢ÄÖFW&–Å6Æ÷DÆ–æ´ÖöFTF–ÆörbÖÖöFVÃ¦÷VãÒ&ÖFW&–ÄÆ–æ´ÖöFT÷Vâ"§6W76–öãÒ&ÖFW&–ÄÆ–æ´ÖöFU6W76–öâ ¢¦F—6&ÆVCÒ"ÖFW&–ÄÆ–æ´ÖöFTVÆ–v–&ÆRç66÷WÇÆ'W7’"§7FÆSÒ&ÖFW&–ÄÆ–æ´ÖöFU7FÆR"§&V6öãÒ&ÖFW&–ÄÆ–æ´ÖöFTVÆ–v–&ÆRç&V6öâ ¢6öæf—&ÓÒ&6öæf—&ÔÖFW&–ÄÆ–æ´ÖöFR"&WGW&âÖfö7W3Ò'&WGW&äÖFW&–ÄÆ–æ´ÖöFTfö7W2"óà¢ÄÖFW&–Å6Æ÷E&VæÖTF–ÆörbÖÖöFVÃ¦÷VãÒ&ÖFW&–Å&VæÖT÷Vâ"bÖÖöFVÃ¦æWrÖæÖSÒ&ÖFW&–Å&VæÖTG&gB"§6W76–öãÒ&ÖFW&–Å&VæÖU6W76–öâ ¢¦F—6&ÆVCÒ"ÖFW&–Å&VæÖTVÆ–v–&ÆRç66÷WÇÆ'W7’"§7FÆSÒ&ÖFW&–Å&VæÖU7FÆR"§&V6öãÒ&ÖFW&–Å&VæÖTVÆ–v–&ÆRç&V6öâ ¢6öæf—&ÓÒ&6öæf—&ÔÖFW&–Å&VæÖR"&WGW&âÖfö7W3Ò'&WGW&äÖFW&–Å&VæÖTfö7W2"óà¢ÄÖFW&–Å6Æ÷E&VÖ÷fTF–ÆörbÖÖöFVÃ¦÷VãÒ&ÖFW&–Å&VÖ÷fT÷Vâ"§6W76–öãÒ&ÖFW&–Å&VÖ÷fU6W76–öâ ¢¦F—6&ÆVCÒ"ÖFW&–Å&VÖ÷fTVÆ–v–&ÆRç66÷WÇÆ'W7’"§7FÆSÒ&ÖFW&–Å&VÖ÷fU7FÆR"§&V6öãÒ&ÖFW&–Å&VÖ÷fTVÆ–v–&ÆRç&V6öâ ¢6öæf—&ÓÒ&6öæf—&ÔÖFW&–Å&VÖ÷fR"&WGW&âÖfö7W3Ò'&WGW&äÖFW&–Å&VÖ÷fTfö7W2"óà¢ÄÖFW&–Ä7&VFT&–æDF–ÆörbÖÖöFVÃ¦÷VãÒ&ÖFW&–Ä7&VFT&–æD÷Vâ"bÖÖöFVÃ¦æÖSÒ&ÖFW&–Ä7&VFT&–æDæÖR"bÖÖöFVÃ¦†WƒÒ&ÖFW&–Ä7&VFT&–æD†W‚ ¢§6W76–öãÒ&ÖFW&–Ä7&VFT&–æE6W76–öâ"¦F—6&ÆVCÒ"ÖFW&–Ä7&VFT&–æDVÆ–v–&ÆRç66÷WÇÆ'W7’ ¢§7FÆSÒ&ÖFW&–Ä7&VFT&–æE7FÆR"§&V6öãÒ&ÖFW&–Ä7&VFT&–æDVÆ–v–&ÆRç&V6öâ ¢6öæf—&ÓÒ&6öæf—&ÔÖFW&–Ä7&VFT&–æB"&WGW&âÖfö7W3Ò'&WGW&äÖFW&–Ä7&VFT&–æDfö7W2"óà¢ÄÖFW&–Ä&–æDF–ÆörbÖÖöFVÃ¦÷VãÒ&ÖFW&–Ä&–æD÷Vâ"bÖÖöFVÃ§VW'“Ò&ÖFW&–Ä&–æEVW'’"bÖÖöFVÃ§6VÆV7FVBÖæÖSÒ&ÖFW&–Ä&–æE6VÆV7FVB ¢§6W76–öãÒ&ÖFW&–Ä&–æE6W76–öâ"¦6FÆösÒ&ÖFW&–Ä&–æD6FÆör"§&WVW7CÒ&ÖFW&–Ä&–æE&WVW7B ¢¦F—6&ÆVCÒ"ÖFW&–Ä&–æDVÆ–v–&ÆRç66÷WÇÆ'W7’"§7FÆSÒ&ÖFW&–Ä&–æE7FÆR"§&V6öãÒ&ÖFW&–Ä&–æDVÆ–v–&ÆRç&V6öâ ¢¦ÆöF–æsÒ&ÖFW&–Ä&–æDÆöF–ær"¦W'&÷#Ò&ÖFW&–Ä&–æDW'&÷""&WG'“Ò'66†VGVÆTÖFW&–Ä&–æD6FÆörƒ’ ¢6öæf—&ÓÒ&6öæf—&ÔÖFW&–Ä&–æB"&WGW&âÖfö7W3Ò'&WGW&äÖFW&–Ä&–æDfö7W2"óà¢ÄÖFW&–ÄGF6„F–ÆörbÖÖöFVÃ¦÷VãÒ&ÖFW&–ÄGF6„÷Vâ"bÖÖöFVÃ§VW'“Ò&ÖFW&–ÄGF6…VW'’"bÖÖöFVÃ§6VÆV7FVBÖæÖSÒ&ÖFW&–ÄGF6…6VÆV7FVB"§6W76–öãÒ&ÖFW&–ÄGF6…6W76–öâ"¦6FÆösÒ&ÖFW&–ÄGF6„6FÆör"§&WVW7CÒ&ÖFW&–ÄGF6…&WVW7B"¦F—6&ÆVCÒ"ÖFW&–ÄGF6„VÆ–v–&ÆRç66÷WÇÆ'W7’"§7FÆSÒ&ÖFW&–ÄGF6…7FÆR"§&V6öãÒ&ÖFW&–ÄGF6„VÆ–v–&ÆRç&V6öâ"¦ÆöF–æsÒ&ÖFW&–ÄGF6„ÆöF–ær"¦W'&÷#Ò&ÖFW&–ÄGF6„W'&÷""&WG'“Ò'66†VGVÆTÖFW&–ÄGF6„6FÆörƒ’"6öæf—&ÓÒ&6öæf—&ÔÖFW&–ÄGF6‚"óà¢ÄÖFW&–Ä6öÆ÷$F–ÆörbÖÖöFVÃ¦÷VãÒ&ÖFW&–Ä6öÆ÷$÷Vâ"bÖÖöFVÃ¦†WƒÒ&ÖFW&–Ä6öÆ÷$†W‚"§6W76–öãÒ&ÖFW&–Ä6öÆ÷%6W76–öâ"¦F—6&ÆVCÒ"ÖFW&–Ä6öÆ÷$VÆ–v–&ÆRç66÷WÇÆ'W7’"§7FÆSÒ&ÖFW&–Ä6öÆ÷%7FÆR"§&V6öãÒ&ÖFW&–Ä6öÆ÷$VÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÔÖFW&–Ä6öÆ÷""óà¢ÄÖFW&–Ä7&VFTF–ÆörbÖÖöFVÃ¦÷VãÒ&ÖFW&–Ä7&VFT÷Vâ"bÖÖöFVÃ¦æÖSÒ&ÖFW&–Ä7&VFTæÖTG&gB"bÖÖöFVÃ¦†WƒÒ&ÖFW&–Ä7&VFT†W‚"§6W76–öãÒ&ÖFW&–Ä7&VFU6W76–öâ"¦F—6&ÆVCÒ"ÖFW&–Ä7&VFTVÆ–v–&ÆRç66÷WÇÆ'W7’"§7FÆSÒ&ÖFW&–Ä7&VFU7FÆR"§&V6öãÒ&ÖFW&–Ä7&VFTVÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÔÖFW&–Ä7&VFR"óà¢ÅWe&W6WDF–ÆörbÖÖöFVÃ¦÷VãÒ'We&W6WD÷Vâ"§6W76–öãÒ'We&W6WE6W76–öâ"¦F—6&ÆVCÒ"6åWe&W6WGÇÆ'W7’"§7FÆSÒ'We&W6WE7FÆR"§&V6öãÒ'We&W6WDVÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÕWe&W6WB"óà¢ÅWe–äF–ÆörbÖÖöFVÃ¦÷VãÒ'We–ä÷Vâ"§6W76–öãÒ'We–å6W76–öâ"¦F—6&ÆVCÒ"6åWe–çÇÆ'W7’"§7FÆSÒ'We–å7FÆR"§&V6öãÒ'We–äVÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÕWe–â"óà¢ÅWe&VæÖTF–ÆörbÖÖöFVÃ¦÷VãÒ'We&VæÖT÷Vâ"bÖÖöFVÃ¦æWrÖæÖSÒ'We&VæÖTG&gB"§6W76–öãÒ'We&VæÖU6W76–öâ"¦F—6&ÆVCÒ"6åWe&VæÖWÇÆ'W7’"§7FÆSÒ'We&VæÖU7FÆR"§&V6öãÒ'We&VæÖTVÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÕWe&VæÖR"óà¢ÅWdfW&vU66ÆTF–ÆörbÖÖöFVÃ¦÷VãÒ'WdfW&vT÷Vâ"§6W76–öãÒ'WdfW&vU6W76–öâ"¦F—6&ÆVCÒ"6åWdfW&vWÇÆ'W7’"§7FÆSÒ'WdfW&vU7FÆR"§&V6öãÒ'WdfW&vTVÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÕWdfW&vR"óà¢ÅWe6´F–ÆörbÖÖöFVÃ¦÷VãÒ'We6´÷Vâ"bÖÖöFVÃ¦Ö&v–â×FW‡CÒ'We6´Ö&v–åFW‡B"§6W76–öãÒ'We6µ6W76–öâ"¦÷F–öç3Ò'We6´÷F–öç2 ¢¦F—6&ÆVCÒ"6åWe6·ÇÆ'W7’"§7FÆSÒ'We6µ7FÆR"§&V6öãÒ'We6´VÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÕWe6²"óà¢ÅWd7F—fFTF–ÆörbÖÖöFVÃ¦÷VãÒ'Wd7F—fFT÷Vâ"bÖÖöFVÃ§F&vWCÒ'Wd7F—fFUF&vWB"§6W76–öãÒ'Wd7F—fFU6W76–öâ ¢¦F—6&ÆVCÒ"7F—fUWd7F—fFTVÆ–v–&–Æ—G’ç66÷WÇÆ'W7’"§7FÆSÒ'Wd7F—fFU7FÆR"§&V6öãÒ&7F—fUWd7F—fFTVÆ–v–&–Æ—G’ç&V6öâ"6öæf—&ÓÒ&6öæf—&ÕWd7F—fFR"óà¢ÅWd7&VFTF–ÆörbÖÖöFVÃ¦÷VãÒ'Wd7&VFT÷Vâ"bÖÖöFVÃ¦æÖSÒ'Wd7&VFTG&gDæÖR"bÖÖöFVÃ¦ÖWF†öCÒ'Wd7&VFTÖWF†öB"§6W76–öãÒ'Wd7&VFU6W76–öâ ¢¦F—6&ÆVCÒ"6åWd7&VFWÇÆ'W7’"§7FÆSÒ'Wd7&VFU7FÆR"§&V6öãÒ'Wd7&VFTVÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÕWd7&VFR"óà¢ÅWe6Ö'E&ö¦V7DF–ÆörbÖÖöFVÃ¦÷VãÒ'We6Ö'D÷Vâ"bÖÖöFVÃ§6WGF–æw3Ò'We6Ö'E6WGF–æw2"§6W76–öãÒ'We6Ö'E6W76–öâ ¢¦F—6&ÆVCÒ"6åWe6Ö'E&ö¦V7GÇÆ'W7’"§7FÆSÒ'We6Ö'E7FÆR"§&V6öãÒ'We6Ö'DVÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÕWe6Ö'E&ö¦V7B"óà¢ÅWdæF—fU&ö¦V7F–öäF–ÆörbÖÖöFVÃ¦÷VãÒ'We&ö¦V7F–öä÷Vâ"bÖÖöFVÃ§6WGF–æw3Ò'We&ö¦V7F–öå6WGF–æw2"§&ö¦V7F–öãÒ'We&ö¦V7F–öä¶–æB"§6W76–öãÒ'We&ö¦V7F–öå6W76–öâ ¢¦F—6&ÆVCÒ"6åWe&ö¦V7F–öçÇÆ'W7’"§7FÆSÒ'We&ö¦V7F–öå7FÆR"§&V6öãÒ'We&ö¦V7F–öäVÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÕWe&ö¦V7F–öâ"óà¢ÅWdÆ–v‡FÖ6´F–ÆörbÖÖöFVÃ¦÷VãÒ'WdÆ–v‡FÖ÷Vâ"bÖÖöFVÃ§6WGF–æw3Ò'WdÆ–v‡FÖ6WGF–æw2"§6W76–öãÒ'WdÆ–v‡FÖ6W76–öâ ¢¦F—6&ÆVCÒ"6åWdÆ–v‡FÖÇÆ'W7’"§7FÆSÒ'WdÆ–v‡FÖ7FÆR"§&V6öãÒ'WdÆ–v‡FÖVÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÕWdÆ–v‡FÖ"óà¢ÅWdföÆÆ÷t7F—fUVG4F–ÆörbÖÖöFVÃ¦÷VãÒ'WdföÆÆ÷t÷Vâ"bÖÖöFVÃ§6WGF–æw3Ò'WdföÆÆ÷u6WGF–æw2"§6W76–öãÒ'WdföÆÆ÷u6W76–öâ ¢¦F—6&ÆVCÒ"6åWdföÆÆ÷wÇÆ'W7’"§7FÆSÒ'WdföÆÆ÷u7FÆR"§&V6öãÒ'WdföÆÆ÷tVÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÕWdföÆÆ÷r"óà¢ÅWe&ö¦V7Dg&öÕf–WtF–ÆörbÖÖöFVÃ¦÷VãÒ'Wef–Wu&ö¦V7D÷Vâ"bÖÖöFVÃ§6WGF–æw3Ò'Wef–Wu&ö¦V7E6WGF–æw2"§6W76–öãÒ'Wef–Wu&ö¦V7E6W76–öâ ¢¦F—6&ÆVCÒ"6åWef–Wu&ö¦V7GÇÆ'W7’"§7FÆSÒ'Wef–Wu&ö¦V7E7FÆR"§&V6öãÒ'Wef–Wu&ö¦V7DVÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÕWef–Wu&ö¦V7B"óà¢ÅWeVçw&F–ÆörbÖÖöFVÃ¦÷VãÒ'WeVçw&÷Vâ"bÖÖöFVÃ¦ÖWF†öCÒ'WeVçw&ÖWF†öB"§6W76–öãÒ'WeVçw&6W76–öâ ¢¦F—6&ÆVCÒ"6åWeVçw&ÇÆ'W7’"§7FÆSÒ'WeVçw&7FÆR"§&V6öãÒ'WeVçw&VÆ–v–&ÆRç&V6öâ"6öæf—&ÓÒ&6öæf—&ÕWeVçw&"óà¢Ä&VFö6²&VcÒ&Fö6²"§v÷&·76RÖ¶W“Ò'æT¶W’"¦&6VÆ–æSÒ'æVÇ2"§6†÷r×F–ÖVÆ–æSÒ'v÷&·76RÓÒvÖöFVÂrbgæVÇ2çF–ÖVÆ–æRÓÖçVÆÂ ¢¦Ö‚×f–Ww÷'CÒ&Ö…f–Ww÷'B"¦6âÖ6†ævSÒ&6ä6†ævTFö6²#à¢ÇFV×ÆFR7f–Ww÷'Cà¢ÅWev÷&·76T&V&VcÒ'Wev÷&·76T&V"¦FVF–6FVCÒ'v÷&·76SÓÓÒwWbr"§6†÷r×WcÒ'WeæVÅf—6–&ÆR ¢¦&6VÆ–æSÒ'æVÇ2çWe7Æ—CóóS"¦Fö7VÖVçBÖ¶W“Ò'fW'FW„w&÷WFö7VÖVçDWö6‚"¦6â×&W6—¦SÒ&6ä6†ævTFö6²#à¢ÅWef–WvW"bÖ–cÒ'WeæVÅf—6–&ÆR"¶W“Ò'Wb×f–WvW""¦6Æ÷6&ÆSÒ'v÷&·76RÓÒwWbr"¦Ö3Ò'Wd–æfòæÖ2"¦7F—fRÖÖÒ'Wd–æfòæ7F—fR ¢¦ÖÒ'WdÖ"¦vVöÖWG'“Ò'Wef—6–&ÆS÷WdvVöÖWG'“¦çVÆÂ"§6VÆV7FVBÖf6RÖ–G3Ò'We6VÆV7FVDf6W2"§f–WrÖ¶W“Ò'Wef–Wt¶W’ ¢¦ÆöF–æsÒ'WdÆöF–ær"¦&Æö6³Ò'Wef—6–&ÆS÷Wd–æfòæ&Æö6³¢~š(NŠxh‰n[˜:ŠxnY»îi¨.KˆŞXúşŠû¾XùbUbr"¦W'&÷#Ò'WdW'&÷""§Vçw&ÖVæ&ÆVCÒ&6åWeVçw& ¢§Vçw&×&V6öãÒ'WeVçw&VÆ–v–&ÆRç&V6öâ"¦7&VFRÖVæ&ÆVCÒ&6åWd7&VFR"¦7&VFR×&V6öãÒ'Wd7&VFTVÆ–v–&ÆRç&V6öâ"7&VFSÒ&÷VåWd7&VFR"§&VæFW"ÖÖÒ'We&öÆT–æfòç&VæFW""¦6ÆöæRÖÖÒ'We&öÆT–æfòæ6ÆöæR"¦7F—fFRÖVæ&ÆVCÒ&6åWd7F—fFUf–WvW""¦7F—fFR×&V6öãÒ'Wd7F—fFUf–WvW$VÆ–v–&ÆRç&V6öâ"7F—fFSÒ&÷VåWd7F—fFR‚ud”UtU"r’"§6²ÖVæ&ÆVCÒ&6åWe6²"§6²×&V6öãÒ'We6´VÆ–v–&ÆRç&V6öâ"6³Ò&÷VåWe6²"¦fW&vRÖVæ&ÆVCÒ&6åWdfW&vR"¦fW&vR×&V6öãÒ'WdfW&vTVÆ–v–&ÆRç&V6öâ"fW&vSÒ&÷VåWdfW&vR"§&VæÖRÖVæ&ÆVCÒ&6åWe&VæÖR"§&VæÖR×&V6öãÒ'We&VæÖTVÆ–v–&ÆRç&V6öâ"&VæÖSÒ&÷VåWe&VæÖR"§–âÖVæ&ÆVCÒ&6åWe–â"§–â×&V6öãÒ'We–äVÆ–v–&ÆRç&V6öâ"–ãÒ&÷VåWe–â"§&W6WBÖVæ&ÆVCÒ&6åWe&W6WB"§&W6WB×&V6öãÒ'We&W6WDVÆ–v–&ÆRç&V6öâ"&W6WCÒ&÷VåWe&W6WB"Vçw&Ò&÷VåWeVçw&"ÖÒ&6†ö÷6UWdÖ"6Æ÷6SÒ&6Æ÷6UWb"¦VF—F&ÆR×7W&f6SÒ'Wd6÷&æW$VF—DVæ&ÆVB#à¢ÇFV×ÆFR77W&f6RÖ÷fW&Æ“Ò'·f–WwÒ#à¢ÅWdVF—D6çf2bÖ–cÒ'f–WrbgWef—6–&ÆR"§f–WsÒ'f–Wr"¦vVöÖWG'“Ò'WdvVöÖWG'’"¦&6RÖf6W3Ò&ÖW6ƒòæf6W3óõµÒ ¢¦VFvW3Ò&ÖW6ƒòæVFvW3óõµÒ"§6VÒÖVFvW3Ò&ÖW6ƒòç6VÔVFvW3óõµÒ"¦ö&¦V7CÒ&æÖR"§&Wf—6–öãÒ'7FFSòç&Wf—6–öâ ¢¦Wö6ƒÒ'fW'FW„w&÷WFö7VÖVçDWö6‚"§WbÖÖÒ'WdÖ"¦7F—fRÖÖÒ'Wd–æfòæ7F—fR"¦Væ&ÆVCÒ'Wd6÷&æW$VF—DVæ&ÆVB ¢¦'W7“Ò&'W7’"6öÖÖæCÒ'7V&Ö—EWd6÷&æW$VF—B"†—7F÷'“Ò'Wd6÷&æW$†—7F÷'’"óà¢Â÷FV×ÆFSà¢ÂõWef–WvW#à¢ÆF—b6Æ73Ò'f–Ww÷'B×æVÂ"¶W“Ò&Ö–âÓ6B×f–Ww÷'B#à¢ÆF—b6Æ73Ò&VF—F÷&&"#à¢ÄVF—F÷%G—T–6öâ¶–æCÒ'f–Ww÷'B"óà¢Ç6VÆV7B6Æ73Ò'f–Ww÷'BÖÖöFR×6VÆV7B"¦FFÖÖöFSÒ&F—7Æ’"&–ÖÆ&VÃÒ.{Én‹éYšjŠ[Èò"§fÇVSÒ&F—7Æ’"6†ævSÒ'6WDF—7Æ’‚FWfVçBçF&vWBçfÇVR’#ãÆ÷F–öâfÇVSÒ&ö&¦V7B#îxšKÙ>jŠ[ÈóÂö÷F–öããÆ÷F–öâfÇVSÒ&VF—B#î{Én‹éjŠ[ÈóÂö÷F–öããÂ÷6VÆV7Cà¢Æ'WGFöâG—SÒ&'WGFöâ"&–ÖÆ&VÃÒ.h™>[ÈjŠ[ÈşXˆ~hÚ.ˆùÎXÙR"&–Ö†7÷WÒ&F–Æör ¢¦&–ÖW‡æFVCÒ'f–Wu–U&WVW7Còæ¶–æCÓÓÒvÖöFRr"¦F—6&ÆVCÒ"ÖöFU–T6öçFW‡GÇÂf–Wu–U&WVW7GÇÂ—f÷E–U&WVW7GÇÂÖW&vTÖVçU&WVW7GÇÂö–çFW$FE&WVW7B ¢F—FÆSÒ.jŠ[ÈşXˆ~hÚ.ûÈ„7G&ÂµF"Xúşˆ;ŞŠ*¾kXşŠxYšhºnhŠ®ûÈÎx+X{¾h™>[ÈûÈ’"6Æ–6³Ò&÷VäÖöFU–Tg&öÔ'WGFöâ‚FWfVçB’#îjŠ[Èò)kãÂö'WGFöãà¢ÆF—bbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"6Æ73Ò'–6¶W'2"&–ÖÆ&VÃÒ.{ÙjÎ˜hºjŠ[Èò#à¢Æ'WGFöâbÖf÷#Ò%¶¶W’ÆÆ&VÂÇ6†÷'EÒ–âÖöFW2"¦¶W“Ò&¶W’"¦&–ÖÆ&VÃÒ&Æ&VÂ²~˜hº’r"§F—FÆSÒ&Æ&VÂ²~˜hº’r·6†÷'B"¦&–×&W76VCÒ&ÖöFSÓÓÖ¶W’"6Æ–6³Ò'6WDÖöFR†¶W’’#ãÅ6VÆV7F–öäFöÖ–ä–6öâ¦FöÖ–ãÒ&¶W’"óãÂö'WGFöãà¢ÂöF—cà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—BrbfÖöFSÓÓÒwbr"&VcÒ'fW'FW„ÖVçT'WGFöâ"G—SÒ&'WGFöâ"&–ÖÆ&VÃÒ.h™>[Èšnx+i8ŞKÙÎˆùÎXÙR ¢&–Ö†7÷WÒ&ÖVçR"¦&–ÖW‡æFVCÒ"fW'FW„ÖVçU&WVW7B"¦F—6&ÆVCÒ'fW'FW„ÖVçT'WGFöäF—6&ÆVB ¢F—FÆSÒ.šnx+i8ŞKÙÎûÈ„7G&ÂµbXúşˆ;ŞŠ*¾kXşŠxYš{)‹KNXÚyJûÈÎx+X{¾h™>[ÈûÈ’"6Æ–6³Ò&÷VåfW'FW„ÖVçTg&öÔ'WGFöâ‚FWfVçB’#îšnx+i8ŞKÙÂ)kãÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—BrbfÖöFSÓÓÒvRr"&VcÒ&VFvTÖVçT'WGFöâ"G—SÒ&'WGFöâ"&–ÖÆ&VÃÒ.h™>[È‹ëi8ŞKÙÎˆùÎXÙR ¢&–Ö†7÷WÒ&ÖVçR"¦&–ÖW‡æFVCÒ"VFvTÖVçU&WVW7B"¦F—6&ÆVCÒ&VFvTÖVçT'WGFöäF—6&ÆVB ¢F—FÆSÒ.‹ëi8ŞKÙÎûÈ„7G&Â´RXúşˆ;ŞŠ*¾kXşŠxYšXÚyJûÈÎx+X{¾h™>[ÈûÈ’"6Æ–6³Ò&÷VäVFvTÖVçTg&öÔ'WGFöâ‚FWfVçB’#î‹ëi8ŞKÙÂ)kãÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—BrbfÖöFSÓÓÒvbr"&VcÒ&f6TÖVçT'WGFöâ"G—SÒ&'WGFöâ"&–ÖÆ&VÃÒ.h™>[È™Ú.i8ŞKÙÎˆùÎXÙR ¢&–Ö†7÷WÒ&ÖVçR"¦&–ÖW‡æFVCÒ"f6TÖVçU&WVW7B"¦F—6&ÆVCÒ&f6TÖVçT'WGFöäF—6&ÆVB ¢F—FÆSÒ.™Ú.i8ŞKÙÎûÈ„7G&Â´bXúşˆ;Şh™>[ÈkXşŠxYši	Î{J.ûÈÎx+X{¾h™>[ÈûÈ’"6Æ–6³Ò&÷Väf6TÖVçTg&öÔ'WGFöâ‚FWfVçB’#î™Ú.i8ŞKÙÂ)kãÂö'WGFöãà¢Äö&¦V7Ef–Ww÷'DÖVçW2bÖ–cÒ&F—7Æ“ÓÓÒvö&¦V7Br"bÖÖöFVÃÒ&ö&¦V7Ef–Ww÷'DÖVçV&$ÖöFVÂ"¦w&÷W3Ò&ö&¦V7Ef–Ww÷'Dw&÷W2 ¢'VãÒ''Väö&¦V7Ef–Ww÷'DÖVçR"7V&ÖVçSÒ'WFFTö&¦V7Ef–Ww÷'E7V&ÖVçR"6Æ÷6RÖWFòÖfö7W3Ò'&WGW&äö&¦V7Ef–Ww÷'DÖVçTfö7W2"óà¢ÄÖVçV&%&ö÷BbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"bÖÖöFVÃÒ&ÖöFVÆ–ætÖVçR"6Æ73Ò&&"ÖÖVçRÖöFVÆ–ærÖÖVçV&""&–ÖÆ&VÃÒ#4BŠxnXú>[»®jŠˆùÎXÙR#à¢ÄÖVçV&$ÖVçRfÇVSÒ&VF—B×f–Wr#à¢ÄÖVçV&%G&–vvW"6Æ73Ò&ÖöFVÆ–ær×G&–vvW"#îŠxnY»ãÂôÖVçV&%G&–vvW#à¢ÄÖVçV&%÷'FÃãÄÖVçV&$6öçFVçB6Æ73Ò'÷"§6–FRÖöfg6WCÒ#""6Æ÷6RÖWFòÖfö7W3Ò'&W7F÷&Uf–Ww÷'Dfö7W4öä6Æ÷6R#à¢Åf–Ww÷'D7F–öä'&æ6‚¦—FV×3Ò'f–Ww÷'Ef–Wu&÷w2"'VãÒ''VäVF—Ef–Ww÷'DW‚"óà¢ÂôÖVçV&$6öçFVçCãÂôÖVçV&%÷'FÃà¢ÂôÖVçV&$ÖVçSà¢ÄÖVçV&$ÖVçRfÇVSÒ&ÖW6‚×6VÆV7B#à¢ÄÖVçV&%G&–vvW"6Æ73Ò&ÖöFVÆ–ær×G&–vvW"#î˜hº“ÂôÖVçV&%G&–vvW#à¢ÄÖVçV&%÷'FÃãÄÖVçV&$6öçFVçB6Æ73Ò'÷f–Ww÷'B×6VÆV7B×&ö÷B"§6–FRÖöfg6WCÒ#""6Æ÷6RÖWFòÖfö7W3Ò'&W7F÷&Uf–Ww÷'Dfö7W4öä6Æ÷6R#à¢Åf–Ww÷'DÖVçT'&æ6‚¦—FV×3Ò'f–Ww÷'E6VÆV7DÖVçR"'VãÒ''Våf–Ww÷'E6VÆV7F–öâ"óà¢ÂôÖVçV&$6öçFVçCãÂôÖVçV&%÷'FÃà¢ÂôÖVçV&$ÖVçSà¢ÄÖVçV&$ÖVçRfÇVSÒ&VF—BÖFB#à¢ÄÖVçV&%G&–vvW"6Æ73Ò&ÖöFVÆ–ær×G&–vvW"#îk{¾XªÂôÖVçV&%G&–vvW#à¢ÄÖVçV&%÷'FÃãÄÖVçV&$6öçFVçB6Æ73Ò'÷"§6–FRÖöfg6WCÒ#""6Æ÷6RÖWFòÖfö7W3Ò'&W7F÷&Uf–Ww÷'Dfö7W4öä6Æ÷6R#à¢Åf–Ww÷'D7F–öä'&æ6‚¦—FV×3Ò'f–Ww÷'E&–Ö—F—fU&÷w2"'VãÒ''VäVF—Ef–Ww÷'DW‚"óà¢ÂôÖVçV&$6öçFVçCãÂôÖVçV&%÷'FÃà¢ÂôÖVçV&$ÖVçSà¢ÄÖW6…F÷&$ÖVçRbÖ&–æCÒ&ÖW6„ÖVçT–çWG2"'VãÒ''VäÖW6„ÖVçR"6Æ÷6RÖWFòÖfö7W3Ò'&W7F÷&Uf–Ww÷'Dfö7W4öä6Æ÷6R"óà¢ÄÖVçV&$ÖVçRbÖf÷#Ò&w&÷W–âf–Ww÷'DÖVçW2"¦¶W“Ò&w&÷Wæ–B"§fÇVSÒ&w&÷Wæ–B#à¢ÄÖVçV&%G&–vvW"6Æ73Ò&ÖöFVÆ–ær×G&–vvW"#ç·¶w&÷WæÆ&VÇ×ÓÂôÖVçV&%G&–vvW#à¢ÄÖVçV&%÷'FÃãÄÖVçV&$6öçFVçB6Æ73Ò'÷"§6–FRÖöfg6WCÒ#""6Æ÷6RÖWFòÖfö7W3Ò'&W7F÷&Uf–Ww÷'Dfö7W4öä6Æ÷6R#à¢ÄÖVçV&$—FVÒbÖf÷#Ò&—FVÒ–âw&÷Wæ—FV×2"¦¶W“Ò&—FVÒæ–B"¦F—6&ÆVCÒ"—FVÒæVæ&ÆVB ¢6VÆV7CÒ&ÆVæ6…f–Ww÷'D÷W&F–öâ†w&÷Wæ–BÆ—FVÒæ–B’#ç·¶—FVÒæÆ&VÇ×ÒÆ¶&BbÖ–cÒ&—FVÒç6†÷'F7WB#ç·¶—FVÒç6†÷'F7WG×ÓÂö¶&CãÂôÖVçV&$—FVÓà¢ÂôÖVçV&$6öçFVçCãÂôÖVçV&%÷'FÃà¢ÂôÖVçV&$ÖVçSà¢ÄÖVçV&$ÖVçRfÇVSÒ&VF—B×Wb#à¢ÄÖVçV&%G&–vvW"6Æ73Ò&ÖöFVÆ–ær×G&–vvW"#åUcÂôÖVçV&%G&–vvW#à¢ÄÖVçV&%÷'FÃãÄÖVçV&$6öçFVçB6Æ73Ò'÷f–Ww÷'B×WbÖÖVçR"§6–FRÖöfg6WCÒ#""¦6öÆÆ—6–öâ×FF–æsÒ#b"6Æ÷6RÖWFòÖfö7W3Ò'&W7F÷&Uf–Ww÷'Dfö7W4öä6Æ÷6R#à¢Åf–Ww÷'D7F–öä'&æ6‚¦—FV×3Ò'f–Ww÷'EWe&÷w2"'VãÒ''VäVF—Ef–Ww÷'DW‚"óà¢ÂôÖVçV&$6öçFVçCãÂôÖVçV&%÷'FÃà¢ÂôÖVçV&$ÖVçSà¢ÄÖVçV&$ÖVçRfÇVSÒ&6ö×7B#à¢ÄÖVçV&%G&–vvW"6Æ73Ò&ÖöFVÆ–ærÖ6ö×7B#î[»®jŠˆùÎXÙSÂôÖVçV&%G&–vvW#à¢ÄÖVçV&%÷'FÃãÄÖVçV&$6öçFVçB6Æ73Ò'÷"§6–FRÖöfg6WCÒ#""6Æ÷6RÖWFòÖfö7W3Ò'&W7F÷&Uf–Ww÷'Dfö7W4öä6Æ÷6R#à¢ÄÖVçV&%7V#à¢ÄÖVçV&%7V%G&–vvW#îŠxnY»â(£ÂôÖVçV&%7V%G&–vvW#à¢ÄÖVçV&%÷'FÃãÄÖVçV&%7V$6öçFVçB6Æ73Ò'÷"§6–FRÖöfg6WCÒ#2#à¢Åf–Ww÷'D7F–öä'&æ6‚¦—FV×3Ò'f–Ww÷'Ef–Wu&÷w2"'VãÒ''VäVF—Ef–Ww÷'DW‚"óà¢ÂôÖVçV&%7V$6öçFVçCãÂôÖVçV&%÷'FÃà¢ÂôÖVçV&%7V#à¢ÄÖVçV&%7V#à¢ÄÖVçV&%7V%G&–vvW#î˜hº’(£ÂôÖVçV&%7V%G&–vvW#à¢ÄÖVçV&%÷'FÃãÄÖVçV&%7V$6öçFVçB6Æ73Ò'÷f–Ww÷'B×6VÆV7B×&ö÷B"§6–FRÖöfg6WCÒ#2#à¢Åf–Ww÷'DÖVçT'&æ6‚¦—FV×3Ò'f–Ww÷'E6VÆV7DÖVçR"'VãÒ''Våf–Ww÷'E6VÆV7F–öâ"óà¢ÂôÖVçV&%7V$6öçFVçCãÂôÖVçV&%÷'FÃà¢ÂôÖVçV&%7V#à¢ÄÖVçV&%7V#à¢ÄÖVçV&%7V%G&–vvW#îk{¾Xª(£ÂôÖVçV&%7V%G&–vvW#à¢ÄÖVçV&%÷'FÃãÄÖVçV&%7V$6öçFVçB6Æ73Ò'÷"§6–FRÖöfg6WCÒ#2#à¢Åf–Ww÷'D7F–öä'&æ6‚¦—FV×3Ò'f–Ww÷'E&–Ö—F—fU&÷w2"'VãÒ''VäVF—Ef–Ww÷'DW‚"óà¢ÂôÖVçV&%7V$6öçFVçCãÂôÖVçV&%÷'FÃà¢ÂôÖVçV&%7V#à¢ÄÖVçV&%7V#à¢ÄÖVçV&%7V%G&–vvW#î{ÙjÂ(£ÂôÖVçV&%7V%G&–vvW#à¢ÄÖVçV&%÷'FÃãÄÖVçV&%7V$6öçFVçB6Æ73Ò'÷V“bÖÖW6‚Ö6öçFVçB"§6–FRÖöfg6WCÒ#2"¦6öÆÆ—6–öâ×FF–æsÒ#b#à¢ÄÖW6„ÖVçT'&æ6‚bÖ&–æCÒ&ÖW6„ÖVçT–çWG2"'VãÒ''VäÖW6„ÖVçR"óà¢ÂôÖVçV&%7V$6öçFVçCãÂôÖVçV&%÷'FÃà¢ÂôÖVçV&%7V#à¢ÄÖVçV&%7V"bÖf÷#Ò&w&÷W–âf–Ww÷'DÖVçW2"¦¶W“Ò&w&÷Wæ–B#à¢ÄÖVçV&%7V%G&–vvW#ç·¶w&÷WæÆ&VÇ×Ò(£ÂôÖVçV&%7V%G&–vvW#à¢ÄÖVçV&%÷'FÃãÄÖVçV&%7V$6öçFVçB6Æ73Ò'÷"§6–FRÖöfg6WCÒ#2#à¢ÄÖVçV&$—FVÒbÖf÷#Ò&—FVÒ–âw&÷Wæ—FV×2"¦¶W“Ò&—FVÒæ–B"¦F—6&ÆVCÒ"—FVÒæVæ&ÆVB ¢6VÆV7CÒ&ÆVæ6…f–Ww÷'D÷W&F–öâ†w&÷Wæ–BÆ—FVÒæ–B’#ç·¶—FVÒæÆ&VÇ×ÓÂôÖVçV&$—FVÓà¢ÂôÖVçV&%7V$6öçFVçCãÂôÖVçV&%÷'FÃà¢ÂôÖVçV&%7V#à¢ÄÖVçV&%7V#à¢ÄÖVçV&%7V%G&–vvW#åUb(£ÂôÖVçV&%7V%G&–vvW#à¢ÄÖVçV&%÷'FÃãÄÖVçV&%7V$6öçFVçB6Æ73Ò'÷f–Ww÷'B×WbÖÖVçR"§6–FRÖöfg6WCÒ#2"¦6öÆÆ—6–öâ×FF–æsÒ#b ¢7G–ÆSÒ&Ö‚Ö†V–v‡C¦Ö–âƒs‡f‚Çf"‚Ò×&V¶ÖÖVçV&"Ö6öçFVçBÖf–Æ&ÆRÖ†V–v‡BÃs‡f‚’“¶÷fW&fÆ÷r×“¦WFó¶÷fW'67&öÆÂÖ&V†f–÷#¦6öçF–â#à¢Åf–Ww÷'D7F–öä'&æ6‚¦—FV×3Ò'f–Ww÷'D6ö×7EWe&÷w2"'VãÒ''VäVF—Ef–Ww÷'DW‚"óà¢ÂôÖVçV&%7V$6öçFVçCãÂôÖVçV&%÷'FÃà¢ÂôÖVçV&%7V#à¢ÂôÖVçV&$6öçFVçCãÂôÖVçV&%÷'FÃà¢ÂôÖVçV&$ÖVçSà¢ÂôÖVçV&%&ö÷Cà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦&–×&W76VCÒ'&÷÷'F–öæÄöâ"¦F—6&ÆVCÒ&'W7—ÇÂ&÷÷'F–öæÅ6W76–öâ ¢F—FÆSÒ.jùNKè¾{Én‹éşûÉ®šinx˜K¸R~8šnx+jŠ[Èş86Öö÷F‚"&–ÖÆ&VÃÒ.jùNKè¾{Én‹éò"6Æ–6³Ò'FövvÆU&÷÷'F–öæÂ#äòjùNKè³Âö'WGFöãà¢ÆÆ&VÂbÖ–cÒ&F—7Æ“ÓÓÒvVF—Brbg&÷÷'F–öæÄöâ"§F—FÆSÒ'&÷÷'F–öæÅ&V6öâ"6Æ73Ò'—f÷BÖÖVçR#à¢Æ–çWBG—SÒ&6†V6¶&÷‚"bÖÖöFVÃÒ'&÷÷'F–öæÄ6öææV7FVB"¦F—6&ÆVCÒ"&÷÷'F–öæÅ6W76–öçÇÆ'W7’#îK¸^y»‹ùãÂöÆ&VÃà¢ÆÆ&VÂbÖ–cÒ&F—7Æ“ÓÓÒvVF—Brbg&÷÷'F–öæÄöâ"§F—FÆSÒ'&÷÷'F–öæÅ&V6öâ"6Æ73Ò'—f÷BÖÖVçR#å6Öö÷F€¢Æ–çWBG—SÒ&çVÖ&W""&–ÖÆ&VÃÒ.jùNKè¾XØ®[èNûÈK‰nyXÎXÙ^KØŞûÈ’"Ö–ãÒ#ã"ÖƒÒ#"7FWÒ#ã"§fÇVSÒ'&÷÷'F–öæÅ&F—W2 ¢¦F—6&ÆVCÒ"&÷÷'F–öæÅ6W76–öçÇÆ'W7’"7G–ÆSÒ'v–GFƒ£Bã†VÒ ¢6†ævSÒ&SÓç¶–b‚6†ævU&÷÷'F–öæÅ&F—W2„çVÖ&W"†RçF&vWBçfÇVR’’–RçF&vWBçfÇVS×&÷÷'F–öæÅ&F—W7Ò"óãÂöÆ&VÃà¢ÆÆ&VÂbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"6Æ73Ò'—f÷BÖÖVçR"§F—FÆSÒ"—f÷D÷fW'&–FRbfæF—fU—f÷BÓÒtÔTD”åõô”åBrbfæF—fU—f÷BÓÒt5U%4õ"sò~jÚNXéşyIşiê.‹ÛNjŠ[Èş[	®iÊ®iJşhÈûÈÎKÛşyJ˜x+KŠŞ[ø2s¢~Xú®[ÛY8Ş[Ù>X˜Ş{ÙšR"õ>ûÈÎKˆŞiK’æ&ÆVæBKŠŞy¨NŠëî{ÚîûÉ²âh™>[Èiê.‹ÛNˆùÎXÙRr#à¢Ç6VÆV7B&–ÖÆ&VÃÒ.ix¾‹ÚÎ{ÊiKîiê.‹ÛB"§fÇVSÒ'—f÷DÖöFR"¦F—6&ÆVCÒ"çVÖW&–5G&ç6f÷&×ÇÆ'W7—ÇÇ&Wf–Wv–ær"6†ævSÒ&6†ö÷6U—f÷B#à¢Æ÷F–öâfÇVSÒ$ÔTD”åõô”åB#îiê.‹ÛNûÉ®˜x+KŠŞ[ø3Âö÷F–öãà¢Æ÷F–öâfÇVSÒ$5U%4õ""¦F—6&ÆVCÒ"7W'6÷%v÷&ÆB#îiê.‹ÛNûÉ£4Bk‹jsÂö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢Æ'WGFöâ¦F—6&ÆVCÒ"6åÆ6T7W'6÷""&–ÖÆ&VÃÒ.{Én‹é4Bk‹j~YÙjr"F—FÆSÒ.{Én‹éK‰nyXÎYÙj~ûÉµ6†–gB¾Xû>™JîŠ™Ú.iKî{ÚîûÈÅ6†–gBµ2Y™˜NûÈ˜hº[z^X[~ûÈ’"6Æ–6³Ò&VF—D7W'6÷$F–Æör#ã4Bk‹jsÂö'WGFöãà¢ÆÆ&VÂbÖ–cÒ&F—7Æ“ÓÓÒvö&¦V7Brbf7F—fU&–Ö—F—fUÆ6VÖVçCÓÓÒv7V&Rr"6Æ73Ò'—f÷BÖÖVçR"F—FÆSÒ.Y»®Zé®jÚ>ikKÙ>8šnŠxnxºÎz¸¾yú[Ú.ûÈ¾i[XÎš¹ûÈÎh‰nXZŞY	j~XxnjÚ>KªNXøÎY	›Êj~Zé®k{ûÈxšKÙ>Xû>Kˆ®iÉŞŠxnY»îûÈş[znKˆ¾‹ùÎzk¾ŠxnY»îûÉ¾XZŞY	›Êj~™[şikKÙ>XúşhÈ”ÇNK‹Ni{n[^KŠŞûÈõ6†–gNY»®Zé®jùNKè¾ûÈXúş{¸NYûÈûÉ¾KˆŞiJşhÈk¹®‹ÚÎh‰nY™˜NûÈ’#à¢Ç6VÆV7B&–ÖÆ&VÃÒ.z¸¾ikKÙ>iKî{ÚîjùNKè²"§fÇVSÒ&6ÖW&ÓÓÒwF÷wÇÄö&¦V7Bæ†4÷vâ†6&F–æÄö&¦V7D&÷…Æ6VÖVçBÆ6ÖW&’bf7V&UÆ6VÖVçD7V7CÓÓÒtÔõU4Rsö7V&UÆ6VÖVçD7V7C¢td•„TBr"6†ævSÒ&SÓæ6†ævU&–Ö—F—fUÆ6VÖVçD7V7B†RÂv7V&Rr’"¦F—6&ÆVCÒ"&–Ö—F—fT†V–v‡DG&gB#à¢Æ÷F–öâfÇVSÒ$d•„TB#îY»®Zé®jùNKè³Âö÷F–öããÆ÷F–öâfÇVSÒ$$õ‚"¦F—6&ÆVCÒ&6ÖW&ÓÒwF÷r#îxºÎz¸¾ZëŞk{š¹ûÈi[XÎûÈ“Âö÷F–öããÆ÷F–öâfÇVSÒ$ÔõU4R#îxºÎz¸¾ZëŞk{š¹ûÈ›Êj~ûÈ“Âö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢ÆÆ&VÂbÖ–cÒ&F—7Æ“ÓÓÒvVF—Brbf7F—fU&–Ö—F—fUÆ6VÖVçCÓÓÒv6öæRrbdö&¦V7Bæ†4÷vâ†6&F–æÄVF—D6öæTFWF…Æ6VÖVçBÆ6ÖW&’"6Æ73Ò'—f÷BÖÖVçR"F—FÆSÒ.{Én‹é{ÙjÎY»®Zé®š¹h‰nxºÎz¸¾YÈn[Ú.[©^›Êj~Zé®k{ûÈÎXZŞY	j~XxnjÚ>KªNûÈÎšnXØ®[èCûÉ¾K¸^[›>z{¾h‰nix¾‹ÚÎûÈ¾jÚ>YØ~XÈ{ÊiKâ#à¢Ç6VÆV7B&–ÖÆ&VÃÒ.{Én‹éYÈn™J^KÙ>iKî{ÚîjùNKè²"§fÇVSÒ&VF—D6öæUÆ6VÖVçD7V7B"6†ævSÒ&SÓæ6†ævU&–Ö—F—fUÆ6VÖVçD7V7B†RÂv6öæRr’#à¢Æ÷F–öâfÇVSÒ$d•„TB#îš¹ƒŞ[©^y»N[èCÂö÷F–öããÆ÷F–öâfÇVSÒ$ÔõU4R#îxºÎz¸¾š¹ûÈ›Êj~ûÈ“Âö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢ÆÆ&VÂbÖ–cÒ&F—7Æ“ÓÓÒvVF—Brbf7F—fU&–Ö—F—fUÆ6VÖVçCÓÓÒv7–Æ–æFW"rbdö&¦V7Bæ†4÷vâ†6&F–æÄVF—D7–Æ–æFW$FWF…Æ6VÖVçBÆ6ÖW&’"6Æ73Ò'—f÷BÖÖVçR"F—FÆSÒ.{Én‹é{ÙjÎY»®Zé®š¹h‰nxºÎz¸¾YÈn[Ú.[©^›Êj~Zé®k{ûÈÎXZŞY	j~XxnjÚ>KªNûÉ¾K¸^[›>z{¾h‰nix¾‹ÚÎûÈ¾jÚ>YØ~XÈ{ÊiKâ#à¢Ç6VÆV7B&–ÖÆ&VÃÒ.{Én‹éYÈniûKÙ>iKî{ÚîjùNKè²"§fÇVSÒ&VF—D7–Æ–æFW%Æ6VÖVçD7V7B"6†ævSÒ&SÓæ6†ævU&–Ö—F—fUÆ6VÖVçD7V7B†RÂv7–Æ–æFW"r’#à¢Æ÷F–öâfÇVSÒ$d•„TB#îš¹ƒŞy»N[èCÂö÷F–öããÆ÷F–öâfÇVSÒ$ÔõU4R#îxºÎz¸¾XØ®[èNš¹ûÈ›Êj~ûÈ“Âö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢ÆÆ&VÂbÖ–cÒ&F—7Æ“ÓÓÒvVF—Brbf7F—fU&–Ö—F—fUÆ6VÖVçCÓÓÒv7V&Rrbdö&¦V7Bæ†4÷vâ†6&F–æÄVF—D&÷…Æ6VÖVçBÆ6ÖW&’"6Æ73Ò'—f÷BÖÖVçR"F—FÆSÒ.{Én‹é{ÙjÎY»®Zé®z¸¾ikKÙ>h‰nxºÎz¸¾yú[Ú.›Êj~Zé®k{ûÈÎXZŞY	j~XxnjÚ>KªNûÉ¾K¸^[›>z{¾h‰nix¾‹ÚÎûÈ¾jÚ>YØ~XÈ{ÊiKâ#à¢Ç6VÆV7B&–ÖÆ&VÃÒ.{Én‹éz¸¾ikKÙ>iKî{ÚîjùNKè²"§fÇVSÒ&VF—D7V&UÆ6VÖVçD7V7B"6†ævSÒ&SÓæ6†ævU&–Ö—F—fUÆ6VÖVçD7V7B†RÂv7V&Rr’#à¢Æ÷F–öâfÇVSÒ$d•„TB#îY»®Zé®jùNKè³Âö÷F–öããÆ÷F–öâfÇVSÒ$ÔõU4R#îxºÎz¸¾ZëŞk{š¹ûÈ›Êj~ûÈ“Âö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢ÆÆ&VÂbÖ–cÒ&F—7Æ“ÓÓÒvö&¦V7Brbf7F—fU&–Ö—F—fUÆ6VÖVçCÓÓÒv7–Æ–æFW"r"6Æ73Ò'—f÷BÖÖVçR"F—FÆSÒ.Y»®Zé®š¹8šnŠxni[XÎš¹ûÈÎh‰nXZŞY	jÚ>KªN›Êj~YÈn[©^Zé®k{ûÈxšKÙ>Xû>Kˆ®iÉŞŠxnY»îûÈş[znKˆ¾‹ùÎzk¾ŠxnY»îûÉ¾XZŞY	›Êj~YÈn[©RÇNK‹Ni{n[^KŠŞûÈÅ6†–gN™ÙîYÈnhŠ®™Ú.i¨.KˆŞiJşhÈûÉ¾KˆŞiJşhÈk¹®‹ÚÎh‰nY™˜NûÈ’#à¢Ç6VÆV7B&–ÖÆ&VÃÒ.YÈniûKÙ>iKî{ÚîjùNKè²"§fÇVSÒ&6ÖW&ÓÓÒwF÷wÇÄö&¦V7Bæ†4÷vâ†6&F–æÄö&¦V7D7–Æ–æFW%Æ6VÖVçBÆ6ÖW&’bf7–Æ–æFW%Æ6VÖVçD7V7CÓÓÒtÔõU4Rsö7–Æ–æFW%Æ6VÖVçD7V7C¢td•„TBr"6†ævSÒ&SÓæ6†ævU&–Ö—F—fUÆ6VÖVçD7V7B†RÂv7–Æ–æFW"r’"¦F—6&ÆVCÒ"&–Ö—F—fT†V–v‡DG&gB#à¢Æ÷F–öâfÇVSÒ$d•„TB#îš¹ƒŞy»N[èCÂö÷F–öããÆ÷F–öâfÇVSÒ$”äDUTäDTåB"¦F—6&ÆVCÒ&6ÖW&ÓÒwF÷r#îxºÎz¸¾XØ®[èNš¹ûÈi[XÎûÈ“Âö÷F–öããÆ÷F–öâfÇVSÒ$ÔõU4R#îxºÎz¸¾XØ®[èNš¹ûÈ›Êj~ûÈ“Âö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢ÆÆ&VÂbÖ–cÒ&F—7Æ“ÓÓÒvö&¦V7Brbf7F—fU&–Ö—F—fUÆ6VÖVçCÓÓÒv6öæRr"6Æ73Ò'—f÷BÖÖVçR"F—FÆSÒ.Y»®Zé®š¹h‰nXZŞY	j~XxnjÚ>KªN›Êj~Zé®k{ûÉ¾šnXØ®[èCûÉ¾xšKÙ>Xû>Kˆ®šn[	niÉŞŠxnY»îûÈş[znKˆ¾‹ùÎzk¾ŠxnY»îûÈXZŞY	›Êj~YÈn[©RÇNK‹Ni{n[^KŠŞûÈÅ6†–gN™ÙîYÈnhŠ®™Ú.i¨.KˆŞiJşhÈûÉ¾KˆŞiJşhÈk¹®‹ÚÎh‰nY™˜NûÈ’#à¢Ç6VÆV7B&–ÖÆ&VÃÒ.YÈn™J^KÙ>iKî{ÚîjùNKè²"§fÇVSÒ&6öæUÆ6VÖVçD7V7B"6†ævSÒ&SÓæ6†ævU&–Ö—F—fUÆ6VÖVçD7V7B†RÂv6öæRr’#à¢Æ÷F–öâfÇVSÒ$d•„TB#îš¹ƒŞ[©^y»N[èCÂö÷F–öããÆ÷F–öâfÇVSÒ$ÔõU4R#îxºÎz¸¾š¹ûÈ›Êj~ûÈ“Âö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢Å6VÆV7F–öäÖöFU7G&—bÖ–cÒ%²v&÷‚rÂv6—&6ÆRrÂvÆ76òuÒæ–æ6ÇVFW2‡6VÆV7F–öåFööÄ7F—fR’"§FööÃÒ'6VÆV7F–öåFööÄ7F—fR ¢¦ÖöFVÂ×fÇVSÒ&VffV7F—fU6VÆV7F–öäÖöFR‡6VÆV7F–öåFööÄ7F—fR’"¦6öÖ&–æSÒ'6VÆV7F–öä6öÖ&–æTÆÆ÷vVB‚’"¦F—6&ÆVCÒ'FööÂÓÒw6VÆV7BwÇÂ6VÆV7F–öåFööÄVæ&ÆVE·6VÆV7F–öåFööÄ7F—fUÒ ¢WFFS¦ÖöFVÂ×fÇVSÒ&6†ævU6VÆV7F–öåFööÄÖöFR"óà¢ÆÆ&VÂbÖ–cÒ'6VÆV7D6—&6ÆUFööÂbe²w6VÆV7BrÂv6—&6ÆRuÒæ–æ6ÇVFW2‡FööÂ’"6Æ73Ò'—f÷BÖÖVçR"F—FÆSÒ.hÈ{ºŞYÈ˜[z^X[~XØ®[èNûÈ„552X8ş{JûÈûÈÎKˆâ2jŠhXØ®[èNxºÎz¸²#îXØ®[è@¢Æ–çWBG—SÒ&çVÖ&W""&–ÖÆ&VÃÒ.hÈ{ºŞYÈ˜XØ®[èB"Ö–ãÒ#"¦ÖƒÒ$4•$4ÄUõ$D•U5ôÔ‚"7FWÒ#"§fÇVSÒ&6—&6ÆUFööÅ&F—W2"¦F—6&ÆVCÒ'FööÃÓÓÒv6—&6ÆRr"7G–ÆSÒ'v–GFƒ£FVÒ ¢6†ævSÒ&SÓç¶–b‚6†ævT6—&6ÆUFööÅ&F—W2„çVÖ&W"†RçF&vWBçfÇVR’’–RçF&vWBçfÇVSÖ6—&6ÆUFööÅ&F—W7Ò"óãÂöÆ&VÃà¢ÆF—b6Æ73Ò'76R#ãÂöF—cà¢ÆF—b6Æ73Ò'f–Ww÷'BÖ÷fW&Æ’Ö6öçG&öÇ2"&öÆSÒ&w&÷W"&–ÖÆ&VÃÒ.ŠxnXú>Šhny¹b#à¢Æ'WGFöâ¦&–×&W76VCÒ&f6T÷&–VçFF–öâbf6å6†÷tf6T÷&–VçFF–öâ"¦F—6&ÆVCÒ"6å6†÷tf6T÷&–VçFF–öâ ¢6Æ–6³Ò'FövvÆTf6T÷&–VçFF–öâ"F—FÆSÒ.K¸^j8iú^[Ù>X˜Ş{ÙjÎûÉ®‰9Şˆ›.jÚ>™Ú.8{ª.ˆ›.ˆ8Î™Ú""&–ÖÆ&VÃÒ.™Ú.iÉŞY	j8iúR#ãÄ–6öâæÖSÒ&f6T÷&–VçFF–öâ"óãÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦&–×&W76VCÒ&VFvTÖV7W&Töâbf6å6†÷tVFvTÖV7W&R ¢¦F—6&ÆVCÒ"6å6†÷tVFvTÖV7W&WÇÆ'W7—ÇÂçVÖW&–5G&ç6f÷&Ò ¢6Æ–6³Ò"gòæ†4w&"‚’bb†VFvTÖV7W&TöãÒVFvTÖV7W&Töâ’ ¢&–ÖÆ&VÃÒ.i‹îzK®‹ë™[ò"§F—FÆSÒ&ÖW6ƒòæVFvTÖV7W&T÷fW&Æ“òæ&Æö6·ÇÂ~XéşZx¾{ÙjÎ˜KŠŞ‹ë™[ş[ªnûÉ¾izKúîiKYšy¨Nišî˜	®šnx+’rZéîi{ni‹îzK®{¸şjZéîy¨N˜KŠŞ‹ëXø®y»‹ùî‹ëûÈizXÙ^KØŞ8Y»®Zé®{2şXé{2şjú¾{>K‰NKˆŞh¸nXˆnûÈûÉ¾X[nK¹nˆØz‹şi¨.XÎûÈÎKˆŞXiXZ^ZÙj2r#ãÄ–6öâæÖSÒ&VFvTÖV7W&R"óãÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦&–×&W76VCÒ&VFvTævÆTöâbf6å6†÷tVFvTævÆR ¢¦F—6&ÆVCÒ"6å6†÷tVFvTævÆWÇÆ'W7—ÇÂçVÖW&–5G&ç6f÷&Ò ¢6Æ–6³Ò"gòæ†4w&"‚’bb†VFvTævÆTöãÒVFvTævÆTöâ’ ¢&–ÖÆ&VÃÒ.i‹îzK®‹ëZKŠy""§F—FÆSÒ&ÖW6ƒòæVFvTævÆT÷fW&Æ“òæ&Æö6·ÇÂ~XéşZx¾{ÙjÎ˜KŠŞXøÎ™Ú.‹ëy¨N™ÙîZé®Y	KŠN™Ú.k9^{«şZKŠy.ûÉ¾‹ëyXÂş{«òş™ÙîkX[Ú.izŠû¾i[ûÉ¾KØŞ{ÚîˆØz‹şi¨.XÂr#ãÄ–6öâæÖSÒ&VFvTævÆR"óãÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦&–×&W76VCÒ&f6T&Vöâbf6å6†÷tf6T&V ¢¦F—6&ÆVCÒ"6å6†÷tf6T&VÇÆ'W7—ÇÂçVÖW&–5G&ç6f÷&Ò ¢6Æ–6³Ò"gòæ†4w&"‚’bb†f6T&VöãÒf6T&Vöâ’ ¢&–ÖÆ&VÃÒ.i‹îzK®™Ú.™Ú.zzò"§F—FÆSÒ&ÖW6ƒòæf6T&V÷fW&Æ“òæ&Æö6·ÇÂ~XéşZx¾{ÙjÎy¨NXéşyIşKˆŠy.XÉn˜™Ú.™Ú.zzşûÉ¾Kˆî‹ë™[şX[yJ[˜:‚şK‰nyXÎYÙj~ûÉ¾KØŞ{ÚîˆØz‹şi¨.XÎûÈÎKˆŞXiXZ^ZÙj2r#ãÄ–6öâæÖSÒ&f6T&V"óãÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦&–×&W76VCÒ&f6TævÆTöâbf6å6†÷tf6TævÆR ¢¦F—6&ÆVCÒ"6å6†÷tf6TævÆWÇÆ'W7—ÇÂçVÖW&–5G&ç6f÷&Ò ¢6Æ–6³Ò"gòæ†4w&"‚’bb†f6TævÆTöãÒf6TævÆTöâ’ ¢&–ÖÆ&VÃÒ.i‹îzK®™Ú.Šy""§F—FÆSÒ&ÖW6ƒòæf6TævÆT÷fW&Æ“òæ&Æö6·ÇÂ~XéşZx¾{ÙjÎ˜KŠŞ™Ú.y¨N˜	Šy.x+ZKŠy.ûÈ™ÙîZé®Y	(	3ƒ+ûÈÎ™ÙîX{™Ú.XøŞŠy.ûÈûÉ¾[˜:h‰nK‰nyXÎ8YË®išşŠy.[ªnXÙ^KØŞûÉ¾KØŞ{ÚîˆØz‹şi¨.XÂr#ãÄ–6öâæÖSÒ&f6TævÆR"óãÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦&–×&W76VCÒ&VÆVÖVçD–æFW„öâbf6å6†÷tVÆVÖVçD–æFW‚ ¢¦F—6&ÆVCÒ"6å6†÷tVÆVÖVçD–æFW‡ÇÆ'W7—ÇÂçVÖW&–5G&ç6f÷&Ò ¢6Æ–6³Ò"gòæ†4w&"‚’bb†VÆVÖVçD–æFW„öãÒVÆVÖVçD–æFW„öâ’ ¢&–ÖÆ&VÃÒ.‹>Šù^XX>{J{J.[ÉR"§F—FÆSÒ&ÖW6ƒòæVÆVÖVçD–æFW„÷fW&Æ“òæ&Æö6·ÇÂ~‹>Šù^ûÉ®K¸^i‹îzK®XéşZx¾{ÙjÎ[Ù>X˜Ş˜hºYùşy¨N[{.˜XX>{JXéşyIş{J.[É^ûÉ¾ˆØz‹şi¨.XÎûÈÎ˜xŞh¹>h™Yî{J.[É^Xúşˆ;ŞXùXÉnûÈÎKˆŞXiXZ^ZÙj2r#ãÄ–6öâæÖSÒ&VÆVÖVçD–æFW‚"óãÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦&–×&W76VCÒ'fW'FW„æ÷&ÖÇ4öâbf6å6†÷ufW'FW„æ÷&ÖÇ2 ¢¦F—6&ÆVCÒ"6å6†÷ufW'FW„æ÷&ÖÇ7ÇÆ'W7—ÇÂçVÖW&–5G&ç6f÷&Ò ¢6Æ–6³Ò"gòæ†4w&"‚’bb‡fW'FW„æ÷&ÖÇ4öãÒfW'FW„æ÷&ÖÇ4öâ’ ¢&–ÖÆ&VÃÒ.i‹îzK®šnx+k9^{«ò"F—FÆSÒ.XéşZx¾{ÙjÎy¨NXéşyIşšnx+k9^{«şY	˜xşûÈ‰9Şˆ›.ûÉ¾™ÙîXˆnŠ8"şˆz®Zé®K˜Šy.k9^{«şûÉ¾ˆØz‹şiÉş™{Ni¨.XÎûÈ’#ãÄ–6öâæÖSÒ'fW'FW„æ÷&ÖÂ"óãÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦&–×&W76VCÒ'7Æ—Dæ÷&ÖÇ4öâbf6å6†÷u7Æ—Dæ÷&ÖÇ2 ¢¦F—6&ÆVCÒ"6å6†÷u7Æ—Dæ÷&ÖÇ7ÇÆ'W7—ÇÂçVÖW&–5G&ç6f÷&Ò ¢6Æ–6³Ò"gòæ†4w&"‚’bb‡7Æ—Dæ÷&ÖÇ4öãÒ7Æ—Dæ÷&ÖÇ4öâ’ ¢&–ÖÆ&VÃÒ.i‹îzK®XˆnŠ8.k9^{«ò"F—FÆSÒ.XéşZx¾{ÙjÎXéşyIş˜	Šy.k9^{«şûÈY8{ª.ûÉ¾XÈ^Y
-¾Zéî™˜^ˆz®Zé®K˜Šy.k9^{«şûÉ¾ˆØz‹şiÉş™{Ni¨.XÎûÈ’#ãÄ–6öâæÖSÒ'7Æ—Dæ÷&ÖÂ"óãÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"¦&–×&W76VCÒ&f6Tæ÷&ÖÇ4öâbf6å6†÷tf6Tæ÷&ÖÇ2 ¢¦F—6&ÆVCÒ"6å6†÷tf6Tæ÷&ÖÇ7ÇÆ'W7—ÇÂçVÖW&–5G&ç6f÷&Ò ¢6Æ–6³Ò"gòæ†4w&"‚’bb†f6Tæ÷&ÖÇ4öãÒf6Tæ÷&ÖÇ4öâ’ ¢&–ÖÆ&VÃÒ.i‹îzK®™Ú.k9^{«ò"F—FÆSÒ.i‹îzK®XéşZx¾{ÙjÎy¨NXéşyIş™Ú.k9^{«şY	˜xşûÈK‰nyXÎ™[ş[ªnûÈÎXzKÙ^ˆØz‹şiÉş™{Ni¨.XÎûÈÎKˆŞXiXZ^ZÙj>ûÈ’#ãÄ–6öâæÖSÒ&f6Tæ÷&ÖÂ"óãÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—BrbfÖöFSÓÓÒvbr"G—SÒ&'WGFöâ"6Æ73Ò'f–Ww÷'BÖæF—fRÖVFvR×FövvÆR ¢¦&–×&W76VCÒ&f6T6VçFW$öâ ¢¦F—6&ÆVCÒ"6å6†÷tf6T6VçFW'ÇÇ‡&—ÇÇ6†F–ærÓÒu4ôÄ”BwÇÆ'W7—ÇÇ&Wf–Wv–æwÇÂçVÖW&–5G&ç6f÷&Ò ¢&–ÖÆ&VÃÒ.i‹îzK®™Ú.KŠŞ[ø>ûÈZéî[ø>ûÈ’ ¢§F—FÆSÒ'‡&“ò~z›ş˜ş˜hº[Ë®X‹ni‹îzK®XúşjZéîy¨NXéşZx¾™Ú.KŠŞ[ø>ûÉ¾KùŞhÈZéî[ø>KŠŞ[ø>Šëî{Úâs§6†F–ærÓÒu4ôÄ”Bsò~Zéî[ø>jŠ[ÈşiJşhÈxºÎz¸¾™Ú.KŠŞ[ø>Šëî{Úâs¢6å6†÷tf6T6VçFW#ò~XéşZx¾™Ú.KŠŞ[ø>i[hÚîiÊ®jZéâs¢~i‹îzK®XéşZx¾™Ú.KŠŞ[ø>ûÈ„&ÆVæFW"6VçFW.ûÉ¾Zéî[ø>˜îhÊyIşiXûÉ¾K¸^{Ùš^i‹îzK®ûÈÎKˆŞXiXZ^ZÙj>ûÈ’r ¢6Æ–6³Ò&6å6†÷tf6T6VçFW"bbgòæ†4w&"‚’bb†f6T6VçFW$öãÒf6T6VçFW$öâ’#îKŠŞ[ø3Âö'WGFöãà¢Æ'WGFöâ¦&–×&W76VCÒ&w&–B"6Æ–6³Ò&w&–CÒw&–B"F—FÆSÒ.{ÙjÂ"&–ÖÆ&VÃÒ.{ÙjÎŠhny¹b#ãÄ–6öâæÖSÒ&w&–B"óãÂö'WGFöãà¢Æ'WGFöâ¦&–×&W76VCÒ'v—&R"6Æ–6³Ò'v—&SÒv—&R"§F—FÆSÒ&F—7Æ“ÓÓÒvVF—BrbfæF—fTVFvT÷fW&Æ“ò~XzKÙ^[ˆ>{«şŠhny¹nûÉ¾‹ëj~Šë˜x~yJXéşyIşZInYÈûÈÎhê^{ÉŞûÉîX	.Šy.iØ>˜xŞûÉîh©yy^ûÉî™I‹ë’s¢~XzKÙ^[ˆ>{«şŠhny¹nûÉ¾iz~Šø®ijŞˆ›.ûÉ®™Ù.ˆ›.™I‹ë8{ª.ˆ›%Unhê^{ÉŞ8{J¾ˆ›.™I‹ëûÈ¾hê^{ÉŞûÉ¾iÊ®j~™I‹ë’şhê^{ÉŞy¨N‹ëY8{ª.h©yy^8‰9Şˆ›.X	.Šy.iØ>˜xŞ8"r"&–ÖÆ&VÃÒ.{«şjb#ãÄ–6öâæÖSÒ'7F6²"óãÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"G—SÒ&'WGFöâ"6Æ73Ò'f–Ww÷'BÖæF—fRÖVFvR×FövvÆR"¦&–×&W76VCÒ&æF—fTVFvT÷fW&Æ’ ¢&–ÖÆ&VÃÒ.XéşyIş‹ëj~ŠëZInYÈ‚"¦F—6&ÆVCÒ&'W7—ÇÇ&Wf–Wv–æwÇÂçVÖW&–5G&ç6f÷&Ò ¢F—FÆSÒ.XéşyIş‹ëj~ŠëZInYÈûÈ‹ë˜hº8šnx+zºşx+k‰Xù8kK¾Xª‚ş˜KŠŞ™Ú.y¨NY‹ëXh^{«şûÈûÉ¾X[>™zŞXúşh.ZHŞiz~ZHŞY{J¾Šø®ijŞ8.Xú®iKXù[Ù>X˜Ş{Ùš^i‹îzK®ûÈÎKˆŞXiXZ^ZÙj>8" ¢6Æ–6³Ò"gòæ†4w&"‚’bb†æF—fTVFvT÷fW&Æ“ÒæF—fTVFvT÷fW&Æ’’#î‹ëj~ŠëÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"G—SÒ&'WGFöâ"6Æ73Ò'f–Ww÷'BÖæF—fRÖVFvR×FövvÆR ¢¦&–×&W76VCÒ&æF—fTVFvT7&V6Rbf6å6†÷tæF—fTVFvT7&V6R ¢¦F—6&ÆVCÒ"6å6†÷tæF—fTVFvT7&V6WÇÆ'W7—ÇÇ&Wf–Wv–æwÇÂçVÖW&–5G&ç6f÷&Ò ¢&–ÖÆ&VÃÒ.i‹îzK®‹ëh©yyR ¢§F—FÆSÒ"æF—fTVFvT÷fW&Æ“ò~K¸^XéşyIş‹ëj~ŠëjŠ[ÈşiJşhÈxºÎz¸¾h©yy^i‹îzK¢s¢6å6†÷tæF—fTVFvT7&V6Sò~XéşZx¾‹ëh©yy^i[hÚîiÊ®jZéâs¢~i‹îzK®XéşZx¾‹ëh©yy^ûÈ„&ÆVæFW"7&V6W>ûÉ¾šnx+h©yy^yKxºÎz¸¾XéşyIşx+Šhny¹ni‹îzK®ûÈÎKˆŞXù~jÚN[ÈX[>[ÛY8ŞûÉ¾KˆŞXiXZ^ZÙj>ûÈ’r ¢6Æ–6³Ò&6å6†÷tæF—fTVFvT7&V6Rbbgòæ†4w&"‚’bb†æF—fTVFvT7&V6SÒæF—fTVFvT7&V6R’#îh©yySÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"G—SÒ&'WGFöâ"6Æ73Ò'f–Ww÷'BÖæF—fRÖVFvR×FövvÆR ¢¦&–×&W76VCÒ&æF—fTVFvU6†'bf6å6†÷tæF—fTVFvU6†' ¢¦F—6&ÆVCÒ"6å6†÷tæF—fTVFvU6†'ÇÆ'W7—ÇÇ&Wf–Wv–æwÇÂçVÖW&–5G&ç6f÷&Ò ¢&–ÖÆ&VÃÒ.i‹îzK®™I‹ë’ ¢§F—FÆSÒ"æF—fTVFvT÷fW&Æ“ò~K¸^XéşyIş‹ëj~ŠëjŠ[ÈşiJşhÈxºÎz¸¾™I‹ëi‹îzK¢s¢6å6†÷tæF—fTVFvU6†'ò~XéşZx¾™I‹ëi[hÚîiÊ®jZéâs¢~i‹îzK®XéşZx¾™I‹ëûÈ„&ÆVæFW"6†'ûÉ¾KˆŞKúîiK‹ë[îh
-~ûÉ¾K¸^{Ùš^i‹îzK®ûÈÎKˆŞXiXZ^ZÙj>ûÈ’r ¢6Æ–6³Ò&6å6†÷tæF—fTVFvU6†'bbgòæ†4w&"‚’bb†æF—fTVFvU6†'ÒæF—fTVFvU6†'’#î™I‹ë“Âö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"G—SÒ&'WGFöâ"6Æ73Ò'f–Ww÷'BÖæF—fRÖVFvR×FövvÆR ¢¦&–×&W76VCÒ&æF—fTVFvT&WfVÅvV–v‡Bbf6å6†÷tæF—fTVFvT&WfVÅvV–v‡B ¢¦F—6&ÆVCÒ"6å6†÷tæF—fTVFvT&WfVÅvV–v‡GÇÆ'W7—ÇÇ&Wf–Wv–æwÇÂçVÖW&–5G&ç6f÷&Ò ¢&–ÖÆ&VÃÒ.i‹îzK®‹ëX	.Šy.iØ>˜xÒ ¢§F—FÆSÒ"æF—fTVFvT÷fW&Æ“ò~K¸^XéşyIş‹ëj~ŠëjŠ[ÈşiJşhÈxºÎz¸¾X	.Šy.iØ>˜xŞi‹îzK¢s¢6å6†÷tæF—fTVFvT&WfVÅvV–v‡Cò~XéşZx¾‹ëX	.Šy.iØ>˜xŞi[hÚîiÊ®jZéâs¢~i‹îzK®XéşZx¾‹ëX	.Šy.iØ>˜xŞûÈ„&ÆVæFW"&WfVÎûÉ¾KˆŞ[ÛY8Şh©yy^8™I‹ë8hê^{ÉŞh‰n˜XË®ûÉ¾K¸^{Ùš^i‹îzK®ûÈÎKˆŞXiXZ^ZÙj>ûÈ’r ¢6Æ–6³Ò&6å6†÷tæF—fTVFvT&WfVÅvV–v‡Bbbgòæ†4w&"‚’bb†æF—fTVFvT&WfVÅvV–v‡CÒæF—fTVFvT&WfVÅvV–v‡B’#îX	.Šy.iØ>˜xÓÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"G—SÒ&'WGFöâ"6Æ73Ò'f–Ww÷'BÖæF—fRÖVFvR×FövvÆR ¢¦&–×&W76VCÒ&æF—fTVFvU6VÒbf6å6†÷tæF—fTVFvU6VÒ ¢¦F—6&ÆVCÒ"6å6†÷tæF—fTVFvU6V×ÇÆ'W7—ÇÇ&Wf–Wv–æwÇÂçVÖW&–5G&ç6f÷&Ò ¢&–ÖÆ&VÃÒ.i‹îzK¢Ubhê^{ÉÒ ¢§F—FÆSÒ"æF—fTVFvT÷fW&Æ“ò~K¸^XéşyIş‹ëj~ŠëjŠ[ÈşiJşhÈxºÎz¸²Ubhê^{ÉŞi‹îzK¢s¢6å6†÷tæF—fTVFvU6VÓò~XéşZx²Ubhê^{ÉŞi[hÚîiÊ®jZéâs¢~i‹îzK®XéşZx²Ubhê^{ÉŞûÈ„&ÆVæFW"6V×>ûÉ¾KˆŞKúîiK’Ubh‰n‹ë[îh
-~ûÉ¾K¸^{Ùš^i‹îzK®ûÈÎKˆŞXiXZ^ZÙj>ûÈ’r ¢6Æ–6³Ò&6å6†÷tæF—fTVFvU6VÒbbgòæ†4w&"‚’bb†æF—fTVFvU6VÓÒæF—fTVFvU6VÒ’#îhê^{ÉÓÂö'WGFöãà¢ÂöF—cà¢ÆÆ&VÂbÖ–cÒ&F—7Æ“ÓÓÒvVF—Brbb†VFvTÖV7W&Töâbf6å6†÷tVFvTÖV7W&WÇÆf6T&Vöâbf6å6†÷tf6T&VÇÆVFvTævÆTöâbf6å6†÷tVFvTævÆWÇÆf6TævÆTöâbf6å6†÷tf6TævÆR’"6Æ73Ò'—f÷BÖÖVçR"F—FÆSÒ.‹ë™[ş8‹ëZKŠy.8™Ú.™Ú.zzşKˆî™Ú.Šy.X[yJkX¾˜xşYÙj~z›®™{NûÉ¾K¸^iKXù{Ùš^i‹îzK¢#à¢Ç6VÆV7B¦&–ÖÆ&VÃÒ&ÖV7W&VÖVçE76TÆ&VÂ"§fÇVSÒ&VFvTÖV7W&U76R"¦F—6&ÆVCÒ&'W7—ÇÂçVÖW&–5G&ç6f÷&Ò ¢6†ævSÒ&SÓç¶–b‚gòæ†4w&"‚’–VFvTÖV7W&U76SÖRçF&vWBçfÇVS¶VÇ6RRçF&vWBçfÇVSÖVFvTÖV7W&U76WÒ#à¢Æ÷F–öâfÇVSÒ$Äô4Â#ç·¶ÖV7W&VÖVçE76TÆ&VÂç&WÆ6R‚~kX¾˜xşYÙj~z›®™{BrÂrr—ÇÂ~kX¾˜xòw×ŞûÉ®[˜:ƒÂö÷F–öããÆ÷F–öâfÇVSÒ$tÄô$Â#ç·¶ÖV7W&VÖVçE76TÆ&VÂç&WÆ6R‚~kX¾˜xşYÙj~z›®™{BrÂrr—ÇÂ~kX¾˜xòw×ŞûÉ®K‰nyXÃÂö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢ÆÆ&VÂbÖ–cÒ&F—7Æ“ÓÓÒvVF—Brbb‡6†÷tf6Tæ÷&ÖÄÆVæwF‡ÇÇ6†÷ufW'FW„æ÷&ÖÄÆVæwF‡ÇÇ6†÷u7Æ—Dæ÷&ÖÄÆVæwF‚’"6Æ73Ò'—f÷BÖÖVçR ¢F—FÆSÒ.šnx+8XˆnŠ8.8™Ú.k9^{«şX[yJK‰nyXÎ™[ş[ªnûÈ„&ÆVæFW.XÙ^KØŞûÈûÉ¾K¸^{Ùš^i‹îzK®ûÈÎKˆŞKùŞZÙûÉ¾ˆØz‹şiÉş™{Ni¨.XÂ#îk9^{«ş™[ş[ª`¢Æ–çWB¦&–ÖÆ&VÃÒ&æ÷&ÖÄÆVæwF„Æ&VÂ"G—SÒ&çVÖ&W""¦Ö–ãÒ$d4Uôäõ$ÔÅôÄTäuD…ôÔ”â"¦ÖƒÒ$d4Uôäõ$ÔÅôÄTäuD…ôÔ‚"7FWÒ&ç’ ¢§fÇVSÒ&f6Tæ÷&ÖÄÆVæwF‚"¦F—6&ÆVCÒ&'W7—ÇÂçVÖW&–5G&ç6f÷&Ò"6†ævSÒ&6†ævTf6Tæ÷&ÖÄÆVæwF‚"7G–ÆSÒ'v–GFƒ£Bã†VÒ#à¢ÂöÆ&VÃà¢Æ'WGFöâbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"6Æ73Ò'f–Ww÷'B×‡&’×FövvÆR"¦&–×&W76VCÒ'‡&’"&–ÖÆ&VÃÒ.z›ş˜ş˜hº’"F—FÆSÒ.z›ş˜ş˜hº’ÇBµ¢"6Æ–6³Ò'‡&“Ò‡&’#ãÄ–6öâæÖSÒ'‡&’"óãÂö'WGFöãà¢Æ'WGFöâ6Æ73Ò'6†FRÖÖVçR×G&–vvW""6Æ–6³Ò&÷Vå6†FTÖVçR‚FWfVçBæ7W'&VçEF&vWB’"¦F—6&ÆVCÒ&–ä6ÖW&ÇÇ&Wf–Wv–ær"&–ÖÆ&VÃÒ.ŠxnXú>yØˆ›""F—FÆSÒ.ŠxnXú>yØˆ›.š[ÎˆùÎXÙR¢#å£Âö'WGFöãà¢ÆF—b6Æ73Ò'f–Ww÷'B×6†F–ær×7G&—"&öÆSÒ&w&÷W"&–ÖÆ&VÃÒ.ŠxnXú>yØˆ›.jŠ[Èò#à¢Æ'WGFöâbÖf÷#Ò'6Æ÷B–â6†FU6Æ÷G2"¦¶W“Ò'6Æ÷BçfÇVR"G—SÒ&'WGFöâ"6Æ73Ò'6†FRÖÖöFR"¦6Æ73Ò"w6†FRÖÖöFRÒr·6Æ÷BçfÇVRçFôÆ÷vW$66R‚’ ¢¦&–ÖÆ&VÃÒ'6Æ÷BæÆ&VÂ"¦&–×&W76VCÒ'6Æ÷BæVæ&ÆVC÷6†F–æsÓÓ×6Æ÷BçfÇVS§VæFVf–æVB ¢§F—FÆSÒ'6Æ÷BæÆ&VÂ²‡6Æ÷BæVæ&ÆVCòrs¢~ûÈiÊ®ZéîxëûÈ’r’ ¢¦F—6&ÆVCÒ"6Æ÷BæVæ&ÆVGÇÆ–ä6ÖW&ÇÇ&Wf–Wv–æwÇÆ'W7—ÇÂçVÖW&–5G&ç6f÷&×ÇÇFööÃÓÓÒv&÷‚wÇÇFööÃÓÓÒvÆö÷wÇÂgòæ†4w&"‚’ ¢6Æ–6³Ò'6Æ÷BæVæ&ÆVBbb–ä6ÖW&bb&Wf–Wv–ærbb'W7’bbçVÖW&–5G&ç6f÷&ÒbgFööÂÓÒv&÷‚rbgFööÂÓÒvÆö÷rbbgòæ†4w&"‚’bg6WE6†F–ær‡6Æ÷BçfÇVR’#à¢Ä–6öâ¦æÖSÒ'µt•$Te$ÔS¢w6†FUv—&RrÅ4ôÄ”C¢w6†FU6öÆ–BrÄÔDU$”Ã¢w6†FTÖFW&–ÂrÅ$TäDU$TC¢w6†FU&VæFW&VBwÕ·6Æ÷BçfÇVUÒ"óà¢Âö'WGFöãà¢ÄF–Æöu&ö÷B¦÷VãÒ'6öÆ–D6öÆ÷$÷Vâ"WFFS¦÷VãÒ'6WE6öÆ–D6öÆ÷$÷Vâ#à¢ÄF–ÆöuG&–vvW"6Æ73Ò'7V&R6†FR×6WGF–æw2×G&–vvW""¦F—6&ÆVCÒ"6ä÷Vå6öÆ–D6öÆ÷%6WGF–æw2"&–ÖÆ&VÃÒ.Zéî[ø>š)Îˆ›.Šëî{Úâ"F—FÆSÒ.Zéî[ø>š)Îˆ›.Šëî{ÚîûÈ™ÙîiÙ‹Jk‹.iù>ûÈ’#ãÄ–6öâæÖSÒ&6†Wg&öâ"§6—¦SÒ#""óãÂôF–ÆöuG&–vvW#à¢ÄF–Æöu÷'FÃãÄF–Æöt÷fW&Æ’6Æ73Ò'fV–Â6öÆ–BÖ6öÆ÷"×fV–Â"óà¢ÄF–Æöt6öçFVçB6Æ73Ò&†VÇ6†FRÖÆ—7B6öÆ–BÖ6öÆ÷"ÖF–Æör#à¢ÄF–ÆöuF—FÆSîZéî[ø>š)Îˆ›.Šëî{ÚãÂôF–ÆöuF—FÆSà¢ÄF–ÆötFW67&—F–öãîK¸^iKXù{Ùš^Zéî[ø>ŠxnXú>ûÈÎKˆŞXiXZR&ÆVæFW"ZÙj>8#ÂôF–ÆötFW67&—F–öãà¢Ç6Æ73Ò'6öÆ–BÖ6öÆ÷"×&÷r#ãÆÆ&VÃîZéî[ø>š)Îˆ›.{¾Yè°¢Ç6VÆV7B&–ÖÆ&VÃÒ.Zéî[ø>š)Îˆ›.{¾Yè²"§fÇVSÒ'6öÆ–D6öÆ÷%G—R"6†ævSÒ'6WE6öÆ–D6öÆ÷%G—R#à¢Æ÷F–öâfÇVSÒ%4”ätÄR#îXÙ^ˆ›.ûÈxˆ›.ûÈ“Âö÷F–öãà¢Æ÷F–öâfÇVSÒ$ÔDU$”Â#îiÙ‹Ji‹îzK®ˆ›#Âö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃãÂ÷à¢Ç6Æ73Ò&†–çB#ç··6öÆ–D6öÆ÷%&V6öç×ÓÂ÷à¢ÄF–Æöt6Æ÷6R2Ö6†–ÆCãÆ'WGFöâG—SÒ&'WGFöâ#îX[>™zÓÂö'WGFöããÂôF–Æöt6Æ÷6Sà¢ÂôF–Æöt6öçFVçCà¢ÂôF–Æöu÷'FÃà¢ÂôF–Æöu&ö÷Cà¢ÂöF—cà¢Æ'WGFöâ6Æ–6³Ò'FövvÆU&ö¦V7F–öâ"F—FÆSÒ.˜şŠxnûÈşjÚ>KªB#ç··&ö¦V7F–öãÓÓÒwW'7sò~˜şŠxbs¢~jÚ>KªBw×ÓÂö'WGFöãà¢ÂöF—cà¢ÆF—b6Æ73Ò&6çf6&V"¦6Æ73Ò'²w6–FV&"×f—6–&ÆRs§6†÷uf–Ww÷'E6–FV&'Ò"§7G–ÆSÒ'²rÒÖÖöFVÂ×6–FV&"×6—¦Rs§f–Ww÷'E&Vv–öç2çv–GF‚²w‚wÒ#à¢ÆF—b6Æ73Ò'f–Wr"&VcÒ&†÷7B"ö–çFW&F÷vâæ6GW&SÒ&6æ6VÄÖFW&–Å6Æ÷E&VDg&öÕf–Ww÷'B"¶W–F÷vâæ6GW&SÒ&6æ6VÄÖFW&–Å6Æ÷E&VDg&öÕf–Ww÷'B"ö–çFW&Ö÷fSÒ'&VÖVÖ&W%6æö–çFW""ö–çFW&ÆVfSÒ&6ÆV%6æö–çFW"#ãÂöF—cà¢ÆF—bbÖ–cÒ'6†F–æsÓÓÒtÔDU$”Âr"6Æ73Ò&ÖFW&–Â×&Wf–Wr×7FGW2"&öÆSÒ'7FGW2"§F—FÆSÒ&ÖFW&–Å&Wf–WtÖW76vR ¢7G–ÆSÒ'÷6—F–öã¦'6öÇWFS¶ÆVgC£‡ƒ¶&÷GFöÓ£‡ƒ¶Ö‚×v–GFƒ£sRS·ö–çFW"ÖWfVçG3¦æöæS·¢Ö–æFWƒ£C¶&6¶w&÷VæC¢3#ƒ#ƒ#†F3·FF–æs£7‚gƒ¶6öÆ÷#¢6VVS¶föçB×6—¦S£ƒ¶&÷&FW"×&F—W3£7‚#â·¶ÖFW&–Å&Wf–WtÖW76vWÇÂ~iÙ‹Jš(NŠxi¨.Y¹î˜XéşZx¾Š™Ú"w×ÒÂöF—cà¢ÄG&÷F÷väÖVçU&ö÷BbÖÖöFVÃ¦÷VãÒ&ÖW6„6öçFW‡D÷Vâ#à¢ÄG&÷F÷väÖVçUG&–vvW"2Ö6†–ÆCà¢Æ'WGFöâ6Æ73Ò&ÖW6‚Ö6öçFW‡BÖæ6†÷""G—SÒ&'WGFöâ"F&–æFWƒÒ"Ó"§7G–ÆSÒ&ÖW6„6öçFW‡E7G–ÆR"&–ÖÆ&VÃÒ.{Én‹é{ÙjÎKˆ®Kˆ¾ih~ˆùÎXÙR#ãÂö'WGFöãà¢ÂôG&÷F÷väÖVçUG&–vvW#à¢ÄG&÷F÷väÖVçU÷'FÃà¢ÄG&÷F÷väÖVçT6öçFVçB&–ÖÆ&VÃÒ.{Én‹é{ÙjÎKˆ®Kˆ¾ih~ˆùÎXÙR"6Æ73Ò'÷ÖW6‚Ö6öçFW‡BÖÖVçR"6–FSÒ&&÷GFöÒ"Æ–vãÒ'7F'B ¢§6–FRÖöfg6WCÒ#""¦6öÆÆ—6–öâÖ&÷VæF'“Ò&†÷7BÇÂVæFVf–æVB"¦6öÆÆ—6–öâ×FF–æsÒ#‚"6Æ÷6RÖWFòÖfö7W3Ò&6öçFW‡E&WGW&äfö7W2#à¢ÄG&÷F÷väÖVçTÆ&VÂ6Æ73Ò&ÖW6‚Ö6öçFW‡B×F—FÆR#ç·¶ÖW6„6öçFW‡EF—FÆW×ÓÂôG&÷F÷väÖVçTÆ&VÃà¢ÄG&÷F÷väÖVçT—FVÒbÖf÷#Ò&—FVÒ–âÖW6„6öçFW‡D—FV×2"¦¶W“Ò&—FVÒæ–B"¦F—6&ÆVCÒ"—FVÒæVæ&ÆVB ¢6VÆV7CÒ&ÆVæ6„ÖW6„6öçFW‡B†—FVÒæ–B’#ç·¶—FVÒæÆ&VÇ×ÒÆ¶&BbÖ–cÒ&—FVÒç6†÷'F7WB#ç·¶—FVÒç6†÷'F7WG×ÓÂö¶&CãÂôG&÷F÷väÖVçT—FVÓà¢ÂôG&÷F÷väÖVçT6öçFVçCà¢ÂôG&÷F÷väÖVçU÷'FÃà¢ÂôG&÷F÷väÖVçU&ö÷Cà¢Åf–Ww÷'D–æfò§f–WsÒ&6ÖW&"§&ö¦V7F–öãÒ'&ö¦V7F–öâ"¦–âÖ6ÖW&Ò&–ä6ÖW&"¦6ÖW&ÖæÖSÒ&g&ÖT6ÖW&òææÖWÇÂrr"¦6ÖW&×G—SÒ&g&ÖT6ÖW&òçG—WÇÂrr ¢¦Æö6ÃÒ"Æö6ÅF&vWB"§&Wf–Wv–æsÒ'&Wf–Wv–ær"¦VF—F–æsÒ&F—7Æ“ÓÓÒvVF—Br"§66VæRÖæÖSÒ'7FFSòç66VæWÇÂrr ¢¦g&ÖSÒ'6†÷väg&ÖSóò‡7FFSòçF–ÖVÆ–æS÷7FFRçF–ÖVÆ–æRæg&ÖR²‡7FFRçF–ÖVÆ–æRç7V&g&ÖSóó“¦çVÆÂ’"¦7F—fRÖæÖSÒ&7F—fTæÖWÇÂrr"¦7F—fR×6VÆV7FVCÒ"–6¶VDæÖR#à¢ÄÖW6…w&—FTæ÷F–6R¦æ÷F–6SÒ&ÖW6…&VFöæÇ”æ÷F–6R"f&–çCÒ'f–Ww÷'B"óà¢Âõf–Ww÷'D–æfóà¢ÆF—bbÖ–cÒ&–ä6ÖW&"6Æ73Ò'G&–Ò×FööÇ2"&–ÖÆ&VÃÒ.K¸^‹>i[NXùnišşyK¾jb#à¢Æ'WGFöâ&–ÖÆ&VÃÒ.{Ê[şyK¾jb"6Æ–6³Ò'gòæf–ÆÔ7F–öâƒóã"’#î(‰#Âö'WGFöãà¢Æ'WGFöâ&–ÖÆ&VÃÒ.iKîZJ~yK¾jb"6Æ–6³Ò'gòæf–ÆÔ7F–öâƒã"’#â³Âö'WGFöãà¢Æ'WGFöâ&–ÖÆ&VÃÒ.˜xŞ{ÚîyK¾jb"6Æ–6³Ò'gòæf–ÆÔ7F–öâ‚w&W6WBr’#î˜.[©CÂö'WGFöãà¢ÂöF—cà¢ÆF—b6Æ73Ò'FööÇ6Fö6²"bÖ–cÒ'f–Ww÷'E&Vv–öç2çFööÆ&"bb–ä6ÖW&bb&Wf–Wv–ær"&–ÖÆ&VÃÒ.ŠxnXú>[z^X[~jò#à¢Å6VÆV7F–öåFööÄw&÷W¦7F—fSÒ'6VÆV7F–öåFööÄ7F—fR"¦Væ&ÆVCÒ'6VÆV7F–öåFööÄVæ&ÆVB"6VÆV7CÒ'7v—F6…6VÆV7F–öåFööÂ"óà¢ÇFV×ÆFRbÖ–cÒ&F—7Æ“ÓÓÒvö&¦V7Br#à¢Æ'WGFöâG—SÒ&'WGFöâ"¦F—6&ÆVCÒ"6åÆ6T7W'6÷'ÇÇFööÂÓÒw6VÆV7Br"6Æ–6³Ò&VF—D7W'6÷$F–Æör"&–ÖÆ&VÃÒ#4Bk‹j~YÙj~[z^X[r"F—FÆSÒ#4Bk‹j~ûÉ®‹é>XZ^K‰nyXÎYÙj~ûÈ…6†–gB¾Xû>™JîXúşiKî{Úîk‹j~ûÈ’#ãÄ–6öâæÖSÒ&7W'6÷""óãÂö'WGFöãà¢Æ'WGFöâ6Æ73Ò'FööÆ&"Öw&÷W×7F'B"G—SÒ&'WGFöâ"¦F—6&ÆVCÒ"ö&¦V7Dw&$VÆ–v–&ÆR‚’"¦&–×&W76VCÒ'FööÃÓÓÒvÖ÷fRr"6Æ–6³Ò'FööÃÒvÖ÷fRr ¢&–ÖÆ&VÃÒ.z{¾XªZû‹ûÈK‰nyXÎ‹ÛNh˜¾iøNûÈ’"§F—FÆSÒ&ÖW6ƒòæö&¦V7Dw&$&Æö6·ÇÂ~z{¾Xª[z^X[~ûÉ®h¹nXªK‰nyXÂ‚õ’õ¢‹ÛNh˜¾iøNûÈÎiÛî[ÈzîŠêNûÈÄW62XùnkhûÉ´âKê~jşh‰n[îh
-~KŠŞ‹é>XZ^YÙjrr#ãÄ–6öâæÖSÒ&Ö÷fR"óãÂö'WGFöãà¢Æ'WGFöâG—SÒ&'WGFöâ"¦F—6&ÆVCÒ"ö&¦V7Dw&$VÆ–v–&ÆR‚w&÷FFRr’"¦&–×&W76VCÒ'FööÃÓÓÒw&÷FFRr"6Æ–6³Ò'FööÃÒw&÷FFRr ¢&–ÖÆ&VÃÒ.ix¾‹ÚÎZû‹ûÈK‰nyXÎ‹ÛNYÈnxêşûÈ’"§F—FÆSÒ&ÖW6ƒòæö&¦V7E&÷FFT&Æö6·ÇÂ~ix¾‹ÚÎ[z^X[~ûÉ®h¹nXªK‰nyXÂ‚õ’õ¢h‰nZInKê~ŠxnY	YÈnxêşûÈÎ{¹^xšKÙ>Xéşx+ûÈÎiÛî[ÈzîŠêNûÈÄW62XùnkhûÉ´âKê~jşh‰n[îh
-~KŠŞ‹é>XZ^Šy.[ªbr#ãÄ–6öâæÖSÒ'&÷FFR"óãÂö'WGFöãà¢Æ'WGFöâG—SÒ&'WGFöâ"¦F—6&ÆVCÒ"ö&¦V7Dw&$VÆ–v–&ÆR‚w66ÆRr’"¦&–×&W76VCÒ'FööÃÓÓÒw66ÆRr"6Æ–6³Ò&7F—fFTö&¦V7E66ÆUFööÂ ¢&–ÖÆ&VÃÒ.{ÊiKîZû‹ûÈK‰nyXÎ‹ÛNh˜¾iøNûÈ’"§F—FÆSÒ&ö&¦V7E66ÆUFööÅF—#ãÄ–6öâæÖSÒ'66ÆR"óãÂö'WGFöãà¢Å&–Ö—F—fUÆ6VÖVçEFööÄw&÷W¦Væ&ÆVCÒ&7V&UÆ6VÖVçDf–Æ&ÆR"¦7F—fSÒ&7F—fU&–Ö—F—fUÆ6VÖVçB"¦g&öçB×f–WsÒ&6ÖW&ÓÓÒvg&öçBr"§&–v‡B×f–WsÒ&6ÖW&ÓÓÒw6–FRr"¦&6²×f–WsÒ&6ÖW&ÓÓÒv&6²r"¦ÆVgB×f–WsÒ&6ÖW&ÓÓÒvÆVgBr"¦&÷GFöÒ×f–WsÒ&6ÖW&ÓÓÒv&÷GFöÒr"¦ö&¦V7BÖ¶–æG3Ò&ö&¦V7E&–Ö—F—fUÆ6VÖVçD¶–æG2"'VãÒ&7F—fFT7V&UÆ6VÖVçB"óà¢Â÷FV×ÆFSà¢ÇFV×ÆFRbÖVÇ6Sà¢Æ'WGFöâ6Æ73Ò'FööÆ&"Öw&÷W×7F'B"¦&–×&W76VCÒ'FööÃÓÓÒvÖ÷fRr"¦F—6&ÆVCÒ"w&—F&ÆR"6Æ–6³Ò'6WEFööÂ‚vÖ÷fRr’"&–ÖÆ&VÃÒ.z{¾Xªh˜¾iøB"F—FÆSÒ.z{¾Xª‚r#ãÄ–6öâæÖSÒ&Ö÷fR"óãÂö'WGFöãà¢Æ'WGFöâ¦&–×&W76VCÒ'FööÃÓÓÒw&÷FFRr"¦F—6&ÆVCÒ"VF—DÆ–æV%FööÄf–Æ&ÆR"6Æ–6³Ò&7F—fFTVF—DÆ–æV%FööÂ‚w&÷FFRr’ ¢&–ÖÆ&VÃÒ.{Én‹éix¾‹ÚÎûÈK‰nyXÎ‹ÛNYÈnxêşûÈ’"F—FÆSÒ.XXY
-şyJûÈÎXhŞ˜Xùn{ÙjÎXX>{JûÉ®h¹nXªK‰nyXÂ‚õ’õ¢YÈnxêşûÈÎ{¹^˜hºKŠŞ[ø>h‰c4Nk‹j~ûÉ¾iÛî[ÈzîŠêNûÈÄW6>Xùnkh8.[˜:‹ÛNKÛşyJ‚"Yî‹ùî{ºŞhÈKŠNjÊ‹ÛN™Jâ#ãÄ–6öâæÖSÒ'&÷FFR"óãÂö'WGFöãà¢Æ'WGFöâ¦&–×&W76VCÒ'FööÃÓÓÒw66ÆRr"¦F—6&ÆVCÒ"VF—DÆ–æV%FööÄf–Æ&ÆR"6Æ–6³Ò&7F—fFTVF—DÆ–æV%FööÂ‚w66ÆRr’ ¢&–ÖÆ&VÃÒ.{Én‹é{ÊiKîûÈK‰nyXÎ‹ÛNh˜¾iøNûÈ’"F—FÆSÒ.XXY
-şyJûÈÎXhŞ˜Xùn{ÙjÎXX>{JûÉ®y›Şˆ›.KŠŞ[ø>YØ~XÈ{ÊiKîûÈÎK‰nyXÂ‚õ’õ¢h˜¾iøNXúş‹z‹ø~iê.‹ÛN‹ù¾ŠÎ[ŠnzÊnXû~{ÊiKîûÉ¾iJşhÈ˜hºKŠŞ[ø>h‰c4Nk‹j~ûÈÎiÛî[ÈzîŠêN8.[˜:‹ÛNKÛşyJ‚2Yî‹ùî{ºŞhÈKŠNjÊ‹ÛN™Jâ#ãÄ–6öâæÖSÒ'66ÆR"óãÂö'WGFöãà¢ÄW‡G'VFUFööÄw&÷W6Æ73Ò'FööÆ&"Öw&÷W×7F'B"¦7F—fSÒ'FööÃÓÓÒvW‡G'VFRr"¦ÖVçRÖVæ&ÆVCÒ&W‡G'VFTw&÷WÖVçTVæ&ÆVB ¢¦Væ&ÆVCÒ&W‡G'VFTw&÷WVæ&ÆVB"§&V6öç3Ò&W‡G'VFTw&÷W&V6öç2"'VãÒ''VäW‡G'VFTw&÷W"óà¢Æ'WGFöâ¦&–×&W76VCÒ'FööÃÓÓÒv–ç6WBr"¦F—6&ÆVCÒ"–ç6WEFööÄf–Æ&ÆWÇÆ–ç6WD7F—fR"6Æ–6³Ò&7F—fFT–ç6WEFööÂ ¢&–ÖÆ&VÃÒ.Xh^hù.˜™Ú.ûÈY	Xh^h˜¾iøNûÈ’"F—FÆSÒ.XXY
-şyJûÈÎXhŞx+X{¾XÙ^KŠ®XúşŠxKŠ^jÎX{[›>™Ú.ûÉ®h¹nXª›¸Nˆ›.xêşY	KŠŞ[ø>Xh^hù.ûÈÎiÛî[ÈzîŠêNûÈÄW6>XùnkhûÉ¾ZI®™Ú.Y(Îi[XÎKÛşyJ‚’h‰nxëiÈˆùÎXÙR#ãÄ–6öâæÖSÒ&–ç6WB"óãÂö'WGFöãà¢Æ'WGFöâ¦&–×&W76VCÒ'FööÃÓÓÒv&WfVÂr"¦F—6&ÆVCÒ"&WfVÅFööÄf–Æ&ÆWÇÆ–ç6WD7F—fR"6Æ–6³Ò&7F—fFT&WfVÅFööÂ ¢&–ÖÆ&VÃÒ.‹ëX	.Šy.ûÈY	ZInh˜¾iøNûÈ’"F—FÆSÒ.XXY
-şyJûÈÎXhŞx+X{¾[şYè¾[™zŞ‹ùî˜	®X{{ÙjÎy¨NKˆiÚKˆK»~X{j;ûÉ®h¹nXª›¸Nˆ›.xêşY	ZInX	.Šy.ûÈÎk¹®‹Úã(	3Një^ûÈÎiÛî[ÈzîŠêNûÈÄW6>Xùnkh8.šnx+X	.Šy.KÛşyJ‚7G&Âµ6†–gB´"#ãÄ–6öâæÖSÒ&&WfVÄVFvR"óãÂö'WGFöãà¢Æ'WGFöâ¦&–×&W76VCÒ'FööÃÓÓÒwÆ6Rr"¦F—6&ÆVCÒ"w&—F&ÆR"6Æ–6³Ò'6WEFööÂ‚wÆ6Rr’"&–ÖÆ&VÃÒ.iKî{Úîšnx+’"F—FÆSÒ.iKî{Úîšnx+’#ãÄ–6öâæÖSÒ'fW'FW‚"óãÂö'WGFöãà¢Æ'WGFöâ¦F—6&ÆVCÒ"w&—F&ÆR"6Æ–6³Ò'V–6´7WB"¦&–×&W76VCÒ'FööÃÓÓÒvÆö÷r"&–ÖÆ&VÃÒ.xêşXˆ~[z^X[r"F—FÆSÒ.xêşXˆr7G&Âµ"#ãÄ–6öâæÖSÒ&7WB"óãÂö'WGFöãà¢Ä¶æ–fT&—6V7EFööÄw&÷WbÖ–cÒ&ÖW6ƒòæ¶æ–fT&Æö6²Ó×VæFVf–æVGÇÆÖW6ƒòæ&—6V7D&Æö6²Ó×VæFVf–æVB ¢¦7F—fSÒ'FööÃÓÓÒv¶æ–fRr"¦¶æ–fRÖVæ&ÆVCÒ&¶æ–fT6å7F'B"¦&—6V7BÖVæ&ÆVCÒ&¶æ–fTw&÷WÖVçTVæ&ÆVBbb&—6V7DVÆ–v–&ÆR ¢¦ÖVçRÖVæ&ÆVCÒ&¶æ–fTw&÷WÖVçTVæ&ÆVB"¦¶æ–fRÖÆ&VÃÒ&¶æ–fUFööÄÆ&VÂ"¦¶æ–fR×&V6öãÒ&¶æ–fUFööÅ&V6öâ ¢¦&—6V7B×&V6öãÒ&&—6V7Dw&÷W&V6öâ"'VãÒ''Vä¶æ–fT&—6V7Dw&÷W"óà¢Å&–Ö—F—fUÆ6VÖVçEFööÄw&÷W¦Væ&ÆVCÒ&7V&UÆ6VÖVçDf–Æ&ÆR"¦7F—fSÒ&7F—fU&–Ö—F—fUÆ6VÖVçB"VF—B×Æ6VÖVçB¦g&öçB×f–WsÒ&6ÖW&ÓÓÒvg&öçBr"§&–v‡B×f–WsÒ&6ÖW&ÓÓÒw6–FRr"¦&6²×f–WsÒ&6ÖW&ÓÓÒv&6²r"¦ÆVgB×f–WsÒ&6ÖW&ÓÓÒvÆVgBr"¦&÷GFöÒ×f–WsÒ&6ÖW&ÓÓÒv&÷GFöÒr"¦VF—BÖ¶–æG3Ò&VF—E&–Ö—F—fUÆ6VÖVçD¶–æG2"¦&Æö6¶VB×&V6öãÒ&VF—E&–Ö—F—fUÆ6VÖVçD&Æö6·ÇÂrr"'VãÒ&7F—fFT7V&UÆ6VÖVçB"óà¢Â÷FV×ÆFSà¢ÂöF—cà¢ÆF—b6Æ73Ò&æf–vF–öâ"&–ÖÆ&VÃÒ.ŠxnXú>ZûÎˆŠ¢#à¢ÆF—b6Æ73Ò&v—¦Öò#à¢Ç7frv–GFƒÒ#ƒ"†V–v‡CÒ#s""6Æ73Ò&v—¦ÖòÖÆ–æW2"f–Wt&÷ƒÒ#ƒs""&–Ö†–FFVãÒ'G'VR#à¢ÇF‚bÖf÷#Ò&R–âv—¦ÖôVæGö–çG2"¦¶W“Ò&Ræ–B"¦CÒ&v—¦Öõ¶Ræ–EÓòtÓC3bÂr¶v—¦Öõ¶Ræ–EÕ³Ò²rr¶v—¦Öõ¶Ræ–EÕ³Ó¢rr ¢§7G&ö¶SÒ&Ræ2"¦÷6—G“Ò&Rç6–vãÃòã3S¢ãƒR"óà¢Â÷7fsà¢Æ'WGFöâbÖf÷#Ò&R–âv—¦ÖôVæGö–çG2"b×6†÷sÒ&v—¦Öõ¶Ræ–EÒ"¦¶W“Ò&Ræ–B"6Æ73Ò'6–væVBÖ†—2 ¢¦6Æ73Ò'¶æVvF—fS¦Rç6–vãÃÒ"§7G–ÆSÒ&v—¦ÖõÆ6R†R’"¦&–ÖÆ&VÃÒ&RæÆ&VÂ²rr²†Rç6–vãÃò~(‰"s¢r²r’¶Ræ†—2çFõWW$66R‚’ ¢§F—FÆSÒ&RæÆ&VÂ²rr¶Rç6†÷'F7WB"¦&–×&W76VCÒ'&ö¦V7F–öãÓÓÒv÷'F†òrbf6ÖW&ÓÓÖRçf–Wr ¢6Æ–6³Ò'6WD6Ò†Rçf–Wr’#ç·¶Rç6–vãÃò~(‰"s¢rw××·¶Ræ†—2çFõWW$66R‚—×ÓÂö'WGFöãà¢ÂöF—cà¢ÆF—b6Æ73Ò&ægFööÂ#ãÆ'WGFöâ6Æ–6³Ò'6WD6Ò‚v—6òr’"&–ÖÆ&VÃÒ.yJh‹~˜şŠxb"F—FÆSÒ.yJh‹~ŠxnŠy"#ãÄ–6öâæÖSÒ&÷&&—B"óãÂö'WGFöãà¢Æ'WGFöâ6Æ–6³Ò&g&ÖU6VÆV7FVDÖW6†W2‡G'VR“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ’"&–ÖÆ&VÃÒ.ˆ®xJnZû‹"F—FÆSÒ.jnXZ^˜KŠÒçVÒâ#ãÄ–6öâæÖSÒ&f—B"óãÂö'WGFöãà¢Æ'WGFöâG—SÒ&'WGFöâ"¦F—6&ÆVCÒ"–ä6ÖW&bb‚g&ÖT6ÖW&òç&ö¦V7F–öçÇÂÆö6ÅF&vWGÇÂçVÖW&–5G&ç6f÷&Ò’"¦&–×&W76VCÒ&–ä6ÖW&"6Æ–6³Ò'FövvÆU66VæT6ÖW&"&–ÖÆ&VÃÒ.YË®išşy»iË®XùnišşXˆ~hÚ""F—FÆSÒ.YË®išşy»iË®XùnišòçVÓ#ãÄ–6öâæÖSÒ&6ÖW&"óãÂö'WGFöãà¢Æ'WGFöâG—SÒ&'WGFöâ"¦F—6&ÆVCÒ"çVÖW&–5G&ç6f÷&Ò"¦&–×&W76VCÒ'&ö¦V7F–öãÓÓÒv÷'F†òrbb–ä6ÖW&"6Æ–6³Ò'FövvÆU&ö¦V7F–öâ"&–ÖÆ&VÃÒ.Xˆ~hÚ.˜şŠxnjÚ>KªB"F—FÆSÒ.˜şŠxnûÈşjÚ>KªBçVÓR#ãÄ–6öâ¦æÖSÒ'&ö¦V7F–öãÓÓÒv÷'F†òsòv÷'F†öw&†–2s¢wW'7V7F—fRr"óãÂö'WGFöããÂöF—cà¢ÂöF—cà¢Æ6–FRbÖ–cÒ'6†÷uf–Ww÷'E6–FV&""6Æ73Ò&æF—fR×f–Ww÷'B×6–FV&""&–ÖÆ&VÃÒ.ŠxnXú>Kê~jò#à¢Æ†VFW#ãÇ7G&öæsîšyºîûÈ„—FVŞûÈ“Â÷7G&öæsãÆ'WGFöâF—FÆSÒ.X[>™zŞKê~jòâ"&–ÖÆ&VÃÒ.X[>™zŞŠxnXú>Kê~jò ¢6Æ–6³Ò'FövvÆUf–Ww÷'E&Vv–öâ‚w6–FV&"r“¶†÷7CòçVW'•6VÆV7F÷"‚v6çf2r“òæfö7W2‚’#ì9sÂö'WGFöããÂö†VFW#à¢Ç6V7F–öâbÖ–cÒ'6–FV&%G&ç6f÷&×2æÆVæwF‚#à¢ÆƒCîXùhÚ"Ç6ÖÆÂbÖ–cÒ"6åw&—FTö&¦V7EG&ç6f÷&Ò#îXú®Šû³Â÷6ÖÆÃãÂöƒCà¢Æf÷&Òæ÷fÆ–FFR7V&Ö—Bç&WfVçCÒ'G&ç6f÷&Ò#à¢Æf–VÆG6WB¦F—6&ÆVCÒ"6åw&—FTö&¦V7EG&ç6f÷&Ò#à¢ÆF—bbÖf÷#Ò&w&÷W–â6–FV&%G&ç6f÷&×2"¦¶W“Ò&w&÷Wæ¶W’"¦FF×G&ç6f÷&ÒÖw&÷WÒ&w&÷Wæ¶W’#à¢Æ#ç·¶w&÷WæÆ&VÇ×ÓÂö#à¢ÇFV×ÆFRbÖ–cÒ&w&÷WçfÇVW2#à¢ÆÆ&VÂbÖf÷#Ò"…òÆ’’–âw&÷WçfÇVW2"¦¶W“Ò&’"6Æ73Ò'f–Ww÷'B×fÇVR#à¢Ç7ãç·²u…•¢u¶•××ÓÂ÷7ãà¢Æ–çWBG—SÒ&çVÖ&W""§7FWÒ&w&÷Wç7FW"bÖÖöFVÂæçVÖ&W#Ò&w&÷WçfÇVW5¶•Ò ¢¦F—6&ÆVCÒ&†—4Æö6¶VB†w&÷Wæ¶W’Æ’’"§F—FÆSÒ&ö&¦V7D†—5F—FÆR†w&÷WæÆ&VÂÆw&÷Wæ¶W’Æ’Æw&÷WçfÇVW5¶•Ò’ ¢¦&–ÖÆ&VÃÒ"~Kê~jòr¶w&÷WæÆ&VÂ²rr²u…•¢u¶•Ò"óà¢ÂöÆ&VÃà¢Â÷FV×ÆFSà¢ÇbÖVÇ6Sî™ÙîjÊ~h¸ix¾‹ÚÎXú®Šû¾8#Â÷à¢ÂöF—cà¢Æ'WGFöâ6Æ73Ò&Ç’"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"G&ç6f÷&ÔG&gEfÆ–B#îXiXZ^Kê~jşXùhÚ#Âö'WGFöãà¢Âöf–VÆG6WCà¢Âöf÷&Óà¢ÆF—bbÖ–cÒ&—FVÔF–ÖVç6–öç2"6Æ73Ò&—FVÒÖF–ÖVç6–öç2"&–ÖÆ&VÃÒ.Zû‹XéşyIş[®Zû‚#à¢ÆƒCî[®Zû‚Ç6ÖÆÃî[{.KùŞZÙƒÂ÷6ÖÆÃãÂöƒCà¢ÆF—bbÖf÷#Ò"‡fÇVRÆ’’–â—FVÔF–ÖVç6–öç2çfÇVW2"¦¶W“Ò&’"6Æ73Ò'f–Ww÷'B×fÇVR ¢§F—FÆSÒ"t&ÆVæFW"XÙ^KØÒr·&–çDÆVæwF‚†—FVÔF–ÖVç6–öç2ç&u¶•Ò’#à¢Ç7ãç·²u…•¢u¶•××ÓÂ÷7ããÇ7ãç··&–çDÆVæwF‚‡fÇVR—×Ò·¶—FVÔF–ÖVç6–öç2çVæ—G×ÓÂ÷7ãà¢ÂöF—cà¢Æ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6WDF–ÖVç6–öç2"6Æ–6³Ò&÷VäF–ÖVç6–öç2#î‹>i[N[®Zû(
-cÂö'WGFöãà¢Ç6ÖÆÂbÖ–cÒ&F–ÖVç6–öç4VF—D&Æö6²"6Æ73Ò&F–ÖVç6–öâ×w&—FRÖ&Æö6²#îXú®Šû¾ûÉ§·¶F–ÖVç6–öç4VF—D&Æö6·×ÓÂ÷6ÖÆÃà¢ÂöF—cà¢Çîi[XÎKˆîXû>Kê~8ÎZû‹8Ş[îh
-~X[Kª¾8.zîŠêNX˜ŞKˆŞKÉ®XiXZ^ZÙj>8#Â÷à¢Â÷6V7F–öãà¢Ç6V7F–öâbÖVÇ6Sà¢ÆƒCç·¶F—7Æ“ÓÓÒvVF—Bsò~˜hº’s¢~Zû‹w×ÒÇ6ÖÆÃîXú®Šû³Â÷6ÖÆÃãÂöƒCà¢Çç·¶F—7Æ“ÓÓÒvVF—Bsò~[{.˜’r·6VÂæÆVæwF‚²rr¶Æ&VÇ5¶ÖöFUÓ§–6¶VDæÖWÇÂ~iÊ®˜KŠŞXÙ^KŠ®Xúş{Én‹é{ÙjÂw×ÓÂ÷à¢ÇbÖ–cÒ&F—7Æ“ÓÓÒvVF—BrbfÖW6ƒòæ6÷VçB#îh¾Šê·¶ÖW6‚æ6÷VçBæ¦ö–â‚~ûÈòr—×ŞûÈx+ûÈş‹ëûÈş™Ú.ûÈ“Â÷à¢ÆF—bbÖ–cÒ&F—7Æ“ÓÓÒvVF—Br"6Æ73Ò&—FVÒÖF–ÖVç6–öç2"&–ÖÆ&VÃÒ.˜XË®šnx+[›>YØ~YÙjr#à¢ÆƒCî˜XË®KŠŞ[ø2Ç6ÖÆÃä&ÆVæFW"XÙ^KØÓÂ÷6ÖÆÃãÂöƒCà¢Ç6VÆV7BbÖÖöFVÃÒ&—FVÔ6VçFW%76R"&–ÖÆ&VÃÒ.˜XË®YÙj~z›®™{B#à¢Æ÷F–öâfÇVSÒ$Äô4Â#îiÊÎYËÂö÷F–öããÆ÷F–öâfÇVSÒ%tõ$ÄB#îK‰nyXÃÂö÷F–öãà¢Â÷6VÆV7Cà¢ÇFV×ÆFRbÖ–cÒ&—FVÔ6VçFW$6ö÷&G2#à¢Çç·¶—FVÔ6VçFW"æ6÷VçG×ÒKŠ®Xë¾˜xŞšnx+’+rXéşZx¾{Én‹é{ÙjÃÂ÷à¢ÆF—bbÖf÷#Ò"‡bÆ’’–â—FVÔ6VçFW$6ö÷&G2"¦¶W“Ò&’"6Æ73Ò'f–Ww÷'B×fÇVR#à¢Ç7ãç·²u…•¢u¶•××ÓÂ÷7ããÇ7ãç·´ÖF‚æ'2‡b“ÂãSòsãs§bçFôf—†VBƒ2—×ÓÂ÷7ãà¢ÂöF—cà¢Â÷FV×ÆFSà¢ÇbÖVÇ6Sç·¶—FVÔ6VçFW#ò~K‰nyXÎYÙj~KˆŞXúşyJ‚s¢~k*iÈ˜KŠŞXúşŠxšnx+’w×ÓÂ÷à¢Æ'WGFöâ¦F—6&ÆVCÒ"6äÖ÷fT—FVÔ6VçFW""G—SÒ&'WGFöâ"6Æ–6³Ò&÷Vä—FVÔ6VçFW"#îŠëî{Úî˜XË®KŠŞ[ø>(
-cÂö'WGFöãà¢ÂöF—cà¢Â÷6V7F–öãà¢Âö6–FSà¢ÆF—bbÖ–cÒ"ÖW6ƒòçfW'F–6W2"6Æ73Ò&6VçFW&†–çB#ç·¶ÖW6ƒòçFöôÆ&vSò~{ÙjÎ‹h^X{®[Ù>X˜Ş{Én‹éKˆ®™™s¦öæÆ–æSò‡&VDöæÇ”ö&¦V7Cò~[Ù>X˜ŞZû‹Xú®Šû²s¢~K¸î8Îk{¾Xª8ŞˆùÎXÙ^ik[»®{ÙjÂr“¢~jÚ>YÊ‹ùîhêR&ÆVæFW"w×ÓÂöF—cà¢Ç7frbÖ–cÒ&Æ–æV$wV–FR"6Æ73Ò&Æ–æV"ÖwV–FR"&–Ö†–FFVãÒ'G'VR#ãÆÆ–æRbÖ&–æCÒ&Æ–æV$wV–FR ¢§7G&ö¶SÒ"‡µƒ¢r6Ssƒ3ƒbrÅ“¢r666cƒ2rÅ£¢r3“#6fbwÒ•¶çVÖW&–5G&ç6f÷&Òæ†—5Ò"óãÂ÷7fsà¢Æ'WGFöâbÖ–cÒ&Ö…f–Ww÷'B"6Æ73Ò'&W7F÷&RÖ&V2"6Æ–6³Ò'FövvÆTÖ…f–Ww÷'B"¦F—6&ÆVCÒ"6äÖ†–Ö—¦Uf–Wr"F—FÆSÒ.h.ZHŞXˆnjò7G&Âµ76R#îh.ZHŞXˆnjóÂö'WGFöãà¢ÆF—bbÖ–cÒ&çVÖW&–5G&ç6f÷&Óòç—f÷B"6Æ73Ò&Æ–æV"×—f÷B"¦6Æ73Ò'²v7W'6÷"×—f÷Bs¦çVÖW&–5G&ç6f÷&Òç—f÷DÖöFSÓÓÒt5U%4õ"wÒ"&–Ö†–FFVãÒ'G'VR ¢§7G–ÆSÒ'¶ÆVgC¦çVÖW&–5G&ç6f÷&Òç—f÷E³Ò²w‚rÇF÷¦çVÖW&–5G&ç6f÷&Òç—f÷E³Ò²w‚wÒ#ãÂöF—cà¢ÆF—bbÖ–cÒ'&÷÷'F–öæÅ6W76–öâ"6Æ73Ò'f–Wv7VRçVÖW&–2×G&ç6f÷&Ò"&öÆSÒ'7FGW2#à¢jùNKè²r+r6Öö÷F‚+r··&÷÷'F–öæÅ6W76–öâç6WGF–æw2æ6öææV7FVDöæÇ“ò~K¸^y»‹ùâs¢~XZ˜:‚w×Ò+rXØ®[èB·´çVÖ&W"‡&÷÷'F–öæÅ&F—W2çFõ&V6—6–öâƒB’—×Ò+p¢··&÷÷'F–öæÅ6W76–öâç†6SÓÓÒu$TE’sò~XéşyIşiØ>˜xŞ‹ùKËÎš(NŠx‚+rVçFW.zîŠêBs§&÷÷'F–öæÅ6W76–öâç†6SÓÓÒut•D”ärsò~Šû¾XùnXéşyIşiØ>˜xŞ(
-bs§&÷÷'F–öæÅ6W76–öâç†6SÓÓÒt4ôÔÔ•ED”ärsòt&ÆVæFW"XéşyIşhùKªNKŠÒs§&÷÷'F–öæÅ6W76–öâæW'&÷'×Ò+p¢··&÷÷'F–öæÅ6W76–öâç†6SÓÓÒt4ôÔÔ•ED”ärsò~KˆŞXúşi*NY¹î[{.hùKªNŠû~k"s¢~k¹®‹Úî‹>i[N‹yŞzk²+rW6>Xùnkh‚w×Ğ¢ÂöF—cà¢ÆF—bbÖ–cÒ&çVÖW&–5G&ç6f÷&Ò"6Æ73Ò'f–Wv7VRçVÖW&–2×G&ç6f÷&Ò"&öÆSÒ'7FGW2#à¢·¶çVÖW&–5G&ç6f÷&Òæ¶–æCÓÓÒw&÷FFRsò~ix¾‹ÚÂ"s¢~{ÊiKâ2w×Ò+r·¶çVÖW&–5G&ç6f÷&Òæ†—3ò†çVÖW&–5G&ç6f÷&Òç76SÓÓÒtÄô4Âsò~[˜:‚s¢~K‰nyXÂr’¶çVÖW&–5G&ç6f÷&Òæ†—3¢†çVÖW&–5G&ç6f÷&Òæ¶–æCÓÓÒw&÷FFRsò~Šxn‹ÛBs¢~XZ‹ÛBr—×Ò+p¢·¶çVÖW&–5G&ç6f÷&ÒçFW‡GÇÂ†çVÖW&–5G&ç6f÷&ÒæÖ÷W6Sóò†çVÖW&–5G&ç6f÷&Òæ¶–æCÓÓÒw&÷FFRsó£’—××·¶çVÖW&–5G&ç6f÷&Òæ¶–æCÓÓÒw&÷FFRsò|+s¢rXÒw×Ò+p¢·¶çVÖW&–5G&ç6f÷&Òç—f÷DÖöFSÓÓÒt5U%4õ"sòs4Bk‹jrs¢~˜x+KŠŞ[ø2w×Ò+r·¶Æ–æV%ö–çFW$Æ&VÂ†çVÖW&–5G&ç6f÷&Ò—×Ò+r·¶çVÖW&–5G&ç6f÷&ÒçFööÄvW7GW&Sò~iÛî[È[zn™JâôVçFW"zîŠêBs¢~[zn™JâôVçFW"zîŠêBw×Ò+rXû>™JâôW62Xùnkh€¢Ç7âbÖ–cÒ&çVÖW&–57FvR#â+r·¶çVÖW&–57FvW×ÓÂ÷7ãà¢ÂöF—cà¢Æ'WGFöâbÖ–cÒ"‡6†'F§W7FÖVçGÇÆÖ—'&÷$F§W7FÖVçGÇÇ7FFSòæÆ7DFGÇÇ7FFSòæÆ7DVFvT7&V6WÇÇ7FFSòæÆ7DVFvT&WfVÅvV–v‡B’bgFööÃÓÓÒw6VÆV7Br"6Æ73Ò'f–Wv7VRF§W7BÖÆ7B"¦F—6&ÆVCÒ"6†'F§W7FÖVçBbbÖ—'&÷$F§W7FÖVçBbb†Æ7DVF—D&÷„FGÇÂ7FFSòæÆ7DVFvT7&V6Rbb6äF§W7DÆ7DVFvT7&V6WÇÂ7FFSòæÆ7DVFvT&WfVÅvV–v‡Bbb6äF§W7DÆ7DVFvT&WfVÅvV–v‡B’"§F—FÆSÒ&Æ7DVF—D&÷„FBbb6†'F§W7FÖVçBbbÖ—'&÷$F§W7FÖVçCò~jÚN{Én‹éh¹niKîi¨.KˆŞiJşhÈc’˜xŞzé~ûÉ¾i*N™HYî˜xŞikiKî{Úâs§7FFSòæÆ7DVFvT7&V6Rbb6äF§W7DÆ7DVFvT7&V6Sòtc’™ÈŠhKùŞhÈiÈYîKˆjÊ‹ëh©yy^y¨NXéşZx¾‹ë˜XË¢s§7FFSòæÆ7DVFvT&WfVÅvV–v‡Bbb6äF§W7DÆ7DVFvT&WfVÅvV–v‡Còtc’™ÈŠhKùŞhÈiÈYîKˆjÊ‹ëX	.Šy.iØ>˜xŞy¨NXéşZx¾‹ë˜XË¢s§VæFVf–æVB"6Æ–6³Ò'6†'F§W7FÖVçC÷6†÷u6†'F§W7FÖVçB‚“¦Ö—'&÷$F§W7FÖVçC÷6†÷tÖ—'&÷$F§W7FÖVçB‚“§7FFSòæÆ7DVFvT7&V6Sö÷VäÆ7DVFvT7&V6R‚“§7FFSòæÆ7DVFvT&WfVÅvV–v‡Cö÷VäÆ7DVFvT&WfVÅvV–v‡B‚“¦6öæf–wW&TÆ7DFB‚’#î‹>i[NKˆ®KˆjÚRÆ¶&Cäc“Âö¶&CãÂö'WGFöãà¢ÆF—bbÖ–cÒ&¶æ–fU66÷WÇÇFööÃÓÓÒvÆ76òr"6Æ73Ò'f–Wv7VR"&–Ö†–FFVãÒ'G'VR#ç··7FGW7×ÓÂöF—cà¢ÆF—bbÖ–cÒ'FööÃÓÓÒwÆ6RrbfF—7Æ“ÓÓÒvVF—Br"6Æ73Ò'f–Wv7VR#îx+yK¾[ˆ>ûÈÎYÊ[Ù>X˜ŞŠxn[›>™Ú.X‰¾[»®šnx+“ÂöF—cà¢ÆF—bbÖ–cÒ'FööÃÓÓÒvÆö÷r"6Æ73Ò'f–Wv7VRÆö÷7WBÖ‡VB"¦6Æ73Ò'²vÆö÷7WBÖ–çfÆ–Bs§6Æ—–çfÆ–GÒ"&–ÖÆ&VÃÒ.xêşXˆ~i8ŞKÙÎhùzK¢#à¢ÆF—b6Æ73Ò&Æö÷7WBÖ‡VBÖ†VB#à¢Ç7G&öæsç··6Æ—ÓÓÖçVÆÃò~xêşXˆ~š(NŠx‚s¢~xêşXˆ~k¹z{²w×ÓÂ÷7G&öæsà¢Ç7â6Æ73Ò&Æö÷7WB×fÇVR#ç··6Æ—ÓÓÖçVÆÃöÆö÷6÷VçB²rXˆs§6Æ—–çfÆ–Cò~iziXi[XÂs¤ÖF‚ç&÷VæB‡6Æ—£’²rRw×ÓÂ÷7ãà¢Ç6ÖÆÃîiÊ®XiXZ^ZÙj3Â÷6ÖÆÃà¢ÂöF—cà¢ÆF—bbÖ–cÒ'6Æ—ÓÓÖçVÆÂ"6Æ73Ò&Æö÷7WBÖ‡VBÖ¶W—2#à¢Ç7ãîh*ÎXÎY¹¾‹ë™Ú.xêş‹[~Zx¾‹ë“Â÷7ãà¢Ç7ããÆ¶&Cîk¹®‹ÚãÂö¶&CâòÆ¶&CåuWõtFãÂö¶&CâòÆ¶&Cã(	3CÂö¶&Câ‹>Xˆi[Â÷7ãà¢Ç7ããÆ¶&Cî[zn™JãÂö¶&CâòÆ¶&CäVçFW#Âö¶&Câ·¶Æö÷6÷VçCÓÓÓò~‹ù¾XZ^k¹z{²s¢~zØXˆnzîŠêBw×ÓÂ÷7ãà¢Ç7ããÆ¶&CîXû>™JãÂö¶&CâòÆ¶&CäW63Âö¶&CâXùnkhƒÂ÷7ãà¢ÂöF—cà¢ÆF—bbÖVÇ6R6Æ73Ò&Æö÷7WBÖ‡VBÖ¶W—2#à¢Ç7âbÖ–cÒ'6Æ—–çfÆ–B#îiziXy›îXˆnjùNûÉ§··6Æ—F–v—G7×Ò+r‹é>XZR(	3““Â÷7ãà¢Ç7âbÖVÇ6Sç··6Æ—F–v—G3ò~i[ZÙ~™HZé¢+r&6·76Rkˆ^™šBs¢~z{¾Xª›Êj~h‰n™JîXZ^y›îXˆnjùBw×ÓÂ÷7ãà¢Ç7âbÖ–cÒ"6Æ—–çfÆ–B#ãÆ¶&Cî[zn™JãÂö¶&CâòÆ¶&CäVçFW#Âö¶&CâzîŠêCÂ÷7ãà¢Ç7ããÆ¶&CîXû>™JãÂö¶&Câ[^KŠŞzîŠêCÂ÷7ãà¢Ç7ããÆ¶&CäW63Âö¶&CâiKî[È3Â÷7ãà¢ÂöF—cà¢ÂöF—cà¢ÂöF—cà¢ÂöF—cà¢ÂõWev÷&·76T&Và¢Â÷FV×ÆFSà¢ÇFV×ÆFR7F–ÖVÆ–æSà¢ÅF–ÖVÆ–æR§F–ÖVÆ–æSÒ'7FFSòçF–ÖVÆ–æR"§6†÷vãÒ'6†÷väg&ÖR"§VæF–æsÒ'VæF–ætg&ÖR"§&Wf–Wv–æsÒ'&Wf–Wv–ær ¢¦F—6&ÆVCÒ"öæÆ–æWÇÆ'W7’"g&ÖSÒ'&Wf–Wtg&ÖR"&W7F÷&SÒ'&W7F÷&U&ö¦V7Dg&ÖR#à¢ÇFV×ÆFR67F–öç3ãÆ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò&Fö6²Ö¦ö–â"¦F—6&ÆVCÒ'&Wf–Wv–ær"6Æ–6³Ò&ÖW&vUF–ÖVÆ–æUæVÂ"§F—FÆSÒ'&Wf–Wv–æsò~XXY¹îX‹ZÙj>[Š~ûÈÎXhŞY[›ni{n™{N{«òs¢~[ni{n™{N{«şY[›nX‹4BŠxnXú2r#îY[›nX‹ŠxnXú3Âö'WGFöããÂ÷FV×ÆFSà¢ÂõF–ÖVÆ–æSà¢Â÷FV×ÆFSà¢ÇFV×ÆFR6÷WFÆ–æW#à¢ÆF—b6Æ73Ò&÷WFÆ–æW"#à¢ÆF—b6Æ73Ò&VF—F÷&&"#ãÄVF—F÷%G—T–6öâ¶–æCÒ&÷WFÆ–æW""óãÆ#îZJ~{«#Âö#ãÆF—b6Æ73Ò'76R#ãÂöF—cãÆÆ&VÂ6Æ73Ò'6V&6‚#ãÄ–6öâæÖSÒ'6V&6‚"óãÆ–çWBbÖÖöFVÃÒ'VW'’"Æ6V†öÆFW#Ò.i	Î{J""&–ÖÆ&VÃÒ.i	Î{J.YË®išşZû‹#ãÂöÆ&VÃãÂöF—cà¢ÆF—b6Æ73Ò'G&VR#ãÆF—b6Æ73Ò'G&VV†VB#ãÄ–6öâæÖSÒ'66VæR"óç··7FFSòç66VæWÇÂu66VæRw×Ò6öÆÆV7F–öãÂöF—cà¢Ä6öÆÆ6–&ÆU&ö÷BbÖf÷#Ò%¶w&÷WÆ—FV×5Ò–â÷WFÆ–æW""¦¶W“Ò&w&÷W"¦÷VãÒ"6öÆÆ6VD6öÆÆV7F–öç2æ†2†w&÷W’"WFFS¦÷VãÒ'6WD6öÆÆV7F–öä÷Vâ†w&÷WÂFWfVçB’"6Æ73Ò&6öÆÆV7F–öâ#à¢Ä6öÆÆ6–&ÆUG&–vvW"6Æ73Ò'G&VVw&÷W#ãÄ–6öâæÖSÒ&6†Wg&öâ"óãÄ–6öâæÖSÒ'G&VT6öÆÆV7F–öâ"óç·¶w&÷W×ÓÂô6öÆÆ6–&ÆUG&–vvW#à¢Ä6öÆÆ6–&ÆT6öçFVçCà¢ÆF—bbÖf÷#Ò&ò–â—FV×2"¦¶W“Ò&òææÖR"6Æ73Ò'G&VW&÷r×w&#ãÆ'WGFöâ6Æ73Ò'G&VW&÷r"¦6Æ73Ò'·6VÆV7FVC¦ö&¦V7E6VÆV7F–öâç6VÆV7FVBæ–æ6ÇVFW2†òææÖR’Æ7F—fS¦òææÖSÓÓÖ7F—fTæÖWÒ"¦FF×f–Ww÷'BÖ†–FFVãÒ%7G&–ær‚òæ†–FFVâ’"¦FF×6VÆV7BÖÆö6¶VCÒ%7G&–ær†òç6VÆV7F&ÆT–åf–WsÓÓÖfÇ6Rbbòæ†–FFVâ’"¦&–ÖÆ&VÃÒ"~Zû‹r¶òææÖR"¦&–×&W76VCÒ&ö&¦V7E6VÆV7F–öâç6VÆV7FVBæ–æ6ÇVFW2†òææÖR’"¦FFÖ7F—fSÒ&òææÖSÓÓÖ7F—fTæÖSòwG'VRs¦çVÆÂ ¢¦F—6&ÆVCÒ&'W7—ÇÂöæÆ–æWÇÂ6å6VÆV7Dö&¦V7B†ò—ÇÂ–äÆö6Åf–Wr†Æö6ÅF&vWBÆòææÖR’"§F—FÆSÒ&òç6VÆV7F&ÆT–åf–WsÓÓÖfÇ6Rbbòæ†–FFVãöòææÖR²r+rjÚNŠxnY»î[.KˆŞXúş˜’s¦òæ¶–æCÓÓÒtÔU4‚söòææÖS¦òææÖR²r+rXú®Šû²r"6Æ–6³Ò&÷WFÆ–æW%–6²†w&÷WÆòææÖRÂFWfVçB’#à¢Ä–6öâ¦æÖSÒ&ö&¦V7D¶–æB†òæ¶–æB’"óãÇ7ãç·¶òææÖW×ÓÂ÷7ããÇ6ÖÆÂbÖ–cÒ&òç&VçB#î(k2·¶òç&VçG×ÓÂ÷6ÖÆÃãÇ6ÖÆÂbÖ–cÒ&òæ¶–æBÓÒtÔU4‚r#ç·¶òæ¶–æG×ÓÂ÷6ÖÆÃà¢Âö'WGFöããÆ'WGFöâbÖ–cÒ&òæ¶–æCÓÓÒtÔU4‚r"6Æ73Ò&W–R"¦6Æ73Ò'²wf–WrÖöfbs¦òæ†–FFVçÒ"¦F—6&ÆVCÒ"òæVF—F&ÆWÇÆòçf–Ww÷'DvÆö&ÆÇ”†–FFVçÇÆ'W7—ÇÂöæÆ–æWÇÂ&VDöæÇ”ö&¦V7GÇÂÆö6ÅF&vWGÇÇ&Wf–Wv–æwÇÆ–ä6ÖW&ÇÂçVÖW&–5G&ç6f÷&Ò"¦&–ÖÆ&VÃÒ"†òçf–Ww÷'D†–FFVãò~i‹îzK¢s¢~™©‰xòr’¶òææÖR"§F—FÆSÒ&òçf–Ww÷'DvÆö&ÆÇ”†–FFVãò~jÚNZû‹[{.XZ[zhyJŠxnXú>i‹îzK¢s¦òçf–Ww÷'D†–FFVãò~K¸^YÊ[Ù>X˜ŞŠxnY»î[.i‹îzK¢s¢~K¸^YÊ[Ù>X˜ŞŠxnY»î[.™©‰xòr"6Æ–6³Ò&W–R†ò’#ãÄ–6öâ¦æÖSÒ&òæ†–FFVãòwG&VTW–T6Æ÷6VBs¢wG&VTW–T÷Vâr"§6—¦SÒ#B"óãÂö'WGFöããÆ'WGFöâbÖ–cÒ&òæ¶–æCÓÓÒtÔU4‚r"6Æ73Ò&W–R&VæFW"ÖW–R ¢¦6Æ73Ò'²w&VæFW"Ööfbs¦òç&VæFW$†–FFVçÒ"¦&–ÖÆ&VÃÒ"†òç&VæFW$†–FFVãò~YÊk‹.iù>KŠŞY
-şyJ‚s¢~YÊk‹.iù>KŠŞzhyJ‚r’¶òææÖR ¢§F—FÆSÒ&òç&VæFW$†–FFVãò~k‹.iù>zhyJûÉ¾KˆŞiKXùŠxnXú>yËÎyÙ²s¢~k‹.iù>Y
-şyJûÉ¾KˆŞiKXùŠxnXú>yËÎyÙ²r ¢¦F—6&ÆVCÒ"òç&VæFW%f—6–&–Æ—G”VF—F&ÆWÇÆ'W7—ÇÂöæÆ–æWÇÂ&VDöæÇ”ö&¦V7GÇÂÆö6ÅF&vWGÇÇ&Wf–Wv–æwÇÆ–ä6ÖW&ÇÂçVÖW&–5G&ç6f÷&Ò ¢6Æ–6³Ò'&VæFW$W–R†ò’#ãÄ–6öâ¦æÖSÒ&òç&VæFW$†–FFVãòwG&VU&VæFW$öfbs¢wG&VU&VæFW$öâr"§6—¦SÒ#B"óãÂö'WGFöããÂöF—cà¢Âô6öÆÆ6–&ÆT6öçFVçCà¢Âô6öÆÆ6–&ÆU&ö÷Cà¢ÇbÖ–cÒ"÷WFÆ–æW"æÆVæwF‚"6Æ73Ò&V×G’#îk*iÈXË˜XŞy¨NZû‹Â÷à¢ÂöF—cà¢ÂöF—cà¢Â÷FV×ÆFSà¢ÇFV×ÆFR7&÷W'F–W3à¢ÆF—b6Æ73Ò'&÷W'F–W2#à¢ÆF—b6Æ73Ò&VF—F÷&&"#ãÄVF—F÷%G—T–6öâ¶–æCÒ'&÷W'F–W2"óãÆ#î[îh
-sÂö#ãÆF—b6Æ73Ò'76R#ãÂöF—cãÆ'WGFöâbÖ–cÒ'7FFSòç&VfW&Væ6TÖævVÖVçDVæ&ÆVB"G—SÒ&'WGFöâ"¦&–×&W76VCÒ'&VfW&Væ6TÖævVÖVçEf—6–&ÆR"¦F—6&ÆVCÒ&'W7’"&–ÖÆ&VÃÒ.Xø.ˆ>Y»îzêyb"6Æ–6³Ò'FövvÆU&VfW&Væ6TÖævVÖVçB#îXø.ˆ>Y»îzêycÂö'WGFöããÇ7â6Æ73Ò&F–ÒVÆÆ—6—2#ç·¶7F—fUVç6VÆV7FVCö7F—fTæÖR²r+rkK¾‹x>KØniÊ®˜’s§–6¶VDæÖWÇÂ~iÊ®˜Zû‹w×ÓÂ÷7ããÂöF—cà¢ÄÖW6…w&—FTæ÷F–6R¦æ÷F–6SÒ&ÖW6…&VFöæÇ”æ÷F–6R"óà¢Å&VfW&Væ6TÖævVÖVçEæVÂ6Æ73Ò&6öçFVçB–ç7V7B×&VFöæÇ’"bÖ–cÒ'7FFSòç&VfW&Væ6TÖævVÖVçDVæ&ÆVB"b×6†÷sÒ'&VfW&Væ6TÖævVÖVçEf—6–&ÆR ¢¦Æ—fSÒ'&VfW&Væ6TÖævVÖVçDÆ—fR"¦6öÖÖ—CÒ&6öÖÖ—E&VfW&Væ6TÖævVÖVçB"&V6V—CÒ&66WE&VfW&Væ6TÖævVÖVçB"W'&÷#Ò'&VfW&Væ6TÖævVÖVçDW'&÷""óà¢Å&VfW&Væ6Uf–Ww÷'E&÷W'F–W2bÖ–cÒ&7F—fU&VfW&Væ6T–ÖvRbg7FFSòç&VfW&Væ6Uf–Ww÷'DVæ&ÆVBbg&VDöæÇ”ö&¦V7Còæ–ç7V7F–öãòç&VfW&Væ6Uf–Ww÷'B"b×6†÷sÒ"&VfW&Væ6TÖævVÖVçEf—6–&ÆR ¢¦Æ—fSÒ'&VfW&Væ6Uf–Ww÷'DÆ—fR"¦6öÖÖ—CÒ&6öÖÖ—E&VfW&Væ6Uf–Ww÷'B"&V6V—CÒ&66WE&VfW&Væ6Uf–Ww÷'B"W'&÷#Ò'&VfW&Væ6Uf–Ww÷'DW'&÷"#à¢Å&VfW&Væ6T–ÖvU&÷W'F–W2¦ö&¦V7CÒ'&VDöæÇ”ö&¦V7B"¦6âÖVF—CÒ'&VfW&Væ6T–ÖvTVF—Df–Æ&ÆR"§&Wf—6–öãÒ'7FFSòç&Wf—6–öâ ¢¦ÆöBÖ–ÖvSÒ&ÆöE6¶VE&VfW&Væ6T–ÖvR"VF—CÒ&÷Vå&VfW&Væ6T–ÖvR‚vVF—Br’"óà¢Âõ&VfW&Væ6Uf–Ww÷'E&÷W'F–W3à¢Å&VfW&Væ6T–ÖvU&÷W'F–W2bÖVÇ6RÖ–cÒ&7F—fU&VfW&Væ6T–ÖvR"b×6†÷sÒ"&VfW&Væ6TÖævVÖVçEf—6–&ÆR"¦ö&¦V7CÒ'&VDöæÇ”ö&¦V7B"¦6âÖVF—CÒ'&VfW&Væ6T–ÖvTVF—Df–Æ&ÆR"§&Wf—6–öãÒ'7FFSòç&Wf—6–öâ ¢¦ÆöBÖ–ÖvSÒ&ÆöE6¶VE&VfW&Væ6T–ÖvR"VF—CÒ&÷Vå&VfW&Væ6T–ÖvR‚vVF—Br’"óà¢Å&VDöæÇ”ö&¦V7BbÖVÇ6RÖ–cÒ'&VDöæÇ”ö&¦V7B"b×6†÷sÒ"&VfW&Væ6TÖævVÖVçEf—6–&ÆR"¦ö&¦V7CÒ'&VDöæÇ”ö&¦V7B"óà¢ÅF'5&ö÷BbÖVÇ6Rb×6†÷sÒ"&VfW&Væ6TÖævVÖVçEf—6–&ÆR"6Æ73Ò&–ç7V7F÷""bÖÖöFVÃÒ'&÷F""÷&–VçFF–öãÒ'fW'F–6Â#à¢ÅF'4Æ—7B6Æ73Ò&–ç7V7F÷"×F'2"&–ÖÆ&VÃÒ.[îh
-~Xˆn{²#ãÅF'5G&–vvW"bÖf÷#Ò%¶¶W’Æ–6öâÆÆ&VÅÒ–â6öçFW‡EF'2"¦¶W“Ò&¶W’"§fÇVSÒ&¶W’"¦FFÖ6öçFW‡CÒ&¶W’"§F—FÆSÒ&Æ&VÂ"¦&–ÖÆ&VÃÒ&Æ&VÂ#ãÅ&÷W'G”6öçFW‡D–6öâ¦6öçFW‡CÒ&¶W’"óãÂõF'5G&–vvW#ãÂõF'4Æ—7Cà¢ÅF'46öçFVçBfÇVSÒ'FööÂ"6Æ73Ò&6öçFVçB#à¢Æƒ3î{ÙjÎ{Én‹éÇ7ãç··6VÂæÆVæwF‡×Ò·¶Æ&VÇ5¶ÖöFU××ÓÂ÷7ããÂöƒ3à¢ÇbÖ–cÒ&F—7Æ’ÓÒvVF—Br"6Æ73Ò&†–çB#îXˆ~X‹{Én‹éjŠ[ÈşKÛşyJx+8‹ë8™Ú.[z^X[~8#Â÷à¢ÇbÖVÇ6RÖ–cÒ&†–FFVäVÆVÖVçD6÷VçB"6Æ73Ò&†–çB#î™©‰xò·¶ÖW6‚æ†–FFVãòçcòæÆVæwF‡ÇÃ×Òx+’+r·¶ÖW6‚æ†–FFVãòæSòæÆVæwF‡ÇÃ×Ò‹ë’+r·¶ÖW6‚æ†–FFVãòæcòæÆVæwF‡ÇÃ×Ò™Ú#Â÷à¢ÇbÖ–cÒ&F—7Æ“ÓÓÒvVF—Brbf7F—fTÖW6„VÆVÖVçBÓÖçVÆÂ"6Æ73Ò&†–çB#îkK¾Xª‡·¶Æ&VÇ5¶ÖöFU××Ò7·¶7F—fTÖW6„VÆVÖVçG×ÓÂ÷à¢Æf–VÆG6WB¦F—6&ÆVCÒ"w&—F&ÆWÇÆF—7Æ’ÓÒvVF—Br#à¢ÆF—b6Æ73Ò'&÷rÖW6‚×6VÆV7F–öâÖ7F–öç2#ãÆ'WGFöâ¦&–×&W76VCÒ'FööÃÓÓÒv&÷‚r"6Æ–6³Ò&&÷…FööÂ#îjn˜’#Âö'WGFöããÆ'WGFöâ¦&–×&W76VCÒ'FööÃÓÓÒv6—&6ÆRr"¦F—6&ÆVCÒ"6ä6—&6ÆU6VÆV7B‚’"6Æ–6³Ò'7F'D6—&6ÆU6VÆV7B#îX‹~˜’3Âö'WGFöããÆ'WGFöâ¦&–×&W76VCÒ&×VÇF’"6Æ–6³Ò&×VÇF“Ò×VÇF’#î‹ùî{ºŞZI®˜“Âö'WGFöããÆ'WGFöâ6Æ–6³Ò'6VÆV7DÆÂ#îXZ˜“Âö'WGFöããÂöF—cà¢ÆF—b6Æ73Ò'&÷r#ãÆ'WGFöâ¦&–×&W76VCÒ'FööÃÓÓÒvÆ76òr"¦F—6&ÆVCÒ"6äÆ76õFööÂ‚’bgFööÂÓÒvÆ76òr"F—FÆSÒ.z›ş˜şjŠ[ÈşûÉ®[zn™JîZY~{J.i»şhÚ.ûÉ¾Zéî[ø>K¸R7G&Â¾Xû>™JîXª˜87G&Âµ6†–gB¾Xû>™JîXxş˜’"6Æ–6³Ò'FööÃÓÓÒvÆ76òsö6æ6VÄÆ76õFööÂ‚“§7F'DÆ76õFööÂ‚’#îZY~{J#Âö'WGFöããÂöF—cãÆF—b6Æ73Ò&†–çB#ä7G&Â¾Xû>™JîZY~{J.Xª˜ûÉ´7G&Âµ6†–gB¾Xû>™JîXxş˜8.i»şhÚ.™È[ÈY
-şz›ş˜ş8#ÂöF—cà¢Æ'WGFöâ6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6ä–çfW'DÖW6…6VÆV7F–öâ"6Æ–6³Ò&–çfW'D7W'&VçDÖW6…6VÆV7F–öâ#îXøŞ˜’7G&Â´“Âö'WGFöãà¢Æ'WGFöâ6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DÆ–æ¶VB"F—FÆSÒ$7G&Â´ÎûÉ®hš[^xëiÈ˜XË®ûÉ´Âò6†–gB´ÎûÉ®Zéî[ø>x+’ş‹ëh*ÎXÎy»‹ùîZ)î˜’şXxş˜ûÈizKúîiKYšûÈÎh¹.{¹Ş˜xŞXúûÈ’"6Æ–6³Ò'6VÆV7DÆ–æ¶VDÖW6‚#î˜hºy»‹ùîXX>{JÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFRÓÒvbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6†÷'FW7EF„VÆ–v–&ÆWÇÇ&Vv–öåVæF–ær"6Æ–6³Ò'6VÆV7E6†÷'FW7EF‚#î˜hºiÈyúŞ‹zş[èCÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒwbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fUfW'FW„æ÷&ÖÂ"6Æ–6³Ò&÷Vå6–Ö–Æ$f6TÖWG&–2‚udU%Eôäõ$ÔÂr’#îhÈy»KËÎk9^{«şikY	˜x+(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒwbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fUfW'FW„6÷VçB"6Æ–6³Ò&÷Vå6–Ö–Æ$f6TÖWG&–2‚udU%Eôd4U2r’#îhÈy»˜+¾™Ú.i[˜xş˜x+(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒwbr"6Æ73Ò'v–FR"F—FÆSÒ.XË˜XŞXéşZx¾Xø.ˆ>x+Y
-¾jÚ>iØ>˜xŞy¨Nšnx+{¸N[›n™¸nûÉ¾™»niØ>˜xŞh‰YKˆŞŠêXZ^ûÈÎxºÎz¸¾K¨îkK¾Xªšnx+{¸B"¦F—6&ÆVCÒ"6å6VÆV7DæF—fUfW'FW„6÷VçB"6Æ–6³Ò'6VÆV7E6–Ö–Æ%fW'FW„w&÷W2#îhÈy»YÎjÚ>iØ>˜xŞšnx+{¸N˜x+“Âö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒwbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fUfW'FW„6÷VçB"6Æ–6³Ò&÷Vå6–Ö–Æ$f6TÖWG&–2‚udU%EôTDtU2r’#îhÈy»‹ùî‹ëi[˜xş˜x+(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒwbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fUfW'FW„6÷VçB"6Æ–6³Ò&÷Vå6–Ö–Æ$f6TÖWG&–2‚udU%Eô5$T4Rr’#îhÈy»KËÎx+h©yy^iØ>˜xŞ˜x+(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvRr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fTVFvTÆVæwF‚"6Æ–6³Ò&÷Vå6–Ö–Æ$VFvTÆVæwF‚#îhÈy»KËÎ‹ë™[ş˜‹ë(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvRr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fTVFvTÆVæwF‚"6Æ–6³Ò&÷Vå6–Ö–Æ$VFvTF—&V7F–öâ#îhÈy»KËÎikY	˜‹ë(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvRr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fTVFvTf6T6÷VçB"6Æ–6³Ò&÷Vå6–Ö–Æ$VFvTf6T6÷VçB#îhÈy»˜+¾™Ú.i[˜xş˜‹ë(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvRr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fTVFvTÆVæwF‚"6Æ–6³Ò&÷Vå6–Ö–Æ$f6TÖWG&–2‚tTDtUôd4UôätÄRr’#îhÈy»KËÎy»˜+¾™Ú.ZKŠy.˜‹ë(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvRr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fTVFvTGG&–'WFR"6Æ–6³Ò&÷Vå6–Ö–Æ$f6TÖWG&–2‚tTDtUô5$T4Rr’#îhÈy»KËÎh©yy^iØ>˜xŞ˜‹ë(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvRr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fTVFvTGG&–'WFR"6Æ–6³Ò&÷Vå6–Ö–Æ$f6TÖWG&–2‚tTDtUô$UdTÂr’#îhÈy»KËÎX	.Šy.iØ>˜xŞ˜‹ë(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvRr"6Æ73Ò'v–FR"F—FÆSÒ.XË˜XŞXéşZx¾‹ëy¨Nhê^{ÉŞj~Šëx«nhûÈÎKˆŞiŠõUn[)²"¦F—6&ÆVCÒ"6å6VÆV7DæF—fTVFvTGG&–'WFR"6Æ–6³Ò'6VÆV7E6–Ö–Æ$VFvU6VÒ#îhÈy»YÎhê^{ÉŞx«nh˜‹ë“Âö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvRr"6Æ73Ò'v–FR"F—FÆSÒ.XË˜XŞXéşZx¾‹ëy¨N™I‹ëj~ŠëûÈÎKˆŞiŠş™Ú.[›>y»Bş[›>k¹h‰nZKŠy.™ˆXÂ"¦F—6&ÆVCÒ"6å6VÆV7DæF—fTVFvTGG&–'WFR"6Æ–6³Ò'6VÆV7E6–Ö–Æ$VFvU6†'æW72#îhÈy»YÎ™I‹ëx«nh˜‹ë“Âö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvRr"6Æ73Ò'v–FR"F—FÆSÒ.XË˜XŞXéşZx´g&VW7G–Æ^‹ëj~Šëx«nhûÉ¾™ÈŠhiJşhÈg&VW7G–Æ^y¨D&ÆVæFW.ièN[»¢"¦F—6&ÆVCÒ"6å6VÆV7DæF—fTVFvTg&VW7G–ÆR"6Æ–6³Ò'6VÆV7E6–Ö–Æ$VFvTg&VW7G–ÆR#îhÈy»YÄg&VW7G–Æ^‹ëj~Šë˜‹ë“Âö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fT&V"6Æ–6³Ò&÷Vå6–Ö–Æ$f6TÖWG&–2‚t$Tr’#îhÈy»KËÎ™Ú.zzş˜™Ú.(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fTf6U6–FW2"6Æ–6³Ò&÷Vå6–Ö–Æ$f6TÖWG&–2‚u4”DU2r’#îhÈy»KËÎZI®‹ë[Ú.‹ëi[˜™Ú.(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fT&V"6Æ–6³Ò&÷Vå6–Ö–Æ$f6TÖWG&–2‚uU$”ÔUDU"r’#îhÈy»KËÎY™[ş˜™Ú.(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fT&V"6Æ–6³Ò&÷Vå6–Ö–Æ$f6TÖWG&–2‚täõ$ÔÂr’#îhÈy»KËÎk9^{«şikY	˜™Ú.(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fT&V"6Æ–6³Ò&÷Vå6–Ö–Æ$f6TÖWG&–2‚t4õÄä"r’#îhÈy»KËÎX[™Ú.˜™Ú.(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"F—FÆSÒ$&ÆVæFW"XéşyIşhÈ{ÙjÂDDj{ŞiÙ‹J‹ª¾K»ŞXË˜XŞûÈÎKˆŞhÈi‹îzK®š)Îˆ›.h‰bô$¤T5BŠhny¹b"¦F—6&ÆVCÒ"6å6VÆV7DÖFW&–Â"6Æ–6³Ò'6VÆV7D'•6–Ö–Æ$ÖFW&–Â#îhÈy»YÎiÙ‹J˜™Ú#Âö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"F—FÆSÒ.XË˜XŞXéşZx¾™Ú.y¨N[›>y»Bş[›>k¹j~ŠëûÈÎxºÎz¸¾K¨î™I‹ëY(Îi‹îzK®k9^{«ò"¦F—6&ÆVCÒ"6å6VÆV7DæF—fTf6U6Öö÷F‚"6Æ–6³Ò'6VÆV7E6–Ö–Æ$f6U6Öö÷F‚#îhÈy»YÎ[›>y»Bş[›>k¹x«nh˜™Ú#Âö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fTf6U&Vv–öç2"6Æ–6³Ò'6VÆV7E6–Ö–Æ$f6U&Vv–öç2"F—FÆSÒ.ˆ{>[	˜KŠNKŠ®™Ú.ûÉ¾hÈ’&ÆVæFW"XéşyIş{ÙjÎh¹>h™XË˜XÒ#î˜hºy»KËÎ™Ú.XË®YùóÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"F—FÆSÒ.XË˜XŞXéşZx´g&VW7G–Æ^™Ú.j~Šëx«nhûÉ¾™ÈŠhiJşhÈg&VW7G–Æ^y¨D&ÆVæFW.ièN[»¢"¦F—6&ÆVCÒ"6å6VÆV7DæF—fTf6Tg&VW7G–ÆR"6Æ–6³Ò'6VÆV7E6–Ö–Æ$f6Tg&VW7G–ÆR#îhÈy»YÄg&VW7G–Æ^™Ú.j~Šë˜™Ú#Âö'WGFöãà¢Æ'WGFöâ6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæF—fT'•6–FW2"6Æ–6³Ò&÷Vä'•6–FW2#îhÈ‹ëi[˜™Ú.(
-cÂö'WGFöãà¢Æ'WGFöâ6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DÆö÷6R"6Æ–6³Ò'6VÆV7DÆö÷6TvVöÖWG'’#î˜hºiÛîiZ>XzKÙSÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒwbwÇÆÖöFSÓÓÒvRr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DæöäÖæ–föÆB"6Æ–6³Ò'6VÆV7DæöäÖæ–föÆDVFvW2#î˜hº™ÙîkX[Ú#Âö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvRr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7D&÷VæF'’"6Æ–6³Ò'6VÆV7D&÷VæF'”Æö÷2#îhš[^X‹™zŞY‹ëyXÎxêóÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvRr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6VÆV7DÆö÷&Vv–öâ"6Æ–6³Ò'6VÆV7DÆö÷&Vv–öâ‚’#î‹ëyXÎxêş˜Xh^˜:XË®YùóÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6ä6öçfW'Df6U&Vv–öâ"6Æ–6³Ò'6VÆV7Df6U&Vv–öä&÷VæF'’#î™Ú.˜XË®‹ÚÎ‹ëyXÎ‹ë“Âö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒwbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6W&FR"6Æ–6³Ò&÷Vå6W&FR#îXˆnzk¾h˜˜˜:K»bÂö'WGFöãà¢ÆF—bbÖ–cÒ&ÖöFSÓÓÒvRr"6Æ73Ò'&÷r#à¢Æ'WGFöâ¦F—6&ÆVCÒ&VFvU6VÆV7F–öå6VVCÓÓÖçVÆÂ"F—FÆSÒ.k+ş‹ë‹[Y	˜hº’+rÇB¾[zn™JîûÉµ6†–gBXª˜’"6Æ–6³Ò&6†ö÷6TVFvW2†VFvU6VÆV7F–öå6VVBÂvÆö÷r’#î˜‹ë[ê®xêóÂö'WGFöãà¢Æ'WGFöâ¦F—6&ÆVCÒ&VFvU6VÆV7F–öå6VVCÓÓÖçVÆÂ"F—FÆSÒ.‹zY¹¾‹ë™Ú.XùnZû‹ë’+r7G&Â´ÇB¾[zn™JîûÉµ6†–gBXª˜’"6Æ–6³Ò&6†ö÷6TVFvW2†VFvU6VÆV7F–öå6VVBÂw&–ærr’#î˜‹ëxêóÂö'WGFöãà¢ÂöF—cà¢ÆF—b6Æ73Ò'&÷r#à¢Æ'WGFöâ¦F—6&ÆVCÒ"6ä†–FTÖW6‚"6Æ–6³Ò&ÖW6…f—6–&–Æ—G’‚t„”DRr’#î™©‰xòƒÂö'WGFöãà¢Æ'WGFöâ¦F—6&ÆVCÒ"6ä†–FTÖW6‚"6Æ–6³Ò&ÖW6…f—6–&–Æ—G’‚t•4ôÄDRr’"F—FÆSÒ%6†–gB´‚#î™©Nzk³Âö'WGFöãà¢Æ'WGFöâ¦F—6&ÆVCÒ"6å&WfVÄÖW6‚"6Æ–6³Ò&ÖW6…f—6–&–Æ—G’‚u$UdTÂr’"F—FÆSÒ$ÇB´‚#îi‹îzK®™©‰xóÂö'WGFöãà¢ÂöF—cà¢ÆƒCîz{¾XªûÈşhÊNX{£ÂöƒCà¢ÆF—b6Æ73Ò&ö&¦V7BÖ†—2×7F6²ÖW6‚ÖÖ÷fRÖf–VÆG2#à¢ÆÆ&VÂ6Æ73Ò&ö&¦V7BÖ†—2Öf–VÆB#ãÇ7â&–Ö†–FFVãÒ'G'VR#î‹ÛCÂ÷7ãà¢Ç6VÆV7B&–ÖÆ&VÃÒ$&ÆVæFW"iÊÎYË‹ÛB"bÖÖöFVÃÒ&†—2#ãÆ÷F–öãåƒÂö÷F–öããÆ÷F–öãå“Âö÷F–öããÆ÷F–öãå£Âö÷F–öããÂ÷6VÆV7Cà¢ÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò&ö&¦V7BÖ†—2Öf–VÆB#ãÇ7â&–Ö†–FFVãÒ'G'VR#î‹yŞzk³Â÷7ãà¢Æ–çWB&–ÖÆ&VÃÒ.‹yŞzk²"G—SÒ&çVÖ&W""bÖÖöFVÂæçVÖ&W#Ò&Ö÷VçB"7FWÒ"ã#à¢ÂöÆ&VÃà¢ÂöF—cà¢ÆF—b6Æ73Ò'&÷r#ãÆ'WGFöâ¦F—6&ÆVCÒ"6VÂæÆVæwF‚"6Æ–6³Ò'7FW‚vÖ÷fRr’#îz{¾XªƒÂö'WGFöããÆ'WGFöâ¦F—6&ÆVCÒ&ÖöFSÓÓÒwbsòW‡G'VFUfW'FW„ÖVçTf–Æ&ÆS¢6äW‡G'VFR"6Æ–6³Ò&ÖöFSÓÓÒwbsö÷VäW‡G'VFUfW'FW‚‚“¦÷VäW‡G'VFR‚’#îhÊNX{¢SÂö'WGFöããÂöF—cà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"–æF—f–GVÄW‡G'VFTVÆ–v–&ÆRç66÷R"§F—FÆSÒ&–æF—f–GVÄW‡G'VFTVÆ–v–&ÆRç&V6öãóò~XéşyIşhÊNX{®YNKŠ®™Ú"r"6Æ–6³Ò&÷Vä–æF—f–GVÄW‡G'VFR#îhÊNX{®YNKŠ®™Ú.(
-cÂö'WGFöãà¢ÆƒCîh¹>h™ÂöƒCà¢Æ'WGFöâ6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6ä–ç6WB"6Æ–6³Ò&÷Vä–ç6WB‚FWfVçBæ7W'&VçEF&vWB’#î™Ú.Xh^hù"“Âö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"–æF—f–GVÄ–ç6WDVÆ–v–&ÆRç66÷R"§F—FÆSÒ&–æF—f–GVÄ–ç6WDVÆ–v–&ÆRç&V6öãóò~XéşyIşXh^hù.YNKŠ®™Ú"r"6Æ–6³Ò&÷Vä–æF—f–GVÄ–ç6WB#îXh^hù.YNKŠ®™Ú.(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒwbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"fW'FW„&WfVÄVÆ–v–&ÆRç66÷R"§F—FÆSÒ'fW'FW„&WfVÄVÆ–v–&ÆRç&V6öãóò~XéşyIşšnx+X	.Šy"r"6Æ–6³Ò&÷VåfW'FW„&WfVÂ#îšnx+X	.Šy"7G&Âµ6†–gB´#Âö'WGFöãà¢Æ'WGFöâ6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6ä&WfVÂ"6Æ–6³Ò&÷Vä–ç6WB‚FWfVçBæ7W'&VçEF&vWBÆfÇ6RÂv&WfVÅöVFvRr’#î‹ëX	.Šy"7G&Â´#Âö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å7–ÖÖWG&—¦R"6Æ–6³Ò&÷Vå7–ÖÖWG&—¦R#îZûz{XÉn(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6äÆ–Ö—FVDF—76öÇfR"6Æ–6³Ò&÷VäÆ–Ö—FVDF—76öÇfR#îiÈ™™k«nŠz>(
-cÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvRr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6ä&WfVÂ"6Æ–6³Ò&÷VäF—76öÇfR#îk«nŠz>‹ë“Âö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒwbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å6Æ–FUfW'FW‚"6Æ–6³Ò&÷Vå6Æ–FUfW'FW‚#îšnx+k¹z{²6†–gBµcÂö'WGFöãà¢ÆF—b6Æ73Ò'&÷r#ãÆ'WGFöâ¦F—6&ÆVCÒ"6åvVÆB"6Æ–6³Ò&÷VåvVÆB‡G'VR’#îhÈ‹yŞzk¾Y[›cÂö'WGFöããÂöF—cà¢ÆF—b6Æ73Ò'&÷r#ãÆ'WGFöâ¦F—6&ÆVCÒ&ÖöFRÓÒwbwÇÇ6VÂæÆVæwFƒÃ""6Æ–6³Ò'6VÆV7FVD÷‚vÖ¶Rr’#î[»®‹ëûÈş™Ú"cÂö'WGFöããÆ'WGFöâ6Æ–6³Ò'V–6´7WB#îxêşXˆsÂö'WGFöããÂöF—cà¢Æ'WGFöâ6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6äFVÆWFR"6Æ–6³Ò&÷VäFVÆWFR#îXŠ™šBƒÂö'WGFöãà¢Ç6V7F–öâ6Æ73Ò&ÖW6‚Öæ÷&ÖÂÖ7F–öç2"&öÆSÒ&w&÷W"&–ÖÆ&VÃÒ.k9^{«şi8ŞKÙÂ#à¢ÆƒCîk9^{«óÂöƒCà¢Æ'WGFöâ6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å&V6Æ4æ÷&ÖÇ2"F—FÆSÒ.K¸^˜xŞzé~ZèÎi[N™zŞY˜Z;>y¨NZInKê~k9^{«şûÈÎXXš(NŠxzîŠêNûÈ…6†–gB´îûÈ’"6Æ–6³Ò&÷Vå&V6Æ4æ÷&ÖÇ2‚’#î˜xŞzé~ZInKê~k9^{«ò(ztãÂö'WGFöãà¢Æ'WGFöâbÖ–cÒ&ÖöFSÓÓÒvbr"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6äfÆ—æ÷&ÖÇ2"F—FÆSÒ.XøŞ‹ÚÎh˜˜™Ú.y¨Nšnx+{¹^[¨şûÈÎXXš(NŠxzîŠêB"6Æ–6³Ò&÷Vå&V6Æ4æ÷&ÖÇ2‡G'VR’#î{û¾‹ÚÎh˜˜™Ú.k9^{«óÂö'WGFöãà¢ÇbÖ–cÒ&f6T÷&–VçFF–öâbf6å6†÷tf6T÷&–VçFF–öâ"6Æ73Ò&†–çB#î™Ú.iÉŞY	j8iú^ûÉ®‰9Şˆ›.jÚ>™Ú"+r{ª.ˆ›.ˆ8Î™Ú#Â÷à¢Â÷6V7F–öãà¢ÆƒCîXªx+ûÈiÊÎYËYÙj~ûÈ“ÂöƒCà¢ÆF—b6Æ73Ò&ö&¦V7BÖ†—2×7F6²#à¢ÆÆ&VÂbÖf÷#Ò"…òÆ’’–â6ö÷&B"¦¶W“Ò&’"6Æ73Ò&ö&¦V7BÖ†—2Öf–VÆB#à¢Ç7â&–Ö†–FFVãÒ'G'VR#ç·²u…•¢u¶•Ò×ÓÂ÷7ãà¢Æ–çWBbÖÖöFVÂæçVÖ&W#Ò&6ö÷&E¶•Ò"¦&–ÖÆ&VÃÒ"~ikšnx+’r²u…•¢u¶•Ò"G—SÒ&çVÖ&W""7FWÒ"ã#à¢ÂöÆ&VÃà¢ÂöF—cà¢Æ'WGFöâ6Æ73Ò'v–FR"6Æ–6³Ò&FB†6ö÷&BæÖ„çVÖ&W"’’#îk{¾Xªšnx+“Âö'WGFöãà¢Âöf–VÆG6WCà¢ÂõF'46öçFVçCà¢ÅF'46öçFVçBfÇVSÒ&ö&¦V7B"6Æ73Ò&6öçFVçB#à¢Æ'WGFöâbÖ–cÒ&7WGFW%&WGW&åF&vWB"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6å&WGW&äg&öÔ7WGFW""6Æ–6³Ò'&WGW&äg&öÔ7WGFW"#à¢‹ùNY¹î[ˆ>[	Nyºîj~ûÉ§·¶7WGFW%&WGW&åF&vWG×Ğ¢Âö'WGFöãà¢Æƒ3îXùhÚ#Âöƒ3à¢ÇbÖ–cÒ'6†÷tÆVv7•6†&VDÖW6„†–çB†ÖW6‚’"6Æ73Ò&†–çB#ç·¶ÖW6‚æÖW6…W6W'7×ÒKŠ®Zû‹X[Kª¾{ÙjÎûÈÎXzKÙ^{Én‹é[{.™HZé®8#Â÷à¢Æ'WGFöâbÖ–cÒ&ÖW6ƒòæÖW6…W6W'3ã"¦F—6&ÆVCÒ"6äÖ¶U6–ævÆUW6W""6Æ73Ò'v–FR"6Æ–6³Ò&÷Vå6–ævÆUW6W$ÖW6‚#îŠz>™šN{ÙjÎX[Kª¾(
-cÂö'WGFöãà¢Æf–VÆG6WB¦F—6&ÆVCÒ"6åw&—FTö&¦V7EG&ç6f÷&Ò#à¢ÆƒCîKØŞ{ÚãÂöƒCà¢ÆF—b6Æ73Ò&ö&¦V7BÖ†—2×7F6²#à¢ÆÆ&VÂbÖf÷#Ò"…òÆ’’–â÷2"¦¶W“Ò&’"6Æ73Ò&ö&¦V7BÖ†—2Öf–VÆB"§F—FÆSÒ&ö&¦V7D†—5F—FÆR‚~KØŞ{ÚârÂw÷6—F–öârÆ’Ç÷5¶•Ò’#à¢Ç7â&–Ö†–FFVãÒ'G'VR#ç·²u…•¢u¶•Ò×ÓÂ÷7ãà¢Æ–çWBbÖÖöFVÂæçVÖ&W#Ò'÷5¶•Ò"¦&–ÖÆ&VÃÒ"~Zû‹KØŞ{Úâr²u…•¢u¶•Ò"¦F—6&ÆVCÒ&†—4Æö6¶VB‚w÷6—F–öârÆ’’"§F—FÆSÒ&ö&¦V7D†—5F—FÆR‚~KØŞ{ÚârÂw÷6—F–öârÆ’Ç÷5¶•Ò’"G—SÒ&çVÖ&W""7FWÒ"ã#à¢ÂöÆ&VÃà¢ÂöF—cà¢ÆƒCîjÊ~h¸ix¾‹ÚÎûÈ[ªnûÈ“ÂöƒCà¢ÆF—bbÖ–cÒ'&÷B"6Æ73Ò&ö&¦V7BÖ†—2×7F6²#à¢ÆÆ&VÂbÖf÷#Ò"…òÆ’’–â&÷B"¦¶W“Ò&’"6Æ73Ò&ö&¦V7BÖ†—2Öf–VÆB"§F—FÆSÒ&ö&¦V7D†—5F—FÆR‚~jÊ~h¸ix¾‹ÚÎûÈ[ªnûÈ’rÂw&÷FF–öârÆ’Ç&÷E¶•Ò’#à¢Ç7â&–Ö†–FFVãÒ'G'VR#ç·²u…•¢u¶•Ò×ÓÂ÷7ãà¢Æ–çWBbÖÖöFVÂæçVÖ&W#Ò'&÷E¶•Ò"¦&–ÖÆ&VÃÒ"~Zû‹ix¾‹ÚÂr²u…•¢u¶•Ò"¦F—6&ÆVCÒ&†—4Æö6¶VB‚w&÷FF–öârÆ’’"§F—FÆSÒ&ö&¦V7D†—5F—FÆR‚~jÊ~h¸ix¾‹ÚÎûÈ[ªnûÈ’rÂw&÷FF–öârÆ’Ç&÷E¶•Ò’"G—SÒ&çVÖ&W""7FWÒ##à¢ÂöÆ&VÃà¢ÂöF—cà¢Ç6Æ73Ò&†–çB"bÖVÇ6Sî™ÙîjÊ~h¸ix¾‹ÚÎXú®Šû¾8#Â÷à¢ÆƒCî{ÊiKãÂöƒCà¢ÆF—b6Æ73Ò&ö&¦V7BÖ†—2×7F6²#à¢ÆÆ&VÂbÖf÷#Ò"…òÆ’’–â66ÆR"¦¶W“Ò&’"6Æ73Ò&ö&¦V7BÖ†—2Öf–VÆB"§F—FÆSÒ&ö&¦V7D†—5F—FÆR‚~{ÊiKârÂw66ÆRrÆ’Ç66ÆU¶•Ò’#à¢Ç7â&–Ö†–FFVãÒ'G'VR#ç·²u…•¢u¶•Ò×ÓÂ÷7ãà¢Æ–çWBbÖÖöFVÂæçVÖ&W#Ò'66ÆU¶•Ò"¦&–ÖÆ&VÃÒ"~Zû‹{ÊiKâr²u…•¢u¶•Ò"¦F—6&ÆVCÒ&†—4Æö6¶VB‚w66ÆRrÆ’’"§F—FÆSÒ&ö&¦V7D†—5F—FÆR‚~{ÊiKârÂw66ÆRrÆ’Ç66ÆU¶•Ò’"G—SÒ&çVÖ&W""7FWÒ"ã#à¢ÂöÆ&VÃà¢ÂöF—cà¢Æ'WGFöâ6Æ73Ò&Ç’v–FR"¦F—6&ÆVCÒ"G&ç6f÷&ÔG&gEfÆ–B"6Æ–6³Ò'G&ç6f÷&Ò#îXiXZ^Zû‹XùhÚ#Âö'WGFöãà¢Âöf–VÆG6WCà¢ÂõF'46öçFVçCà¢ÅF'46öçFVçBfÇVSÒ&ÖW6‚"6Æ73Ò&6öçFVçB#ãÆƒ3îXéşZx¾{ÙjÃÂöƒ3à¢ÆFÂ6Æ73Ò'7FG2#ãÆGCîšnx+“ÂöGCãÆFCç·¶ÖW6ƒòæ6÷VçE³Óóó×ÓÂöFCãÆGCî‹ë“ÂöGCãÆFCç·¶ÖW6ƒòæ6÷VçE³Óóó×ÓÂöFCãÆGCî™Ú#ÂöGCãÆFCç·¶ÖW6ƒòæ6÷VçE³%Óóó×ÓÂöFCãÂöFÃà¢Ç6Æ73Ò&†–çB#î‹ùK©¾iŠò&ÆVæFW"{ÙjÎ{¹şŠêûÈÎKˆŞiŠşyJK¨îi‹îzK®y¨NKˆŠy.[Ú.i[˜xş8#Â÷à¢ÆF—b6Æ73Ò'Wb×&÷W'G’Ö–æfò#à¢ÆƒCåUbY»î[.ûÈ‡··Wd–æfòæÖ2æÆVæwF‡×ŞûÈ“ÂöƒCà¢Æ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6åWd7&VFR"§F—FÆSÒ'Wd7&VFTVÆ–v–&ÆRç&V6öãóò~i‹î[ÈşX‰¾[»®XéşyIòUbY»î["r"6Æ–6³Ò&÷VåWd7&VFR#îûÈ²ik[»¢UbY»î[.(
-cÂö'WGFöãà¢ÇbÖ–cÒ"6åWd7&VFRbgWd7&VFTVÆ–v–&ÆRç&V6öâ"6Æ73Ò&†–çB#ç··Wd7&VFTVÆ–v–&ÆRç&V6öç×ÓÂ÷à¢Æ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6åWd7F—fFT6†ö÷6R"§F—FÆSÒ'Wd7F—fFT6†ö÷6TVÆ–v–&ÆRç&V6öãóò~Šëî{ÚîXéşyIşkK¾Xª{Én‹éUbr"6Æ–6³Ò&÷VåWd7F—fFR‚t4„ôõ4Rr’#îŠëî{ÚîkK¾Xª{Én‹éUn(
-cÂö'WGFöãà¢ÇbÖ–cÒ'Wd–æfòæ7F—fR"6Æ73Ò&†–çB#îXéşyIşkK¾Xª{Én‹éUnûÉ£Æ6öFSç··Wd–æfòæ7F—fW×ÓÂö6öFSãÂ÷à¢ÇbÖ–cÒ'We&öÆT–æfòç&VæFW""6Æ73Ò&†–çB#îXéşyIşk‹.iù2UnûÉ£Æ6öFSç··We&öÆT–æfòç&VæFW'×ÓÂö6öFSãÂ÷à¢ÇbÖ–cÒ'We&öÆT–æfòæ6ÆöæR"6Æ73Ò&†–çB#îXéşyIşXX¾™¨bUnûÉ£Æ6öFSç··We&öÆT–æfòæ6ÆöæW×ÓÂö6öFSãÂ÷à¢ÇbÖVÇ6RÖ–cÒ&ÖW6ƒòçWd–æfóòæ&Æö6²"6Æ73Ò&†–çB#ç·¶ÖW6‚çWd–æfòæ&Æö6·×ÓÂ÷à¢Æ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò'v–FR"¦F—6&ÆVCÒ'v÷&·76SÓÓÒwWbwÇÂ6ä÷VåWbbbWd÷Vâ"¦&–×&W76VCÒ'Wd÷Vâ"6Æ–6³Ò'FövvÆUWb#à¢··v÷&·76SÓÓÒwWbsòuUb[z^KÙÎXË®[{.i‹îzK¢s§Wd÷Vãò~X[>™zÒUbŠxnY»âs¢~h™>[ÈUbŠxnY»âw×Ğ¢Âö'WGFöãà¢ÂöF—cà¢ÅfW'FW„w&÷W5æVÂ¦¶W“Ò'fW'FW„w&÷WFö7VÖVçDWö6‚"¦–æfóÒ&ÖW6ƒòçfW'FW„w&÷W–æfóó÷¶w&÷W3¥µÒÆ&Æö6³¢~[Ù>X˜Şk*iÈXúş{Én‹é{ÙjÂwÒ ¢¦ö&¦V7BÖæÖSÒ&æÖR"§&Wf—6–öãÒ'7FFSòç&Wf—6–öãóó"¦F—6&ÆVCÒ"6åfW'FW„w&÷W ¢§fW'FW‚ÖVF—F–æsÒ'fW'FW„w&÷WVF—F–ær"§6VÆV7FVBÖ–G3Ò'6VÂ"¦†–FFVâÖ–G3Ò&ÖW6ƒòæ†–FFVãòçcóõµÒ ¢w&—FSÒ'w&—FUfW'FW„w&÷W"6VÆV7CÒ'6VÆV7EfW'FW„w&÷W"óà¢Å6†T¶W—5æVÂbÖ–cÒ'7FFSòç6†T¶W—4Væ&ÆVCÓÓ×G'VR"§66÷SÒ'6†T¶W•66÷R ¢¦ÆöCÒ&ÆöE6†T¶W—2"¦6öÖÖ—CÒ'w&—FU6†T¶W’"§&ÖWFW'2ÖVæ&ÆVCÒ'7FFSòç6†U&ÖWFW'4Væ&ÆVCÓÓ×G'VR ¢¦WfÇVFSÒ&ÆöE6†TWfÇVF–öâ"§&Wf–Wr×&ÖWFW'3Ò'&Wf–Wu6†U&ÖWFW'2"§6†÷rÖWfÇVF–öãÒ'6†÷u6†TWfÇVF–öâ"¦6ÆV"ÖWfÇVF–öãÒ&6ÆV%6†TWfÇVF–öâ ¢§fW'F–6W2ÖVæ&ÆVCÒ'7FFSòç6†UfW'F–6W4Væ&ÆVCÓÓ×G'VR"§&VB×fW'F–6W3Ò'&VE6†T¶W•fW'F–6W2"§&Wf–Wr×fW'F–6W3Ò'&Wf–Wu6†UfW'F–6W2 ¢§6†÷rÖ6vSÒ'6†÷u6†T6vR"¦6ÆV"Ö6vSÒ&6ÆV%6†T6vR"§6†÷r×fW'FW‚ÖWfÇVF–öãÒ'6†÷ufW'FW„WfÇVF–öâ"¦6ÆV"×fW'FW‚ÖWfÇVF–öãÒ&6ÆV%fW'FW„WfÇVF–öâ"óà¢ÂõF'46öçFVçCà¢ÅF'46öçFVçBfÇVSÒ&ÖFW&–Â"6Æ73Ò&6öçFVçB#à¢ÄÖFW&–Å6Æ÷G5æVÂ¦¶W“Ò'fW'FW„w&÷WFö7VÖVçDWö6‚²s¢r¶æÖR"¦–æfóÒ&ö&¦V7E–6¶VCöÖW6ƒòæÖFW&–Å6Æ÷D–æfó¦çVÆÂ ¢¦7F—fF–öãÒ&ÖFW&–Ä7F—fF–öâ"§VæF–ærÖ–æFWƒÒ&ÖFW&–ÅVæF–ær"7F—fFSÒ'w&—FTÖFW&–Å6Æ÷B ¢¦76–væÖVçCÒ&ÖFW&–Ä76–væÖVçB"¦76–vâ×VæF–æsÒ&ÖFW&–Ä76–våVæF–ær"76–vãÒ&76–väÖFW&–Å6Æ÷B ¢§6VÆV7F–öãÒ&ÖFW&–Å6Æ÷Df6U6VÆV7F–öâ"§6VÆV7F–öâ×VæF–æsÒ&ÖFW&–Å6Æ÷Df6W5VæF–ær"6Æ÷B×6VÆV7F–öãÒ'&VDÖFW&–Å6Æ÷Df6W2 ¢¦7&VFRÖVæ&ÆVCÒ"ÖFW&–Ä7&VFTVÆ–v–&ÆRç66÷R"¦7&VFR×&V6öãÒ&ÖFW&–Ä7&VFTVÆ–v–&ÆRç&V6öâ"7&VFSÒ&÷VäÖFW&–Ä7&VFR ¢¦6öÆ÷"ÖVæ&ÆVCÒ"ÖFW&–Ä6öÆ÷$VÆ–v–&ÆRç66÷R"¦6öÆ÷"×&V6öãÒ&ÖFW&–Ä6öÆ÷$VÆ–v–&ÆRç&V6öâ"VF—BÖ6öÆ÷#Ò&÷VäÖFW&–Ä6öÆ÷" ¢¦7&VFRÖ&–æBÖf–Æ&–Æ—G“Ò&ÖFW&–Ä7&VFT&–æD6öçG&öÇ2"¦7&VFRÖ&–æB×VæF–æsÒ&ÖFW&–Ä7&VFT&–æEVæF–ær"7&VFRÖ&–æCÒ&÷VäÖFW&–Ä7&VFT&–æB ¢¦&–æBÖf–Æ&–Æ—G“Ò&ÖFW&–Ä&–æD6öçG&öÇ2"¦&–æB×VæF–æsÒ&ÖFW&–Ä&–æEVæF–ær"&–æBÖW†—7F–æsÒ&÷VäÖFW&–Ä&–æB ¢¦GF6‚ÖVæ&ÆVCÒ"ÖFW&–ÄGF6„VÆ–v–&ÆRç66÷R"¦GF6‚×&V6öãÒ&ÖFW&–ÄGF6„VÆ–v–&ÆRç&V6öâ"GF6ƒÒ&÷VäÖFW&–ÄGF6‚ ¢§&VÖ÷fÃÒ&ÖFW&–Å&VÖ÷fTVÆ–v–&ÆR"&VÖ÷fR×6Æ÷CÒ&÷VäÖFW&–Å&VÖ÷fR ¢¦Ö÷fRÖ6öçG&öÇ3Ò&ÖFW&–ÄÖ÷fT6öçG&öÇ2"¦Ö÷fR×VæF–æsÒ&ÖFW&–ÄÖ÷fUVæF–ær"Ö÷fR×6Æ÷CÒ&Ö÷fTÖFW&–Å6Æ÷B ¢¦Æ–æ²ÖÖöFRÖ6öçG&öÇ3Ò&ÖFW&–ÄÆ–æ´ÖöFT6öçG&öÇ2"¦Æ–æ²ÖÖöFR×VæF–æsÒ&ÖFW&–ÄÆ–æ´ÖöFUVæF–ær"6†ævRÖÆ–æ²ÖÖöFSÒ&÷VäÖFW&–ÄÆ–æ´ÖöFR ¢¦V×G’ÖFBÖ6öçG&öÇ3Ò&ÖFW&–ÄV×G”FD6öçG&öÇ2"¦V×G’ÖFB×VæF–æsÒ&ÖFW&–ÄV×G”FEVæF–ær"FBÖV×G’×6Æ÷CÒ&FDV×G”ÖFW&–Å6Æ÷B ¢§&VæÖRÖf–Æ&–Æ—G“Ò&ÖFW&–Å&VæÖTVÆ–v–&ÆR"&VæÖRÖÖFW&–ÃÒ&÷VäÖFW&–Å&VæÖR"óà¢Ä&6T6öÆ÷%FW‡GW&UæVÂbÖ–cÒ'7FFSòæ&6T6öÆ÷%FW‡GW&TVæ&ÆVCÓÓ×G'VR"§66÷SÒ&&6T6öÆ÷%FW‡GW&U66÷R ¢¦ÆöCÒ&ÆöD&6T6öÆ÷%FW‡GW&R"¦ÆöBÖ6öçFVçCÒ&ÆöD&6T6öÆ÷%FW‡GW&T6öçFVçB"¦6öÖÖ—CÒ&6öÖÖ—D&6T6öÆ÷%FW‡GW&R"óà¢ÂõF'46öçFVçCà¢ÅF'46öçFVçBfÇVSÒ&ÖöG2"6Æ73Ò&6öçFVçB#à¢Æƒ3îKúîiKYšƒÂöƒ3à¢ÄÖöF–f–W$FDÖVçR§7FFSÒ&ÖöF–f–W$FE7FFR"FCÒ&66WDÖöF–f–W$FB"óà¢ÄÖöF–f–W%7F6µæVÂ¦÷F–öç3Ò&ÖW6ƒòæÖöF–f–W$–æfóóõµÒ"¦ö&¦V7BÖæÖSÒ&æÖR"§&Wf—6–öãÒ'7FFSòç&Wf—6–öãóó ¢¦F—6&ÆVCÒ"6å6öÆ–F–g’"¦&Æö6³Ò&ÖW6ƒòæÖöF–f–W%7F6´÷&FW$&Æö6³óò†ÖW6ƒòæÖöF–f–W%7F6´÷&FW$&Æö6³ÓÓÖçVÆÃöçVÆÃ¢~[Ù>X˜Şizk9^‹>i[Br’ ¢Ö÷fSÒ&Ö÷fTÖöF–f–W%7F6²"óà¢Æ'WGFöâbÖ–cÒ&6å7v7F6µ—""6Æ73Ò'v–FR"6Æ–6³Ò&÷Vå7F6µ—"#îš(NŠx‹>hÚ.™YÎX8şKˆî[ˆ>[	Nš®[¨ş(
-cÂö'WGFöãà¢ÄÖöF–f–W$6öçG&öÄÆ–÷WB§7F6³Ò&ÖW6ƒòæÖöF–f–W$–æfóóõµÒ"bÖÖöFVÃ¦W‡æFVCÒ&ÖöF–f–W$Ö÷&T÷Vâ#à¢ÇFV×ÆFR4DT4”ÔDSà¢ÇbÖ–cÒ&ÖW6ƒòæÖöF–f–W$–æfóòç6öÖR†ÓÓæÒæ¶–æCÓÓÒtDT4”ÔDRr’bbÆæ$FV6–ÖFTÖöF–f–W'2æÆVæwF‚"6Æ73Ò&†–çB#î[{.iÈX[nK¹njŠ[Èşy¨NzèXÉnKúîiKYšûÉ¾jÚN™Ú.iÛşK¸^iJşhÈ[›>™Ú.zèXÉnûÈÎKùŞyYXéşyIşŠëî{Úî8#Â÷à¢ÅÆæ$FV6–ÖFUæVÂ¦÷F–öç3Ò'Ææ$FV6–ÖFTÖöF–f–W'2"¦ö&¦V7BÖæÖSÒ&æÖR"§&Wf—6–öãÒ'7FFSòç&Wf—6–öãóó ¢¦F—6&ÆVCÒ"6å6öÆ–F–g’"¦6ææ÷BÖFCÒ&ÖW6ƒòæÖöF–f–W$–æfóòç6öÖR†ÓÓæÒæ¶–æCÓÓÒtDT4”ÔDRr’ ¢§&Wf–WrÖ&Æö6³Ò&ÖW6ƒòçÆæ$FV6–ÖFU&Wf–Wt&Æö6²"FCÒ'w&—FUÆæ$FV6–ÖFR‚’"WFFSÒ'w&—FUÆæ$FV6–ÖFR"óà¢Â÷FV×ÆFSà¢ÇFV×ÆFR4TDtUõ5Ä•Cà¢ÄVFvU7Æ—EæVÂ¦÷F–öç3Ò&VFvU7Æ—DÖöF–f–W'2"¦ö&¦V7BÖæÖSÒ&æÖR"§&Wf—6–öãÒ'7FFSòç&Wf—6–öãóó ¢¦F—6&ÆVCÒ"6å6öÆ–F–g’"§&Wf–WrÖ&Æö6³Ò&ÖW6ƒòæVFvU7Æ—E&Wf–Wt&Æö6²"FCÒ'w&—FTVFvU7Æ—B‚’"WFFSÒ'w&—FTVFvU7Æ—B"óà¢Â÷FV×ÆFSà¢ÇFV×ÆFR5tTÄCà¢ÅvVÆEæVÂ¦÷F–öç3Ò'vVÆDÖöF–f–W'2"¦ö&¦V7BÖæÖSÒ&æÖR"§&Wf—6–öãÒ'7FFSòç&Wf—6–öãóó ¢¦F—6&ÆVCÒ"6å6öÆ–F–g’"§&Wf–WrÖ&Æö6³Ò&ÖW6ƒòçvVÆE&Wf–Wt&Æö6²"FCÒ'w&—FUvVÆDÖöF–f–W"‚’"WFFSÒ'w&—FUvVÆDÖöF–f–W""óà¢Â÷FV×ÆFSà¢ÇFV×ÆFR5E$”äuTÄDSà¢ÅG&–æwVÆFUæVÂ¦÷F–öç3Ò'G&–æwVÆFTÖöF–f–W'2"¦ö&¦V7BÖæÖSÒ&æÖR"§&Wf—6–öãÒ'7FFSòç&Wf—6–öãóó ¢¦F—6&ÆVCÒ"6å6öÆ–F–g’"§&Wf–WrÖ&Æö6³Ò&ÖW6ƒòçG&–æwVÆFU&Wf–Wt&Æö6²"FCÒ'w&—FUG&–æwVÆFR‚’"WFFSÒ'w&—FUG&–æwVÆFR"óà¢Â÷FV×ÆFSà¢ÇFV×ÆFR55T%5U$cà¢Å7V&F—f—6–öåæVÂ¦÷F–öç3Ò'7V&F—f—6–öäÖöF–f–W'2"¦ö&¦V7BÖæÖSÒ&æÖR"§&Wf—6–öãÒ'7FFSòç&Wf—6–öãóó ¢¦F—6&ÆVCÒ"6å6öÆ–F–g’"§&Wf–WrÖ&Æö6³Ò&ÖW6ƒòç7V&F—f—6–öå&Wf–Wt&Æö6²"FCÒ'w&—FU7V&F—f—6–öâ‚’"WFFSÒ'w&—FU7V&F—f—6–öâ"óà¢Â÷FV×ÆFSà¢ÇFV×ÆFR4%$“à¢Ä'&•æVÂ¦÷F–öç3Ò&'&”ÖöF–f–W'2"¦ö&¦V7BÖæÖSÒ&æÖR"§&Wf—6–öãÒ'7FFSòç&Wf—6–öãóó ¢¦F—6&ÆVCÒ"6å6öÆ–F–g’"§&Wf–WrÖ&Æö6³Ò&ÖW6ƒòæ'&•&Wf–Wt&Æö6²"FCÒ'w&—FT'&’‚’"WFFSÒ'w&—FT'&’"óà¢Â÷FV×ÆFSà¢ÇFV×ÆFR4$UdTÃà¢Ä&WfVÅæVÂ¦÷F–öç3Ò&&WfVÄÖöF–f–W'2"¦ö&¦V7BÖæÖSÒ&æÖR"§&Wf—6–öãÒ'7FFSòç&Wf—6–öãóó ¢§fW'FW‚Öw&÷WÖ–æfóÒ&ÖW6ƒòçfW'FW„w&÷W–æfóóöçVÆÂ"¦Fö7VÖVçBÖWö6ƒÒ'fW'FW„w&÷WFö7VÖVçDWö6‚ ¢¦F—6&ÆVCÒ"6å6öÆ–F–g’"FCÒ'w&—FT&WfVÂ‚’"WFFSÒ'w&—FT&WfVÂ"óà¢Â÷FV×ÆFSà¢ÇFV×ÆFR54ôÄ”D”e“à¢Æf–VÆG6WB¦F—6&ÆVCÒ"6å6öÆ–F–g’#à¢ÆƒCîZéîKÙ>XÉb6öÆ–F–g“ÂöƒCà¢Æ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò'v–FR"¦F—6&ÆVCÒ'6öÆ–F–g”÷F–öç2æÆVæwFƒãÓ2"6Æ–6³Ò&FE6öÆ–F–g’#îk{¾XªZéîKÙ>XÉcÂö'WGFöãà¢ÇFV×ÆFRbÖ–cÒ'6öÆ–F–g”G&gBbg6VÆV7FVE6öÆ–F–g’#à¢Ç6VÆV7B6Æ73Ò'v–FR"&–ÖÆ&VÃÒ.ZéîKÙ>XÉnKúîiKYš‚"§fÇVSÒ'6VÆV7FVE6öÆ–F–g’ææÖR"6†ævSÒ'6öÆ–F–g”–CÒFWfVçBçF&vWBçfÇVR#à¢Æ÷F–öâbÖf÷#Ò&Ò–â6öÆ–F–g”÷F–öç2"¦¶W“Ò&ÒææÖR"§fÇVSÒ&ÒææÖR#ç·¶ÒææÖW×ÓÂö÷F–öãà¢Â÷6VÆV7Cà¢ÄÖ—'&÷$çVÖ&W$f–VÆB&VcÒ'6öÆ–F–g•F†–6¶æW72"Æ&VÃÒ.ZéîKÙ>XÉnXé®[ªb"¦Ö–ãÒ"Ó"¦ÖƒÒ#"§7FWÒ"ã"§&V6—6–öâ×7FWÒ"ã ¢¦F—6&ÆVCÒ"6å6öÆ–F–g’"¦6öçFW‡BÖ¶W“Ò'6öÆ–F–g”6öçFW‡B"bÖÖöFVÃÒ'6öÆ–F–g”G&gBçF†–6¶æW72"óà¢ÄÖ—'&÷$çVÖ&W$f–VÆB&VcÒ'6öÆ–F–g”öfg6WB"Æ&VÃÒ.ZéîKÙ>XÉnXşz{²"¦Ö–ãÒ"Ó"¦ÖƒÒ#"§7FWÒ"ã"§&V6—6–öâ×7FWÒ"ã ¢¦F—6&ÆVCÒ"6å6öÆ–F–g’"¦6öçFW‡BÖ¶W“Ò'6öÆ–F–g”6öçFW‡B"bÖÖöFVÃÒ'6öÆ–F–g”G&gBæöfg6WB"óà¢ÆF—b6Æ73Ò'&÷r#à¢ÆÆ&VÃãÆ–çWBG—SÒ&6†V6¶&÷‚"bÖÖöFVÃÒ'6öÆ–F–g”G&gBç&–Ò#îZ¾XX^‹ë{ÉƒÂöÆ&VÃà¢ÆÆ&VÃãÆ–çWBG—SÒ&6†V6¶&÷‚"bÖÖöFVÃÒ'6öÆ–F–g”G&gBç6†÷uf–Ww÷'B#îŠxnXú>Y
-şyJƒÂöÆ&VÃà¢ÂöF—cà¢Æ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò&Ç’v–FR"¦F—6&ÆVCÒ"fÆ–E6öÆ–F–g”G&gGÇÂö&¦V7Bæ¶W—2‡6öÆ–F–g•F6‚’æÆVæwF‚"6Æ–6³Ò'6fU6öÆ–F–g’#îXiXZ^ZéîKÙ>XÉnXø.i[Âö'WGFöãà¢Â÷FV×ÆFSà¢Âöf–VÆG6WCà¢Â÷FV×ÆFSà¢ÇFV×ÆFR4Ô•%$õ#à¢Æf–VÆG6WB¦F—6&ÆVCÒ"w&—F&ÆR#à¢ÆƒCî™YÎX8óÂöƒCãÆF—b6Æ73Ò'&÷r#ãÆ'WGFöâbÖ–cÒ"ÖW6ƒòæÖ—'&÷""6Æ–6³Ò&VF—B‚vÖ—'&÷"rÇ¶Væ&ÆVC§G'VWÒ’#ãÄ–6öâæÖSÒ&Ö—'&÷""óâ‚™YÎX8óÂö'WGFöããÆ'WGFöâ¦&–×&W76VCÒ&Ö—'&÷$FWF–Ç2"6Æ–6³Ò&Ö—'&÷$FWF–Ç3ÒÖ—'&÷$FWF–Ç2#î™YÎX8şXø.i[Âö'WGFöããÆ'WGFöâ¦&–×&W76VCÒ&Ö—'&÷""6Æ–6³Ò&Ö—'&÷#ÒÖ—'&÷"#îk.XÎi‹îzK£Âö'WGFöããÂöF—cà¢ÆF—b6Æ73Ò'&÷r"bÖ–cÒ&Ö—'&÷%FövvÆ&ÆR#à¢Æ'WGFöâ¦&–×&W76VCÒ&Ö—'&÷%FövvÆ&ÆRç6†÷uf–Ww÷'B"¦F—6&ÆVCÒ"6ä6†ævTÖ—'&÷%f—6–&–Æ—G’"&–ÖÆ&VÃÒ.™YÎX8şKúîiKYšŠxnXú>[ÈX[2"6Æ–6³Ò&6†ævTÖ—'&÷%f—6–&–Æ—G’‚wf–Ww÷'Br’#îŠxnXú>ûÉ§·¶Ö—'&÷%FövvÆ&ÆRç6†÷uf–Ww÷'Cò~Y
-şyJ‚s¢~i¨.XÂw×ÓÂö'WGFöãà¢Æ'WGFöâ¦&–×&W76VCÒ&Ö—'&÷%FövvÆ&ÆRç6†÷u&VæFW""¦F—6&ÆVCÒ"6ä6†ævTÖ—'&÷%f—6–&–Æ—G’"&–ÖÆ&VÃÒ.™YÎX8şKúîiKYšk‹.iù>[ÈX[2"6Æ–6³Ò&6†ævTÖ—'&÷%f—6–&–Æ—G’‚w&VæFW"r’#îk‹.iù>ûÉ§·¶Ö—'&÷%FövvÆ&ÆRç6†÷u&VæFW#ò~Y
-şyJ‚s¢~i¨.XÂw×ÓÂö'WGFöãà¢ÂöF—cà¢ÆF—bbÖ–cÒ&Ö—'&÷$FWF–Ç2"6Æ73Ò&Ö—'&÷"×6WGF–æw2#à¢Ç6VÆV7BbÖ–cÒ&Ö—'&÷$÷F–öç2æÆVæwF‚"6Æ73Ò'v–FR"&–ÖÆ&VÃÒ.™YÎX8şKúîiKYš‚"§fÇVSÒ&Ö—'&÷$–B"6†ævSÒ'&VDÖ—'&÷"‚FWfVçBçF&vWBçfÇVR’#ãÆ÷F–öâbÖf÷#Ò&Ò–âÖ—'&÷$÷F–öç2"¦¶W“Ò&ÒææÖR#ç·¶ÒææÖW×ÓÂö÷F–öããÂ÷6VÆV7Cà¢Æf÷&Ò7V&Ö—Bç&WfVçCÒ&6öÖÖ—DÖ—'&÷"#à¢ÆF—bbÖf÷#Ò%¶f–VÆBÆÆ&VÅÒ–âµ²v†W2rÂ~‹ÛBuÒÅ²v&—6V7BrÂ~Xˆ~XˆbuÒÅ²vfÆ—rÂ~XøŞY	uÕÒ"¦¶W“Ò&f–VÆB"6Æ73Ò&Ö—'&÷"×&÷r#ãÇ7ãç·¶Æ&VÇ×ÓÂ÷7ããÆÆ&VÂbÖf÷#Ò"†ÆWGFW"Æ’’–â²u‚rÂu’rÂu¢uÒ"¦¶W“Ò&ÆWGFW"#ãÆ–çWBG—SÒ&6†V6¶&÷‚"¦&–ÖÆ&VÃÒ&Æ&VÂ²rr¶ÆWGFW""bÖÖöFVÃÒ&Ö—'&÷$G&gE¶f–VÆEÕ¶•Ò"¦F—6&ÆVCÒ&f–VÆCÓÓÒvfÆ—rbbÖ—'&÷$G&gBæ&—6V7Bç6öÖR„&ööÆVâ’#ç·¶ÆWGFW'×ÓÂöÆ&VÃãÂöF—cà¢ÆF—b6Æ73Ò'&÷r#ãÆÆ&VÃãÆ–çWBG—SÒ&6†V6¶&÷‚"bÖÖöFVÃÒ&Ö—'&÷$G&gBæ6Æ—–ær#îŠ8Xš®™H{ÉÓÂöÆ&VÃãÆÆ&VÃãÆ–çWBG—SÒ&6†V6¶&÷‚"bÖÖöFVÃÒ&Ö—'&÷$G&gBæÖW&vR#îY[›nxH®{ÉÓÂöÆ&VÃãÂöF—cà¢ÄÖ—'&÷$çVÖ&W$f–VÆB&VcÒ&Ö—'&÷$ÖW&vTf–VÆB"Æ&VÃÒ.™YÎX8şY[›n‹yŞzk²"¦Ö–ãÒ#"¦ÖƒÒ#"§7FWÒ"ã"§&V6—6–öâ×7FWÒ"ã ¢¦6öçFW‡BÖ¶W“Ò&Ö—'&÷$F—7Fæ6T6öçFW‡B"¦G&rÖÖƒÒ&Ö—'&÷$F—7Fæ6TG&tÖ‚†Ö—'&÷$G&gBæÖW&vTF—7Fæ6R’ ¢¦F—6&ÆVCÒ"Ö—'&÷$G&gBæÖW&vR"bÖÖöFVÃÒ&Ö—'&÷$G&gBæÖW&vTF—7Fæ6R"óà¢ÄÖ—'&÷$çVÖ&W$f–VÆB&VcÒ&Ö—'&÷$&—6V7Df–VÆB"Æ&VÃÒ.™YÎX8şXˆ~Xˆn‹yŞzk²"¦Ö–ãÒ#"¦ÖƒÒ#"§7FWÒ"ã"§&V6—6–öâ×7FWÒ"ã ¢¦6öçFW‡BÖ¶W“Ò&Ö—'&÷$F—7Fæ6T6öçFW‡B"¦G&rÖÖƒÒ&Ö—'&÷$F—7Fæ6TG&tÖ‚†Ö—'&÷$G&gBæ&—6V7DF—7Fæ6R’ ¢¦F—6&ÆVCÒ"Ö—'&÷$G&gBæ&—6V7Bç6öÖR„&ööÆVâ’"bÖÖöFVÃÒ&Ö—'&÷$G&gBæ&—6V7DF—7Fæ6R"óà¢Æ'WGFöâ6Æ73Ò&Ç’v–FR"G—SÒ'7V&Ö—B"¦F—6&ÆVCÒ"Ö—'&÷$G&gEfÆ–B#îhùKªN™YÎX8şXø.i[Âö'WGFöãà¢Âöf÷&Óà¢ÆF—bbÖ–cÒ&6äÖ÷fU6VÆV7FVDÖ—'&÷""6Æ73Ò'&÷r#à¢Æ'WGFöâG—SÒ&'WGFöâ"¦F—6&ÆVCÒ&7W'&VçDÖ—'&÷$–æFWƒÓÓÓ"6Æ–6³Ò&Ö÷fU6VÆV7FVDÖ—'&÷"‚uUr’#îKˆ®z{¾h˜˜™YÎX8óÂö'WGFöãà¢Æ'WGFöâG—SÒ&'WGFöâ"¦F—6&ÆVCÒ&7W'&VçDÖ—'&÷$–æFWƒÓÓÖÖ—'&÷%7F6²æÆVæwF‚Ó"6Æ–6³Ò&Ö÷fU6VÆV7FVDÖ—'&÷"‚tDõtâr’#îKˆ¾z{¾h˜˜™YÎX8óÂö'WGFöãà¢ÂöF—cà¢ÇbÖ–cÒ&6äÖ÷fU6VÆV7FVDÖ—'&÷"bf7W'&VçDÖ—'&÷$–æFW‚ÓÓ"6Æ73Ò&†–çB#îXú®iJşhÈ[©NyJjšin™YÎX8ş8.XúşXX[nh˜˜šKˆ®z{¾8#Â÷à¢ÆF—b6Æ73Ò'&÷rÖ—'&÷"ÖÖW6‚Ö7F–öç2#ãÆ'WGFöâ¦F—6&ÆVCÒ"6ä&¶TÖ—'&÷""6Æ–6³Ò&÷Vä&¶TÖ—'&÷"#î[©NyJ™YÎX8şX‹{ÙjÎ(
-cÂö'WGFöããÆ'WGFöâbÖ–cÒ&Ö—'&÷$–CÓÓÒuvV"‚Ö—'&÷"r"6Æ–6³Ò&VF—B‚vÖ—'&÷"rÇ¶Væ&ÆVC¦fÇ6WÒ’#îz{¾™šN™YÎX8óÂö'WGFöããÂöF—cà¢ÂöF—cà¢Âöf–VÆG6WCà¢Â÷FV×ÆFSà¢ÇFV×ÆFR4$ôôÄTãà¢Æf–VÆG6WB¦F—6&ÆVCÒ"w&—F&ÆR#à¢ÆƒCî[ˆ>[	BÇ6ÖÆÃäU„5CÂ÷6ÖÆÃãÂöƒCà¢ÇbÖ–cÒ&ÖW6ƒòæÖöF–f–W$–æfóòç6öÖR†ÓÓæÒæ¶–æCÓÓÒt$ôôÄTârbfÒææÖRÓÒuvV"&ööÆVâr’"6Æ73Ò&†–çB#îX[nK¹nXéşyIş[ˆ>[	NK¸ŞKùŞyYûÉ¾jÚN™Ú.iÛşXú®{Én‹évV"&ööÆVî8#Â÷à¢Ç6Æ73Ò&†–çB"bÖ–cÒ&ÖW6‚#îyºîj~ûÉ§·¶ÖW6‚ææÖW×ÓÂ÷à¢ÆF—b6Æ73Ò&&ööÆVâÖ÷W&F–öâÖ6†ö–6W2"&öÆSÒ'&F–öw&÷W"&–ÖÆ&VÃÒ.[ˆ>[	Ni8ŞKÙÂ#à¢ÆÆ&VÂbÖf÷#Ò%·fÇVRÆÆ&VÅÒ–âµ²t”åDU%4T5BrÂ~KªN™¸buÒÅ²uTä”ôârÂ~[›n™¸buÒÅ²tD”ddU$Tä4RrÂ~[zî™¸buÕÒ"¦¶W“Ò'fÇVR#à¢Æ–çWBG—SÒ'&F–ò"æÖSÒ&&ööÆVâÖ÷W&F–öâ"§fÇVSÒ'fÇVR"bÖÖöFVÃÒ&&ööÄ÷#à¢Ç7ãç·¶Æ&VÇ×ÓÂ÷7ãà¢ÂöÆ&VÃà¢ÂöF—cà¢ÆÆ&VÂf÷#Ò&&ööÆVâÖ÷W&æB#îXˆ~X›.KÙ3ÂöÆ&VÃà¢Ç6VÆV7B–CÒ&&ööÆVâÖ÷W&æB"6Æ73Ò'v–FR"&–ÖÆ&VÃÒ.[ˆ>[	Ni8ŞKÙÎZû‹"bÖÖöFVÃÒ&÷W&æB#ãÆ÷F–öâF—6&ÆVBfÇVSÒ"#î˜hºXúnKˆKŠ®{ÙjÃÂö÷F–öããÆ÷F–öâbÖf÷#Ò&ö"–â÷W&æG2"¦¶W“Ò&ö"ææÖR#ç·¶ö"ææÖW×ÓÂö÷F–öããÂ÷6VÆV7Cà¢ÆÆ&VÃãÆ–çWBG—SÒ&6†V6¶&÷‚"bÖÖöFVÃÒ'6†÷t7WGFW"#îXˆ~X›.KÙ>{«şjnûÈ™Ù.ˆ›.ûÈÎK¸^ŠxnXú>ûÈ“ÂöÆ&VÃà¢ÇbÖ–cÒ&&ööÄ–ç7V7E7FFR"6Æ73Ò&†–çB#ç·¶&ööÄ–ç7V7E7FFW×ÓÂ÷à¢Ç6V7F–öâ6Æ73Ò&&ööÂÖ6†V6²"bÖ–cÒ&&ööÄ–ç7V7B"&–ÖÆ&VÃÒ.[ˆ>[	N‹é>XZ^Šø®ijÒ"&–ÖÆ—fSÒ'öÆ—FR#à¢ÇîXÈ^Y»Ny¹.ûÉ§·¶&÷VæG4Æ&VÇ5¶&ööÄ–ç7V7Bæ&÷VæG5&VÆF–öå××ÒÇ6ÖÆÃîûÈKˆŞzØK¨îZéî™˜^{ÙjÎy»KªNûÈ“Â÷6ÖÆÃãÂ÷à¢ÇFV×ÆFRbÖf÷#Ò%¶¶W’ÆÆ&VÅÒ–âµ²wF&vWBrÂ~yºîjruÒÅ²v7WGFW"rÂ~Xˆ~X›.KÙ2uÕÒ"¦¶W“Ò&¶W’#à¢ÇãÇ7G&öæsç·¶Æ&VÇ×ÓÂ÷7G&öæsîûÉ§·¶&ööÄ–ç7V7E¶¶W•ÒææÖW×ÓÇFV×ÆFRbÖ–cÒ&&ööÄ–ç7V7E¶¶W•Òæ†–FFVâ#îûÈYË®išşKŠŞ™©‰xşûÈ“Â÷FV×ÆFSãÂ÷à¢ÇbÖ–cÒ&&ööÄ–ç7V7E¶¶W•Òææôf6W7ÇÆ6†V6·2ç6öÖR‚…¶µÒ“Óæ&ööÄ–ç7V7E¶¶W•Õ¶µÒ’"6Æ73Ò&&ööÂ×v&â#à¢·µ²âââ†&ööÄ–ç7V7E¶¶W•Òææôf6W3õ²~iz™Ú"uÓ¥µÒ’Âââæ6†V6·2æf–ÇFW"‚…¶µÒ“Óæ&ööÄ–ç7V7E¶¶W•Õ¶µÒ’æÖ‚…¶²ÆÅÒ“ÓæÂ²rr¶&ööÄ–ç7V7E¶¶W•Õ¶µÒ•Òæ¦ö–â‚r+rr—×Ğ¢Â÷à¢ÇbÖVÇ6R6Æ73Ò&†–çB#îiÊ®j8X{®[ÈXú>8™ÙîkX[Ú.‹ë8{¹^[¨şXk.z¨8ZÚNx+h‰n˜XÉn™Ú#Â÷à¢Â÷FV×ÆFSà¢Ç6Æ73Ò&†–çB"bÖ–cÒ&&ööÄ–ç7V7BçF&vWBæ†4ÖöF–f–W'7ÇÆ&ööÄ–ç7V7Bæ7WGFW"æ†4ÖöF–f–W'2#îXú®j8iú^XéşZx¾{ÙjÎûÈÎKˆŞY
-¾X[nK¹nKúîiKYšk.XÎûÉ¾KˆŞj8iú^ˆz®KªN8#Â÷à¢Â÷6V7F–öãà¢Æ'WGFöâ6Æ73Ò&Ç’v–FR"¦F—6&ÆVCÒ"&ööÅ&VDöæÇ”ö¶’"6Æ–6³Ò&÷Vä&ööÅ&Wf–Wr#îXú®Šû¾[ˆ>[	Nš(NŠxƒÂö'WGFöãà¢Æ'WGFöâ6Æ73Ò'v–FR"¦F—6&ÆVCÒ"÷W&æB"6Æ–6³Ò&&ööÆVâ‚v6öæf–wW&Rr’#îKùŞZÙ[ˆ>[	NKúîiKYšƒÂö'WGFöãà¢ÆF—bbÖ–cÒ'vV$&ööÂ#à¢Æ'WGFöâbÖ–cÒ'6fVD7WGFW""6Æ73Ò'v–FR"¦F—6&ÆVCÒ"6ä÷Vå6fVD7WGFW""6Æ–6³Ò&÷Vå6fVD7WGFW"#à¢··6fVD7WGFW"çf–Ww÷'D†–FFVãò~i‹îzK®[›n˜KŠÒs¢~˜KŠÒw×Ş[{.KùŞZÙXˆ~X›.KÙ>ûÉ§··6fVD7WGFW"ææÖW×Ğ¢Âö'WGFöãà¢ÆF—bbÖ–cÒ'vV$&ööÂæ÷W&F–öãÓÓÒtD”ddU$Tä4RrbgvV$&ööÂç6öÇfW#ÓÓÒtU„5Br"6Æ73Ò'&÷r#à¢Æ'WGFöâ¦&–×&W76VCÒ'vV$&ööÂç6†÷uf–Ww÷'B"¦F—6&ÆVCÒ"6ä6†ævT&ööÆVåf—6–&–Æ—G’"&–ÖÆ&VÃÒ.[ˆ>[	NKúîiKYšŠxnXú>[ÈX[2"6Æ–6³Ò&6†ævT&ööÆVåf—6–&–Æ—G’‚wf–Ww÷'Br’#îŠxnXú>ûÉ§··vV$&ööÂç6†÷uf–Ww÷'Cò~Y
-şyJ‚s¢~i¨.XÂw×ÓÂö'WGFöãà¢Æ'WGFöâ¦&–×&W76VCÒ'vV$&ööÂç6†÷u&VæFW""¦F—6&ÆVCÒ"6ä6†ævT&ööÆVåf—6–&–Æ—G’"&–ÖÆ&VÃÒ.[ˆ>[	NKúîiKYšk‹.iù>[ÈX[2"6Æ–6³Ò&6†ævT&ööÆVåf—6–&–Æ—G’‚w&VæFW"r’#îk‹.iù>ûÉ§··vV$&ööÂç6†÷u&VæFW#ò~Y
-şyJ‚s¢~i¨.XÂw×ÓÂö'WGFöãà¢ÂöF—cà¢ÇbÖ–cÒ"&ööÄÆ–VB"6Æ73Ò&†–çB#î‹ùK©¾Xø.i[[	®iÊ®KùŞZÙûÉ¾KùŞZÙK‹®KúîiKYšYîh˜ŞXúş[©NyJˆ{>{ÙjÎ8#Â÷à¢ÇbÖVÇ6RÖ–cÒ&&ööÄ6÷VçG2#î[Ù>X˜Şk.XÎûÉ§·¶&ööÄ6÷VçG2æ¦ö–â‚ròr—×ŞûÈx+ûÈş‹ëûÈş™Ú.ûÈ“ÇFV×ÆFRbÖ–cÒ"&ööÄ6÷VçG5³%Ò#îûÈÎ{¹>iéÎiz™Ú#Â÷FV×ÆFSãÂ÷à¢ÇbÖVÇ6R6Æ73Ò&†–çB#îjÚNKúîiKYšjizk9^YÊ{Ùš^š(NŠxûÉ¾iÊ®š¨ÎŠøk.XÎ{¹>iéÎ8#Â÷à¢ÆF—b6Æ73Ò'&÷r#ãÆ'WGFöâ¦&–×&W76VCÒ&Ö—'&÷""6Æ–6³Ò'6WDF—7Æ’‚vö&¦V7Br“¶Ö—'&÷#ÒÖ—'&÷"#îi‹îzK®k.XÃÂö'WGFöããÆ'WGFöâ¦F—6&ÆVCÒ"6ä&¶T&ööÆVâ"6Æ–6³Ò&÷Vä&¶T&ööÆVâ#î[©NyJˆ{>{ÙjÎ(
-cÂö'WGFöããÆ'WGFöâ6Æ–6³Ò&&ööÆVâ‚w&VÖ÷fRr’#îz{¾™šCÂö'WGFöããÂöF—cà¢ÂöF—cà¢Âöf–VÆG6WCà¢Â÷FV×ÆFSà¢ÂôÖöF–f–W$6öçG&öÄÆ–÷WCà¢ÂõF'46öçFVçCà¢ÂõF'5&ö÷Cà¢ÂöF—cà¢Â÷FV×ÆFSà¢Âô&VFö6³à¢Æfö÷FW"6Æ73Ò'7FGW6Æ–æR#ãÇ7â&öÆSÒ'7FGW2"¦6Æ73Ò'·v&ã¦W''Ò#ç·¶W''ÇÇ7FGW7×ÓÂ÷7ãà¢Ç6ÖÆÂbÖ–cÒ'7FGW4ÖW6„6÷VçG2"§F—FÆSÒ'7FGW4ÖW6„6÷VçG2ç6VÆV7FVBò~XéşZx¾{ÙjÂ+r˜KŠŞi[ûÈşh¾i[r¢~XéşZx¾{ÙjÎh¾i[r#à¢ÇFV×ÆFRbÖf÷#Ò"…²ÆÆ&VÅÒÆ’’–âÖöFW2"¦¶W“Ò&Æ&VÂ#ç·¶“òr+rs¢rw××·¶Æ&VÇ×Ò··7FGW4ÖW6„6÷VçG2ç6VÆV7FVBò7FGW4ÖW6„6÷VçG2ç6VÆV7FVE¶•Ò²ròr¢rw××··7FGW4ÖW6„6÷VçG2çF÷FÇ5¶•××ÓÂ÷FV×ÆFSà¢Â÷6ÖÆÃãÇ6ÖÆÂbÖ–cÒ'7FFR#å'··7FFRç&Wf—6–öç×Òòˆz®XªKùŞZÙƒÂ÷6ÖÆÃãÂöfö÷FW#à¢Ä–×÷'D–ÖvTæ÷F–6RbÖ–cÒ&–×÷'Dæ÷F–6R"¦ÖW76vSÒ&–×÷'Dæ÷F–6R"F—6Ö—73Ò&–×÷'Dæ÷F–6SÒrr"óà£ÂöF—cà£Â÷FV×ÆFSà £Ç7G–ÆSà¢æ÷6V&6‚×fV–Ç¶&6¶w&÷VæC¢3'Ğ¢æ÷6V&6‡·v–GFƒ¦Ö–âƒSC‚Æ6Æ2ƒgrÒ3'‚’“·F÷¦Ö–âƒ#f‚Ãcg‚“·G&ç6f÷&Ó§G&ç6ÆFR‚ÓSRÃ“·FF–æs£7‡Ğ¢æ÷6V&6‚ƒ'¶F—7Æ“¦fÆWƒ¶§W7F–g’Ö6öçFVçC§76RÖ&WGvVVã¶Ö&v–âÖ&÷GFöÓ£g‡Ğ¢æ÷6V&6‚â–çWG·v–GFƒ£S¶&÷‚×6—¦–æs¦&÷&FW"Ö&÷ƒ·FF–æs£‡‚‡Ğ¢æ÷6V&6‚VÇ¶Ö‚Ö†V–v‡C¦Ö–âƒC#‚ÃSWf‚“¶÷fW&fÆ÷s¦WFó·FF–æs£7‚¶Ö&v–ã£W‚¶Æ—7B×7G–ÆS¦æöæWĞ¢æ÷6V&6‚Æ—¶F—7Æ“¦fÆWƒ¶§W7F–g’Ö6öçFVçC§76RÖ&WGvVVã¶Æ–vâÖ—FV×3¦6VçFW#¶v£'ƒ·FF–æs£g‚—ƒ¶7W'6÷#§ö–çFW#¶&÷&FW"×&F—W3£7‡Ğ¢æ÷6V&6‚Æ•¶&–×6VÆV7FVC×G'VU×¶&6¶w&÷VæC¢33S“ƒs¶6öÆ÷#¢6ffgĞ¢æ÷6V&6‚Æ’6ÖÆÇ¶Ö&v–âÖÆVgC£'ƒ¶÷6—G“¢ãƒ¶föçB×6—¦S£‡Ğ£Â÷7G–ÆSà £Ç7G–ÆSà ¢ç&W7F÷&RÖ&V7·÷6—F–öã¦'6öÇWFS·&–v‡C£sGƒ·F÷£'ƒ·¢Ö–æFWƒ£S·FF–æs£G‚‡‡Ğ£Â÷7G–ÆSà
+  duplicateName.value='';duplicateOffsets.value=basis?[0,0,0]:[1,0,0];duplicateLinked.value=linked===true
+  duplicateDraft.value={object:name.value,revision:state.value.revision}
+  if(basis){
+    placementPoint=basis.anchor;placementPrecision=false
+    duplicatePlacement.value={...basis,kind:'object',axis:null,typed:null}
+  }else duplicateDialog.value=true
+  return true
+}
+function applyDuplicate(){
+  if(!duplicateResult.value||!duplicateParams.value)return
+  const d=duplicateResult.value,{object,duplicate}=duplicateParams.value
+  duplicateDialog.value=false
+  if(duplicatePlacement.value?.kind==='object')duplicatePlacement.value=null
+  confirmObjectDuplicateWhenReady=null
+  return edit(duplicate.linked?'duplicate_linked_mesh':'duplicate_mesh',{...duplicate,name:d.name},object)
+}
+const applyTransformDialog=ref(false),applyTransformDraft=shallowRef(null),applyTransformResult=shallowRef(null)
+const applyTransformKind=ref('ROTATION_SCALE'),applyTransformStage=ref('')
+const canApplyTransform=computed(()=>canDuplicate.value&&!localTarget.value)
+const applyTransformParams=computed(()=>{
+  const d=applyTransformDraft.value
+  if(!applyTransformDialog.value||!d||!canApplyTransform.value||d.object!==name.value||d.revision!==state.value?.revision)return null
+  return {object:d.object,transform:{kind:applyTransformKind.value}}
+})
+const applyTransformQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-apply-transform',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=applyTransformParams.value
+  if(!current)return
+  applyTransformResult.value=r?.object===current.object&&r.kind===current.transform.kind?r:null
+  applyTransformStage.value=applyTransformResult.value?'é¢„è§ˆå°±ç»ª Â· æœªå†™å…¥å­˜æ¡£':error?.message||'æ— æ³•åº”ç”¨å½“å‰å˜æ¢'
+})
+watch(applyTransformParams,params=>{
+  applyTransformQueue.invalidate();applyTransformResult.value=null
+  if(!params){if(applyTransformDialog.value)applyTransformDialog.value=false;return}
+  applyTransformStage.value='æ­£åœ¨è¯»å– Blender å˜æ¢â€¦'
+  applyTransformQueue.submit(params)
+},{flush:'sync'})
+function openApplyTransform(){
+  if(!canApplyTransform.value||applyTransformDialog.value||duplicateDialog.value||renameDialog.value||
+     joinDialog.value||boolPreviewDialog.value||cursorDialog.value||snapDialog.value||viewSaveOpen.value||
+     opSearchOpen.value||shadeMenu.value||vp?.hasGrab())return false
+  applyTransformKind.value='ROTATION_SCALE'
+  applyTransformDraft.value={object:name.value,revision:state.value.revision}
+  applyTransformDialog.value=true
+  return true
+}
+function commitApplyTransform(){
+  const params=applyTransformParams.value
+  if(!params||!applyTransformResult.value)return
+  applyTransformDialog.value=false
+  return edit('apply_mesh_transform',params.transform,params.object)
+}
+const transformTriplet=values=>values.map(v=>String(Number(v.toFixed(3)))).join(' / ')
+const originDialog=ref(false),originDraft=shallowRef(null),originResult=shallowRef(null),originStage=ref('')
+const originParams=computed(()=>{
+  const d=originDraft.value
+  if(!originDialog.value||!d||!canApplyTransform.value||d.object!==name.value||d.revision!==state.value?.revision)return null
+  return {object:d.object,kind:d.kind}
+})
+const originQueue=latestQueue(()=>state.value?.revision,({kind,...job})=>api(kind==='volume'?'/api/preview-origin-to-volume':kind==='surface'?'/api/preview-origin-to-surface':kind==='geometry-origin'?'/api/preview-geometry-to-origin':kind==='geometry'?'/api/preview-origin-to-geometry':'/api/preview-origin-to-cursor',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=originParams.value
+  if(!current)return
+  originResult.value=r?.object===current.object&&(current.kind==='cursor'||(current.kind==='volume'?r.center==='VOLUME'&&Number.isFinite(r.localVolume)&&r.localVolume>0:current.kind==='surface'?r.center==='SURFACE':['BOUNDS','MEDIAN'].includes(r.center)))&&(current.kind!=='geometry-origin'||(Array.isArray(r?.worldShift)&&r.worldShift.length===3&&r.worldShift.every(Number.isFinite)))?r:null
+  originStage.value=originResult.value?'é¢„è§ˆå°±ç»ª Â· æœªå†™å…¥å­˜æ¡£':error?.message||'æ— æ³•è®¾ç½®å½“å‰å¯¹è±¡çš„åŸç‚¹'
+})
+watch(originParams,params=>{
+  originQueue.invalidate();originResult.value=null
+  if(!params){if(originDialog.value)originDialog.value=false;return}
+  originStage.value='æ­£åœ¨è¯»å– Blender åŸç‚¹â€¦'
+  originQueue.submit(params)
+},{flush:'sync'})
+function canOriginToGeometry(){
+  if(!canApplyTransform.value)return false
+  const m=mesh.value,rows=state.value?.objects??[],active=name.value,row=rows.find(o=>o.name===active)
+  return !!(row?.kind==='MESH'&&canSelectObject(row)&&row.parent===null&&!rows.some(o=>o.parent===active)&&
+    m?.name===active&&!m.objectHidden&&Array.isArray(m.count)&&m.count[0]>0&&
+    Array.isArray(m.modifiers)&&m.modifiers.length===0&&Array.isArray(m.transformLocks?.position)&&
+    m.transformLocks.position.every(v=>v===false)&&Array.isArray(m.rotation)&&m.rotation.every(Number.isFinite)&&
+    Array.isArray(m.scale)&&m.scale.length===3&&m.scale.every(v=>Number.isFinite(v)&&v>=1e-5&&v<=10000))
+}
+function canOriginToSurface(){return canOriginToGeometry()&&mesh.value?.count?.[2]>0}
+function canOriginToVolume(){return canOriginToSurface()&&mesh.value.count[0]>=4&&mesh.value.count[0]<=256&&mesh.value.count[2]>=4&&mesh.value.count[2]<=512&&mesh.value.count[0]*mesh.value.count[2]<=65536}
+function openOriginToCursor(){return openOrigin('cursor')}
+function openOriginToSurface(){return openOrigin('surface')}
+function openOriginToVolume(){return openOrigin('volume')}
+function openOriginToGeometry(){return openOrigin('geometry')}
+function openGeometryToOrigin(){return openOrigin('geometry-origin')}
+function openOrigin(kind){
+  if(!canApplyTransform.value||(kind!=='cursor'&&!canOriginToGeometry())||(kind==='surface'&&!canOriginToSurface())||(kind==='volume'&&!canOriginToVolume())||originDialog.value||applyTransformDialog.value||duplicateDialog.value||
+      renameDialog.value||joinDialog.value||boolPreviewDialog.value||cursorDialog.value||snapDialog.value||
+      viewSaveOpen.value||opSearchOpen.value||shadeMenu.value||vp?.hasGrab())return false
+  originDraft.value={object:name.value,revision:state.value.revision,kind}
+  originDialog.value=true
+  return true
+}
+function commitOriginToCursor(){
+  const params=originParams.value
+  if(!params||!originResult.value)return
+  originDialog.value=false
+  return edit(params.kind==='volume'?'origin_to_volume':params.kind==='surface'?'origin_to_surface':params.kind==='geometry-origin'?'geometry_to_origin':params.kind==='geometry'?'origin_to_geometry':'origin_to_cursor',{},params.object)
+}
+const canMakeSingleUser=computed(()=>!!mesh.value?.sharedObjectTransform&&
+  canWriteObjectTransform.value&&display.value==='object'&&!localTarget.value&&!numericTransform.value)
+const meshReadonlyNotice=computed(()=>meshWriteNotice({mesh:mesh.value,objectPicked:objectPicked.value,
+  pickedName:pickedName.value,readOnlyObject:readOnlyObject.value,previewing:previewing.value,inCamera:inCamera.value,
+  display:display.value,canMakeSingleUser:canMakeSingleUser.value,canWriteObjectTransform:canWriteObjectTransform.value}))
+const singleUserDialog=ref(false),singleUserDraft=shallowRef(null),singleUserResult=shallowRef(null),singleUserStage=ref('')
+const singleUserParams=computed(()=>{
+  const d=singleUserDraft.value
+  if(!singleUserDialog.value||!d||!canMakeSingleUser.value||d.object!==name.value||d.revision!==state.value?.revision)return null
+  return {object:d.object}
+})
+const singleUserQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-single-user-mesh',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  const current=singleUserParams.value
+  if(!current)return
+  singleUserResult.value=r?.object===current.object?r:null
+  singleUserStage.value=singleUserResult.value?'é¢„è§ˆå°±ç»ª Â· æœªå†™å…¥å­˜æ¡£':error?.message||'æ— æ³•è§£é™¤å½“å‰å¯¹è±¡çš„ç½‘æ ¼å…±äº«'
+})
+watch(singleUserParams,params=>{
+  singleUserQueue.invalidate();singleUserResult.value=null
+  if(!params){if(singleUserDialog.value)singleUserDialog.value=false;return}
+  singleUserStage.value='æ­£åœ¨æ£€æŸ¥å…±äº«ç½‘æ ¼â€¦'
+  singleUserQueue.submit(params)
+},{flush:'sync'})
+function openSingleUserMesh(){
+  if(!canMakeSingleUser.value||singleUserDialog.value||originDialog.value||applyTransformDialog.value||duplicateDialog.value||
+      renameDialog.value||joinDialog.value||boolPreviewDialog.value||cursorDialog.value||snapDialog.value||
+      viewSaveOpen.value||opSearchOpen.value||shadeMenu.value||vp?.hasGrab())return false
+  singleUserDraft.value={object:name.value,revision:state.value.revision}
+  singleUserDialog.value=true
+  return true
+}
+function commitSingleUserMesh(){
+  const params=singleUserParams.value
+  if(!params||!singleUserResult.value)return
+  singleUserDialog.value=false
+  return edit('make_single_user_mesh',{},params.object)
+}
+const renameDialog=ref(false),renameDraft=shallowRef(null),renameText=ref('')
+const canRename=computed(()=>online.value&&!busy.value&&!previewing.value&&!inCamera.value&&!numericTransform.value&&
+  display.value==='object'&&objectPicked.value&&objectSelection.value.selected.length===1&&
+  activeSelected(objectSelection.value)===name.value&&!mesh.value?.objectHidden)
+const renameMatching=computed(()=>renameDialog.value&&canRename.value&&
+  renameDraft.value?.revision===state.value?.revision&&renameDraft.value?.object===name.value)
+watch(renameMatching,matched=>{if(!matched&&renameDialog.value)renameDialog.value=false},{flush:'sync'})
+const renameValidation=computed(()=>{
+  const raw=renameText.value
+  const next=raw.trim()
+  if(!next)return 'è¯·è¾“å…¥æ–°åç§°'
+  if(next===renameDraft.value?.object)return 'åç§°æ²¡æœ‰å˜åŒ–'
+  if(/[\x00-\x1f\x7f]/.test(raw)||new TextEncoder().encode(raw).length>63)return 'åç§°ä¸èƒ½åŒ…å«æ§åˆ¶å­—ç¬¦ï¼Œæœ€å¤š 63 å­—èŠ‚'
+  if(state.value?.objects?.some(o=>o.name===next))return 'å¯¹è±¡åç§°å·²ç»è¢«å ç”¨'
+  return ''
+})
+function openRename(){
+  if(!canRename.value||renameDialog.value||duplicateDialog.value||joinDialog.value||boolPreviewDialog.value||
+     cursorDialog.value||snapDialog.value||viewSaveOpen.value||vp?.hasGrab())return false
+  renameDraft.value={object:name.value,revision:state.value.revision}
+  renameText.value=name.value
+  renameDialog.value=true
+  return true
+}
+function applyRename(){
+  if(!renameMatching.value||renameValidation.value)return
+  const object=renameDraft.value.object,next=renameText.value.trim()
+  renameDialog.value=false
+  return edit('rename_mesh',{name:next},object)
+}
+const duplicateElementsDialog=ref(false),duplicateElementsDraft=shallowRef(null)
+const elementOffsets=ref([1,0,0]),elementDuplicateResult=shallowRef(null),elementDuplicateStatus=ref('')
+const duplicateElementsActive=computed(()=>duplicateElementsDialog.value||!!duplicatePlacement.value&&duplicatePlacement.value.kind!=='object')
+let placementPoint=null,placementPrecision=false,confirmDuplicateWhenReady=null
+const placementOffsets=computed(()=>duplicatePlacement.value?.kind==='object'?duplicateOffsets.value:elementOffsets.value)
+const placementStatus=computed(()=>duplicatePlacement.value?.kind==='object'?duplicateStage.value:elementDuplicateStatus.value)
+const placementHint=computed(()=>{
+  const p=duplicatePlacement.value
+  if(!p)return ''
+  if(p.typed!==null)return (p.axis||'')+' è¾“å…¥ '+p.typed
+  return p.axis?'æ²¿ä¸–ç•Œ '+p.axis+' è½´':'æ²¿è§†å¹³é¢ç§»åŠ¨'
+})
+const canDuplicateElements=computed(()=>canTopologyPreview.value&&sel.value.length>0)
+const duplicateElementsParams=computed(()=>{
+  const d=duplicateElementsDraft.value
+  if(!duplicateElementsActive.value||!d||!canDuplicateElements.value||name.value!==d.object||
+     state.value?.revision!==d.revision||mode.value!==d.mode||
+     d.ids.length!==sel.value.length||d.ids.some((id,i)=>id!==sel.value[i]))return null
+  return {object:d.object,duplicate:{mode:d.mode,ids:d.ids,offset:elementOffsets.value.map(Number)}}
+})
+const duplicateElementsQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-duplicate-elements',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  if(!duplicateElementsParams.value)return
+  elementDuplicateResult.value=r?.object===duplicateElementsParams.value.object?r:null
+  elementDuplicateStatus.value=r
+    ? (r.modifiersOmitted?'åŸç½‘æ ¼é¢„è§ˆ Â· ä¿®æ”¹å™¨ç¡®è®¤åæ›´æ–° Â· æœªå†™å…¥':'é¢„è§ˆå°±ç»ª Â· æœªå†™å…¥å­˜æ¡£')
+    : error?.message||'æ— æ³•å¤åˆ¶å½“å‰é€‰åŒº'
+  if(r&&confirmDuplicateWhenReady===duplicateElementsParams.value)applyDuplicateElements()
+  else confirmDuplicateWhenReady=null
+})
+watch(elementDuplicateResult,r=>vp?.duplicatePreview(r),{flush:'post'})
+watch(duplicateElementsParams,params=>{
+  duplicateElementsQueue.invalidate();elementDuplicateResult.value=null
+  confirmDuplicateWhenReady=null
+  if(!params){duplicateElementsDialog.value=false;if(duplicatePlacement.value?.kind!=='object')duplicatePlacement.value=null;return}
+  if(elementOffsets.value.some(x=>x===''||!Number.isFinite(Number(x))||Math.abs(Number(x))>10000)){
+    elementDuplicateStatus.value=duplicatePlacement.value?'ä½ç§»ä¸å¯ç”¨ï¼›åˆ‡æ¢è½´æˆ–è¾“å…¥æ•°å€¼':'è¯·å¡«å†™ Â±10000 ä»¥å†…çš„ä¸–ç•Œåç§»';return
+  }
+  elementDuplicateStatus.value='æ­£åœ¨é¢„è§ˆåŒä¸€ç½‘æ ¼å†…çš„å‰¯æœ¬â€¦'
+  duplicateElementsQueue.submit(params)
+},{flush:'sync'})
+function openDuplicateElements(preferPointer=false){
+  if(!canDuplicateElements.value||duplicateElementsActive.value||extrudeActive.value||insetActive.value||
+     duplicateDialog.value||snapDialog.value||cursorDialog.value||opSearchOpen.value||viewSaveOpen.value)return false
+  const basis=preferPointer?vp?.duplicatePlacementBasis():null
+  elementOffsets.value=basis?[0,0,0]:[1,0,0]
+  duplicateElementsDraft.value={object:name.value,mode:mode.value,ids:[...sel.value],revision:state.value.revision}
+  if(basis){
+    placementPoint=basis.anchor;placementPrecision=false
+    duplicatePlacement.value={...basis,axis:null,typed:null}
+  }else duplicateElementsDialog.value=true
+  return true
+}
+function cancelDuplicatePlacement(){
+  duplicatePlacement.value=null
+  confirmDuplicateWhenReady=null
+  confirmObjectDuplicateWhenReady=null
+  status.value='å·²å–æ¶ˆæ•´æ¬¡å¤åˆ¶ Â· æœªå†™å…¥å­˜æ¡£'
+}
+function updateDuplicateOffset(){
+  const p=duplicatePlacement.value
+  if(!p)return
+  const raw=p.typed!==null?duplicateTypedOffset(p.axis,p.typed):p.drag(placementPoint,p.axis,placementPrecision)
+  const offset=raw?raw.map(x=>Math.round(x*100000)/100000):['','','']
+  const offsets=p.kind==='object'?duplicateOffsets:elementOffsets
+  if(offset.some((x,i)=>x!==offsets.value[i]))offsets.value=offset
+}
+function confirmDuplicatePlacement(){
+  if(duplicatePlacement.value?.kind==='object'){
+    if(!duplicateParams.value||duplicateOffsets.value.some(x=>x===''))return
+    if(duplicateResult.value)applyDuplicate()
+    else confirmObjectDuplicateWhenReady=duplicateParams.value
+    return
+  }
+  if(!duplicatePlacement.value||!duplicateElementsParams.value||elementOffsets.value.some(x=>x===''))return
+  if(elementDuplicateResult.value)applyDuplicateElements()
+  else confirmDuplicateWhenReady=duplicateElementsParams.value
+}
+function duplicatePlacementPointer(action,point,precision=false){
+  if(!duplicatePlacement.value)return false
+  if(action==='cancel'){cancelDuplicatePlacement();return true}
+  if(point){
+    placementPoint=point;placementPrecision=precision;updateDuplicateOffset()
+  }
+  if(action==='confirm')confirmDuplicatePlacement()
+  return true
+}
+function duplicatePlacementKey(e){
+  if(e.code==='Escape'){cancelDuplicatePlacement();return}
+  if(e.code==='Enter'||e.code==='NumpadEnter'){if(!e.repeat)confirmDuplicatePlacement();return}
+  if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+  const p=duplicatePlacement.value,key=e.key.toUpperCase()
+  if(['X','Y','Z'].includes(key)&&!e.repeat){
+    duplicatePlacement.value={...p,axis:p.axis===key?null:key,typed:null};updateDuplicateOffset();return
+  }
+  if(!p.axis)return
+  const before=p.typed??''
+  let typed
+  if(e.code==='Backspace')typed=before.slice(0,-1)||null
+  else if(/^[0-9.-]$/.test(e.key)&&before.length<14&&/^-?\d*\.?\d*$/.test(before+e.key))typed=before+e.key
+  else return
+  duplicatePlacement.value={...p,typed};updateDuplicateOffset()
+}
+function applyDuplicateElements(){
+  if(!elementDuplicateResult.value||!duplicateElementsParams.value)return
+  const {object,duplicate}=duplicateElementsParams.value
+  duplicateElementsDialog.value=false;duplicatePlacement.value=null;confirmDuplicateWhenReady=null
+  return edit('duplicate_elements',duplicate,object)
+}
+const extrudeDialog=ref(false),extrudeDraft=shallowRef(null),extrudeDistance=ref(.5)
+const extrudeDirection=ref('NORMAL'),extrudeResult=shallowRef(null),extrudeStage=ref('')
+const extrudeGesture=shallowRef(null),extrudeActive=computed(()=>extrudeDialog.value||!!extrudeGesture.value)
+let extrudeTyped=null,extrudeToolRelease=null
+// Blender's active tool can be chosen before selecting its target. Activation
+// alone never creates a gesture or expands the supported native face scope.
+const extrudeToolAvailable=computed(()=>{
+  const m=mesh.value
+  return !!(writable.value&&!modelLocked.value&&display.value==='edit'&&mode.value==='f'&&!m?.objectHidden&&
+    !proportionalOn.value&&!numericTransform.value&&!localTarget.value&&!insetActive.value&&
+    ['select','move','rotate','scale','extrude','inset','bevel'].includes(tool.value)&&!vp?.hasGrab()&&
+    objectSelection.value.selected.length===1&&objectSelection.value.active===name.value&&m?.faces?.length)
+})
+const extrudeToolEnabled=computed(()=>{
+  const m=mesh.value,face=sel.value.length===1&&m?.faces?.[sel.value[0]]
+  return !!(extrudeToolAvailable.value&&Array.isArray(face)&&face.length>=3&&new Set(face).size===face.length&&
+    !m.hidden?.f?.includes(sel.value[0])&&face.every(i=>m.vertices[i]&&!m.hidden?.v?.includes(i)))
+})
+const canExtrude=computed(()=>(canTopologyPreview.value||tool.value==='extrude'&&writable.value&&!modelLocked.value&&!numericTransform.value&&display.value==='edit'&&!vp?.hasGrab())&&['e','f'].includes(mode.value)&&sel.value.length>0)
+function extrudeToolScope(){
+  if(tool.value!=='extrude'||!extrudeToolEnabled.value||extrudeActive.value)return null
+  return {epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,workspace:workspace.value,
+    object:name.value,mesh:mesh.value,mode:'f',ids:[...sel.value]}
+}
+function sameExtrudeToolScope(scope){
+  return !!scope&&extrudeToolEnabled.value&&tool.value==='extrude'&&scope.epoch===vertexGroupDocumentEpoch.value&&
+    scope.revision===state.value?.revision&&scope.workspace===workspace.value&&scope.object===name.value&&scope.mesh===mesh.value&&
+    scope.ids.length===sel.value.length&&scope.ids.every((id,i)=>id===sel.value[i])
+}
+function activateExtrudeTool(){
+  if(!extrudeToolAvailable.value||extrudeActive.value)return
+  tool.value='extrude'
+  status.value='æŒ¤å‡ºå·¥å…·ï¼šç‚¹å‡»é€‰ä¸­å•ä¸ªå¯è§å¹³é¢ï¼Œå†æ‹–åŠ¨é»„è‰²ï¼‹æ²¿æ³•çº¿ï¼›æ­£å¯¹æ³•çº¿æ—¶è¯·æ—‹è½¬è§†è§’æˆ–ä½¿ç”¨ E æ•°å€¼ Â· æœªå†™å…¥å­˜æ¡£'
+}
+// Blender's native toolbar group contains five slots. Only Region has
+// an actual mouse tool here; the supported normal/individual operators
+// are offered as explicit numeric commands using their existing guards.
+const extrudeGroupMenuEnabled=computed(()=>writable.value&&display.value==='edit'&&!modelLocked.value&&
+  !numericTransform.value&&!extrudeActive.value&&!insetActive.value&&!vp?.hasGrab()&&
+  !individualExtrudeOpen.value&&!extrudeNormalsOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&
+  !shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&
+  !degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
+  !gridFillOpen.value&&!vertexBevelOpen.value&&!duplicatePlacement.value&&!duplicateElementsActive.value&&
+  !knifeScope.value&&!proportionalSession.value&&!slideVertexActive.value&&pendingFrame.value===null&&
+  ['select','move','rotate','scale','extrude','inset','bevel'].includes(tool.value))
+const extrudeGroupNormals=computed(()=>extrudeNormalsEligibility(extrudeNormalsLiveState(true)))
+const extrudeGroupIndividual=computed(()=>individualExtrudeEligibility(individualExtrudeLiveState(true)))
+const extrudeGroupEnabled=computed(()=>({
+  region:extrudeGroupMenuEnabled.value&&extrudeToolAvailable.value,
+  manifold:false,normals:extrudeGroupMenuEnabled.value&&!!extrudeGroupNormals.value.scope,
+  individual:extrudeGroupMenuEnabled.value&&!!extrudeGroupIndividual.value.scope,cursor:false,
+}))
+const extrudeGroupReasons=computed(()=>({
+  region:'å•ä¸ªæœ‰æ•ˆå¹³é¢çš„æŒä¹…é¼ æ ‡æ³•çº¿æ‰‹æŸ„ï¼›å¤šé¢ã€è¾¹ã€é¡¶ç‚¹ä½¿ç”¨ E æˆ–èœå•',
+  manifold:'æµå½¢æŒ¤å‡ºå°šæœªæ¥å…¥',normals:extrudeGroupNormals.value.reason??'åŸç”Ÿæ•°å€¼æ“ä½œï¼Œç¡®è®¤æ‰å†™å…¥',
+  individual:extrudeGroupIndividual.value.reason??'åŸç”Ÿæ•°å€¼æ“ä½œï¼Œç¡®è®¤æ‰å†™å…¥',
+  cursor:'æŒ¤å‡ºåˆ°æ¸¸æ ‡å°šæœªæ¥å…¥',
+}))
+function runExtrudeGroup(id){
+  if(!extrudeGroupEnabled.value[id]||knifeModalPresent())return
+  if(id==='region'){
+    activateExtrudeTool()
+    host.value?.querySelector('canvas')?.focus({preventScroll:true})
+    return
+  }
+  // Leave idle Region only after a genuinely eligible command was chosen.
+  // Both original openers recheck the live scope in normal Select state.
+  const previous=tool.value
+  if(previous==='extrude')tool.value='select'
+  const opened=id==='normals'?openExtrudeNormals():id==='individual'?openIndividualExtrude():false
+  if(!opened&&previous==='extrude'&&tool.value==='select')tool.value='extrude'
+}
+const extrudeMatching=computed(()=>{
+  const d=extrudeDraft.value
+  return !!d&&canExtrude.value&&(!d.toolScope||sameExtrudeToolScope(d.toolScope))&&name.value===d.object&&mode.value===d.mode&&
+    state.value?.revision===d.revision&&sel.value.length===d.ids.length&&d.ids.every((id,i)=>sel.value[i]===id)
+})
+const extrudeQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-extrude',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  if(!extrudeActive.value||!extrudeMatching.value)return
+  extrudeResult.value=r?.object===extrudeDraft.value.object?r:null
+  vp?.insetPreview(extrudeResult.value)
+  extrudeStage.value=extrudeResult.value
+    ? (r.modifiersOmitted?'åŸç½‘æ ¼é¢„è§ˆ Â· ä¿®æ”¹å™¨ç¡®è®¤åæ›´æ–° Â· æœªå†™å…¥':'é¢„è§ˆå°±ç»ª Â· æœªå†™å…¥å­˜æ¡£')
+    : error?.message||'æ— æ³•é¢„è§ˆå½“å‰æŒ¤å‡º'
+  // A drag release is a single confirmation intent. Wait for the exact
+  // latest native preview if it was still running at mouseup.
+  if(extrudeToolRelease){
+    const pending=extrudeToolRelease
+    if(pending.scope!==extrudeDraft.value?.toolScope||pending.distance!==Number(extrudeDistance.value)||
+        !sameExtrudeToolScope(pending.scope)){cancelExtrude();return}
+    if(extrudeResult.value)applyExtrude()
+    else {const message=extrudeStage.value;closeExtrude();status.value='æŒ¤å‡ºæœªç¡®è®¤ï¼š'+message+' Â· æœªå†™å…¥å­˜æ¡£'}
+  }
+})
+watch([extrudeActive,extrudeMatching,extrudeDistance,extrudeDirection],(_,previous)=>{
+  extrudeQueue.invalidate();extrudeResult.value=null
+  if(!extrudeActive.value){if(previous?.[0])vp?.insetPreview(null);return}
+  if(!extrudeMatching.value){closeExtrude();return}
+  vp?.insetPreview(null)
+  const d=extrudeDraft.value,distance=Number(extrudeDistance.value)
+  if(extrudeDistance.value===''||!Number.isFinite(distance)||Math.abs(distance)>1000||Math.abs(distance)<1e-6){
+    extrudeStage.value=extrudeGesture.value
+      ? (distance===0?'ç§»åŠ¨é¼ æ ‡æˆ–é”®å…¥éé›¶ä¸–ç•Œè·ç¦»':'å½“å‰æŒ‡é’ˆè¶…å‡ºæŒ¤å‡ºèŒƒå›´æˆ–æŠ•å½±ä¸å¯ç”¨')
+      : 'è¯·è¾“å…¥éé›¶è·ç¦»ï¼ŒèŒƒå›´ Â±1000';return
+  }
+  extrudeStage.value='æ­£åœ¨é¢„è§ˆæŒ¤å‡ºåçš„æ‹“æ‰‘â€¦'
+  extrudeQueue.submit({object:d.object,extrude:{mode:d.mode,ids:d.ids,direction:extrudeDirection.value,distance}})
+},{flush:'sync'})
+function canOpenExtrude(){
+  return !(wirePreviewOwner.value||!canExtrude.value||extrudeActive.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||insetActive.value||cursorDialog.value||snapDialog.value||
+     weldDialog.value||deleteDialog.value||dissolveDialog.value||separateDialog.value||slideVertexOpen.value)
+}
+function openExtrude(preferPointer=false){
+  if(!canOpenExtrude())return false
+  extrudeDraft.value={object:name.value,mode:mode.value,ids:[...sel.value],revision:state.value.revision}
+  extrudeDirection.value=mode.value==='f'?'NORMAL':'Z'
+  extrudeTyped=null
+  const drag=preferPointer===true&&mode.value==='f'?vp?.extrusionBasis():null
+  extrudeDistance.value=drag?0:.5
+  if(drag)extrudeGesture.value=drag
+  else extrudeDialog.value=true
+  return true
+}
+function startExtrudeTool(scope,drag){
+  if(!sameExtrudeToolScope(scope)||!canOpenExtrude()||typeof drag!=='function')return false
+  extrudeDraft.value={object:scope.object,mode:'f',ids:scope.ids,revision:scope.revision,toolScope:scope}
+  extrudeDirection.value='NORMAL';extrudeTyped=null;extrudeToolRelease=null;extrudeDistance.value=0
+  extrudeGesture.value=drag
+  status.value='æ²¿é¢æ³•çº¿æŒ¤å‡ºæ‰‹æŸ„ Â· æ¾å¼€ç¡®è®¤ï¼ŒEscå–æ¶ˆ Â· æœªå†™å…¥å­˜æ¡£'
+  return true
+}
+function closeExtrude(){
+  if(extrudeDraft.value?.toolScope)vp?.releaseEditLinearPointer()
+  extrudeToolRelease=null
+  extrudeGesture.value=null;extrudeDialog.value=false;extrudeTyped=null
+}
+function cancelExtrude(){
+  closeExtrude()
+  status.value='æŒ¤å‡ºå·²å–æ¶ˆï¼Œæœªå†™å…¥å­˜æ¡£'
+}
+function extrudePointerEvent(action,point,precision=false){
+  if(!extrudeGesture.value)return false
+  if(action==='cancel'){cancelExtrude();return true}
+  if(extrudeToolRelease)return true
+  if(point&&extrudeTyped===null){
+    const distance=extrudeGesture.value(point,precision)
+    extrudeDistance.value=distance===null?NaN:Math.round(distance*10000)/10000
+  }
+  if(action==='confirm'){
+    const scope=extrudeDraft.value?.toolScope
+    if(!scope)applyExtrude()
+    else{
+      const distance=Number(extrudeDistance.value)
+      if(!sameExtrudeToolScope(scope)||!Number.isFinite(distance)||Math.abs(distance)<1e-6||Math.abs(distance)>1000){
+        cancelExtrude();return true
+      }
+      if(extrudeResult.value)applyExtrude()
+      else if(extrudeStage.value==='æ­£åœ¨é¢„è§ˆæŒ¤å‡ºåçš„æ‹“æ‰‘â€¦'){
+        extrudeToolRelease={scope,distance}
+        status.value='ç­‰å¾…æ­¤è·ç¦»çš„åŸç”Ÿé¢„è§ˆ Â· Esc å¯ä»¥å–æ¶ˆ Â· æœªå†™å…¥å­˜æ¡£'
+      }else{const message=extrudeStage.value;closeExtrude();status.value='æŒ¤å‡ºæœªç¡®è®¤ï¼š'+message+' Â· æœªå†™å…¥å­˜æ¡£'}
+    }
+  }
+  return true
+}
+function extrudeKey(e){
+  if(e.code==='Escape'){cancelExtrude();return}
+  if(extrudeToolRelease)return
+  if(e.code==='Enter'||e.code==='NumpadEnter'){
+    if(!e.repeat){
+      if(extrudeDraft.value?.toolScope){vp?.releaseEditLinearPointer();extrudePointerEvent('confirm',null)}
+      else applyExtrude()
+    }
+    return
+  }
+  if(e.ctrlKey||e.metaKey||e.altKey)return
+  const old=extrudeTyped??''
+  if(e.code==='Backspace'){if(extrudeTyped===null)return;extrudeTyped=old.slice(0,-1)||null}
+  else if(e.key==='-'||e.code==='NumpadSubtract')extrudeTyped=old.startsWith('-')?old.slice(1):'-'+old
+  else if(/^[0-9.]$/.test(e.key)&&old.length<14&&/^-?\d*\.?\d*$/.test(old+e.key))extrudeTyped=old+e.key
+  else return
+  extrudeDistance.value=Number(extrudeTyped||0)
+}
+function applyExtrude(){
+  if(!extrudeActive.value||!extrudeMatching.value||!extrudeResult.value)return
+  const d=extrudeDraft.value,data={mode:d.mode,ids:d.ids,direction:extrudeDirection.value,distance:Number(extrudeDistance.value)}
+  closeExtrude()
+  return edit('extrude',data,d.object)
+}
+
+const separateDialog=ref(false),separateDraft=shallowRef(null),separateResult=shallowRef(null),separateName=ref(''),separateStage=ref('')
+const canSeparate=computed(()=>canTopologyPreview.value&&mode.value==='v'&&sel.value.length>0&&sel.value.length<(mesh.value?.vertices?.length||0))
+const separateMatching=computed(()=>{
+  const d=separateDraft.value
+  return !!d&&canSeparate.value&&d.object===name.value&&d.revision===state.value?.revision&&
+    d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])
+})
+const separateQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-separate',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(r,error)=>{
+  if(!separateDialog.value||!separateMatching.value)return
+  separateResult.value=r?.object===separateDraft.value.object?r:null
+  separateStage.value=separateResult.value?'é¢„è§ˆå°±ç»ª Â· æœªå†™å…¥å­˜æ¡£':error?.message||'æ— æ³•åˆ†ç¦»å½“å‰é€‰æ‹©'
+  if(separateResult.value){
+    const selected=new Set(r.selected)
+    const inner=mesh.value.edges.filter(([a,b])=>selected.has(a)&&selected.has(b))
+      .map(([a,b])=>[mesh.value.vertices[a],mesh.value.vertices[b]])
+    vp?.insetPreview({object:r.object,inner,spokes:[]})
+  }else vp?.insetPreview(null)
+})
+watch([separateDialog,separateMatching,separateName],(_,before)=>{
+  separateQueue.invalidate();separateResult.value=null
+  if(!separateDialog.value){if(before?.[0])vp?.insetPreview(null);return}
+  if(!separateMatching.value){separateDialog.value=false;return}
+  vp?.insetPreview(null)
+  const d=separateDraft.value
+  separateStage.value='æ­£åœ¨æ£€æŸ¥æ˜¯å¦æ˜¯å®Œæ•´éƒ¨ä»¶â€¦'
+  separateQueue.submit({object:d.object,separate:{mode:'v',ids:d.ids,name:separateName.value}})
+},{flush:'sync'})
+function openSeparate(){
+  if(!canSeparate.value||separateDialog.value||insetActive.value||slideVertexActive.value||cursorDialog.value||snapDialog.value||
+     deleteDialog.value||dissolveDialog.value||weldDialog.value)return false
+  separateDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
+  separateName.value=''
+  separateDialog.value=true
+  return true
+}
+function applySeparate(){
+  if(!separateDialog.value||!separateMatching.value||!separateResult.value)return
+  const d=separateDraft.value,n=separateName.value
+  separateDialog.value=false
+  return edit('separate_islands',{mode:'v',ids:d.ids,name:n},d.object)
+}
+const edgeCreaseOpen=ref(false),edgeCreaseValue=ref(1),edgeCreaseDraft=shallowRef(null)
+const canEdgeCrease=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length>0&&sel.value.length<=2000)
+const edgeCreaseF9Live=()=>({enabled:canEdgeCrease.value,display:display.value,mode:mode.value,object:name.value,
+  ids:sel.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,last:state.value?.lastEdgeBevelWeight?null:state.value?.lastEdgeCrease})
+const edgeBevelWeightF9Live=()=>({...edgeCreaseF9Live(),last:state.value?.lastEdgeCrease?null:state.value?.lastEdgeBevelWeight})
+const canAdjustLastEdgeBevelWeight=computed(()=>!!edgeBevelWeightF9Scope(edgeBevelWeightF9Live()))
+const canAdjustLastEdgeCrease=computed(()=>!!edgeCreaseF9Scope(edgeCreaseF9Live()))
+const edgeCreaseF9Dialog=computed(()=>['adjust_edge_crease','adjust_edge_bevel_weight'].includes(edgeCreaseDraft.value?.op))
+const edgeCreaseValid=computed(()=>typeof edgeCreaseValue.value==='number'&&Number.isFinite(edgeCreaseValue.value)&&edgeCreaseValue.value>=0&&edgeCreaseValue.value<=1&&
+  (!edgeCreaseF9Dialog.value||Math.fround(edgeCreaseValue.value)!==Math.fround(edgeCreaseDraft.value?.f9Scope?.value)))
+const edgeCreaseMatching=computed(()=>{
+  const d=edgeCreaseDraft.value
+  return !!d&&canEdgeCrease.value&&d.revision===state.value?.revision&&d.object===name.value&&
+    d.ids.length===sel.value.length&&d.ids.every((i,n)=>i===sel.value[n])&&
+    (!edgeCreaseF9Dialog.value||(d.op==='adjust_edge_bevel_weight'?sameEdgeBevelWeightF9Scope(d.f9Scope,edgeBevelWeightF9Scope(edgeBevelWeightF9Live())):sameEdgeCreaseF9Scope(d.f9Scope,edgeCreaseF9Scope(edgeCreaseF9Live()))))
+})
+const bevelWeightDialog=computed(()=>['edge_bevel_weight','adjust_edge_bevel_weight'].includes(edgeCreaseDraft.value?.op))
+function openLastEdgeCrease(){
+  const scope=edgeCreaseF9Scope(edgeCreaseF9Live())
+  if(!scope||edgeCreaseOpen.value||modePieModalPresent(false,'edge-crease-f9',true)||vp?.hasGrab()){
+    status.value='F9 ä»…æ”¯æŒå½“å‰æœ€åä¸€æ¬¡è¾¹æŠ˜ç—•åŠåŸå§‹è¾¹é€‰åŒºã€‚';return false
+  }
+  edgeCreaseDraft.value={object:scope.object,revision:scope.revision,ids:[...scope.ids],op:'adjust_edge_crease',f9Scope:scope}
+  edgeCreaseValue.value=scope.value;edgeCreaseOpen.value=true;return true
+}
+function openLastEdgeBevelWeight(){
+  const scope=edgeBevelWeightF9Scope(edgeBevelWeightF9Live())
+  if(!scope||edgeCreaseOpen.value||modePieModalPresent(false,'edge-crease-f9',true)||vp?.hasGrab()){
+    status.value='F9 ä»…æ”¯æŒå½“å‰æœ€åä¸€æ¬¡è¾¹å€’è§’æƒé‡åŠåŸå§‹è¾¹é€‰åŒºã€‚';return false
+  }
+  edgeCreaseDraft.value={object:scope.object,revision:scope.revision,ids:[...scope.ids],op:'adjust_edge_bevel_weight',f9Scope:scope}
+  edgeCreaseValue.value=scope.value;edgeCreaseOpen.value=true;return true
+}
+function openEdgeCrease(){return openEdgeAttribute('edge_crease')}
+function openEdgeBevelWeight(){return openEdgeAttribute('edge_bevel_weight')}
+function openEdgeAttribute(op){
+  if(!canEdgeCrease.value||edgeCreaseOpen.value||vp?.hasGrab())return false
+  edgeCreaseDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value],op}
+  edgeCreaseValue.value=1
+  edgeCreaseOpen.value=true
+  return true
+}
+function applyEdgeCrease(){
+  if(!edgeCreaseOpen.value||!edgeCreaseMatching.value||!edgeCreaseValid.value)return
+  const d=edgeCreaseDraft.value
+  if(edgeCreaseF9Dialog.value){
+    const command=d.op==='adjust_edge_bevel_weight'?edgeBevelWeightF9Command(d.f9Scope,edgeBevelWeightF9Live(),edgeCreaseValue.value):edgeCreaseF9Command(d.f9Scope,edgeCreaseF9Live(),edgeCreaseValue.value)
+    if(!command||vp?.hasGrab())return false
+    edgeCreaseOpen.value=false
+    return edit(command.op,command.data,command.object)
+  }
+  edgeCreaseOpen.value=false
+  return edit(d.op,{mode:'e',ids:d.ids,value:edgeCreaseValue.value},d.object)
+}
+const canEdgeSharp=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length>0&&sel.value.length<=2000)
+function runEdgeSeam(seam){
+  if(!canEdgeSharp.value||vp?.hasGrab())return false
+  void edit('edge_seam',{mode:'e',ids:[...sel.value],seam})
+  return true
+}
+function runEdgeSharp(sharp){
+  if(!canEdgeSharp.value||vp?.hasGrab())return false
+  void edit('edge_sharp',{mode:'e',ids:[...sel.value],sharp})
+  return true
+}
+const canFaceShading=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>0&&sel.value.length<=2000)
+function runFaceShading(smooth){
+  if(!canFaceShading.value||vp?.hasGrab())return false
+  void edit('face_shading',{mode:'f',ids:[...sel.value],smooth})
+  return true
+}
+const canSmoothVertices=computed(()=>canTopologyPreview.value&&mode.value==='v'&&sel.value.length>0&&sel.value.length<=2000)
+function runSmoothVertices(){
+  if(!canSmoothVertices.value||vp?.hasGrab())return false
+  void edit('smooth_vertices',{mode:'v',ids:[...sel.value]})
+  return true
+}
+const canPokeFaces=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>0&&sel.value.length<=2000)
+function runPokeFaces(){
+  if(!canPokeFaces.value||vp?.hasGrab())return false
+  void edit('poke_faces',{mode:'f',ids:[...sel.value]})
+  return true
+}
+const canRotateSelectedEdge=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length===1)
+function runRotateSelectedEdge(ccw){
+  if(!canRotateSelectedEdge.value||vp?.hasGrab())return false
+  void edit('rotate_edge',{mode:'e',ids:[...sel.value],ccw})
+  return true
+}
+const canConnectVertexPath=computed(()=>canTopologyPreview.value&&mode.value==='v'&&sel.value.length===2)
+function runConnectVertexPath(){
+  if(!canConnectVertexPath.value||vp?.hasGrab())return false
+  void edit('connect_vertex_path',{mode:'v',ids:[...sel.value]})
+  return true
+}
+
+const dissolveVerticesOpen=ref(false), dissolveVerticesDraft=shallowRef(null)
+const canDissolveVertices=computed(()=>canTopologyPreview.value&&mode.value==='v'&&sel.value.length>0)
+function openDissolveVertices(fromDelete=false){
+  if(!canDissolveVertices.value||vp?.hasGrab())return false
+  dissolveVerticesDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
+  if(fromDelete)deleteDialog.value=false
+  dissolveVerticesOpen.value=true
+  return true
+}
+function applyDissolveVertices(){
+  const d=dissolveVerticesDraft.value
+  if(!d||!canDissolveVertices.value||d.object!==name.value||d.revision!==state.value.revision||
+     d.ids.length!==sel.value.length||!sel.value.every((id,i)=>id===d.ids[i])){
+    dissolveVerticesOpen.value=false
+    status.value='åœºæ™¯æˆ–é€‰æ‹©å·²å˜åŒ–ï¼Œæœªæº¶è§£'
+    return
+  }
+  dissolveVerticesOpen.value=false
+  return edit('dissolve_vertices',{mode:'v',ids:d.ids},d.object)
+}
+const symmetrizeOpen=ref(false), symmetrizeDraft=shallowRef(null)
+const symmetrizeDirection=ref('-X'), symmetrizeDistance=ref('0.0001')
+const symmetrizeDirections=['-X','+X','-Y','+Y','-Z','+Z']
+const canSymmetrize=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>0&&sel.value.length<=2000)
+const symmetrizeValid=computed(()=>symmetrizeDirections.includes(symmetrizeDirection.value)&&
+  String(symmetrizeDistance.value).trim()!==''&&Number.isFinite(Number(symmetrizeDistance.value))&&
+  Number(symmetrizeDistance.value)>=0&&Number(symmetrizeDistance.value)<=1)
+function openSymmetrize(){
+  if(!canSymmetrize.value||vp?.hasGrab())return false
+  symmetrizeDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
+  symmetrizeDirection.value='-X'
+  symmetrizeDistance.value='0.0001'
+  symmetrizeOpen.value=true
+  return true
+}
+function applySymmetrize(){
+  const d=symmetrizeDraft.value
+  if(!symmetrizeValid.value)return
+  symmetrizeOpen.value=false
+  if(!d||!canSymmetrize.value||d.object!==name.value||d.revision!==state.value.revision||
+     d.ids.length!==sel.value.length||!sel.value.every((id,i)=>id===d.ids[i])){
+    status.value='åœºæ™¯æˆ–é€‰æ‹©å·²å˜åŒ–ï¼Œæœªå¯¹ç§°åŒ–'
+    return
+  }
+  return edit('symmetrize',{mode:'f',ids:d.ids,direction:symmetrizeDirection.value,distance:Number(symmetrizeDistance.value)},d.object)
+}
+const limitedDissolveOpen=ref(false), limitedDissolveAngle=ref(5), limitedDissolveDraft=shallowRef(null)
+const canLimitedDissolve=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>1)
+const validLimitedAngle=computed(()=>typeof limitedDissolveAngle.value==='number'&&Number.isFinite(limitedDissolveAngle.value)&&limitedDissolveAngle.value>=0&&limitedDissolveAngle.value<=180)
+const limitedDissolveResult=shallowRef(null), limitedDissolveStage=ref('')
+const limitedDissolveMatching=computed(()=>{
+  const d=limitedDissolveDraft.value
+  return !!d&&canLimitedDissolve.value&&d.object===name.value&&d.revision===state.value?.revision&&
+      d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])
+})
+const limitedDissolveQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-limited-dissolve',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(!limitedDissolveOpen.value||!limitedDissolveMatching.value||!validLimitedAngle.value)return
+  const ready=result?.object===limitedDissolveDraft.value.object&&result.angle===limitedDissolveAngle.value
+  limitedDissolveResult.value=ready?result:null
+  vp?.insetPreview(ready?{object:result.object,spokes:result.removed,inner:[]}:null,false,0xef916c)
+  limitedDissolveStage.value=ready?'é¢„è§ˆå°±ç»ª Â· æœªå†™å…¥å­˜æ¡£':error?.message||'æ— æ³•é¢„è§ˆæœ‰é™æº¶è§£'
+})
+watch([limitedDissolveOpen, limitedDissolveMatching, limitedDissolveAngle],([open])=>{
+  limitedDissolveQueue.invalidate()
+  limitedDissolveResult.value=null
+  if(!open){if(!insetActive.value)vp?.insetPreview(null);return}
+  vp?.insetPreview(null)
+  if(!limitedDissolveMatching.value){
+    limitedDissolveOpen.value=false
+    status.value='åœºæ™¯æˆ–é€‰æ‹©å·²å˜åŒ–ï¼Œæœªæº¶è§£'
+    return
+  }
+  if(!validLimitedAngle.value){
+    limitedDissolveStage.value='è¯·è¾“å…¥ 0 è‡³ 180 åº¦ä¹‹é—´çš„è§’åº¦'
+    return
+  }
+  const d=limitedDissolveDraft.value
+  limitedDissolveStage.value='æ­£åœ¨è®¡ç®—åŸç”Ÿé¢„è§ˆâ€¦'
+  limitedDissolveQueue.submit({object:d.object,dissolve:{mode:'f',ids:d.ids,angle:limitedDissolveAngle.value}})
+},{flush:'sync'})
+function openLimitedDissolve(){
+  if(!canLimitedDissolve.value||limitedDissolveOpen.value||insetActive.value||vp?.hasGrab())return false
+  limitedDissolveDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]}
+  limitedDissolveOpen.value=true
+  return true
+}
+function applyLimitedDissolve(){
+  const d=limitedDissolveDraft.value
+  if(!limitedDissolveOpen.value||!limitedDissolveMatching.value||!validLimitedAngle.value||
+     !limitedDissolveResult.value||limitedDissolveResult.value.angle!==limitedDissolveAngle.value)return
+  limitedDissolveOpen.value=false
+  return edit('limited_dissolve',{mode:'f',ids:d.ids,angle:limitedDissolveAngle.value},d.object)
+}
+const dissolveDialog=ref(false),dissolveStage=ref(''),dissolveDraft=shallowRef(null),dissolveResult=shallowRef(null)
+const dissolveMatching=computed(()=>{
+  const d=dissolveDraft.value
+  return !!d&&canBevel.value&&d.revision===state.value?.revision&&d.object===name.value&&d.id===sel.value[0]
+})
+const dissolveQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-dissolve',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(!dissolveDialog.value||!dissolveMatching.value)return
+  dissolveResult.value=result?.object===dissolveDraft.value.object?result:null
+  if(dissolveResult.value)vp?.insetPreview({object:result.object,spokes:result.removed,inner:result.boundary},false,0xef916c)
+  dissolveStage.value=dissolveResult.value?'é¢„è§ˆå°±ç»ª Â· æœªå†™å…¥å­˜æ¡£':error?.message||'æ— æ³•é¢„è§ˆæº¶è§£è¾¹'
+})
+watch([dissolveDialog,dissolveMatching],()=>{
+  dissolveQueue.invalidate()
+  dissolveResult.value=null
+  if(!dissolveDialog.value){if(!insetActive.value)vp?.insetPreview(null);return}
+  if(!dissolveMatching.value){dissolveDialog.value=false;status.value='åœºæ™¯æˆ–é€‰æ‹©å·²å˜åŒ–ï¼Œæœªæº¶è§£è¾¹';return}
+  const d=dissolveDraft.value
+  dissolveStage.value='æ­£åœ¨æ£€æŸ¥åŸè¾¹å’Œå››å‘¨é¢â€¦'
+  dissolveQueue.submit({object:d.object,dissolve:{mode:'e',ids:[d.id]}})
+},{flush:'sync'})
+function openDissolve(){
+  if(!canBevel.value||dissolveDialog.value||weldDialog.value||insetActive.value||cursorDialog.value||snapDialog.value)return false
+  dissolveDraft.value={object:name.value,revision:state.value.revision,id:sel.value[0]}
+  dissolveDialog.value=true
+  return true
+}
+function applyDissolve(){
+  if(!dissolveDialog.value||!dissolveMatching.value||!dissolveResult.value)return
+  const d=dissolveDraft.value
+  dissolveDialog.value=false
+  return edit('dissolve_edge',{mode:'e',ids:[d.id]},d.object)
+}
+const deleteDialog=ref(false),deleteKind=ref(''),deleteDraft=shallowRef(null),deleteResult=shallowRef(null),deleteStage=ref('')
+const deleteChoices={
+  v:[['vertices','é¡¶ç‚¹']],
+  e:[['edges','è¾¹'],['only_edges_faces','ä»…è¾¹å’Œé¢']],
+  f:[['faces','é¢'],['only_faces','ä»…é¢ï¼ˆä¿ç•™è¾¹ï¼‰']]
+}
+const canDelete=computed(()=>canTopologyPreview.value&&!mesh.value?.objectHidden&&sel.value.length>0)
+const deleteScope=computed(()=>captureDeleteScope({enabled:canDelete.value,mesh:mesh.value,object:name.value,
+  revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
+  objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const deleteMatching=computed(()=>sameDeleteScope(deleteDraft.value,deleteScope.value))
+const deleteQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-delete',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(!deleteDialog.value||!deleteMatching.value)return
+  deleteResult.value=result?.object===deleteDraft.value.object&&result.kind===deleteKind.value?result:null
+  vp?.weldPreview(deleteResult.value,true)
+  deleteStage.value=deleteResult.value?'é¢„è§ˆå°±ç»ª Â· æœªå†™å…¥å­˜æ¡£':error?.message||'æ— æ³•é¢„è§ˆåˆ é™¤'
+})
+watch([deleteDialog,deleteKind,deleteMatching],()=>{
+  deleteQueue.invalidate()
+  deleteResult.value=null
+  if(!weldActive.value)vp?.weldPreview(null,true)
+  if(!deleteDialog.value)return
+  if(!deleteMatching.value){deleteDialog.value=false;status.value='åœºæ™¯æˆ–é€‰æ‹©å·²å˜åŒ–ï¼Œæœªåˆ é™¤';return}
+  if(!deleteKind.value)return
+  const d=deleteDraft.value
+  deleteStage.value='æ­£åœ¨è®¡ç®—åˆ é™¤èŒƒå›´â€¦'
+  deleteQueue.submit({object:d.object,delete:{mode:d.mode,ids:d.ids,kind:deleteKind.value}})
+},{flush:'sync'})
+function openDelete(){return openDeletePreview()}
+function openDeletePreview(kind=''){
+  const scope=deleteScope.value
+  if(!scope||wirePreviewOwner.value||deleteLoopBusy.value||deleteDialog.value||dissolveDialog.value||cursorDialog.value||snapDialog.value||weldDialog.value||insetActive.value||vp?.hasGrab()||
+      kind&&!deleteChoices[scope.mode]?.some(([key])=>key===kind))return false
+  deleteDraft.value=scope
+  deleteKind.value=kind
+  deleteDialog.value=true
+  return true
+}
+function openDeleteDissolve(){
+  if(!deleteMatching.value||!canBevel.value)return
+  deleteDialog.value=false
+  openDissolve()
+}
+function applyDelete(){
+  if(!deleteDialog.value||!deleteMatching.value||!deleteResult.value||deleteResult.value.kind!==deleteKind.value)return
+  const d=deleteDraft.value,k=deleteKind.value
+  deleteDialog.value=false
+  return edit('delete',{mode:d.mode,ids:d.ids,kind:k},d.object)
+}
+const snapDialog=ref(false),snapDraft=shallowRef(null),snapPlacement=shallowRef(null)
+let snapPointer=null
+const rememberSnapPointer=e=>{if(e.target.matches('canvas'))snapPointer={x:e.clientX,y:e.clientY}}
+const clearSnapPointer=()=>{snapPointer=null}
+const dismissSnapOnResize=()=>{if(snapDialog.value)snapDialog.value=false;if(shadeMenu.value)shadeMenu.value=false}
+const snapStyle=computed(()=>snapPlacement.value?{left:snapPlacement.value.x+'px',top:snapPlacement.value.y+'px',
+  width:pieSize.width+'px',height:pieSize.height+'px'}:null)
+const originAvailable=computed(()=>canPlaceCursor.value&&state.value?.cursorOriginSnapAvailable===true)
+const unitGridScopeAvailable=computed(()=>canPlaceCursor.value&&projection.value==='persp'&&grid.value===true&&!localTarget.value&&
+  state.value?.cursorGridSnapStep===VIEWPORT_GRID_UNIT)
+const cursorGridAvailable=computed(()=>unitGridScopeAvailable.value&&cursorWorld.value?.some(x=>!Number.isInteger(x/VIEWPORT_GRID_UNIT)))
+function openSnap(){
+  if(!canPlaceCursor.value||cursorDialog.value||tool.value!=='select')return false
+  const selection=display.value==='edit'
+    ? objectPicked.value&&!readOnlyObject.value&&sel.value.length
+      ? {target:'EDIT_SELECTION',object:name.value,mode:mode.value,ids:[...sel.value]} : null
+    : objectSelection.value.selected.length
+      ? {target:'OBJECT_SELECTION',objects:[...objectSelection.value.selected]} : null
+  snapDraft.value={revision:state.value.revision,selection,display:display.value,active:display.value==='object'?pickedName.value:null,sourceState:state.value,sourceSelection:objectSelection.value,sourceMesh:mesh.value,sourceIds:sel.value,sourceHistory:meshPickHistory.value,editHistory:[...meshPickHistory.value],editActive:activeMeshElement.value}
+  snapPlacement.value=host.value?snapPieLayout(host.value.getBoundingClientRect(),snapPointer):null
+  snapDialog.value=true
+  return true
+}
+async function snapCursor(toSelection){
+  const draft=snapDraft.value
+  if(!draft||!canPlaceCursor.value)return
+  if(draft.revision!==state.value.revision){
+    snapDialog.value=false;status.value='åœºæ™¯å·²å˜åŒ–ï¼Œè¯·é‡æ–°æ‰“å¼€å¸é™„èœå•';return
+  }
+  if(toSelection&&!draft.selection||!toSelection&&!originAvailable.value)return
+  if(toSelection&&(draft.display==='object'?!snapObjectsCursorSelectedAvailable():!snapEditIndividualScope()))return
+  const pending=toSelection?(draft.display==='object'?
+    edit('cursor_to_objects_selected',{objects:[...draft.selection.objects]}):
+    edit('cursor_to_edit_selected',{mode:draft.selection.mode,ids:[...draft.selection.ids]},draft.selection.object)):
+    edit('cursor_to_world_origin',{})
+  snapDialog.value=false
+  if(await pending)status.value=toSelection?'3D æ¸¸æ ‡å·²åŸç”Ÿå¸é™„åˆ°é€‰ä¸­é¡¹':'3D æ¸¸æ ‡å·²åŸç”Ÿé‡ç½®ä½ç½®å’Œæ—‹è½¬åˆ°ä¸–ç•ŒåŸç‚¹'
+}
+async function snapCursorToGrid(){
+  const draft=snapDraft.value
+  if(!draft||!cursorGridAvailable.value||draft.sourceState!==state.value||draft.revision!==state.value?.revision||
+     draft.display!==display.value)return false
+  const pending=edit('cursor_to_grid',{})
+  snapDialog.value=false
+  if(await pending)status.value='3D æ¸¸æ ‡å·²åŸç”Ÿå¸é™„åˆ°é€è§†å•ä½æ …æ ¼'
+  return true
+}
+function snapObjectsCursorSelectedAvailable(){
+  const draft=snapDraft.value
+  return draft?.display==='object'&&display.value==='object'&&!localTarget.value&&
+    draft.sourceState===state.value&&draft.sourceSelection===objectSelection.value&&draft.revision===state.value?.revision&&
+    objectCursorToSelectedAvailable(objectSelection.value,state.value?.objects,state.value?.transformPivot?.mode,
+      state.value?.cursorObjectSelectedAvailable)
+}
+function snapObjectsGridAvailable(){
+  const draft=snapDraft.value
+  return unitGridScopeAvailable.value&&draft?.display==='object'&&display.value==='object'&&
+    draft.sourceState===state.value&&draft.sourceSelection===objectSelection.value&&
+    draft.revision===state.value?.revision&&draft.active===objectSelection.value.active&&
+    objectSnapToGridAvailable(objectSelection.value,state.value?.objects)
+}
+async function snapObjectsToGrid(){
+  if(!snapObjectsGridAvailable())return false
+  const draft=snapDraft.value
+  const pending=edit('objects_to_grid',{objects:[...draft.selection.objects],active:draft.active})
+  snapDialog.value=false
+  if(await pending)status.value='é€‰ä¸­ç‰©ä½“å·²åŸç”Ÿé€ä¸ªå¸é™„åˆ°å•ä½æ …æ ¼'
+  return true
+}
+function snapObjectsKeepOffsetAvailable(){
+  return snapObjectsOriginAvailable(false)&&objectSnapKeepOffsetAvailable(objectSelection.value,state.value?.objects,
+    state.value?.transformPivot?.mode,state.value?.cursorObjectSelectedAvailable)
+}
+async function snapObjectsToCursor(){
+  const draft=snapDraft.value
+  if(!canPlaceCursor.value||!snapObjectsKeepOffsetAvailable())return false
+  const targets=draft.selection.objects
+  const pending=edit('objects_to_cursor_keep_offset',{objects:[...targets],active:draft.active})
+  snapDialog.value=false
+  if(await pending)status.value=targets.length+' ä¸ªé€‰ä¸­å¯¹è±¡å·²æŒ‰åŸç”Ÿæ¢è½´æ•´ä½“ç§»åŠ¨åˆ° 3D æ¸¸æ ‡ï¼ˆä¿ç•™åç§»ï¼‰'
+  return true
+}
+function snapEditGridAvailable(){
+  if(!unitGridScopeAvailable.value||!snapEditIndividualScope())return false
+  const selection=snapDraft.value.selection,m=mesh.value,flags=m?.editGridSnapNeedsMove
+  if(!Array.isArray(flags)||flags.length!==m.vertices?.length)return false
+  const domain=selection.mode==='e'?m.edges:selection.mode==='f'?m.faces:null
+  const selectedVertices=new Set()
+  for(const id of selection.ids){
+    const row=selection.mode==='v'?[id]:domain?.[id]
+    if(!Array.isArray(row)||row.length===0||!row.every(v=>Number.isInteger(v)&&v>=0&&v<flags.length))return false
+    for(const v of row)selectedVertices.add(v)
+  }
+  const known=[...selectedVertices].map(v=>flags[v])
+  return known.every(v=>typeof v==='boolean')&&known.some(v=>v===true)
+}
+async function snapEditToGrid(){
+  if(!snapEditGridAvailable())return false
+  const selection=snapDraft.value.selection
+  const pending=edit('selection_to_grid',{mode:selection.mode,ids:[...selection.ids]},selection.object)
+  snapDialog.value=false
+  if(await pending)status.value='æ‰€é€‰é¡¶ç‚¹å·²åŸç”Ÿé€ä¸ªå¸é™„åˆ°å•ä½æ …æ ¼ï¼ˆæœªç„Šæ¥ï¼‰'
+  return true
+}
+function snapEditKeepOffsetAvailable(){
+  const pivot=state.value?.transformPivot?.mode
+  return snapEditToCursorIndividualAvailable()&&
+    ['BOUNDING_BOX_CENTER','MEDIAN_POINT','INDIVIDUAL_ORIGINS','ACTIVE_ELEMENT','CURSOR'].includes(pivot)&&
+    (pivot!=='ACTIVE_ELEMENT'||snapEditToActiveAvailable())
+}
+async function snapSelectionToCursor(){
+  const draft=snapDraft.value,selection=draft?.selection
+  if(!canPlaceCursor.value||!snapEditKeepOffsetAvailable())return false
+  const data={mode:selection.mode,ids:[...selection.ids]}
+  if(state.value.transformPivot.mode==='ACTIVE_ELEMENT'){
+    data.history=[...draft.editHistory];data.active=draft.editActive
+  }
+  const pending=edit('selection_to_cursor_keep_offset',data,selection.object)
+  snapDialog.value=false
+  if(await pending)status.value='é€‰åŒºå·²æŒ‰åŸç”Ÿæ¢è½´æ•´ä½“å¸é™„åˆ° 3D æ¸¸æ ‡ï¼ˆä¿ç•™åç§»ï¼‰'
+  return true
+}
+function snapObjectsOriginAvailable(toActive){
+  const draft=snapDraft.value
+  return draft?.display==='object'&&display.value==='object'&&!localTarget.value&&
+    draft.sourceState===state.value&&draft.sourceSelection===objectSelection.value&&
+    draft.revision===state.value?.revision&&draft.active===objectSelection.value.active&&
+    (toActive?objectSnapToActiveAvailable:objectSnapToCursorIndividualAvailable)(objectSelection.value,state.value?.objects)&&
+    (toActive||Array.isArray(cursorWorld.value)&&cursorWorld.value.length===3&&cursorWorld.value.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000))
+}
+function snapObjectsToActiveAvailable(){return snapObjectsOriginAvailable(true)}
+async function snapObjectsToActive(){
+  const draft=snapDraft.value
+  if(!canPlaceCursor.value||!snapObjectsToActiveAvailable())return false
+  const pending=edit('objects_to_active',{objects:[...draft.selection.objects],active:draft.active})
+  snapDialog.value=false
+  if(await pending)status.value='é€‰ä¸­å¯¹è±¡åŸç‚¹å·²é€ä¸ªå¸é™„åˆ°æ´»åŠ¨é¡¹ '+draft.active
+  return true
+}
+async function snapObjectsToCursorIndividual(){
+  const draft=snapDraft.value
+  if(!canPlaceCursor.value||!snapObjectsOriginAvailable(false))return false
+  const pending=edit('objects_to_cursor_individual',{objects:[...draft.selection.objects],active:draft.active})
+  snapDialog.value=false
+  if(await pending)status.value='é€‰ä¸­å¯¹è±¡åŸç‚¹å·²é€ä¸ªå¸é™„åˆ° 3D æ¸¸æ ‡ï¼ˆä¸ä¿ç•™åç§»ï¼‰'
+  return true
+}
+function snapEditIndividualScope(){
+  const draft=snapDraft.value,selection=draft?.selection
+  return display.value==='edit'&&draft?.display==='edit'&&selection?.target==='EDIT_SELECTION'&&writable.value&&
+    draft.sourceState===state.value&&draft.sourceSelection===objectSelection.value&&draft.sourceMesh===mesh.value&&
+    draft.sourceIds===sel.value&&draft.revision===state.value?.revision&&selection.object===name.value&&
+    selection.mode===mode.value&&selection.ids.length>0&&selection.ids.length===sel.value.length&&
+    selection.ids.every((id,i)=>id===sel.value[i])&&mesh.value?.editSnapCursorBlock===null
+}
+function snapEditToCursorIndividualAvailable(){
+  return snapEditIndividualScope()&&Array.isArray(cursorWorld.value)&&cursorWorld.value.length===3&&cursorWorld.value.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)
+}
+async function snapEditToCursorIndividual(){
+  if(!canPlaceCursor.value||!snapEditToCursorIndividualAvailable())return false
+  const selection=snapDraft.value.selection
+  const pending=edit('selection_to_cursor_individual',{mode:selection.mode,ids:[...selection.ids]},selection.object)
+  snapDialog.value=false
+  if(await pending)status.value='æ‰€é€‰é¡¶ç‚¹å·²é€ä¸ªæ±‡åˆåˆ° 3D æ¸¸æ ‡ï¼ˆæœªç„Šæ¥ï¼‰'
+  return true
+}
+function snapEditToActiveAvailable(){
+  const draft=snapDraft.value,ids=draft?.selection?.ids,history=draft?.editHistory
+  return snapEditIndividualScope()&&draft.sourceHistory===meshPickHistory.value&&
+    draft.editActive===activeMeshElement.value&&history.length===ids.length&&
+    history.length>0&&new Set(history).size===history.length&&history.every(id=>ids.includes(id))&&
+    history.at(-1)===draft.editActive
+}
+async function snapEditToActive(){
+  if(!canPlaceCursor.value||!snapEditToActiveAvailable())return false
+  const draft=snapDraft.value,selection=draft.selection
+  const pending=edit('selection_to_active',{mode:selection.mode,ids:[...selection.ids],
+    history:[...draft.editHistory],active:draft.editActive},selection.object)
+  snapDialog.value=false
+  if(await pending)status.value='æ‰€é€‰é¡¶ç‚¹å·²åŸç”Ÿæ±‡åˆåˆ°æ´»åŠ¨å…ƒç´  #'+draft.editActive+'ï¼ˆæœªç„Šæ¥ï¼‰'
+  return true
+}
+async function snapEditCursorToActive(){
+  if(!canPlaceCursor.value||!snapEditToActiveAvailable())return false
+  const draft=snapDraft.value,selection=draft.selection
+  const pending=edit('cursor_to_edit_active',{mode:selection.mode,ids:[...selection.ids],
+    history:[...draft.editHistory],active:draft.editActive},selection.object)
+  snapDialog.value=false
+  if(await pending)status.value='3D æ¸¸æ ‡å·²åŸç”Ÿå¸é™„åˆ°æ´»åŠ¨å…ƒç´  #'+draft.editActive
+  return true
+}
+const snapImplemented=new Set(['cursor-selection','cursor-origin','cursor-grid','selection-grid','selection-cursor-offset','cursor-active','selection-active','selection-cursor'])
+const activeSnapTarget=computed(()=>{
+  const draft=snapDraft.value
+  return draft?.display==='object'&&draft.active&&draft.selection?.objects?.includes(draft.active)
+    &&state.value?.objects?.some(o=>o.name===draft.active&&canSelectObject(o))?draft.active:null
+})
+async function snapCursorToActive(){
+  const draft=snapDraft.value
+  const active=activeSnapTarget.value
+  if(!active||!canPlaceCursor.value||display.value!=='object')return
+  const objects=draft.selection.objects
+  const current=objectSelection.value.selected
+  if(draft.revision!==state.value.revision||active!==pickedName.value||
+      current.length!==objects.length||objects.some(n=>!current.includes(n))){
+    snapDialog.value=false;status.value='é€‰æ‹©æˆ–åœºæ™¯å·²å˜åŒ–ï¼Œè¯·é‡æ–°æ‰“å¼€å¸é™„èœå•';return
+  }
+  const pending=edit('cursor_place',{target:'OBJECT_ACTIVE',active,objects})
+  snapDialog.value=false
+  if(await pending)status.value='3D æ¸¸æ ‡å·²å¸é™„åˆ°æ´»åŠ¨å¯¹è±¡ '+active
+}
+function availableSnap(id){
+  if(!canPlaceCursor.value||!snapImplemented.has(id))return false
+  if(id==='cursor-selection')return snapDraft.value?.display==='object'?snapObjectsCursorSelectedAvailable():snapEditIndividualScope()
+  if(id==='cursor-origin')return originAvailable.value
+  if(id==='cursor-grid')return cursorGridAvailable.value
+  if(id==='selection-grid')return snapDraft.value?.display==='edit'?snapEditGridAvailable():snapObjectsGridAvailable()
+  if(id==='cursor-active')return snapDraft.value?.display==='edit'?snapEditToActiveAvailable():!!activeSnapTarget.value
+  if(id==='selection-active')return snapDraft.value?.display==='edit'?snapEditToActiveAvailable():snapObjectsToActiveAvailable()
+  if(id==='selection-cursor')return snapDraft.value?.display==='edit'?snapEditToCursorIndividualAvailable():snapObjectsOriginAvailable(false)
+  return snapDraft.value?.display==='edit'?snapEditKeepOffsetAvailable():snapObjectsKeepOffsetAvailable()
+}
+function chooseSnap(id){
+  if(!availableSnap(id))return
+  if(id==='cursor-selection')return snapCursor(true)
+  if(id==='cursor-origin')return snapCursor(false)
+  if(id==='cursor-grid')return snapCursorToGrid()
+  if(id==='selection-grid')return snapDraft.value?.display==='edit'?snapEditToGrid():snapObjectsToGrid()
+  if(id==='cursor-active')return snapDraft.value?.display==='edit'?snapEditCursorToActive():snapCursorToActive()
+  if(id==='selection-active')return snapDraft.value?.display==='edit'?snapEditToActive():snapObjectsToActive()
+  if(id==='selection-cursor')return snapDraft.value?.display==='edit'?snapEditToCursorIndividual():snapObjectsToCursorIndividual()
+  if(id==='selection-cursor-offset')return snapDraft.value.display==='edit'?snapSelectionToCursor():snapObjectsToCursor()
+}
+async function placeCursorFromView(position,surface){
+  if(!canPlaceCursor.value||cursorDialog.value||snapDialog.value)return
+  if(!position||position.some(x=>!Number.isFinite(x)||Math.abs(x)>10000)){
+    status.value='æ­¤å¤„æ— æ³•å®šä½ 3D æ¸¸æ ‡';return
+  }
+  if(position.reduce((sum,x,i)=>sum+(Math.fround(x)-cursorWorld.value[i])**2,0)<=1e-12)return
+  if(await edit('cursor_place',{position})){
+    status.value=surface?'3D æ¸¸æ ‡å·²è½åœ¨ '+surface+' è¡¨é¢':'3D æ¸¸æ ‡å·²æ”¾åœ¨åŸæ¸¸æ ‡æ·±åº¦çš„è§†å¹³é¢'
+  }
+}
+const nativePivot=computed(()=>state.value?.transformPivot?.mode||'MEDIAN_POINT')
+const pivotMode=computed(()=>cursorWorld.value&&(pivotOverride.value??nativePivot.value)==='CURSOR'?'CURSOR':'MEDIAN_POINT')
+function setPivotMode(value){
+  if(numericTransform.value||busy.value||previewing.value||display.value!=='edit'||
+     !pivotActions.includes(value)||value==='CURSOR'&&!cursorWorld.value)return false
+  pivotOverride.value=value
+  status.value=pivotMode.value==='CURSOR'?'R/S æ¢è½´ï¼šåœºæ™¯çš„ 3D æ¸¸æ ‡ï¼ˆæœªæ”¹å­˜æ¡£ï¼‰':'R/S æ¢è½´ï¼šé€‰ä¸­é¡¶ç‚¹ä¸­å¿ƒï¼ˆæœªæ”¹å­˜æ¡£ï¼‰'
+  return true
+}
+function choosePivot(event){if(!setPivotMode(event.target.value))event.target.value=pivotMode.value}
+// As with Move, R/S can be activated before picking. The native linear
+// scope remains unchanged: only a visible eligible selection with a pivot.
+const editLinearToolAvailable=computed(()=>{
+  const m=mesh.value,seq=mode.value==='v'?m?.vertices:mode.value==='e'?m?.edges:mode.value==='f'?m?.faces:null
+  return !!(writable.value&&!modelLocked.value&&display.value==='edit'&&!m?.objectHidden&&!proportionalOn.value&&
+      !numericTransform.value&&!insetActive.value&&!extrudeActive.value&&!localTarget.value&&
+      ['select','move','rotate','scale','extrude','inset','bevel'].includes(tool.value)&&!vp?.hasGrab()&&
+      objectSelection.value.selected.length===1&&objectSelection.value.active===name.value&&Array.isArray(seq)&&seq.length)
+})
+const editLinearToolEnabled=computed(()=>{
+  const m=mesh.value,ids=sel.value
+  if(!editLinearToolAvailable.value||!ids.length)return false
+  const seq=mode.value==='v'?m.vertices:mode.value==='e'?m.edges:mode.value==='f'?m.faces:null
+  if(!Array.isArray(seq)||new Set(ids).size!==ids.length||ids.some(i=>!Number.isInteger(i)||i<0||i>=seq.length||
+      m.hidden?.[mode.value]?.includes(i)))return false
+  const vs=mode.value==='v'?ids:[...new Set(ids.flatMap(i=>seq[i]))]
+  return vs.length>0&&(vs.length>1||pivotMode.value==='CURSOR')&&vs.every(i=>m.vertices[i]&&!m.hidden?.v?.includes(i))
+})
+function activateEditLinearTool(kind){
+  if(!['rotate','scale'].includes(kind)||!editLinearToolAvailable.value)return
+  setTool(kind)
+  if(tool.value===kind)status.value=(kind==='rotate'?'æ—‹è½¬':'ç¼©æ”¾')+'å·¥å…·ï¼šå…ˆé€‰å–ç½‘æ ¼å…ƒç´ ï¼›é€‰æ‹©ä¸­å¿ƒéœ€è‡³å°‘ä¸¤é¡¶ç‚¹ï¼Œæˆ–ä½¿ç”¨3Dæ¸¸æ ‡æ¢è½´ï¼Œå†æ‹–åŠ¨æ‰‹æŸ„ Â· æœªå†™å…¥å­˜æ¡£'
+}
+function editLinearToolScope(){
+  if(!['rotate','scale'].includes(tool.value)||!editLinearToolEnabled.value)return null
+  return {kind:tool.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value.revision,workspace:workspace.value,
+    object:name.value,mesh:mesh.value,mode:mode.value,ids:[...sel.value],pivotMode:pivotMode.value,
+    worldPivot:pivotMode.value==='CURSOR'?[...cursorWorld.value]:null}
+}
+function sameEditLinearScope(scope){
+  return !!scope&&scope.epoch===vertexGroupDocumentEpoch.value&&scope.revision===state.value?.revision&&
+    scope.mesh===mesh.value&&scope.workspace===workspace.value&&scope.object===name.value&&writable.value&&!modelLocked.value&&
+    display.value==='edit'&&tool.value===scope.kind&&['rotate','scale'].includes(scope.kind)&&scope.mode===mode.value&&scope.pivotMode===pivotMode.value&&
+    scope.ids.length===sel.value.length&&scope.ids.every((id,i)=>id===sel.value[i])&&
+    (!scope.worldPivot||scope.worldPivot.every((v,i)=>v===cursorWorld.value?.[i]))
+}
+function startEditLinearTool(scope,handle,pointer,start){
+  const kind=scope.kind,scale=kind==='scale',axis=handle==='XYZ'&&scale?null:handle
+  const supported=scale?['X','Y','Z','XYZ']:['X','Y','Z']
+  const good=!!pointer?.pivot&&(scale?
+    (!axis||!!pointer.axes?.[axis]&&axisScaleProjection(pointer.pivot,pointer.axes[axis],start,start)!==null):
+    !!pointer.rotations?.[axis]&&pointer.rotations[axis](start,start)!==null)
+  if(!sameEditLinearScope(scope)||!editLinearToolEnabled.value||!supported.includes(handle)||!good){
+    status.value=scale?'å½“å‰ç¼©æ”¾è½´æ¥è¿‘è§†çº¿æˆ–é€‰åŒºå·²å˜åŒ–ï¼›è¯·è°ƒæ•´è§†è§’ï¼Œæˆ–ä½¿ç”¨ S æ•°å€¼è¾“å…¥ Â· æœªå†™å…¥å­˜æ¡£':
+      'å½“å‰åœ†ç¯ä¸è§†çº¿å¹³é¢å¹³è¡Œæˆ–é€‰åŒºå·²å˜åŒ–ï¼›è¯·è°ƒæ•´è§†è§’ï¼Œæˆ–ä½¿ç”¨ R æ•°å€¼è¾“å…¥ Â· æœªå†™å…¥å­˜æ¡£'
+    return false
+  }
+  // A center press may have zero radius; use the same dead zone and
+  // radial reference establishment as the existing unconstrained S.
+  const anchor=scale&&!axis&&Math.hypot(start[0]-pointer.pivot[0],start[1]-pointer.pivot[1])<8?null:start
+  numericTransform.value={kind,axis,space:'GLOBAL',text:'',typed:false,mouse:scale?1:0,pivot:pointer.pivot,
+    axes:pointer.axes,rotations:pointer.rotations,start:anchor,pivotMode:scope.pivotMode,worldPivot:scope.worldPivot,
+    revision:scope.revision,object:scope.object,mode:scope.mode,ids:scope.ids,view:vp?.viewAxis()||[0,0,1],toolGesture:scope}
+  status.value=(scale?'ç¼–è¾‘ç¼©æ”¾æ‰‹æŸ„ï¼š':'ç¼–è¾‘æ—‹è½¬æ‰‹æŸ„ï¼š')+(axis?'ä¸–ç•Œ '+axis:'å‡åŒ€')+' Â· æ¾å¼€ç¡®è®¤ï¼ŒEsc å–æ¶ˆ Â· æœªå†™å…¥å­˜æ¡£'
+  return true
+}
+watch([pivotMode,cursorWorld],()=>{if(display.value==='edit'&&['rotate','scale'].includes(tool.value))syncViewport()},{flush:'post'})
+watch(()=>!!numericTransform.value?.toolGesture,active=>{if(!active)vp?.releaseEditLinearPointer()})
+function startNumericTransform(kind){
+  if(proportionalOn.value){status.value='æ­¤ç‰ˆæœ¬æ¯”ä¾‹ç¼–è¾‘ä»…æ”¯æŒ Gï¼›å…³é—­ O åå¯ä½¿ç”¨æ™®é€š R/S';return false}
+  if(!writable.value||display.value!=='edit'||!sel.value.length||numericTransform.value)return false
+  tool.value='select'
+  const worldPivot=pivotMode.value==='CURSOR'?[...cursorWorld.value]:null
+  const pointer=vp?.linearPointerBasis(worldPivot)
+  numericTransform.value={kind,axis:null,space:'GLOBAL',text:'',typed:false,mouse:null,pivot:pointer?.pivot,axes:pointer?.axes,rotations:pointer?.rotations,start:pointer?.start,
+    pivotMode:pivotMode.value,worldPivot,
+    revision:state.value.revision,object:name.value,mode:mode.value,ids:[...sel.value],view:vp?.viewAxis()||[0,0,1]}
+  return true
+}
+const linearQueue=latestQueue(()=>state.value?.revision,job=>api('/api/preview-linear',{
+  method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(job)
+}),(result,error)=>{
+  if(!numericTransform.value)return
+  if(numericTransform.value.toolGesture&&!sameEditLinearScope(numericTransform.value.toolGesture)){cancelNumericTransform();return}
+  if(result&&result.object===numericTransform.value.object){
+    vp?.linearPreview(result.vertices)
+    numericStage.value=result.modifiersOmitted?'å·²é¢„è§ˆç¼–è¾‘ç½‘æ ¼ Â· ä¿®æ”¹å™¨ç¡®è®¤åæ›´æ–°':'å·²é¢„è§ˆ Â· æœªå†™å…¥'
+  }else{
+    vp?.linearPreview(null)
+    numericStage.value=error?.message||'é¢„è§ˆå·²å¤±æ•ˆ'
+  }
+})
+function scaleDirection(job){
+  return job?.kind==='scale'&&job.axis?job.axes?.[job.axis]||null:null
+}
+function rotationGesture(job){
+  return job?.kind==='rotate'&&job.axis?job.rotations?.[job.axis]||null:null
+}
+function linearPointerLabel(job){
+  if(job.typed)return 'æ•°å€¼è¾“å…¥'
+  if(job.axis&&job.kind==='rotate')return rotationGesture(job)?'ç»•æ¢è½´ç§»åŠ¨é¼ æ ‡æˆ–è¾“å…¥æ•°å€¼':'å½“å‰è§†è§’æ¥è¿‘æ—‹è½¬å¹³é¢ï¼Œè¯·è¾“å…¥æ•°å€¼'
+  if(job.axis&&!scaleDirection(job))return 'å½“å‰è§†è§’æ²¿è½´ï¼Œè¯·è¾“å…¥æ•°å€¼'
+  if(!job.pivot)return 'æ•°å€¼è¾“å…¥'
+  return job.axis?'æ²¿è½´ç§»åŠ¨é¼ æ ‡æˆ–è¾“å…¥æ•°å€¼':'ç§»åŠ¨é¼ æ ‡æˆ–è¾“å…¥æ•°å€¼'
+}
+const linearGuide=computed(()=>{
+  const job=numericTransform.value,axis=scaleDirection(job)
+  if(!axis||!job.pivot)return null
+  const span=10000/Math.hypot(...axis)
+  const [x,y]=job.pivot, dx=axis[0]*span, dy=axis[1]*span
+  return {x1:x-dx,y1:y-dy,x2:x+dx,y2:y+dy}
+})
+function numericPayload(job){
+  if(!job)return null
+  if(job.text==='-'||job.text==='.'||job.text==='-.')return null
+  const value=job.text?Number(job.text):job.mouse??(job.kind==='rotate'?0:1)
+  const limit=job.kind==='rotate'?36000:1000
+  if(!Number.isFinite(value)||Math.abs(value)>limit)return null
+  // Blender's unconstrained numerical R uses the negative view axis;
+  // our backend stores right-handed mathematical degrees and job.view
+  // points towards the viewer. Only translate this keyboard angle.
+  // Constrained numerical input and direct pointer gestures already
+  // express the correct mathematical rotation around their chosen axis.
+  const angle=job.kind==='rotate'&&job.typed&&!job.axis&&!job.toolGesture?-value:value
+  return {kind:job.kind,axis:job.axis||(job.kind==='rotate'?job.view:'ALL'),value:angle,space:job.space,mode:job.mode,ids:job.ids,pivot:job.pivotMode}
+}
+function neutralTransform({kind,value}){return kind==='rotate'?value%360===0:value===1}
+function resetNumericPreview(){
+  linearQueue.invalidate()
+  vp?.linearPreview(null)
+  numericStage.value=''
+}
+function requestNumericPreview(){
+  const job=numericTransform.value,transform=numericPayload(job)
+  if(!transform||neutralTransform(transform)){resetNumericPreview();return}
+  numericStage.value='è®¡ç®—é¢„è§ˆâ€¦'
+  linearQueue.submit({object:job.object,transform})
+}
+function cancelNumericTransform(){
+  if(numericTransform.value?.toolGesture)vp?.releaseEditLinearPointer()
+  resetNumericPreview()
+  numericTransform.value=null
+  status.value='å·²å–æ¶ˆå˜æ¢'
+}
+function confirmNumericTransform(){
+  const job=numericTransform.value
+  if(!job)return
+  if(job.toolGesture&&!sameEditLinearScope(job.toolGesture)){cancelNumericTransform();status.value='ç¼–è¾‘å˜æ¢èŒƒå›´å·²å˜åŒ–ï¼Œæœªå†™å…¥å­˜æ¡£';return}
+  const transform=numericPayload(job)
+  if(!transform){status.value='è¯·è¾“å…¥èŒƒå›´å†…çš„æ•°å€¼å†ç¡®è®¤';return}
+  if(job.toolGesture)vp?.releaseEditLinearPointer()
+  linearQueue.invalidate()
+  numericStage.value=''
+  numericTransform.value=null
+  if(state.value?.revision!==job.revision||name.value!==job.object||!writable.value||display.value!=='edit'){
+    resetNumericPreview();status.value='åœºæ™¯å·²å˜åŒ–ï¼Œè¯·é‡æ–°é€‰æ‹©';return
+  }
+  if(neutralTransform(transform)){resetNumericPreview();status.value='å˜æ¢æœªæ”¹å˜å‡ ä½•';return}
+  edit('mesh_linear',transform,job.object).then(ok=>{if(!ok)resetNumericPreview()})
+}
+function linearPointer(action,point){
+  const j=numericTransform.value
+  if(!j)return false
+  if(j.toolGesture&&!sameEditLinearScope(j.toolGesture)){cancelNumericTransform();return true}
+  if(action==='cancel'){cancelNumericTransform();return true}
+  const direction=scaleDirection(j), rotate=rotationGesture(j)
+  if(point&&!j.typed&&(!j.axis||direction||rotate)&&j.pivot){
+    if(!j.start){
+      const good=rotate?rotate(point,point)!==null:direction?axisScaleProjection(j.pivot,direction,point,point)!==null:
+        Math.hypot(point[0]-j.pivot[0],point[1]-j.pivot[1])>=8
+      if(good)numericTransform.value={...j,start:point}
+    }else{
+      const value=rotate?rotate(j.start,point):direction?axisScaleProjection(j.pivot,direction,j.start,point):pointerTransform(j.kind,j.pivot,j.start,point)
+      if(j.toolGesture&&value===null){
+        if(action==='confirm'){cancelNumericTransform();status.value=j.kind==='scale'?'ç¼©æ”¾é‡Šæ”¾ä½ç½®æ— æœ‰æ•ˆå€æ•°ï¼Œæœªå†™å…¥å­˜æ¡£':'åœ†ç¯é‡Šæ”¾ä½ç½®æ— æœ‰æ•ˆè§’åº¦ï¼Œæœªå†™å…¥å­˜æ¡£'}
+        else{numericTransform.value={...j,mouse:null};resetNumericPreview()}
+        return true
+      }
+      if(value!==null){
+        const limit=j.kind==='scale'?1000:360
+        const next=Number(Math.max(-limit,Math.min(value,limit)).toFixed(j.kind==='scale'?3:2))
+        if(next!==j.mouse){numericTransform.value={...j,mouse:next};if(action==='move')requestNumericPreview()}
+      }
+    }
+  }
+  if(action==='confirm')confirmNumericTransform()
+  return true
+}
+function numericTransformKey(e){
+  const j=numericTransform.value
+  if(!j)return false
+  if(e.code==='Escape')cancelNumericTransform()
+  else if(e.code==='Enter'||e.code==='NumpadEnter')confirmNumericTransform()
+  else if(!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    const k=e.key.toUpperCase()
+    if(['X','Y','Z'].includes(k)){
+      if(j.toolGesture){status.value='å½“å‰æ‰‹æŸ„é”å®š'+(j.axis?'ä¸–ç•Œ '+j.axis:'å‡åŒ€ç¼©æ”¾')+'ï¼›å±€éƒ¨è½´è¯·ç”¨ '+(j.kind==='scale'?'S':'R')+' å†è¿ç»­æŒ‰ä¸¤æ¬¡è½´é”® Â· æœªå†™å…¥å­˜æ¡£';return true}
+      if(e.repeat)return true
+      const {axis:next,space}=cycleTransformAxis(j.axis,j.space,k)
+      const pointer=vp?.linearPointerBasis(j.worldPivot,space)
+      const direction=next&&j.kind==='scale'?pointer?.axes?.[next]:null
+      const start=pointer?.start
+      const rotate=next&&j.kind==='rotate'?pointer?.rotations?.[next]:null
+      const ok=!next||(start&&((direction&&axisScaleProjection(j.pivot,direction,start,start)!==null)||
+        (rotate&&rotate(start,start)!==null)))
+      numericTransform.value={...j,axis:next,space,axes:pointer?.axes,rotations:pointer?.rotations,mouse:null,start:ok?start:null}
+    }else if(k==='BACKSPACE')numericTransform.value={...j,typed:true,mouse:null,text:j.text.slice(0,-1)}
+    else if(/^[.0-9-]$/.test(k)&&j.text.length<14&&/^-?\d*\.?\d*$/.test(j.text+k))numericTransform.value={...j,typed:true,mouse:null,text:j.text+k}
+    if(j!==numericTransform.value)requestNumericPreview()
+  }
+  return true
+}
+const canMaximizeView=computed(()=>tool.value==='select'&&!busy.value&&!previewing.value&&!numericTransform.value&&!insetActive.value)
+function toggleMaxViewport(){
+  if(!canMaximizeView.value||!canChangeDock())return false
+  maxViewport.value=!maxViewport.value
+  nextTick(()=>host.value?.querySelector('canvas')?.focus({preventScroll:true}))
+  return true
+}
+const canOpenQuadView=computed(()=>quadActive.value||workspace.value!=='uv'&&!uvPanelVisible.value&&online.value&&!busy.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&
+ display.value==='object'&&projection.value==='persp'&&shading.value==='SOLID'&&tool.value==='select'&&!showViewportSidebar.value&&
+ !numericTransform.value&&!insetActive.value&&!wirePreviewOwner.value&&!deleteLoopBusy.value)
+function quadChanged(active){
+ quadActive.value=active===true
+ status.value=quadActive.value?'å››è§†å›¾ Â· ä»…å¯¼èˆªï¼Œæœªå†™å…¥å­˜æ¡£ Â· Ctrl+Alt+Q æ¢å¤å•è§†å£':'å·²æ¢å¤å•è§†å£ Â· æœªå†™å…¥å­˜æ¡£'
+}
+function toggleQuadView(){
+ if(vp?.isQuadView?.())return vp.exitQuadView()
+ if(shapeCageOwner||shapeEvaluationOwner){status.value='è¯·å…ˆå–æ¶ˆæˆ–ç¡®è®¤å½¢æ€é”®é¢„è§ˆï¼Œå†è¿›å…¥å››è§†å›¾ï¼›æœªå†™å…¥å­˜æ¡£';return false}
+ if(!canOpenQuadView.value||!canChangeDock()||modePieModalPresent(false,'view',true))return false
+ return vp?.enterQuadView?.()===true
+}
+watch([()=>state.value?.revision,display,workspace,uvPanelVisible,previewing,inCamera,localTarget,tool,shading],()=>{
+ if(vp?.isQuadView?.())vp.exitQuadView(false)
+},{flush:'sync'})
+const opSearchOpen=ref(false),opSearchQuery=ref(''),opSearchIndex=ref(0),opSearchInput=ref(null)
+let executingSearch=false
+const shortestPathEligible=computed(()=>shortestPathScope({
+  enabled:canTopologyPreview.value&&!mesh.value?.objectHidden&&!localTarget.value&&
+    !insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&
+    !duplicatePlacement.value&&!gridFillOpen.value&&!vertexBevelOpen.value&&!individualExtrudeOpen.value&&!individualInsetOpen.value&&!checkerOpen.value&&!shrinkFattenOpen.value&&!bisectOpen.value&&!sphereOpen.value&&!extrudeNormalsOpen.value&&!splitNonplanarOpen.value&&!deleteLooseOpen.value&&!degenerateDissolveOpen.value&&!solidifyFacesOpen.value&&!spinWireOpen.value&&!outsetOpen.value&&
+    !knifeScope.value&&!proportionalSession.value,
+  mesh:mesh.value,object:name.value,mode:mode.value,ids:sel.value,revision:state.value?.revision
+}))
+let shortestPathEpoch=0
+function shortestPathInputReady(){
+  return !meshContextOpen.value&&!modelingMenu.value&&!opSearchOpen.value&&!knifeModalPresent()&&
+    !vp?.hasGrab()&&!vp?.isCircleSelecting()&&!vp?.isLassoSelecting()
+}
+function selectShortestPath(){
+  const scope=shortestPathEligible.value
+  if(!scope||regionPending.value||!shortestPathInputReady())return false
+  const epoch=shortestPathEpoch,selectionEpoch=regionEpoch
+  const stillCurrent=()=>shortestPathEpoch===epoch&&regionEpoch===selectionEpoch&&
+    shortestPathEligible.value===scope&&shortestPathInputReady()
+  regionPending.value=true
+  void api('/api/select-region',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    body:JSON.stringify(shortestPathRequest(scope))}).then(receipt=>{
+    if(!stillCurrent())return
+    if(!validateShortestPathReceipt(receipt,scope)){
+      err.value='æœ€çŸ­è·¯å¾„å›æ‰§ä¸åŸå§‹ç½‘æ ¼ä¸ç¬¦ï¼Œå·²ä¿ç•™åŸé€‰åŒºã€‚'
+      return
+    }
+    sel.value=receipt.ids
+    err.value=''
+    status.value=(receipt.toggledOff?'ç›¸é‚»ç§å­å·²æŒ‰ Blender åŸç”Ÿè¡Œä¸ºå–æ¶ˆé€‰ä¸­':
+      'åŸç”Ÿæœ€çŸ­è·¯å¾„ï¼š'+receipt.vertices.length+' ç‚¹ / '+receipt.edges.length+' è¾¹')+' Â· æœªå†™å…¥å­˜æ¡£'
+  }).catch(e=>{if(stillCurrent())err.value='æœ€çŸ­è·¯å¾„é€‰æ‹©å¤±è´¥ï¼š'+e.message})
+    .finally(()=>{regionPending.value=false})
+  return true
+}
+// MESH44: native closed-box inverse ringcut only.
+const deleteLoopGeneration=ref(0),deleteLoopState=shallowRef(Object.freeze({phase:'idle',stage:''}))
+const deleteLoopBusy=computed(()=>deleteLoopState.value.phase!=='idle')
+const deleteLoopOpen=computed(()=>['pending','ready','error'].includes(deleteLoopState.value.phase))
+function deleteLoopLiveState(){
+  return {enabled:state.value?.deleteEdgeLoopEnabled===true&&canTopologyPreview.value&&
+      !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,
+    mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
+    workspace:workspace.value,generation:deleteLoopGeneration.value,mode:mode.value,ids:sel.value}
+}
+const deleteLoopEligible=computed(()=>deleteLoopEligibility(deleteLoopLiveState()))
+const deleteLoopMenuAvailable=computed(()=>deleteLoopState.value.phase==='idle'&&!!deleteLoopEligible.value)
+function deleteLoopBlocked(){return collapseState.value.phase!=='idle'||pointerMenuConflict('delete-loop')||modePieModalPresent(false,'delete-loop',false,true)||vp?.hasGrab()}
+const deleteLoopController=createDeleteLoopController({
+  getLive:deleteLoopLiveState,blocked:deleteLoopBlocked,
+  preview:cmd=>collapsePost('/api/preview-edge-loop',cmd),
+  cancel:cmd=>collapsePost('/api/cancel-edge-loop',cmd),
+  commit:(cmd,receipt)=>edit(cmd.op,cmd.data,cmd.object,receipt),
+  onState:next=>{
+    const previous=deleteLoopState.value
+    deleteLoopState.value=next
+    if(next.phase==='ready')vp?.weldPreview({object:next.preview.object,moves:[],resultEdges:next.preview.edges.map(e=>e.map(i=>next.preview.vertices[i]))})
+    else if(previous.phase==='ready')vp?.weldPreview(null)
+  },
+  onCommitError:()=>{err.value='åˆ é™¤è¾¹å¾ªç¯æäº¤çŠ¶æ€æ— æ³•ç¡®è®¤ï¼Œè¯·æ ¸å¯¹å½“å‰å­˜æ¡£ï¼Œä¸è¦é‡å¤æäº¤ã€‚';status.value='åˆ é™¤è¾¹å¾ªç¯ç»“æœéœ€æ ¸éªŒ'}
+})
+function openDeleteLoop(){return deleteLoopController.open()}
+function closeDeleteLoop(){return deleteLoopController.cancel()}
+function interruptDeleteLoop(){deleteLoopGeneration.value++;deleteLoopController.observe()}
+function setDeleteLoopDialog(open){if(!open)closeDeleteLoop()}
+function applyDeleteLoop(captured){return deleteLoopController.apply(captured,true)}
+const deleteLoopCanApply=computed(()=>deleteLoopState.value.phase==='ready'&&sameDeleteLoopScope(deleteLoopState.value.scope,deleteLoopEligible.value))
+
+
+// M45/M46: certified isolated-wire native preview controllers. Server capability
+// remains opt-in; a numeric vertex draft cannot send geometry before Preview.
+const subdivideWireGeneration=ref(0),extrudeVertexGeneration=ref(0),extrudeVertexAxis=ref('X'),extrudeVertexDistance=ref('1')
+function wireEditLive(kind){
+  const extrude=kind==='extrude'
+  return {enabled:state.value?.[extrude?'extrudeVertexEnabled':'subdivideWireEnabled']===true&&canTopologyPreview.value&&
+    !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,
+    mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,
+    generation:extrude?extrudeVertexGeneration.value:subdivideWireGeneration.value,mode:mode.value,ids:sel.value,
+    ...(extrude?{axis:extrudeVertexAxis.value,distance:extrudeVertexDistance.value}:{})}
+}
+const subdivideWireEligible=computed(()=>wireEligibility('subdivide',wireEditLive('subdivide')))
+const extrudeVertexBase=computed(()=>captureWireScope('extrude',wireEditLive('extrude')))
+const extrudeVertexEligible=computed(()=>wireEligibility('extrude',wireEditLive('extrude')))
+const subdivideWireMenuAvailable=computed(()=>!wirePreviewOwner.value&&!!subdivideWireEligible.value)
+const extrudeVertexMenuAvailable=computed(()=>!wirePreviewOwner.value&&!!extrudeVertexBase.value)
+function wireEditBlocked(owner,reactiveOnly=false){
+  return collapseState.value.phase!=='idle'||deleteLoopBusy.value||modePieModalPresent(false,owner,reactiveOnly)||vp?.hasGrab()
+}
+function wireController(kind,label,owner,route,target){
+  return createWireProofController({kind,label,getLive:()=>wireEditLive(kind),blocked:()=>wireEditBlocked(owner),
+    preview:cmd=>collapsePost('/api/preview-'+route,cmd),cancel:cmd=>collapsePost('/api/cancel-'+route,cmd),
+    commit:(cmd,receipt)=>edit(cmd.op,cmd.data,cmd.object,receipt),
+    onState:next=>{
+      const previous=target.value
+      target.value=next
+      if(next.phase==='ready')vp?.weldPreview(wireOverlay(next.preview))
+      else if(previous.phase==='ready')vp?.weldPreview(null)
+      if(kind==='extrude'&&next.phase==='idle'&&previous.phase!=='idle')extrudeVertexDraft.value=null
+    },
+    onCommitError:()=>{err.value=label+'æäº¤çŠ¶æ€æ— æ³•ç¡®è®¤ï¼Œè¯·æ ¸å¯¹å½“å‰å­˜æ¡£ï¼Œä¸è¦é‡å¤æäº¤ã€‚';status.value=label+'ç»“æœéœ€æ ¸éªŒ'}
+  })
+}
+const subdivideWireController=wireController('subdivide','ç»†åˆ†ç‹¬ç«‹è£¸è¾¹','subdivide-wire','subdivide-wire',subdivideWireState)
+const extrudeVertexController=wireController('extrude','æŒ¤å‡ºç‹¬ç«‹é¡¶ç‚¹','extrude-vertex','extrude-vertex',extrudeVertexState)
+const subdivideWireOpen=computed(()=>['pending','ready','error'].includes(subdivideWireState.value.phase))
+const extrudeVertexOpen=computed(()=>!!extrudeVertexDraft.value&&!['retiring','committing'].includes(extrudeVertexState.value.phase))
+const subdivideWireCanApply=computed(()=>subdivideWireState.value.phase==='ready'&&sameWireScope(subdivideWireState.value.scope,subdivideWireEligible.value))
+const extrudeVertexCanPreview=computed(()=>extrudeVertexState.value.phase==='idle'&&sameWireBase(extrudeVertexDraft.value,extrudeVertexBase.value)&&!!extrudeVertexEligible.value)
+const extrudeVertexCanApply=computed(()=>extrudeVertexState.value.phase==='ready'&&sameWireScope(extrudeVertexState.value.scope,extrudeVertexEligible.value))
+function openSubdivideWire(){return subdivideWireController.open()}
+function closeSubdivideWire(){return subdivideWireController.cancel()}
+function setSubdivideWireDialog(open){if(!open)closeSubdivideWire()}
+function applySubdivideWire(captured){return subdivideWireController.apply(captured,true)}
+function openExtrudeVertex(){
+  if(!extrudeVertexMenuAvailable.value||wireEditBlocked('extrude-vertex'))return false
+  extrudeVertexAxis.value='X';extrudeVertexDistance.value='1'
+  extrudeVertexDraft.value=extrudeVertexBase.value
+  return true
+}
+function previewExtrudeVertex(){return extrudeVertexCanPreview.value&&extrudeVertexController.open()}
+function closeExtrudeVertex(){
+  if(extrudeVertexState.value.phase==='committing')return false
+  const active=!!extrudeVertexDraft.value
+  extrudeVertexDraft.value=null
+  return extrudeVertexController.cancel()||active
+}
+function setExtrudeVertexDialog(open){if(!open)closeExtrudeVertex()}
+function applyExtrudeVertex(captured){return extrudeVertexController.apply(captured,true)}
+function interruptSubdivideWire(){subdivideWireGeneration.value++;subdivideWireController.observe()}
+function interruptExtrudeVertex(){
+  extrudeVertexGeneration.value++
+  if(extrudeVertexDraft.value&&!sameWireBase(extrudeVertexDraft.value,extrudeVertexBase.value)&&extrudeVertexState.value.phase!=='committing')closeExtrudeVertex()
+  else extrudeVertexController.observe()
+}
+// M47 uses the general native operator; the M45 independent wire entry remains available.
+const subdivideMeshGeneration=ref(0)
+function subdivideMeshLive(){
+  return {enabled:state.value?.subdivideMeshEnabled===true&&canTopologyPreview.value&&!mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,
+    mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
+    workspace:workspace.value,generation:subdivideMeshGeneration.value,mode:mode.value,ids:sel.value}
+}
+const subdivideMeshBase=computed(()=>captureSubdivideScope(subdivideMeshLive()))
+const subdivideMeshEligible=computed(()=>subdivideEligibility(subdivideMeshLive(),subdivideMeshDraft.value))
+const subdivideMeshMenuAvailable=computed(()=>!wirePreviewOwner.value&&!!subdivideMeshBase.value)
+const subdivideMeshOpen=computed(()=>!!subdivideMeshScope.value&&subdivideMeshState.value.phase!=='committing')
+const subdivideMeshCanPreview=computed(()=>subdivideMeshState.value.phase==='idle'&&sameSubdivideBase(subdivideMeshScope.value,subdivideMeshBase.value)&&!!subdivideMeshEligible.value)
+const subdivideMeshCanApply=computed(()=>subdivideMeshState.value.phase==='ready'&&sameSubdivideScope(subdivideMeshState.value.scope,subdivideMeshEligible.value))
+const subdivideMeshController=createSubdivideController({
+  getLive:subdivideMeshLive,getDraft:()=>subdivideMeshDraft.value,blocked:()=>wireEditBlocked('subdivide-mesh'),
+  preview:cmd=>collapsePost('/api/preview-subdivide-mesh',cmd),cancel:cmd=>collapsePost('/api/cancel-subdivide-mesh',cmd),
+  commit:(cmd,receipt)=>edit(cmd.op,cmd.data,cmd.object,receipt),
+  onState:next=>{
+    const previous=subdivideMeshState.value;subdivideMeshState.value=next
+    if(next.phase==='ready')vp?.weldPreview(subdivideOverlay(next.preview))
+    else if(previous.phase==='ready')vp?.weldPreview(null)
+    if(next.phase==='idle'&&previous.phase==='committing'){subdivideMeshScope.value=null;subdivideMeshDraft.value=null}
+  },
+  onCommitError:()=>{err.value='åŸç”Ÿç»†åˆ†æäº¤çŠ¶æ€æ— æ³•ç¡®è®¤ï¼Œè¯·æ ¸å¯¹å½“å‰å­˜æ¡£ï¼Œä¸è¦é‡å¤æäº¤ã€‚';status.value='åŸç”Ÿç»†åˆ†ç»“æœéœ€æ ¸éªŒ'}
+})
+function openSubdivideMesh(){
+  if(!subdivideMeshMenuAvailable.value||wireEditBlocked('subdivide-mesh'))return false
+  subdivideMeshDraft.value=subdivideDefaults();subdivideMeshScope.value=subdivideMeshBase.value;return true
+}
+function setSubdivideMeshDraft(draft){if(subdivideMeshState.value.phase==='idle'&&subdivideMeshScope.value)subdivideMeshDraft.value=draft}
+function closeSubdivideMesh(){
+  if(subdivideMeshState.value.phase==='committing')return false
+  const active=!!subdivideMeshScope.value
+  subdivideMeshScope.value=null;subdivideMeshDraft.value=null
+  return subdivideMeshController.cancel()||active
+}
+function setSubdivideMeshDialog(open){if(!open)closeSubdivideMesh()}
+function previewSubdivideMesh(){return subdivideMeshCanPreview.value&&subdivideMeshController.open()}
+function discardSubdivideMesh(){return subdivideMeshController.cancel()}
+function applySubdivideMesh(captured){return subdivideMeshController.apply(captured,true)}
+function interruptSubdivideMesh(){
+  if(subdivideMeshState.value.phase==='committing')return
+  subdivideMeshGeneration.value++
+  if(subdivideMeshScope.value)closeSubdivideMesh()
+  else subdivideMeshController.observe()
+}
+// M49 native bridge; retain the legacy restricted rim entry.
+const bridgeEdgeLoopsGeneration=ref(0)
+function bridgeEdgeLoopsLive(){
+  return {enabled:state.value?.bridgeEdgeLoopsEnabled===true&&canTopologyPreview.value&&!mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,
+    mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
+    workspace:workspace.value,generation:bridgeEdgeLoopsGeneration.value,mode:mode.value,ids:sel.value}
+}
+const bridgeEdgeLoopsBase=computed(()=>captureBridgeEdgeLoopsScope(bridgeEdgeLoopsLive()))
+const bridgeEdgeLoopsEligible=computed(()=>bridgeEdgeLoopsEligibility(bridgeEdgeLoopsLive(),bridgeEdgeLoopsDraft.value))
+const bridgeEdgeLoopsMenuAvailable=computed(()=>!wirePreviewOwner.value&&!!bridgeEdgeLoopsBase.value)
+const bridgeEdgeLoopsOpen=computed(()=>!!bridgeEdgeLoopsScope.value&&bridgeEdgeLoopsState.value.phase!=='committing')
+const bridgeEdgeLoopsCanPreview=computed(()=>bridgeEdgeLoopsState.value.phase==='idle'&&sameBridgeEdgeLoopsBase(bridgeEdgeLoopsScope.value,bridgeEdgeLoopsBase.value)&&!!bridgeEdgeLoopsEligible.value)
+const bridgeEdgeLoopsCanApply=computed(()=>bridgeEdgeLoopsState.value.phase==='ready'&&sameBridgeEdgeLoopsScope(bridgeEdgeLoopsState.value.scope,bridgeEdgeLoopsEligible.value))
+const bridgeEdgeLoopsController=createBridgeEdgeLoopsController({
+  getLive:bridgeEdgeLoopsLive,getDraft:()=>bridgeEdgeLoopsDraft.value,blocked:()=>wireEditBlocked('bridge-edge-loops'),
+  preview:cmd=>collapsePost('/api/preview-bridge-edge-loops',cmd),cancel:cmd=>collapsePost('/api/cancel-bridge-edge-loops',cmd),
+  commit:(cmd,receipt)=>edit(cmd.op,cmd.data,cmd.object,receipt),
+  onState:next=>{
+    const previous=bridgeEdgeLoopsState.value;bridgeEdgeLoopsState.value=next
+    if(next.phase==='ready')vp?.weldPreview(bridgeEdgeLoopsOverlay(next.preview))
+    else if(previous.phase==='ready')vp?.weldPreview(null)
+    if(next.phase==='idle'&&previous.phase==='committing'){bridgeEdgeLoopsScope.value=null;bridgeEdgeLoopsDraft.value=null}
+  },
+  onCommitError:()=>{err.value='åŸç”Ÿæ¡¥æ¥æäº¤çŠ¶æ€æ— æ³•ç¡®è®¤ï¼Œè¯·æ ¸å¯¹å½“å‰å­˜æ¡£ï¼Œä¸è¦é‡å¤æäº¤ã€‚';status.value='åŸç”Ÿæ¡¥æ¥ç»“æœéœ€æ ¸éªŒ'}
+})
+function openBridgeEdgeLoops(){
+  if(!bridgeEdgeLoopsMenuAvailable.value||wireEditBlocked('bridge-edge-loops'))return false
+  bridgeEdgeLoopsDraft.value=bridgeEdgeLoopsDefaults();bridgeEdgeLoopsScope.value=bridgeEdgeLoopsBase.value;return true
+}
+function setBridgeEdgeLoopsDraft(draft){if(bridgeEdgeLoopsState.value.phase==='idle'&&bridgeEdgeLoopsScope.value)bridgeEdgeLoopsDraft.value=draft}
+function closeBridgeEdgeLoops(){
+  if(bridgeEdgeLoopsState.value.phase==='committing')return false
+  const active=!!bridgeEdgeLoopsScope.value
+  bridgeEdgeLoopsScope.value=null;bridgeEdgeLoopsDraft.value=null
+  return bridgeEdgeLoopsController.cancel()||active
+}
+function setBridgeEdgeLoopsDialog(open){if(!open)closeBridgeEdgeLoops()}
+function previewBridgeEdgeLoops(){return bridgeEdgeLoopsCanPreview.value&&bridgeEdgeLoopsController.open()}
+function discardBridgeEdgeLoops(){return bridgeEdgeLoopsController.cancel()}
+function applyBridgeEdgeLoops(captured){return bridgeEdgeLoopsController.apply(captured,true)}
+function interruptBridgeEdgeLoops(){
+  if(bridgeEdgeLoopsState.value.phase==='committing')return
+  bridgeEdgeLoopsGeneration.value++
+  if(bridgeEdgeLoopsScope.value)closeBridgeEdgeLoops()
+  else bridgeEdgeLoopsController.observe()
+}
+function interruptWirePreviews(){interruptSubdivideWire();interruptExtrudeVertex();interruptSubdivideMesh();interruptBridgeEdgeLoops()}
+
+// REF01: original image data is uploaded only on explicit confirm and packed by Blender.
+function referenceImageLive(skipBlock=false){
+  return {enabled:state.value?.referenceImageEnabled===true&&online.value&&!busy.value&&!previewing.value&&!inCamera.value&&
+    !numericTransform.value&&!localTarget.value&&pendingFrame.value===null&&tool.value==='select',
+    blocked:!skipBlock&&(!!modePieModalPresent(false,'reference-image',true)||!!vp?.hasGrab()),
+    display:display.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,
+    active:objectSelection.value.active,selected:[...objectSelection.value.selected],target:readOnlyObject.value}
+}
+const referenceImageAddAvailable=computed(()=>!!captureReferenceScope(referenceImageLive(true),'add')&&!refImageDialog.value.open)
+const referenceImageEditAvailable=computed(()=>!!captureReferenceScope(referenceImageLive(true),'edit')&&!refImageDialog.value.open)
+const activeReferenceImage=computed(()=>state.value?.referenceImageEnabled===true?referenceState(readOnlyObject.value):null)
+const refImageController=createReferenceImageController({
+  getLive:referenceImageLive,onState:value=>{refImageDialog.value=value},
+  async commit(intent){
+    const request=intent.action==='add'?referenceUploadRequest(intent,auth):{url:'/api/edit',init:{method:'POST',
+      headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(intent.request)}}
+    if(!request)throw Error('æ— æ•ˆå‚è€ƒå›¾åƒå‚æ•°')
+    busy.value=true;err.value='';status.value='Blender æ­£åœ¨å†™å…¥å‚è€ƒå›¾åƒâ€¦'
+    try{return await api(request.url,request.init)}finally{busy.value=false}
+  },
+  onReceipt(reply,intent){
+    accept(reply,false,[])
+    if(intent.action==='add'){
+      const n=reply.referenceImage.name
+      objectSelection.value={active:n,selected:[n]};outlinerAnchor.value=null;syncViewport()
+    }
+    status.value=intent.action==='add'?'å·²åˆ›å»ºåŸç”Ÿå‚è€ƒå›¾åƒå¹¶æ‰“åŒ…':'å‚è€ƒå›¾åƒå±æ€§å·²ä¿å­˜'
+  },
+  onError(e){err.value=e?.message||'å‚è€ƒå›¾åƒå›æ‰§æ— æ³•æ ¸éªŒï¼Œè¯·åŒæ­¥å¹¶æ£€æŸ¥å­˜æ¡£ï¼Œä¸è¦é‡å¤æäº¤';status.value='å‚è€ƒå›¾åƒæäº¤éœ€æ ¸éªŒ'}
+})
+function openReferenceImage(action='add',kind='REFERENCE'){
+  if(refImageDialog.value.open||referenceImageLive().blocked)return false
+  menubarValue.value=''
+  if(!refImageController.open(action))return false
+  if(action==='add'&&kind==='BACKGROUND')refImageController.configure({...refImageDialog.value.draft,kind})
+  return true
+}
+function closeReferenceImage(){return refImageController.close()}
+function applyReferenceImage(captured){return refImageController.apply(captured,true)}
+function loadPackedReferenceImage(reference,revision,signal){
+  const request=referenceContentRequest(reference,revision,auth,signal)
+  if(!request)return Promise.reject(Error('æ— æ•ˆå‚è€ƒå›¾åƒ'))
+  return api(request.url,request.init)
+}
+const referenceImageCanApply=computed(()=>{void refImageDialog.value;return refImageController.canApply()})
+
+// REF02 reads actual packed native Image Empties. No arbitrary image URL enters
+// the Three scene. Native archive revision and document epoch fence async loads.
+function syncReferenceImages(){
+  const source=framePreview.value||state.value
+  const entries=state.value?.referenceViewportEnabled===true?(source?.objects||[]).flatMap(o=>{
+    const viewport=o.inspection?.referenceViewport
+    if(!viewport)return []
+    return [{...viewport,hideSelect:o.inspection?.referenceManagement?.hideSelect??o.selectableInView===false,
+      selectable:o.selectableInView!==false,hidden:!!o.hidden}]
+  }):[]
+  vp?.setReferenceImages(entries,state.value?.revision,vertexGroupDocumentEpoch.value,state.value?.referenceManagementEnabled===true)
+}
+watch([state,framePreview,vertexGroupDocumentEpoch],syncReferenceImages,{flush:'post'})
+const referenceViewportLive=computed(()=>{
+  const original=referenceImageLive(true)
+  return {...original,enabled:original.enabled&&state.value?.referenceViewportEnabled===true,
+    blocked:refImageDialog.value.open||!!modePieModalPresent(false,'reference-viewport',true)||!!vp?.hasGrab()}
+})
+async function commitReferenceViewport(request){
+  if(!request||request.op!=='reference_viewport_update'||request.revision!==state.value?.revision)
+    throw Object.assign(new Error('å‚è€ƒå›¾è§†å£ç‰ˆæœ¬æˆ–æ“ä½œå¤±æ•ˆ'),{code:409})
+  busy.value=true;err.value='';status.value='Blender æ­£åœ¨å†™å…¥å‚è€ƒå›¾è§†å£å±æ€§â€¦'
+  try{return await api('/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(request)})}
+  finally{busy.value=false}
+}
+function acceptReferenceViewport(reply,request){accept(reply,false,[]);status.value='å‚è€ƒå›¾è§†å£å±æ€§å·²ä¿å­˜'}
+function referenceViewportError(e){err.value=e?.message||'å‚è€ƒå›¾è§†å£å›æ‰§æ— æ³•æ ¸éªŒï¼Œè¯·åŒæ­¥å¹¶æ£€æŸ¥å­˜æ¡£';status.value='å‚è€ƒå›¾è§†å£æäº¤éœ€æ ¸éªŒ'}
+
+// REF03 management target is independent of object-mode selection: locked and
+// hidden reference images must remain recoverable by exact name.
+const referenceManagementVisible=computed(()=>referenceManagementOpen.value&&state.value?.referenceManagementEnabled===true)
+const referenceManagementLive=computed(()=>{
+  const original=referenceImageLive(true)
+  return {...original,enabled:original.enabled&&referenceManagementVisible.value,
+    blocked:refImageDialog.value.open||!!modePieModalPresent(false,'reference-management',true)||!!vp?.hasGrab(),
+    objects:state.value?.objects||[],target:readOnlyObject.value}
+})
+async function commitReferenceManagement(request){
+  if(!request||request.op!=='reference_manage'||request.revision!==state.value?.revision||
+     !state.value?.objects?.some(o=>o.name===request.object&&o.inspection?.referenceManagement))
+    throw Object.assign(new Error('å‚è€ƒå›¾ç®¡ç†ç›®æ ‡æˆ–ç‰ˆæœ¬å¤±æ•ˆ'),{code:409})
+  busy.value=true;err.value='';status.value='Blender æ­£åœ¨ç®¡ç†å‚è€ƒå›¾å¯¹è±¡â€¦'
+  try{return await api('/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(request)})}
+  finally{busy.value=false}
+}
+function acceptReferenceManagement(reply,request){
+  accept(reply,false,[])
+  const eligible=new Set((reply.objects||[]).filter(canSelectObject).map(o=>o.name))
+  const selected=objectSelection.value.selected.filter(n=>eligible.has(n))
+  const active=eligible.has(objectSelection.value.active)?objectSelection.value.active:null
+  objectSelection.value={active,selected};outlinerAnchor.value=null
+  syncViewport();status.value='å‚è€ƒå›¾ç®¡ç†å±æ€§å·²ä¿å­˜'
+}
+function referenceManagementError(e){err.value=e?.message||'å‚è€ƒå›¾ç®¡ç†å›æ‰§æ— æ³•æ ¸éªŒï¼Œè¯·åŒæ­¥å¹¶æ£€æŸ¥å­˜æ¡£';status.value='å‚è€ƒå›¾ç®¡ç†æäº¤éœ€æ ¸éªŒ'}
+function toggleReferenceManagement(){
+  if(state.value?.referenceManagementEnabled!==true||busy.value||refImageDialog.value.open)return false
+  referenceManagementOpen.value=!referenceManagementOpen.value;return true
+}
+
+const opCatalog=computed(()=>{
+  const rows=[]
+  function add(id,label,aliases,path,enabled,run,shortcut='',help=''){
+    rows.push({id,label,aliases,path,enabled,run,shortcut,help})
+  }
+  const editMesh=canTopologyPreview.value
+  if(display.value==='object'){
+    add('select-object-mirror','é•œåƒé€‰æ‹©',['Select Mirror','Mirror Object Selection'],'é€‰æ‹©',canSelectObjectMirror(),()=>chooseObjectMirror())
+    add('select-object-mirror-extend','æ‰©å±•é•œåƒé€‰æ‹©',['Extend Select Mirror'],'é€‰æ‹©',canSelectObjectMirror(),()=>chooseObjectMirror(true))
+    add('select-active-camera','é€‰æ‹©æ´»åŠ¨ç›¸æœº',['Select Active Camera','Select Camera'],'é€‰æ‹©',!!cameraSelectionTarget(),chooseActiveCamera)
+    add('select-object-pattern','æŒ‰æ¨¡å¼é€‰æ‹©â€¦',['Select Pattern','Pattern','åç§°æ¨¡å¼'],'é€‰æ‹©',canSelectObjectPattern(),openObjectPattern)
+    add('move-object','ç§»åŠ¨ç‰©ä½“',['Move Object','Translate Object'],'ç‰©ä½“ â€º å˜æ¢',objectGrabEligible(),startObjectGrab,'G',
+      mesh.value?.objectGrabBlock||'é¼ æ ‡é¢„è§ˆï¼ŒX/Y/Z ä¸–ç•Œè½´çº¦æŸï¼Œç¡®è®¤åç”± Blender åŸç”Ÿç§»åŠ¨ã€‚')
+    add('rotate-object','æ—‹è½¬ç‰©ä½“',['Rotate Object'],'ç‰©ä½“ â€º å˜æ¢',objectGrabEligible('rotate'),()=>startObjectGrab('rotate'),'R',
+      mesh.value?.objectRotateBlock||'ç»•ç‰©ä½“åŸç‚¹ï¼Œè§†è§’è½´æˆ–ä¸–ç•Œ X/Y/Zï¼Œé¼ æ ‡æˆ–è§’åº¦é¢„è§ˆï¼Œç¡®è®¤å Blender åŸç”Ÿæ—‹è½¬ã€‚')
+    add('scale-object','ç¼©æ”¾ç‰©ä½“',['Scale Object','Resize Object'],'ç‰©ä½“ â€º å˜æ¢',objectGrabEligible('scale'),()=>startObjectGrab('scale'),'S',
+      mesh.value?.objectScaleBlock||'ç»•ç‰©ä½“åŸç‚¹å‡åŒ€ç¼©æ”¾ï¼Œæˆ–é€‰æ‹©ä¸å±€éƒ¨è½´å¯¹é½çš„ä¸–ç•Œè½´ï¼›é¼ æ ‡æˆ–æ­£å€æ•°é¢„è§ˆã€‚')
+  }
+  add('uv-view','æŸ¥çœ‹ UV',['UV Editor','UV Viewer','UV å›¾å±‚'],'UV',canOpenUv.value,openUv,'','åªè¯»æŸ¥çœ‹åŸå§‹ UV å›¾å±‚ï¼Œ3D é¢é€‰é«˜äº®ï¼›ä¸å†™å…¥å­˜æ¡£ã€‚')
+  add('uv-reset','é‡ç½®æ‰€é€‰é¢ UVâ€¦',['Reset UV','UV Reset'],'UV',canUvReset.value,openUvReset,'','ä»¥æ¯ä¸ªé¢é»˜è®¤åŸç”ŸUVè¦†ç›–æ˜ç¡®æ‰€é€‰é¢ï¼Œå¯èƒ½é‡å ï¼›ä¸é‡æ–°å±•å¼€ã€æ‰“åŒ…ï¼Œä¸ç§»åŠ¨çœŸå›ºå®šç‚¹ã€‚')
+  add('uv-pin','å›ºå®šæ‰€é€‰é¢ UVâ€¦',['Pin UV','Pin UV Corners'],'UV',canUvPin.value,()=>openUvPin(true),'','ä»…è®¾ç½®æ˜ç¡®3Dé€‰é¢çš„å…¨éƒ¨æ´»åŠ¨UVè§’ç‚¹å›ºå®šæ ‡è®°ï¼Œä¸ç§»åŠ¨UVã€‚')
+  add('uv-unpin','å–æ¶ˆå›ºå®šæ‰€é€‰é¢ UVâ€¦',['Unpin UV','Clear UV Pins'],'UV',canUvPin.value,()=>openUvPin(false),'','ä»…æ¸…é™¤æ˜ç¡®3Dé€‰é¢çš„æ´»åŠ¨UVè§’ç‚¹å›ºå®šæ ‡è®°ï¼Œä¸æ”¹å˜æœªé€‰é¢ã€‚')
+  add('uv-rename','é‡å‘½å UV å›¾å±‚â€¦',['Rename UV Map','Rename UV Layer','UV é‡å‘½å'],'UV',canUvRename.value,openUvRename,'','æ˜¾å¼é‡å‘½åå½“å‰æŸ¥çœ‹å›¾å±‚ï¼›æŸ¥çœ‹å™¨å…³é—­æ—¶é‡å‘½åæ´»åŠ¨ç¼–è¾‘å›¾å±‚ã€‚ä¸æ”¹å˜UVåæ ‡æˆ–ä»»ä½•è§’è‰²èº«ä»½ã€‚')
+  add('uv-average','ç»Ÿä¸€æ´»åŠ¨ UV å²›æ¯”ä¾‹â€¦',['Average Islands Scale','Average UV Islands Scale','å¹³å‡å²›å±¿æ¯”ä¾‹'],'UV',canUvAverage.value,openUvAverage,'','æ•´å¼ åŸç”Ÿæ´»åŠ¨UVä¾æ®åŸå§‹ç½‘æ ¼3Dé¢ç§¯ç»Ÿä¸€ç›¸å¯¹å¯†åº¦ï¼Œä»…å‡åŒ€ç¼©æ”¾ï¼Œä¸è‡ªåŠ¨æ‰“åŒ…ã€‚')
+  add('uv-pack','æ‰“åŒ…æ•´ä¸ªæ´»åŠ¨ UV å›¾å±‚â€¦',['Pack Islands','UV Pack','æ‰“åŒ…UV'],'UV',canUvPack.value,openUvPack,'','æ•´å¼ ç°æœ‰æ´»åŠ¨ UV åŒ…å›´ç›’æ‰“åŒ…åˆ° 0â€“1ï¼Œä¸åˆ›å»ºæˆ–é‡æ–°å±•å¼€ã€‚')
+  add('uv-activate','è®¾ç½®æ´»åŠ¨ç¼–è¾‘ UV å›¾å±‚â€¦',['Activate UV Map','Set Active UV Map'],'UV',canUvActivateChoose.value,()=>openUvActivate('CHOOSE'),'','æ˜¾å¼åˆ‡æ¢åŸç”Ÿæ´»åŠ¨ç¼–è¾‘åœ°å›¾ï¼Œä¸æ”¹å˜æ¸²æŸ“ï¼å…‹éš†åŠUVåæ ‡ã€‚')
+  add('uv-create','æ–°å»º UV å›¾å±‚â€¦',['New UV Map','Add UV Map','Create UV Layer'],'UV',canUvCreate.value,openUvCreate,'','æ˜¾å¼æ–°å»ºç©ºç™½å›¾å±‚æˆ–å¤åˆ¶åŸç”Ÿæ´»åŠ¨å›¾å±‚åæ ‡ï¼Œå¹¶å°†æ–°å›¾å±‚è®¾ä¸ºæ´»åŠ¨ã€‚')
+  add('uv-smart-project','æ™ºèƒ½ UV æŠ•å½±â€¦',['Smart UV Project','æ™ºèƒ½ UV æŠ•å½±'],'UV',canUvSmartProject.value,openUvSmartProject,'','åŸç”Ÿæ´»åŠ¨ UV å›¾å±‚çš„é¢è§’åº¦æŠ•å½±ã€‚')
+  for(const choice of UV_PROJECTION_CHOICES)add(choice.id,choice.label+'â€¦',[choice.english,choice.label],'UV',canUvProjection.value,()=>openUvProjection(choice.projection),'','åŸç”Ÿæ´»åŠ¨ UV å›¾å±‚çš„å‡ ä½•æŠ•å½±ã€‚')
+  add('uv-lightmap-pack','å…‰ç…§è´´å›¾æ‰“åŒ…â€¦',['Lightmap Pack','å…‰ç…§è´´å›¾æ‰“åŒ…'],'UV',canUvLightmap.value,openUvLightmap,'','åŸç”Ÿ Lightmap Pack å‚æ•°å’Œæ´»åŠ¨ UV å›¾å±‚ã€‚')
+  add('uv-follow-active-quads','æ²¿æ´»åŠ¨å››è¾¹é¢å±•å¼€â€¦',['Follow Active Quads','æ²¿æ´»åŠ¨å››è¾¹é¢å±•å¼€'],'UV',canUvFollow.value,openUvFollow,'',uvFollowEligible.value.reason??'ä»¥æ˜ç¡®çš„åŸç”Ÿæ´»åŠ¨å››è¾¹é¢ä¸ºç§å­å±•å¼€è¿é€šé€‰é¢ã€‚')
+  add('uv-project-view','ä»è§†è§’æŠ•å½±â€¦',['Project from View','ä»è§†è§’æŠ•å½±'],'UV',canUvViewProject.value,()=>openUvViewProject(false),'',uvViewProjectEligible.value.reason??'ä»çœŸå®ç½‘é¡µè§†å£çŸ©é˜µæŠ•å½±ã€‚')
+  add('uv-project-view-bounds','ä»è§†è§’æŠ•å½±ï¼ˆè¾¹ç•Œï¼‰â€¦',['Project from View Bounds','ä»è§†è§’æŠ•å½±ï¼ˆè¾¹ç•Œï¼‰'],'UV',canUvViewProject.value,()=>openUvViewProject(true),'',uvViewProjectEligible.value.reason??'ä»çœŸå®ç½‘é¡µè§†å£çŸ©é˜µæŠ•å½±å¹¶ç¼©æ”¾è‡³è¾¹ç•Œã€‚')
+  add('uv-unwrap','å±•å¼€æ‰€é€‰é¢â€¦',['Unwrap','UV Unwrap','UV å±•å¼€'],'UV',canUvUnwrap.value,openUvUnwrap,'','åŸç”Ÿå±•å¼€å·²æœ‰æ´»åŠ¨ UV å›¾å±‚çš„æ˜ç¡®æ‰€é€‰é¢ï¼›ä¿ç•™å›ºå®šç‚¹å’Œå…¶ä»–åŒºåŸŸã€‚')
+  add('to-sphere','çƒå½¢åŒ–',['To Sphere','çƒä½“åŒ–'],'ç½‘æ ¼ â€º å˜æ¢',!!sphereEligible.value,openSphere,'Shift+Alt+S',
+    'å…¨éƒ¨é€‰ä¸­ 3â€“64 é¡¶ç‚¹çš„å‡¸å¹³é¢æˆ–é—­åˆå‡¸å£³ï¼Œä½¿ç”¨å½“å‰ä¸­ç‚¹ï¼æ¸¸æ ‡æ¢è½´ã€‚')
+  add('loop','ç¯åˆ‡',['Loop Cut','Ctrl+R'],'ç½‘æ ¼ â€º è¾¹',editMesh,quickCut,'Ctrl+R')
+  add('edge-bevel-weight','è¾¹å€’è§’æƒé‡â€¦',['Edge Bevel Weight','Bevel Weight','è®¾ç½®è¾¹å€’è§’æƒé‡'],'ç½‘æ ¼ â€º è¾¹',canEdgeCrease.value,openEdgeBevelWeight,'','Edge Bevel Weightï¼šè®¾ç½®ç»å¯¹è¾¹æƒé‡ï¼Œä¾›æƒé‡é™åˆ¶çš„å€’è§’ä¿®æ”¹å™¨ä½¿ç”¨ï¼Œä¸ç›´æ¥å€’è§’ã€‚')
+  add('edge-crease','è¾¹æŠ˜ç—•â€¦',['Edge Crease','è®¾ç½®è¾¹æŠ˜ç—•'],'ç½‘æ ¼ â€º è¾¹',canEdgeCrease.value,openEdgeCrease)
+  add('mark-seam','æ ‡è®°æ¥ç¼',['Mark Seam','æ ‡è®° UV æ¥ç¼'],'ç½‘æ ¼ â€º è¾¹',canEdgeSharp.value,()=>runEdgeSeam(true),'','Mark Seamï¼šåªæ ‡è®°æ¥ç¼ï¼Œä¸é‡æ–°å±•å¼€ï¼Œä¹Ÿä¸æ‹†åˆ†ç°æœ‰ UVã€‚')
+  add('clear-seam','æ¸…é™¤æ¥ç¼',['Clear Seam','æ¸…é™¤ UV æ¥ç¼'],'ç½‘æ ¼ â€º è¾¹',canEdgeSharp.value,()=>runEdgeSeam(false),'','Clear Seamï¼šåªæ¸…é™¤æ¥ç¼æ ‡è®°ï¼Œä¸é‡æ–°å±•å¼€ï¼Œä¹Ÿä¸æ‹¼æ¥ç°æœ‰ UVã€‚')
+  add('mark-sharp','æ ‡è®°é”è¾¹',['Mark Sharp','è®¾ç½®é”è¾¹'],'ç½‘æ ¼ â€º è¾¹',canEdgeSharp.value,()=>runEdgeSharp(true))
+  add('clear-sharp','æ¸…é™¤é”è¾¹',['Clear Sharp','å–æ¶ˆé”è¾¹'],'ç½‘æ ¼ â€º è¾¹',canEdgeSharp.value,()=>runEdgeSharp(false))
+  add('shade-smooth-faces','å¹³æ»‘ç€è‰²',['Shade Smooth','Smooth Faces','é¢å¹³æ»‘ç€è‰²'],'ç½‘æ ¼ â€º é¢',canFaceShading.value,()=>runFaceShading(true))
+  add('shade-flat-faces','å¹³ç›´ç€è‰²',['Shade Flat','Flat Faces','é¢å¹³ç›´ç€è‰²'],'ç½‘æ ¼ â€º é¢',canFaceShading.value,()=>runFaceShading(false))
+  add('smooth-vertices','å¹³æ»‘é¡¶ç‚¹',['Smooth Vertices','é¡¶ç‚¹å¹³æ»‘'],'ç½‘æ ¼ â€º é¡¶ç‚¹',canSmoothVertices.value,runSmoothVertices)
+  add('poke-faces','é¢ä¸­å¿ƒç»†åˆ†',['Poke Faces','Weighted Median'],'ç½‘æ ¼ â€º é¢',canPokeFaces.value,runPokeFaces)
+  add('rotate-edge-cw','é¡ºæ—¶é’ˆæ—‹è½¬è¾¹',['Rotate Edge CW','Edge Rotate Clockwise'],'ç½‘æ ¼ â€º è¾¹',canRotateSelectedEdge.value,()=>runRotateSelectedEdge(false))
+  add('rotate-edge-ccw','é€†æ—¶é’ˆæ—‹è½¬è¾¹',['Rotate Edge CCW','Edge Rotate Counterclockwise'],'ç½‘æ ¼ â€º è¾¹',canRotateSelectedEdge.value,()=>runRotateSelectedEdge(true))
+  add('connect-vertex-path','è¿æ¥é¡¶ç‚¹è·¯å¾„',['Connect Vertex Path'],'é¡¶ç‚¹',canConnectVertexPath.value,runConnectVertexPath,'J')
+  add('dissolve-vertices','æº¶è§£é¡¶ç‚¹',['Dissolve Vertices'],'ç½‘æ ¼ â€º åˆ é™¤',canDissolveVertices.value,()=>openDissolveVertices())
+  add('symmetrize','å¯¹ç§°åŒ–',['Symmetrize'],'ç½‘æ ¼ â€º é¢',canSymmetrize.value,openSymmetrize)
+  add('limited-dissolve','æœ‰é™æº¶è§£',['Limited Dissolve'],'ç½‘æ ¼ â€º åˆ é™¤',canLimitedDissolve.value,openLimitedDissolve)
+  add('vertex-bevel','é¡¶ç‚¹å€’è§’â€¦',['Bevel Vertices','Vertex Bevel','Ctrl+Shift+B'],'ç½‘æ ¼ â€º é¡¶ç‚¹',!!vertexBevelEligible.value.scope,openVertexBevel,'Ctrl+Shift+B','åŸç”Ÿå‡¸ä¸‰ä»·è§’ç‚¹å€’è§’ï¼Œé™1æˆ–2æ®µï¼›æ— é¢„è§ˆï¼Œæ˜ç¡®ç¡®è®¤æ‰å†™å…¥ã€‚')
+  add('bevel','è¾¹å€’è§’',['Bevel','Ctrl+B'],'ç½‘æ ¼ â€º è¾¹',canBevel.value,
+    ()=>openInset(host.value.querySelector('canvas'),false,'bevel_edge'),'Ctrl+B')
+  add('extrude-vertex-wire','æŒ¤å‡ºç‹¬ç«‹é¡¶ç‚¹â€¦',['Extrude Vertices','Extrude Only Vertices','Vertex Extrude'],'ç½‘æ ¼ â€º é¡¶ç‚¹',extrudeVertexMenuAvailable.value,openExtrudeVertex,'E','ä»…ä¸€ä¸ªå­¤ç«‹ç‚¹æˆ–å¼€æ”¾è£¸çº¿ç«¯ç‚¹ï¼Œæ˜ç¡®æœ¬åœ°è½´å‘è·ç¦»ï¼›åŸç”Ÿé¢„è§ˆï¼Œç¡®è®¤æ‰å†™å…¥ã€‚')
+  add('subdivide-mesh','ç»†åˆ†â€¦',['Subdivide','Subdivide Edges','Subdivide Faces','Subdivide Vertices'],'ç½‘æ ¼',subdivideMeshMenuAvailable.value,openSubdivideMesh,'','åŸç”Ÿç‚¹ï¼è¾¹ï¼é¢ç»†åˆ†ï¼Œæ”¯æŒåˆ‡æ•°ã€å¹³æ»‘åº¦åŠè§’ç±»å‹ç­‰å‚æ•°ã€‚')
+  add('subdivide-wire','ç»†åˆ†ç‹¬ç«‹è£¸è¾¹â€¦',['Subdivide','Subdivide Edges','Subdivide Independent Wire'],'ç½‘æ ¼ â€º è¾¹',subdivideWireMenuAvailable.value,openSubdivideWire,'','ä»…ç‹¬ç«‹å•è£¸è¾¹ï¼Œå›ºå®šä¸€æ¬¡ç­‰åˆ†ã€é›¶å¹³æ»‘ï¼›åŸç”Ÿé¢„è§ˆï¼Œç¡®è®¤æ‰å†™å…¥ã€‚')
+  add('extrude','æŒ¤å‡ºé€‰ä¸­è¾¹ï¼é¢',['Extrude Region','Extrude Edges','Extrude'],'ç½‘æ ¼ â€º æŒ¤å‡º',canExtrude.value,openExtrude,'E')
+  add('shrink-fatten','æ³•å‘ç¼©æ”¾â€¦',['Shrink/Fatten','Shrink Fatten','æ”¶ç¼©ï¼è†¨èƒ€','æ³•å‘ç§»åŠ¨'],'ç½‘æ ¼ â€º å˜æ¢',!!shrinkFattenEligible.value.scope,openShrinkFatten,'Alt+S','å…¨é€‰ä¸€ä¸ªå‡¸é—­å£³ï¼ŒæŒ‰åŸç”Ÿæ³•çº¿æ­£å€¼è†¨èƒ€æˆ–è´Ÿå€¼æ”¶ç¼©ï¼›ç¡®è®¤æ‰å†™å…¥ã€‚')
+  add('bisect','å¹³åˆ†ç½‘æ ¼â€¦',['Bisect','å¹³åˆ†'],'ç½‘æ ¼',!!bisectEligible.value,openBisect,'','å…¨é€‰å‡¸å¹³é¢é—­å£³ï¼Œå±€éƒ¨è½´åˆ‡é¢ï¼ŒåŸç”Ÿæ“ä½œã€‚')
+  add('extrude-normals','æ²¿æ³•çº¿æŒ¤å‡ºâ€¦',['Extrude Faces Along Normals','Extrude Along Normals'],'ç½‘æ ¼ â€º æŒ¤å‡º',!!extrudeNormalsEligible.value.scope,openExtrudeNormals,'','åŸç”ŸåŒºåŸŸæŒ¤å‡ºå¹¶æ²¿æ³•çº¿ç§»åŠ¨ï¼›æ”¯æŒå•é¢ã€å¤šé¢å’Œå‡åŒ€åšåº¦ã€‚')
+  add('split-nonplanar','æ‹†åˆ†éå¹³é¢â€¦',['Split Non-Planar Faces','Split Nonplanar Faces','è¿æ¥éå¹³é¢é¢é¡¶ç‚¹'],'ç½‘æ ¼ â€º é¢',!!splitNonplanarEligible.value.scope,openSplitNonplanar,'','Blender åŸç”ŸæŒ‰è§’åº¦æ‹†åˆ†æ‰€é€‰éå¹³é¢å¤šè¾¹é¢ï¼ŒåŒ…æ‹¬ç›¸é‚»é¢ï¼›ä¸ç§»åŠ¨é¡¶ç‚¹ï¼Œæ— å®é™…æ‹†åˆ†ä¸å†™å…¥ã€‚')
+  add('solidify-faces','é¢å®ä½“åŒ–',['Solidify Faces','Edit Mesh Solidify'],'ç½‘æ ¼ â€º é¢',!!solidifyFacesEligible.value.scope,openSolidifyFaces,'',
+    solidifyFacesEligible.value.reason||'å¯¹æ‰€é€‰é¢æ‰§è¡ŒåŸç”Ÿæœ‰ç¬¦å·åšåº¦å®ä½“åŒ–ï¼Œä¿ç•™åŸå§‹é¢ï¼›ä¸æ˜¯ä¿®æ”¹å™¨ã€‚')
+  add('planarize-faces','é¢å¹³é¢åŒ–',['Make Planar Faces','Flatten Faces','Planarize Faces'],'ç½‘æ ¼ â€º é¢',!!planarizeFacesEligible.value.scope,makeFacesPlanar,'','å¯¹æ‰€é€‰åŸå§‹é¢æ‰§è¡Œ Blender åŸç”Ÿå¹³é¢åŒ–ï¼Œä¸æ”¹å˜æ‹“æ‰‘ã€‚')
+  add('delete-loose','åˆ é™¤æ¾æ•£å…ƒç´ â€¦',['Delete Loose','Loose','æ¸…ç†æ¾æ•£'],'ç½‘æ ¼ â€º æ¸…ç†',!!deleteLooseEligible.value.scope,openDeleteLoose,'','ä»…æ¸…ç†é€‰åŒºä¸­å­¤ç«‹ç‚¹ã€æ¾æ•£è¾¹ï¼›å­¤ç«‹é¢å¿…é¡»æ˜ç¡®å¯ç”¨ã€‚')
+  add('degenerate-dissolve','é€€åŒ–æº¶è§£â€¦',['Degenerate Dissolve','Dissolve Degenerate','é€€åŒ–è¾¹æº¶è§£'],'ç½‘æ ¼ â€º æ¸…ç†',!!degenerateDissolveEligible.value.scope,openDegenerateDissolve,'','åŸç”Ÿå¤„ç†æ‰€é€‰ç½‘æ ¼é€€åŒ–å‡ ä½•ï¼Œç¡®è®¤æ‰å†™å…¥ã€‚')
+  add('spin-wire','æ—‹ç»•â€¦',['Spin','æ—‹è½¬æˆé¢'],'ç½‘æ ¼ â€º è¾¹',!!spinWireEligible.value.scope,openSpinWire,'','åŸç”Ÿ Blender æ—‹ç»•æ‰€é€‰ç‚¹æˆ–è¾¹ï¼Œå«æ­£è´Ÿè§’ã€å…¨åœ†åŠé¦–å°¾åˆå¹¶ï¼›æ— é¢„è§ˆï¼Œæ–°è¡¨é¢éœ€å¦è¡ŒUVå±•å¼€ã€‚')
+  add('outset','å¤–æ’é‚»é¢â€¦',['Outset','Inset Outset','å¤–æ’'],'ç½‘æ ¼ â€º é¢',!!outsetEligible.value,openOutset,'','åŸç”Ÿ Outsetï¼šä»æœªé€‰é‚»é¢åˆ†å‡ºå¤–ä¾§æ¡å¸¦ï¼›æ”¯æŒç›¸é‚»çš„å¤šä¸ªé€‰é¢åŠéè§„åˆ™ç½‘æ ¼ã€‚')
+  add('individual-extrude','æŒ¤å‡ºå„ä¸ªé¢â€¦',['Extrude Individual Faces','Individual Faces','ç‹¬ç«‹é¢æŒ¤å‡º'],'ç½‘æ ¼ â€º é¢',!!individualExtrudeEligible.value.scope,openIndividualExtrude,'','æ²¿å„è‡ªæ³•çº¿åŸç”Ÿç‹¬ç«‹æŒ¤å‡º2â€“16ä¸ªåˆ†ç¦»å¼€æ”¾å››è¾¹é¢ï¼Œæ— é¢„è§ˆï¼Œç¡®è®¤æ‰å†™å…¥ã€‚')
+  add('inset','é¢å†…æ’',['Inset Faces'],'ç½‘æ ¼ â€º é¢',canInset.value,
+    ()=>openInset(host.value.querySelector('canvas')),'I')
+  add('individual-inset','å†…æ’å„ä¸ªé¢â€¦',['Inset Individual Faces','Individual Inset','ç‹¬ç«‹é¢å†…æ’'],'ç½‘æ ¼ â€º é¢',!!individualInsetEligible.value.scope,openIndividualInset,'','åŸç”Ÿç‹¬ç«‹å†…æ’ 2â€“16 ä¸ªåˆ†ç¦»å¼€æ”¾å››è¾¹é¢ï¼Œæˆ–å…±é¢å‡¸æ¡å¸¦çš„ä¸€å¯¹ç›¸é‚»é¢ï¼›ä¿ç•™åŸæœ‰è¾¹ç•Œï¼Œæ·±åº¦ä¸º 0ï¼Œç¡®è®¤æ‰å†™å…¥ã€‚')
+  add('rename','é‡å‘½åå¯¹è±¡',['Rename Object','Rename'],'ç¼–è¾‘ â€º å¯¹è±¡',canRename.value,openRename,'F2')
+  add('join-tri-pair','ä¸‰è§’å¯¹è½¬å››è¾¹é¢',['Tris to Quads','Join Triangles','Alt+J'],'ç¼–è¾‘ â€º é¢',canJoinTriPair.value,openJoinTriPair,'Alt+J')
+  add('triangulate-faces','ä¸‰è§’åŒ–é€‰é¢',['Triangulate Faces','Triangulate','Ctrl+T'],'ç¼–è¾‘ â€º é¢',canTriangulateFaces.value,openTriangulateFaces,'Ctrl+T')
+  add('grid-fill','ç½‘æ ¼å¡«å……â€¦',['Grid Fill','ç½‘æ ¼å››è¾¹é¢å¡«å……'],'ç½‘æ ¼ â€º é¢',!!gridFillEligible.value.scope,openGridFill,'','åŸç”Ÿé—­åˆå¶æ•°å‡¸ç¯å¡«å……ï¼›æ— é¢„è§ˆï¼Œæ˜ç¡®ç¡®è®¤æ‰å†™å…¥ã€‚')
+  add('fill-rim','å¡«å……å¼€å£ä¸ºé¢',['Fill Boundary','Cap Hole','Fill Hole'],'ç¼–è¾‘ â€º ç½‘æ ¼',canFillRim.value,openFillRim)
+  add('bridge-edge-loops','æ¡¥æ¥å¾ªç¯è¾¹â€¦',['Bridge Edge Loops'],'ç¼–è¾‘ â€º ç½‘æ ¼',bridgeEdgeLoopsMenuAvailable.value,openBridgeEdgeLoops,'','åŸç”Ÿç‚¹ï¼è¾¹ï¼é¢æ¡¥æ¥ï¼Œæ”¯æŒç¯ç±»å‹ã€åˆå¹¶åŠæ’å€¼ç­‰å‚æ•°ã€‚')
+  add('bridge-rims','æ¡¥æ¥ç‹¬ç«‹è¾¹ç•Œç¯',['Bridge Rims'],'ç¼–è¾‘ â€º ç½‘æ ¼',canBridgeRims.value,openBridgeRims)
+  add('split-faces','åŸåœ°æ‹†åˆ†é€‰é¢',['Split Faces','Split Selection','Split Mesh'],'ç¼–è¾‘ â€º ç½‘æ ¼',canSplitFaces.value,openSplitFaces,'Y')
+  add('duplicate-elements','å¤åˆ¶ç½‘æ ¼é€‰åŒº',['Duplicate Mesh Selection','Duplicate Geometry','Duplicate'],'ç¼–è¾‘ â€º ç½‘æ ¼',canDuplicateElements.value,openDuplicateElements,'Shift+D')
+  add('duplicate','ç‹¬ç«‹å¤åˆ¶å¯¹è±¡',['Duplicate Objects','Duplicate'],'ç¼–è¾‘ â€º å¯¹è±¡',canDuplicate.value&&!localTarget.value,()=>openDuplicate(),'Shift+D')
+  add('duplicate-linked','åˆ›å»ºå…±äº«ç½‘æ ¼å‰¯æœ¬',['Duplicate Linked','Linked Duplicate'],'ç¼–è¾‘ â€º å¯¹è±¡',canDuplicate.value&&!localTarget.value,()=>openDuplicate(true),'Alt+D')
+  add('apply-transform','åº”ç”¨å¯¹è±¡å˜æ¢',['Apply Transform','Apply Rotation','Apply Scale'],'ç¼–è¾‘ â€º å¯¹è±¡',canApplyTransform.value,openApplyTransform,'Ctrl+A')
+  add('make-single-user','è§£é™¤é€‰ä¸­å¯¹è±¡çš„ç½‘æ ¼å…±äº«',['Make Single User','Single User Mesh'],'ç‰©ä½“ â€º ç½‘æ ¼æ•°æ®',canMakeSingleUser.value,openSingleUserMesh)
+  add('face-orientation','é¢æœå‘æ£€æŸ¥',['Face Orientation','Face Orientation Overlay'],'è§†å›¾ â€º è¦†ç›–',canShowFaceOrientation.value,toggleFaceOrientation)
+  add('normals-flip','ç¿»è½¬æ‰€é€‰é¢æ³•çº¿',['Flip Normals','Flip Face Normals'],'ç½‘æ ¼ â€º æ³•çº¿',canFlipNormals.value,()=>openRecalcNormals(true))
+  add('normals-outside','é‡ç®—æ‰€é€‰å£³å¤–ä¾§æ³•çº¿',['Recalculate Outside','Recalculate Normals'],'ç½‘æ ¼ â€º æ³•çº¿',canRecalcNormals.value,openRecalcNormals,'Shift+N')
+  add('origin-to-volume','åŸç‚¹åˆ°è´¨å¿ƒï¼ˆä½“ç§¯ï¼‰',['Origin to Center of Mass (Volume)','Volume Centroid'],'ç‰©ä½“ â€º è®¾ç½®åŸç‚¹',canOriginToVolume(),openOriginToVolume)
+  add('origin-to-surface','åŸç‚¹åˆ°è´¨å¿ƒï¼ˆè¡¨é¢ï¼‰',['Origin to Center of Mass (Surface)','Surface Centroid'],'ç‰©ä½“ â€º è®¾ç½®åŸç‚¹',canOriginToSurface(),openOriginToSurface)
+  add('geometry-to-origin','å‡ ä½•ä½“åˆ°åŸç‚¹',['Geometry to Origin'],'ç‰©ä½“ â€º è®¾ç½®åŸç‚¹',canOriginToGeometry(),openGeometryToOrigin)
+  add('origin-to-geometry','åŸç‚¹åˆ°å‡ ä½•ä½“',['Origin to Geometry'],'ç‰©ä½“ â€º è®¾ç½®åŸç‚¹',canOriginToGeometry(),openOriginToGeometry)
+  add('origin-to-cursor','åŸç‚¹åˆ° 3D æ¸¸æ ‡',['Origin to 3D Cursor','Set Origin'],'ç‰©ä½“ â€º è®¾ç½®åŸç‚¹',canApplyTransform.value,openOriginToCursor)
+  add('join','åˆå¹¶ä¸ºæ´»åŠ¨å¯¹è±¡',['Join Objects','Join'],'ç¼–è¾‘ â€º å¯¹è±¡',!!joinPair.value,openJoin,'Ctrl+J')
+  add('separate','åˆ†ç¦»æ‰€é€‰éƒ¨ä»¶',['Separate Selection','Separate'],'ç½‘æ ¼ â€º åˆ†ç¦»',canSeparate.value,openSeparate,'P')
+  add('select-similar-vert-normal','æŒ‰ç›¸ä¼¼æ³•çº¿æ–¹å‘é€‰ç‚¹',['Select Similar Vertex Normal','Vertex Normal'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeVertexNormal.value,()=>openSimilarFaceMetric('VERT_NORMAL'))
+  add('select-similar-vert-faces','æŒ‰ç›¸é‚»é¢æ•°é‡é€‰ç‚¹',['Select Similar Vertex Faces','Amount of Adjacent Faces'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeVertexCount.value,()=>openSimilarFaceMetric('VERT_FACES'))
+  add('select-similar-vert-groups','æŒ‰ç›¸åŒæ­£æƒé‡é¡¶ç‚¹ç»„é€‰ç‚¹',['Select Similar Vertex Groups','Vertex Groups Similar'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeVertexCount.value,selectSimilarVertexGroups)
+  add('select-similar-vert-crease','æŒ‰ç›¸ä¼¼ç‚¹æŠ˜ç—•æƒé‡é€‰ç‚¹',['Select Similar Vertex Crease','Vertex Crease Similar'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeVertexCount.value,()=>openSimilarFaceMetric('VERT_CREASE'))
+  add('select-similar-vert-edges','æŒ‰ç›¸è¿è¾¹æ•°é‡é€‰ç‚¹',['Select Similar Vertex Edges','Amount of Connecting Edges'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeVertexCount.value,()=>openSimilarFaceMetric('VERT_EDGES'))
+  add('select-similar-face-sides','æŒ‰ç›¸ä¼¼å¤šè¾¹å½¢è¾¹æ•°é€‰é¢',['Select Similar Polygon Sides','Face Sides'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeFaceSides.value,()=>openSimilarFaceMetric('SIDES'))
+  add('select-similar-area','æŒ‰ç›¸ä¼¼é¢ç§¯é€‰é¢',['Select Similar Area','Face Area'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeArea.value,()=>openSimilarFaceMetric('AREA'))
+  add('select-similar-edge-length','æŒ‰ç›¸ä¼¼è¾¹é•¿é€‰è¾¹',['Select Similar Edge Length','Edge Length'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeEdgeLength.value,openSimilarEdgeLength)
+  add('select-similar-edge-direction','æŒ‰ç›¸ä¼¼æ–¹å‘é€‰è¾¹',['Select Similar Edge Direction','Edge Direction'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeEdgeLength.value,openSimilarEdgeDirection)
+  add('select-similar-edge-freestyle','æŒ‰ç›¸åŒFreestyleè¾¹æ ‡è®°é€‰è¾¹',['Select Similar Freestyle Edge Marks'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeEdgeFreestyle.value,selectSimilarEdgeFreestyle)
+  add('select-similar-edge-sharpness','æŒ‰ç›¸åŒé”è¾¹çŠ¶æ€é€‰è¾¹',['Select Similar Sharpness','Edge Sharpness'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeEdgeAttribute.value,selectSimilarEdgeSharpness)
+  add('select-similar-edge-seam','æŒ‰ç›¸åŒæ¥ç¼çŠ¶æ€é€‰è¾¹',['Select Similar Seam','Edge Seam'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeEdgeAttribute.value,selectSimilarEdgeSeam)
+  add('select-similar-edge-bevel','æŒ‰ç›¸ä¼¼å€’è§’æƒé‡é€‰è¾¹',['Select Similar Bevel Weight','Edge Bevel Similar'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeEdgeAttribute.value,()=>openSimilarFaceMetric('EDGE_BEVEL'))
+  add('select-similar-edge-crease','æŒ‰ç›¸ä¼¼æŠ˜ç—•æƒé‡é€‰è¾¹',['Select Similar Crease','Edge Crease Similar'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeEdgeAttribute.value,()=>openSimilarFaceMetric('EDGE_CREASE'))
+  add('select-similar-edge-angle','æŒ‰ç›¸ä¼¼ç›¸é‚»é¢å¤¹è§’é€‰è¾¹',['Select Similar Face Angles','Edge Face Angle'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeEdgeLength.value,()=>openSimilarFaceMetric('EDGE_FACE_ANGLE'))
+  add('select-similar-edge-face-count','æŒ‰ç›¸é‚»é¢æ•°é‡é€‰è¾¹',['Select Similar Edge Face Count','Amount of Faces Around an Edge'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeEdgeFaceCount.value,openSimilarEdgeFaceCount)
+  add('select-similar-face-regions','é€‰æ‹©ç›¸ä¼¼é¢åŒºåŸŸ',['Face Regions','Select Similar Face Regions'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeFaceRegions.value,selectSimilarFaceRegions)
+  add('select-similar-face-freestyle','æŒ‰ç›¸åŒFreestyleé¢æ ‡è®°é€‰é¢',['Select Similar Freestyle Face Marks'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeFaceFreestyle.value,selectSimilarFaceFreestyle)
+  add('select-similar-face-smooth','æŒ‰ç›¸åŒå¹³ç›´/å¹³æ»‘çŠ¶æ€é€‰é¢',['Select Similar Flat Smooth','Face Smooth'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeFaceSmooth.value,selectSimilarFaceSmooth)
+  add('select-similar-material','æŒ‰ç›¸åŒæè´¨é€‰é¢',['Select Similar Material','Face Material'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectMaterial.value,selectBySimilarMaterial)
+  add('select-similar-coplanar','æŒ‰ç›¸ä¼¼å…±é¢é€‰é¢',['Select Similar Coplanar','Face Coplanar'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeArea.value,()=>openSimilarFaceMetric('COPLANAR'))
+  add('select-similar-normal','æŒ‰ç›¸ä¼¼æ³•çº¿æ–¹å‘é€‰é¢',['Select Similar Normal','Face Normals'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeArea.value,()=>openSimilarFaceMetric('NORMAL'))
+  add('select-similar-perimeter','æŒ‰ç›¸ä¼¼å‘¨é•¿é€‰é¢',['Select Similar Perimeter','Face Perimeter'],'é€‰æ‹© â€º é€‰æ‹©ç›¸ä¼¼',canSelectNativeArea.value,()=>openSimilarFaceMetric('PERIMETER'))
+  add('select-faces-by-sides','æŒ‰è¾¹æ•°é€‰é¢',['Select Faces by Sides','Select by Face Sides'],'é€‰æ‹© â€º æŒ‰ç‰¹å¾å…¨é€‰',canSelectNativeBySides.value,openBySides)
+  add('select-interior-faces','é€‰æ‹©å†…éƒ¨é¢',['Select Interior Faces','Interior Faces'],'é€‰æ‹© â€º æŒ‰ç‰¹å¾å…¨é€‰',canSelectInteriorFaces.value,selectInteriorFaces)
+  add('select-loose-extend','æ‰©å±• Â· æ¾æ•£å‡ ä½•ï¼ˆç½‘é¡µé™„åŠ ï¼‰',['Select Loose Geometry Extend','Select Loose Extend'],'é€‰æ‹© â€º æŒ‰ç‰¹å¾å…¨é€‰',canSelectLoose.value,extendLooseGeometry)
+  add('select-loose','é€‰æ‹©æ¾æ•£å‡ ä½•',['Select Loose Geometry','Select Loose'],'é€‰æ‹© â€º æŒ‰ç‰¹å¾å…¨é€‰',canSelectLoose.value,selectLooseGeometry)
+  add('select-non-manifold','é€‰æ‹©éæµå½¢',['Select Non-Manifold','Non Manifold'],'é€‰æ‹© â€º æŒ‰ç‰¹å¾å…¨é€‰',canSelectNonManifold.value,selectNonManifoldEdges)
+  add('select-boundary','æ‰©å±•åˆ°é—­åˆè¾¹ç•Œç¯',['Select Boundary Loops','Expand Boundary'],'é€‰æ‹© â€º è¾¹ç•Œ',canSelectBoundary.value,selectBoundaryLoops)
+  add('select-loop-region','è¾¹ç•Œç¯é€‰å†…éƒ¨åŒºåŸŸ',['Loop to Region','Select Loop Inner-Region'],'é€‰æ‹© â€º é€‰æ‹©å¾ªç¯',canSelectLoopRegion.value,()=>selectLoopRegion())
+  add('select-loop-region-larger','è¾¹ç•Œç¯é€‰æ‹©è¾ƒå¤§åŒºåŸŸ',['Select Bigger Loop Region'],'é€‰æ‹© â€º é€‰æ‹©å¾ªç¯',canSelectLoopRegion.value,()=>selectLoopRegion(true))
+  add('select-face-region-boundary','é¢é€‰åŒºè½¬è¾¹ç•Œè¾¹',['Region to Loop','Select Boundary Loop'],'é€‰æ‹© â€º é€‰æ‹©å¾ªç¯',canConvertFaceRegion.value,selectFaceRegionBoundary)
+  add('invert-object-selection','åé€‰å¯é€‰å¯¹è±¡',['Invert Object Selection','Select Inverse'],'é€‰æ‹© â€º åé€‰',canInvertObjectSelection.value,invertCurrentObjectSelection,'Ctrl+I')
+  add('invert-mesh-selection','åé€‰ç½‘æ ¼å…ƒç´ ',['Invert Selection','Select Inverse'],'é€‰æ‹© â€º åé€‰',canInvertMeshSelection.value,invertCurrentMeshSelection,'Ctrl+I')
+  if(display.value==='edit'){
+    add('select-all-mesh','å…¨é€‰ç½‘æ ¼å…ƒç´ ',['Select All Mesh Elements'],'é€‰æ‹©',canInvertMeshSelection.value,selectAll,'A')
+    add('select-none-mesh','å–æ¶ˆå…¨é€‰ç½‘æ ¼å…ƒç´ ',['Deselect All Mesh Elements','Select None'],'é€‰æ‹©',canInvertMeshSelection.value,deselectAll,'Alt+A')
+    add('select-box-mesh','æ¡†é€‰',['Box Select'],'é€‰æ‹©',canInvertMeshSelection.value,boxTool,'B')
+    add('select-circle-mesh','åˆ·é€‰',['Circle Select'],'é€‰æ‹©',canCircleSelect(),startCircleSelect,'C','å•åŸå§‹ç½‘æ ¼ç‚¹ï¼è¾¹ï¼é¢ï¼›ä»…å¯è§æˆ–X-rayï¼›ä¸å†™å­˜æ¡£')
+    add('select-lasso-mesh','å¥—ç´¢é€‰å–ï¼ˆç©¿é€æ›¿æ¢ï¼‰',['Lasso Select','å¥—ç´¢'],'é€‰æ‹©',canLassoTool(),startLassoTool,'Ctrl+å³é”®','Ctrl+å³é”®åŠ é€‰ï¼ŒCtrl+Shift+å³é”®å‡é€‰ï¼›å®å¿ƒä¸æ”¯æŒæ›¿æ¢ï¼Œç©¿é€æ¨¡å¼å¯ç”¨å·¦é”®å¥—ç´¢æ›¿æ¢ï¼›æœªå†™å…¥å­˜æ¡£')
+    add('select-shortest-path','é€‰æ‹©æœ€çŸ­è·¯å¾„',['Select Shortest Path','Shortest Path'],'é€‰æ‹© â€º ç›¸è¿',!!shortestPathEligible.value&&!regionPending.value,selectShortestPath,'','æ°å¥½é€‰æ‹©ä¸¤ä¸ªå¯è§ç‚¹æˆ–è¾¹ï¼›æŒ‰åŸå§‹ç½‘æ ¼å±€éƒ¨è·ç¦»è®¡ç®—ï¼Œä¸å†™å­˜æ¡£ã€‚')
+    add('select-edge-loop','è¾¹å¾ªç¯',['Edge Loops'],'é€‰æ‹© â€º é€‰æ‹©å¾ªç¯',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'loop',true))
+    add('select-edge-ring','è¾¹ç¯',['Edge Rings'],'é€‰æ‹© â€º é€‰æ‹©å¾ªç¯',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'ring',true))
+    add('select-mirror-mesh','é€‰æ‹©é•œåƒå…ƒç´ ',['Select Mirror','Mirror Selection'],'é€‰æ‹©',canSelectRegion.value,()=>selectRegion('MIRROR'))
+    add('select-nth-mesh','é—´éš”å–æ¶ˆé€‰æ‹©',['Checker Deselect','Select Nth','æ£‹ç›˜å–æ¶ˆé€‰æ‹©'],'é€‰æ‹©',!!checkerEligible.value.scope,
+      openCheckerSelection,'',checkerEligible.value.reason||'ä»æ´»åŠ¨å…ƒç´ å¼€å§‹äº¤æ›¿å–æ¶ˆï¼ä¿ç•™ï¼›åªæ”¹é€‰åŒºï¼Œä¸å†™å…¥å­˜æ¡£ã€‚')
+    add('select-sharp-mesh','é€‰æ‹©é”è¾¹ï¼ˆ30Â°ï¼‰',['Select Sharp Edges','Sharp Edges'],'é€‰æ‹©',canSelectSharp.value,()=>selectRegion('SHARP'))
+    add('select-more','æ‰©å¤§é€‰åŒº',['Select More','Grow Selection'],'é€‰æ‹© â€º æ‰©å¤§ï¼ç¼©å°',canSelectRegion.value,()=>selectRegion('MORE'),'Ctrl+Num+')
+    add('select-less','ç¼©å°é€‰åŒº',['Select Less','Shrink Selection'],'é€‰æ‹© â€º æ‰©å¤§ï¼ç¼©å°',canSelectRegion.value,()=>selectRegion('LESS'),'Ctrl+Numâˆ’')
+  }
+  add('select-linked','é€‰æ‹©ç›¸è¿å…ƒç´ ',['Select Linked','Linked Selection'],'é€‰æ‹© â€º ç›¸è¿',canSelectLinked.value,selectLinkedMesh,'Ctrl+L')
+  if(display.value==='object')add('hide-objects','éšè—æ‰€é€‰å¯¹è±¡',['Hide Selected','Hide Objects'],'ç‰©ä½“ â€º æ˜¾ç¤ºï¼éšè—',canHideObjects.value,hideSelectedObjects,'H')
+  if(display.value==='object')add('reveal-objects','æ˜¾ç¤ºéšè—å¯¹è±¡',['Reveal Objects','Show Hidden Objects'],'ç‰©ä½“ â€º æ˜¾ç¤ºï¼éšè—',canRevealObjects.value,revealHiddenObjects,'Alt+H')
+  if(display.value==='object')add('hide-unselected-objects','éšè—æœªé€‰ç½‘æ ¼',['Hide Unselected Objects'],'ç‰©ä½“ â€º æ˜¾ç¤ºï¼éšè—',canHideUnselectedObjects.value,hideUnselectedObjects,'Shift+H')
+  add('hide-mesh','éšè—æ‰€é€‰å…ƒç´ ',['Hide Selected'],'ç½‘æ ¼ â€º å¯è§æ€§',canHideMesh.value,()=>meshVisibility('HIDE'),'H')
+  add('reveal-mesh','æ˜¾ç¤ºéšè—å…ƒç´ ',['Reveal Hidden'],'ç½‘æ ¼ â€º å¯è§æ€§',canRevealMesh.value,()=>meshVisibility('REVEAL'),'Alt+H')
+  add('delete','åˆ é™¤',['Delete','Remove'],'ç½‘æ ¼ â€º ç¼–è¾‘',canDelete.value,openDelete,'X')
+  if(state.value?.objectDeleteEnabled===true){
+    const retain=state.value?.materialPreserveEnabled===true&&mesh.value?.materialSlotInfo?.slots?.length===1
+    if(retain)add('delete-object-preserve-material','åˆ é™¤å¯¹è±¡å¹¶ä¿ç•™æè´¨ï¼ˆFake Userï¼‰',['Delete Object Preserve Material','Delete Object','Fake User'],'ç‰©ä½“',canObjectDeleteFromSearch.value,openObjectDelete,'X / Delete','ä»…åŸç”Ÿé¢„æ£€é€šè¿‡çš„æœ¬åœ°ç‹¬å æè´¨ï¼›æ˜ç¡®ç¡®è®¤è®¾ç½® Fake User åæ‰åˆ é™¤æ•´ä¸ªå¯¹è±¡ã€‚')
+    else add('delete-object','åˆ é™¤å¯¹è±¡â€¦',['Delete Object','Object Delete'],'ç‰©ä½“',canObjectDeleteFromSearch.value,openObjectDelete,'X / Delete','ç¡®è®¤åˆ é™¤æ•´ä¸ªç‹¬ç«‹æœ¬åœ°æ— æè´¨æ§½ç½‘æ ¼å¯¹è±¡ï¼ŒåŸç”Ÿé¢„æ£€é€šè¿‡åæ‰å¯å†™å…¥ã€‚')
+  }
+  add('delete-edge-loop','åˆ é™¤è¾¹å¾ªç¯â€¦',['Delete Edge Loops','Edge Loops åˆ é™¤'],'ç½‘æ ¼ â€º åˆ é™¤',deleteLoopMenuAvailable.value,openDeleteLoop,'','åŸç”Ÿåˆ é™¤å®Œæ•´ä¸‰å±‚çŸ©å½¢é—­å£³çš„ä¸­éƒ¨å››è¾¹å¾ªç¯ï¼›å…ˆé¢„è§ˆï¼Œå†ç¡®è®¤ã€‚')
+  add('dissolve','æº¶è§£è¾¹',['Dissolve Edges'],'ç½‘æ ¼ â€º è¾¹',canBevel.value,openDissolve)
+  add('slide','é¡¶ç‚¹æ»‘ç§»',['Vertex Slide','Slide Vertices'],'ç½‘æ ¼ â€º ç‚¹',canSlideVertex.value,openSlideVertex,'Shift+V')
+  add('weld','æŒ‰è·ç¦»åˆå¹¶',['Merge by Distance','Weld'],'ç½‘æ ¼ â€º ç‚¹',canWeld.value,()=>openWeld(true),'','M æ‰“å¼€åˆå¹¶æ–¹å¼èœå•ï¼›æ­¤é¡¹ç›´æ¥è¿›å…¥è·ç¦»é¢„è§ˆã€‚')
+  add('ring','é€‰è¾¹ç¯',['Select Edge Ring'],'é€‰æ‹© â€º è¾¹',edgeSelectionSeed.value!==null,
+    ()=>chooseEdges(edgeSelectionSeed.value,'ring'),'Ctrl+Alt+å·¦é”®')
+  add('loopselect','é€‰è¾¹å¾ªç¯',['Select Edge Loop'],'é€‰æ‹© â€º è¾¹',edgeSelectionSeed.value!==null,
+    ()=>chooseEdges(edgeSelectionSeed.value,'loop'),'Alt+å·¦é”®')
+  add('quad-view','å››è§†å›¾',['Quad View','Toggle Quad View','Ctrl+Alt+Q'],'è§†å›¾',canOpenQuadView.value,toggleQuadView,'Ctrl+Alt+Q','é¦–ç‰ˆä»…æ™®é€šå·¥ä½œåŒºã€å…³é—­ UV æŸ¥çœ‹å™¨åçš„å¯¹è±¡æ¨¡å¼é€è§†å®å¿ƒå¯¼èˆªï¼›æ¢å¤å•è§†å£åç¼–è¾‘ã€‚')
+  add('maximize',maxViewport.value?'æ¢å¤åˆ†æ ':'æœ€å¤§åŒ– 3D è§†å£',['Maximize Area','Toggle Maximize Area','Ctrl+Space'],'è§†å›¾',canMaximizeView.value,toggleMaxViewport,'Ctrl+Space')
+  add('local-view',localTarget.value?'é€€å‡ºå±€éƒ¨è§†å›¾':'åˆ‡æ¢å±€éƒ¨è§†å›¾',['Local View','Toggle Local View'],'è§†å›¾',!!localTarget.value||!!localEligible.value,toggleLocalView,'Num/')
+  add('frame-all','æ¡†å…¥å¯è§ç½‘æ ¼',['Frame All','Frame Visible Meshes','Home'],'è§†å›¾',canFrameViewport.value,frameAllMeshes,'Home')
+  add('focus','æ¡†å…¥é€‰ä¸­',['Frame Selected','Focus','èšç„¦å¯¹è±¡'],'è§†å›¾',canFrameViewport.value,frameSelectedMeshes,'Num.')
+  for(const [key,label,aliases,shortcut] of axisViewGroups.flat())
+    add(key,label,aliases,'è§†å›¾ â€º è§†è§’',!numericTransform.value,()=>setCam(key),shortcut)
+  add('pair-difference','å¿«é€Ÿå¸ƒå°”ï¼ˆä¸¤ä¸ªæ‰€é€‰ç½‘æ ¼ï¼‰',['å¿«é€Ÿå·®é›†','å¸ƒå°”å·®é›†','Quick Boolean','Quick Boolean Difference','Boolean Difference Selected'],'ç‰©ä½“ â€º å¸ƒå°”',!!quickBoolPair.value,()=>openQuickDifference())
+  add('bake-boolean','åº”ç”¨å¸ƒå°”è‡³åŸç½‘æ ¼',['Apply Boolean','Bake Boolean Modifier'],'å±æ€§ â€º ä¿®æ”¹å™¨',canBakeBoolean.value,()=>{propTab.value='mods';openBakeBoolean()})
+  add('bool','åªè¯»å¸ƒå°”é¢„è§ˆ',['Boolean','Exact Boolean'],'å±æ€§ â€º ä¿®æ”¹å™¨',boolReadOnlyOkay.value,
+    ()=>{propTab.value='mods';revealModifierControls('BOOLEAN');openBoolPreview()})
+  add('bake-mirror','åº”ç”¨é•œåƒè‡³åŸç½‘æ ¼',['Apply Mirror','Bake Mirror Modifier'],'å±æ€§ â€º ä¿®æ”¹å™¨',canBakeMirror.value,()=>{propTab.value='mods';mirrorDetails.value=true;openBakeMirror()})
+  add('mirror','é•œåƒå‚æ•°',['Mirror','Mirror Modifier'],'å±æ€§ â€º ä¿®æ”¹å™¨',writable.value,
+    ()=>{setDisplay('object');propTab.value='mods';mirrorDetails.value=true;revealModifierControls('MIRROR')})
+  if(display.value==='object'){
+    add('reference-management','å‚è€ƒå›¾ç®¡ç†â€¦',['Reference Image Management','Manage Reference Images'],'å±æ€§ â€º å›¾åƒ',state.value?.referenceManagementEnabled===true&&!busy.value,toggleReferenceManagement)
+    add('reference-image','æ·»åŠ å‚è€ƒå›¾åƒâ€¦',['Add Reference Image','Reference Image','Add Image Empty'],'æ·»åŠ  â€º å›¾åƒ',referenceImageAddAvailable.value,()=>openReferenceImage('add','REFERENCE'))
+    add('background-image','æ·»åŠ èƒŒæ™¯å›¾åƒâ€¦',['Add Background Image','Background Image'],'æ·»åŠ  â€º å›¾åƒ',referenceImageAddAvailable.value,()=>openReferenceImage('add','BACKGROUND'))
+    add('reference-image-properties','è°ƒæ•´å‚è€ƒå›¾åƒå±æ€§â€¦',['Reference Image Properties','Image Empty Properties'],'å±æ€§ â€º å›¾åƒ',referenceImageEditAvailable.value,()=>openReferenceImage('edit'))
+  }
+  for(const [key,label] of primitives){
+    const allowed=online.value&&!busy.value&&!previewing.value&&!modelLocked.value&&
+      (display.value==='object'||(key!=='empty'&&writable.value))
+    add('add-'+key,key==='empty'?'æ–°å»ºç©ºç½‘æ ¼':'æ·»åŠ '+label,[label,'Add '+key.replaceAll('_',' '),...(key==='monkey'?['çŒ´å¤´','Suzanne','Monkey']:[])],'æ·»åŠ ',allowed,()=>shape(key))
+  }
+  return rows
+})
+// Blender 4.3.2 VIEW3D_MT_editor_menus: Mesh, Vertex, Edge, Face, UV.
+// Show only mapped operations and keep the F3 catalog as the single action registry.
+const modelingMenu=ref('')
+const modelingGroups=[
+  ['vertex','é¡¶ç‚¹',['connect-vertex-path','vertex-bevel','slide','weld']],
+  ['edge','è¾¹',['extrude','subdivide-mesh','spin-wire','bevel','bridge-edge-loops','bridge-rims','rotate-edge-cw','rotate-edge-ccw','loop','dissolve','select-boundary']],
+  ['face','é¢',['extrude','extrude-normals','individual-extrude','inset','poke-faces','outset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','planarize-faces','join-tri-pair','fill-rim','grid-fill']]
+]
+const viewportSelectMenu=computed(()=>viewportSelectTree(opCatalog.value))
+let returnViewportFocus=false
+let pendingMeshMenu=null
+let closingMeshMenu=false
+function restoreViewportFocusOnClose(event){
+  // Reka may deliver close-auto-focus after the one-shot command was already
+  // consumed. Suppress that old trigger restore, not a future Escape/outside.
+  if(closingMeshMenu){closingMeshMenu=false;event.preventDefault();return}
+  if(!returnViewportFocus)return
+  returnViewportFocus=false
+  event.preventDefault()
+  nextTick(()=>host.value?.querySelector('canvas')?.focus({preventScroll:true}))
+}
+function runViewportSelection(id){
+  const find=()=>opCatalog.value.find(x=>x.id===id&&x.enabled)
+  if(!find()||display.value!=='edit')return
+  returnViewportFocus=true
+  modelingMenu.value=''
+  nextTick(()=>{
+    if(display.value!=='edit')return
+    host.value?.querySelector('canvas')?.focus({preventScroll:true})
+    find()?.run()
+  })
+}
+// UI-06: map the same live catalogue in the wide and compact Mesh menus.
+// Do not treat the menu itself as a competing modal when showing availability.
+const meshMenuInputs=computed(()=>{
+  const allowed=mergeAllowed(weldScope.value)
+  const domain={v:'vertices',e:'edges',f:'faces'}[mode.value]
+  const items=mesh.value?.[domain],hidden=mesh.value?.hidden?.[mode.value]
+  const unavailable=new Set([...(Array.isArray(hidden)?hidden:[]),...sel.value])
+  const hideUnselected=canHideMesh.value&&Array.isArray(items)&&Array.isArray(hidden)&&
+    items.some((_,i)=>!unavailable.has(i))
+  return {catalog:[...opCatalog.value,
+    {id:'knife',enabled:knifeCanStart.value,run:startKnife},
+    {id:'collapse',enabled:collapseMenuAvailable.value&&mergePointerAllowed(weldScope.value).includes('COLLAPSE'),run:openCollapse}],
+    selectionMode:mode.value,mergeTargets:{FIRST:allowed.includes('FIRST'),LAST:allowed.includes('LAST'),
+      CENTER:allowed.includes('CENTER'),CURSOR:allowed.includes('CURSOR')},hideUnselected}
+})
+const liveMeshMenuScope=()=>({display:display.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
+  object:name.value,mode:mode.value,ids:sel.value,history:meshPickHistory.value})
+const meshMenuViewportContext=()=>[host.value?.querySelector('canvas'),mesh.value,objectSelection.value,
+  paneKey.value,maxViewport.value,localTarget.value,camera.value,projection.value,shading.value,xray.value,tool.value]
+function sameMeshMenuViewport(captured){
+  return meshMenuViewportContext().every((value,i)=>value===captured[i])
+}
+function meshMenuCanDispatch(){
+  return !menubarValue.value&&!modelingMenu.value&&!objectContextRequest.value&&!wirePreviewOwner.value&&
+    !pointerMenuConflict('mesh-menu')&&!modePieModalPresent(false,'mesh-menu')&&!vp?.hasGrab()
+}
+function runMeshMenu(action){
+  if(pendingMeshMenu||!['mesh','compact'].includes(modelingMenu.value)||pointerMenuConflict('mesh-menu'))return
+  const intent=captureMeshMenuIntent(liveMeshMenuScope(),meshMenuInputs.value,action)
+  const context=meshMenuViewportContext(),canvas=context[0]
+  if(!intent||!canvas?.isConnected)return
+  const pending={intent,context}
+  pendingMeshMenu=pending
+  closingMeshMenu=true
+  returnViewportFocus=false
+  modelingMenu.value=''
+  nextTick(()=>{
+    if(pendingMeshMenu!==pending)return
+    try{
+      if(!canvas.isConnected||!sameMeshMenuViewport(context)||!meshMenuCanDispatch())return
+      canvas.focus({preventScroll:true})
+      // Synchronous focus callbacks may change the edit domain, selection,
+      // object, document version, menu owner or even replace the canvas.
+      if(pendingMeshMenu!==pending||canvas.ownerDocument?.activeElement!==canvas||
+          !sameMeshMenuViewport(context)||!meshMenuCanDispatch()||
+          !canDispatchMeshMenuIntent(intent,liveMeshMenuScope(),meshMenuInputs.value))return
+      pendingMeshMenu=null
+      const {id,kind}=intent.action
+      if(id==='merge-target'){openWeld(true,kind);return}
+      if(id==='delete'){openDeletePreview(kind);return}
+      if(id==='hide-unselected-mesh'){meshVisibility('ISOLATE');return}
+      meshMenuInputs.value.catalog.find(item=>item.id===id&&item.enabled===true)?.run()
+    }finally{if(pendingMeshMenu===pending)pendingMeshMenu=null}
+  })
+}
+// Closing or replacing the containing editor invalidates in-flight menu
+// intents. Other top-bar groups keep their own existing dispatch paths.
+watch([display,mode,workspace,localTarget,paneKey,maxViewport,host,mesh,objectSelection,name,
+    vertexGroupDocumentEpoch,()=>state.value?.revision,camera,projection,shading,xray,tool,sel,meshPickHistory],()=>{
+  pendingMeshMenu=null
+  if(['mesh','compact'].includes(modelingMenu.value))modelingMenu.value=''
+},{flush:'sync'})
+watch(modelingMenu,value=>{if(value)closingMeshMenu=false},{flush:'sync'})
+onUnmounted(()=>{pendingMeshMenu=null;closingMeshMenu=false})
+
+const viewportMenus=computed(()=>{
+  const catalog=new Map(opCatalog.value.map(x=>[x.id,x]))
+  return modelingGroups.map(([id,label,ids])=>({id,label,items:ids.flatMap(k=>{
+    const item=catalog.get(k)
+    if(!item)return []
+    // Do not advertise the edge action as enabled from the Face menu or vice versa.
+    const compatible=k!=='extrude'||mode.value===(id==='edge'?'e':'f')
+    return [{...item,enabled:item.enabled&&compatible}]
+  })}))
+})
+watch(display,m=>{if(m!=='edit')modelingMenu.value=''})
+function launchViewportOperation(group,id){
+  const find=()=>viewportMenus.value.find(m=>m.id===group)?.items.find(x=>x.id===id&&x.enabled)
+  if(!find()||display.value!=='edit')return
+  // Immediate Poke/Rotate Edge edits don't open another dialog. Keep the
+  // canvas focused instead of letting Reka focus the menu trigger.
+  if(['poke-faces','rotate-edge-cw','rotate-edge-ccw'].includes(id))returnViewportFocus=true
+  modelingMenu.value=''
+  nextTick(()=>{
+    if(display.value!=='edit')return
+    host.value?.querySelector('canvas')?.focus({preventScroll:true})
+    find()?.run()
+  })
+}
+// In Blender VIEW3D_MT_edit_mesh_context_menu the current selection domain
+// decides the visible column. Like the native menu, opening it is not a pick.
+const meshContextOpen=ref(false),meshContextPoint=shallowRef(null)
+const meshContextGroups={
+  v:['bridge-edge-loops','subdivide-mesh','spin-wire','slide','vertex-bevel','weld','separate','hide-mesh','reveal-mesh','delete'],
+  e:['subdivide-mesh','spin-wire','extrude','bevel','bridge-edge-loops','bridge-rims','loop','dissolve','select-boundary','hide-mesh','reveal-mesh','delete'],
+  f:['bridge-edge-loops','subdivide-mesh','extrude','extrude-normals','individual-extrude','inset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','join-tri-pair','split-faces','normals-outside','normals-flip','hide-mesh','reveal-mesh','delete']
+}
+const extrudeContextOnly=ref(false)
+const meshContextItems=computed(()=>(extrudeContextOnly.value?['extrude','extrude-normals','individual-extrude']:meshContextGroups[mode.value]).flatMap(key=>{
+  const item=opCatalog.value.find(x=>x.id===key)
+  return item?[item]:[]
+}))
+const meshContextTitle=computed(()=>extrudeContextOnly.value?'æŒ¤å‡º Â· Extrude':({v:'é¡¶ç‚¹',e:'è¾¹',f:'é¢'})[mode.value]+' Â· é€‰ä¸­ '+sel.value.length)
+const meshContextStyle=computed(()=>({left:(meshContextPoint.value?.[0]||0)+'px',top:(meshContextPoint.value?.[1]||0)+'px'}))
+function openMeshContext(point,extrudeOnly=false){
+  if(objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||!writable.value||display.value!=='edit'||tool.value!=='select'||inCamera.value||previewing.value||
+      numericTransform.value||insetActive.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||extrudeActive.value||duplicateElementsActive.value||
+      slideVertexActive.value||shadeMenu.value||snapDialog.value||modelingMenu.value||opSearchOpen.value||
+      !Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return false
+  extrudeContextOnly.value=extrudeOnly
+  meshContextPoint.value=point
+  meshContextOpen.value=true
+  return true
+}
+function contextReturnFocus(e){
+  e.preventDefault()
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+}
+function launchMeshContext(id){
+  if(!meshContextOpen.value)return
+  meshContextOpen.value=false
+  nextTick(()=>{
+    if(display.value!=='edit'||!writable.value||inCamera.value||previewing.value)return
+    const op=meshContextItems.value.find(x=>x.id===id&&x.enabled)
+    if(op){
+      host.value?.querySelector('canvas')?.focus({preventScroll:true})
+      op.run()
+    }
+  })
+}
+watch([display,mode,camera,previewing,inCamera],()=>{meshContextOpen.value=false})
+const opSearchResults=computed(()=>menuResults(opCatalog.value,opSearchQuery.value))
+const activeOp=computed(()=>opSearchResults.value[opSearchIndex.value])
+watch(opSearchQuery,()=>{opSearchIndex.value=0},{flush:'sync'})
+watch(opSearchResults,rows=>{if(opSearchIndex.value>=rows.length)opSearchIndex.value=0})
+watch(activeOp,row=>{
+  if(opSearchOpen.value&&row)document.getElementById('os-'+row.id)?.scrollIntoView({block:'nearest'})
+},{flush:'post'})
+
+function openOperatorSearch(){
+  if(gltfExportOpen.value||meshFormatExportOpen.value||refImageDialog.value.open||objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
+      edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
+      addDialog.value||primitiveHeightDraft.value||vp?.hasGrab()||tool.value!=='select')return false
+  opSearchQuery.value='';opSearchIndex.value=0;opSearchOpen.value=true
+  return true
+}
+function launchOperator(id){
+  const item=opCatalog.value.find(row=>row.id===id&&row.enabled)
+  if(!opSearchOpen.value||!item||busy.value)return
+  executingSearch=true
+  opSearchOpen.value=false
+  nextTick(()=>{
+    try{
+      host.value?.querySelector('canvas')?.focus({preventScroll:true})
+      const fresh=opCatalog.value.find(row=>row.id===id&&row.enabled)
+      if(fresh&&!busy.value)fresh.run()
+    }finally{executingSearch=false}
+  })
+}
+function searchMenuKeys(e){
+  if(e.isComposing)return
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault()
+    opSearchIndex.value=stepMenuSelection(opSearchIndex.value,opSearchResults.value.length,e.key==='ArrowDown'?1:-1)
+  }else if(e.key==='Enter'){
+    e.preventDefault()
+    if(activeOp.value)launchOperator(activeOp.value.id)
+  }
+}
+const loopOwnedKeys=[{owner:'modal',modal:'loop',key:'r',ctrlKey:true,repeat:true,action:'hold-loop'}]
+const pointerAddMenu=ref(null),pointerAddRequest=shallowRef(null)
+const allowPointerAdd=computed(()=>['object','edit'].includes(display.value)&&online.value&&!busy.value&&
+  !!state.value&&!previewing.value&&!inCamera.value&&!localTarget.value&&!modelLocked.value&&pendingFrame.value===null&&
+  !numericTransform.value&&['select','move','place'].includes(tool.value)&&
+  (display.value==='object'||writable.value&&!mesh.value?.objectHidden))
+const pointerAddContext=computed(()=>allowPointerAdd.value?JSON.stringify([
+  vertexGroupDocumentEpoch.value,state.value.revision,name.value,workspace.value,display.value,mode.value,tool.value,sel.value
+]):null)
+function cancelPointerAdd(intent){
+  if(pointerAddRequest.value===intent)pointerAddRequest.value=null
+}
+watch(pointerAddContext,key=>{
+  const intent=pointerAddRequest.value
+  if(intent&&intent.key!==key){
+    pointerAddRequest.value=null
+    pointerAddMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function pointerAddModalPresent(excludeCollapse=false,excludeEdge=false,excludeFace=false,excludeDeleteLoop=false,excludeVertex=false,wireOwner=null){
+  const dialog='[role="dialog"][data-state="open"]'+(excludeCollapse?':not(.collapse-wire-dialog)':'')+(excludeDeleteLoop?':not(.delete-edge-loop-dialog)':'')+(wireOwner==='subdivide-mesh'?':not(.subdivide-mesh-dialog)':wireOwner==='bridge-edge-loops'?':not(.bridge-edge-loops-dialog)':wireOwner==='subdivide-wire'?':not(.subdivide-wire-dialog)':wireOwner==='extrude-vertex'?':not(.extrude-vertex-dialog)':'')
+  const menu='[role="menu"][data-state="open"]'+(excludeEdge?':not(.edge-pointer-popup)':'')+(excludeFace?':not(.face-pointer-popup)':'')+(excludeVertex?':not(.vertex-pointer-popup)':'')+(wireOwner==='object-context'?':not(.object-context-popup)':'')+(wireOwner==='uv'?':not(.uv-pointer-popup)':'')
+  return !!globalThis.document?.querySelector(dialog+',[role="alertdialog"][data-state="open"],'+menu)
+}
+// Shared pointer menus never dispatch across another live intent. Evaluate at
+// call time, after the later setup refs are initialized (avoid watcher TDZ).
+function pointerMenuConflict(owner){
+  return gltfExportOpen.value||meshFormatExportOpen.value||owner!=='reference-image'&&refImageDialog.value.open||primitiveHeightDraft.value||objectDeleteOpen.value||owner!=='uv'&&uvPointerRequest.value||owner!=='object-context'&&objectContextRequest.value||!!wirePreviewOwner.value&&owner!==wirePreviewOwner.value||owner!=='delete-loop'&&deleteLoopBusy.value||owner!=='vertex'&&vertexMenuRequest.value||owner!=='edge'&&edgeMenuRequest.value||owner!=='face'&&faceMenuRequest.value||owner!=='add'&&(pointerAddRequest.value||pointerAddMenu.value?.isOpen())||
+    owner!=='view'&&viewPieRequest.value||owner!=='pivot'&&pivotPieRequest.value||
+    owner!=='merge'&&mergeMenuRequest.value||owner!=='delete'&&deleteMenuRequest.value||owner!=='similar'&&similarMenuRequest.value
+}
+function openPointerAdd(e){
+  const canvas=host.value?.querySelector('canvas'),key=pointerAddContext.value
+  if(!canvas||canvas.ownerDocument?.activeElement!==canvas||pointerMenuConflict('add')||pointerAddModalPresent()||
+      !canOpenMeshAdd(e,{mode:display.value,viewport:canvas,blocked:!key||!!vp?.hasGrab()})||
+      pointerAddRequest.value||!pointerAddMenu.value)return false
+  const intent=Object.freeze({key,mode:display.value})
+  // Pointer coordinates position the menu only; shape() keeps native 3D cursor placement.
+  if(!pointerAddMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,mode:intent.mode,request:intent}))return false
+  pointerAddRequest.value=intent
+  menubarValue.value=''
+  return true
+}
+function acceptPointerAdd(kind,intent){
+  if(!intent||pointerAddRequest.value!==intent)return false
+  pointerAddRequest.value=null
+  if(intent.key!==pointerAddContext.value||intent.mode!==display.value||pointerMenuConflict('add')||pointerAddModalPresent()||
+      vp?.hasGrab()||kind==='empty'&&intent.mode==='edit')return false
+  if(['reference-image','background-image'].includes(kind))
+    return intent.mode==='object'&&referenceImageAddAvailable.value&&openReferenceImage('add',kind==='background-image'?'BACKGROUND':'REFERENCE')
+  if(!primitives.some(([key])=>key===kind))return false
+  shape(kind)
+  return true
+}
+
+// MESH43: the native API advertises a gated capability. Only whole,
+ // independently selected open loose-wire paths may reach its native preview.
+const collapseGeneration=ref(0),collapseState=shallowRef(Object.freeze({phase:'idle',stage:''}))
+const collapseOpen=computed(()=>['pending','ready','error'].includes(collapseState.value.phase))
+function collapseLiveState(){
+  return {enabled:state.value?.collapseWireEnabled===true&&canTopologyPreview.value&&
+      !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,
+    mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
+    workspace:workspace.value,generation:collapseGeneration.value,mode:mode.value,ids:sel.value}
+}
+const collapseEligible=computed(()=>collapseEligibility(collapseLiveState()))
+const collapseMenuAvailable=computed(()=>collapseState.value.phase==='idle'&&!!collapseEligible.value)
+function collapseBlocked(){return pointerMenuConflict('collapse')||modePieModalPresent(true)||vp?.hasGrab()}
+function collapsePost(route,body){return api(route,{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+  body:JSON.stringify(body)})}
+const collapseController=createCollapseController({
+  getLive:collapseLiveState,blocked:collapseBlocked,
+  preview:cmd=>collapsePost('/api/preview-collapse',cmd),
+  cancel:cmd=>collapsePost('/api/cancel-collapse',cmd),
+  commit:(cmd,receipt)=>edit(cmd.op,cmd.data,cmd.object,receipt),
+  onState:next=>{
+    const previous=collapseState.value
+    collapseState.value=next
+    if(next.phase==='ready')vp?.weldPreview(next.preview)
+    else if(previous.phase==='ready')vp?.weldPreview(null)
+  },
+  onCommitError:()=>{err.value='å¡Œé™·æäº¤çŠ¶æ€æ— æ³•ç¡®è®¤ï¼Œè¯·æ ¸å¯¹å½“å‰å­˜æ¡£ï¼Œä¸è¦é‡å¤æäº¤ã€‚';status.value='å¡Œé™·ç»“æœéœ€æ ¸éªŒ'}
+})
+function openCollapse(){return collapseController.open()}
+function closeCollapse(){return collapseController.cancel()}
+function interruptCollapse(){collapseGeneration.value++;collapseController.observe()}
+function setCollapseDialog(open){if(!open)closeCollapse()}
+function applyCollapse(captured){return collapseController.apply(captured,true)}
+const collapseCanApply=computed(()=>collapseState.value.phase==='ready'&&sameCollapseScope(collapseState.value.scope,collapseEligible.value))
+
+
+function mergePointerAllowed(scope){
+  return mergeAllowed(scope,{collapse:collapseMenuAvailable.value})
+}
+// M owns a native-style pointer menu. Choosing a row only enters the
+// existing read-only weld preview; Apply remains the sole archive write.
+const mergeMenu=ref(null),mergeMenuRequest=shallowRef(null)
+const mergePopupBlocked=computed(()=>!weldScope.value||collapseOpen.value||deleteLoopBusy.value||weldDialog.value||regionPending.value||
+  pendingFrame.value!==null||insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
+  duplicatePlacement.value||knifeScope.value||proportionalSession.value||meshContextOpen.value||modelingMenu.value||opSearchOpen.value||
+  gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||
+  shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||
+  deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
+  pointerAddRequest.value||viewPieRequest.value||cursorDialog.value||snapDialog.value||deleteDialog.value||dissolveDialog.value)
+function cancelMergeMenu(intent){
+  if(mergeMenuRequest.value===intent)mergeMenuRequest.value=null
+}
+watch([weldScope,mergePopupBlocked,collapseMenuAvailable],([scope,blocked])=>{
+  const intent=mergeMenuRequest.value
+  if(intent&&(blocked||!sameMergeScope(intent.scope,scope)||intent.allowed.join(',')!==mergePointerAllowed(scope).join(','))){
+    mergeMenuRequest.value=null;mergeMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function openMergeMenu(e){
+  const canvas=host.value?.querySelector('canvas'),scope=weldScope.value
+  if(!scope||mergePopupBlocked.value||mergeMenuRequest.value||!mergeMenu.value||pointerMenuConflict('merge')||pointerAddModalPresent()||
+     vp?.hasGrab()||vp?.isCircleSelecting?.()||vp?.isLassoSelecting?.()||!canOpenMergeMenu(e,canvas))return false
+  const intent=Object.freeze({scope,allowed:mergePointerAllowed(scope)})
+  if(!mergeMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,
+    allowed:intent.allowed,collapseEnabled:intent.allowed.includes('COLLAPSE')}))return false
+  mergeMenuRequest.value=intent
+  return true
+}
+async function acceptMergeMenu(kind,intent){
+  if(!intent||mergeMenuRequest.value!==intent)return false
+  // The menu's role=menu DOM node is removed before checking other popups.
+  await nextTick()
+  if(mergeMenuRequest.value!==intent)return false
+  mergeMenuRequest.value=null
+  if(mergePopupBlocked.value||!sameMergeScope(intent.scope,weldScope.value)||
+     !intent.allowed.includes(kind)||!mergePointerAllowed(weldScope.value).includes(kind)||pointerMenuConflict('merge')||pointerAddModalPresent()||
+     vp?.hasGrab()||vp?.isCircleSelecting?.()||vp?.isLassoSelecting?.())return false
+  return kind==='COLLAPSE'?openCollapse():openWeld(true,kind)
+}
+
+// X/Delete opens the native-shaped menu without selecting/converting elements.
+const deleteMenu=ref(null),deleteMenuRequest=shallowRef(null)
+const deleteMenuAllowed=computed(()=>deleteAllowed(deleteScope.value,{dissolveVertices:canDissolveVertices.value,
+  dissolveEdges:canBevel.value,limitedDissolve:canLimitedDissolve.value,edgeLoops:deleteLoopMenuAvailable.value}))
+function cancelDeleteMenu(intent){if(deleteMenuRequest.value===intent)deleteMenuRequest.value=null}
+watch([deleteScope,deleteMenuAllowed],([scope,allowed])=>{
+  const intent=deleteMenuRequest.value
+  if(intent&&(!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
+    deleteMenuRequest.value=null;deleteMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function deleteMenuModalPresent(){
+  // Reuse the broad call-time mode fallback guard (includes unmounted Reka
+  // dialogs/gestures), and check every peer pointer request, including view.
+  return pointerMenuConflict('delete')||modePieModalPresent()||vp?.hasGrab()
+}
+function openDeleteMenu(e){
+  const canvas=host.value?.querySelector('canvas'),scope=deleteScope.value
+  if(!canOpenDeleteMenu(e,canvas)||deleteMenuRequest.value||deleteMenuModalPresent())return false
+  // Object-mode X/Delete is a different Blender operator, not mesh.delete.
+  if(display.value==='object'){
+    if(busy.value||previewing.value)return false
+    if(state.value?.objectDeleteEnabled===true){
+      if(!openObjectDelete())status.value='è¯·é€‰æ‹©å¯åˆ é™¤çš„å•ä¸ªæœ¬åœ°ç½‘æ ¼ï¼›æœªä¿®æ”¹é¡¹ç›®'
+    }else status.value='ç‰©ä½“åˆ é™¤å·²åœç”¨æˆ–å½“å‰åç«¯ä¸æ”¯æŒï¼›æœªä¿®æ”¹é¡¹ç›®'
+    return true
+  }
+  if(!scope||!deleteMenuAllowed.value.length||!deleteMenu.value)return false
+  const intent=Object.freeze({scope,allowed:[...deleteMenuAllowed.value]})
+  if(!deleteMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,allowed:intent.allowed}))return false
+  deleteMenuRequest.value=intent
+  return true
+}
+async function acceptDeleteMenu(kind,intent){
+  if(!intent||deleteMenuRequest.value!==intent)return false
+  // The menu's role=menu DOM node needs to be removed before the modal check.
+  await nextTick()
+  if(deleteMenuRequest.value!==intent)return false
+  deleteMenuRequest.value=null
+  if(deleteMenuModalPresent()||!sameDeleteScope(intent.scope,deleteScope.value)||
+     !intent.allowed.includes(kind)||!deleteMenuAllowed.value.includes(kind))return false
+  if(kind==='dissolve-vertices')return openDissolveVertices()
+  if(kind==='dissolve-edges')return openDissolve()
+  if(kind==='limited-dissolve')return openLimitedDissolve()
+  if(kind==='edge-loops')return openDeleteLoop()
+  return openDeletePreview(kind)
+}
+
+// Shift+G is contextual Select Similar; existing Web selectors are read-only.
+// The current selection is not transformed or recomputed until choosing a row.
+const similarMenu=ref(null),similarMenuRequest=shallowRef(null)
+const similarScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.value&&!mesh.value?.objectHidden,
+  mesh:mesh.value,object:name.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
+  workspace:workspace.value,localTarget:localTarget.value,objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const similarMenuAllowed=computed(()=>similarAllowed(similarScope.value,{vertexNormal:canSelectNativeVertexNormal.value,vertexFaces:canSelectNativeVertexCount.value,vertexEdges:canSelectNativeVertexCount.value,vertexCrease:canSelectNativeVertexCount.value,vertexGroups:canSelectNativeVertexCount.value,edgeMetric:canSelectNativeEdgeLength.value,edgeLength:canSelectNativeEdgeLength.value,
+  edgeFaceCount:canSelectNativeEdgeFaceCount.value,edgeFaceAngle:canSelectNativeEdgeLength.value,edgeCrease:canSelectNativeEdgeAttribute.value,edgeBevel:canSelectNativeEdgeAttribute.value,edgeSeam:canSelectNativeEdgeAttribute.value,edgeSharp:canSelectNativeEdgeAttribute.value,edgeFreestyle:canSelectNativeEdgeFreestyle.value,faceMetric:canSelectNativeArea.value,faceArea:canSelectNativeArea.value,faceSides:canSelectNativeFaceSides.value,facePerimeter:canSelectNativeArea.value,faceMaterial:canSelectMaterial.value,faceSmooth:canSelectNativeFaceSmooth.value,faceFreestyle:canSelectNativeFaceFreestyle.value,faceRegions:canSelectNativeFaceRegions.value,faceCoplanar:canSelectNativeArea.value}))
+function cancelSimilarMenu(intent){if(similarMenuRequest.value===intent)similarMenuRequest.value=null}
+watch([similarScope,similarMenuAllowed],([scope,allowed])=>{
+  const intent=similarMenuRequest.value
+  if(intent&&(!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
+    similarMenuRequest.value=null;similarMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function similarMenuModalPresent(){
+  return pointerMenuConflict('similar')||modePieModalPresent()||vp?.hasGrab()
+}
+function openSimilarMenu(e){
+  const canvas=host.value?.querySelector('canvas'),scope=similarScope.value
+  if(!scope||!canOpenSimilarMenu(e,canvas)||similarMenuRequest.value||similarMenuModalPresent()||!similarMenu.value)return false
+  const intent=Object.freeze({scope,allowed:[...similarMenuAllowed.value]})
+  if(!similarMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,
+    request:intent,mode:scope.mode,allowed:intent.allowed}))return false
+  similarMenuRequest.value=intent
+  return true
+}
+async function acceptSimilarMenu(kind,intent){
+  if(!intent||similarMenuRequest.value!==intent)return false
+  await nextTick()
+  if(similarMenuRequest.value!==intent)return false
+  similarMenuRequest.value=null
+  if(similarMenuModalPresent()||!sameDeleteScope(intent.scope,similarScope.value)||
+     !intent.allowed.includes(kind)||!similarMenuAllowed.value.includes(kind))return false
+  if(kind==='EDGE_LENGTH')return openSimilarEdgeLength()
+  if(kind==='EDGE_DIR')return openSimilarEdgeDirection()
+  if(kind==='EDGE_FACES')return openSimilarEdgeFaceCount()
+  if(kind==='EDGE_FACE_ANGLE')return openSimilarFaceMetric('EDGE_FACE_ANGLE')
+  if(kind==='EDGE_CREASE')return openSimilarFaceMetric('EDGE_CREASE')
+  if(kind==='EDGE_BEVEL')return openSimilarFaceMetric('EDGE_BEVEL')
+  if(kind==='EDGE_SEAM')return selectSimilarEdgeSeam()
+  if(kind==='EDGE_SHARP')return selectSimilarEdgeSharpness()
+  if(kind==='EDGE_FREESTYLE')return selectSimilarEdgeFreestyle()
+  if(kind==='VERT_NORMAL')return openSimilarFaceMetric('VERT_NORMAL')
+  if(kind==='VERT_FACES')return openSimilarFaceMetric('VERT_FACES')
+  if(kind==='VERT_EDGES')return openSimilarFaceMetric('VERT_EDGES')
+  if(kind==='VERT_CREASE')return openSimilarFaceMetric('VERT_CREASE')
+  if(kind==='VERT_GROUPS')return selectSimilarVertexGroups()
+  if(kind==='FACE_MATERIAL')return selectBySimilarMaterial()
+  if(kind==='FACE_SMOOTH')return selectSimilarFaceSmooth()
+  if(kind==='FACE_REGIONS')return selectSimilarFaceRegions()
+  if(kind==='FACE_FREESTYLE')return selectSimilarFaceFreestyle()
+  if(kind==='FACE_AREA')return openSimilarFaceMetric('AREA')
+  if(kind==='FACE_SIDES')return openSimilarFaceMetric('SIDES')
+  if(kind==='FACE_PERIMETER')return openSimilarFaceMetric('PERIMETER')
+  if(kind==='FACE_NORMAL')return openSimilarFaceMetric('NORMAL')
+  if(kind==='FACE_COPLANAR')return openSimilarFaceMetric('COPLANAR')
+  return false
+}
+
+watch([shortestPathEligible,vertexGroupDocumentEpoch,meshContextOpen,modelingMenu,opSearchOpen],()=>{
+  shortestPathEpoch++
+},{flush:'sync'})
+onUnmounted(()=>{shortestPathEpoch++})
+
+function knifeLiveState(){
+  const contextBlock=knifeContextBlock(state.value,name.value,operandWire.value)
+  return {object:name.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,mesh:mesh.value,contextBlock,
+    enabled:!contextBlock&&writable.value&&display.value==='edit'&&(tool.value==='select'||tool.value==='knife')&&
+      !modelLocked.value&&!mesh.value?.objectHidden&&shading.value==='SOLID'&&!xray.value&&
+      !previewing.value&&!inCamera.value&&!localTarget.value&&pendingFrame.value===null&&!vp?.hasGrab()&&
+      !insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&!duplicatePlacement.value&&
+      !duplicateElementsActive.value&&!numericTransform.value&&!meshContextOpen.value&&!opSearchOpen.value&&
+      !regionPending.value}
+}
+const knifeCanStart=computed(()=>!!captureKnifeScope(knifeLiveState())&&!knifeScope.value&&tool.value==='select')
+// The native toolbar groups Knife and Bisect. Bisect's existing operator
+// only exposes a local-axis numeric command, not a viewport drag gesture.
+const knifeGroupMenuEnabled=computed(()=>bisectLiveState().enabled&&!bisectOpen.value)
+const knifeToolLabel=computed(()=>mesh.value?.knifeFoldedPathBlock===null||mesh.value?.knifePathBlock===null?'åˆ‡å‰² Knifeï¼ˆKï¼‰':'å•é¢åˆ‡å‰² Knifeï¼ˆKï¼‰')
+const knifeToolReason=computed(()=>mesh.value?.knifeBlock??(mesh.value?.knifeFoldedPathBlock===null?'Knifeï¼šåŒé¢ã€å…±é¢æˆ–å—é™æŠ˜é¢ Â· K':
+  mesh.value?.knifePathBlock===null?'Knifeï¼šä¸¤ä¸ªå¯è§è¾¹ç•Œç‚¹ï¼Œå•é¢æˆ– 2â€“8 ä¸ªè¿ç»­å…±é¢å‡¸é¢ Â· K':
+  'å•é¢åˆ‡å‰² Knifeï¼šåŒä¸€å¯è§ä¸¥æ ¼å‡¸å¹³é¢çš„ä¸¤ä¸ªè¾¹ç•Œç‚¹ Â· K'))
+const bisectGroupReason=computed(()=>bisectEligible.value?'åŸç”Ÿå±€éƒ¨è½´å¹³åˆ†ï¼šæ•°å€¼ç¡®è®¤æ‰å†™å…¥ï¼Œæš‚æ— æ‹–çº¿é¢„è§ˆ':mesh.value?.bisectBlock??'åœ¨é¢æ¨¡å¼å…¨é€‰å•ä¸€å‡¸é—­å£³åå¯å¹³åˆ†')
+function runKnifeBisectGroup(id){
+  if(knifeModalPresent())return
+  if(id==='knife'&&knifeCanStart.value)return startKnife()
+  if(id==='bisect'&&knifeGroupMenuEnabled.value&&bisectEligible.value)return openBisect()
+}
+function knifeModalPresent(){
+  return individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||!!globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]')
+}
+function startKnife(){
+  if(!vp||knifeScope.value||tool.value!=='select'||knifeModalPresent())return
+  const live=knifeLiveState(),captured=captureKnifeScope(live)
+  if(!captured){
+    status.value=live.mesh?.knifeBlock||live.contextBlock||'å•é¢åˆ‡å‰²éœ€åœ¨å¯å†™åŸå§‹ç½‘æ ¼çš„ç¼–è¾‘æ¨¡å¼å’Œå®å¿ƒè§†å£å¯åŠ¨ï¼›å…³é—­ X-Rayã€‚'
+    return
+  }
+  const reason=vp.beginKnife()
+  if(reason){status.value=reason;return}
+  tool.value='knife';knifeScope.value=captured
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+}
+function stopKnife(reason='å·²å–æ¶ˆ Knife åˆ‡å‰²ï¼Œæœªå†™å…¥å­˜æ¡£ã€‚'){
+  if(!knifeScope.value)return
+  knifeScope.value=null;vp?.clearKnife()
+  if(tool.value==='knife')tool.value='select'
+  status.value=reason
+}
+function knifeOutside(event){
+  if(knifeScope.value&&event.target!==host.value?.querySelector('canvas'))stopKnife()
+}
+function knifeBlur(){if(knifeScope.value)stopKnife()}
+async function writeKnife(payload){
+  const scope=knifeScope.value
+  const request=!knifeModalPresent()&&(Array.isArray(payload?.faces)
+    ?(payload.points?.length>2?knifeFoldedCommand(scope,knifeLiveState(),payload):knifePathCommand(scope,knifeLiveState(),payload))
+    :knifeCommand(scope,knifeLiveState(),payload))
+  stopKnife(request?'æ­£åœ¨å†™å…¥åŸç”Ÿåˆ‡è¾¹â€¦':'åŸå§‹ç½‘æ ¼æˆ–ç¼–è¾‘çŠ¶æ€å·²å˜åŒ–ï¼Œæœªå†™å…¥åˆ‡è¾¹ã€‚')
+  if(request)await edit(request.op,request.data,request.object,scope)
+}
+
+function keyboard(e){
+  if(gltfExportOpen.value||meshFormatExportOpen.value||vp?.isQuadView?.())return
+  if(shapeCageOwner&&e.target===host.value?.querySelector('canvas')){
+    if(e.code==='Escape'){e.preventDefault();stopShapeCage();return}
+    if((e.ctrlKey||e.metaKey)&&['KeyZ','KeyY'].includes(e.code))stopShapeCage()
+    else if(!e.code.startsWith('Numpad')){e.preventDefault();status.value='å½¢æ€é”®åŸå§‹ç¬¼ï¼šç‚¹é€‰åŸå§‹ç´¢å¼•ååœ¨å±æ€§ä¸­è¾“å…¥å±€éƒ¨åæ ‡ï¼ŒEsc é€€å‡º';return}
+  }
+  if(collapseOpen.value||deleteLoopBusy.value||wirePreviewOwner.value)return
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229||uvPointerRequest.value||objectDeleteOpen.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||objectContextRequest.value)return
+  const keyContext=getKeyboardContext(e)
+  if(keyContext.region==='uv-plane')return
+  if(['text','control','popup'].includes(keyContext.focus))return
+  if(cubePlacementIntent.value&&e.target===host.value?.querySelector('canvas')){
+    e.preventDefault()
+    if(e.code==='Escape')cancelCubePlacement()
+    return
+  }
+  if(outsetOpen.value||globalThis.document?.querySelector('.outset-dialog[data-state="open"]'))return
+  if(degenerateDissolveOpen.value||globalThis.document?.querySelector('.degenerate-dissolve-dialog[data-state="open"]'))return
+  // These edit shortcuts belong to the focused main 3D canvas, not to every
+  // canvas or the window. Apply before modal routing so another region's number
+  // keystrokes cannot leak into a staged transform either.
+  // Camera keypad and Local View belong to the same focused region.
+  if(['KeyF','KeyG','Digit1','Digit2','Digit3','Tab'].includes(e.code)||
+      /^(?:Numpad[0-9]|NumpadDecimal|NumpadDivide)$/.test(e.code)){
+    const canvas=host.value?.querySelector('canvas')
+    if(!canvas||e.target!==canvas||canvas.ownerDocument?.activeElement!==canvas||
+        globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'))return
+  }
+  // A freshly mounted Reka dialog owns keyboard input even before focus moves.
+  if(shrinkFattenOpen.value||globalThis.document?.querySelector('.shrink-fatten-dialog[data-state="open"]'))return
+  if(vp?.isLassoSelecting()||tool.value==='lasso'){
+    if(e.target===host.value?.querySelector('canvas')){
+      if(e.code==='Escape'){e.preventDefault();cancelLassoTool()}
+      else if(e.code==='Tab')cancelLassoTool()
+      else e.preventDefault()
+    }
+    return
+  }
+  if(vp?.isCircleSelecting()){if(e.target.matches('canvas')){e.preventDefault();vp.circleSelectKey(e)}return}
+  if(proportionalSession.value){
+    if(proportionalSession.value.phase!=='COMMITTING'&&!vp?.checkProportionalViewGuard()){if(e.target.matches('canvas'))e.preventDefault();return}
+    if(e.code==='Escape'){e.preventDefault();proportionalController.cancel('escape');return}
+    if(e.code==='PageUp'||e.code==='PageDown'){e.preventDefault();changeProportionalRadius(nextProportionalRadius(proportionalRadius.value,e.code==='PageUp'?1:-1));return}
+    if(proportionalSession.value.phase==='READY'&&vp?.grabKey(e)){e.preventDefault();return}
+    if(e.code==='Enter'||e.code==='NumpadEnter'||e.target.matches('canvas'))e.preventDefault()
+    return
+  }
+  if(knifeScope.value){
+    if(e.code==='Tab'){stopKnife();return}
+    if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target===host.value?.querySelector('canvas')){
+      if(e.code==='Escape'){e.preventDefault();stopKnife();return}
+      if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat)vp?.confirmKnife();return}
+    }
+    return
+  }
+  if(areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||uvSmartOpen.value||uvProjectionOpen.value||uvLightmapOpen.value||uvViewProjectOpen.value||uvFollowOpen.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value)return
+  if(duplicatePlacement.value){e.preventDefault();duplicatePlacementKey(e);return}
+  if(extrudeGesture.value){e.preventDefault();extrudeKey(e);return}
+  if(insetGesture.value){e.preventDefault();insetKey(e);return}
+  if(slideVertexGesture.value){
+    e.preventDefault()
+    if(e.code==='Escape')cancelVertexSlide()
+    if((e.code==='Enter'||e.code==='NumpadEnter')&&!e.repeat)applySlideVertex()
+    return
+  }
+  if(bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||meshFormatExportOpen.value||gltfExportOpen.value||opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value)return
+  if(e.code==='F3'&&!e.shiftKey&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&
+      !e.target.closest('input,select,textarea,[role="dialog"]')&&openOperatorSearch()){
+    e.preventDefault();return
+  }
+  if(edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value)return
+  if(numericTransform.value&&!e.target.closest('input,select,textarea,[role="menu"],[role="dialog"]')){if(numericTransformKey(e))e.preventDefault();return}
+  const keypadPan=e.target.matches('canvas')&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
+    ['Numpad2','Numpad4','Numpad6','Numpad8'].includes(e.code)
+  const keypadRoll=e.target.matches('canvas')&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&
+    ['Numpad4','Numpad6'].includes(e.code)
+  if(e.repeat&&e.target.matches('canvas')&&['KeyS','KeyO'].includes(e.code)&&e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();return}
+  if(e.target.closest('input,select,textarea,[role="menu"],[role="dialog"]')||e.repeat&&!(keypadPan||keypadRoll))return
+  if(e.code==='KeyK'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&
+    e.target===host.value?.querySelector('canvas')&&display.value==='edit'&&mesh.value?.knifeBlock!==undefined){
+    e.preventDefault();startKnife();return
+  }
+  const k=e.key.toLowerCase()
+  const wantsOpen=e.target.matches('canvas')&&blendOpenKey(e)
+  if(wantsOpen){
+    e.preventDefault()
+    if(!online.value||busy.value||previewing.value||inCamera.value||vp?.hasGrab()||tool.value==='loop'||tool.value==='box'){
+      status.value='è¯·å…ˆç»“æŸå½“å‰æ“ä½œå¹¶å›åˆ°å­˜æ¡£å¸§ï¼Œå†æ‰“å¼€ .blend'
+      return
+    }
+    filePicker.value?.click()
+    return
+  }
+  const nativeFileKey=e.target.matches('canvas')?blendSaveKey(e):null
+  if(nativeFileKey){
+    e.preventDefault()
+    if(!online.value||busy.value||previewing.value||inCamera.value||vp?.hasGrab()||tool.value==='loop'||tool.value==='box'){
+      status.value='è¯·å…ˆç»“æŸå½“å‰æ“ä½œå¹¶å›åˆ°å­˜æ¡£å¸§ï¼Œå†ä¸‹è½½ .blend'
+      return
+    }
+    if(nativeFileKey==='named')openNamedBlend()
+    else downloadBlend()
+    return
+  }
+  if(tool.value==='loop'&&e.target.matches('canvas')){
+    // A second Ctrl+R is owned by the existing cut, not the browser.
+    if(routeShortcut(e,{...keyContext,modal:'loop'},loopOwnedKeys).preventDefault){e.preventDefault();return}
+    // Keep the whole gesture modal: unrelated edit/workspace shortcuts must
+    // never replace a live cut or cause an unrelated native write.
+    if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey){
+      if(e.code==='Escape'){e.preventDefault();cancelCut();return}
+      if(vp?.loopSlideNumberKey(e)){e.preventDefault();return}
+      if(e.code==='Enter'||e.code==='NumpadEnter'){
+        e.preventDefault()
+        if(!vp?.confirmLoop())status.value='å…ˆæ‚¬åœåœ¨å¯ç¯åˆ‡çš„å››è¾¹é¢èµ·å§‹è¾¹ï¼Œæœªå†™å…¥å­˜æ¡£'
+        return
+      }
+      const amount={PageUp:1,PageDown:-1,NumpadAdd:1,NumpadSubtract:-1}[e.code]
+      if(amount&&vp?.changeLoopCuts(amount)){e.preventDefault();return}
+      if(/^[1-4]$/.test(k)&&vp?.changeLoopCuts(Number(k),true)){e.preventDefault();return}
+    }
+    // Leave browser focus and reserved shortcuts alone, but don't run
+    // further Blender Link shortcut dispatch while the ring is staged.
+    return
+  }
+  if(e.code==='Escape'&&vp?.cancelTransformDrag()){e.preventDefault();return}
+  if(vp?.grabKey(e)){e.preventDefault();return}
+  if(e.code==='Period'){
+    if(openPivotPie(e))e.preventDefault()
+    return
+  }
+  if(e.code==='Backquote'){
+    if(openViewPie(e))e.preventDefault()
+    return
+  }
+  if(e.code==='Space'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
+      e.target.matches('canvas')&&toggleMaxViewport()){
+    e.preventDefault();return
+  }
+  if(e.code==='Home'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&frameAllMeshes()){e.preventDefault();return}
+  if(e.code==='NumpadDivide'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&toggleLocalView()){e.preventDefault();return}
+  if(e.code==='Numpad0'&&!e.altKey&&!e.metaKey&&!e.ctrlKey){e.preventDefault();toggleSceneCamera();return}
+  if(inCamera.value&&e.code==='Escape'){e.preventDefault();leaveSceneCamera();return}
+  if(inCamera.value&&!(e.code.startsWith('Numpad')&&!['Numpad2','Numpad4','Numpad6','Numpad8','NumpadDecimal'].includes(e.code)))return
+  if(keypadPan||keypadRoll){
+    if(!previewing.value&&!busy.value&&tool.value!=='box'&&
+       (keypadPan?vp?.stepPan(e.code):vp?.stepRoll(e.code)))e.preventDefault()
+    return
+  }
+
+  if(e.code==='KeyB'&&e.ctrlKey&&e.shiftKey&&!e.altKey&&!e.metaKey&&e.target===host.value?.querySelector('canvas')&&display.value==='edit'&&mode.value==='v'){
+    e.preventDefault()
+    if(!openVertexBevel())status.value=vertexBevelEligible.value.reason??'å½“å‰æ— æ³•å¼€å§‹é¡¶ç‚¹å€’è§’'
+    return
+  }
+  if(k==='b'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openInset(e.target,true,'bevel_edge')){e.preventDefault();return}
+  if(e.code==='KeyU'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
+    if(openUvPointerMenu(e))e.preventDefault()
+    return
+  }
+  if(e.code==='KeyE'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
+    if(openEdgeMenu(e))e.preventDefault()
+    return
+  }
+  if(e.code==='KeyF'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
+    if(openFaceMenu(e))e.preventDefault()
+    return
+  }
+  if(e.code==='KeyV'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
+    if(openVertexMenu(e))e.preventDefault()
+    return
+  }
+  if(e.code==='KeyG'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    if(openSimilarMenu(e))e.preventDefault()
+    return
+  }
+  if(['KeyX','Delete'].includes(e.code)&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey){
+    if(openDeleteMenu(e))e.preventDefault()
+    return
+  }
+  if((e.code==='NumpadAdd'||e.code==='NumpadSubtract')&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
+     e.target.matches('canvas')&&display.value==='edit'){
+    e.preventDefault()
+    selectRegion(e.code==='NumpadAdd'?'MORE':'LESS')
+    return
+  }
+  if(e.code==='KeyL'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    if(selectHoveredLinked(e))e.preventDefault()
+    return
+  }
+  if(k==='l'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&selectLinkedMesh()){
+    e.preventDefault();return
+  }
+  if(k==='h'&&display.value==='object'&&e.shiftKey&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&e.target.matches('canvas')&&hideUnselectedObjects()){e.preventDefault();return}
+  if(k==='h'&&display.value==='object'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&revealHiddenObjects()){e.preventDefault();return}
+  if(k==='h'&&display.value==='object'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.target.matches('canvas')&&hideSelectedObjects()){e.preventDefault();return}
+  if(k==='h'&&!e.ctrlKey&&!e.metaKey&&!(e.altKey&&e.shiftKey)&&e.target.matches('canvas')&&
+     meshVisibility(e.altKey?'REVEAL':e.shiftKey?'ISOLATE':'HIDE')){e.preventDefault();return}
+  if(e.code==='KeyE'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target===host.value?.querySelector('canvas')&&display.value==='edit'&&mode.value==='f'){
+    const rect=e.target.getBoundingClientRect()
+    if(openMeshContext([snapPointer?snapPointer.x-rect.left:rect.width/2,snapPointer?snapPointer.y-rect.top:rect.height/2],true)){e.preventDefault();return}
+  }
+  if((k==='n'||k==='t')&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&
+     toggleViewportRegion(k==='n'?'sidebar':'toolbar')){e.preventDefault();return}
+  if(e.code==='KeyN'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openRecalcNormals()){e.preventDefault();return}
+  if(k==='f2'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openRename()){e.preventDefault();return}
+  if(e.code==='KeyD'&&e.altKey&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&e.target.matches('canvas')&&openDuplicate(true,true)){e.preventDefault();return}
+  if(k==='j'&&e.altKey&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&e.target.matches('canvas')&&openJoinTriPair()){e.preventDefault();return}
+  if(k==='t'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openTriangulateFaces()){e.preventDefault();return}
+  if(k==='y'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSplitFaces()){e.preventDefault();return}
+  if(k==='d'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&(display.value==='edit'?openDuplicateElements(true):openDuplicate(false,true))){e.preventDefault();return}
+  if(e.code==='KeyA'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openApplyTransform()){e.preventDefault();return}
+  if(k==='j'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openJoin()){e.preventDefault();return}
+  if(k==='p'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSeparate()){e.preventDefault();return}
+  if(k==='v'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSlideVertex(true)){e.preventDefault();return}
+  if(e.code==='KeyM'){
+    if(openMergeMenu(e))e.preventDefault()
+    return
+  }
+  if(k==='i'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openInset(e.target,true)){e.preventDefault();return}
+  if(e.code==='KeyS'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&
+      e.target===host.value?.querySelector('canvas')&&display.value==='edit'&&mesh.value?.shrinkFattenBlock!==undefined){
+    e.preventDefault()
+    if(!openShrinkFatten())status.value=shrinkFattenEligible.value.reason??'è¯·å…ˆç»“æŸå½“å‰æ“ä½œ'
+    return
+  }
+  if(e.shiftKey&&k==='s'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')&&openSnap()){e.preventDefault();return}
+  if(e.code==='KeyR'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&display.value==='object'&&
+      e.target===host.value?.querySelector('canvas')&&e.target.ownerDocument?.activeElement===e.target){
+    e.preventDefault();startObjectGrab('rotate');return
+  }
+  if(e.code==='KeyS'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&display.value==='object'&&
+      e.target===host.value?.querySelector('canvas')&&e.target.ownerDocument?.activeElement===e.target){
+    e.preventDefault();startObjectGrab('scale');return
+  }
+  if((k==='r'||k==='s')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&startNumericTransform(k==='r'?'rotate':'scale')){e.preventDefault();return}
+  if(e.code==='F9'&&sharpAdjustment.value){e.preventDefault();showSharpAdjustment();return}
+  if(e.code==='F9'&&mirrorAdjustment.value){e.preventDefault();showMirrorAdjustment();return}
+  if(e.code==='F9'&&state.value?.lastEdgeCrease&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey&&!e.repeat){e.preventDefault();openLastEdgeCrease();return}
+  if(e.code==='F9'&&state.value?.lastEdgeBevelWeight&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey&&!e.repeat){e.preventDefault();openLastEdgeBevelWeight();return}
+  if(e.code==='F9'&&state.value?.lastAdd){e.preventDefault();configureLastAdd();return}
+  if(e.shiftKey&&k==='a'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    if(openPointerAdd(e))e.preventDefault()
+    return
+  }
+  if(e.code==='KeyO'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&display.value==='edit'){
+    e.preventDefault()
+    if(e.altKey){if(!busy.value&&!vp?.hasGrab())proportionalConnected.value=!proportionalConnected.value}
+    else toggleProportional()
+    return
+  }
+  if(e.code==='KeyG'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&display.value==='object'){
+    e.preventDefault();startObjectGrab();return
+  }
+  if(e.code==='KeyG'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&display.value==='edit'&&
+      writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&tool.value!=='loop'&&tool.value!=='box'){
+    if(startProportionalGrab()||vp?.beginGrab()){e.preventDefault();return}
+  }
+  if(e.code==='Numpad9'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.target.matches('canvas')){
+    if(!inCamera.value&&!previewing.value&&!busy.value&&tool.value!=='box'&&vp?.stepOpposite())e.preventDefault()
+    return
+  }
+  if(e.code.startsWith('Numpad')&&!e.altKey&&!e.metaKey){
+    const preset={Numpad1:e.ctrlKey?'back':'front',Numpad3:e.ctrlKey?'left':'side',Numpad7:e.ctrlKey?'bottom':'top'}
+    if(preset[e.code]){
+      if(e.shiftKey){
+        if(!e.target.matches('canvas'))return
+        e.preventDefault()
+        if(previewing.value||inCamera.value||busy.value||tool.value==='box'||tool.value==='loop')return
+        if(display.value!=='object'||!objectPicked.value||!vp?.alignActiveView(preset[e.code])){
+          status.value='å±€éƒ¨è½´å¯¹é½éœ€è¦ç‰©ä½“æ¨¡å¼ä¸‹å•é€‰æ™®é€šç½‘æ ¼ï¼ˆæ— åå°„æˆ–å‰ªåˆ‡ï¼‰';return
+        }
+        status.value='å·²å¯¹é½ '+name.value+' å±€éƒ¨è½´ Â· æœªå†™å…¥å­˜æ¡£'
+        return
+      }
+      e.preventDefault();setCam(preset[e.code]);return
+    }
+    if(e.code==='Numpad5'){e.preventDefault();toggleProjection();return}
+    if(e.code==='NumpadDecimal'){e.preventDefault();frameSelectedMeshes();return}
+    if(['Numpad2','Numpad4','Numpad6','Numpad8'].includes(e.code)&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();vp?.stepOrbit(e.code);return}
+  }
+  if(e.code==='Tab'){
+    if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
+      if(openModePie(e))e.preventDefault()
+      return
+    }
+    if(!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!busy.value&&!previewing.value&&
+        tool.value!=='box'&&(display.value==='edit'||objectPicked.value)){
+      e.preventDefault();setDisplay(display.value==='edit'?'object':'edit')
+    }
+    return
+  }
+  if(k==='z'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openShadeMenu(e.target)){e.preventDefault();return}
+  if(e.altKey&&k==='z'&&e.target.matches('canvas')){e.preventDefault();xray.value=!xray.value;return}
+  if(e.code==='KeyC'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.target.matches('canvas')){e.preventDefault();if(!startCircleSelect())status.value='åˆ·é€‰ C ä»…æ”¯æŒæ™®é€šç½‘æ ¼ã€å®å¿ƒè§†å›¾å’Œå®Œæ•´åœºæ™¯èŒƒå›´';return}
+  if(k==='b'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.matches('canvas')){e.preventDefault();boxTool();return}
+  if(e.code==='KeyR'&&e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&
+      e.target===host.value?.querySelector('canvas')&&e.target.ownerDocument?.activeElement===e.target){
+    // Do not reload the web app from its viewport, but never auto-enter edit mode.
+    e.preventDefault()
+    if(!quickCut())status.value='ç¯åˆ‡éœ€è¦å¯å†™çš„ç¼–è¾‘æ¨¡å¼ç½‘æ ¼'
+    return
+  }
+  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();edit(e.shiftKey?'redo':'undo');return}
+  if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey&&e.code==='KeyI'&&e.target.matches('canvas')&&(display.value==='edit'?invertCurrentMeshSelection():invertCurrentObjectSelection())){e.preventDefault();return}
+  if(e.code==='KeyA'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&(e.altKey?deselectAll():selectAll())){e.preventDefault();return}
+  if(e.code==='KeyS'&&e.shiftKey&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&e.target.matches('canvas')&&display.value==='edit'){
+    e.preventDefault();if(!openSphere())status.value='çƒå½¢åŒ–éœ€è¦é€‰ä¸­å®Œæ•´å¯å†™å‡¸å½¢ã€‚';return
+  }
+  if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(['Digit1','Digit2','Digit3'].includes(e.code)){
+    // Multi-domain/expand selection is not yet supported: never silently
+    // translate a modified stroke into a different single-domain selection.
+    if(!e.shiftKey&&display.value==='edit'&&!busy.value&&!previewing.value&&objectPicked.value&&tool.value!=='box'){
+      e.preventDefault();setMode(modes[Number(e.code.at(-1))-1][0])
+    }
+    return
+  }
+  if(e.code==='KeyE'&&mode.value==='v'&&display.value==='edit'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&!e.repeat){
+    const canvas=host.value?.querySelector('canvas')
+    if(canvas&&e.target===canvas&&canvas.ownerDocument?.activeElement===canvas&&openExtrudeVertex())e.preventDefault()
+    return
+  }
+  if(k==='e'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&openExtrude(true)){e.preventDefault();return}
+  if(k==='j'&&!e.shiftKey&&!e.repeat&&e.target.matches('canvas')&&runConnectVertexPath()){e.preventDefault();return}
+  if(e.code==='KeyF'&&!e.shiftKey&&display.value==='edit'&&writable.value&&!modelLocked.value&&
+      !mesh.value?.objectHidden&&tool.value!=='box'&&mode.value==='v'&&sel.value.length>=2){
+    e.preventDefault();selectedOp('make');return
+  }
+  if(k==='escape'){if(tool.value==='loop')cancelCut();else if(tool.value==='box')cancelBox();else{sel.value=[];tool.value='select'}}
+}
+const materialCreateBindOpen=ref(false),materialCreateBindSession=shallowRef(null)
+const materialCreateBindStale=ref(false),materialCreateBindPending=ref(false)
+const materialCreateBindName=ref(''),materialCreateBindHex=ref(DEFAULT_MATERIAL_CREATE_HEX)
+let materialCreateBindTrigger=null
+function materialCreateBindLiveState(){
+  return {info:objectPicked.value?mesh.value?.materialSlotInfo:null,createBindBlock:mesh.value?.materialSlotCreateBindBlock,
+    object:name.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,display:display.value,
+    faceCount:mesh.value?.count?.[2],workspace:workspace.value,
+    enabled:propTab.value==='material'&&writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&
+      !localTarget.value&&!numericTransform.value&&!insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&
+      !duplicatePlacement.value&&!duplicateElementsActive.value&&!regionPending.value&&!meshContextOpen.value&&
+      !opSearchOpen.value&&!weldDialog.value&&!deleteDialog.value&&pendingFrame.value===null&&!vp?.hasGrab()&&
+      materialPending.value===null&&!materialAssignPending.value&&!materialSlotFacesPending.value&&
+      materialMovePending.value===null&&!materialLinkModePending.value&&!materialEmptyAddPending.value&&
+      !materialAttachOpen.value&&!materialCreateOpen.value&&!materialBindOpen.value&&!materialBindPending.value&&
+      !materialCreateBindPending.value&&!proportionalSession.value&&!knifeScope.value&&tool.value==='select',
+    disabledReason:'å½“å‰å¯¹è±¡ä¸æ»¡è¶³åœ¨æ´»åŠ¨ç©ºæ§½æ–°å»ºæè´¨çš„æ¡ä»¶ã€‚'}
+}
+const materialCreateBindEligible=computed(()=>materialCreateBindEligibility(materialCreateBindLiveState(),readMaterialSlots))
+const materialCreateBindControls=computed(()=>{
+  const block=mesh.value?.materialSlotCreateBindBlock
+  return block===null||typeof block==='string'&&block.trim()?materialCreateBindEligible.value:null
+})
+function watchMaterialCreateBindScope(){
+  watch(materialCreateBindEligible,eligible=>{
+    if(materialCreateBindOpen.value&&!sameMaterialCreateBindScope(materialCreateBindSession.value,eligible.scope))
+      materialCreateBindStale.value=true
+  },{flush:'sync'})
+}
+function openMaterialCreateBind(gesture){
+  if(materialCreateBindOpen.value||globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'))return
+  const eligible=materialCreateBindEligibility(materialCreateBindLiveState(),readMaterialSlots)
+  if(!sameMaterialCreateBindScope(gesture?.scope,eligible.scope))return
+  materialCreateBindTrigger=gesture.trigger
+  materialCreateBindName.value='';materialCreateBindHex.value=DEFAULT_MATERIAL_CREATE_HEX
+  materialCreateBindSession.value=eligible.scope;materialCreateBindStale.value=false;materialCreateBindOpen.value=true
+}
+function returnMaterialCreateBindFocus(event){
+  event.preventDefault()
+  const target=materialCreateBindTrigger?.isConnected&&!materialCreateBindTrigger.disabled?
+    materialCreateBindTrigger:host.value?.querySelector('canvas')
+  materialCreateBindTrigger=null
+  target?.focus({preventScroll:true})
+}
+async function confirmMaterialCreateBind(captured){
+  if(!materialCreateBindOpen.value||captured!==materialCreateBindSession.value)return
+  const materialName=materialCreateBindName.value,hex=materialCreateBindHex.value
+  const request=materialCreateBindCommand({scope:captured,name:materialName,hex},
+    materialCreateBindLiveState(),readMaterialSlots,materialCreateBindStale.value)
+  if(!request)return
+  materialCreateBindOpen.value=false
+  materialCreateBindPending.value=true
+  try{
+    if(await edit(request.op,request.data,request.object)&&captured.epoch===vertexGroupDocumentEpoch.value&&
+      captured.object===name.value){
+      if(matchesMaterialCreateBindReceipt(state.value,captured,materialName,hex,readMaterialSlots)){
+        status.value='å·²æ–°å»º '+materialName+' å¹¶å¡«å…¥æè´¨æ§½ #'+captured.index+' Â· æœªæ›´æ”¹é¢ç´¢å¼•'
+      }else{
+        err.value='å·²æ”¶åˆ°å­˜æ¡£å“åº”ï¼Œä½†æ–°å»ºå¹¶ç»‘å®šæè´¨å›æ‰§ä¸ä¸€è‡´ã€‚è¯·æ ¸å¯¹æ´»åŠ¨æ§½ï¼Œä¸è¦é‡å¤æäº¤ã€‚'
+        status.value='ç©ºæ§½æ–°å»ºæè´¨ç»“æœéœ€æ ¸éªŒ'
+      }
+    }
+  }finally{materialCreateBindPending.value=false}
+}
+
+const materialBindOpen=ref(false),materialBindSession=shallowRef(null),materialBindStale=ref(false),materialBindPending=ref(false)
+const materialBindQuery=ref(''),materialBindSelected=ref(null),materialBindCatalog=shallowRef(null)
+const materialBindRequest=ref(0),materialBindLoading=ref(false),materialBindError=ref(null)
+let materialBindTimer=null,materialBindAbort=null,materialBindTrigger=null
+function materialBindLiveState(){
+  return {info:objectPicked.value?mesh.value?.materialSlotInfo:null,bindBlock:mesh.value?.materialSlotBindBlock,
+    object:name.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,display:display.value,
+    faceCount:mesh.value?.count?.[2],workspace:workspace.value,
+    enabled:propTab.value==='material'&&writable.value&&!modelLocked.value&&!mesh.value?.objectHidden&&
+      !localTarget.value&&!numericTransform.value&&!insetActive.value&&!extrudeActive.value&&!slideVertexActive.value&&
+      !duplicatePlacement.value&&!duplicateElementsActive.value&&!regionPending.value&&!meshContextOpen.value&&
+      !opSearchOpen.value&&!weldDialog.value&&!deleteDialog.value&&pendingFrame.value===null&&!vp?.hasGrab()&&
+      materialPending.value===null&&!materialAssignPending.value&&!materialSlotFacesPending.value&&
+      materialMovePending.value===null&&!materialLinkModePending.value&&!materialEmptyAddPending.value&&
+      !materialBindPending.value&&tool.value==='select',
+    disabledReason:'å½“å‰å¯¹è±¡ä¸æ»¡è¶³ç»‘å®šå·²æœ‰æè´¨çš„æ¡ä»¶ã€‚'}
+}
+const materialBindEligible=computed(()=>materialBindEligibility(materialBindLiveState(),readMaterialSlots))
+const materialBindControls=computed(()=>{
+  const block=mesh.value?.materialSlotBindBlock
+  return block===null||typeof block==='string'&&block.trim()?materialBindEligible.value:null
+})
+function invalidateMaterialBindCatalog(){
+  materialBindRequest.value++
+  if(materialBindTimer!==null)clearTimeout(materialBindTimer)
+  materialBindTimer=null
+  materialBindAbort?.abort();materialBindAbort=null
+  materialBindCatalog.value=null;materialBindSelected.value=null;materialBindLoading.value=false;materialBindError.value=null
+}
+function materialBindRequestCurrent(captured){
+  if(!materialBindOpen.value||materialBindStale.value)return null
+  const live=materialBindEligibility(materialBindLiveState(),readMaterialSlots).scope
+  if(!sameMaterialBindScope(materialBindSession.value,live))return null
+  const now=materialBindRequestContext(live,materialBindRequest.value,materialBindQuery.value)
+  if(!now||now.request!==captured.request||now.q!==captured.q||now.index!==captured.index||
+    now.object!==captured.object||now.revision!==captured.revision||now.epoch!==captured.epoch)return null
+  return now
+}
+function scheduleMaterialBindCatalog(delay=180){
+  invalidateMaterialBindCatalog()
+  if(!materialBindOpen.value||materialBindStale.value)return
+  const live=materialBindEligibility(materialBindLiveState(),readMaterialSlots).scope
+  if(!sameMaterialBindScope(materialBindSession.value,live))return
+  const captured=materialBindRequestContext(live,materialBindRequest.value,materialBindQuery.value)
+  if(!captured)return
+  materialBindLoading.value=true
+  materialBindTimer=setTimeout(async()=>{
+    materialBindTimer=null
+    if(!materialBindRequestCurrent(captured)){
+      if(materialBindRequest.value===captured.request)materialBindLoading.value=false
+      return
+    }
+    const controller=new AbortController();materialBindAbort=controller
+    try{
+      const qp=new URLSearchParams({object:captured.object,revision:String(captured.revision),q:captured.q})
+      const result=await api('/api/material-library-bind?'+qp,{headers:{'X-Modeler-Token':auth},
+        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])})
+      const now=materialBindRequestCurrent(captured)
+      if(!now||controller.signal.aborted)return
+      const checked=readMaterialBindCatalog(result,captured,now)
+      materialBindCatalog.value=checked.catalog;materialBindError.value=checked.reason
+    }catch(e){
+      if(!materialBindRequestCurrent(captured)||controller.signal.aborted)return
+      materialBindError.value=e.message
+      if(e.code===409)materialBindStale.value=true
+    }finally{
+      if(materialBindAbort===controller){materialBindAbort=null;materialBindLoading.value=false}
+    }
+  },delay)
+}
+watch(materialBindEligible,eligible=>{
+  if(materialBindOpen.value&&!materialBindStale.value&&!sameMaterialBindScope(materialBindSession.value,eligible.scope)){
+    materialBindStale.value=true;invalidateMaterialBindCatalog()
+  }
+},{flush:'sync'})
+watch(materialBindQuery,()=>{if(materialBindOpen.value)scheduleMaterialBindCatalog()},{flush:'sync'})
+watch(materialBindOpen,open=>{if(!open)invalidateMaterialBindCatalog()},{flush:'sync'})
+function openMaterialBind(gesture){
+  if(materialBindOpen.value||globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]'))return
+  const eligible=materialBindEligibility(materialBindLiveState(),readMaterialSlots)
+  if(!sameMaterialBindScope(gesture?.scope,eligible.scope))return
+  materialBindTrigger=gesture.trigger
+  materialBindQuery.value='';materialBindSession.value=eligible.scope;materialBindStale.value=false;materialBindOpen.value=true
+  scheduleMaterialBindCatalog(0)
+}
+function returnMaterialBindFocus(event){
+  event.preventDefault()
+  const target=materialBindTrigger?.isConnected&&!materialBindTrigger.disabled?
+    materialBindTrigger:host.value?.querySelector('canvas')
+  materialBindTrigger=null
+  target?.focus({preventScroll:true})
+}
+async function confirmMaterialBind(captured){
+  if(!materialBindOpen.value||materialBindLoading.value||captured!==materialBindSession.value)return
+  const materialName=materialBindSelected.value
+  const live={...materialBindLiveState(),catalogRequest:materialBindRequest.value,query:materialBindQuery.value}
+  const request=materialBindCommand({scope:captured,name:materialName,catalog:materialBindCatalog.value},
+    live,readMaterialSlots,materialBindStale.value)
+  if(!request)return
+  materialBindOpen.value=false
+  materialBindPending.value=true
+  try{
+    if(await edit(request.op,request.data,request.object)&&captured.epoch===vertexGroupDocumentEpoch.value&&
+      captured.object===name.value){
+      if(matchesMaterialBindReceipt(state.value,captured,materialName,readMaterialSlots)){
+        status.value='å·²ç»‘å®š '+materialName+' åˆ°æè´¨æ§½ #'+captured.index+' Â· æœªæ›´æ”¹é¢ç´¢å¼•'
+      }else{
+        err.value='å·²æ”¶åˆ°å­˜æ¡£å“åº”ï¼Œä½†ç»‘å®šæè´¨å›æ‰§ä¸ä¸€è‡´ã€‚è¯·æ ¸å¯¹æ´»åŠ¨æ§½ï¼Œä¸è¦é‡å¤æäº¤ã€‚'
+        status.value='æè´¨æ§½ç»‘å®šç»“æœéœ€æ ¸éªŒ'
+      }
+    }
+  }finally{materialBindPending.value=false}
+}
+
+const proportionalOn=ref(false),proportionalConnected=ref(false),proportionalRadius=ref(1)
+function proportionalLive(){
+  return {enabled:writable.value&&!modelLocked.value&&!localTarget.value&&!numericTransform.value&&!insetActive.value&&
+    !extrudeActive.value&&!slideVertexActive.value&&!duplicateElementsActive.value&&!regionPending.value&&
+    !knifeScope.value&&pendingFrame.value===null&&!meshContextOpen.value&&tool.value==='select',
+    proportionalMoveBlock:mesh.value?.proportionalMoveBlock,display:display.value,mode:mode.value,
+    epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,
+    ids:[...sel.value],vertexCount:mesh.value?.vertices?.length,
+    viewKey:[workspace.value,camera.value,projection.value,maxViewport.value].join(':')}
+}
+const proportionalAvailability=computed(()=>proportionalScope(proportionalLive()))
+const proportionalReason=computed(()=>typeof mesh.value?.proportionalMoveBlock==='string'?mesh.value.proportionalMoveBlock:
+  !proportionalAvailability.value?'æ¯”ä¾‹ G ä»…æ”¯æŒå•ä¸ªå¯å†™åŸå§‹ç½‘æ ¼çš„é¡¶ç‚¹é€‰æ‹©ã€‚':'Smooth åŸç”Ÿæƒé‡é¢„è§ˆï¼ˆè¿‘ä¼¼å‡ ä½•ï¼‰ï¼Œç¡®è®¤åç”± Blender çœŸæ­£ç§»åŠ¨ã€‚')
+const proportionalController=createProportionalSession({getLive:proportionalLive,
+  read:body=>api('/api/proportional-preview',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    body:JSON.stringify(body),signal:AbortSignal.timeout(15000)}),
+  onState:job=>{
+    proportionalSession.value=job
+    if(!job){vp?.clearProportionalViewGuard();return}
+    if(job.phase!=='COMMITTING'&&!vp?.checkProportionalViewGuard()){proportionalController.cancel('viewport-changed');return}
+    if(job.phase==='READY'){
+      if(vp?.hasProportionalGrab())vp.setProportionalWeights(job.weights,job.settings.radius)
+      else if(!vp?.beginGrab({weights:job.weights,radius:job.settings.radius})){
+        proportionalController.cancel('è§†å£å·²å˜åŒ–ï¼Œæœªå¼€å§‹æ¯”ä¾‹ç§»åŠ¨');return
+      }
+      status.value='æ¯”ä¾‹ G Â· Smooth Â· å·²å–å¾—åŸç”Ÿæƒé‡ï¼Œé¢„è§ˆæœªå†™å…¥'
+    }else if(job.phase==='WAITING'){
+      vp?.setProportionalWeights(null,job.settings.radius)
+      status.value='è¯»å– Blender åŸç”Ÿæ¯”ä¾‹æƒé‡â€¦ Â· Esc å–æ¶ˆ'
+    }else if(job.phase==='ERROR'){
+      vp?.setProportionalWeights(null,job.settings.radius)
+      status.value=job.error+' Â· Escå–æ¶ˆ'
+    }
+  },
+  onCancel:reason=>{vp?.cancelProportionalGrab();status.value=reason==='scope-changed'?'åœºæ™¯æˆ–é€‰æ‹©å·²å˜åŒ–ï¼Œæ¯”ä¾‹ç§»åŠ¨å·²å–æ¶ˆ':['viewport-changed','viewport-resize','camera-change'].includes(reason)?'è§†å£å·²å˜åŒ–ï¼Œæ¯”ä¾‹ç§»åŠ¨å·²å–æ¶ˆï¼Œæœªå†™å…¥':'æ¯”ä¾‹ç§»åŠ¨å·²å–æ¶ˆï¼Œæœªå†™å…¥'},
+  commit:async ({object,revision,data})=>{
+    if(state.value?.revision!==revision||name.value!==object)return false
+    const ok=await edit('proportional_move',data,object)
+    if(ok&&state.value?.revision===revision+1&&name.value===object){
+      const movedCount=state.value?.proportionalMove?.movedCount
+      if(!Number.isSafeInteger(movedCount)||movedCount<1||movedCount>mesh.value?.vertices?.length){
+        err.value='å·²æ¥æ”¶å­˜æ¡£å“åº”ï¼Œä½†æ¯”ä¾‹ç§»åŠ¨å›æ‰§ä¸ä¸€è‡´ï¼Œè¯·æ ¸å¯¹é¡¹ç›®ï¼Œä¸è¦é‡è¯•ã€‚'
+        status.value='æ¯”ä¾‹ç§»åŠ¨ç»“æœéœ€æ ¸éªŒ'
+      }
+    }
+    return ok
+  },
+})
+watch(proportionalAvailability,()=>proportionalController.sync(),{flush:'sync'})
+function toggleProportional(){
+  if(proportionalSession.value||busy.value||display.value!=='edit'||vp?.hasGrab())return
+  proportionalOn.value=!proportionalOn.value
+  status.value=proportionalOn.value?'æ¯”ä¾‹ç§»åŠ¨å·²å¯ç”¨ Â· Smooth Â· G':'æ¯”ä¾‹ç§»åŠ¨å·²å…³é—­ Â· æ™®é€š G'
+}
+function changeProportionalRadius(next){
+  if(!Number.isFinite(next)||next<.001||next>100)return false
+  if(proportionalSession.value&&!proportionalController.radius(next))return false
+  proportionalRadius.value=next;return true
+}
+function proportionalWheel(e){
+  const step=proportionalWheelSteps(e)
+  if(step)changeProportionalRadius(nextProportionalRadius(proportionalRadius.value,step))
+}
+function startProportionalGrab(){
+  if(proportionalOn.value&&!proportionalSession.value&&(!vp?.beginProportionalViewGuard())){
+    status.value='å½“å‰è§†å£ä¸èƒ½å¼€å§‹æ¯”ä¾‹ç§»åŠ¨';return true
+  }
+  const result=proportionalController.start({on:proportionalOn.value,radius:proportionalRadius.value,
+    connectedOnly:proportionalConnected.value,falloff:'SMOOTH'})
+  if(result==='blocked'){vp?.clearProportionalViewGuard();status.value=proportionalReason.value+' Â· å¯å…³é—­ O ä½¿ç”¨æ™®é€š G'}
+  return result!=='plain'
+}
+function proportionalOutside(e){if(proportionalSession.value&&e.target!==host.value?.querySelector('canvas'))proportionalController.cancel('outside')}
+function proportionalBlur(){proportionalController.cancel('blur')}
+function proportionalWindowResize(){proportionalController.cancel('viewport-resize')}
+
+const objectCircleRows=computed(()=>objectCircleOrigins(state.value))
+function circleSelectionState(){
+  if(display.value==='object'){
+    if(!online.value||busy.value||previewing.value||inCamera.value||localTarget.value||numericTransform.value||
+      objectDeleteOpen.value||!['select','circle'].includes(tool.value)||shading.value!=='SOLID'||vp?.hasGrab()||
+      !objectCircleRows.value)return null
+    return {epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,mode:'object',
+      xray:xray.value,active:objectSelection.value.active,workspace:workspace.value,origins:objectCircleRows.value}
+  }
+  if(!writable.value||modelLocked.value||display.value!=='edit'||!['v','e','f'].includes(mode.value)||
+    !['select','circle'].includes(tool.value)||shading.value!=='SOLID'||inCamera.value||previewing.value||localTarget.value||
+    numericTransform.value||insetActive.value||extrudeActive.value||duplicateElementsActive.value||slideVertexActive.value||
+    regionPending.value||knifeScope.value||proportionalSession.value||gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||meshContextOpen.value||opSearchOpen.value||
+    mesh.value?.objectHidden||mesh.value?.modifierInfo?.length||vp?.hasGrab()||
+    ![mesh.value?.vertices?.length,mesh.value?.edges?.length,mesh.value?.faces?.length].every(n=>Number.isSafeInteger(n)&&n<=8000)||
+    !Number.isSafeInteger(mesh.value?.tri?.length)||mesh.value.tri.length>12000)return null
+  return {epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,mode:mode.value,xray:xray.value}
+}
+function canCircleSelect(){return tool.value==='select'&&!!circleSelectionState()}
+// The toolbar operator is a distinct wait_for_input=false stroke. C is
+// still the existing modal, with its own radius and Shift/MMB subtraction.
+function activateSelectCircle(){
+  if(!canCircleSelect())return
+  selectBoxTool.value=false;selectLassoTool.value=false;selectCircleTool.value=true
+  status.value='æŒç»­åœˆé€‰ï¼šå·¦é”®æŒ‰é¡¶æ æ¨¡å¼ï¼ŒShift åŠ é€‰ï¼ŒCtrl å‡é€‰ï¼›æ¾å¼€ç»“æŸæœ¬ç¬”ï¼Œå·¥å…·ä¿ç•™ Â· æœªå†™å…¥å­˜æ¡£'
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+}
+watch(tool,value=>{if(value!=='select'&&value!=='circle')selectCircleTool.value=false},{flush:'sync'})
+watch([display,workspace],()=>{selectCircleTool.value=false},{flush:'sync'})
+function changeCircleToolRadius(value){
+  if(!Number.isSafeInteger(value)||value<1||value>CIRCLE_RADIUS_MAX)return false
+  circleToolRadius.value=value;return true
+}
+function persistentCircleOptions(){
+  return selectCircleTool.value&&canCircleSelect()?{persistent:true,radius:circleToolRadius.value,mode:selectionToolModes.value.circle}:null
+}
+function beginPersistentCircle(center){
+  const options=persistentCircleOptions()
+  if(!options||!vp)return false
+  tool.value='circle'
+  if(!vp.beginCircleSelect({...options,center})){tool.value='select';status.value='å½“å‰ç½‘æ ¼æˆ–è§†è§’ä¸èƒ½å¼€å§‹æŒç»­åœˆé€‰';return false}
+  status.value='æŒç»­åœˆé€‰ï¼šå½“å‰ç¬”åˆ’ Â· æœªå†™å…¥å­˜æ¡£'
+  return true
+}
+function startCircleSelect(){
+  if(!canCircleSelect())return false
+  tool.value='circle'
+  if(!vp?.beginCircleSelect()){tool.value='select';status.value='å½“å‰ç½‘æ ¼æˆ–è§†è§’ä¸èƒ½å¼€å§‹åˆ·é€‰ C';return false}
+  status.value=(display.value==='object'?'ç‰©ä½“åˆ·é€‰ Cï¼ˆåŸç‚¹ï¼‰ï¼š':'åˆ·é€‰ Cï¼š')+'å·¦é”®åŠ ï¼ŒShift å·¦é”®æˆ–ä¸­é”®å‡ï¼Œæ»šè½®è°ƒåŠå¾„ï¼ŒEsc/å³é”®/Enterç»“æŸ Â· æœªå†™å…¥å­˜æ¡£'
+  return true
+}
+function acceptCircleSelection(result){
+  const scope=circleSelectionState()
+  if(tool.value!=='circle'||!scope)return
+  if(scope.mode==='object'){
+    const current=objectSelection.value
+    const allowed=new Set([...scope.origins.map(o=>o.name),...current.selected])
+    if(!Array.isArray(result?.selected)||new Set(result.selected).size!==result.selected.length||
+      !result.selected.every(n=>allowed.has(n)))return
+    // Native C does not change the active object; no native archive write.
+    void applyObjectSelection({active:current.active,selected:result.selected})
+    status.value='ç‰©ä½“åˆ·é€‰ Â· å·²é€‰ '+result.selected.length+' ä¸ªå¯¹è±¡ Â· æœªå†™å…¥å­˜æ¡£'
+    return
+  }
+  const count=mode.value==='v'?mesh.value.vertices.length:mode.value==='e'?mesh.value.edges.length:mesh.value.faces.length
+  if(!Array.isArray(result?.selected)||!Array.isArray(result?.history)||new Set(result.selected).size!==result.selected.length||
+    !result.selected.every(id=>Number.isSafeInteger(id)&&id>=0&&id<count))return
+  const selected=new Set(result.selected),history=meshPickHistory.value.filter(id=>selected.has(id))
+  if(history.length!==result.history.length||!history.every((id,i)=>id===result.history[i]))return
+  sel.value=result.selected;meshPickHistory.value=history
+  status.value='åœˆé€‰ Â· å·²é€‰ '+sel.value.length+' '+labels[mode.value]+' Â· æœªå†™å…¥å­˜æ¡£'
+}
+function finishCircleSelection(reason){
+  if(tool.value==='circle')tool.value='select'
+  status.value=(reason==='stroke-end'?'åœˆé€‰æœ¬ç¬”å·²ç»“æŸï¼Œå·¥å…·ä¿ç•™':reason==='scope-changed'?'è§†å£ã€å¯¹è±¡æˆ–ç¼–è¾‘çŠ¶æ€å·²å˜åŒ–ï¼Œåˆ·é€‰å·²ç»“æŸ':'åˆ·é€‰å·²ç»“æŸ')+' Â· åŸé€‰åŒºä¿ç•™ Â· æœªå†™å…¥å­˜æ¡£'
+}
+function circleOutside(e){
+  if(vp?.isCircleSelecting()&&e.target!==host.value?.querySelector('canvas'))vp.finishCircleSelect()
+}
+function circleBlur(){vp?.finishCircleSelect()}
+watch([state,display,mode,tool,shading,xray,busy,localTarget,workspace,objectSelection,gridFillOpen,vertexBevelOpen,individualExtrudeOpen,individualInsetOpen,checkerOpen,shrinkFattenOpen,bisectOpen,sphereOpen,extrudeNormalsOpen,splitNonplanarOpen,deleteLooseOpen,degenerateDissolveOpen,solidifyFacesOpen,spinWireOpen,outsetOpen],()=>{vp?.checkCircleSelect()},{flush:'sync'})
+
+onMounted(async()=>{
+  try{vp=viewport(host.value,{quadChanged,toggleQuadView,loadReferenceImage:loadPackedReferenceImage,materialTextureScope,loadMaterialTexture,materialTextureStatus:value=>{materialPreviewMessage.value=value},projectionViewChanged:()=>{uvViewProjectionRevision.value++},cubePlacementScope,cubePlacementPreview,commitCubePlacement,
+    cancelCubePlacement:(scope,reason)=>{if(scope===cubePlacementIntent.value)cancelCubePlacement(reason)},select:choose,edgeSelect:chooseEdges,add,move:shift,object:openObject,cut:cutAt,cancelCut,cutCount:n=>{loopCount.value=n},grabPreview:(axis,d,space,unavailable)=>{status.value=unavailable?'å±€éƒ¨è½´ä¸å¯ç”¨ï¼šå¯¹è±¡çŸ©é˜µå­˜åœ¨å‰ªåˆ‡æˆ–ä¸å¯é€† Â· Esc å–æ¶ˆ':'ç§»åŠ¨'+(axis?' '+(space==='LOCAL'?'å±€éƒ¨ ':'ä¸–ç•Œ ')+axis.toUpperCase():'')+' Â· '+d.map(v=>v.toFixed(3)).join(' / ')+' Â· Enter ç¡®è®¤ï¼ŒEsc å–æ¶ˆ'},
+    objectGrabPreview:(axis,d,valid)=>{status.value=valid?'ç‰©ä½“ç§»åŠ¨ '+(axis?'ä¸–ç•Œ '+axis.toUpperCase():'è§†å¹³é¢')+
+      ' Â· '+d.map(v=>v.toFixed(3)).join(' / ')+' Â· X/Y/Z çº¦æŸï¼Œå·¦é”® / Enter ç¡®è®¤ï¼ŒEsc å–æ¶ˆ Â· æœªå†™å…¥å­˜æ¡£':
+      'ç§»åŠ¨è¶…å‡ºèŒƒå›´ï¼ŒEsc å–æ¶ˆæˆ–é‡æ–°ç§»åŠ¨'},
+    objectToolMoveScope,
+    objectToolMovePreview:(axis,d,valid)=>{status.value=valid?'ç‰©ä½“ç§»åŠ¨æ‰‹æŸ„ '+(axis?'ä¸–ç•Œ '+axis:'è§†å¹³é¢')+
+      ' Â· '+d.map(v=>v.toFixed(3)).join(' / ')+' Â· æ¾å¼€é¼ æ ‡ç¡®è®¤ï¼ŒEsc å–æ¶ˆ Â· æœªå†™å…¥å­˜æ¡£':
+      'ç§»åŠ¨è¶…å‡ºèŒƒå›´ï¼ŒEsc å–æ¶ˆæˆ–æ‹–å›èŒƒå›´å†…'},
+    objectGrabCommit:commitObjectGrab,
+    objectRotatePreview:(axis,angle,valid)=>{const direction=axis?'ä¸–ç•Œ '+axis.toUpperCase():'è§†è§’'
+      status.value=valid?'ç‰©ä½“æ—‹è½¬ '+direction+' Â· '+angle.toFixed(2)+'Â° Â· X/Y/Z çº¦æŸï¼Œå·¦é”® / Enter ç¡®è®¤ï¼ŒEsc å–æ¶ˆ Â· æœªå†™å…¥å­˜æ¡£':
+      'ç‰©ä½“æ—‹è½¬ '+direction+' Â· ç§»åŠ¨é¼ æ ‡ç¦»å¼€åŸç‚¹æˆ–è¾“å…¥è§’åº¦ï¼ˆè½´æ¥è¿‘å¹³è¡Œè§†çº¿å¹³é¢æ—¶è¯·ç›´æ¥è¾“å…¥ï¼‰ Â· æœªå†™å…¥å­˜æ¡£'},
+    objectToolRotateScope,
+    objectToolRotatePreview:(axis,angle,valid)=>{const direction=axis==='E'?'è§†å‘':'ä¸–ç•Œ '+axis
+      status.value=valid?'ç‰©ä½“æ—‹è½¬æ‰‹æŸ„ '+direction+' Â· '+angle.toFixed(2)+'Â° Â· æ¾å¼€é¼ æ ‡ç¡®è®¤ï¼ŒEsc å–æ¶ˆ Â· æœªå†™å…¥å­˜æ¡£':
+      'ç‰©ä½“æ—‹è½¬æ‰‹æŸ„ '+direction+' Â· å½“å‰è§’åº¦æ— æ•ˆï¼Œæ‹–å›æˆ– Esc å–æ¶ˆ Â· æœªå†™å…¥å­˜æ¡£'},
+    objectRotateCommit:commitObjectRotate,
+    objectRotateCanceled:()=>{status.value='æ—‹è½¬å·²å–æ¶ˆæˆ–è§’åº¦ä¸ºé›¶ Â· æœªå†™å…¥å­˜æ¡£'},
+    objectScalePreview:(axis,factor,valid,reason)=>{
+      status.value=valid?'ç‰©ä½“ç¼©æ”¾ '+(axis?'ä¸–ç•Œ '+axis:'å‡åŒ€')+' Â· '+factor.toFixed(4)+' å€ Â· X/Y/Z çº¦æŸï¼Œå·¦é”® / Enter ç¡®è®¤ï¼ŒEsc å–æ¶ˆ Â· æœªå†™å…¥å­˜æ¡£':
+        'ç‰©ä½“ç¼©æ”¾ '+(axis?'ä¸–ç•Œ '+axis:'å‡åŒ€')+' Â· '+reason+' Â· æœªå†™å…¥å­˜æ¡£'},
+    editLinearToolScope,startEditLinearTool,extrudeToolScope,startExtrudeTool,insetToolScope,startInsetTool,bevelToolScope,startBevelTool,
+    objectToolScaleScope,
+    objectToolScalePreview:(axis,factor,valid)=>{const direction=axis==='XYZ'?'å‡åŒ€':'ä¸–ç•Œ '+axis
+      status.value=valid?'ç‰©ä½“ç¼©æ”¾æ‰‹æŸ„ '+direction+' Â· '+factor.toFixed(4)+' å€ Â· æ¾å¼€é¼ æ ‡ç¡®è®¤ï¼ŒEsc å–æ¶ˆ Â· æœªå†™å…¥å­˜æ¡£':
+        'ç‰©ä½“ç¼©æ”¾æ‰‹æŸ„ '+direction+' Â· è¯·ä»ä¸­å¿ƒå¤–ä¾§æ‹–åŠ¨ï¼Œä¿æŒæ­£å€æ•°ï¼ˆ0.0001â€“1000ï¼‰ Â· æœªå†™å…¥å­˜æ¡£'},
+    objectScaleCommit:commitObjectScale,
+    objectScaleCanceled:()=>{status.value='ç¼©æ”¾å·²å–æ¶ˆæˆ–å€æ•°ä¸º 1 Â· æœªå†™å…¥å­˜æ¡£'},
+    lassoScope:()=>!knifeModalPresent()?lassoSelectionState():null,persistentLassoAvailable,
+    persistentSelectionMode:effectiveSelectionMode,persistentSelectionCombine:selectionCombineAllowed,
+    lassoSelection:()=>display.value==='object'?{selected:objectSelection.value.selected,history:[]}:{selected:sel.value,history:meshPickHistory.value},
+    lassoApply:acceptLassoSelection,lassoFinish:finishLassoSelection,
+    circleScope:()=>tool.value==='circle'?circleSelectionState():null,persistentCircleOptions,beginPersistentCircle,circleToolRadiusChanged:changeCircleToolRadius,circleSelection:()=>display.value==='object'?{selected:objectSelection.value.selected,history:[]}:{selected:sel.value,history:meshPickHistory.value},
+    circleApply:acceptCircleSelection,circleFinish:finishCircleSelection,circleBudget:message=>{status.value=message},
+    proportionalActive:()=>!!proportionalSession.value,
+    proportionalReady:()=>proportionalSession.value?.phase==='READY',
+    proportionalWheel,proportionalCancel:reason=>proportionalController.cancel(reason||'escape'),
+    proportionalDelta:d=>proportionalController.move(d),proportionalCommit:()=>void proportionalController.confirm(),
+    knifeFeedback:text=>{status.value=text},knifeCanceled:stopKnife,knifeCommit:writeKnife,contextMenu:openMeshContext,objectContextMenu:openObjectContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='ç§»åŠ¨å·²å–æ¶ˆæˆ–è·ç¦»ä¸ºé›¶'},box:boxSelection,cancelBox,objectBoxScope,objectBoxApply,beginPersistentBox,finishPersistentBoxClick,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='æ— æ³•å¯åŠ¨ WebGL 2ï¼š'+e.message}
+  try{await refresh();status.value='Blender å·²è¿æ¥'}catch(e){err.value=e.message}
+  window.addEventListener('keydown',keyboard)
+  window.addEventListener('blur',objectDeleteInterrupt);window.addEventListener('resize',objectDeleteInterrupt)
+  window.addEventListener('blur',insetBlur)
+  window.addEventListener('blur',loopBlur)
+  window.addEventListener('blur',knifeBlur)
+  window.addEventListener('blur',lassoBlur)
+  window.addEventListener('resize',lassoBlur)
+  window.addEventListener('pointerdown',lassoOutside,true)
+  window.addEventListener('blur',circleBlur)
+  window.addEventListener('pointerdown',circleOutside,true)
+  window.addEventListener('blur',proportionalBlur)
+  window.addEventListener('resize',proportionalWindowResize)
+  window.addEventListener('pointerdown',proportionalOutside,true)
+  window.addEventListener('pointerdown',knifeOutside,true)
+  window.addEventListener('resize',cancelTopologyOnResize)
+  window.addEventListener('resize',closeGridFill)
+  window.addEventListener('blur',closeGridFill)
+  window.addEventListener('resize',closeVertexBevel)
+  window.addEventListener('blur',closeVertexBevel)
+  window.addEventListener('resize',interruptShrinkFatten)
+  window.addEventListener('blur',interruptShrinkFatten)
+  window.addEventListener('resize',interruptBisect)
+  window.addEventListener('blur',interruptBisect)
+  window.addEventListener('resize',interruptSphere)
+  window.addEventListener('blur',interruptSphere)
+  window.addEventListener('resize',interruptExtrudeNormals)
+  window.addEventListener('blur',interruptExtrudeNormals)
+  window.addEventListener('resize',interruptSplitNonplanar)
+  window.addEventListener('blur',interruptSplitNonplanar)
+  window.addEventListener('resize',interruptDeleteLoose)
+  window.addEventListener('blur',interruptDeleteLoose)
+  window.addEventListener('resize',interruptDegenerateDissolve)
+  window.addEventListener('blur',interruptDegenerateDissolve)
+  window.addEventListener('resize',interruptSolidifyFaces)
+  window.addEventListener('blur',interruptSolidifyFaces)
+  window.addEventListener('resize',interruptSpinWire)
+  window.addEventListener('blur',interruptSpinWire)
+  window.addEventListener('resize',interruptOutset)
+  window.addEventListener('blur',interruptOutset)
+  window.addEventListener('resize',closeIndividualExtrude)
+  window.addEventListener('blur',closeIndividualExtrude)
+  window.addEventListener('resize',closeIndividualInset)
+  window.addEventListener('blur',closeIndividualInset)
+  window.addEventListener('resize',interruptCheckerSelection)
+  window.addEventListener('blur',interruptCheckerSelection)
+  window.addEventListener('pointerdown',insetOuterPointer,true)
+  window.addEventListener('resize',dismissSnapOnResize)
+  ticker=setInterval(async()=>{
+    if(busy.value||document.hidden)return
+    try{
+      const r=await api('/api/version')
+      if(!busy.value&&(!online.value||r.revision!==state.value?.revision)){
+        busy.value=true
+        try{await refresh();err.value='';status.value='å·²åŒæ­¥ Blender'}finally{busy.value=false}
+      }
+    }catch{online.value=false;status.value='è¿æ¥ä¸­æ–­ï¼Œç­‰å¾…æ¢å¤'}
+  },2200)
+})
+watch([mesh,()=>state.value?.revision,vertexGroupDocumentEpoch,workspace,display,mode,shading,xray,tool,
+    previewing,inCamera,localTarget,busy,objectSelection,operandWire],()=>{
+  if(knifeScope.value)stopKnife('ç¼–è¾‘èŒƒå›´æˆ–è§†å›¾å·²å˜åŒ–ï¼Œå•é¢åˆ‡å‰²å·²å–æ¶ˆã€‚')
+},{flush:'sync'})
+watchMaterialCreateBindScope()
+watch(gridFillEligible,value=>{if(gridFillOpen.value&&!sameGridScope(gridFillSession.value,value.scope))closeGridFill()},{flush:'sync'})
+watch(vertexBevelEligible,value=>{if(vertexBevelOpen.value&&!sameVertexBevelScope(vertexBevelSession.value,value.scope))closeVertexBevel()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{vertexBevelReceiptGeneration++},{flush:'sync'})
+watch(shrinkFattenEligible,value=>{if(shrinkFattenOpen.value&&!sameShrinkFattenScope(shrinkFattenSession.value,value.scope))closeShrinkFatten()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,individualInsetOpen.value,checkerOpen.value,bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{shrinkFattenReceiptGeneration++},{flush:'sync'})
+watch(bisectEligible,value=>{if(bisectOpen.value&&!sameBisectScope(bisectSession.value,value))closeBisect()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{bisectGeneration++},{flush:'sync'})
+watch(sphereEligible,value=>{if(sphereOpen.value&&!sameSphereScope(sphereSession.value,value))closeSphere()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    pivotMode.value,cursorWorld.value,previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,proportionalOn.value,
+    objectSelection.value,objectPicked.value,modelLocked.value,
+    individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,bisectOpen.value,gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{sphereReceiptEpoch++},{flush:'sync'})
+onUnmounted(()=>{sphereReceiptEpoch++})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+    regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+    duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+    gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+    bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],()=>{planarizeFacesReceiptGeneration++},{flush:'sync'})
+onUnmounted(()=>{planarizeFacesReceiptGeneration++})
+watch(splitNonplanarEligible,value=>{if(splitNonplanarOpen.value&&!sameSplitNonplanarScope(splitNonplanarSession.value,value.scope))closeSplitNonplanar()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+    regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+    duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+    gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+    bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{splitNonplanarReceiptGeneration++},{flush:'sync'})
+onUnmounted(()=>{splitNonplanarReceiptGeneration++})
+
+watch(deleteLooseEligible,value=>{if(deleteLooseOpen.value&&!sameDeleteLooseScope(deleteLooseSession.value,value.scope))closeDeleteLoose()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+    regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+    duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+    gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+    bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{deleteLooseReceiptGeneration++},{flush:'sync'})
+onUnmounted(()=>{deleteLooseReceiptGeneration++})
+watch(degenerateDissolveEligible,value=>{if(degenerateDissolveOpen.value&&!sameDegenerateDissolveScope(degenerateDissolveSession.value,value.scope))closeDegenerateDissolve()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+   previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+   regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+   duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+   gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+   bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+ ()=>{degenerateDissolveReceiptGeneration++},{flush:'sync'})
+onUnmounted(()=>{degenerateDissolveReceiptGeneration++})
+watch(solidifyFacesEligible,value=>{if(solidifyFacesOpen.value&&!sameSolidifyFacesScope(solidifyFacesSession.value,value.scope))closeSolidifyFaces()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+    regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+    duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+    gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+    bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{solidifyFacesEpoch++},{flush:'sync'})
+onUnmounted(()=>{solidifyFacesEpoch++})
+watch(outsetEligible,value=>{if(outsetOpen.value&&!sameOutsetScope(outsetSession.value,value))closeOutset()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+   previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+   regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+   duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+   gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+   bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,
+   solidifyFacesOpen.value,spinWireOpen.value],
+ ()=>{outsetGeneration++},{flush:'sync'})
+onUnmounted(()=>{outsetGeneration++})
+watch(individualExtrudeEligible,value=>{if(individualExtrudeOpen.value&&!sameIndividualExtrudeScope(individualExtrudeSession.value,value.scope))closeIndividualExtrude()},{flush:'sync'})
+watch(checkerEligible,value=>{if(checkerOpen.value&&!sameCheckerScope(checkerSession.value,value.scope))closeCheckerSelection()},{flush:'sync'})
+watch([sel,meshPickHistory,mode,display,tool,name,workspace,previewing,inCamera,localTarget,busy,online,pendingFrame,
+  meshContextOpen,modelingMenu,opSearchOpen,vertexGroupDocumentEpoch,mesh,canTopologyPreview,
+  insetActive,extrudeActive,slideVertexActive,duplicateElementsActive,duplicatePlacement,knifeScope,proportionalSession,
+  gridFillOpen,vertexBevelOpen,individualExtrudeOpen,individualInsetOpen,shrinkFattenOpen,bisectOpen,sphereOpen,extrudeNormalsOpen,splitNonplanarOpen,deleteLooseOpen,degenerateDissolveOpen,solidifyFacesOpen,spinWireOpen,outsetOpen,()=>state.value?.revision],()=>{checkerEpoch++},{flush:'sync'})
+onUnmounted(()=>{checkerEpoch++})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{individualExtrudeReceiptGeneration++},{flush:'sync'})
+watch(individualInsetEligible,value=>{if(individualInsetOpen.value&&!sameIndividualInsetScope(individualInsetSession.value,value.scope))closeIndividualInset()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,objectSelection.value,pendingFrame.value,tool.value,checkerOpen.value,shrinkFattenOpen.value,bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{individualInsetReceiptGeneration++},{flush:'sync'})
+watch(extrudeNormalsEligible,value=>{if(extrudeNormalsOpen.value&&!sameExtrudeNormalsScope(extrudeNormalsSession.value,value.scope))closeExtrudeNormals()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,bisectOpen.value,sphereOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,spinWireOpen.value,outsetOpen.value],
+  ()=>{extrudeNormalsReceiptGeneration++},{flush:'sync'})
+watch(spinWireEligible,value=>{if(spinWireOpen.value&&!sameSpinWireScope(spinWireSession.value,value.scope))closeSpinWire()},{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,mesh.value,[...sel.value],
+    previewing.value,inCamera.value,localTarget.value,tool.value,pendingFrame.value,objectSelection.value,objectPicked.value,modelLocked.value,
+    regionPending.value,numericTransform.value,insetActive.value,extrudeActive.value,slideVertexActive.value,duplicateElementsActive.value,
+    duplicatePlacement.value,knifeScope.value,proportionalSession.value,meshContextOpen.value,modelingMenu.value,opSearchOpen.value,
+    gridFillOpen.value,vertexBevelOpen.value,individualExtrudeOpen.value,individualInsetOpen.value,checkerOpen.value,shrinkFattenOpen.value,
+    bisectOpen.value,sphereOpen.value,extrudeNormalsOpen.value,splitNonplanarOpen.value,deleteLooseOpen.value,degenerateDissolveOpen.value,solidifyFacesOpen.value,outsetOpen.value],
+  ()=>{spinWireReceiptGeneration++},{flush:'sync'})
+onUnmounted(()=>{spinWireReceiptGeneration++})
+watch([materialSlotFaceSelection,workspace,propTab,objectSelection],()=>materialSlotFacesReader.invalidate(),{flush:'sync'})
+watch(materialLinkModeEligible,eligible=>{
+  if(materialLinkModeOpen.value&&!materialLinkModeConfirmationCurrent(materialLinkModeSession.value,eligible))
+    materialLinkModeStale.value=true
+},{flush:'sync'})
+watch(materialRenameEligible,eligible=>{
+  if(materialRenameOpen.value&&!sameMaterialRenameScope(materialRenameSession.value,eligible.scope))
+    materialRenameStale.value=true
+},{flush:'sync'})
+watch(materialRemoveEligible,eligible=>{
+  if(materialRemoveOpen.value&&!sameMaterialRemoveScope(materialRemoveSession.value,eligible.scope))
+    materialRemoveStale.value=true
+},{flush:'sync'})
+onUnmounted(()=>{invalidateMaterialBindCatalog();invalidateMaterialAttachCatalog();vp?.cancelLassoSelect();window.removeEventListener('blur',lassoBlur);window.removeEventListener('resize',lassoBlur);window.removeEventListener('pointerdown',lassoOutside,true);vp?.finishCircleSelect();window.removeEventListener('blur',circleBlur);window.removeEventListener('pointerdown',circleOutside,true);proportionalController.cancel();window.removeEventListener('blur',proportionalBlur);window.removeEventListener('resize',proportionalWindowResize);window.removeEventListener('pointerdown',proportionalOutside,true);materialSlotFacesReader.invalidate();insetQueue.invalidate();extrudeQueue.invalidate();duplicateElementsQueue.invalidate();splitQueue.invalidate();bridgeQueue.invalidate();fillQueue.invalidate();triangulateQueue.invalidate();triPairQueue.invalidate();clearInterval(ticker);window.removeEventListener('keydown',keyboard);window.removeEventListener('blur',insetBlur);window.removeEventListener('blur',loopBlur);window.removeEventListener('blur',knifeBlur);window.removeEventListener('pointerdown',knifeOutside,true);window.removeEventListener('resize',cancelTopologyOnResize);window.removeEventListener('resize',closeGridFill);window.removeEventListener('blur',closeGridFill);window.removeEventListener('resize',closeVertexBevel);window.removeEventListener('blur',closeVertexBevel);window.removeEventListener('resize',interruptShrinkFatten);window.removeEventListener('blur',interruptShrinkFatten);window.removeEventListener('resize',interruptBisect);window.removeEventListener('blur',interruptBisect);window.removeEventListener('resize',interruptSphere);window.removeEventListener('blur',interruptSphere);window.removeEventListener('resize',interruptExtrudeNormals);window.removeEventListener('blur',interruptExtrudeNormals);window.removeEventListener('resize',interruptSplitNonplanar);window.removeEventListener('blur',interruptSplitNonplanar);window.removeEventListener('resize',interruptDeleteLoose);window.removeEventListener('blur',interruptDeleteLoose);window.removeEventListener('resize',interruptDegenerateDissolve);window.removeEventListener('blur',interruptDegenerateDissolve);window.removeEventListener('resize',interruptSolidifyFaces);window.removeEventListener('blur',interruptSolidifyFaces);window.removeEventListener('resize',interruptSpinWire);window.removeEventListener('blur',interruptSpinWire);window.removeEventListener('resize',interruptOutset);window.removeEventListener('blur',interruptOutset);window.removeEventListener('resize',closeIndividualExtrude);window.removeEventListener('blur',closeIndividualExtrude);window.removeEventListener('resize',closeIndividualInset);window.removeEventListener('blur',closeIndividualInset);window.removeEventListener('resize',interruptCheckerSelection);window.removeEventListener('blur',interruptCheckerSelection);window.removeEventListener('pointerdown',insetOuterPointer,true);window.removeEventListener('resize',dismissSnapOnResize);vp?.close()})
+// The native period pie is an edit-mode shortcut to the existing browser R/S
+// controls only. Neither opening nor choosing persists a Blender tool setting.
+const pivotPieMenu=ref(null),pivotPieRequest=shallowRef(null)
+const pivotPieContext=computed(()=>{
+  if(!state.value||!writable.value||display.value!=='edit'||modelLocked.value||
+     !online.value||busy.value||previewing.value||inCamera.value||localTarget.value||
+     pendingFrame.value!==null||tool.value!=='select'||regionPending.value||
+     insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
+     numericTransform.value||duplicatePlacement.value||proportionalSession.value||knifeScope.value||
+     addDialog.value||primitiveHeightDraft.value||menubarValue.value||pointerAddRequest.value||viewPieRequest.value||mergeMenuRequest.value||
+     modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
+     uvSmartOpen.value||uvProjectionOpen.value||uvLightmapOpen.value||uvViewProjectOpen.value||uvFollowOpen.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||
+     uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||materialCreateOpen.value||materialColorOpen.value||
+     materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||
+     materialRenameOpen.value||materialLinkModeOpen.value||bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||meshFormatExportOpen.value||gltfExportOpen.value||
+     opSearchOpen.value||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||
+     duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||
+     normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||gridFillOpen.value||
+     vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||
+     shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||bakeBooleanDialog.value||
+     bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||
+     sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||
+     degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
+     edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||
+     sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||
+     weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value)return null
+  return JSON.stringify([vertexGroupDocumentEpoch.value,state.value.revision,workspace.value,name.value,display.value,
+    mode.value,sel.value,objectSelection.value,objectPicked.value,tool.value,camera.value,projection.value,
+    pivotOverride.value,nativePivot.value,cursorWorld.value])
+})
+function pivotPieAllowed(){return pivotActions.filter(id=>id==='MEDIAN_POINT'||!!cursorWorld.value)}
+function cancelPivotPie(intent){if(pivotPieRequest.value===intent)pivotPieRequest.value=null}
+watch(pivotPieContext,key=>{
+  const intent=pivotPieRequest.value
+  if(intent&&intent.key!==key){pivotPieRequest.value=null;pivotPieMenu.value?.close({restoreFocus:false})}
+},{flush:'sync'})
+function openPivotPie(e){
+  const canvas=host.value?.querySelector('canvas'),key=pivotPieContext.value
+  if(!key||!vp||vp.hasGrab()||vp.isCircleSelecting()||vp.isLassoSelecting()||
+     pivotPieRequest.value||pointerMenuConflict('pivot')||pointerAddModalPresent()||!canOpenPivotPie(e,canvas)||!pivotPieMenu.value)return false
+  const intent=Object.freeze({key})
+  if(!pivotPieMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,
+    allowed:pivotPieAllowed(),current:pivotMode.value}))return false
+  pivotPieRequest.value=intent
+  return true
+}
+function acceptPivotPie(id,intent){
+  if(!intent||pivotPieRequest.value!==intent)return false
+  pivotPieRequest.value=null
+  if(intent.key!==pivotPieContext.value||!vp||vp.hasGrab()||vp.isCircleSelecting()||vp.isLassoSelecting()||
+     pointerMenuConflict('pivot')||pointerAddModalPresent()||!pivotPieAllowed().includes(id))return false
+  return setPivotMode(id)
+}
+
+
+// UI20: native Vertex menu, existing proven operations only. Browser paste
+// keeps priority outside the genuinely focused, eligible vertex editor.
+const vertexMenu=ref(null),vertexMenuButton=shallowRef(null)
+const vertexMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.value&&mode.value==='v'&&
+  !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,mesh:mesh.value,object:name.value,
+  revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
+  objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const vertexMenuActions=computed(()=>vertexMenuAllowed(vertexMenuScope.value,{bevel:!!vertexBevelEligible.value.scope,
+  connect:canConnectVertexPath.value,slide:canSlideVertex.value,smooth:canSmoothVertices.value,extrude:extrudeVertexMenuAvailable.value}))
+function vertexMenuModalPresent(){return modePieModalPresent(false,'vertex')||vp?.hasGrab()}
+function cancelVertexMenu(intent){if(vertexMenuRequest.value===intent)vertexMenuRequest.value=null}
+// Connectivity diagnostics are computed lazily only while opening/using the
+// Vertex menu, not on every ordinary edit-mode selection when it is closed.
+watch([vertexMenuScope,vertexBevelEligible,canConnectVertexPath,canSlideVertex,canSmoothVertices,extrudeVertexMenuAvailable,vertexMenuModalPresent,camera,projection],()=>{
+  const intent=vertexMenuRequest.value
+  if(intent&&(vertexMenuModalPresent()||camera.value!==intent.view||projection.value!==intent.projection||
+     !sameDeleteScope(intent.scope,vertexMenuScope.value)||intent.allowed.join(',')!==vertexMenuActions.value.join(','))){
+    vertexMenuRequest.value=null;vertexMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function launchVertexMenu(canvas,point){
+  const scope=vertexMenuScope.value
+  if(!canvas||!scope||vertexMenuRequest.value||vertexMenuModalPresent()||!vertexMenu.value)return false
+  const intent=Object.freeze({scope,canvas,view:camera.value,projection:projection.value,allowed:Object.freeze([...vertexMenuActions.value])})
+  if(!vertexMenu.value.openAt({viewport:canvas,clientX:point?.x,clientY:point?.y,request:intent,mode:'v',allowed:intent.allowed}))return false
+  vertexMenuRequest.value=intent
+  return true
+}
+function openVertexMenu(e){
+  const canvas=host.value?.querySelector('canvas')
+  return canOpenVertexMenu(e,canvas)&&launchVertexMenu(canvas,snapPointer)
+}
+// Keep DOM-only guards at actual call time, avoiding a stale disabled cache.
+const vertexMenuButtonDisabled=computed(()=>!vertexMenuScope.value||!!vertexMenuRequest.value||modePieModalPresent(false,'vertex',true))
+function openVertexMenuFromButton(e){
+  const canvas=host.value?.querySelector('canvas'),rect=canvas?.getBoundingClientRect(),button=e?.currentTarget
+  if(!rect||!button||button!==vertexMenuButton.value||button.disabled||vertexMenuButtonDisabled.value)return false
+  const bounds=button.getBoundingClientRect()
+  const x=e.detail>0&&Number.isFinite(e.clientX)?e.clientX:(bounds.left+bounds.right)/2
+  const y=e.detail>0&&Number.isFinite(e.clientY)?e.clientY:(bounds.top+bounds.bottom)/2
+  return launchVertexMenu(canvas,{x:Math.max(rect.left,Math.min(rect.right,x)),y:Math.max(rect.top,Math.min(rect.bottom,y))})
+}
+async function acceptVertexMenu(kind,intent){
+  if(!intent||vertexMenuRequest.value!==intent)return false
+  await nextTick()
+  if(vertexMenuRequest.value!==intent)return false
+  vertexMenuRequest.value=null
+  if(vertexMenuModalPresent()||intent.canvas!==host.value?.querySelector('canvas')||intent.canvas.ownerDocument?.activeElement!==intent.canvas||
+      intent.view!==camera.value||intent.projection!==projection.value||!sameDeleteScope(intent.scope,vertexMenuScope.value)||
+      !intent.allowed.includes(kind)||!vertexMenuActions.value.includes(kind))return false
+  if(kind==='EXTRUDE')return openExtrudeVertex()
+  if(kind==='BEVEL')return openVertexBevel()
+  if(kind==='NEW_EDGE_FACE'){selectedOp('make');return true}
+  if(kind==='CONNECT_PATH')return runConnectVertexPath()
+  if(kind==='SLIDE')return openSlideVertex()
+  if(kind==='SMOOTH')return runSmoothVertices()
+  return false
+}
+
+// UI18: native Edge menu, deliberately scoped to a current explicit Edge selection.
+const edgeMenu=ref(null),edgeMenuButton=shallowRef(null)
+const edgeMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.value&&mode.value==='e'&&
+  !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,mesh:mesh.value,object:name.value,
+  revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
+  objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const edgeMenuActions=computed(()=>edgeMenuAllowed(edgeMenuScope.value,{extrude:canExtrude.value,bevel:canBevel.value,
+  bridge:bridgeEdgeLoopsMenuAvailable.value||canBridgeRims.value,rotate:canRotateSelectedEdge.value,loop:!!loopContext.value,attribute:canEdgeCrease.value,flags:canEdgeSharp.value,subdivide:subdivideWireMenuAvailable.value,subdivideNative:subdivideMeshMenuAvailable.value}))
+function edgeMenuModalPresent(){return modePieModalPresent(false,'edge')||vp?.hasGrab()}
+function cancelEdgeMenu(intent){if(edgeMenuRequest.value===intent)edgeMenuRequest.value=null}
+watch([edgeMenuScope,edgeMenuActions,edgeMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
+  const intent=edgeMenuRequest.value
+  if(intent&&(blocked||view!==intent.view||proj!==intent.projection||!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
+    edgeMenuRequest.value=null;edgeMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function launchEdgeMenu(canvas,point){
+  const scope=edgeMenuScope.value
+  if(!canvas||!scope||edgeMenuRequest.value||edgeMenuModalPresent()||!edgeMenu.value)return false
+  const intent=Object.freeze({scope,canvas,view:camera.value,projection:projection.value,allowed:Object.freeze([...edgeMenuActions.value])})
+  if(!edgeMenu.value.openAt({viewport:canvas,clientX:point?.x,clientY:point?.y,
+      request:intent,mode:'e',allowed:intent.allowed}))return false
+  edgeMenuRequest.value=intent
+  return true
+}
+function openEdgeMenu(e){
+  const canvas=host.value?.querySelector('canvas')
+  return canOpenEdgeMenu(e,canvas)&&launchEdgeMenu(canvas,snapPointer)
+}
+// DOM-only portals are checked afresh by launch/accept, not cached in a computed button state.
+const edgeMenuButtonDisabled=computed(()=>!edgeMenuScope.value||!!edgeMenuRequest.value||modePieModalPresent(false,'edge',true))
+function openEdgeMenuFromButton(e){
+  const canvas=host.value?.querySelector('canvas'),rect=canvas?.getBoundingClientRect(),button=e?.currentTarget
+  if(!rect||!button||button!==edgeMenuButton.value||button.disabled||edgeMenuButtonDisabled.value)return false
+  const bounds=button.getBoundingClientRect()
+  const x=e.detail>0&&Number.isFinite(e.clientX)?e.clientX:(bounds.left+bounds.right)/2
+  const y=e.detail>0&&Number.isFinite(e.clientY)?e.clientY:(bounds.top+bounds.bottom)/2
+  return launchEdgeMenu(canvas,{x:Math.max(rect.left,Math.min(rect.right,x)),y:Math.max(rect.top,Math.min(rect.bottom,y))})
+}
+async function acceptEdgeMenu(kind,intent){
+  if(!intent||edgeMenuRequest.value!==intent)return false
+  await nextTick()
+  if(edgeMenuRequest.value!==intent)return false
+  edgeMenuRequest.value=null
+  if(edgeMenuModalPresent()||intent.canvas!==host.value?.querySelector('canvas')||intent.canvas.ownerDocument?.activeElement!==intent.canvas||
+      intent.view!==camera.value||intent.projection!==projection.value||!sameDeleteScope(intent.scope,edgeMenuScope.value)||
+      !intent.allowed.includes(kind)||!edgeMenuActions.value.includes(kind))return false
+  if(kind==='SUBDIVIDE')return subdivideMeshMenuAvailable.value?openSubdivideMesh():openSubdivideWire()
+  if(kind==='EXTRUDE')return openExtrude()
+  if(kind==='BEVEL')return openInset(host.value?.querySelector('canvas'),false,'bevel_edge')
+  if(kind==='BRIDGE')return bridgeEdgeLoopsMenuAvailable.value?openBridgeEdgeLoops():openBridgeRims()
+  if(kind==='ROTATE_CW'||kind==='ROTATE_CCW')return runRotateSelectedEdge(kind==='ROTATE_CCW')
+  if(kind==='LOOP_CUT')return quickCut()
+  if(kind==='BEVEL_WEIGHT')return openEdgeBevelWeight()
+  if(kind==='CREASE')return openEdgeCrease()
+  if(kind==='MARK_SEAM'||kind==='CLEAR_SEAM')return runEdgeSeam(kind==='MARK_SEAM')
+  if(kind==='MARK_SHARP'||kind==='CLEAR_SHARP')return runEdgeSharp(kind==='MARK_SHARP')
+  return false
+}
+
+// UI19: exact native Face menu order, existing validated routes only.
+// Ctrl+F may belong to the browser; face-domain header fallback shares the scope.
+const faceMenu=ref(null),faceMenuButton=shallowRef(null)
+const faceMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.value&&mode.value==='f'&&
+  !mesh.value?.objectHidden&&!localTarget.value&&pendingFrame.value===null,mesh:mesh.value,object:name.value,
+  revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,localTarget:localTarget.value,
+  objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
+const faceMenuActions=computed(()=>faceMenuAllowed(faceMenuScope.value,{extrude:canExtrude.value,
+  extrudeNormals:!!extrudeNormalsEligible.value.scope,individualExtrude:!!individualExtrudeEligible.value.scope,
+  inset:canInset.value,poke:canPokeFaces.value,triangulate:canTriangulateFaces.value,triPair:canJoinTriPair.value,
+  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value}))
+function faceMenuModalPresent(){return modePieModalPresent(false,'face')||vp?.hasGrab()}
+function cancelFaceMenu(intent){if(faceMenuRequest.value===intent)faceMenuRequest.value=null}
+watch([faceMenuScope,faceMenuActions,faceMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
+  const intent=faceMenuRequest.value
+  if(intent&&(blocked||view!==intent.view||proj!==intent.projection||!sameDeleteScope(intent.scope,scope)||intent.allowed.join(',')!==allowed.join(','))){
+    faceMenuRequest.value=null;faceMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function launchFaceMenu(canvas,point){
+  const scope=faceMenuScope.value
+  if(!canvas||!scope||faceMenuRequest.value||faceMenuModalPresent()||!faceMenu.value)return false
+  const intent=Object.freeze({scope,canvas,view:camera.value,projection:projection.value,allowed:Object.freeze([...faceMenuActions.value])})
+  if(!faceMenu.value.openAt({viewport:canvas,clientX:point?.x,clientY:point?.y,request:intent,mode:'f',allowed:intent.allowed}))return false
+  faceMenuRequest.value=intent
+  return true
+}
+function openFaceMenu(e){
+  const canvas=host.value?.querySelector('canvas')
+  return canOpenFaceMenu(e,canvas)&&launchFaceMenu(canvas,snapPointer)
+}
+const faceMenuButtonDisabled=computed(()=>!faceMenuScope.value||!!faceMenuRequest.value||modePieModalPresent(false,'face',true))
+function openFaceMenuFromButton(e){
+  const canvas=host.value?.querySelector('canvas'),rect=canvas?.getBoundingClientRect(),button=e?.currentTarget
+  if(!rect||!button||button!==faceMenuButton.value||button.disabled||faceMenuButtonDisabled.value)return false
+  const bounds=button.getBoundingClientRect()
+  const x=e.detail>0&&Number.isFinite(e.clientX)?e.clientX:(bounds.left+bounds.right)/2
+  const y=e.detail>0&&Number.isFinite(e.clientY)?e.clientY:(bounds.top+bounds.bottom)/2
+  return launchFaceMenu(canvas,{x:Math.max(rect.left,Math.min(rect.right,x)),y:Math.max(rect.top,Math.min(rect.bottom,y))})
+}
+async function acceptFaceMenu(kind,intent){
+  if(!intent||faceMenuRequest.value!==intent)return false
+  await nextTick()
+  if(faceMenuRequest.value!==intent)return false
+  faceMenuRequest.value=null
+  if(faceMenuModalPresent()||intent.canvas!==host.value?.querySelector('canvas')||intent.canvas.ownerDocument?.activeElement!==intent.canvas||
+      intent.view!==camera.value||intent.projection!==projection.value||!sameDeleteScope(intent.scope,faceMenuScope.value)||
+      !intent.allowed.includes(kind)||!faceMenuActions.value.includes(kind))return false
+  if(kind==='EXTRUDE')return openExtrude()
+  if(kind==='EXTRUDE_NORMALS')return openExtrudeNormals()
+  if(kind==='EXTRUDE_INDIVIDUAL')return openIndividualExtrude()
+  if(kind==='INSET')return openInset(host.value?.querySelector('canvas'),false)
+  if(kind==='POKE')return runPokeFaces()
+  if(kind==='TRIANGULATE')return openTriangulateFaces()
+  if(kind==='TRIS_TO_QUADS')return openJoinTriPair()
+  if(kind==='SOLIDIFY')return openSolidifyFaces()
+  if(kind==='SHADE_SMOOTH'||kind==='SHADE_FLAT')return runFaceShading(kind==='SHADE_SMOOTH')
+  return false
+}
+
+// CORE13 explicit object-delete confirmation; CORE14 material preserve uses a separate proof and explicit policy.
+// Material-preserve capability is withheld when either kill switch is active.
+// Separate from mesh-element X menu.
+const objectDeleteSession=shallowRef(null),objectDeleteProof=shallowRef(null),objectDeleteStage=ref('')
+const objectDeleteGeneration=ref(0),objectDeleteSequence=ref(0)
+let objectDeleteReceiptGeneration=0
+function objectDeleteCompeting(allowSearch=false,allowObjectContext=false){
+  return collapseOpen.value||deleteLoopBusy.value||!!wirePreviewOwner.value||(!allowObjectContext&&objectContextRequest.value)||pointerAddRequest.value||pointerAddMenu.value?.isOpen()||viewPieRequest.value||pivotPieRequest.value||mergeMenuRequest.value||
+    deleteMenuRequest.value||similarMenuRequest.value||edgeMenuRequest.value||faceMenuRequest.value||vertexMenuRequest.value||areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
+    addDialog.value||primitiveHeightDraft.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
+    uvSmartOpen.value||uvProjectionOpen.value||uvLightmapOpen.value||uvViewProjectOpen.value||uvFollowOpen.value||uvUnwrapOpen.value||uvCreateOpen.value||uvActivateOpen.value||uvPackOpen.value||uvAverageOpen.value||uvRenameOpen.value||uvPinOpen.value||uvResetOpen.value||
+    materialCreateOpen.value||materialColorOpen.value||materialAttachOpen.value||materialCreateBindOpen.value||materialBindOpen.value||materialRemoveOpen.value||materialRenameOpen.value||materialLinkModeOpen.value||
+    duplicatePlacement.value||extrudeGesture.value||insetGesture.value||slideVertexGesture.value||proportionalSession.value||knifeScope.value||
+    insetActive.value||extrudeActive.value||slideVertexActive.value||duplicateElementsActive.value||
+    bisectOpen.value||stackPairOpen.value||namedBlendOpen.value||meshFormatExportOpen.value||gltfExportOpen.value||(!allowSearch&&opSearchOpen.value)||viewSaveOpen.value||slideVertexOpen.value||separateDialog.value||joinDialog.value||
+    duplicateDialog.value||renameDialog.value||applyTransformDialog.value||originDialog.value||singleUserDialog.value||normalsDialog.value||splitDialog.value||bridgeDialog.value||fillDialog.value||
+    gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
+    bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
+    extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
+    edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||deleteDialog.value||boolPreviewDialog.value||
+    vp?.hasGrab()||vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()
+}
+function objectDeleteLiveState(allowBusy=false,allowSearch=false,allowObjectContext=false){
+  return {enabled:state.value?.objectDeleteEnabled===true&&online.value&&(allowBusy||!busy.value)&&
+    objectPicked.value&&!modelLocked.value&&!readOnlyObject.value&&!previewing.value&&pendingFrame.value===null&&
+    !inCamera.value&&!localTarget.value&&!numericTransform.value&&tool.value==='select'&&!objectDeleteCompeting(allowSearch,allowObjectContext),
+    materialPreserveEnabled:state.value?.materialPreserveEnabled===true,
+    state:state.value,object:name.value,display:display.value,selection:objectSelection.value,mesh:mesh.value,
+    workspace:workspace.value,epoch:vertexGroupDocumentEpoch.value,generation:objectDeleteGeneration.value,camera:camera.value,projection:projection.value}
+}
+const objectDeleteScope=computed(()=>captureObjectDeleteScope(objectDeleteLiveState()))
+const canObjectDeleteFromSearch=computed(()=>!!captureObjectDeleteScope(objectDeleteLiveState(false,true)))
+function cancelObjectDeletePreserveProof(scope,proof,sequence){
+  const request=objectDeletePreserveCancelCommand(scope,proof,sequence)
+  if(!request)return
+  // Matching token/sequence only. A delayed cancel cannot retire a newer
+  // native proof, nor does cancellation ever call an edit endpoint.
+  void api('/api/cancel-material-preserve-delete',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+    body:JSON.stringify(request)}).catch(()=>{})
+}
+function closeObjectDelete(){
+  if(!objectDeleteOpen.value&&!objectDeleteSession.value)return false
+  const scope=objectDeleteSession.value,proof=objectDeleteProof.value,sequence=objectDeleteSequence.value
+  objectDeleteOpen.value=false;objectDeleteSession.value=null;objectDeleteProof.value=null
+  objectDeleteGeneration.value++
+  status.value='å·²å–æ¶ˆå¯¹è±¡åˆ é™¤ï¼›æœªå†™å…¥å­˜æ¡£'
+  if(scope?.material)cancelObjectDeletePreserveProof(scope,proof,sequence)
+  return true
+}
+function returnObjectDeleteFocus(e){
+  e.preventDefault()
+  if(!pointerAddModalPresent())host.value?.querySelector('canvas')?.focus({preventScroll:true})
+}
+watch(objectDeleteScope,fresh=>{
+  if(objectDeleteSession.value&&!sameObjectDeleteScope(objectDeleteSession.value,fresh))closeObjectDelete()
+},{flush:'sync'})
+watch(()=>[state.value,name.value,display.value,workspace.value,vertexGroupDocumentEpoch.value,objectSelection.value,mesh.value,
+    tool.value,pendingFrame.value,previewing.value,inCamera.value,localTarget.value,numericTransform.value,
+    camera.value,projection.value,objectDeleteCompeting(),objectDeleteGeneration.value],()=>{
+  objectDeleteReceiptGeneration++
+  if(objectDeleteOpen.value&&objectDeleteSession.value&&
+     !sameObjectDeleteScope(objectDeleteSession.value,captureObjectDeleteScope(objectDeleteLiveState())))closeObjectDelete()
+},{flush:'sync'})
+async function checkObjectDelete(scope,sequence){
+  const request=objectDeletePreflightCommand(scope,objectDeleteLiveState(),sequence)
+  if(!request)return
+  try{
+    const result=await api(scope.material?'/api/preflight-material-preserve-delete':'/api/preflight-object-delete',
+      {method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify(request)})
+    if(!objectDeleteOpen.value||objectDeleteSession.value!==scope||objectDeleteSequence.value!==sequence||
+       !sameObjectDeleteScope(scope,objectDeleteScope.value)){
+      if(scope.material)cancelObjectDeletePreserveProof(scope,result,sequence)
+      return
+    }
+    if(!validObjectDeletePreflight(result,scope,sequence)){objectDeleteStage.value='åŸç”Ÿé¢„æ£€å›æ‰§ä¸ä¸€è‡´ï¼›ä¸å¯åˆ é™¤';return}
+    objectDeleteProof.value=scope.material?Object.freeze({...result,material:Object.freeze({...result.material})}):Object.freeze(result)
+    objectDeleteStage.value=scope.material?
+      'åŸç”Ÿé¢„æ£€é€šè¿‡ã€‚åªæœ‰æ˜ç¡®é€‰æ‹©â€œåˆ é™¤å¯¹è±¡å¹¶ä¿ç•™æè´¨ï¼ˆFake Userï¼‰â€æ‰å†™å…¥ï¼›å–æ¶ˆä¸ä¿®æ”¹é¡¹ç›®ã€‚':
+      'åŸç”Ÿé¢„æ£€é€šè¿‡ã€‚ç¡®è®¤åæ‰åˆ é™¤å¹¶å†™å…¥å­˜æ¡£ï¼›å–æ¶ˆä¸ä¿®æ”¹é¡¹ç›®ã€‚'
+  }catch(error){
+    if(objectDeleteOpen.value&&objectDeleteSession.value===scope&&objectDeleteSequence.value===sequence){
+      objectDeleteProof.value=null;objectDeleteStage.value=error?.message||'åŸç”Ÿé¢„æ£€æœªé€šè¿‡ï¼›ä¸å¯åˆ é™¤'
+    }
+  }
+}
+function openObjectDelete(){
+  if(!objectDeleteScope.value||objectDeleteOpen.value||pointerAddModalPresent())return false
+  objectDeleteGeneration.value++
+  const scope=objectDeleteScope.value
+  if(!scope)return false
+  objectDeleteSession.value=scope;objectDeleteProof.value=null;objectDeleteOpen.value=true
+  objectDeleteStage.value='æ­£åœ¨æ ¸éªŒåŸç”Ÿå¯¹è±¡å’Œä¾èµ–å…³ç³»â€¦'
+  const sequence=++objectDeleteSequence.value
+  void checkObjectDelete(scope,sequence)
+  return true
+}
+function launchObjectDeleteFromMenu(){
+  menubarValue.value=''
+  nextTick(()=>{host.value?.querySelector('canvas')?.focus({preventScroll:true});openObjectDelete()})
+}
+async function confirmObjectDelete(captured){
+  const {scope,proof,sequence,choice}=captured??{}
+  if(!objectDeleteOpen.value||objectDeleteSession.value!==scope||objectDeleteProof.value!==proof||objectDeleteSequence.value!==sequence)return false
+  const consent=scope?.material?choice:true
+  const request=confirmedObjectDeleteCommand(scope,objectDeleteLiveState(),proof,sequence,consent)
+  if(!request)return false
+  const receiptGeneration=objectDeleteReceiptGeneration
+  objectDeleteSession.value=null;objectDeleteProof.value=null;objectDeleteOpen.value=false
+  return edit(request.op,request.data,request.object,{scope,proof,sequence,receiptGeneration,choice:consent})
+}
+function objectDeleteInterrupt(){if(objectDeleteOpen.value)closeObjectDelete();else objectDeleteReceiptGeneration++}
+onUnmounted(()=>{objectDeleteInterrupt();window.removeEventListener('blur',objectDeleteInterrupt);window.removeEventListener('resize',objectDeleteInterrupt)})
+
+// Lasso is a one-shot browser-only selection. No mesh command is dispatched.
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,
+    mesh.value,[...sel.value],objectSelection.value,objectPicked.value,modelLocked.value,previewing.value,
+    inCamera.value,localTarget.value,tool.value,pendingFrame.value,numericTransform.value,online.value,
+    collapseBlocked()],interruptCollapse,{flush:'sync'})
+watch(busy,()=>collapseController.observe(),{flush:'sync'})
+watch(()=>[vertexGroupDocumentEpoch.value,name.value,state.value?.revision,workspace.value,display.value,mode.value,
+    mesh.value,[...sel.value],objectSelection.value,objectPicked.value,modelLocked.value,previewing.value,
+    inCamera.value,localTarget.value,tool.value,pendingFrame.value,numericTransform.value,online.value,
+    state.value?.deleteEdgeLoopEnabled,deleteLoopBlocked()],interruptDeleteLoop,{flush:'sync'})
+watch(busy,()=>deleteLoopController.observe(),{flush:'sync'})
+watch(()=>[state.value?.revision,vertexGroupDocumentEpoch.value,workspace.value,display.value,objectSelection.value,readOnlyObject.value,online.value,busy.value,previewing.value,inCamera.value,numericTransform.value,localTarget.value,pendingFrame.value,tool.value],()=>refImageController.observe(),{flush:'sync'})
+const wireScopeWatch=[vertexGroupDocumentEpoch,name,()=>state.value?.revision,workspace,display,mode,mesh,()=>JSON.stringify(sel.value),
+  objectSelection,objectPicked,modelLocked,previewing,inCamera,localTarget,tool,pendingFrame,numericTransform,online,camera,projection]
+// Keep the actual edit-context identity separate from reactive modal ownership.
+// An own pending/configuring owner changes the peer's blocker and can trigger
+// nested synchronous Vue updates. A falsy/equivalent blocker is not an ABA
+// edit-context transition. Publish the last value before invoking interruption
+// so recursively invalidated dependencies cannot cancel their own owner.
+function watchWireScope(capability,interrupt){
+  let previous=null
+  watch([...wireScopeWatch,()=>state.value?.[capability]===true],current=>{
+    const before=previous;previous=[...current]
+    if(before&&current.some((value,i)=>!Object.is(value,before[i])))interrupt()
+  },{flush:'sync',immediate:true})
+}
+function watchWirePeer(owner,interrupt){
+  let previous=null
+  watch(()=>!!wireEditBlocked(owner,true),blocked=>{
+    const before=previous;previous=blocked
+    if(before===false&&blocked)interrupt()
+  },{flush:'sync',immediate:true})
+}
+watchWireScope('subdivideMeshEnabled',interruptSubdivideMesh)
+watchWirePeer('subdivide-mesh',interruptSubdivideMesh)
+watchWireScope('bridgeEdgeLoopsEnabled',interruptBridgeEdgeLoops)
+watchWirePeer('bridge-edge-loops',interruptBridgeEdgeLoops)
+watchWireScope('subdivideWireEnabled',interruptSubdivideWire)
+watchWireScope('extrudeVertexEnabled',interruptExtrudeVertex)
+watchWirePeer('subdivide-wire',interruptSubdivideWire)
+watchWirePeer('extrude-vertex',interruptExtrudeVertex)
+watch([extrudeVertexAxis,extrudeVertexDistance],()=>{if(extrudeVertexState.value.phase!=='idle')interruptExtrudeVertex()},{flush:'sync'})
+watch(busy,()=>{bridgeEdgeLoopsController.observe();subdivideWireController.observe();extrudeVertexController.observe();subdivideMeshController.observe()},{flush:'sync'})
+onMounted(()=>{
+  window.addEventListener('blur',interruptWirePreviews)
+  window.addEventListener('resize',interruptWirePreviews)
+  window.addEventListener('blur',interruptDeleteLoop)
+  window.addEventListener('resize',interruptDeleteLoop)
+  window.addEventListener('blur',interruptCollapse)
+  window.addEventListener('resize',interruptCollapse)
+})
+onUnmounted(()=>{
+  window.removeEventListener('blur',interruptWirePreviews)
+  window.removeEventListener('resize',interruptWirePreviews)
+  interruptWirePreviews();closeSubdivideWire();closeExtrudeVertex();closeBridgeEdgeLoops();closeSubdivideMesh()
+  window.removeEventListener('blur',interruptDeleteLoop)
+  window.removeEventListener('resize',interruptDeleteLoop)
+  deleteLoopGeneration.value++;closeDeleteLoop()
+  window.removeEventListener('blur',interruptCollapse)
+  window.removeEventListener('resize',interruptCollapse)
+  collapseGeneration.value++;closeCollapse()
+})
+
+function lassoSelectionState({menu=false}={}){
+  if(display.value==='object'){
+    if(!online.value||busy.value||previewing.value||inCamera.value||localTarget.value||numericTransform.value||
+      objectDeleteOpen.value||!['select','lasso'].includes(tool.value)||shading.value!=='SOLID'||vp?.hasGrab()||
+      vp?.isCircleSelecting()||(!menu&&(opSearchOpen.value||menubarValue.value))||shadeMenu.value||
+      snapDialog.value||cursorDialog.value||!objectCircleRows.value)return null
+    return {epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,mode:'object',
+      xray:xray.value,workspace:workspace.value,tool:tool.value,active:objectSelection.value.active,origins:objectCircleRows.value}
+  }
+  if(!writable.value||modelLocked.value||display.value!=='edit'||!['v','e','f'].includes(mode.value)||
+    !['select','lasso'].includes(tool.value)||shading.value!=='SOLID'||inCamera.value||previewing.value||localTarget.value||
+    numericTransform.value||insetActive.value||extrudeActive.value||duplicateElementsActive.value||slideVertexActive.value||
+    duplicatePlacement.value||regionPending.value||knifeScope.value||proportionalSession.value||gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
+    meshContextOpen.value||(!menu&&(opSearchOpen.value||modelingMenu.value))||pendingFrame.value!==null||
+    shadeMenu.value||snapDialog.value||cursorDialog.value||mesh.value?.objectHidden||mesh.value?.modifierInfo?.length||
+    vp?.hasGrab()||vp?.isCircleSelecting()||(tool.value==='lasso'&&!xray.value)||
+    ![mesh.value?.vertices?.length,mesh.value?.edges?.length,mesh.value?.faces?.length].every(n=>Number.isSafeInteger(n)&&n<=8000)||
+    !Number.isSafeInteger(mesh.value?.tri?.length)||mesh.value.tri.length>12000)return null
+  return {epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,object:name.value,mode:mode.value,
+    xray:xray.value,workspace:workspace.value,tool:tool.value}
+}
+function canLassoTool(){return (display.value==='object'||xray.value)&&tool.value==='select'&&!!lassoSelectionState({menu:true})}
+// Blender's persistent tool is CLICK_DRAG, not the menu's one-shot Lasso.
+// Full SET/ADD/SUB is supported only for ordinary object origins and X-Ray
+// edit geometry; the existing SOLID edit Ctrl+RMB shortcut stays separate.
+function activateSelectLasso(){
+  if(!canLassoTool())return
+  selectBoxTool.value=false;selectCircleTool.value=false;selectLassoTool.value=true
+  status.value=(display.value==='object'?'æŒç»­åŸç‚¹å¥—ç´¢':'æŒç»­ç©¿é€å¥—ç´¢')+'ï¼šå•å‡»æ™®é€šé€‰æ‹©ï¼Œå·¦é”®æ‹–å‡ºé—­åˆè·¯å¾„æŒ‰é¡¶æ æ¨¡å¼ï¼ŒShift åŠ é€‰ï¼ŒCtrl å‡é€‰ï¼›æ¾å¼€åä¿ç•™å·¥å…· Â· æœªå†™å…¥å­˜æ¡£'
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+}
+function persistentLassoAvailable(){return selectLassoTool.value&&canLassoTool()}
+const selectionToolActive=computed(()=>selectBoxTool.value&&['select','box'].includes(tool.value)?'box':
+  selectCircleTool.value&&['select','circle'].includes(tool.value)?'circle':
+  selectLassoTool.value&&['select','lasso'].includes(tool.value)?'lasso':tool.value==='select'?'select':null)
+const selectionToolEnabled=computed(()=>({select:true,box:canSelectBoxTool.value,circle:canCircleSelect(),lasso:canLassoTool()}))
+// Native X-Ray point and face iterators skip clipped/hidden elements.
+// Edge AND has a different first-pass/partial-fallback contract, and the
+// earlier Solid picking isn't a complete native visibility ID proof.
+function selectionCombineAllowed(){
+  return display.value==='object'||display.value==='edit'&&xray.value&&shading.value==='SOLID'&&
+    ['v','f'].includes(mode.value)&&!mesh.value?.modifierInfo?.length&&
+    [mesh.value?.vertices?.length,mesh.value?.edges?.length,mesh.value?.faces?.length].every(n=>Number.isSafeInteger(n)&&n<=8000)&&
+    Number.isSafeInteger(mesh.value?.tri?.length)&&mesh.value.tri.length<=12000
+}
+function effectiveSelectionMode(id){
+  const value=selectionToolModes.value[id]
+  return COMBINE_MODES.includes(value)&&!selectionCombineAllowed()?'SET':value
+}
+function changeSelectionToolMode(value){
+  const id=selectionToolActive.value
+  if(!['box','circle','lasso'].includes(id)||tool.value!=='select'||!selectionToolEnabled.value[id]||!(SELECTION_MODES.includes(value)||id!=='circle'&&selectionCombineAllowed()&&COMBINE_MODES.includes(value)))return
+  selectionToolModes.value[id]=value
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+}
+function switchSelectionTool(id){
+  if(!selectionToolEnabled.value[id])return
+  const actions={select:activateSelectionTool,box:activateSelectBox,circle:activateSelectCircle,lasso:activateSelectLasso}
+  actions[id]?.()
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+}
+watch(tool,value=>{if(value!=='select'&&value!=='lasso')selectLassoTool.value=false},{flush:'sync'})
+watch([display,workspace],()=>{selectLassoTool.value=false},{flush:'sync'})
+watch(xray,value=>{if(display.value==='edit'&&!value)selectLassoTool.value=false},{flush:'sync'})
+function startLassoTool(){
+  if(!canLassoTool())return false
+  tool.value='lasso'
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+  status.value=(display.value==='object'?'ç‰©ä½“åŸç‚¹å¥—ç´¢ï¼šå·¦é”®æ›¿æ¢ï¼ŒShiftå·¦é”®åŠ ï¼ŒCtrlå·¦é”®å‡':'ç©¿é€å¥—ç´¢æ›¿æ¢ï¼šå·¦é”®æ‹–å‡ºç®€å•é—­åˆè·¯å¾„')+'ï¼Œæ¾å¼€ç¡®è®¤ï¼ŒEsc å–æ¶ˆ Â· æœªå†™å…¥å­˜æ¡£'
+  return true
+}
+function acceptLassoSelection(result,detail){
+  const scope=lassoSelectionState()
+  if(!scope||knifeModalPresent())return
+  if(scope.mode==='object'){
+    const current=objectSelection.value,allowed=new Set([...scope.origins.map(o=>o.name),...current.selected])
+    if(!Array.isArray(result?.selected)||new Set(result.selected).size!==result.selected.length||
+      !result.selected.every(n=>allowed.has(n)))return
+    void applyObjectSelection({active:current.active,selected:result.selected})
+    status.value='ç‰©ä½“å¥—ç´¢ Â· å·²é€‰ '+result.selected.length+' ä¸ªå¯¹è±¡ Â· æœªå†™å…¥å­˜æ¡£'
+    return
+  }
+  const count=mode.value==='v'?mesh.value.vertices.length:mode.value==='e'?mesh.value.edges.length:mesh.value.faces.length
+  const hidden=new Set(mesh.value.hidden?.[mode.value]||[])
+  if(!Array.isArray(result?.selected)||!Array.isArray(result?.history)||new Set(result.selected).size!==result.selected.length||
+    !result.selected.every(id=>Number.isSafeInteger(id)&&id>=0&&id<count&&!hidden.has(id)))return
+  const selected=new Set(result.selected),history=meshPickHistory.value.filter(id=>selected.has(id))
+  if(history.length!==result.history.length||!history.every((id,i)=>id===result.history[i]))return
+  sel.value=result.selected;meshPickHistory.value=history
+  status.value='å¥—ç´¢ Â· å·²é€‰ '+sel.value.length+' '+labels[mode.value]+' Â· æœªå†™å…¥å­˜æ¡£'
+}
+function finishLassoSelection({reason,message}={}){
+  if(tool.value==='lasso')tool.value='select'
+  if(reason==='finished')status.value+=' Â· '+(message||'')
+  else status.value=message||'å¥—ç´¢å·²å–æ¶ˆï¼Œæœªæ”¹å˜é€‰åŒºã€‚'
+}
+function cancelLassoTool(){
+  if(!vp?.cancelLassoSelect()&&tool.value==='lasso')finishLassoSelection()
+}
+function lassoOutside(e){
+  if(e.target!==host.value?.querySelector('canvas')&&(vp?.isLassoSelecting()||tool.value==='lasso'))cancelLassoTool()
+}
+function lassoBlur(){cancelLassoTool();vp?.releaseLassoPointer?.()}
+watch(()=>[lassoSelectionState(),[...sel.value],[...meshPickHistory.value],objectSelection.value],()=>{
+  vp?.checkLassoSelect()
+  if(tool.value==='lasso'&&!lassoSelectionState())cancelLassoTool()
+},{flush:'sync'})
+
+
+// UI21: source-aligned Object context menu. Plain RMB retains existing
+// selection; all enabled rows route to the original preview/confirm paths.
+const objectContextMenu=ref(null)
+function objectContextBlocked(reactiveOnly=false,topSnap=false){
+  return !!((topSnap?!['object','ov-compact'].includes(menubarValue.value)||objectContextRequest.value:menubarValue.value)||
+    modePieModalPresent(false,'object-context',reactiveOnly)||vp?.hasGrab())
+}
+function objectContextRoutePredicates(){
+  const rows=state.value?.objects??[],selection=objectSelection.value,active=selection.active
+  const row=rows.find(o=>o.name===active),m=mesh.value
+  const target=!!row&&row.kind==='MESH'&&canSelectObject(row)&&selection.selected.includes(active)&&
+    active===name.value&&m?.name===active&&!m.objectHidden
+  const single=target&&selection.selected.length===1&&!localTarget.value
+  // The native preview remains authoritative for dependency checks not in
+  // the state payload. Disable known structural blockers before preview.
+  const nonempty=Array.isArray(m?.count)&&m.count[0]>0
+  const noChildren=!rows.some(o=>o.parent===active)
+  const noModifiers=Array.isArray(m?.modifiers)&&m.modifiers.length===0
+  const noPositionLocks=Array.isArray(m?.transformLocks?.position)&&m.transformLocks.position.every(v=>v===false)
+  const base=single&&canDuplicate.value&&row.parent===null&&noChildren&&noModifiers&&nonempty&&noPositionLocks
+  const duplicate=base&&Array.isArray(row.collections)&&row.collections.length===1
+  const pair=joinPair.value,other=pair&&rows.find(o=>o.name===pair.source)
+  const join=target&&!!pair&&pair.object===active&&!localTarget.value&&row.editable===true&&other?.editable===true&&
+    row.parent===null&&other.parent===null&&Array.isArray(row.collections)&&row.collections.length===1&&
+    Array.isArray(other.collections)&&other.collections.length===1&&row.collections[0]===other.collections[0]&&noModifiers
+  const matrix=m?.matrix,cursor=state.value?.transformPivot?.cursorWorld
+  const originMoved=Array.isArray(matrix)&&matrix.length===16&&matrix.every(Number.isFinite)&&
+    Array.isArray(cursor)&&cursor.length===3&&cursor.every(Number.isFinite)&&
+    Math.hypot(...cursor.map((v,i)=>v-matrix[i*4+3]))>1e-6
+  const originGeometry=base&&canApplyTransform.value&&Array.isArray(m.rotation)&&m.rotation.every(Number.isFinite)&&
+    Array.isArray(m.scale)&&m.scale.length===3&&m.scale.every(v=>Number.isFinite(v)&&v>=1e-5&&v<=10000)
+  const origin=originGeometry&&originMoved
+  // The real native Cursor to Selected accepts the explicit current scene pivot.
+  // The browser synthetic pivot fallback is not evidence.
+  const snap=target&&!localTarget.value&&canPlaceCursor.value&&
+    Array.isArray(cursor)&&cursor.length===3&&cursor.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)
+  return {JOIN:!!join,DUPLICATE:!!duplicate,DUPLICATE_LINKED:!!duplicate,
+    RENAME:!!(single&&canRename.value&&!readOnlyObject.value&&!modelLocked.value),ORIGIN_CURSOR:!!origin,ORIGIN_GEOMETRY:!!originGeometry,GEOMETRY_ORIGIN:!!originGeometry,ORIGIN_CENTER_OF_MASS:!!(originGeometry&&m.count[2]>0),ORIGIN_CENTER_OF_VOLUME:!!(originGeometry&&canOriginToVolume()),
+    DELETE:!!captureObjectDeleteScope(objectDeleteLiveState(false,false,true)),
+    SNAP_CURSOR_ORIGIN:!!(!localTarget.value&&originAvailable.value),SNAP_CURSOR_GRID:!!cursorGridAvailable.value,
+    SNAP_SELECTION_GRID:!!(unitGridScopeAvailable.value&&objectSnapToGridAvailable(selection,rows)),
+    SNAP_CURSOR_SELECTED:!!(!localTarget.value&&canPlaceCursor.value&&objectCursorToSelectedAvailable(selection,rows,
+      state.value?.transformPivot?.mode,state.value?.cursorObjectSelectedAvailable)),SNAP_CURSOR_ACTIVE:!!snap,
+    SNAP_SELECTION_ACTIVE:!!(target&&!localTarget.value&&canPlaceCursor.value&&objectSnapToActiveAvailable(selection,rows)),
+    SNAP_SELECTION_CURSOR:!!(snap&&objectSnapToCursorIndividualAvailable(selection,rows)),
+    SNAP_SELECTION_CURSOR_OFFSET:!!(snap&&objectSnapKeepOffsetAvailable(selection,rows,state.value?.transformPivot?.mode,state.value?.cursorObjectSelectedAvailable))}
+}
+function captureObjectContextScope(topSnap=false){
+  return captureObjectContext({enabled:!!(state.value&&online.value&&!busy.value&&
+    !previewing.value&&pendingFrame.value===null&&!inCamera.value&&!numericTransform.value&&!objectContextBlocked(true,topSnap)),
+    display:display.value,tool:tool.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,
+    workspace:workspace.value,camera:camera.value,projection:projection.value,localTarget:localTarget.value,
+    selection:objectSelection.value,objects:state.value?.objects,allowed:objectContextRoutePredicates(),
+    nativePivotMode:state.value?.transformPivot?.mode})
+}
+const objectContextScope=computed(()=>captureObjectContextScope())
+function sameObjectContextIntent(intent,scope=objectContextScope.value){
+  return !!intent&&intent.state===state.value&&intent.mesh===mesh.value&&intent.selection===objectSelection.value&&
+    intent.scene===state.value?.scene&&intent.frame===state.value?.frame&&intent.name===name.value&&
+    intent.canvas===host.value?.querySelector('canvas')&&sameObjectContext(intent.scope,scope)
+}
+function cancelObjectContext(intent){
+  if(objectContextRequest.value===intent)objectContextRequest.value=null
+}
+// Ref identity (not merely serialized equality), scene/frame and exact
+// selected names/active; synchronous cancellation makes ABA stale forever.
+// The closed context menu does not scan scene rows or preflight eligibility.
+// Track the request alone until an actual open, then observe the exact scope.
+watch(()=>objectContextRequest.value?[captureObjectContextScope(),state.value,mesh.value,objectSelection.value,name.value,host.value]:null,live=>{
+  const intent=objectContextRequest.value
+  if(intent&&!sameObjectContextIntent(intent,live?.[0]??null)){
+    objectContextRequest.value=null;objectContextMenu.value?.close({restoreFocus:false})
+  }
+},{flush:'sync'})
+function openObjectContext(event){
+  const canvas=host.value?.querySelector('canvas'),scope=captureObjectContextScope()
+  if(!canvas||canvas.ownerDocument?.activeElement!==canvas||objectContextRequest.value||
+    !canOpenObjectContext(event,{canvas,scope,blocked:objectContextBlocked()})||!objectContextMenu.value)return false
+  const intent=Object.freeze({scope,canvas,state:state.value,mesh:mesh.value,selection:objectSelection.value,
+    name:name.value,scene:state.value?.scene,frame:state.value?.frame})
+  if(!objectContextMenu.value.openAt({viewport:canvas,clientX:event.clientX,clientY:event.clientY,request:intent,scope}))return false
+  objectContextRequest.value=intent
+  return true
+}
+async function acceptObjectContext(kind,intent){
+  if(!intent||objectContextRequest.value!==intent)return false
+  await nextTick()
+  if(objectContextRequest.value!==intent)return false
+  // Re-capture at call time, even if shallow source metadata was replaced
+  // in place; a cached computed scope is not sufficient write authority.
+  const scope=captureObjectContextScope()
+  const childRoutes=['ORIGIN_CURSOR','ORIGIN_GEOMETRY','GEOMETRY_ORIGIN','ORIGIN_CENTER_OF_MASS','ORIGIN_CENTER_OF_VOLUME'].includes(kind)?objectContextOriginAllowed:
+    ['SNAP_CURSOR_ORIGIN','SNAP_CURSOR_GRID','SNAP_SELECTION_GRID','SNAP_CURSOR_SELECTED','SNAP_CURSOR_ACTIVE','SNAP_SELECTION_ACTIVE','SNAP_SELECTION_CURSOR','SNAP_SELECTION_CURSOR_OFFSET'].includes(kind)?objectContextSnapAllowed:objectContextAllowed
+  const permitted=childRoutes(scope),original=childRoutes(intent.scope)
+  const valid=!!(sameObjectContextIntent(intent,scope)&&!objectContextBlocked()&&
+    intent.canvas.ownerDocument?.activeElement===intent.canvas&&permitted.includes(kind)&&original.includes(kind))
+  // Releasing just this menu BEFORE invoking the established handler is
+  // necessary for normal CORE13 scope/nonce generation and modal ownership.
+  objectContextRequest.value=null
+  if(!valid)return false
+  if(kind==='JOIN')return openJoin()
+  if(kind==='DUPLICATE')return openDuplicate(false,false)
+  if(kind==='DUPLICATE_LINKED')return openDuplicate(true,false)
+  if(kind==='RENAME')return openRename()
+  if(kind==='ORIGIN_CURSOR')return openOriginToCursor()
+  if(kind==='ORIGIN_GEOMETRY')return openOriginToGeometry()
+  if(kind==='GEOMETRY_ORIGIN')return openGeometryToOrigin()
+  if(kind==='ORIGIN_CENTER_OF_MASS')return openOriginToSurface()
+  if(kind==='ORIGIN_CENTER_OF_VOLUME')return openOriginToVolume()
+  if(kind==='DELETE')return openObjectDelete()
+  // SNAP is a parent, never a command. Only a verified child commits
+  // existing cursor_place targets using the exact frozen selection.
+  return writeObjectSnap(kind,intent.scope)
+}
+function writeObjectSnap(kind,scope){
+  if(kind==='SNAP_CURSOR_ORIGIN')return edit('cursor_to_world_origin',{})
+  if(kind==='SNAP_CURSOR_GRID')return edit('cursor_to_grid',{})
+  if(kind==='SNAP_SELECTION_GRID')return edit('objects_to_grid',{objects:[...scope.selected],active:scope.active})
+  if(kind==='SNAP_CURSOR_SELECTED')return edit('cursor_to_objects_selected',{objects:[...scope.selected]})
+  if(kind==='SNAP_CURSOR_ACTIVE')return edit('cursor_place',{target:'OBJECT_ACTIVE',active:scope.active,objects:[...scope.selected]})
+  if(kind==='SNAP_SELECTION_ACTIVE')return edit('objects_to_active',{objects:[...scope.selected],active:scope.active})
+  if(kind==='SNAP_SELECTION_CURSOR')return edit('objects_to_cursor_individual',{objects:[...scope.selected],active:scope.active})
+  if(kind==='SNAP_SELECTION_CURSOR_OFFSET')return edit('objects_to_cursor_keep_offset',{objects:[...scope.selected],active:scope.active})
+  return false
+}
+
+// Object â†’ Snap uses the same native-checked scope and dispatch as RMB.
+// Only the currently opened Object menu and its own submenu are exempt
+// from the competing-menu guard. Closing/replacing the scope retires it.
+const topSnapIntent=shallowRef(null)
+let topSnapReturnFocus=null
+function returnTopSnapFocus(event){
+  const canvas=topSnapReturnFocus
+  topSnapReturnFocus=null
+  if(!canvas?.isConnected)return
+  event.preventDefault()
+  canvas.focus({preventScroll:true})
+}
+function updateTopSnap(open){
+  topSnapIntent.value=null
+  if(!open)return
+  const scope=captureObjectContextScope(true),canvas=host.value?.querySelector('canvas')
+  if(!scope||!canvas)return
+  topSnapIntent.value=Object.freeze({scope,canvas,state:state.value,mesh:mesh.value,selection:objectSelection.value,
+    name:name.value,scene:state.value?.scene,frame:state.value?.frame})
+}
+const topSnapAllowed=computed(()=>objectContextSnapAllowed(topSnapIntent.value?.scope))
+watch(()=>topSnapIntent.value?[captureObjectContextScope(true),state.value,mesh.value,objectSelection.value,name.value,host.value]:null,live=>{
+  if(topSnapIntent.value&&!sameObjectContextIntent(topSnapIntent.value,live?.[0]??null))topSnapIntent.value=null
+},{flush:'sync'})
+function chooseTopSnap(kind){
+  const intent=topSnapIntent.value,scope=captureObjectContextScope(true)
+  const competing=globalThis.document?.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="menu"][data-state="open"]:not(.object-menubar-menu):not(.object-menubar-snap):not(.object-viewport-compact)')
+  const valid=!!(intent&&!competing&&sameObjectContextIntent(intent,scope)&&
+    objectContextSnapAllowed(intent.scope).includes(kind)&&objectContextSnapAllowed(scope).includes(kind))
+  topSnapIntent.value=null
+  if(!valid)return false
+  topSnapReturnFocus=intent.canvas
+  menubarValue.value=''
+  return writeObjectSnap(kind,scope)
+}
+
+
+// Two actual Reka menubars, one exclusive menu owner. Closing a hidden
+// root never clears an active menu in the other root.
+const objectViewportMenuKeys=new Set(['ov-view','ov-select','ov-add','object','ov-compact'])
+const globalMenubarModel=computed({
+  get:()=>objectViewportMenuKeys.has(menubarValue.value)?'':menubarValue.value,
+  set:value=>{if(value||!objectViewportMenuKeys.has(menubarValue.value))menubarValue.value=value||''}
+})
+const objectViewportMenubarModel=computed({
+  get:()=>objectViewportMenuKeys.has(menubarValue.value)?menubarValue.value:'',
+  set:value=>{if(value||objectViewportMenuKeys.has(menubarValue.value))menubarValue.value=value||''}
+})
+watch(display,()=>{menubarValue.value=''})
+// Blender 4.3.2 VIEW3D_MT_editor_menus: common View, and the existing
+// mesh-add list (direct in Edit Mesh, nested under Add â†’ Mesh in Object mode).
+const viewportMenuRow=(id,label,enabled,run,shortcut='',focus=true)=>({id,label,enabled:!!enabled,run,shortcut,focus})
+const viewportMenuSep=id=>({id,separator:true})
+const viewportMenuBranch=(id,label,children,extra={})=>({id,label,children,...extra})
+const viewportPrimitiveRows=computed(()=>{
+  const editing=display.value==='edit'
+  const allowed=online.value&&!busy.value&&!previewing.value&&!modelLocked.value&&(!editing||writable.value)
+  return primitives.filter(([kind])=>!editing||kind!=='empty').flatMap(([kind,label])=>{
+    const item=viewportMenuRow('add-'+kind,label,allowed,()=>shape(kind))
+    return kind==='grid'||kind==='empty'?[viewportMenuSep('add-sep-'+kind),item]:[item]
+  })
+})
+const viewportViewRows=computed(()=>[
+    viewportMenuRow('show-toolbar',viewportRegions.value.toolbar?'éšè—è§†å£å·¥å…·æ ':'æ˜¾ç¤ºè§†å£å·¥å…·æ ',canToggleViewportRegions.value,()=>toggleViewportRegion('toolbar'),'T'),
+    viewportMenuRow('show-sidebar',showViewportSidebar.value?'éšè—è§†å£ä¾§æ ':'æ˜¾ç¤ºè§†å£ä¾§æ ',canToggleViewportRegions.value,()=>toggleViewportRegion('sidebar'),'N'),
+    viewportMenuSep('view-sep-1'),
+    viewportMenuRow('frame-selected','æ¡†å…¥é€‰ä¸­',canFrameViewport.value,()=>frameSelectedMeshes(),'Num.'),
+    viewportMenuRow('frame-all','æ¡†å…¥å¯è§ç½‘æ ¼',canFrameViewport.value,frameAllMeshes,'Home'),
+    viewportMenuRow('projection','é€è§†ï¼æ­£äº¤',true,toggleProjection,'Num5'),
+    viewportMenuRow('local-view',localTarget.value?'é€€å‡ºå±€éƒ¨è§†å›¾':'åˆ‡æ¢å±€éƒ¨è§†å›¾',!!localTarget.value||localEligible.value,toggleLocalView,'Num/'),
+    viewportMenuSep('view-sep-2'),
+    viewportMenuBranch('cameras','ç›¸æœº',[viewportMenuRow('camera-toggle',inCamera.value?'è¿”å›åŸè§†å£':'åœºæ™¯ç›¸æœºå–æ™¯',inCamera.value||!!frameCamera.value&&!localTarget.value&&!numericTransform.value,toggleSceneCamera,'Num0')]),
+    viewportMenuBranch('viewpoint','è§†è§’',axisViewGroups.flatMap((pair,i)=>[...(i?[viewportMenuSep('view-axis-sep-'+i)]:[]),...pair.map(([key,label,_aliases,shortcut])=>viewportMenuRow('view-'+key,label,!numericTransform.value,()=>setCam(key),shortcut))])),
+    viewportMenuRow('view-iso','45Â° ç”¨æˆ·è§†è§’',!numericTransform.value,()=>setCam('iso')),
+    viewportMenuSep('view-sep-3'),
+    viewportMenuRow('quad-view','å››è§†å›¾ Â· ä»…å¯¼èˆª',canOpenQuadView.value,toggleQuadView,'Ctrl+Alt+Q'),
+    viewportMenuRow('maximize',maxViewport.value?'æ¢å¤åˆ†æ ':'æœ€å¤§åŒ– 3D è§†å£',canMaximizeView.value,toggleMaxViewport,'Ctrl+Space'),
+    viewportMenuRow('reset-panels',panels.value.source?'æ¢å¤ Blender åŸå§‹åˆ†æ ':'é‡ç½®ç½‘é¡µåˆ†æ ',true,resetPanels),
+    viewportMenuRow('restore-native','æ¢å¤ Blender åŸç”Ÿè§†è§’',true,restoreNative),
+    viewportMenuRow('save-view','ä¿å­˜å½“å‰è§†è§’åˆ° Blender',canSaveView.value,openViewSave,'',false)
+  ])
+
+const objectViewportGroups=computed(()=>{
+  const row=viewportMenuRow,sep=viewportMenuSep,branch=viewportMenuBranch
+  const disabled=(id,label)=>({id,label,enabled:false,unimplemented:true})
+  const primitivesRows=viewportPrimitiveRows.value
+  const viewRows=viewportViewRows.value
+  const selectTypeRows=[
+    ...objectSelectTypeRows.map((item,i)=>item===null?sep('select-type-sep-'+i):
+      objectSelectTypeSupported(item[0])?row('select-type-'+item[0],item[1],canSelectObjectType(item[0]),()=>selectObjectType(item[0])):
+      disabled('select-type-'+item[0],item[1])),
+    sep('select-type-extend-divider'),
+    row('select-type-extend-label','æ‰©å±•é€‰åŒºï¼ˆç½‘é¡µé™„åŠ ï¼‰',false),
+    ...objectSelectTypeRows.filter(item=>item&&objectSelectTypeSupported(item[0])).map(([kind,label])=>
+      row('select-type-extend-'+kind,'æ‰©å±• Â· '+label,canSelectObjectType(kind),()=>selectObjectType(kind,true)))
+  ]
+  const selectGroupedRows=[
+    ...groupedRows.map(([kind,label])=>groupedTypeSupported(kind)?
+      row('select-grouped-'+kind,label,canSelectObjectGrouped(kind),()=>selectObjectGrouped(kind)):
+      disabled('select-grouped-'+kind,label)),
+    sep('select-grouped-extend-divider'),row('select-grouped-extend-label','æ‰©å±•é€‰åŒºï¼ˆç½‘é¡µé™„åŠ ï¼‰',false),
+    ...groupedRows.filter(([kind])=>groupedTypeSupported(kind)).map(([kind,label])=>
+      row('select-grouped-extend-'+kind,'æ‰©å±• Â· '+label,canSelectObjectGrouped(kind),()=>selectObjectGrouped(kind,true)))
+  ]
+  const selectLinkedRows=[
+    row('select-linked-data','ç‰©ä½“æ•°æ®',canSelectLinkedData(),()=>selectObjectLinkedData()),
+    row('select-linked-material','æè´¨',canSelectLinkedMaterial(),()=>selectObjectLinkedMaterial()),disabled('select-linked-collection','é›†åˆ'),
+    disabled('select-linked-particle','ç²’å­ç³»ç»Ÿ'),disabled('select-linked-library','åº“'),
+    disabled('select-linked-library-data','åº“ï¼ˆç‰©ä½“æ•°æ®ï¼‰'),
+    sep('select-linked-extend-divider'),row('select-linked-extend-label','æ‰©å±•é€‰åŒºï¼ˆç½‘é¡µé™„åŠ ï¼‰',false),
+    row('select-linked-extend-data','æ‰©å±• Â· ç‰©ä½“æ•°æ®',canSelectLinkedData(),()=>selectObjectLinkedData(true)),
+    row('select-linked-extend-material','æ‰©å±• Â· æè´¨',canSelectLinkedMaterial(),()=>selectObjectLinkedMaterial(true))
+  ]
+  const selectRows=[
+    row('select-all','å…¨é€‰',canInvertObjectSelection.value,selectAll,'A'),
+    row('select-none','å–æ¶ˆå…¨é€‰',canInvertObjectSelection.value,deselectAll,'Alt+A'),
+    row('select-invert','åé€‰',canInvertObjectSelection.value,invertCurrentObjectSelection,'Ctrl+I'),
+    sep('select-sep-1'),row('select-box','æ¡†é€‰',canObjectBox.value,boxTool,'B'),row('select-circle','åˆ·é€‰',canCircleSelect(),startCircleSelect,'C'),row('select-lasso','å¥—ç´¢é€‰æ‹©',canLassoTool(),startLassoTool,'Ctrl+å³é”®'),
+    sep('select-sep-2'),{...row('select-camera','é€‰æ‹©æ´»åŠ¨ç›¸æœº',!!cameraSelectionTarget(),chooseActiveCamera),title:cameraSelectionTarget()?.name||'å½“å‰å‚è€ƒè§†å£æ²¡æœ‰å¯è§ã€å¯é€‰çš„åŸç”Ÿç›¸æœº'},{...row('select-mirror','é•œåƒé€‰æ‹©',canSelectObjectMirror(),()=>chooseObjectMirror()),title:'æŒ‰åŸç”Ÿå·¦å³åç§°å’Œç¼–å·é€‰æ‹©ï¼Œä¸æŒ‰ç©ºé—´ä½ç½®'},row('select-mirror-extend','æ‰©å±• Â· é•œåƒé€‰æ‹©ï¼ˆç½‘é¡µé™„åŠ ï¼‰',canSelectObjectMirror(),()=>chooseObjectMirror(true)),disabled('select-random','éšæœºé€‰æ‹©'),
+    sep('select-sep-3'),disabled('select-more-less','æ‰©å¤§ï¼ç¼©å°é€‰æ‹©'),sep('select-sep-4'),
+    branch('select-type','æŒ‰ç±»å‹å…¨é€‰',selectTypeRows,{contentClass:'object-select-type-menu',ariaLabel:'æŒ‰ç±»å‹å…¨é€‰ Select by Type'}),branch('select-grouped','æˆç»„é€‰æ‹©',selectGroupedRows,{contentClass:'object-select-grouped-menu',ariaLabel:'æˆç»„é€‰æ‹© Select Grouped'}),branch('select-linked','ç›¸è¿é€‰æ‹©',selectLinkedRows,{ariaLabel:'ç›¸è¿é€‰æ‹© Select Linked',contentClass:'object-select-linked-menu'}),row('select-pattern','æŒ‰æ¨¡å¼é€‰æ‹©â€¦',canSelectObjectPattern(),openObjectPattern,'',false)
+  ]
+  const objectRows=[
+    branch('transform','å˜æ¢',[row('move','ç§»åŠ¨',objectGrabEligible(),()=>launchObjectGrabFromMenu('move'),'G',false),
+      row('rotate','æ—‹è½¬',objectGrabEligible('rotate'),()=>launchObjectGrabFromMenu('rotate'),'R',false),
+      row('scale','ç¼©æ”¾',objectGrabEligible('scale'),()=>launchObjectGrabFromMenu('scale'),'S',false)]),
+    branch('origin','è®¾ç½®åŸç‚¹',objectContextOriginRows.map(item=>({...row(item.kind,item.label,item.kind==='ORIGIN_CENTER_OF_VOLUME'?canOriginToVolume():item.kind==='ORIGIN_CENTER_OF_MASS'?canOriginToSurface():['ORIGIN_GEOMETRY','GEOMETRY_ORIGIN'].includes(item.kind)?canOriginToGeometry():item.kind==='ORIGIN_CURSOR'?canApplyTransform.value:false,item.kind==='ORIGIN_CENTER_OF_VOLUME'?openOriginToVolume:item.kind==='ORIGIN_CENTER_OF_MASS'?openOriginToSurface:item.kind==='GEOMETRY_ORIGIN'?openGeometryToOrigin:item.kind==='ORIGIN_GEOMETRY'?openOriginToGeometry:openOriginToCursor,'',false),title:item.english,unimplemented:!item.route})),{ariaLabel:'è®¾ç½®åŸç‚¹ Set Origin'}),
+    branch('snap','å¸é™„',objectContextSnapRows.flatMap(item=>[
+      ...(item.separator?[sep('object-snap-sep')]:[]),
+      {...row(item.kind,item.label,topSnapAllowed.value.includes(item.kind),()=>chooseTopSnap(item.kind),'',false),title:item.english,unimplemented:!item.route}
+    ]),{contentClass:'object-menubar-snap',ariaLabel:'å¸é™„ Snap'}),
+    sep('object-sep-1'),
+    row('duplicate','ç‹¬ç«‹å¤åˆ¶å¯¹è±¡',canDuplicate.value&&!localTarget.value,()=>openDuplicate(),'Shift+D',false),
+    row('duplicate-linked','åˆ›å»ºå…±äº«ç½‘æ ¼å‰¯æœ¬',canDuplicate.value&&!localTarget.value,()=>openDuplicate(true),'Alt+D',false),
+    row('join','åˆå¹¶ä¸ºæ´»åŠ¨å¯¹è±¡',!!joinPair.value,openJoin,'Ctrl+J',false),
+    row('apply','åº”ç”¨å¯¹è±¡å˜æ¢',canApplyTransform.value,openApplyTransform,'Ctrl+A',false),
+    row('rename','é‡å‘½åå¯¹è±¡',canRename.value,openRename,'F2',false),
+    sep('object-sep-2'),
+    row('single-user','è§£é™¤é€‰ä¸­å¯¹è±¡çš„ç½‘æ ¼å…±äº«',canMakeSingleUser.value,openSingleUserMesh,'',false),
+    row('boolean','å¿«é€Ÿå¸ƒå°”ï¼ˆä¸¤ä¸ªæ‰€é€‰ç½‘æ ¼ï¼‰',!!quickBoolPair.value,()=>openQuickDifference(),'',false),
+    sep('object-sep-3'),
+    branch('showhide','æ˜¾ç¤ºï¼éšè—',[
+      row('hide-selected','éšè—æ‰€é€‰å¯¹è±¡',canHideObjects.value,hideSelectedObjects,'H'),
+      row('hide-unselected','éšè—æœªé€‰ç½‘æ ¼',canHideUnselectedObjects.value,hideUnselectedObjects,'Shift+H'),
+      row('reveal','æ˜¾ç¤ºéšè—å¯¹è±¡',canRevealObjects.value,revealHiddenObjects,'Alt+H')]),
+    ...(state.value?.objectDeleteEnabled===true?[row('delete-object',objectDeleteScope.value?.material?'åˆ é™¤å¯¹è±¡å¹¶ä¿ç•™æè´¨ï¼ˆFake Userï¼‰â€¦':'åˆ é™¤å¯¹è±¡â€¦',!!objectDeleteScope.value,launchObjectDeleteFromMenu,'X / Delete',false)]:[])
+  ]
+  return [
+    {id:'ov-view',label:'è§†å›¾',items:viewRows},
+    {id:'ov-select',label:'é€‰æ‹©',items:selectRows},
+    {id:'ov-add',label:'æ·»åŠ ',items:[branch('mesh-add','ç½‘æ ¼',primitivesRows),disabled('add-curve','æ›²çº¿'),disabled('add-surface','æ›²é¢'),disabled('add-metaball','èçƒ'),disabled('add-text','æ–‡æœ¬'),disabled('add-volume','ä½“ç§¯'),disabled('add-grease-pencil','èœ¡ç¬”'),sep('add-sep-types'),disabled('add-armature','éª¨æ¶'),disabled('add-lattice','æ™¶æ ¼'),disabled('add-empty-object','ç©ºç‰©ä½“'),branch('add-image','å›¾åƒ',[row('add-reference-image','å‚è€ƒ',referenceImageAddAvailable.value,()=>openReferenceImage('add','REFERENCE'),' ',false),row('add-background-image','èƒŒæ™¯',referenceImageAddAvailable.value,()=>openReferenceImage('add','BACKGROUND'),' ',false)]),disabled('add-light','ç¯å…‰'),disabled('add-camera','ç›¸æœº')]},
+    {id:'object',label:'ç‰©ä½“',items:objectRows,contentClass:'object-menubar-menu'}
+  ]
+})
+function updateObjectViewportSubmenu(id,open){if(id==='snap')updateTopSnap(open)}
+function returnObjectViewportMenuFocus(event){returnTopSnapFocus(event);if(!event.defaultPrevented)restoreViewportFocusOnClose(event)}
+function runObjectViewportMenu(id){
+  if(display.value!=='object'||!objectViewportMenuKeys.has(menubarValue.value))return false
+  function find(items){for(const item of items){if(item.id===id)return item;const child=item.children&&find(item.children);if(child)return child}return null}
+  const item=find(objectViewportGroups.value.flatMap(group=>group.items))
+  if(!item?.enabled||typeof item.run!=='function')return false
+  // Existing modal routes retain their own focus/close handling, including G/R,
+  // Snap and deletion. Immediate viewport actions restore focus after close.
+  if(item.focus){returnViewportFocus=true;menubarValue.value=''}
+  if(id==='add-reference-image'||id==='add-background-image')menubarValue.value=''
+  return item.run()
+}
+
+// Blender 4.3.2 VIEW3D_MT_uv_map and IMAGE_MT_uvs_unwrap.
+// Existing UV Editor functions are separate, explicitly labelled extensions.
+const viewportUvRows=computed(()=>{
+  const catalog=new Map(opCatalog.value.map(item=>[item.id,item]))
+  const row=viewportMenuRow,sep=viewportMenuSep,branch=viewportMenuBranch
+  const disabled=(id,label)=>({id,label,enabled:false,unimplemented:true})
+  const command=(id,label,focus=false)=>{
+    const item=catalog.get(id)
+    return {...row(id,label??item?.label,!!item?.enabled,item?.run,item?.shortcut??'',focus),title:item?.help}
+  }
+  return [
+    row('uv-viewer-toggle',workspace.value==='uv'?'UV å·¥ä½œåŒºå›ºå®šæŸ¥çœ‹å™¨':uvOpen.value?'å…³é—­ UV æŸ¥çœ‹å™¨':'æ‰“å¼€ UV æŸ¥çœ‹å™¨',workspace.value!=='uv'&&(uvOpen.value||canOpenUv.value),toggleUv),
+    sep('uv-viewer-sep'),
+    branch('uv-unwrap-menu','å±•å¼€',[
+      ...UV_UNWRAP_METHODS.map(method=>row('uv-unwrap-'+method.value,method.label,canUvUnwrap.value,()=>{
+        if(!openUvUnwrap())return false
+        uvUnwrapMethod.value=method.value
+        return true
+      },'',false)),
+      disabled('uv-unwrap-minimum-stretch','æœ€å°æ‹‰ä¼¸ï¼ˆMinimum Stretchï¼‰'),
+      sep('uv-unwrap-projections'),
+      command('uv-smart-project','æ™ºèƒ½ UV æŠ•å½±'),command('uv-lightmap-pack','å…‰ç…§è´´å›¾æ‰“åŒ…'),command('uv-follow-active-quads','æ²¿æ´»åŠ¨å››è¾¹é¢å±•å¼€'),
+      sep('uv-unwrap-primitives'),
+      command('uv-cube-project','ç«‹æ–¹ä½“æŠ•å½±'),command('uv-cylinder-project','åœ†æŸ±ä½“æŠ•å½±'),command('uv-sphere-project','çƒä½“æŠ•å½±')
+    ]),
+    sep('uv-project-sep'),
+    command('uv-project-view','ä»è§†è§’æŠ•å½±'),command('uv-project-view-bounds','ä»è§†è§’æŠ•å½±ï¼ˆè¾¹ç•Œï¼‰'),
+    sep('uv-seam-sep'),
+    command('mark-seam','æ ‡è®°æ¥ç¼',true),command('clear-seam','æ¸…é™¤æ¥ç¼',true),
+    sep('uv-reset-sep'),
+    command('uv-reset','é‡ç½®æ‰€é€‰é¢ UVâ€¦'),
+    sep('uv-extension-sep'),
+    branch('uv-editor-operations','UV ç¼–è¾‘å™¨æ“ä½œï¼ˆæ‰©å±•ï¼‰',[
+      command('uv-pin'),command('uv-unpin'),sep('uv-editor-pack-sep'),command('uv-pack'),command('uv-average')
+    ]),
+    branch('uv-layer-operations','UV å›¾å±‚ï¼ˆæ‰©å±•ï¼‰',[
+      command('uv-create'),command('uv-activate'),command('uv-rename')
+    ])
+  ]
+})
+// A narrow viewport already spends two popover levels on its compact menu.
+// Flatten this UV level so every supported action remains mouse-addressable;
+// keep the same live rows, IDs, methods and confirmation handler.
+const viewportCompactUvRows=computed(()=>viewportUvRows.value.flatMap(item=>item.children?[
+  {...viewportMenuRow('uv-compact-heading-'+item.id,item.label,false,null),title:'åˆ†ç»„æ ‡é¢˜'},
+  ...item.children
+]:[item]))
+// UV-11 U menu uses the existing live row registry and never submits geometry itself.
+const uvPointerContext=computed(()=>JSON.stringify([vertexGroupDocumentEpoch.value,state.value?.revision,
+ workspace.value,display.value,mode.value,name.value,localTarget.value,camera.value,projection.value,
+ uvOpen.value,uvMap.value,mesh.value?.uvInfo?.active,sel.value,objectSelection.value,uvMenuAllowed(viewportUvRows.value)]))
+function uvPointerBlocked(){return !online.value||busy.value||previewing.value||tool.value!=='select'||modePieModalPresent(false,'uv')||!!vp?.hasGrab()}
+function cancelUvPointerMenu(intent){if(uvPointerRequest.value===intent)uvPointerRequest.value=null}
+watch([uvPointerContext,uvPointerBlocked,mesh],([key,blocked,currentMesh])=>{
+ const intent=uvPointerRequest.value
+ if(intent&&(blocked||key!==intent.key||currentMesh!==intent.mesh)){
+  uvPointerRequest.value=null;uvPointerMenu.value?.close({restoreFocus:false})
+ }
+},{flush:'sync'})
+function openUvPointerMenu(e){
+ const canvas=host.value?.querySelector('canvas')
+ if(!canOpenUvMenu(e,canvas,display.value,uvPointerBlocked())||uvPointerRequest.value||!uvPointerMenu.value)return false
+ const intent=Object.freeze({key:uvPointerContext.value,mesh:mesh.value,canvas})
+ const allowed=uvMenuAllowed(viewportUvRows.value)
+ if(!uvPointerMenu.value.openAt({viewport:canvas,clientX:snapPointer?.x,clientY:snapPointer?.y,request:intent,allowed,display:display.value}))return false
+ uvPointerRequest.value=intent;return true
+}
+async function acceptUvPointerMenu(id,intent){
+ if(!intent||uvPointerRequest.value!==intent)return false
+ await nextTick()
+ if(uvPointerRequest.value!==intent)return false
+ uvPointerRequest.value=null
+ if(uvPointerBlocked()||uvPointerContext.value!==intent.key||mesh.value!==intent.mesh||
+   intent.canvas!==host.value?.querySelector('canvas')||intent.canvas.ownerDocument?.activeElement!==intent.canvas||
+   !uvMenuAllowed(viewportUvRows.value).includes(id))return false
+ function find(rows){for(const row of rows){if(row.id===id)return row;const child=row.children&&find(row.children);if(child)return child}return null}
+ const row=find(viewportUvRows.value)
+ return row?.enabled&&typeof row.run==='function'?row.run():false
+}
+
+function runEditViewportAux(id){
+  if(display.value!=='edit'||!['edit-view','edit-add','edit-uv','compact'].includes(modelingMenu.value))return false
+  const items=modelingMenu.value==='edit-view'?viewportViewRows.value:modelingMenu.value==='edit-add'?viewportPrimitiveRows.value:
+    modelingMenu.value==='edit-uv'?viewportUvRows.value:[...viewportViewRows.value,...viewportPrimitiveRows.value,...viewportUvRows.value]
+  function find(rows){for(const item of rows){if(item.id===id)return item;const child=item.children&&find(item.children);if(child)return child}return null}
+  const item=find(items)
+  if(!item?.enabled||typeof item.run!=='function')return false
+  // Same close/focus contract as existing edit menu actions. View save and
+  // UV confirmations own their dialog focus. Existing operators remain authoritative.
+  if(item.focus)returnViewportFocus=true
+  modelingMenu.value=''
+  return item.run()
+}
+
+</script>
+
+<template>
+  <ObjectContextMenu ref="objectContextMenu" @choose="acceptObjectContext" @cancel="cancelObjectContext"/>
+  <ReferenceImageDialog :state="refImageDialog" :can-apply="referenceImageCanApply"
+    @close="closeReferenceImage" @configure="refImageController.configure" @choose="refImageController.choose" @clear-image="refImageController.clearImage"
+    @confirm="applyReferenceImage" @return-focus="contextReturnFocus"/>
+  <ObjectAddMenu ref="pointerAddMenu" :enabled="allowPointerAdd" :reference-enabled="state?.referenceImageEnabled===true&&display==='object'" @add="acceptPointerAdd" @cancel="cancelPointerAdd"/>
+  <ViewNavigationPie ref="viewPieMenu" @choose="acceptViewPie" @cancel="cancelViewPie"/>
+  <TransformPivotPie ref="pivotPieMenu" @choose="acceptPivotPie" @cancel="cancelPivotPie"/>
+  <UvPointerMenu ref="uvPointerMenu" @choose="acceptUvPointerMenu" @cancel="cancelUvPointerMenu"/>
+  <MergePointerMenu ref="mergeMenu" @choose="acceptMergeMenu" @cancel="cancelMergeMenu"/>
+  <VertexPointerMenu ref="vertexMenu" @choose="acceptVertexMenu" @cancel="cancelVertexMenu"/>
+  <EdgePointerMenu ref="edgeMenu" @choose="acceptEdgeMenu" @cancel="cancelEdgeMenu"/>
+  <SimilarPointerMenu ref="similarMenu" @choose="acceptSimilarMenu" @cancel="cancelSimilarMenu"/>
+  <FacePointerMenu ref="faceMenu" @choose="acceptFaceMenu" @cancel="cancelFaceMenu"/>
+  <DeletePointerMenu ref="deleteMenu" @choose="acceptDeleteMenu" @cancel="cancelDeleteMenu"/>
+  <ObjectDeleteDialog :open="objectDeleteOpen" :session="objectDeleteSession" :preflight="objectDeleteProof"
+    :sequence="objectDeleteSequence" :stage="objectDeleteStage" @update:open="v=>{if(!v)closeObjectDelete()}"
+    @confirm="confirmObjectDelete" @return-focus="returnObjectDeleteFocus"/>
+<div :class="['workbench',{'viewport-max':maxViewport}]">
+  <input ref="filePicker" type="file" hidden accept=".blend" @change="importFile">
+  <header class="topbar">
+    <div class="brand" title="Blender Link"><Icon name="logo" :size="21"/><b>Blender Link</b></div>
+    <MenubarRoot class="bar-menu" v-model="globalMenubarModel">
+      <MenubarMenu value="file"><MenubarTrigger>æ–‡ä»¶</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
+        <MenubarItem @select="filePicker.click()" :disabled="!online||busy"><Icon name="folder"/>æ‰“å¼€ .blend <kbd>Ctrl+O</kbd></MenubarItem>
+        <MenubarItem @select="edit('empty')" :disabled="!online||busy"><Icon name="plus"/>æ–°å»ºç©ºç½‘æ ¼</MenubarItem>
+        <MenubarSeparator class="sep"/>
+        <MenubarItem @select="downloadBlend" :disabled="!online"><Icon name="download"/>ä¸‹è½½å½“å‰ .blend <kbd>Ctrl+S</kbd></MenubarItem>
+        <MenubarItem @select="openNamedBlend()" :disabled="!online||busy"><Icon name="download"/>å¦å­˜ä¸º .blendâ€¦ <kbd>Ctrl+Shift+S</kbd></MenubarItem>
+        <MenubarItem @select="openNamedBlend(true)" :disabled="!online||busy||!state?.history?.length"><Icon name="download"/>ä¸‹è½½å†å²å­˜æ¡£â€¦</MenubarItem>
+        <MenubarSeparator class="sep"/>
+        <MenubarSub><MenubarSubTrigger>å¯¼å‡º â€º</MenubarSubTrigger>
+          <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
+            <MenubarItem :disabled="!meshFormatExportMenuAvailable" @select="openMeshFormatExport('OBJ')">Wavefront (.obj)â€¦</MenubarItem>
+            <MenubarItem :disabled="!meshFormatExportMenuAvailable" @select="openMeshFormatExport('FBX')">FBX (.fbx)â€¦</MenubarItem>
+            <MenubarItem :disabled="!gltfExportMenuAvailable" @select="openGltfExport">glTF 2.0 (.glb/.gltf)â€¦</MenubarItem>
+          </MenubarSubContent></MenubarPortal>
+        </MenubarSub>
+      </MenubarContent></MenubarPortal></MenubarMenu>
+      <MenubarMenu value="edit"><MenubarTrigger>ç¼–è¾‘</MenubarTrigger><MenubarPortal><MenubarContent class="pop" :side-offset="2">
+        <MenubarItem @select="openOperatorSearch">èœå•æœç´¢ <kbd>F3</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canRename" @select="openRename">é‡å‘½åå¯¹è±¡ <kbd>F2</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canJoinTriPair" @select="openJoinTriPair">ä¸‰è§’å¯¹è½¬å››è¾¹é¢ <kbd>Alt+J</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canTriangulateFaces" @select="openTriangulateFaces">ä¸‰è§’åŒ–é€‰é¢ <kbd>Ctrl+T</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canFillRim" @select="openFillRim">å¡«å……å¼€å£ä¸ºé¢</MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!bridgeEdgeLoopsMenuAvailable&&!canBridgeRims" @select="bridgeEdgeLoopsMenuAvailable?openBridgeEdgeLoops():openBridgeRims()">æ¡¥æ¥å¾ªç¯è¾¹</MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canSplitFaces" @select="openSplitFaces">åŸåœ°æ‹†åˆ†é€‰é¢ <kbd>Y</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canDuplicateElements" @select="openDuplicateElements">å¤åˆ¶ç½‘æ ¼é€‰åŒº <kbd>Shift+D</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canDuplicate||!!localTarget" @select="openDuplicate()">ç‹¬ç«‹å¤åˆ¶å¯¹è±¡ <kbd>Shift+D</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canDuplicate||!!localTarget" @select="openDuplicate(true)">åˆ›å»ºå…±äº«ç½‘æ ¼å‰¯æœ¬ <kbd>Alt+D</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canApplyTransform" @select="openApplyTransform">åº”ç”¨å¯¹è±¡å˜æ¢ <kbd>Ctrl+A</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!joinPair" @select="openJoin">åˆå¹¶ä¸ºæ´»åŠ¨å¯¹è±¡ <kbd>Ctrl+J</kbd></MenubarItem>
+        <MenubarSeparator class="sep"/>
+        <MenubarItem :disabled="busy||!online||!state?.undo" @select="edit('undo')">æ’¤é”€ <kbd>Ctrl Z</kbd></MenubarItem>
+        <MenubarItem :disabled="busy||!online||!state?.redo" @select="edit('redo')">é‡åš <kbd>Ctrl Shift Z</kbd></MenubarItem>
+        <MenubarSeparator class="sep"/>
+        <MenubarItem v-for="(h,i) in state?.history||[]" :key="i" :disabled="busy||!online||inCamera||previewing||i===state.cursor" @select="edit('history',{index:i})">å†å² {{i+1}} Â· {{h}}</MenubarItem>
+        <MenubarSeparator class="sep"/>
+
+        <MenubarItem v-if="display==='edit'" :disabled="!canInvertMeshSelection" @select="invertCurrentMeshSelection">åé€‰ç½‘æ ¼å…ƒç´  <kbd>Ctrl+I</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canInvertMeshSelection" @select="selectAll">å…¨é€‰ <kbd>A</kbd></MenubarItem>
+        <MenubarItem v-if="display==='edit'" :disabled="!canInvertMeshSelection" @select="deselectAll">å–æ¶ˆå…¨é€‰ <kbd>Alt+A</kbd></MenubarItem>
+      </MenubarContent></MenubarPortal></MenubarMenu>
+    </MenubarRoot>
+    <nav class="workspaces" aria-label="å·¥ä½œåŒº"><button v-for="[key,title] in workspaces" :key="key" :aria-pressed="workspace===key" @click="ws(key)">{{title}}</button></nav>
+    <div class="righthead">
+      <span class="engine"><i :class="{online}"></i>{{online?'Blender '+state.version:'ç¦»çº¿'}}</span>
+      <a v-if="online" class="download" href="/api/download" download aria-label="ä¸‹è½½ .blend"><Icon name="download"/> <span>.blend</span></a>
+      <DialogRoot>
+        <DialogTrigger class="square" title="åŸç”Ÿå¸ƒå±€ä¸å¿«æ·é”®" aria-label="åŸç”Ÿå¸ƒå±€ä¸å¿«æ·é”®"><Icon name="info"/></DialogTrigger>
+        <DialogPortal><DialogOverlay class="veil"/><DialogContent class="help">
+          <DialogTitle>Blender åŸç”Ÿå¸ƒå±€å¯¹ç…§</DialogTitle>
+          <DialogDescription>ä»¥ä¸‹åŒºåŸŸæ¥è‡ªå½“å‰ Blender åç«¯çš„å·¥ä½œåŒºæ•°æ®ï¼Œä¸æ˜¯ç½‘é¡µé¢„è®¾æ¸…å•ã€‚</DialogDescription>
+          <dl class="release-provenance" aria-label="ç‰ˆæœ¬ä¸æºç å¯¹ç…§">
+            <div><dt>Blender Link åº”ç”¨</dt><dd>{{appRelease}}</dd></div>
+            <div><dt>å½“å‰ Blender åç«¯</dt><dd>{{runtimeSummary(state?.version,online).version||'â€”'}} Â· {{runtimeSummary(state?.version,online).label}}</dd></div>
+            <div><dt>åç«¯æ„å»ºæäº¤</dt><dd>{{runtimeBuildSummary(state?.buildHash,online).label}}</dd></div>
+            <div><dt>å®˜æ–¹å¯¹ç…§æºç </dt><dd><a :href="blenderSourceLink" target="_blank" rel="noopener noreferrer">Blender {{blenderReference.version}} Â· <code>{{blenderReference.commit.slice(0,12)}}</code></a></dd></div>
+          </dl>
+          <p>ç½‘é¡µæŒ‰æ‰€åˆ—æºç å¯¹ç…§å¼€å‘ï¼›å®é™…å»ºæ¨¡ç”±å·²å®‰è£…çš„æ— å¤´ Blender æ‰§è¡Œã€‚æ­¤å®‰è£…åŒ…ä¸å« Blender äºŒè¿›åˆ¶ï¼Œä¹Ÿä¸ä»æºç ç¼–è¯‘ã€‚</p>
+          <select v-model="referenceSpace" aria-label="Blender åŸç”Ÿå·¥ä½œåŒº"><option v-for="l of state?.layout||[]" :key="l.name" :value="l.name">{{l.name}}</option></select>
+          <div class="native-areas"><span v-for="(a,i) in nativeLayout?.areas||[]" :key="i">{{areaName(a)}} Â· {{a.w}} Ã— {{a.h}}</span></div>
+          <p>ç‰©ä½“æ¨¡å¼ç§»åŠ¨å·¥å…·ï¼šå·¦ä¾§ç§»åŠ¨å›¾æ ‡æ¿€æ´»ä¸–ç•Œ XYZ æ‰‹æŸ„ï¼Œæ‹–åŠ¨ç¡®è®¤ï¼›æ•°å€¼ä½ç½®ä»åœ¨å±æ€§å’Œ N ä¾§æ ã€‚G ç§»åŠ¨ï¼šX/Y/Z çº¦æŸåˆ°ä¸–ç•Œè½´ï¼Œå†æŒ‰åŒè½´è§£é™¤ï¼›å·¦é”®æˆ– Enter ç¡®è®¤ï¼ŒEsc å–æ¶ˆï¼ˆä»…æ™®é€šå¯ç§»åŠ¨å•ç‰©ä½“ï¼‰ã€‚ç‰©ä½“æ¨¡å¼ R ç»•è‡ªèº«åŸç‚¹ä»¥è§†è§’è½´æ—‹è½¬ï¼ŒX/Y/Z å¯çº¦æŸä¸–ç•Œè½´ï¼ˆé‡å¤è§£é™¤ï¼‰ï¼›é¼ æ ‡æˆ–è¾“å…¥è§’åº¦ï¼Œå·¦é”® / Enter ç¡®è®¤ï¼ŒEsc å–æ¶ˆã€‚ç‰©ä½“æ¨¡å¼ S ç»•è‡ªèº«åŸç‚¹å‡åŒ€ç¼©æ”¾ï¼›X/Y/Z ä»…æ¥å—ä¸å±€éƒ¨è½´å¯¹é½çš„ä¸–ç•Œè½´ï¼Œé¼ æ ‡æˆ–æ­£å€æ•°è¾“å…¥ï¼Œå·¦é”® / Enter ç¡®è®¤ï¼ŒEsc å–æ¶ˆã€‚é¼ æ ‡ä¸­é”®æ—‹è½¬ï¼ŒShift + ä¸­é”®å¹³ç§»ï¼›æ»šè½®ç¼©æ”¾ã€‚å°é”®ç›˜ 1ï¼3ï¼7 åˆ‡è§†è§’ï¼ŒCtrl åˆ‡åé¢ï¼Œ2ï¼4ï¼6ï¼8 æ—‹è½¬ï¼Œ5 åˆ‡é€è§†ï¼æ­£äº¤ã€‚èšç„¦ä¼šä¿ç•™å½“å‰è§†è§’ã€‚è§†å£èšç„¦å Tab åˆ‡æ¨¡å¼ï¼ŒCtrl+R ç¯åˆ‡å’Œæ»‘ç§»ã€‚é€‰æ‹©å·¥å…·ä¸‹ Shift+å³é”®æ”¾ç½® 3D æ¸¸æ ‡ã€‚</p>
+          <p>å½“å‰åˆ†æ ï¼š{{panels.source?activeLayout.name+' çš„ Blender åŒºåŸŸæ¯”ä¾‹':'ç½‘é¡µå¤‡ç”¨å¸ƒå±€ï¼ˆè¿™ç»„åŒºåŸŸå°šä¸æ”¯æŒï¼‰'}}ã€‚åº•éƒ¨æ—¶é—´è½´å¯æŸ¥çœ‹ Blender æ±‚å€¼åçš„å¸§ï¼Œä¸ä¿å­˜å¸§æˆ–æ›´æ”¹å…³é”®å¸§ï¼›ç¼–è¾‘å†å²åœ¨ã€Œç¼–è¾‘ã€èœå•ã€‚å¯ä»å¤§çº²æŸ¥çœ‹ç›¸æœºã€ç¯å…‰å’Œç©ºå¯¹è±¡çš„åªè¯»å±æ€§ï¼›UV æŸ¥çœ‹å™¨æ”¯æŒåŸå§‹å›¾å±‚æŸ¥çœ‹ã€æ˜¾å¼æ–°å»ºã€åˆ‡æ¢æ´»åŠ¨ç¼–è¾‘å±‚ã€æ•´å›¾æ‰“åŒ…ã€ç»Ÿä¸€å²›æ¯”ä¾‹ä¸æŒ‰é¢åŸç”Ÿå±•å¼€ï¼›å…¶å®ƒ UV ç¼–è¾‘ã€é›•åˆ»ã€åŠ¨ç”»å’Œå…¶å®ƒ Blender ç¼–è¾‘å™¨å°šæœªç§»æ¤ã€‚</p>
+          <DialogClose class="apply">å…³é—­</DialogClose>
+        </DialogContent></DialogPortal>
+      </DialogRoot>
+    </div>
+  </header>
+  <NativeGltfExportDialog :state="gltfExportState" @update:open="setGltfExportOpen"
+    @update:draft="gltfExportController.updateDraft" @confirm="gltfExportController.confirm" @return-focus="contextReturnFocus"/>
+  <NativeMeshFormatExportDialog :state="meshFormatExportState" @update:open="setMeshFormatExportOpen"
+    @update:draft="meshFormatExportController.updateDraft" @confirm="meshFormatExportController.confirm" @return-focus="contextReturnFocus"/>
+  <DialogRoot v-model:open="namedBlendOpen">
+    <DialogPortal>
+      <DialogOverlay class="veil"/>
+      <DialogContent class="help named-blend">
+        <DialogTitle>{{namedBlendHistory?'ä¸‹è½½å†å²å­˜æ¡£':'å¦å­˜ä¸º Blender æ–‡ä»¶'}}</DialogTitle>
+        <DialogDescription v-if="namedBlendHistory">å¯¼å‡ºæ‰€é€‰å†å²çš„ .blend å‰¯æœ¬ï¼Œå½“å‰ R{{namedBlendRev}} ä¸ä¼šå›é€€ã€‚</DialogDescription>
+        <DialogDescription v-else>å°†å½“å‰ R{{namedBlendRev}} ä¸‹è½½æˆä¸€ä¸ªçœŸæ­£çš„ .blend å‰¯æœ¬ï¼Œä¸ä¼šé‡å‘½åæˆ–ä¿®æ”¹æ‰“å¼€çš„å·¥ç¨‹ã€‚</DialogDescription>
+        <form @submit.prevent="downloadNamedBlend">
+          <label v-if="namedBlendHistory">å†å²å­˜æ¡£ <select v-model.number="namedBlendSlot" aria-label="å†å²å­˜æ¡£">
+            <option v-for="(label,i) in state?.history||[]" :key="i" :value="i">å†å² {{i+1}} Â· {{label}}{{i===state.cursor?'ï¼ˆå½“å‰ï¼‰':''}}</option>
+          </select></label>
+          <label>ä¸‹è½½æ–‡ä»¶å <input v-model="namedBlendDraft" autofocus aria-label="ä¸‹è½½æ–‡ä»¶å" maxlength="100" autocomplete="off"></label>
+          <p v-if="!namedBlendIsCurrent" role="status">é¡¹ç›®ç‰ˆæœ¬å·²å˜ï¼Œè¯·å…³é—­åé‡æ–°æ‰“å¼€ã€‚</p>
+          <p v-else-if="!namedBlendSafe" role="status">è¯·è¾“å…¥æœ‰æ•ˆçš„æ–‡ä»¶åï¼Œåªèƒ½å¦å­˜ä¸º .blendã€‚</p>
+          <p v-else role="status">{{namedBlendSafe}} Â· ä¸‹è½½æ—¶ä¸å†™å…¥å·¥ç¨‹</p>
+          <div class="dialog-actions"><DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button type="submit" class="apply" :disabled="!namedBlendSafe||!namedBlendIsCurrent||!namedBlendSlotOK">ä¸‹è½½å‘½åå‰¯æœ¬</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+  <DialogRoot :open="!!primitiveHeightDraft" @update:open="open=>{if(!open&&primitiveHeightDraft)cancelPrimitiveHeight()}">
+    <DialogPortal><DialogOverlay class="veil primitive-veil"/><DialogContent class="help add-dialog" :class="primitiveHeightDraft?.scope.independentCylinder?'cylinder-height-dialog':'box-height-dialog'"
+      @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+      <DialogTitle>{{primitiveHeightName}} Â· é«˜åº¦ Z</DialogTitle>
+      <DialogDescription>å·²æ‹–å‡º{{primitiveHeightDraft?.scope.independentCylinder?'åœ†å½¢':'ç‹¬ç«‹çŸ©å½¢'}}åº•é¢ã€‚è¾“å…¥ä¸–ç•Œ Z é«˜åº¦ï¼Œç¡®è®¤åæ‰ç”± Blender åŸç”Ÿåˆ›å»ºï¼Œåº•é¢ä½äºæ¸¸æ ‡ Zã€‚</DialogDescription>
+      <form v-if="primitiveHeightDraft" novalidate @submit.prevent="confirmPrimitiveHeight">
+        <div class="primitive-options"><div class="primitive-geometry">
+          <template v-if="primitiveHeightDraft.scope.independentCylinder">
+            <label class="primitive-param-row"><span>åŠå¾„</span><output>{{primitiveHeightDraft.footprint.radius.toFixed(4)}}</output></label>
+            <label class="primitive-param-row"><span>åº•é¢ç›´å¾„</span><output>{{(primitiveHeightDraft.footprint.radius*2).toFixed(4)}}</output></label>
+          </template><template v-else>
+            <label class="primitive-param-row"><span>å®½åº¦ X</span><output>{{primitiveHeightDraft.footprint.width.toFixed(4)}}</output></label>
+            <label class="primitive-param-row"><span>æ·±åº¦ Y</span><output>{{primitiveHeightDraft.footprint.depth.toFixed(4)}}</output></label>
+          </template>
+          <label class="primitive-param-row"><span>é«˜åº¦ Z</span><input type="number" min=".0001" max="1000" step="any" :aria-label="primitiveHeightName+'é«˜åº¦ Z'" v-model.number="primitiveHeight"></label>
+        </div></div>
+        <p v-if="!primitiveHeightResult" class="warn" role="alert">é«˜åº¦é¡»åœ¨ 0.0001â€“1000 å†…ï¼Œä¸”ä¸è¶…è¿‡ä¸–ç•Œåæ ‡èŒƒå›´ã€‚</p>
+        <div class="dialog-actions"><DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+          <button type="submit" class="apply" :disabled="!primitiveHeightResult||!cubePlacementScope()">åˆ›å»º{{primitiveHeightName}}</button>
+        </div></form>
+    </DialogContent></DialogPortal>
+  </DialogRoot>
+  <DialogRoot v-model:open="addDialog">
+    <DialogPortal><DialogOverlay class="veil primitive-veil"/><DialogContent class="help add-dialog">
+      <DialogTitle>è°ƒæ•´ä¸Šä¸€æ­¥ Â· {{addName}}<kbd aria-hidden="true">F9</kbd></DialogTitle>
+      <DialogDescription>åœ¨ Blender ä¸­é‡ç®—è¿™æ¬¡åˆ›å»ºï¼Œä¸å¢åŠ å¯¹è±¡æˆ–æ’¤é”€æ­¥æ•°ã€‚<template v-if="addDraft?.params?.width!==undefined||addDraft?.kind==='cylinder'"> ä½ç½®æ˜¯å¯¹è±¡ä¸­å¿ƒï¼›é‡ç®—å°ºå¯¸æ—¶ä¿ç•™ä¸­å¿ƒï¼Œåº•é¢ä¸ä¼šè‡ªåŠ¨é‡æ–°è´´åˆæ¸¸æ ‡ã€‚<template v-if="addDraft?.params?.width!==undefined"> å®½ã€é«˜ä¸æ·±åº¦ä¸ºå¯¹è±¡å±€éƒ¨ Xã€Zã€Y è½´å°ºå¯¸ã€‚</template></template></DialogDescription>
+      <div v-if="addDraft" class="primitive-options">
+        <div class="primitive-geometry">
+          <label v-for="[key] in addOptionEntries" :key="key" class="primitive-param-row">
+            <span>{{primitiveLabels[key]||key}}</span>
+            <select v-if="key.endsWith('fill_type')" v-model="addDraft.params[key]" :aria-label="primitiveLabels[key]">
+              <option v-for="[value,label] in fillOptions" :key="value" :value="value">{{label}}</option>
+            </select>
+            <input v-else v-model.number="addDraft.params[key]" :aria-label="primitiveLabels[key]" type="number" :step="integerProps.has(key)?1:.1">
+          </label>
+          <label class="primitive-param-row primitive-uv-row"><span>ç”Ÿæˆ UV</span><input type="checkbox" v-model="addDraft.params.uv"></label>
+        </div>
+        <div class="primitive-transforms">
+          <div class="primitive-vector-group">
+            <b>ä½ç½®</b>
+            <div class="primitive-axis-fields">
+              <label v-for="(_,i) in addDraft.at" :key="i" class="primitive-axis-field">
+                <span aria-hidden="true">{{'XYZ'[i]}}</span>
+                <input type="number" step=".1" :aria-label="'åˆ›å»ºä½ç½® '+'XYZ'[i]" v-model.number="addDraft.at[i]">
+              </label>
+            </div>
+          </div>
+          <div class="primitive-vector-group">
+            <b>æ—‹è½¬ï¼ˆåº¦ï¼‰</b>
+            <div class="primitive-axis-fields">
+              <label v-for="(_,i) in addDraft.rotation" :key="i" class="primitive-axis-field">
+                <span aria-hidden="true">{{'XYZ'[i]}}</span>
+                <input type="number" step="1" :aria-label="'åˆ›å»ºæ—‹è½¬ '+'XYZ'[i]" v-model.number="addDraft.rotation[i]">
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p v-if="err" class="warn" role="alert">{{err}}</p>
+      <div class="dialog-actions"><DialogClose>å–æ¶ˆ</DialogClose><button class="apply" :disabled="busy||!state?.lastAdd" @click="applyAdd">é‡ç®—æ­¤å‡ ä½•ä½“</button></div>
+    </DialogContent></DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="itemCenterDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help coordinate-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>è®¾ç½®é€‰åŒºä¸­å¿ƒ</DialogTitle>
+        <DialogDescription>ç­‰é‡å¹³ç§»é€‰åŒºä¸­çš„å»é‡é¡¶ç‚¹ï¼Œä¿æŒé€‰åŒºå½¢çŠ¶ä¸å¯¹è±¡åŸç‚¹ã€‚ç¡®è®¤åæ‰ä¿å­˜ã€‚</DialogDescription>
+        <form v-if="itemCenterDraft" novalidate @submit.prevent="applyItemCenter">
+          <div class="coordinate-fields">
+            <label v-for="(axis,i) in ['X','Y','Z']" :key="axis">{{axis}}ï¼ˆ{{itemCenterDraft.space==='WORLD'?'ä¸–ç•Œ':'æœ¬åœ°'}}ï¼‰
+              <input type="number" step="any" v-model.number="itemCenterFields[i]" :aria-label="'ç›®æ ‡ä¸­å¿ƒ '+axis"/>
+            </label>
+          </div>
+          <p class="inset-stage" role="status">{{itemCenterStatus}}</p>
+          <p v-if="itemCenterResult">{{itemCenterResult.count}} ä¸ªé¡¶ç‚¹ Â· é’è‰²ä¸ºç§»åŠ¨åå¸ƒçº¿</p>
+          <p v-if="itemCenterResult?.modifiersOmitted">é¢„è§ˆä¸ºåŸå§‹ç½‘æ ¼ï¼Œä¿®æ”¹å™¨åœ¨ç¡®è®¤åæ›´æ–°ã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!itemCenterResult">åº”ç”¨ç»Ÿä¸€å¹³ç§»</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+  <DialogRoot v-model:open="dimensionDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help coordinate-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>è°ƒæ•´å¯¹è±¡å°ºå¯¸</DialogTitle>
+        <DialogDescription>æŒ‰å¯¹è±¡è‡ªèº« X/Y/Z è½´å’Œåœºæ™¯å•ä½è®¾ç½®å°ºå¯¸ã€‚ç¡®è®¤ååªæ”¹å˜å¿…è¦çš„ç¼©æ”¾å€¼ï¼Œä¸ç§»åŠ¨åŸç‚¹æˆ–æ”¹ç½‘æ ¼é¡¶ç‚¹ã€‚</DialogDescription>
+        <form v-if="dimensionDraft" novalidate @submit.prevent="applyDimensions">
+          <div class="coordinate-fields">
+            <label v-for="(axis,i) in ['X','Y','Z']" :key="axis">{{axis}}ï¼ˆ{{dimensionDraft.unit}}ï¼‰
+              <input type="number" step="any" :aria-label="'ç›®æ ‡å°ºå¯¸ '+axis" :disabled="!!dimensionDraft.locked[i]" v-model.number="dimensionValues[i]"/>
+            </label>
+          </div>
+          <p class="inset-stage">ç¡®è®¤å‰ä¸å†™å…¥å­˜æ¡£ã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!dimensionPayload">å†™å…¥å°ºå¯¸</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+  <DialogRoot v-model:open="cursorDialog">
+    <DialogPortal><DialogOverlay class="veil"/>
+      <DialogContent class="help cursor-dialog">
+        <DialogTitle>æ”¾ç½® 3D æ¸¸æ ‡</DialogTitle>
+        <DialogDescription>è¾“å…¥ä¸–ç•Œ X/Y/Z åæ ‡ã€‚åªç§»åŠ¨åœºæ™¯æ¸¸æ ‡ï¼Œä¸ç§»åŠ¨ç½‘æ ¼ã€‚</DialogDescription>
+        <form @submit.prevent="commitCursor">
+          <div class="cursor-form">
+            <label v-for="(axis,i) in ['X','Y','Z']" :key="axis">{{axis}}
+              <input v-model="cursorDraft[i]" :aria-label="'æ¸¸æ ‡ '+axis" type="number" step="any" min="-10000" max="10000" required/>
+            </label>
+          </div>
+          <div class="dialog-actions"><DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!cursorChanged||!canPlaceCursor">åº”ç”¨åæ ‡</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <section v-if="insetGesture" class="inset-pointer-hud" :aria-label="bevelDraft?'é¼ æ ‡å€’è§’':'é¼ æ ‡å†…æ’'">
+    <strong>{{insetTitle}} Â· {{bevelDraft?'åç§»é‡':'åšåº¦'}} {{insetThickness}}<template v-if="bevelDraft"> Â· {{bevelSegments}} æ®µ</template></strong>
+    <span role="status">{{insetStage}}</span>
+    <small>{{bevelDraft?'é¼ æ ‡æˆ–æ•°å­—è°ƒåç§»é‡ Â· æ»šè½®æ”¹æ®µæ•°':'é¼ æ ‡æˆ–æ•°å­—è°ƒåšåº¦'}} Â· {{insetDraft?.toolScope?'æ¾å¼€å·¦é”® / Enter åº”ç”¨':'å·¦é”® / Enter åº”ç”¨'}} Â· å³é”® / Esc å–æ¶ˆ</small>
+  </section>
+  <DialogRoot v-model:open="insetDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="returnInsetFocus">
+        <DialogTitle>{{insetTitle}} Â· {{bevelDraft?'Ctrl+B':'I'}}</DialogTitle>
+        <DialogDescription v-if="bevelDraft">å¯¹å°å‹å°é—­å‡¸ç½‘æ ¼çš„ä¸€æ¡å‡¸æ£±åš 1â€“4 æ®µå€’è§’ã€‚åç§»é‡ä½¿ç”¨ç½‘æ ¼æœ¬åœ°å•ä½ï¼Œæ²¿ç›¸é‚»é¢ä»åŸæ£±é‡åˆ°æ–°å¤–æ²¿ï¼Œä¸æ˜¯ä¸¤æ¡æ–°å¤–æ²¿çš„è·ç¦»ã€‚</DialogDescription>
+        <DialogDescription v-else>æ²¿é€‰é¢å¤–è¾¹ç•Œç­‰è·å†…ç¼©ã€‚æ”¯æŒ 1â€“32 ä¸ªé¢ï¼›å¤šé¢å¿…é¡»å…±è¾¹è¿é€šã€å…±å¹³é¢ï¼Œå¤–è¾¹ç•Œä¸ºå‡¸å½¢ä¸”æ— å­”ã€‚åšåº¦æ˜¯ç½‘æ ¼æœ¬åœ°å•ä½ï¼Œç¡®è®¤åå†™å…¥ Blenderã€‚</DialogDescription>
+        <form @submit.prevent="applyInset">
+          <p><label>{{bevelDraft?'åç§»é‡ï¼ˆOffsetï¼‰':'å†…æ’åšåº¦'}} <input v-model="insetThickness" type="number" min="0.00001" max="1000" step="any" required/></label></p>
+          <p v-if="bevelDraft"><label>æ®µæ•° <input v-model="bevelSegments" type="number" min="1" max="4" step="1" required/></label></p>
+          <p class="inset-stage" role="status">{{insetStage}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!validInset||!matchingInset||!insetApproved">{{bevelDraft?'åº”ç”¨å€’è§’':'åº”ç”¨å†…æ’'}}</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot :open="collapseOpen" @update:open="setCollapseDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help collapse-wire-dialog" @close-auto-focus="contextReturnFocus">
+        <DialogTitle>å¡Œé™·ç‹¬ç«‹çº¿é“¾ Â· Collapse</DialogTitle>
+        <DialogDescription>ä»…æ”¯æŒå®Œæ•´ã€äº’ç›¸ç‹¬ç«‹çš„å¼€æ”¾çº¿é“¾ï¼›æ¯ä¸ªè¿é€šåˆ†é‡å˜æˆä¸€ä¸ªåŸç”Ÿé¡¶ç‚¹ã€‚ä¸æ˜¯åˆ°ä¸­å¿ƒï¼Œä¸æ”¯æŒé¢å¡Œé™·ã€‚</DialogDescription>
+        <p class="inset-stage" role="status">{{collapseState.stage}}</p>
+        <template v-if="collapseState.preview">
+          <p>åŸç”Ÿé¢„è§ˆï¼š{{collapseState.preview.components.length}} ä¸ªè¿é€šåˆ†é‡ Â· ç‚¹ï¼è¾¹ï¼é¢ {{collapseState.preview.before.join('ï¼')}} â†’ {{collapseState.preview.after.join('ï¼')}}</p>
+          <p>é’è‰²æ ‡è®°æ˜¾ç¤ºå®é™…åŸç”Ÿä¿ç•™ç‚¹ã€‚ç¡®è®¤æ‰å†™å…¥å­˜æ¡£ï¼›æœªé€‰ç‹¬ç«‹çº¿é“¾ä¿ç•™ã€‚</p>
+        </template>
+        <div class="dialog-actions">
+          <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+          <button class="apply" type="button" :disabled="!collapseCanApply" @click="applyCollapse(collapseState)">åº”ç”¨å¡Œé™·</button>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot :open="deleteLoopOpen" @update:open="setDeleteLoopDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help delete-edge-loop-dialog" @close-auto-focus="contextReturnFocus">
+        <DialogTitle>åˆ é™¤è¾¹å¾ªç¯ Â· Delete Edge Loops</DialogTitle>
+        <DialogDescription>ä»…æ”¯æŒå®Œæ•´ä¸‰å±‚çŸ©å½¢é—­å£³çš„ä¸­éƒ¨å››è¾¹å¾ªç¯ï¼Œä¿ç•™å¤–å›´è§’ç‚¹å’Œé—­å£³ã€‚ä¸æ˜¯æ™®é€šæº¶è§£è¾¹ï¼Œä¸æ”¯æŒä»»æ„è¾¹ç¯ã€‚ä½¿ç”¨åŸç”Ÿé»˜è®¤ Face Splitã€‚</DialogDescription>
+        <p class="inset-stage" role="status">{{deleteLoopState.stage}}</p>
+        <template v-if="deleteLoopState.preview">
+          <p>åŸç”Ÿé¢„è§ˆï¼šç‚¹ï¼è¾¹ï¼é¢ {{deleteLoopState.preview.before.join('ï¼')}} â†’ {{deleteLoopState.preview.after.join('ï¼')}}</p>
+          <p>é’è‰²çº¿ä¸ºåŸç”Ÿä¿ç•™è¾¹ï¼›å½“å‰æ©™è‰²ä¸­éƒ¨å¾ªç¯å°†ç§»é™¤ã€‚ç¡®è®¤æ‰å†™å…¥å­˜æ¡£ã€‚</p>
+        </template>
+        <div class="dialog-actions">
+          <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+          <button class="apply" type="button" :disabled="!deleteLoopCanApply" @click="applyDeleteLoop(deleteLoopState)">åº”ç”¨åˆ é™¤è¾¹å¾ªç¯</button>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <NativeSubdivideDialog :open="subdivideMeshOpen" :state="subdivideMeshState" :scope="subdivideMeshScope" :draft="subdivideMeshDraft"
+    :can-preview="subdivideMeshCanPreview" :can-apply="subdivideMeshCanApply" @update:open="setSubdivideMeshDialog"
+    @update:draft="setSubdivideMeshDraft" @preview="previewSubdivideMesh" @discard="discardSubdivideMesh" @confirm="applySubdivideMesh" @return-focus="contextReturnFocus"/>
+  <NativeBridgeEdgeLoopsDialog :open="bridgeEdgeLoopsOpen" :state="bridgeEdgeLoopsState" :scope="bridgeEdgeLoopsScope" :draft="bridgeEdgeLoopsDraft"
+    :can-preview="bridgeEdgeLoopsCanPreview" :can-apply="bridgeEdgeLoopsCanApply" @update:open="setBridgeEdgeLoopsDialog"
+    @update:draft="setBridgeEdgeLoopsDraft" @preview="previewBridgeEdgeLoops" @discard="discardBridgeEdgeLoops" @confirm="applyBridgeEdgeLoops" @return-focus="contextReturnFocus"/>
+  <DialogRoot :open="subdivideWireOpen" @update:open="setSubdivideWireDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help subdivide-wire-dialog" @close-auto-focus="contextReturnFocus">
+        <DialogTitle>ç»†åˆ†ç‹¬ç«‹è£¸è¾¹ Â· Subdivide</DialogTitle>
+        <DialogDescription>ä»…æ”¯æŒ 1â€“16 æ¡äº’ç›¸ç‹¬ç«‹çš„è£¸è¾¹ï¼›å›ºå®šä¸€æ¬¡ç­‰åˆ†ã€é›¶å¹³æ»‘ï¼Œä¸æ”¯æŒé¢æˆ–ä»»æ„è¾¹ç¯ã€‚</DialogDescription>
+        <p class="inset-stage" role="status">{{subdivideWireState.stage}}</p>
+        <p v-if="subdivideWireState.preview">åŸç”Ÿé¢„è§ˆï¼šç‚¹ï¼è¾¹ï¼é¢ {{subdivideWireState.preview.before.join('ï¼')}} â†’ {{subdivideWireState.preview.after.join('ï¼')}}ã€‚é’è‰²ä¸ºåŸç”Ÿç»†åˆ†è¾¹åŠæ–°é¡¶ç‚¹ï¼Œç¡®è®¤æ‰å†™å…¥ã€‚</p>
+        <div class="dialog-actions">
+          <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+          <button class="apply" type="button" :disabled="!subdivideWireCanApply" @click="applySubdivideWire(subdivideWireState)">åº”ç”¨ç»†åˆ†</button>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot :open="extrudeVertexOpen" @update:open="setExtrudeVertexDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help extrude-vertex-dialog" @close-auto-focus="contextReturnFocus">
+        <DialogTitle>æŒ¤å‡ºç‹¬ç«‹é¡¶ç‚¹ Â· Extrude Vertices</DialogTitle>
+        <DialogDescription>ä»…ä¸€ä¸ªå­¤ç«‹ç‚¹æˆ–å¼€æ”¾è£¸çº¿ç«¯ç‚¹ã€‚æ˜ç¡®æœ¬åœ°è½´å‘è·ç¦»ï¼ˆéé›¶ï¼‰ï¼ŒåŸç”Ÿå¢åŠ ä¸€ä¸ªç‚¹å’Œä¸€æ¡è¾¹ï¼›ä¸ä¼šæŒ¤å‡ºé¢æˆ–å¤šä¸ªç‚¹ã€‚</DialogDescription>
+        <p><label>æœ¬åœ°è½´ <select v-model="extrudeVertexAxis" :disabled="extrudeVertexState.phase!=='idle'"><option>X</option><option>Y</option><option>Z</option></select></label></p>
+        <p><label>è·ç¦»ï¼ˆæœ¬åœ°å•ä½ï¼‰ <input v-model="extrudeVertexDistance" type="number" min="-1000" max="1000" step="any" :disabled="extrudeVertexState.phase!=='idle'"/></label></p>
+        <p class="inset-stage" role="status">{{extrudeVertexState.stage||'å¡«å†™è½´å‘è·ç¦»ï¼Œå†è®¡ç®—åŸç”Ÿé¢„è§ˆï¼›æœªå†™å…¥å­˜æ¡£'}}</p>
+        <p v-if="extrudeVertexState.preview">åŸç”Ÿé¢„è§ˆï¼šç‚¹ï¼è¾¹ï¼é¢ {{extrudeVertexState.preview.before.join('ï¼')}} â†’ {{extrudeVertexState.preview.after.join('ï¼')}}ã€‚é’è‰²ä¸ºåŸç”Ÿæ–°ç‚¹ä¸æ–°è¾¹ï¼Œç¡®è®¤æ‰å†™å…¥ã€‚</p>
+        <div class="dialog-actions">
+          <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+          <button type="button" :disabled="!extrudeVertexCanPreview" @click="previewExtrudeVertex">è®¡ç®—é¢„è§ˆ</button>
+          <button class="apply" type="button" :disabled="!extrudeVertexCanApply" @click="applyExtrudeVertex(extrudeVertexState)">åº”ç”¨æŒ¤å‡º</button>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="weldDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="contextReturnFocus">
+        <DialogTitle>{{weldSettings?weldLabel:'åˆå¹¶ Â· M'}}</DialogTitle>
+        <DialogDescription>{{!weldSettings?'é€‰æ‹©åˆå¹¶æ–¹å¼ã€‚':weldKind==='DISTANCE'?'ä»…åˆå¹¶è·ç¦»å†…çš„é€‰ä¸­é¡¶ç‚¹ï¼›è·ç¦»ä½¿ç”¨ç½‘æ ¼æœ¬åœ°å•ä½ã€‚é’è‰²æ ‡è®°æ˜¯åˆå¹¶åçš„ä¿ç•™ç‚¹ã€‚':'åªåˆå¹¶é€‰ä¸­é¡¶ç‚¹ï¼Œé’è‰²æ ‡è®°æ˜¯åˆå¹¶åçš„ä¿ç•™ç‚¹ã€‚'}}</DialogDescription>
+        <div v-if="!weldSettings">
+          <div class="dialog-actions">
+            <button :disabled="!weldDraft?.order" @click="chooseWeldKind('FIRST')">åˆ°é¦–é€‰ç‚¹</button>
+            <button :disabled="!weldDraft?.order" @click="chooseWeldKind('LAST')">åˆ°æœ«é€‰ç‚¹</button>
+          </div>
+          <p v-if="!weldDraft?.order">é€ä¸ªç‚¹å‡»é¡¶ç‚¹åï¼Œæ‰å¯ä»¥æŒ‰é€‰æ‹©é¡ºåºåˆå¹¶ã€‚</p>
+          <div class="dialog-actions">
+            <button @click="chooseWeldKind('CENTER')">åˆ°ä¸­å¿ƒ</button>
+            <button @click="chooseWeldKind('CURSOR')">åˆ° 3D æ¸¸æ ‡</button>
+            <button class="apply" @click="chooseWeldKind('DISTANCE')">æŒ‰è·ç¦»</button>
+          </div>
+        </div>
+        <form v-else @submit.prevent="applyWeld">
+          <p v-if="weldKind==='DISTANCE'"><label>åˆå¹¶è·ç¦» <input v-model="weldDistance" type="number" min="0.000001" max="10" step="any" required/></label></p>
+          <p class="inset-stage" role="status">{{weldStage}}</p>
+          <p v-if="weldResult&&orderMerge(weldKind)">ä¿ç•™é¡¶ç‚¹ {{weldDraft.order[weldKind==='FIRST'?0:weldDraft.order.length-1]+1}}</p>
+          <p v-if="weldResult">å°†å‡å°‘ {{weldResult.before[0]-weldResult.after[0]}} ä¸ªé¡¶ç‚¹ Â· ç‚¹ï¼è¾¹ï¼é¢ {{weldResult.before.join('ï¼')}} â†’ {{weldResult.after.join('ï¼')}}</p>
+          <p v-if="weldResult&&weldResult.before[2]>weldResult.after[2]" role="alert">ç¡®è®¤åå°†ç§»é™¤ {{weldResult.before[2]-weldResult.after[2]}} ä¸ªé¢ã€‚</p>
+          <p v-if="weldResult?.modifiersOmitted">ä»…é¢„è§ˆåŸç½‘æ ¼ï¼Œä¿®æ”¹å™¨ç¡®è®¤åé‡æ–°è®¡ç®—ã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!weldMatching||!weldValid||!weldResult">åº”ç”¨åˆå¹¶</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <section v-if="slideVertexGesture" class="inset-pointer-hud" aria-label="é¼ æ ‡é¡¶ç‚¹æ»‘ç§»">
+    <strong>é¡¶ç‚¹æ»‘ç§»<template v-if="slideVertexChoice"> Â· æœé¡¶ç‚¹ {{slideVertexChoice.id+1}} Â· æ¯”ä¾‹ {{slideVertexChoice.factor}}</template></strong>
+    <span role="status">{{slideVertexStage}}</span>
+    <small>æ²¿å¯è§è¾¹ç§»åŠ¨é¼ æ ‡ Â· å·¦é”® / Enter åº”ç”¨ Â· å³é”® / Esc å–æ¶ˆ</small>
+  </section>
+  <section v-if="duplicatePlacement" class="inset-pointer-hud" aria-label="æ”¾ç½®ç½‘æ ¼å‰¯æœ¬">
+    <strong>{{duplicatePlacement.kind==='object'?(duplicateLinked?'æ”¾ç½®å…±äº«ç½‘æ ¼å‰¯æœ¬':'æ”¾ç½®ç‹¬ç«‹å¯¹è±¡å‰¯æœ¬'):'æ”¾ç½®ç½‘æ ¼å‰¯æœ¬'}} Â· {{placementHint}}</strong>
+    <span>ä¸–ç•Œåç§» X / Y / Zï¼š{{placementOffsets.every(x=>x!=='')?placementOffsets.join(' / '):'ä¸å¯ç”¨'}}</span>
+    <span role="status">{{placementStatus}}</span>
+    <span>X/Y/Z é”è½´ Â· å·¦é”®/Enter ç¡®è®¤ Â· Esc/å³é”®å–æ¶ˆæ•´æ¬¡å¤åˆ¶</span>
+  </section>
+  <section v-if="extrudeGesture" class="inset-pointer-hud" aria-label="é¼ æ ‡æ³•çº¿æŒ¤å‡º">
+    <strong>æ²¿æ³•çº¿æŒ¤å‡º Â· {{Number.isFinite(extrudeDistance)?extrudeDistance:'è¶…å‡ºèŒƒå›´'}}</strong>
+    <span role="status">{{extrudeStage}}</span>
+    <small>é¼ æ ‡æˆ–é”®å…¥è·ç¦» Â· {{extrudeDraft?.toolScope?'æ¾å¼€å·¦é”®/Enter ç¡®è®¤':'å·¦é”®/Enter ç¡®è®¤'}} Â· å³é”®/Esc å–æ¶ˆ</small>
+  </section>
+  <DialogRoot v-model:open="shadeMenu">
+    <DialogPortal><DialogOverlay class="veil snap-veil"/>
+      <DialogContent :class="shadePlacement?'snap-pie shade-pie':'help shade-list'" :style="shadeStyle"
+        @keydown="shadeMenuKeys" @close-auto-focus="returnShadeFocus">
+        <div :class="shadePlacement?'snap-head':''">
+          <DialogTitle>è§†å£ç€è‰² Â· Z</DialogTitle>
+          <DialogDescription :class="shadePlacement?'snap-a11y':''">åªæ”¹å˜ç½‘é¡µè§†å£ã€‚å·¦é”®ç›˜æ–¹å‘ä¸ºçº¿æ¡†ï¼Œå³ä¸ºå®å¿ƒï¼›ç©¿é€ä»ç”¨ Alt+Zã€‚æè´¨é¢„è§ˆä¸æ¸²æŸ“å°šæœªå®ç°ã€‚</DialogDescription>
+          <DialogClose v-if="shadePlacement" as-child><button type="button" class="snap-cancel">å–æ¶ˆ</button></DialogClose>
+        </div>
+        <div :class="shadePlacement?'snap-spokes':'shade-options'">
+          <button v-for="slot in shadeSlots" :key="slot.value" type="button" :class="'snap-'+slot.direction"
+            :aria-label="slot.label" :aria-pressed="slot.enabled?shading===slot.value:undefined"
+            :disabled="!slot.enabled" @click="setShading(slot.value)">
+            {{slot.label}} <small v-if="!slot.enabled">æœªå®ç°</small>
+          </button>
+        </div>
+        <DialogClose v-if="!shadePlacement" as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="extrudeDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>æŒ¤å‡ºé€‰ä¸­è¾¹ï¼é¢ Â· E</DialogTitle>
+        <DialogDescription>é’è‰²çº¿æ¡†æ˜¾ç¤ºæ–°å¢ç«¯éƒ¨ï¼Œæµ…è‰²çº¿æ˜¯ä¾§å£è½®å»“ã€‚æ–¹å‘ã€è·ç¦»å’Œæ‹“æ‰‘ç¡®è®¤åæ‰å†™å…¥ã€‚</DialogDescription>
+        <form @submit.prevent="applyExtrude">
+          <label>æŒ¤å‡ºæ–¹å‘ <select aria-label="æŒ¤å‡ºæ–¹å‘" v-model="extrudeDirection">
+            <option v-if="extrudeDraft?.mode==='f'" value="NORMAL">é€‰é¢æ³•çº¿</option>
+            <option value="X">ä¸–ç•Œ X</option><option value="Y">ä¸–ç•Œ Y</option><option value="Z">ä¸–ç•Œ Z</option>
+          </select></label>
+          <label>ä¸–ç•Œè·ç¦» <input type="number" aria-label="æŒ¤å‡ºä¸–ç•Œè·ç¦»" v-model.number="extrudeDistance" min="-1000" max="1000" step="any"/></label>
+          <p class="inset-stage" role="status">{{extrudeStage}}</p>
+          <p v-if="extrudeResult">{{extrudeResult.before.join('ï¼')}} â†’ {{extrudeResult.count.join('ï¼')}}ï¼ˆç‚¹ï¼è¾¹ï¼é¢ï¼‰</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!extrudeResult">åº”ç”¨æŒ¤å‡º</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="renameDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>é‡å‘½åå¯¹è±¡ Â· F2</DialogTitle>
+        <DialogDescription>åªä¿®æ”¹å¯¹è±¡åç§°ï¼Œä¸æ”¹ç½‘æ ¼æ•°æ®çš„åç§°ã€å‡ ä½•å’Œä½ç½®ã€‚</DialogDescription>
+        <form @submit.prevent="applyRename">
+          <label>å¯¹è±¡æ–°åç§° <input v-model="renameText" aria-label="å¯¹è±¡æ–°åç§°" maxlength="63" @focus="$event.target.select()"/></label>
+          <p class="inset-stage" role="status">{{renameValidation||'å¯é‡å‘½å Â· æœªå†™å…¥å­˜æ¡£'}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!renameMatching||!!renameValidation">åº”ç”¨é‡å‘½å</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="triPairDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>ä¸‰è§’å¯¹è½¬å››è¾¹é¢ Â· Alt+J</DialogTitle>
+        <DialogDescription>çŠç‘šè‰²æ ‡å‡ºå°†ç§»é™¤çš„å…¬å…±å¯¹è§’çº¿ã€‚åªåˆå¹¶ä¸¤ä¸ªç›¸é‚»ã€åŒå¹³é¢ã€å±æ€§è¿ç»­çš„ä¸‰è§’é¢ï¼›UV ç¼ã€é”è¾¹å’Œæè´¨è¾¹ç•Œä¼šè¢«ä¿ç•™ã€‚</DialogDescription>
+        <form @submit.prevent="applyJoinTriPair">
+          <p class="inset-stage" role="status">{{triPairStage}}</p>
+          <p v-if="triPairResult">2 ä¸ªä¸‰è§’é¢ â†’ 1 ä¸ªå››è¾¹é¢ Â· {{triPairResult.before.join('ï¼')}} â†’ {{triPairResult.count.join('ï¼')}}ï¼ˆç‚¹ï¼è¾¹ï¼é¢ï¼‰</p>
+          <p v-if="triPairResult?.modifiersOmitted">ä»…é¢„è§ˆåŸç½‘æ ¼ã€‚ä¿®æ”¹å™¨ç»“æœåœ¨ç¡®è®¤åæ›´æ–°ï¼Œæ—§ç½‘æ ¼ä»¥å¤–çš„ä¿®æ”¹å™¨æ•ˆæœä¸åœ¨æ­¤é¢„è§ˆä¸­ã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!triPairResult||!triPairParams">åº”ç”¨åˆå¹¶</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="triangulateDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>ä¸‰è§’åŒ–é€‰é¢ Â· Ctrl+T</DialogTitle>
+        <DialogDescription>é’è‰²æ ‡å‡ºä¼šå†™å…¥çš„çœŸå®å¯¹è§’è¾¹ã€‚Blender é‡‡ç”¨é»˜è®¤ Beauty æ–¹æ³•ï¼Œåªæ‹†æ‰€é€‰çš„å¤šè¾¹é¢ï¼Œä¸ç§»åŠ¨é¡¶ç‚¹æˆ–ä¿®æ”¹æœªé€‰é¢ã€‚</DialogDescription>
+        <form @submit.prevent="applyTriangulateFaces">
+          <p class="inset-stage" role="status">{{triangulateStage}}</p>
+          <p v-if="triangulateResult">{{triangulateResult.targets}} ä¸ªé€‰é¢ â†’ {{triangulateResult.trianglesMade}} ä¸ªä¸‰è§’é¢ Â· {{triangulateResult.before.join('ï¼')}} â†’ {{triangulateResult.count.join('ï¼')}}ï¼ˆç‚¹ï¼è¾¹ï¼é¢ï¼‰</p>
+          <p v-if="triangulateResult?.modifiersOmitted">ä»…é¢„è§ˆåŸç½‘æ ¼ã€‚ä¿®æ”¹å™¨ç»“æœåœ¨ç¡®è®¤åæ›´æ–°ï¼Œæ–°å¢é¢ä¸ä¼šè‡ªåŠ¨å±•å¼€ UVã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!triangulateResult||!triangulateParams">åº”ç”¨ä¸‰è§’åŒ–</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <IndividualInsetDialog v-model:open="individualInsetOpen" :session="individualInsetSession" v-model:draft="individualInsetDraft"
+    @confirm="applyIndividualInset" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <CheckerSelectionDialog :open="checkerOpen" :session="checkerSession" v-model:draft="checkerDraft"
+    @update:open="value=>{if(!value)closeCheckerSelection()}" @confirm="applyCheckerSelection"
+    @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <ShrinkFattenDialog v-model:open="shrinkFattenOpen" :session="shrinkFattenSession" v-model:draft="shrinkFattenDraft"
+    @confirm="applyShrinkFatten" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <BisectDialog v-model:open="bisectOpen" :session="bisectSession" v-model:draft="bisectDraft"
+    @confirm="applyBisect" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <ToSphereDialog v-model:open="sphereOpen" :session="sphereSession" v-model:draft="sphereDraft" @confirm="applySphere"
+    @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <ExtrudeNormalsDialog v-model:open="extrudeNormalsOpen" :session="extrudeNormalsSession" v-model:draft="extrudeNormalsDraft"
+    @confirm="applyExtrudeNormals" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <SplitNonplanarDialog v-model:open="splitNonplanarOpen" :session="splitNonplanarSession" v-model:draft="splitNonplanarDraft"
+    @confirm="applySplitNonplanar" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <DeleteLooseDialog v-model:open="deleteLooseOpen" :session="deleteLooseSession" v-model:draft="deleteLooseDraft"
+    @confirm="applyDeleteLoose" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <DegenerateDissolveDialog v-model:open="degenerateDissolveOpen" :session="degenerateDissolveSession" v-model:draft="degenerateDissolveDraft"
+    @confirm="applyDegenerateDissolve" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <SolidifyFacesDialog v-model:open="solidifyFacesOpen" :session="solidifyFacesSession" v-model:draft="solidifyFacesDraft" @confirm="applySolidifyFaces"
+    @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <SpinWireDialog v-model:open="spinWireOpen" :session="spinWireSession" v-model:draft="spinWireDraft"
+    @confirm="applySpinWire" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <OutsetDialog v-model:open="outsetOpen" :session="outsetSession" v-model:draft="outsetDraft"
+    @confirm="applyOutset" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <IndividualExtrudeDialog v-model:open="individualExtrudeOpen" :session="individualExtrudeSession" v-model:draft="individualExtrudeDraft"
+    @confirm="applyIndividualExtrude" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <VertexBevelDialog v-model:open="vertexBevelOpen" :session="vertexBevelSession" v-model:draft="vertexBevelDraft"
+    @confirm="applyVertexBevel" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <GridFillDialog v-model:open="gridFillOpen" :session="gridFillSession" v-model:draft="gridFillDraft"
+    @confirm="applyGridFill" @return-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus({preventScroll:true})}"/>
+  <DialogRoot v-model:open="fillDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>å¡«å……å¼€å£ä¸ºé¢</DialogTitle>
+        <DialogDescription>é’è‰²åŒºåŸŸæ˜¯ Blender è®¡ç®—çš„æ–°é¢ã€‚ä»…å°é—­ä¸€æ¡è¿‘ä¼¼å…±é¢çš„ç®€å•å¼€å£è¾¹ç•Œï¼›ä¸ç§»åŠ¨ç‚¹ã€ä¸åŠ å†…éƒ¨å¸ƒçº¿ã€‚</DialogDescription>
+        <form @submit.prevent="applyFillRim">
+          <p class="inset-stage" role="status">{{fillStage}}</p>
+          <p v-if="fillResult">æ–°å¢ 1 ä¸ª {{fillResult.sides}} è¾¹é¢ Â· {{fillResult.before.join('ï¼')}} â†’ {{fillResult.count.join('ï¼')}}ï¼ˆç‚¹ï¼è¾¹ï¼é¢ï¼‰</p>
+          <p v-if="fillResult?.modifiersOmitted">ä»…é¢„è§ˆåŸç½‘æ ¼ã€‚ä¿®æ”¹å™¨ç»“æœåœ¨ç¡®è®¤åæ›´æ–°ï¼Œæ–°å¢é¢ä¸ä¼šè‡ªåŠ¨å±•å¼€ UVã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!fillResult||!fillParams">åº”ç”¨è¡¥é¢</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="bridgeDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>æ¡¥æ¥è¾¹ç•Œç¯</DialogTitle>
+        <DialogDescription>é’è‰²æ ‡å‡ºæ–°è¿æ¥è¾¹ã€‚é€‰ä¸¤æ¡è¾¹æ•°ç›¸åŒã€åˆ†ç¦»ä¸”è¿‘ä¼¼å¹³è¡Œçš„å‡¸è¾¹ç•Œç¯ï¼Œç¡®è®¤åªæ·»åŠ å››è¾¹é¢ï¼Œä¸ç§»åŠ¨åŸé¡¶ç‚¹ã€‚</DialogDescription>
+        <form @submit.prevent="applyBridgeRims">
+          <p class="inset-stage" role="status">{{bridgeStage}}</p>
+          <p v-if="bridgeResult">æ–°å¢ {{bridgeResult.faces}} ä¸ªå››è¾¹é¢ Â· {{bridgeResult.before.join('ï¼')}} â†’ {{bridgeResult.count.join('ï¼')}}ï¼ˆç‚¹ï¼è¾¹ï¼é¢ï¼‰</p>
+          <p v-if="bridgeResult?.modifiersOmitted">ä»…é¢„è§ˆåŸç½‘æ ¼ã€‚ä¿®æ”¹å™¨ç»“æœåœ¨ç¡®è®¤åæ›´æ–°ï¼Œæ–°å¢é¢ä¸ä¼šè‡ªåŠ¨å±•å¼€ UVã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!bridgeResult||!bridgeParams">åº”ç”¨æ¡¥æ¥</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="splitDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>åŸåœ°æ‹†åˆ†é€‰é¢ Â· Y</DialogTitle>
+        <DialogDescription>é’è‰²æ ‡å‡ºä¼šæ–­å¼€çš„å…±ç”¨è¾¹ã€‚é¢ä¸ç§»åŠ¨ã€ä¸åˆ é¢ï¼Œä¹Ÿä¸åˆ›å»ºæ–°å¯¹è±¡ï¼›æ‹†å¼€åå¯å•ç‹¬é€‰æ‹©ä¸¤è¾¹ã€‚</DialogDescription>
+        <form @submit.prevent="applySplitFaces">
+          <p class="inset-stage" role="status">{{splitStage}}</p>
+          <p v-if="splitResult">æ–­å¼€ {{splitResult.inner.length}} æ¡å…±ç”¨è¾¹ Â· {{splitResult.before.join('ï¼')}} â†’ {{splitResult.count.join('ï¼')}}ï¼ˆç‚¹ï¼è¾¹ï¼é¢ï¼‰</p>
+          <p v-if="splitResult?.modifiersOmitted">ä»…é¢„è§ˆåŸç½‘æ ¼ã€‚ä¿®æ”¹å™¨ç»“æœåœ¨ç¡®è®¤åæ›´æ–°ï¼Œé•œåƒç„Šæ¥å¯èƒ½åœ¨æ˜¾ç¤ºä¸Šé‡æ–°æ¥ç¼ã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!splitResult||!splitParams">åº”ç”¨åŸåœ°æ‹†åˆ†</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="collectionChoiceOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>é€‰æ‹©é›†åˆ</DialogTitle>
+        <DialogDescription>{{collectionChoiceScope?.extend?'ä¿ç•™åŸé€‰åŒºï¼Œé€‰æ‹©ä¸€ä¸ªå®é™…é›†åˆå¹¶å¢é€‰å…¶ç›´æ¥æˆå‘˜ã€‚':'æŒ‰ Blender é»˜è®¤æ›¿æ¢è§„åˆ™å·²æ¸…ç©ºå¯è§é€‰åŒºã€‚é€‰æ‹©ä¸€ä¸ªå®é™…é›†åˆï¼›å–æ¶ˆä¿æŒæ¸…ç©ºã€‚'}}</DialogDescription>
+        <button v-for="choice in collectionChoiceScope?.choices||[]" :key="choice.id" class="wide"
+          type="button" :disabled="!collectionChoiceValid||!choice.selection" @click="chooseGroupedCollection(choice.id)"
+          :title="choice.selection?'è¯¥é›†åˆçš„å¯è§ã€å¯é€‰ç›´æ¥æˆå‘˜':'æ­¤é›†åˆå«ç½‘é¡µå°šä¸æ”¯æŒé€‰æ‹©çš„å¯¹è±¡ç±»å‹'">
+          {{choice.name}} Â· {{choice.selection?choice.count+' ä¸ªå¯¹è±¡':'æš‚ä¸æ”¯æŒ'}}
+        </button>
+        <div class="dialog-actions"><DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose></div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="objectPatternOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>æŒ‰æ¨¡å¼é€‰æ‹©</DialogTitle>
+        <DialogDescription>ä½¿ç”¨ Blender åŸç”Ÿåç§°æ¨¡å¼ï¼š*ã€?ã€[abc]ã€[!abc] ç­‰é€šé…ç¬¦ã€‚ä»…é€‰æ‹©å½“å‰å¯è§ã€å¯é€‰ç‰©ä½“ã€‚</DialogDescription>
+        <form @submit.prevent="selectObjectPattern">
+          <label>æ¨¡å¼ <input type="text" aria-label="åç§°æ¨¡å¼" v-model="objectPatternText" :disabled="objectPatternPending"></label>
+          <div class="row">
+            <label><input type="checkbox" v-model="objectPatternCase" :disabled="objectPatternPending"> åŒºåˆ†å¤§å°å†™</label>
+            <label><input type="checkbox" v-model="objectPatternExtend" :disabled="objectPatternPending"> æ‰©å±•é€‰åŒº</label>
+          </div>
+          <p class="inset-stage" role="status">{{objectPatternError||(!objectPatternValid?'æ¨¡å¼æœ€å¤š 64 ä¸ª UTF-8 å­—èŠ‚ï¼Œä¸”é¡»ä¿æŒå½“å‰å¿«ç…§':objectPatternPending?'æ­£åœ¨è¯»å–åŸç”ŸåŒ¹é…â€¦':'ä»…æ”¹å˜é€‰åŒº Â· æœªå†™å…¥å­˜æ¡£')}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!objectPatternValid||objectPatternPending">é€‰æ‹©</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="edgeLengthDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>æŒ‰ç›¸ä¼¼è¾¹é•¿é€‰è¾¹</DialogTitle>
+        <DialogDescription>ç”± Blender åŸç”Ÿæ¯”è¾ƒé€‰ä¸­è¾¹çš„ä¸–ç•Œé•¿åº¦å¹³æ–¹ï¼›æŒ‰æŒ‡å®šæ¯”è¾ƒæ–¹å¼ä»…è¿½åŠ å¯è§è¾¹ï¼Œä¿ç•™å‚è€ƒè¾¹å’Œç›´æ¥æ‹¾å–å†å²ã€‚</DialogDescription>
+        <form @submit.prevent="applySimilarEdgeLength">
+          <label>è¾¹é•¿å¹³æ–¹å®¹å·® <input type="number" min="0" max="1" step="any" aria-label="è¾¹é•¿å¹³æ–¹å®¹å·®" v-model.number="edgeLengthTolerance"></label>
+          <label>æ¯”è¾ƒæ–¹å¼ <select aria-label="è¾¹é•¿æ¯”è¾ƒ" v-model="edgeLengthCompare"><option value="EQUAL">ç­‰äº</option><option value="GREATER">å¤šäº</option><option value="LESS">å°‘äº</option></select></label>
+          <p class="inset-stage" role="status">{{edgeLengthDraftValid?(edgeLengthReady?'åŸç”Ÿ Blender å°†è®¡ç®—é€‰åŒº Â· æœªå†™å…¥å­˜æ¡£':'åŸå§‹å‚è€ƒé€‰åŒºå·²æ”¹å˜ï¼Œè¯·é‡æ–°æ‰“å¼€å‘½ä»¤'):'è¯·è¾“å…¥ 0 åˆ° 1 çš„æ•°å­—'}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!edgeLengthReady">é€‰æ‹©ç›¸ä¼¼è¾¹</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="edgeFaceCountDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>æŒ‰ç›¸é‚»é¢æ•°é‡é€‰è¾¹</DialogTitle>
+        <DialogDescription>ç”± Blender åŸç”Ÿæ¯”è¾ƒæ¯æ¡è¾¹è¿æ¥çš„åŸå§‹é¢æ•°é‡ï¼›ç­‰äºã€å¤§äºæˆ–å°äºä»»ä¸€å‚è€ƒè¾¹æ¡ä»¶æ—¶è¿½åŠ å¯è§è¾¹ï¼Œä¿ç•™ç›´æ¥æ‹¾å–å†å²ã€‚</DialogDescription>
+        <form @submit.prevent="applySimilarEdgeFaceCount">
+          <label>æ¯”è¾ƒæ–¹å¼ <select aria-label="ç›¸é‚»é¢æ•°æ¯”è¾ƒ" v-model="edgeFaceCountCompare"><option value="EQUAL">ç­‰äº</option><option value="GREATER">å¤§äº</option><option value="LESS">å°äº</option></select></label>
+          <p class="inset-stage" role="status">{{edgeFaceCountDraftValid?(edgeFaceCountReady?'åŸç”Ÿ Blender å°†è®¡ç®—é€‰åŒº Â· æœªå†™å…¥å­˜æ¡£':'åŸå§‹å‚è€ƒé€‰åŒºå·²æ”¹å˜ï¼Œè¯·é‡æ–°æ‰“å¼€å‘½ä»¤'):'è¯·é€‰æ‹©æœ‰æ•ˆæ¯”è¾ƒæ–¹å¼'}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!edgeFaceCountReady">è¿½åŠ ç›¸ä¼¼è¾¹</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="edgeDirectionDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>æŒ‰ç›¸ä¼¼æ–¹å‘é€‰è¾¹</DialogTitle>
+        <DialogDescription>ç”± Blender åŸç”Ÿæ¯”è¾ƒä¸–ç•Œåæ ‡å¤¹è§’ï¼Œä¸åŒºåˆ†è¾¹çš„æ­£åæ–¹å‘ï¼›ä»…è¿½åŠ å¯è§è¾¹ã€‚é€€åŒ–å¯è§è¾¹æ— æ³•æä¾›æœ‰æ•ˆæ–¹å‘ï¼Œå°†æ‹’ç»æœ¬æ¬¡æŸ¥è¯¢ã€‚</DialogDescription>
+        <form @submit.prevent="applySimilarEdgeDirection">
+          <label>æ–¹å‘è§’åº¦å®¹å·® <input type="number" min="0" max="90" step="any" aria-label="æ–¹å‘è§’åº¦å®¹å·®" v-model.number="edgeDirectionDegrees"></label>
+          <p class="inset-stage" role="status">{{edgeDirectionDraftValid?(edgeDirectionReady?'åŸç”Ÿ Blender å°†è®¡ç®—é€‰åŒº Â· æœªå†™å…¥å­˜æ¡£':'åŸå§‹å‚è€ƒé€‰åŒºå·²æ”¹å˜ï¼Œè¯·é‡æ–°æ‰“å¼€å‘½ä»¤'):'è¯·è¾“å…¥ 0 åˆ° 90 åº¦çš„æ•°å­—'}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!edgeDirectionReady">é€‰æ‹©ç›¸ä¼¼è¾¹</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="areaDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>{{faceMetric==='VERT_CREASE'?'æŒ‰ç›¸ä¼¼ç‚¹æŠ˜ç—•æƒé‡é€‰ç‚¹':faceMetric==='EDGE_BEVEL'?'æŒ‰ç›¸ä¼¼å€’è§’æƒé‡é€‰è¾¹':faceMetric==='EDGE_CREASE'?'æŒ‰ç›¸ä¼¼æŠ˜ç—•æƒé‡é€‰è¾¹':faceMetric==='EDGE_FACE_ANGLE'?'æŒ‰ç›¸ä¼¼ç›¸é‚»é¢å¤¹è§’é€‰è¾¹':faceMetric==='VERT_NORMAL'?'æŒ‰ç›¸ä¼¼æ³•çº¿æ–¹å‘é€‰ç‚¹':faceMetric==='VERT_FACES'?'æŒ‰ç›¸é‚»é¢æ•°é‡é€‰ç‚¹':faceMetric==='VERT_EDGES'?'æŒ‰ç›¸è¿è¾¹æ•°é‡é€‰ç‚¹':'æŒ‰ç›¸ä¼¼'+metricLabel+'é€‰é¢'}}</DialogTitle>
+        <DialogDescription>{{faceMetric==='VERT_CREASE'?'ç”± Blender åŸç”Ÿæ¯”è¾ƒåŸå§‹é¡¶ç‚¹æŠ˜ç—•å±æ€§ crease_vertï¼ˆPOINT/FLOATï¼‰ï¼Œæ²¡æœ‰æ­¤å±æ€§å±‚å³æŒ‰0å‚ä¸ï¼›åªé€‰æ‹©ç‚¹ï¼Œä¸è®¾ç½®æˆ–åˆ›å»ºæŠ˜ç—•ï¼Œç‹¬ç«‹äºè¾¹æŠ˜ç—•ã€‚':faceMetric==='EDGE_BEVEL'?'ç”± Blender åŸç”Ÿæ¯”è¾ƒåŸå§‹è¾¹å€’è§’æƒé‡ bevel_weight_edgeï¼ˆEDGE/FLOATï¼‰ï¼Œæ²¡æœ‰æ­¤å±æ€§å±‚å³æŒ‰0å‚ä¸ï¼›åªé€‰æ‹©è¾¹ï¼Œä¸è®¾ç½®æƒé‡ï¼Œä¹Ÿä¸æ‰§è¡Œå€’è§’ã€‚':faceMetric==='EDGE_CREASE'?'ç”± Blender åŸç”Ÿæ¯”è¾ƒåŸå§‹è¾¹æŠ˜ç—•å±æ€§ crease_edgeï¼ˆEDGE/FLOATï¼‰ï¼Œæ²¡æœ‰æ­¤å±æ€§å±‚å³æŒ‰0å‚ä¸ï¼›åªé€‰æ‹©è¾¹ï¼Œä¸è®¾ç½®æˆ–åˆ›å»ºæŠ˜ç—•ã€‚':faceMetric==='EDGE_FACE_ANGLE'?'ç”± Blender åŸç”Ÿæ¯”è¾ƒé‚»æ¥é¢ä¸–ç•Œæ— å‘å¤¹è§’ï¼Œé˜ˆå€¼ä¸ºå¼§åº¦ï¼ˆä¸æ˜¯è§’åº¦ç¼©æ”¾å€¼ï¼‰ã€‚è£¸è¾¹åŠè¾¹ç•Œè¾¹ä¸å‚ä¸åŒ¹é…ï¼›ä¸‰é¢ä»¥ä¸ŠæŒ‰åŸç”Ÿ90Â°å›é€€å¤„ç†ï¼ŒåŸå‚è€ƒè¾¹åŠå†å²ä¿ç•™ã€‚':faceMetric==='VERT_NORMAL'?'ç”± Blender åŸç”Ÿæ¯”è¾ƒåŸå§‹BMeshé¡¶ç‚¹çš„ä¸–ç•Œæœ‰å‘æ³•çº¿ï¼›æ— æ•ˆé€€åŒ–æ³•çº¿æ‹’ç»æŸ¥è¯¢ï¼Œä¸æŠŠåå‘æ³•çº¿è§†ä½œåŒå‘ã€‚':faceMetric==='VERT_FACES'?'ç”± Blender åŸç”Ÿæ¯”è¾ƒå‚è€ƒé¡¶ç‚¹è¿æ¥çš„åŸå§‹é¢æ•°é‡ï¼›ä»…è¿½åŠ åŒ¹é…å¯è§é¡¶ç‚¹ï¼Œä¿ç•™ç›´æ¥æ‹¾å–å†å²ã€‚':faceMetric==='VERT_EDGES'?'ç”± Blender åŸç”Ÿæ¯”è¾ƒå‚è€ƒé¡¶ç‚¹è¿æ¥çš„åŸå§‹è¾¹æ•°é‡ï¼›ä»…è¿½åŠ åŒ¹é…å¯è§é¡¶ç‚¹ï¼Œä¿ç•™ç›´æ¥æ‹¾å–å†å²ã€‚':faceMetric==='SIDES'?'ç”± Blender åŸç”Ÿæ¯”è¾ƒå½“å‰å‚è€ƒé¢çš„åŸå§‹å¤šè¾¹å½¢è¾¹æ•°ï¼Œä»…è¿½åŠ åŒ¹é…å¯è§é¢ï¼Œä¿ç•™ç›´æ¥æ‹¾å–å†å²ã€‚':faceMetric==='COPLANAR'?'ç”± Blender åŸç”Ÿæ¯”è¾ƒä¸–ç•Œå¹³é¢ç³»æ•°ï¼›åŒæ³•çº¿è€Œä¸åŒä½ç½®çš„é¢ä¸ä¸€å®šåŒ¹é…ã€‚å•ä¸€åŸç”Ÿé˜ˆå€¼åŒæ—¶é™åˆ¶å››ç»´å¹³é¢è·ç¦»ã€å¹³é¢åç§»å’Œå¤¹è§’ï¼ˆé˜ˆå€¼ Ã— 180Â°ï¼‰ï¼Œä»…è¿½åŠ åŒ¹é…å¯è§é¢ã€‚':faceMetric==='NORMAL'?'ç”± Blender åŸç”ŸæŒ‰ä¸–ç•Œæ³•çº¿å¤¹è§’è®¡ç®—ï¼Œæœ‰å‘æ³•çº¿ä¸åå‘æ³•çº¿ä¸åŒï¼›ä»…è¿½åŠ åŒ¹é…å¯è§é¢ï¼Œé€€åŒ–å¯è§é¢å°†æ‹’ç»æŸ¥è¯¢ã€‚':'ç”± Blender åŸç”Ÿè®¡ç®—åŸå§‹é¢çš„ä¸–ç•Œ'+metricLabel+'ï¼Œä»…è¿½åŠ åŒ¹é…å¯è§é¢å¹¶ä¿ç•™ç›´æ¥æ‹¾å–å†å²ã€‚'}}<template v-if="!countMetric">å®¹å·®å•ä½ä¸º {{metricUnit}}ã€‚</template></DialogDescription>
+        <form @submit.prevent="applySimilarArea">
+          <label v-if="!countMetric">ç»å¯¹å®¹å·® <input type="number" min="0" :max="angularMetric?180:1" step="any" :aria-label="metricLabel+'å®¹å·®'" v-model.number="areaThreshold"></label>
+          <label v-if="!angularMetric&&!['COPLANAR','EDGE_FACE_ANGLE'].includes(faceMetric)">æ¯”è¾ƒæ–¹å¼ <select :aria-label="metricLabel+'æ¯”è¾ƒ'" v-model="areaCompare"><option value="EQUAL">ç­‰äº</option><option value="GREATER">å¤šäº</option><option value="LESS">å°‘äº</option></select></label>
+          <p class="inset-stage" role="status">{{areaDraftValid?(areaReady?'åŸç”Ÿ Blender å°†è®¡ç®—é€‰åŒº Â· æœªå†™å…¥å­˜æ¡£':'åŸå§‹å‚è€ƒé€‰åŒºå·²æ”¹å˜ï¼Œè¯·é‡æ–°æ‰“å¼€å‘½ä»¤'):(countMetric?'è¯·é€‰æ‹©æœ‰æ•ˆæ¯”è¾ƒæ–¹å¼':angularMetric?'è¯·è¾“å…¥ 0 åˆ° 180 åº¦çš„æ•°å­—':'è¯·è¾“å…¥ 0 åˆ° 1 çš„æ•°å­—')}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!areaReady">{{['EDGE_CREASE','EDGE_BEVEL','EDGE_FACE_ANGLE'].includes(faceMetric)?'é€‰æ‹©ç›¸ä¼¼è¾¹':['VERT_EDGES','VERT_FACES','VERT_NORMAL','VERT_CREASE'].includes(faceMetric)?'é€‰æ‹©ç›¸ä¼¼ç‚¹':'é€‰æ‹©ç›¸ä¼¼é¢'}}</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="bySidesDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>æŒ‰è¾¹æ•°é€‰é¢</DialogTitle>
+        <DialogDescription>ç”± Blender åŸç”ŸæŒ‰åŸå§‹é¢çš„è¾¹æ•°æ¯”è¾ƒï¼Œæ ¹æ®å½“å‰ç‚¹ã€è¾¹æˆ–é¢é€‰æ‹©æ¨¡å¼è¿”å›çœŸå®é€‰åŒºã€‚ä¸ä¼šä½¿ç”¨æ˜¾ç¤ºç”¨ä¸‰è§’é¢ï¼Œä¹Ÿä¸é€‰éšè—çš„é¢ã€‚</DialogDescription>
+        <form @submit.prevent="applyBySides">
+          <div class="row">
+            <select aria-label="è¾¹æ•°æ¯”è¾ƒ" v-model="sideCompare"><option value="LESS">å°‘äº</option><option value="EQUAL">ç­‰äº</option><option value="GREATER">å¤šäº</option><option value="NOTEQUAL">ä¸ç­‰äº</option></select>
+            <input type="number" min="3" max="2147483647" step="1" aria-label="æ¯é¢è¾¹æ•°" v-model.number="sideCount">
+          </div>
+          <label><input type="checkbox" v-model="sideExtend">è¿½åŠ åˆ°å½“å‰é€‰åŒº</label>
+          <p class="inset-stage" role="status">{{sideDraftValid?(sideReady?'åŸç”Ÿ Blender å°†è®¡ç®—é€‰åŒº Â· æœªå†™å…¥å­˜æ¡£':'åŸå§‹é€‰åŒºå·²æ”¹å˜ï¼Œè¯·é‡æ–°æ‰“å¼€å‘½ä»¤'):'è¯·è¾“å…¥ 3 è‡³ 2147483647 çš„æ•´æ•°è¾¹æ•°'}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!sideReady">é€‰æ‹©åŒ¹é…é¢</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="normalsDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>{{normalsDraft?.flip?'ç¿»è½¬æ‰€é€‰é¢æ³•çº¿':'é‡ç®—æ‰€é€‰å£³å¤–ä¾§æ³•çº¿ Â· Shift+N'}}</DialogTitle>
+        <DialogDescription>{{normalsDraft?.flip?'åè½¬æ‰€é€‰é¢çš„é¡¶ç‚¹ç»•åºï¼Œå¼€æ”¾é¢ä¹Ÿå¯æ“ä½œã€‚æœªé€‰é¢ä¸æ”¹ã€‚':'ä»…ä¿®æ­£æ‰€é€‰çš„å®Œæ•´é—­åˆå£³ï¼Œå…¶ä»–æœªé€‰é¢ä¸æ”¹ã€‚å¼€æ”¾é¢æˆ–éƒ¨åˆ†å£³é€‰æ‹©ä¸æ‰§è¡Œã€‚'}}</DialogDescription>
+        <form @submit.prevent="applyRecalcNormals">
+          <p class="inset-stage" role="status">{{normalsStage}}</p>
+          <p v-if="normalsResult">{{normalsDraft?.flip?'':'æ‰€é€‰ '+normalsResult.shells+' ä¸ªå£³ä½“ã€'}}{{normalsResult.selected}} ä¸ªé¢ï¼Œç¿»è½¬ {{normalsResult.changed.length}} ä¸ªé¢ã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!normalsResult||!normalsParams">{{normalsDraft?.flip?'åº”ç”¨ç¿»è½¬':'åº”ç”¨å¤–ä¾§æ³•çº¿'}}</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="singleUserDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>è§£é™¤é€‰ä¸­å¯¹è±¡çš„ç½‘æ ¼å…±äº«</DialogTitle>
+        <DialogDescription>åªç»™ {{singleUserDraft?.object}} å¤åˆ¶ä¸€ä»½ç½‘æ ¼ã€‚å¯¹è±¡ä¸ç§»åŠ¨ï¼Œå…¶ä»–å¯¹è±¡ç»§ç»­ä½¿ç”¨åŸç½‘æ ¼ã€‚</DialogDescription>
+        <form @submit.prevent="commitSingleUserMesh">
+          <p class="inset-stage" role="status">{{singleUserStage}}</p>
+          <template v-if="singleUserResult">
+            <p>å½“å‰ {{singleUserResult.users}} ä¸ªå¯¹è±¡å…±äº«ã€Œ{{singleUserResult.dataName}}ã€ã€‚</p>
+            <p>ç¡®è®¤åï¼Œé€‰ä¸­å¯¹è±¡å¯å•ç‹¬ç¼–è¾‘ï¼›åŸç½‘æ ¼ä¿ç•™ {{singleUserResult.users-1}} ä¸ªä½¿ç”¨è€…ã€‚</p>
+          </template>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!singleUserResult||!singleUserParams">è§£é™¤å…±äº«</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="originDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>{{originDraft?.kind==='volume'?'åŸç‚¹åˆ°è´¨å¿ƒï¼ˆä½“ç§¯ï¼‰':originDraft?.kind==='surface'?'åŸç‚¹åˆ°è´¨å¿ƒï¼ˆè¡¨é¢ï¼‰':originDraft?.kind==='geometry-origin'?'å‡ ä½•ä½“åˆ°åŸç‚¹':originDraft?.kind==='geometry'?'åŸç‚¹åˆ°å‡ ä½•ä½“':'åŸç‚¹åˆ° 3D æ¸¸æ ‡'}}</DialogTitle>
+        <DialogDescription>{{originDraft?.object}}ï¼š{{originDraft?.kind==='volume'?'ä»…æ”¯æŒå•ä¸ªå¤–å‘ä¸€è‡´ã€éé›¶ä½“ç§¯çš„å‡¸å°é—­å£³ï¼ˆä¸æ”¯æŒå¼€æ”¾ã€å‡¹å£³ã€å¤šå£³ï¼‰ã€‚æŒ‰åŸç”Ÿä½“ç§¯è´¨å¿ƒç§»åŠ¨å¯¹è±¡åŸç‚¹ï¼Œä¸–ç•Œå‡ ä½•ä½ç½®åŠ 3D æ¸¸æ ‡ä¸å˜ã€‚':originDraft?.kind==='surface'?'æŒ‰åŸå§‹ç½‘æ ¼å±€éƒ¨è¡¨é¢ç§¯åŠ æƒè®¡ç®—åŸç”Ÿé‡å¿ƒï¼Œåªç§»åŠ¨å¯¹è±¡åŸç‚¹ï¼›ä¸–ç•Œå‡ ä½•ä½ç½®ã€3D æ¸¸æ ‡ä¸å˜ã€‚':originDraft?.kind==='geometry-origin'?'åªå¹³ç§»ç½‘æ ¼ä½¿å…¶å‡ ä½•ä¸­å¿ƒå½’åˆ°å¯¹è±¡åŸç‚¹ã€‚å¯¹è±¡åŸç‚¹åŠå˜æ¢ä¸å˜ï¼Œç½‘æ ¼çš„ä¸–ç•Œä½ç½®ä¼šæ”¹å˜ã€‚':'åªç§»åŠ¨å¯¹è±¡åŸç‚¹ï¼Œç½‘æ ¼åœ¨ä¸–ç•Œä¸­çš„ä½ç½®å’Œ 3D æ¸¸æ ‡ä¸å˜ã€‚'}}</DialogDescription>
+        <form @submit.prevent="commitOriginToCursor">
+          <p class="inset-stage" role="status">{{originStage}}</p>
+          <template v-if="originResult">
+            <p>å½“å‰ä¸–ç•ŒåŸç‚¹ï¼š{{transformTriplet(originResult.oldOrigin)}}</p>
+            <p v-if="originDraft?.kind==='geometry-origin'">å‡ ä½•ä½“ä¸–ç•Œä½ç§»ï¼ˆåŸç”Ÿç»“æœï¼‰ï¼š{{transformTriplet(originResult.worldShift)}}</p>
+            <p v-else>ç›®æ ‡ä¸–ç•ŒåŸç‚¹ï¼š{{transformTriplet(originResult.origin)}}</p>
+            <p v-if="originDraft?.kind==='volume'">åŸç”Ÿæœ‰ç¬¦å·å±€éƒ¨ä½“ç§¯ï¼š{{Number(originResult.localVolume.toPrecision(7))}}</p>
+            <p v-if="originDraft?.kind!=='cursor'">åŸç”Ÿå‡ ä½•ä¸­å¿ƒï¼š{{originResult.center==='VOLUME'?'ä½“ç§¯è´¨å¿ƒï¼ˆVolumeï¼‰':originResult.center==='SURFACE'?'è¡¨é¢ç§¯é‡å¿ƒï¼ˆSurfaceï¼‰':originResult.center==='BOUNDS'?'åŒ…å›´ç›’ä¸­å¿ƒï¼ˆBoundsï¼‰':'ä¸­ç‚¹ï¼ˆMedianï¼‰'}}</p>
+          </template>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!originResult||!originParams">{{originDraft?.kind==='geometry-origin'?'ç§»åŠ¨å‡ ä½•ä½“':'è®¾ç½®åŸç‚¹'}}</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="applyTransformDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>åº”ç”¨å¯¹è±¡å˜æ¢ Â· Ctrl+A</DialogTitle>
+        <DialogDescription>{{applyTransformDraft?.object}}ï¼šå°†å˜æ¢å†™å…¥ç½‘æ ¼æ•°æ®ï¼Œä¸–ç•Œç©ºé—´ä¸­çš„å‡ ä½•ä½ç½®ä¸å˜ã€‚</DialogDescription>
+        <form @submit.prevent="commitApplyTransform">
+          <label>åº”ç”¨èŒƒå›´
+            <select v-model="applyTransformKind" aria-label="åº”ç”¨å˜æ¢èŒƒå›´">
+              <option value="ROTATION_SCALE">æ—‹è½¬å’Œç¼©æ”¾</option>
+              <option value="ROTATION">ä»…æ—‹è½¬</option>
+              <option value="SCALE">ä»…ç¼©æ”¾</option>
+            </select>
+          </label>
+          <p class="inset-stage" role="status">{{applyTransformStage}}</p>
+          <template v-if="applyTransformResult">
+            <p>æ—‹è½¬ï¼ˆåº¦ï¼‰ï¼š{{transformTriplet(applyTransformResult.oldRotation)}} â†’ {{transformTriplet(applyTransformResult.rotation)}}</p>
+            <p>ç¼©æ”¾ï¼š{{transformTriplet(applyTransformResult.oldScale)}} â†’ {{transformTriplet(applyTransformResult.scale)}}</p>
+          </template>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!applyTransformResult||!applyTransformParams">åº”ç”¨å˜æ¢</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="duplicateElementsDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>å¤åˆ¶ç½‘æ ¼é€‰åŒº Â· Shift+D</DialogTitle>
+        <DialogDescription>åœ¨åŒä¸€ç½‘æ ¼ä¸­å¤åˆ¶æ‰€é€‰ç‚¹ã€è¾¹æˆ–é¢ï¼Œä¸ä¸åŸå‡ ä½•ç„Šæ¥ã€‚é’è‰²æ˜¯å‰¯æœ¬ä½ç½®ã€‚</DialogDescription>
+        <form @submit.prevent="applyDuplicateElements">
+          <div class="duplicate-offsets">
+            <label v-for="(axis,i) in ['X','Y','Z']" :key="axis">{{axis}}
+              <input type="number" :aria-label="'é€‰åŒºä¸–ç•Œåç§» '+axis" v-model.number="elementOffsets[i]" step="any" min="-10000" max="10000"/>
+            </label>
+          </div>
+          <p class="inset-stage" role="status">{{elementDuplicateStatus}}</p>
+          <p v-if="elementDuplicateResult">{{elementDuplicateResult.before.join('ï¼')}} â†’ {{elementDuplicateResult.count.join('ï¼')}}ï¼ˆç‚¹ï¼è¾¹ï¼é¢ï¼‰</p>
+          <p v-if="elementDuplicateResult&&elementOffsets.every(x=>x===0)">é›¶åç§»ï¼šå‰¯æœ¬ä¸åŸå‡ ä½•é‡å ï¼Œä½†ä¸ä¼šç„Šæ¥ã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!elementDuplicateResult">åº”ç”¨é€‰åŒºå¤åˆ¶</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="duplicateDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>{{duplicateLinked?'åˆ›å»ºå…±äº«ç½‘æ ¼å‰¯æœ¬ Â· Alt+D':'ç‹¬ç«‹å¤åˆ¶å¯¹è±¡ Â· Shift+D'}}</DialogTitle>
+        <DialogDescription>{{duplicateLinked?'é’è‰²æ˜¯å‰¯æœ¬ä½ç½®ã€‚åŸå¯¹è±¡å’Œå‰¯æœ¬å…±ç”¨åŒä¸€ç½‘æ ¼ï¼›ç½‘é¡µé”å®šä¸¤è€…çš„å‡ ä½•ç¼–è¾‘ï¼Œä½†å¯ä»¥å•ç‹¬ä¿®æ”¹å¯¹è±¡å˜æ¢ã€‚':'ä¿ç•™åŸå¯¹è±¡ã€‚é’è‰²æ˜¯å‰¯æœ¬çš„é¢„è§ˆä½ç½®ï¼›ç¡®è®¤åä¸¤ä»¶çš„ç½‘æ ¼å¯åˆ†åˆ«ç¼–è¾‘ã€‚'}}</DialogDescription>
+        <form @submit.prevent="applyDuplicate">
+          <label>å‰¯æœ¬åç§° <input v-model="duplicateName" aria-label="å‰¯æœ¬åç§°" placeholder="ç•™ç©ºè‡ªåŠ¨ç¼–å·" maxlength="63"/></label>
+          <div class="duplicate-offsets">
+            <label v-for="(axis,i) in ['X','Y','Z']" :key="axis">{{axis}}
+              <input type="number" :aria-label="'ä¸–ç•Œåç§» '+axis" v-model.number="duplicateOffsets[i]" step="any" min="-10000" max="10000"/>
+            </label>
+          </div>
+          <p class="inset-stage" role="status">{{duplicateStage}}</p>
+          <p v-if="duplicateResult">{{duplicateResult.name}} Â· {{duplicateResult.count.join('ï¼')}}ï¼ˆç‚¹ï¼è¾¹ï¼é¢ï¼‰</p>
+          <p v-if="duplicateResult&&duplicateResult.offset.every(x=>x===0)">é›¶åç§»ï¼šå‰¯æœ¬ä¼šä¸åŸå¯¹è±¡é‡å ã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!duplicateResult||!duplicateParams">{{duplicateLinked?'åº”ç”¨å…±äº«å¤åˆ¶':'åº”ç”¨ç‹¬ç«‹å¤åˆ¶'}}</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="joinDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>åˆå¹¶ä¸ºæ´»åŠ¨å¯¹è±¡ Â· Ctrl+J</DialogTitle>
+        <DialogDescription>ä¿ç•™æ´»åŠ¨å¯¹è±¡ {{joinDraft?.object}} çš„åŸç‚¹ä¸å˜æ¢ã€‚æŠŠ {{joinDraft?.source}} çš„ç½‘æ ¼åŸä½å¹¶å…¥åï¼Œç§»é™¤æ¥æºå¯¹è±¡æœ¬èº«ï¼›ä¸ä¼šç„Šæ¥é¡¶ç‚¹ã€‚</DialogDescription>
+        <form @submit.prevent="applyJoin">
+          <p class="inset-stage" role="status">{{joinStage}}</p>
+          <p v-if="joinResult">æ´»åŠ¨å¯¹è±¡ {{joinResult.targetCount.join('ï¼')}} ï¼‹ æ¥æº {{joinResult.sourceCount.join('ï¼')}} â†’ {{joinResult.total.join('ï¼')}}ï¼ˆç‚¹ï¼è¾¹ï¼é¢ï¼‰</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!joinMatching||!joinResult">åº”ç”¨å¯¹è±¡åˆå¹¶</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="separateDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>åˆ†ç¦»æ‰€é€‰éƒ¨ä»¶ Â· P</DialogTitle>
+        <DialogDescription>æŠŠå®Œæ•´çš„ç›¸è¿éƒ¨ä»¶å˜æˆç‹¬ç«‹ Blender å¯¹è±¡ï¼Œä¸æ”¹å˜å®ƒæ‰€åœ¨çš„ä½ç½®ï¼›ä¸åŒå¯¹è±¡é—´ä¸å†å…±ç”¨ç½‘æ ¼ã€‚é¦–ç‰ˆä¸æ”¯æŒåˆ‡å¼€ä»ç›¸è¿çš„è¾¹ã€‚</DialogDescription>
+        <form @submit.prevent="applySeparate">
+          <label>æ–°å¯¹è±¡åç§° <input v-model="separateName" aria-label="æ–°å¯¹è±¡åç§°" placeholder="ç•™ç©ºç”± Blender å‘½å" maxlength="63"/></label>
+          <p class="inset-stage" role="status">{{separateStage}}</p>
+          <p v-if="separateResult">åŸå¯¹è±¡ä¿ç•™ {{separateResult.remaining.join('ï¼')}}ï¼›æ–°å¯¹è±¡ {{separateResult.separated.join('ï¼')}}ï¼ˆç‚¹ï¼è¾¹ï¼é¢ï¼‰</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!separateMatching||!separateResult">åº”ç”¨åˆ†ç¦»</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="slideVertexOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>é¡¶ç‚¹æ»‘ç§» Â· Shift+V</DialogTitle>
+        <DialogDescription>åªç§»åŠ¨æ‰€é€‰ç‚¹ï¼Œæ²¿ä¸€æ¡å·²æœ‰ç›¸é‚»è¾¹ã€‚0.5 æ˜¯åŸè¾¹ä¸­ç‚¹ï¼›é’è‰²ç‚¹ä»£è¡¨æäº¤åçš„ä½ç½®ã€‚</DialogDescription>
+        <form @submit.prevent="applySlideVertex">
+          <p><label>æ²¿è¾¹æœå‘
+            <select v-model="slideVertexTip" aria-label="æ»‘ç§»ç›¸é‚»ç‚¹">
+              <option v-for="id in slideVertexRails" :key="id" :value="id">é¡¶ç‚¹ {{id+1}}ï¼ˆ{{mesh.vertices[id].map(v=>Number(v.toFixed(3))).join(', ')}}ï¼‰</option>
+            </select>
+          </label></p>
+          <p><label>æ¯”ä¾‹ <input v-model="slideVertexRatio" aria-label="æ»‘ç§»æ¯”ä¾‹" type="number" min=".00001" max=".99" step="any" required/></label></p>
+          <p class="inset-stage" role="status">{{slideVertexStage}}</p>
+          <p v-if="slideVertexResult">ç‚¹ï¼è¾¹ï¼é¢ä»æ˜¯ {{slideVertexResult.count.join('ï¼')}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!slideVertexMatching||!slideVertexValid||!slideVertexResult">åº”ç”¨æ»‘ç§»</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="viewSaveOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>ä¿å­˜å½“å‰è§†è§’åˆ° Blender</DialogTitle>
+        <DialogDescription>åªæ›´æ–° {{viewSaveDraft?.workspace}} çš„ 3D è§†å£ï¼Œä¸ç§»åŠ¨åœºæ™¯ç›¸æœºæˆ–ä»»ä½•å¯¹è±¡ã€‚</DialogDescription>
+        <p>æŠ•å½±ï¼š{{viewSaveDraft?.projection==='ORTHO'?'æ­£äº¤':'é€è§†'}} Â· ç„¦è· {{viewSaveDraft?.lens}}</p>
+        <div class="dialog-actions">
+          <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+          <button class="apply" type="button" :disabled="!canSaveView" @click="applyViewSave">ä¿å­˜è§†è§’</button>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="opSearchOpen">
+    <DialogPortal><DialogOverlay class="veil opsearch-veil"/>
+      <DialogContent class="help opsearch"
+          @open-auto-focus="e=>{e.preventDefault();opSearchInput?.focus()}"
+          @close-auto-focus="e=>{e.preventDefault();if(!executingSearch)host?.querySelector('canvas')?.focus({preventScroll:true})}">
+        <DialogTitle>èœå•æœç´¢ <kbd>F3</kbd></DialogTitle>
+        <DialogDescription>åªæ˜¾ç¤ºå½“å‰æ¨¡å¼å¯ç”¨çš„é¡¹ï¼Œæ”¯æŒä¸­è‹±æ–‡æœç´¢ã€‚</DialogDescription>
+        <input ref="opSearchInput" v-model="opSearchQuery" aria-label="æœç´¢å»ºæ¨¡å‘½ä»¤" placeholder="ä¾‹å¦‚ï¼šç¯åˆ‡ã€Bevelã€å¸ƒå°”"
+          role="combobox" aria-expanded="true" aria-controls="op-search-options" :aria-activedescendant="activeOp?'os-'+activeOp.id:undefined"
+          @keydown="searchMenuKeys"/>
+        <ul id="op-search-options" role="listbox" aria-label="å‘½ä»¤æœç´¢ç»“æœ">
+          <li v-for="(row,i) in opSearchResults" :id="'os-'+row.id" :key="row.id" role="option"
+              :aria-selected="opSearchIndex===i" :title="row.help||undefined" :aria-description="row.help||undefined" @mouseenter="opSearchIndex=i" @mousedown.prevent @click="launchOperator(row.id)">
+            <span><b>{{row.label}}</b><small>{{row.path}}</small></span><kbd v-if="row.shortcut">{{row.shortcut}}</kbd>
+          </li>
+        </ul>
+        <p v-if="!opSearchResults.length" role="status">æ²¡æœ‰å¯ç”¨å‘½ä»¤</p>
+        <p class="hint">â†‘ â†“ é€‰æ‹© Â· Enter æ‰“å¼€ Â· Esc å–æ¶ˆ</p>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="bakeMirrorDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>åº”ç”¨é•œåƒè‡³åŸç½‘æ ¼</DialogTitle>
+        <DialogDescription>ç¡®è®¤æ‰æŠŠ Blender é•œåƒå‡ ä½•å†™å…¥åŸç½‘æ ¼ï¼Œå¹¶ç§»é™¤æ­¤é•œåƒä¿®æ”¹å™¨ã€‚</DialogDescription>
+        <p v-if="bakeMirrorDraft">ç›®æ ‡ï¼š{{bakeMirrorDraft.object}} Â· ä¿®æ”¹å™¨ï¼š{{bakeMirrorDraft.bake.modifier}}</p>
+        <form @submit.prevent="applyBakeMirror">
+          <p class="inset-stage" role="status">{{bakeMirrorStage}}</p>
+          <template v-if="bakeMirrorResult">
+            <p>åŸç½‘æ ¼ ç‚¹ï¼è¾¹ï¼é¢ï¼š{{bakeMirrorResult.before.join('ï¼')}} â†’ {{bakeMirrorResult.after.join('ï¼')}}</p>
+            <p>é•œåƒè½´ {{mirrorBakeAxes}} Â· ç„Šç¼ {{bakeMirrorResult.settings.merge?'å¼€å¯':'å…³é—­'}} Â· è£å‰ª {{bakeMirrorResult.settings.clipping?'å¼€å¯':'å…³é—­'}}</p>
+            <p>ä½äºå±€éƒ¨é•œåƒå¹³é¢ï¼š{{mirrorBakePlanes}}</p>
+            <p v-if="bakeMirrorResult.retained?.length">ä¿ç•™åç»­å¯ç¼–è¾‘ä¿®æ”¹å™¨ï¼š{{bakeMirrorResult.retained.join("ã€")}}</p>
+          </template>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!bakeMirrorResult||!bakeMirrorParams">ç¡®è®¤åº”ç”¨é•œåƒ</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="bakeBooleanDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>åº”ç”¨å¸ƒå°”è‡³åŸç½‘æ ¼</DialogTitle>
+        <DialogDescription>ç¡®è®¤åæŠŠ Blender æ±‚å€¼ç»“æœå†™å…¥ç›®æ ‡çš„åŸç½‘æ ¼ï¼Œç§»é™¤æ­¤å¸ƒå°”ä¿®æ”¹å™¨ï¼›ä¸ä¼šåˆ é™¤æˆ–ç§»åŠ¨åˆ‡å‰²ä½“ã€‚</DialogDescription>
+        <p v-if="bakeBooleanDraft">ç›®æ ‡ï¼š{{bakeBooleanDraft.object}} Â· åˆ‡å‰²ä½“ï¼š{{bakeBooleanDraft.bake.operand}}</p>
+        <form @submit.prevent="applyBakeBoolean">
+          <p class="inset-stage" role="status">{{bakeBooleanStage}}</p>
+          <p v-if="bakeBooleanResult">ç‚¹ï¼è¾¹ï¼é¢ï¼š{{bakeBooleanResult.before.join('ï¼')}} â†’ {{bakeBooleanResult.after.join('ï¼')}}</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!bakeBooleanResult||!bakeBooleanParams">ç¡®è®¤åº”ç”¨å¸ƒå°”</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="stackPairOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>é¢„è§ˆè°ƒæ¢é•œåƒä¸å¸ƒå°”é¡ºåº</DialogTitle>
+        <DialogDescription>ç”± Blender ä¸´æ—¶æ±‚å€¼ã€‚ç¡®è®¤åªæ”¹å˜ä¸¤ä¸ªä¿®æ”¹å™¨çš„å…ˆåï¼Œä¸åº”ç”¨ä¿®æ”¹å™¨æˆ–åˆ é™¤åˆ‡å‰²ä½“ã€‚</DialogDescription>
+        <p role="status" class="inset-stage">{{stackPairStatus}}</p>
+        <p v-if="stackPairPreview">å½“å‰ï¼š{{stackPairPreview.order.join(' â†’ ')}}ï¼ˆ{{stackPairPreview.before.join('ï¼')}}ï¼‰</p>
+        <p v-if="stackPairPreview">è°ƒæ•´åï¼š{{stackPairPreview.next.join(' â†’ ')}}ï¼ˆ{{stackPairPreview.after.join('ï¼')}}ï¼‰</p>
+        <div class="dialog-actions"><DialogClose>å–æ¶ˆ</DialogClose><button class="apply" :disabled="!stackPairPreview||!canSwapStackPair" @click="applyStackPair">ç¡®è®¤è°ƒæ•´é¡ºåº</button></div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+  <DialogRoot v-model:open="boolPreviewDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>{{boolPreviewDraft?.pair?'å¿«é€Ÿå¸ƒå°” Â· Blender EXACT':'åªè¯»å¸ƒå°”é¢„è§ˆ'}}</DialogTitle>
+        <DialogDescription>Blender EXACT åœ¨ä¸´æ—¶åœºæ™¯è®¡ç®—ã€‚é¢„è§ˆæ—¶ä»…åœ¨è§†å£éšå»åˆ‡å‰²ä½“ï¼Œå…³é—­å³æ¢å¤ï¼Œä¸ä¿®æ”¹å­˜æ¡£ã€‚</DialogDescription>
+        <p v-if="boolPreviewDraft?.pair">ç›®æ ‡ï¼š{{boolPreviewDraft.object}} Â· åˆ‡å‰²ä½“ï¼š{{boolPreviewDraft.operand}}ã€‚ç¡®è®¤åä¿ç•™ä¸¤ä»¶å’ŒåŸç½‘æ ¼ã€‚</p>
+        <button v-if="boolPreviewDraft?.pair" type="button" :disabled="!boolPreviewMatching||busy" class="wide"
+          title="åªäº¤æ¢æ´»åŠ¨ç›®æ ‡ä¸åˆ‡å‰²ä½“ï¼Œä¸å†™å…¥å­˜æ¡£" @click="swapQuickBooleanRoles">äº¤æ¢ç›®æ ‡å’Œåˆ‡å‰²ä½“</button>
+        <label v-if="boolPreviewDraft?.pair">å¸ƒå°”è¿ç®—
+          <select aria-label="å¿«é€Ÿå¸ƒå°”è¿ç®—" :value="boolPreviewDraft.operation" @change="changeQuickBoolean($event.target.value)">
+            <option v-for="[id,label] in quickBoolModes" :key="id" :value="id">{{label}}</option>
+          </select>
+        </label>
+        <p class="inset-stage" role="status">{{boolPreviewStage}}</p>
+        <p v-if="Number.isFinite(boolPreviewResult?.volumeDeltaFraction)">ç›¸å¯¹ç›®æ ‡ä½“ç§¯ {{boolPreviewResult.volumeDeltaFraction>0?'+':''}}{{(boolPreviewResult.volumeDeltaFraction*100).toFixed(1)}}%ã€‚</p>
+        <p v-if="boolPreviewResult?.mirrorInput">å…ˆæ±‚å€¼åŸé•œåƒ {{boolPreviewResult.mirrorInput}}ï¼ˆ{{boolPreviewResult.before.join('ï¼')}}ï¼‰ï¼Œå†è¿½åŠ  EXACT å·®é›†ã€‚</p>
+        <p v-if="boolPreviewResult?.seamEdges">åŸç¬¼å­ä»æ˜¯å¼€æ”¾åŠè¾¹ï¼›{{boolPreviewResult.seamEdges}} æ¡æœ¬åœ° {{boolPreviewResult.seamAxis}}=0 ç¼è¾¹ç”± Blender é•œåƒç„Šåˆåå†è®¡ç®—å·®é›†ã€‚</p>
+        <p v-if="boolPreviewResult">ç»“æœç‚¹ï¼è¾¹ï¼é¢ {{boolPreviewResult.count.join('ï¼')}}<template v-if="!boolPreviewResult.count[2]">ï¼Œç»“æœæ— é¢</template></p>
+        <div class="dialog-actions">
+          <DialogClose as-child><button type="button">å…³é—­é¢„è§ˆ</button></DialogClose>
+          <button class="apply" type="button" :disabled="!boolPreviewMatching||!boolPreviewResult" @click="publishBoolPreview">ä¿å­˜ä¸ºä¿®æ”¹å™¨</button>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="deleteDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help">
+        <DialogTitle>åˆ é™¤ Â· X</DialogTitle>
+        <DialogDescription>çº¢è‰²æ ‡å‡ºå¾…ç§»é™¤çš„å‡ ä½•ï¼›å¦‚æœå¸Œæœ›å»æ‰ä¸­çº¿è€Œä¸æŒ–æ´ï¼Œè¯·é€‰ã€Œæº¶è§£è¾¹ã€ã€‚</DialogDescription>
+        <form @submit.prevent="applyDelete">
+          <div class="row">
+            <button v-for="[key,label] in deleteChoices[deleteDraft?.mode]??[]" :key="key" type="button"
+                :aria-pressed="deleteKind===key" @click="deleteKind=key">{{label}}</button>
+            <button v-if="deleteDraft?.mode==='v'" :disabled="!canDissolveVertices" type="button" @click="openDissolveVertices(true)">æº¶è§£é¡¶ç‚¹</button>
+            <button v-if="deleteDraft?.mode==='e'" :disabled="!canBevel" type="button" @click="openDeleteDissolve">æº¶è§£è¾¹</button>
+          </div>
+          <p v-if="deleteKind" class="inset-stage" role="status">{{deleteStage}}</p>
+          <p v-if="deleteResult">ç‚¹ï¼è¾¹ï¼é¢ {{deleteResult.before.join('ï¼')}} â†’ {{deleteResult.after.join('ï¼')}}</p>
+          <p v-if="deleteResult?.before[2]>deleteResult?.after[2]">å°†ç§»é™¤ {{deleteResult.before[2]-deleteResult.after[2]}} ä¸ªé¢ã€‚</p>
+          <p v-if="deleteResult?.markersTruncated">é¢„è§ˆæ ‡è®°å·²æˆªæ–­ï¼Œè®¡æ•°ä»è¦†ç›–å…¨éƒ¨ç»“æœã€‚</p>
+          <p v-if="deleteResult?.modifiersOmitted">ä»…é¢„è§ˆåŸç½‘æ ¼ï¼Œä¿®æ”¹å™¨ç¡®è®¤åé‡æ–°è®¡ç®—ã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!deleteMatching||!deleteResult">åº”ç”¨åˆ é™¤</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="dissolveVerticesOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>æº¶è§£é¡¶ç‚¹</DialogTitle>
+        <DialogDescription>æŒ‰ Blender åŸç”Ÿè§„åˆ™æº¶è§£ {{dissolveVerticesDraft?.ids.length}} ä¸ªé€‰ä¸­é¡¶ç‚¹ï¼Œç›¸é‚»é¢çš„æ‹“æ‰‘å¯èƒ½æ”¹å˜ã€‚</DialogDescription>
+        <form @submit.prevent="applyDissolveVertices">
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!canDissolveVertices">åº”ç”¨æº¶è§£é¡¶ç‚¹</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="symmetrizeOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>å¯¹ç§°åŒ– Symmetrize</DialogTitle>
+        <DialogDescription>ä»¥ç‰©ä½“å±€éƒ¨åæ ‡ä¸ºå‡†ï¼Œå°†æºä¾§å¤åˆ¶åˆ°å¦ä¸€ä¾§ã€‚è¯·é€‰æ‹©å®Œæ•´çš„ç‹¬ç«‹ç½‘æ ¼éƒ¨ä»¶ã€‚</DialogDescription>
+        <form @submit.prevent="applySymmetrize">
+          <label>å¤åˆ¶æ–¹å‘
+            <select v-model="symmetrizeDirection" aria-label="å¯¹ç§°åŒ–å¤åˆ¶æ–¹å‘">
+              <option v-for="d in symmetrizeDirections" :key="d" :value="d">{{d}} â†’ {{d[0]==='-'?'+':'-'}}{{d[1]}}</option>
+            </select>
+          </label>
+          <label>åˆå¹¶è·ç¦» <input v-model="symmetrizeDistance" type="number" min="0" max="1" step="any" required aria-label="å¯¹ç§°åŒ–åˆå¹¶è·ç¦»"/></label>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!canSymmetrize||!symmetrizeValid">åº”ç”¨å¯¹ç§°åŒ–</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="edgeCreaseOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>{{edgeCreaseF9Dialog?(bevelWeightDialog?'è°ƒæ•´ä¸Šä¸€æ­¥ï¼šè¾¹å€’è§’æƒé‡':'è°ƒæ•´ä¸Šä¸€æ­¥ï¼šè¾¹æŠ˜ç—•'):bevelWeightDialog?'è¾¹å€’è§’æƒé‡':'è¾¹æŠ˜ç—•'}}</DialogTitle>
+        <DialogDescription>{{bevelWeightDialog?'å°†æ‰€æœ‰é€‰ä¸­è¾¹è®¾ä¸ºåŒä¸€æƒé‡ã€‚0 æ¸…é™¤ï¼Œ1 ä¸ºæœ€å¤§æƒé‡ï¼›å·²æœ‰æƒé‡é™åˆ¶ï¼ˆWeightï¼‰çš„å€’è§’ä¿®æ”¹å™¨ä¼šè¯»å–å®ƒï¼Œä¸ç›´æ¥æ‰§è¡Œå€’è§’ã€‚ç¡®è®¤å‰ä¸å†™å…¥å­˜æ¡£ã€‚':'å°†æ‰€æœ‰é€‰ä¸­è¾¹è®¾ä¸ºåŒä¸€æ•°å€¼ã€‚0 æ¸…é™¤æŠ˜ç—•ï¼Œ1 ä½¿ç”¨æœ€å¤§ç»†åˆ†æŠ˜ç—•ã€‚ç¡®è®¤å‰ä¸å†™å…¥å­˜æ¡£ã€‚'}}</DialogDescription>
+        <form @submit.prevent="applyEdgeCrease">
+          <label>{{bevelWeightDialog?'æƒé‡ï¼ˆ0â€“1ï¼‰':'æŠ˜ç—•ï¼ˆ0â€“1ï¼‰'}} <input v-model.number="edgeCreaseValue" :aria-label="bevelWeightDialog?'è¾¹å€’è§’æƒé‡':'è¾¹æŠ˜ç—•å¼ºåº¦'" type="number" min="0" max="1" step="any" required /></label>
+          <p v-if="edgeCreaseF9Dialog" class="inset-stage">åŸºäºåŸå§‹å­˜æ¡£é‡æ–°è®¡ç®—åŒä¸€è¾¹é€‰åŒºï¼›æ›¿æ¢ä¸Šä¸€æ­¥ï¼Œä¸å¢åŠ æ’¤é”€æ­¥éª¤ã€‚</p>
+          <p v-if="edgeCreaseF9Dialog&&!edgeCreaseValid" class="inset-stage">è¯·è¾“å…¥ä¸åŒçš„ 0â€“1 {{bevelWeightDialog?'æƒé‡':'æŠ˜ç—•'}}å€¼ã€‚</p>
+          <p v-if="!edgeCreaseMatching" class="inset-stage" role="status">åœºæ™¯æˆ–é€‰æ‹©å·²å˜åŒ–ï¼Œè¯·å…³é—­åé‡è¯•ã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!edgeCreaseValid||!edgeCreaseMatching">{{edgeCreaseF9Dialog?(bevelWeightDialog?'é‡ç®—è¾¹å€’è§’æƒé‡':'é‡ç®—è¾¹æŠ˜ç—•'):bevelWeightDialog?'åº”ç”¨è¾¹å€’è§’æƒé‡':'åº”ç”¨è¾¹æŠ˜ç—•'}}</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="limitedDissolveOpen">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>æœ‰é™æº¶è§£</DialogTitle>
+        <DialogDescription>æ©™çº¿æ ‡å‡ºå°†ç§»é™¤çš„è¾¹ã€‚ä¿æŠ¤æè´¨åˆ†ç•Œã€æ¥ç¼ã€é”è¾¹å’Œ UV åˆ†ç•Œï¼›ç¡®è®¤å‰ä¸å†™å…¥å­˜æ¡£ã€‚</DialogDescription>
+        <form @submit.prevent="applyLimitedDissolve">
+          <label>è§’åº¦é˜ˆå€¼ï¼ˆÂ°ï¼‰ <input v-model.number="limitedDissolveAngle" aria-label="æœ‰é™æº¶è§£è§’åº¦ï¼ˆåº¦ï¼‰" type="number" min="0" max="180" step="any" required /></label>
+          <p class="inset-stage" role="status">{{limitedDissolveStage}}</p>
+          <p v-if="limitedDissolveResult">ç‚¹ï¼è¾¹ï¼é¢ {{limitedDissolveResult.before.join('ï¼')}} â†’ {{limitedDissolveResult.after.join('ï¼')}}</p>
+          <p v-if="limitedDissolveResult?.markersTruncated">åªæ˜¾ç¤ºéƒ¨åˆ†ç§»é™¤è¾¹ï¼Œè®¡æ•°è¦†ç›–å®Œæ•´ç»“æœã€‚</p>
+          <p v-if="limitedDissolveResult?.modifiersOmitted">ä»…é¢„è§ˆåŸç½‘æ ¼ï¼Œä¿®æ”¹å™¨ç¡®è®¤åé‡æ–°è®¡ç®—ã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!validLimitedAngle||!limitedDissolveMatching||!limitedDissolveResult">åº”ç”¨æœ‰é™æº¶è§£</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+  <DialogRoot v-model:open="dissolveDialog">
+    <DialogPortal><DialogOverlay class="veil inset-veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>æº¶è§£è¾¹</DialogTitle>
+        <DialogDescription>ç§»é™¤ä¸€æ¡å…±å¹³é¢å†…è¾¹ï¼ŒæŠŠä¸¤ä¾§åˆå¹¶æˆä¸€ä¸ªé¢ã€‚æ©™çº¿å°†ç§»é™¤ï¼Œé’çº¿ä¿ç•™ï¼Œä¸ä¼šæŒ–æ´ã€‚</DialogDescription>
+        <form @submit.prevent="applyDissolve">
+          <p class="inset-stage" role="status">{{dissolveStage}}</p>
+          <p v-if="dissolveResult">ç‚¹ï¼è¾¹ï¼é¢ {{dissolveResult.before.join('ï¼')}} â†’ {{dissolveResult.after.join('ï¼')}}</p>
+          <p v-if="dissolveResult?.modifiersOmitted">ä»…é¢„è§ˆåŸç½‘æ ¼ï¼Œä¿®æ”¹å™¨ç¡®è®¤åé‡æ–°è®¡ç®—ã€‚</p>
+          <div class="dialog-actions">
+            <DialogClose as-child><button type="button">å–æ¶ˆ</button></DialogClose>
+            <button class="apply" type="submit" :disabled="!dissolveMatching||!dissolveResult">åº”ç”¨æº¶è§£</button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="sharpDialog">
+    <DialogPortal>
+      <DialogOverlay class="veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>è°ƒæ•´ä¸Šä¸€æ­¥ï¼šé€‰æ‹©é”è¾¹</DialogTitle>
+        <DialogDescription>ä»¥æ“ä½œå‰çš„é€‰åŒºä¸ºåŸºç¡€é‡ç®—ï¼Œä¸ä¼šç´¯åŠ ä¸Šä¸€æ¬¡çš„ç»“æœï¼Œä¹Ÿä¸ä¼šå†™å…¥ .blendã€‚</DialogDescription>
+        <form @submit.prevent="adjustSharp">
+          <label>é”è¾¹è§’åº¦ï¼ˆÂ°ï¼‰ <input v-model.number="sharpAngleDraft" aria-label="é”è¾¹è§’åº¦ï¼ˆåº¦ï¼‰" type="number" min="0.01" max="180" step="any" required /></label>
+          <div class="dialog-actions"><DialogClose type="button">å–æ¶ˆ</DialogClose><button class="apply" type="submit" :disabled="!validSharpAngle||!canSelectSharp">é‡ç®—é”è¾¹é€‰åŒº</button></div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="mirrorDialog">
+    <DialogPortal>
+      <DialogOverlay class="veil"/>
+      <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <DialogTitle>è°ƒæ•´ä¸Šä¸€æ­¥ï¼šé€‰æ‹©é•œåƒå…ƒç´ </DialogTitle>
+        <DialogDescription>æŒ‰å¯¹è±¡å±€éƒ¨åæ ‡è½´ï¼Œä»æ“ä½œå‰çš„é€‰åŒºé‡ç®—ï¼›ä¸ä¼šå†™å…¥ .blendã€‚</DialogDescription>
+        <form @submit.prevent="adjustMirror">
+          <fieldset><legend>å±€éƒ¨é•œåƒè½´</legend>
+            <label v-for="axis in mirrorAxes" :key="axis"><input type="checkbox" :value="axis" v-model="mirrorAxesDraft" /> {{axis}}</label>
+          </fieldset>
+          <label><input type="checkbox" v-model="mirrorExtendDraft" /> ä¿ç•™åŸé€‰åŒº</label>
+          <div class="dialog-actions"><DialogClose type="button">å–æ¶ˆ</DialogClose><button class="apply" type="submit" :disabled="!canAdjustMirror||!mirrorAxesDraft.length">é‡ç®—é•œåƒé€‰åŒº</button></div>
+        </form>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <DialogRoot v-model:open="snapDialog">
+    <DialogPortal><DialogOverlay :class="['veil',{'snap-veil':snapPlacement}]"/>
+      <DialogContent :class="snapPlacement?'snap-pie':'help cursor-snap'" :style="snapStyle"
+        @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
+        <div class="snap-head">
+          <DialogTitle>å¸é™„ Â· Shift+S</DialogTitle>
+          <DialogDescription :class="{'snap-a11y':snapPlacement}">{{snapDraft?.display==='edit'?'ä¿ç•™åç§»æ—¶ç§»åŠ¨é€‰åŒºä¸­å¿ƒï¼›ä¸ä¿ç•™åç§»å°†é€‰åŒºé¡¶ç‚¹åŸç”Ÿæ±‡åˆåˆ°æ¸¸æ ‡æˆ–æ˜ç¡®çš„æ´»åŠ¨å…ƒç´ ï¼ˆä¸ç„Šæ¥ï¼‰ã€‚':'ä»¥æ‰€é€‰å¯è§å¯¹è±¡çš„ä¸–ç•ŒåŸç‚¹è®¡ç®—ä¸­å¿ƒã€‚'}} ç°è‰²é€‰é¡¹ä¸å¯ç”¨ã€‚Esc å–æ¶ˆã€‚</DialogDescription>
+          <DialogClose v-if="snapPlacement" class="snap-cancel">å–æ¶ˆ</DialogClose>
+        </div>
+        <div :class="snapPlacement?'snap-spokes':'snap-actions'">
+          <button v-for="slot in (snapPlacement?snapSlots:snapSlots.filter(s=>snapImplemented.has(s.id)))"
+            :key="slot.id" type="button" :class="'snap-'+slot.direction" :data-direction="slot.direction"
+            :disabled="!availableSnap(slot.id)" :title="slot.id==='selection-grid'?'ä»…æ”¯æŒå·²è¯å®çš„é€è§†1å•ä½å¯è§æ …æ ¼ï¼›åŸç”Ÿé€ç‰©ä½“æˆ–é€é¡¶ç‚¹å¸é™„ï¼Œä¸ç„Šæ¥':slot.id==='cursor-grid'?'ä»…æ”¯æŒå·²è¯å®çš„é€è§†1å•ä½å¯è§æ …æ ¼ï¼›æ•´æ•°ä½ç½®æ— éœ€å¸é™„':snapDraft?.display==='edit'&&['selection-cursor','selection-active','cursor-active','cursor-selection','selection-cursor-offset'].includes(slot.id)?(mesh?.editSnapCursorBlock||(slot.id==='selection-cursor-offset'?'æŒ‰åŸç”Ÿæ¢è½´ä¿ç•™åç§»ï¼›æ´»åŠ¨å…ƒç´ æ¢è½´é¡»å®Œæ•´ç›´æ¥ç‚¹é€‰å†å²':slot.id==='cursor-selection'?'çœŸå®åŸç”Ÿæ¢è½´å’Œé€‰åŒºï¼›æ— éœ€æ´»åŠ¨å…ƒç´ ':slot.id==='cursor-active'?'éœ€è¦å®Œæ•´ç›´æ¥ç‚¹é€‰å†å²ï¼›æ¸¸æ ‡å¸é™„åˆ°æ´»åŠ¨å…ƒç´ ï¼Œæ—‹è½¬ä¸å˜':slot.id==='selection-active'?'éœ€è¦å®Œæ•´ç›´æ¥ç‚¹é€‰å†å²ï¼›åŸç”Ÿæ±‡åˆåˆ°æ´»åŠ¨å…ƒç´ ï¼Œä¸ç„Šæ¥':'åŸç”Ÿæ‰€é€‰é¡¶ç‚¹æ±‡åˆï¼Œä¸ç„Šæ¥')):undefined" @click="chooseSnap(slot.id)">
+            {{slot.label}}<small v-if="!snapImplemented.has(slot.id)">æœªå®ç°</small>
+          </button>
+        </div>
+        <div v-if="!snapPlacement" class="dialog-actions"><DialogClose>å–æ¶ˆ</DialogClose></div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+
+  <MaterialSlotLinkModeDialog v-model:open="materialLinkModeOpen" :session="materialLinkModeSession"
+    :disabled="!materialLinkModeEligible.scope||busy" :stale="materialLinkModeStale" :reason="materialLinkModeEligible.reason"
+    @confirm="confirmMaterialLinkMode" @return-focus="returnMaterialLinkModeFocus"/>
+  <MaterialSlotRenameDialog v-model:open="materialRenameOpen" v-model:new-name="materialRenameDraft" :session="materialRenameSession"
+    :disabled="!materialRenameEligible.scope||busy" :stale="materialRenameStale" :reason="materialRenameEligible.reason"
+    @confirm="confirmMaterialRename" @return-focus="returnMaterialRenameFocus"/>
+  <MaterialSlotRemoveDialog v-model:open="materialRemoveOpen" :session="materialRemoveSession"
+    :disabled="!materialRemoveEligible.scope||busy" :stale="materialRemoveStale" :reason="materialRemoveEligible.reason"
+    @confirm="confirmMaterialRemove" @return-focus="returnMaterialRemoveFocus"/>
+  <MaterialCreateBindDialog v-model:open="materialCreateBindOpen" v-model:name="materialCreateBindName" v-model:hex="materialCreateBindHex"
+    :session="materialCreateBindSession" :disabled="!materialCreateBindEligible.scope||busy"
+    :stale="materialCreateBindStale" :reason="materialCreateBindEligible.reason"
+    @confirm="confirmMaterialCreateBind" @return-focus="returnMaterialCreateBindFocus"/>
+  <MaterialBindDialog v-model:open="materialBindOpen" v-model:query="materialBindQuery" v-model:selected-name="materialBindSelected"
+    :session="materialBindSession" :catalog="materialBindCatalog" :request="materialBindRequest"
+    :disabled="!materialBindEligible.scope||busy" :stale="materialBindStale" :reason="materialBindEligible.reason"
+    :loading="materialBindLoading" :error="materialBindError" @retry="scheduleMaterialBindCatalog(0)"
+    @confirm="confirmMaterialBind" @return-focus="returnMaterialBindFocus"/>
+  <MaterialAttachDialog v-model:open="materialAttachOpen" v-model:query="materialAttachQuery" v-model:selected-name="materialAttachSelected" :session="materialAttachSession" :catalog="materialAttachCatalog" :request="materialAttachRequest" :disabled="!materialAttachEligible.scope||busy" :stale="materialAttachStale" :reason="materialAttachEligible.reason" :loading="materialAttachLoading" :error="materialAttachError" @retry="scheduleMaterialAttachCatalog(0)" @confirm="confirmMaterialAttach"/>
+  <MaterialColorDialog v-model:open="materialColorOpen" v-model:hex="materialColorHex" :session="materialColorSession" :disabled="!materialColorEligible.scope||busy" :stale="materialColorStale" :reason="materialColorEligible.reason" @confirm="confirmMaterialColor"/>
+  <MaterialCreateDialog v-model:open="materialCreateOpen" v-model:name="materialCreateNameDraft" v-model:hex="materialCreateHex" :session="materialCreateSession" :disabled="!materialCreateEligible.scope||busy" :stale="materialCreateStale" :reason="materialCreateEligible.reason" @confirm="confirmMaterialCreate"/>
+  <UvResetDialog v-model:open="uvResetOpen" :session="uvResetSession" :disabled="!canUvReset||busy" :stale="uvResetStale" :reason="uvResetEligible.reason" @confirm="confirmUvReset"/>
+  <UvPinDialog v-model:open="uvPinOpen" :session="uvPinSession" :disabled="!canUvPin||busy" :stale="uvPinStale" :reason="uvPinEligible.reason" @confirm="confirmUvPin"/>
+  <UvRenameDialog v-model:open="uvRenameOpen" v-model:new-name="uvRenameDraft" :session="uvRenameSession" :disabled="!canUvRename||busy" :stale="uvRenameStale" :reason="uvRenameEligible.reason" @confirm="confirmUvRename"/>
+  <UvAverageScaleDialog v-model:open="uvAverageOpen" :session="uvAverageSession" :disabled="!canUvAverage||busy" :stale="uvAverageStale" :reason="uvAverageEligible.reason" @confirm="confirmUvAverage"/>
+  <UvPackDialog v-model:open="uvPackOpen" v-model:margin-text="uvPackMarginText" :session="uvPackSession" :options="uvPackOptions"
+    :disabled="!canUvPack||busy" :stale="uvPackStale" :reason="uvPackEligible.reason" @confirm="confirmUvPack"/>
+  <UvActivateDialog v-model:open="uvActivateOpen" v-model:target="uvActivateTarget" :session="uvActivateSession"
+    :disabled="!activeUvActivateEligibility.scope||busy" :stale="uvActivateStale" :reason="activeUvActivateEligibility.reason" @confirm="confirmUvActivate"/>
+  <UvCreateDialog v-model:open="uvCreateOpen" v-model:name="uvCreateDraftName" v-model:method="uvCreateMethod" :session="uvCreateSession"
+    :disabled="!canUvCreate||busy" :stale="uvCreateStale" :reason="uvCreateEligible.reason" @confirm="confirmUvCreate"/>
+  <UvSmartProjectDialog v-model:open="uvSmartOpen" v-model:settings="uvSmartSettings" :session="uvSmartSession"
+    :disabled="!canUvSmartProject||busy" :stale="uvSmartStale" :reason="uvSmartEligible.reason" @confirm="confirmUvSmartProject"/>
+  <UvNativeProjectionDialog v-model:open="uvProjectionOpen" v-model:settings="uvProjectionSettings" :projection="uvProjectionKind" :session="uvProjectionSession"
+    :disabled="!canUvProjection||busy" :stale="uvProjectionStale" :reason="uvProjectionEligible.reason" @confirm="confirmUvProjection"/>
+  <UvLightmapPackDialog v-model:open="uvLightmapOpen" v-model:settings="uvLightmapSettings" :session="uvLightmapSession"
+    :disabled="!canUvLightmap||busy" :stale="uvLightmapStale" :reason="uvLightmapEligible.reason" @confirm="confirmUvLightmap"/>
+  <UvFollowActiveQuadsDialog v-model:open="uvFollowOpen" v-model:settings="uvFollowSettings" :session="uvFollowSession"
+    :disabled="!canUvFollow||busy" :stale="uvFollowStale" :reason="uvFollowEligible.reason" @confirm="confirmUvFollow"/>
+  <UvProjectFromViewDialog v-model:open="uvViewProjectOpen" v-model:settings="uvViewProjectSettings" :session="uvViewProjectSession"
+    :disabled="!canUvViewProject||busy" :stale="uvViewProjectStale" :reason="uvViewProjectEligible.reason" @confirm="confirmUvViewProject"/>
+  <UvUnwrapDialog v-model:open="uvUnwrapOpen" v-model:method="uvUnwrapMethod" :session="uvUnwrapSession"
+    :disabled="!canUvUnwrap||busy" :stale="uvUnwrapStale" :reason="uvUnwrapEligible.reason" @confirm="confirmUvUnwrap"/>
+  <AreaDock ref="dock" :workspace-key="paneKey" :baseline="panels" :show-timeline="workspace!=='model'&&panels.timeline!==null"
+    :max-viewport="maxViewport" :can-change="canChangeDock">
+    <template #viewport>
+      <UvWorkspaceArea ref="uvWorkspaceArea" :dedicated="workspace==='uv'" :show-uv="uvPanelVisible"
+        :baseline="panels.uvSplit??50" :document-key="vertexGroupDocumentEpoch" :can-resize="canChangeDock">
+          <UvViewer v-if="uvPanelVisible" key="uv-viewer" :closable="workspace!=='uv'" :maps="uvInfo.maps" :active-map="uvInfo.active"
+            :map="uvMap" :geometry="uvVisible?uvGeometry:null" :selected-face-ids="uvSelectedFaces" :view-key="uvViewKey"
+            :loading="uvLoading" :block="uvVisible?uvInfo.block:'é¢„è§ˆæˆ–å±€éƒ¨è§†å›¾æš‚ä¸å¯è¯»å– UV'" :error="uvError" :unwrap-enabled="canUvUnwrap"
+            :unwrap-reason="uvUnwrapEligible.reason" :create-enabled="canUvCreate" :create-reason="uvCreateEligible.reason" @create="openUvCreate"  :render-map="uvRoleInfo.render" :clone-map="uvRoleInfo.clone" :activate-enabled="canUvActivateViewer" :activate-reason="uvActivateViewerEligible.reason" @activate="openUvActivate('VIEWER')" :pack-enabled="canUvPack" :pack-reason="uvPackEligible.reason" @pack="openUvPack" :average-enabled="canUvAverage" :average-reason="uvAverageEligible.reason" @average="openUvAverage" :rename-enabled="canUvRename" :rename-reason="uvRenameEligible.reason" @rename="openUvRename" :pin-enabled="canUvPin" :pin-reason="uvPinEligible.reason" @pin="openUvPin" :reset-enabled="canUvReset" :reset-reason="uvResetEligible.reason" @reset="openUvReset" @unwrap="openUvUnwrap" @map="chooseUvMap" @close="closeUv" :editable-surface="uvCornerEditEnabled">
+            <template #surface-overlay="{view}">
+              <UvEditCanvas v-if="view&&uvVisible" :view="view" :geometry="uvGeometry" :base-faces="mesh?.faces??[]"
+                :edges="mesh?.edges??[]" :seam-edges="mesh?.seamEdges??[]" :object="name" :revision="state?.revision"
+                :epoch="vertexGroupDocumentEpoch" :uv-map="uvMap" :active-map="uvInfo.active" :enabled="uvCornerEditEnabled"
+                :busy="busy" @command="submitUvCornerEdit" @history="uvCornerHistory"/>
+            </template>
+          </UvViewer>
+          <div class="viewport-panel" key="main-3d-viewport">
+            <div class="editorbar">
+              <EditorTypeIcon kind="viewport"/>
+              <select class="viewport-mode-select" :data-mode="display" aria-label="ç¼–è¾‘å™¨æ¨¡å¼" :value="display" @change="setDisplay($event.target.value)"><option value="object">ç‰©ä½“æ¨¡å¼</option><option value="edit">ç¼–è¾‘æ¨¡å¼</option></select>
+              <button type="button" aria-label="æ‰“å¼€æ¨¡å¼åˆ‡æ¢èœå•" aria-haspopup="dialog"
+                :aria-expanded="viewPieRequest?.kind==='mode'" :disabled="!modePieContext||!!viewPieRequest||!!pivotPieRequest||!!mergeMenuRequest||!!pointerAddRequest"
+                title="æ¨¡å¼åˆ‡æ¢ï¼ˆCtrl+Tab å¯èƒ½è¢«æµè§ˆå™¨æ‹¦æˆªï¼Œç‚¹å‡»æ‰“å¼€ï¼‰" @click="openModePieFromButton($event)">æ¨¡å¼ â–¾</button>
+              <div v-if="display==='edit'" class="pickers" aria-label="ç½‘æ ¼é€‰æ‹©æ¨¡å¼">
+                <button v-for="[key,label,short] in modes" :key="key" :aria-label="label+'é€‰æ‹©'" :title="label+'é€‰æ‹© '+short" :aria-pressed="mode===key" @click="setMode(key)"><SelectionDomainIcon :domain="key"/></button>
+              </div>
+              <button v-if="display==='edit'&&mode==='v'" ref="vertexMenuButton" type="button" aria-label="æ‰“å¼€é¡¶ç‚¹æ“ä½œèœå•"
+                aria-haspopup="menu" :aria-expanded="!!vertexMenuRequest" :disabled="vertexMenuButtonDisabled"
+                title="é¡¶ç‚¹æ“ä½œï¼ˆCtrl+V å¯èƒ½è¢«æµè§ˆå™¨ç²˜è´´å ç”¨ï¼Œç‚¹å‡»æ‰“å¼€ï¼‰" @click="openVertexMenuFromButton($event)">é¡¶ç‚¹æ“ä½œ â–¾</button>
+              <button v-if="display==='edit'&&mode==='e'" ref="edgeMenuButton" type="button" aria-label="æ‰“å¼€è¾¹æ“ä½œèœå•"
+                aria-haspopup="menu" :aria-expanded="!!edgeMenuRequest" :disabled="edgeMenuButtonDisabled"
+                title="è¾¹æ“ä½œï¼ˆCtrl+E å¯èƒ½è¢«æµè§ˆå™¨å ç”¨ï¼Œç‚¹å‡»æ‰“å¼€ï¼‰" @click="openEdgeMenuFromButton($event)">è¾¹æ“ä½œ â–¾</button>
+              <button v-if="display==='edit'&&mode==='f'" ref="faceMenuButton" type="button" aria-label="æ‰“å¼€é¢æ“ä½œèœå•"
+                aria-haspopup="menu" :aria-expanded="!!faceMenuRequest" :disabled="faceMenuButtonDisabled"
+                title="é¢æ“ä½œï¼ˆCtrl+F å¯èƒ½æ‰“å¼€æµè§ˆå™¨æœç´¢ï¼Œç‚¹å‡»æ‰“å¼€ï¼‰" @click="openFaceMenuFromButton($event)">é¢æ“ä½œ â–¾</button>
+              <ObjectViewportMenus v-if="display==='object'" v-model="objectViewportMenubarModel" :groups="objectViewportGroups"
+                @run="runObjectViewportMenu" @submenu="updateObjectViewportSubmenu" @close-auto-focus="returnObjectViewportMenuFocus"/>
+              <MenubarRoot v-if="display==='edit'" v-model="modelingMenu" class="bar-menu modeling-menubar" aria-label="3D è§†å£å»ºæ¨¡èœå•">
+                <MenubarMenu value="edit-view">
+                  <MenubarTrigger class="modeling-trigger">è§†å›¾</MenubarTrigger>
+                  <MenubarPortal><MenubarContent class="pop" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
+                    <ViewportActionBranch :items="viewportViewRows" @run="runEditViewportAux"/>
+                  </MenubarContent></MenubarPortal>
+                </MenubarMenu>
+                <MenubarMenu value="mesh-select">
+                  <MenubarTrigger class="modeling-trigger">é€‰æ‹©</MenubarTrigger>
+                  <MenubarPortal><MenubarContent class="pop viewport-select-root" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
+                    <ViewportMenuBranch :items="viewportSelectMenu" @run="runViewportSelection"/>
+                  </MenubarContent></MenubarPortal>
+                </MenubarMenu>
+                <MenubarMenu value="edit-add">
+                  <MenubarTrigger class="modeling-trigger">æ·»åŠ </MenubarTrigger>
+                  <MenubarPortal><MenubarContent class="pop" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
+                    <ViewportActionBranch :items="viewportPrimitiveRows" @run="runEditViewportAux"/>
+                  </MenubarContent></MenubarPortal>
+                </MenubarMenu>
+                <MeshTopbarMenu v-bind="meshMenuInputs" @run="runMeshMenu" @close-auto-focus="restoreViewportFocusOnClose"/>
+                <MenubarMenu v-for="group in viewportMenus" :key="group.id" :value="group.id">
+                  <MenubarTrigger class="modeling-trigger">{{group.label}}</MenubarTrigger>
+                  <MenubarPortal><MenubarContent class="pop" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
+                    <MenubarItem v-for="item in group.items" :key="item.id" :disabled="!item.enabled"
+                      @select="launchViewportOperation(group.id,item.id)">{{item.label}} <kbd v-if="item.shortcut">{{item.shortcut}}</kbd></MenubarItem>
+                  </MenubarContent></MenubarPortal>
+                </MenubarMenu>
+                <MenubarMenu value="edit-uv">
+                  <MenubarTrigger class="modeling-trigger">UV</MenubarTrigger>
+                  <MenubarPortal><MenubarContent class="pop viewport-uv-menu" :side-offset="2" :collision-padding="6" @close-auto-focus="restoreViewportFocusOnClose">
+                    <ViewportActionBranch :items="viewportUvRows" @run="runEditViewportAux"/>
+                  </MenubarContent></MenubarPortal>
+                </MenubarMenu>
+                <MenubarMenu value="compact">
+                  <MenubarTrigger class="modeling-compact">å»ºæ¨¡èœå•</MenubarTrigger>
+                  <MenubarPortal><MenubarContent class="pop" :side-offset="2" @close-auto-focus="restoreViewportFocusOnClose">
+                    <MenubarSub>
+                      <MenubarSubTrigger>è§†å›¾ â€º</MenubarSubTrigger>
+                      <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
+                        <ViewportActionBranch :items="viewportViewRows" @run="runEditViewportAux"/>
+                      </MenubarSubContent></MenubarPortal>
+                    </MenubarSub>
+                    <MenubarSub>
+                      <MenubarSubTrigger>é€‰æ‹© â€º</MenubarSubTrigger>
+                      <MenubarPortal><MenubarSubContent class="pop viewport-select-root" :side-offset="3">
+                        <ViewportMenuBranch :items="viewportSelectMenu" @run="runViewportSelection"/>
+                      </MenubarSubContent></MenubarPortal>
+                    </MenubarSub>
+                    <MenubarSub>
+                      <MenubarSubTrigger>æ·»åŠ  â€º</MenubarSubTrigger>
+                      <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
+                        <ViewportActionBranch :items="viewportPrimitiveRows" @run="runEditViewportAux"/>
+                      </MenubarSubContent></MenubarPortal>
+                    </MenubarSub>
+                    <MenubarSub>
+                      <MenubarSubTrigger>ç½‘æ ¼ â€º</MenubarSubTrigger>
+                      <MenubarPortal><MenubarSubContent class="pop ui06-mesh-content" :side-offset="3" :collision-padding="6">
+                        <MeshMenuBranch v-bind="meshMenuInputs" @run="runMeshMenu"/>
+                      </MenubarSubContent></MenubarPortal>
+                    </MenubarSub>
+                    <MenubarSub v-for="group in viewportMenus" :key="group.id">
+                      <MenubarSubTrigger>{{group.label}} â€º</MenubarSubTrigger>
+                      <MenubarPortal><MenubarSubContent class="pop" :side-offset="3">
+                        <MenubarItem v-for="item in group.items" :key="item.id" :disabled="!item.enabled"
+                          @select="launchViewportOperation(group.id,item.id)">{{item.label}}</MenubarItem>
+                      </MenubarSubContent></MenubarPortal>
+                    </MenubarSub>
+                    <MenubarSub>
+                      <MenubarSubTrigger>UV â€º</MenubarSubTrigger>
+                      <MenubarPortal><MenubarSubContent class="pop viewport-uv-menu" :side-offset="3" :collision-padding="6"
+                        style="max-height:min(78vh,var(--reka-menubar-content-available-height,78vh));overflow-y:auto;overscroll-behavior:contain">
+                        <ViewportActionBranch :items="viewportCompactUvRows" @run="runEditViewportAux"/>
+                      </MenubarSubContent></MenubarPortal>
+                    </MenubarSub>
+                  </MenubarContent></MenubarPortal>
+                </MenubarMenu>
+              </MenubarRoot>
+              <button v-if="display==='edit'" :aria-pressed="proportionalOn" :disabled="busy||!!proportionalSession"
+                title="æ¯”ä¾‹ç¼–è¾‘ Oï¼šé¦–ç‰ˆä»… Gã€é¡¶ç‚¹æ¨¡å¼ã€Smooth" aria-label="æ¯”ä¾‹ç¼–è¾‘ O" @click="toggleProportional">O æ¯”ä¾‹</button>
+              <label v-if="display==='edit'&&proportionalOn" :title="proportionalReason" class="pivot-menu">
+                <input type="checkbox" v-model="proportionalConnected" :disabled="!!proportionalSession||busy">ä»…ç›¸è¿</label>
+              <label v-if="display==='edit'&&proportionalOn" :title="proportionalReason" class="pivot-menu">Smooth
+                <input type="number" aria-label="æ¯”ä¾‹åŠå¾„ï¼ˆä¸–ç•Œå•ä½ï¼‰" min="0.001" max="100" step="0.1" :value="proportionalRadius"
+                  :disabled="!!proportionalSession||busy" style="width:4.8em"
+                  @change="e=>{if(!changeProportionalRadius(Number(e.target.value)))e.target.value=proportionalRadius}"/></label>
+              <label v-if="display==='edit'" class="pivot-menu" :title="!pivotOverride&&nativePivot!=='MEDIAN_POINT'&&nativePivot!=='CURSOR'?'æ­¤åŸç”Ÿæ¢è½´æ¨¡å¼å°šæœªæ”¯æŒï¼Œä½¿ç”¨é€‰ç‚¹ä¸­å¿ƒ':'åªå½±å“å½“å‰ç½‘é¡µ R/Sï¼Œä¸æ”¹ .blend ä¸­çš„è®¾ç½®ï¼›. æ‰“å¼€æ¢è½´èœå•'">
+                <select aria-label="æ—‹è½¬ç¼©æ”¾æ¢è½´" :value="pivotMode" :disabled="!!numericTransform||busy||previewing" @change="choosePivot">
+                  <option value="MEDIAN_POINT">æ¢è½´ï¼šé€‰ç‚¹ä¸­å¿ƒ</option>
+                  <option value="CURSOR" :disabled="!cursorWorld">æ¢è½´ï¼š3D æ¸¸æ ‡</option>
+                </select>
+              </label>
+              <button :disabled="!canPlaceCursor" aria-label="ç¼–è¾‘ 3D æ¸¸æ ‡åæ ‡" title="ç¼–è¾‘ä¸–ç•Œåæ ‡ï¼›Shift+å³é”®è¡¨é¢æ”¾ç½®ï¼ŒShift+S å¸é™„ï¼ˆé€‰æ‹©å·¥å…·ï¼‰" @click="editCursorDialog">3D æ¸¸æ ‡</button>
+              <label v-if="display==='object'&&activePrimitivePlacement==='cube'" class="pivot-menu" title="å›ºå®šæ­£æ–¹ä½“ã€é¡¶è§†ç‹¬ç«‹çŸ©å½¢ï¼‹æ•°å€¼é«˜ï¼Œæˆ–å…­å‘æ ‡å‡†æ­£äº¤åŒå‘é¼ æ ‡å®šæ·±ï¼ˆç‰©ä½“å³ä¸Šæœè§†å›¾ï¼å·¦ä¸‹è¿œç¦»è§†å›¾ï¼›å…­å‘é¼ æ ‡é•¿æ–¹ä½“å¯æŒ‰Altä¸´æ—¶å±…ä¸­ï¼Shiftå›ºå®šæ¯”ä¾‹ï¼ˆå¯ç»„åˆï¼‰ï¼›ä¸æ”¯æŒæ»šè½¬æˆ–å¸é™„ï¼‰">
+                <select aria-label="ç«‹æ–¹ä½“æ”¾ç½®æ¯”ä¾‹" :value="camera==='top'||Object.hasOwn(cardinalObjectBoxPlacement,camera)&&cubePlacementAspect==='MOUSE'?cubePlacementAspect:'FIXED'" @change="e=>changePrimitivePlacementAspect(e,'cube')" :disabled="!!primitiveHeightDraft">
+                  <option value="FIXED">å›ºå®šæ¯”ä¾‹</option><option value="BOX" :disabled="camera!=='top'">ç‹¬ç«‹å®½æ·±é«˜ï¼ˆæ•°å€¼ï¼‰</option><option value="MOUSE">ç‹¬ç«‹å®½æ·±é«˜ï¼ˆé¼ æ ‡ï¼‰</option>
+                </select>
+              </label>
+              <label v-if="display==='edit'&&activePrimitivePlacement==='cone'&&Object.hasOwn(cardinalEditConeDepthPlacement,camera)" class="pivot-menu" title="ç¼–è¾‘ç½‘æ ¼å›ºå®šé«˜æˆ–ç‹¬ç«‹åœ†å½¢åº•é¼ æ ‡å®šæ·±ï¼Œå…­å‘æ ‡å‡†æ­£äº¤ï¼Œé¡¶åŠå¾„0ï¼›ä»…å¹³ç§»æˆ–æ—‹è½¬ï¼‹æ­£å‡åŒ€ç¼©æ”¾">
+                <select aria-label="ç¼–è¾‘åœ†é”¥ä½“æ”¾ç½®æ¯”ä¾‹" :value="editConePlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cone')">
+                  <option value="FIXED">é«˜=åº•ç›´å¾„</option><option value="MOUSE">ç‹¬ç«‹é«˜ï¼ˆé¼ æ ‡ï¼‰</option>
+                </select>
+              </label>
+              <label v-if="display==='edit'&&activePrimitivePlacement==='cylinder'&&Object.hasOwn(cardinalEditCylinderDepthPlacement,camera)" class="pivot-menu" title="ç¼–è¾‘ç½‘æ ¼å›ºå®šé«˜æˆ–ç‹¬ç«‹åœ†å½¢åº•é¼ æ ‡å®šæ·±ï¼Œå…­å‘æ ‡å‡†æ­£äº¤ï¼›ä»…å¹³ç§»æˆ–æ—‹è½¬ï¼‹æ­£å‡åŒ€ç¼©æ”¾">
+                <select aria-label="ç¼–è¾‘åœ†æŸ±ä½“æ”¾ç½®æ¯”ä¾‹" :value="editCylinderPlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cylinder')">
+                  <option value="FIXED">é«˜=ç›´å¾„</option><option value="MOUSE">ç‹¬ç«‹åŠå¾„é«˜ï¼ˆé¼ æ ‡ï¼‰</option>
+                </select>
+              </label>
+              <label v-if="display==='edit'&&activePrimitivePlacement==='cube'&&Object.hasOwn(cardinalEditBoxPlacement,camera)" class="pivot-menu" title="ç¼–è¾‘ç½‘æ ¼å›ºå®šç«‹æ–¹ä½“æˆ–ç‹¬ç«‹çŸ©å½¢é¼ æ ‡å®šæ·±ï¼Œå…­å‘æ ‡å‡†æ­£äº¤ï¼›ä»…å¹³ç§»æˆ–æ—‹è½¬ï¼‹æ­£å‡åŒ€ç¼©æ”¾">
+                <select aria-label="ç¼–è¾‘ç«‹æ–¹ä½“æ”¾ç½®æ¯”ä¾‹" :value="editCubePlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cube')">
+                  <option value="FIXED">å›ºå®šæ¯”ä¾‹</option><option value="MOUSE">ç‹¬ç«‹å®½æ·±é«˜ï¼ˆé¼ æ ‡ï¼‰</option>
+                </select>
+              </label>
+              <label v-if="display==='object'&&activePrimitivePlacement==='cylinder'" class="pivot-menu" title="å›ºå®šé«˜ã€é¡¶è§†æ•°å€¼é«˜ï¼Œæˆ–å…­å‘æ­£äº¤é¼ æ ‡åœ†åº•å®šæ·±ï¼ˆç‰©ä½“å³ä¸Šæœè§†å›¾ï¼å·¦ä¸‹è¿œç¦»è§†å›¾ï¼›å…­å‘é¼ æ ‡åœ†åº• Altä¸´æ—¶å±…ä¸­ï¼ŒShiftéåœ†æˆªé¢æš‚ä¸æ”¯æŒï¼›ä¸æ”¯æŒæ»šè½¬æˆ–å¸é™„ï¼‰">
+                <select aria-label="åœ†æŸ±ä½“æ”¾ç½®æ¯”ä¾‹" :value="camera==='top'||Object.hasOwn(cardinalObjectCylinderPlacement,camera)&&cylinderPlacementAspect==='MOUSE'?cylinderPlacementAspect:'FIXED'" @change="e=>changePrimitivePlacementAspect(e,'cylinder')" :disabled="!!primitiveHeightDraft">
+                  <option value="FIXED">é«˜=ç›´å¾„</option><option value="INDEPENDENT" :disabled="camera!=='top'">ç‹¬ç«‹åŠå¾„é«˜ï¼ˆæ•°å€¼ï¼‰</option><option value="MOUSE">ç‹¬ç«‹åŠå¾„é«˜ï¼ˆé¼ æ ‡ï¼‰</option>
+                </select>
+              </label>
+              <label v-if="display==='object'&&activePrimitivePlacement==='cone'" class="pivot-menu" title="å›ºå®šé«˜æˆ–å…­å‘æ ‡å‡†æ­£äº¤é¼ æ ‡å®šæ·±ï¼›é¡¶åŠå¾„0ï¼›ç‰©ä½“å³ä¸Šé¡¶å°–æœè§†å›¾ï¼å·¦ä¸‹è¿œç¦»è§†å›¾ï¼ˆå…­å‘é¼ æ ‡åœ†åº• Altä¸´æ—¶å±…ä¸­ï¼ŒShiftéåœ†æˆªé¢æš‚ä¸æ”¯æŒï¼›ä¸æ”¯æŒæ»šè½¬æˆ–å¸é™„ï¼‰">
+                <select aria-label="åœ†é”¥ä½“æ”¾ç½®æ¯”ä¾‹" :value="conePlacementAspect" @change="e=>changePrimitivePlacementAspect(e,'cone')">
+                  <option value="FIXED">é«˜=åº•ç›´å¾„</option><option value="MOUSE">ç‹¬ç«‹é«˜ï¼ˆé¼ æ ‡ï¼‰</option>
+                </select>
+              </label>
+              <SelectionModeStrip v-if="['box','circle','lasso'].includes(selectionToolActive)" :tool="selectionToolActive"
+                :model-value="effectiveSelectionMode(selectionToolActive)" :combine="selectionCombineAllowed()" :disabled="tool!=='select'||!selectionToolEnabled[selectionToolActive]"
+                @update:model-value="changeSelectionToolMode"/>
+              <label v-if="selectCircleTool&&['select','circle'].includes(tool)" class="pivot-menu" title="æŒç»­åœˆé€‰å·¥å…·åŠå¾„ï¼ˆCSS åƒç´ ï¼‰ï¼Œä¸ C æ¨¡æ€åŠå¾„ç‹¬ç«‹">åŠå¾„
+                <input type="number" aria-label="æŒç»­åœˆé€‰åŠå¾„" min="1" :max="CIRCLE_RADIUS_MAX" step="1" :value="circleToolRadius" :disabled="tool==='circle'" style="width:4em"
+                  @change="e=>{if(!changeCircleToolRadius(Number(e.target.value)))e.target.value=circleToolRadius}"/></label>
+              <div class="space"></div>
+              <div class="viewport-overlay-controls" role="group" aria-label="è§†å£è¦†ç›–">
+                <button :aria-pressed="faceOrientation&&canShowFaceOrientation" :disabled="!canShowFaceOrientation"
+                  @click="toggleFaceOrientation" title="ä»…æ£€æŸ¥å½“å‰ç½‘æ ¼ï¼šè“è‰²æ­£é¢ã€çº¢è‰²èƒŒé¢" aria-label="é¢æœå‘æ£€æŸ¥"><Icon name="faceOrientation"/></button>
+                <button v-if="display==='edit'" :aria-pressed="edgeMeasureOn&&canShowEdgeMeasure"
+                  :disabled="!canShowEdgeMeasure||busy||!!numericTransform"
+                  @click="!vp?.hasGrab()&&(edgeMeasureOn=!edgeMeasureOn)"
+                  aria-label="æ˜¾ç¤ºè¾¹é•¿" :title="mesh?.edgeMeasureOverlay?.block||'åŸå§‹ç½‘æ ¼é€‰ä¸­è¾¹é•¿åº¦ï¼›æ— ä¿®æ”¹å™¨çš„æ™®é€šé¡¶ç‚¹ G å®æ—¶æ˜¾ç¤ºç»æ ¸å®çš„é€‰ä¸­è¾¹åŠç›¸è¿è¾¹ï¼ˆæ— å•ä½ã€å›ºå®šç±³/å˜ç±³/æ¯«ç±³ä¸”ä¸æ‹†åˆ†ï¼‰ï¼›å…¶ä»–è‰ç¨¿æš‚åœï¼Œä¸å†™å…¥å­˜æ¡£'"><Icon name="edgeMeasure"/></button>
+                <button v-if="display==='edit'" :aria-pressed="edgeAngleOn&&canShowEdgeAngle"
+                  :disabled="!canShowEdgeAngle||busy||!!numericTransform"
+                  @click="!vp?.hasGrab()&&(edgeAngleOn=!edgeAngleOn)"
+                  aria-label="æ˜¾ç¤ºè¾¹å¤¹è§’" :title="mesh?.edgeAngleOverlay?.block||'åŸå§‹ç½‘æ ¼é€‰ä¸­åŒé¢è¾¹çš„éå®šå‘ä¸¤é¢æ³•çº¿å¤¹è§’ï¼›è¾¹ç•Œ/çº¿/éæµå½¢æ— è¯»æ•°ï¼›ä½ç½®è‰ç¨¿æš‚åœ'"><Icon name="edgeAngle"/></button>
+                <button v-if="display==='edit'" :aria-pressed="faceAreaOn&&canShowFaceArea"
+                  :disabled="!canShowFaceArea||busy||!!numericTransform"
+                  @click="!vp?.hasGrab()&&(faceAreaOn=!faceAreaOn)"
+                  aria-label="æ˜¾ç¤ºé¢é¢ç§¯" :title="mesh?.faceAreaOverlay?.block||'åŸå§‹ç½‘æ ¼çš„åŸç”Ÿä¸‰è§’åŒ–é€‰é¢é¢ç§¯ï¼›ä¸è¾¹é•¿å…±ç”¨å±€éƒ¨/ä¸–ç•Œåæ ‡ï¼›ä½ç½®è‰ç¨¿æš‚åœï¼Œä¸å†™å…¥å­˜æ¡£'"><Icon name="faceArea"/></button>
+                <button v-if="display==='edit'" :aria-pressed="faceAngleOn&&canShowFaceAngle"
+                  :disabled="!canShowFaceAngle||busy||!!numericTransform"
+                  @click="!vp?.hasGrab()&&(faceAngleOn=!faceAngleOn)"
+                  aria-label="æ˜¾ç¤ºé¢è§’" :title="mesh?.faceAngleOverlay?.block||'åŸå§‹ç½‘æ ¼é€‰ä¸­é¢çš„é€è§’ç‚¹å¤¹è§’ï¼ˆéå®šå‘0â€“180Â°ï¼Œéå‡¹é¢åè§’ï¼‰ï¼›å±€éƒ¨æˆ–ä¸–ç•Œã€åœºæ™¯è§’åº¦å•ä½ï¼›ä½ç½®è‰ç¨¿æš‚åœ'"><Icon name="faceAngle"/></button>
+                <button v-if="display==='edit'" :aria-pressed="elementIndexOn&&canShowElementIndex"
+                  :disabled="!canShowElementIndex||busy||!!numericTransform"
+                  @click="!vp?.hasGrab()&&(elementIndexOn=!elementIndexOn)"
+                  aria-label="è°ƒè¯•å…ƒç´ ç´¢å¼•" :title="mesh?.elementIndexOverlay?.block||'è°ƒè¯•ï¼šä»…æ˜¾ç¤ºåŸå§‹ç½‘æ ¼å½“å‰é€‰æ‹©åŸŸçš„å·²é€‰å…ƒç´ åŸç”Ÿç´¢å¼•ï¼›è‰ç¨¿æš‚åœï¼Œé‡æ‹“æ‰‘åç´¢å¼•å¯èƒ½å˜åŒ–ï¼Œä¸å†™å…¥å­˜æ¡£'"><Icon name="elementIndex"/></button>
+                <button v-if="display==='edit'" :aria-pressed="vertexNormalsOn&&canShowVertexNormals"
+                  :disabled="!canShowVertexNormals||busy||!!numericTransform"
+                  @click="!vp?.hasGrab()&&(vertexNormalsOn=!vertexNormalsOn)"
+                  aria-label="æ˜¾ç¤ºé¡¶ç‚¹æ³•çº¿" title="åŸå§‹ç½‘æ ¼çš„åŸç”Ÿé¡¶ç‚¹æ³•çº¿å‘é‡ï¼ˆè“è‰²ï¼›éåˆ†è£‚/è‡ªå®šä¹‰è§’æ³•çº¿ï¼›è‰ç¨¿æœŸé—´æš‚åœï¼‰"><Icon name="vertexNormal"/></button>
+                <button v-if="display==='edit'" :aria-pressed="splitNormalsOn&&canShowSplitNormals"
+                  :disabled="!canShowSplitNormals||busy||!!numericTransform"
+                  @click="!vp?.hasGrab()&&(splitNormalsOn=!splitNormalsOn)"
+                  aria-label="æ˜¾ç¤ºåˆ†è£‚æ³•çº¿" title="åŸå§‹ç½‘æ ¼åŸç”Ÿé€è§’æ³•çº¿ï¼ˆå“çº¢ï¼›åŒ…å«å®é™…è‡ªå®šä¹‰è§’æ³•çº¿ï¼›è‰ç¨¿æœŸé—´æš‚åœï¼‰"><Icon name="splitNormal"/></button>
+                <button v-if="display==='edit'" :aria-pressed="faceNormalsOn&&canShowFaceNormals"
+                  :disabled="!canShowFaceNormals||busy||!!numericTransform"
+                  @click="!vp?.hasGrab()&&(faceNormalsOn=!faceNormalsOn)"
+                  aria-label="æ˜¾ç¤ºé¢æ³•çº¿" title="æ˜¾ç¤ºåŸå§‹ç½‘æ ¼çš„åŸç”Ÿé¢æ³•çº¿å‘é‡ï¼ˆä¸–ç•Œé•¿åº¦ï¼Œå‡ ä½•è‰ç¨¿æœŸé—´æš‚åœï¼Œä¸å†™å…¥å­˜æ¡£ï¼‰"><Icon name="faceNormal"/></button>
+                <button v-if="display==='edit'&&mode==='f'" type="button" class="viewport-native-edge-toggle"
+                  :aria-pressed="faceCenterOn"
+                  :disabled="!canShowFaceCenter||xray||shading!=='SOLID'||busy||previewing||!!numericTransform"
+                  aria-label="æ˜¾ç¤ºé¢ä¸­å¿ƒï¼ˆå®å¿ƒï¼‰"
+                  :title="xray?'ç©¿é€é€‰æ‹©å¼ºåˆ¶æ˜¾ç¤ºå¯æ ¸å®çš„åŸå§‹é¢ä¸­å¿ƒï¼›ä¿æŒå®å¿ƒä¸­å¿ƒè®¾ç½®':shading!=='SOLID'?'å®å¿ƒæ¨¡å¼æ”¯æŒç‹¬ç«‹é¢ä¸­å¿ƒè®¾ç½®':!canShowFaceCenter?'åŸå§‹é¢ä¸­å¿ƒæ•°æ®æœªæ ¸å®':'æ˜¾ç¤ºåŸå§‹é¢ä¸­å¿ƒï¼ˆBlender Centerï¼›å®å¿ƒé®æŒ¡ç”Ÿæ•ˆï¼›ä»…ç½‘é¡µæ˜¾ç¤ºï¼Œä¸å†™å…¥å­˜æ¡£ï¼‰'"
+                  @click="canShowFaceCenter&&!vp?.hasGrab()&&(faceCenterOn=!faceCenterOn)">ä¸­å¿ƒ</button>
+                <button :aria-pressed="grid" @click="grid=!grid" title="ç½‘æ ¼" aria-label="ç½‘æ ¼è¦†ç›–"><Icon name="grid"/></button>
+                <button :aria-pressed="wire" @click="wire=!wire" :title="display==='edit'&&nativeEdgeOverlay?'å‡ ä½•å¸ƒçº¿è¦†ç›–ï¼›è¾¹æ ‡è®°é‡‡ç”¨åŸç”Ÿå¤–åœˆï¼Œæ¥ç¼ï¼å€’è§’æƒé‡ï¼æŠ˜ç—•ï¼é”è¾¹':'å‡ ä½•å¸ƒçº¿è¦†ç›–ï¼›æ—§è¯Šæ–­è‰²ï¼šé’è‰²é”è¾¹ã€çº¢è‰²UVæ¥ç¼ã€ç´«è‰²é”è¾¹ï¼‹æ¥ç¼ï¼›æœªæ ‡é”è¾¹/æ¥ç¼çš„è¾¹å“çº¢æŠ˜ç—•ã€è“è‰²å€’è§’æƒé‡ã€‚'" aria-label="çº¿æ¡†"><Icon name="stack"/></button>
+                <button v-if="display==='edit'" type="button" class="viewport-native-edge-toggle" :aria-pressed="nativeEdgeOverlay"
+                  aria-label="åŸç”Ÿè¾¹æ ‡è®°å¤–åœˆ" :disabled="busy||previewing||!!numericTransform"
+                  title="åŸç”Ÿè¾¹æ ‡è®°å¤–åœˆï¼ˆè¾¹é€‰æ‹©ã€é¡¶ç‚¹ç«¯ç‚¹æ¸å˜ã€æ´»åŠ¨/é€‰ä¸­é¢çš„å‘¨è¾¹å†…çº¿ï¼‰ï¼›å…³é—­å¯æ¢å¤æ—§å¤åˆç´«è¯Šæ–­ã€‚åªæ”¹å˜å½“å‰ç½‘é¡µæ˜¾ç¤ºï¼Œä¸å†™å…¥å­˜æ¡£ã€‚"
+                  @click="!vp?.hasGrab()&&(nativeEdgeOverlay=!nativeEdgeOverlay)">è¾¹æ ‡è®°</button>
+                <button v-if="display==='edit'" type="button" class="viewport-native-edge-toggle"
+                  :aria-pressed="nativeEdgeCrease&&canShowNativeEdgeCrease"
+                  :disabled="!canShowNativeEdgeCrease||busy||previewing||!!numericTransform"
+                  aria-label="æ˜¾ç¤ºè¾¹æŠ˜ç—•"
+                  :title="!nativeEdgeOverlay?'ä»…åŸç”Ÿè¾¹æ ‡è®°æ¨¡å¼æ”¯æŒç‹¬ç«‹æŠ˜ç—•æ˜¾ç¤º':!canShowNativeEdgeCrease?'åŸå§‹è¾¹æŠ˜ç—•æ•°æ®æœªæ ¸å®':'æ˜¾ç¤ºåŸå§‹è¾¹æŠ˜ç—•ï¼ˆBlender Creasesï¼›é¡¶ç‚¹æŠ˜ç—•ç”±ç‹¬ç«‹åŸç”Ÿç‚¹è¦†ç›–æ˜¾ç¤ºï¼Œä¸å—æ­¤å¼€å…³å½±å“ï¼›ä¸å†™å…¥å­˜æ¡£ï¼‰'"
+                  @click="canShowNativeEdgeCrease&&!vp?.hasGrab()&&(nativeEdgeCrease=!nativeEdgeCrease)">æŠ˜ç—•</button>
+                <button v-if="display==='edit'" type="button" class="viewport-native-edge-toggle"
+                  :aria-pressed="nativeEdgeSharp&&canShowNativeEdgeSharp"
+                  :disabled="!canShowNativeEdgeSharp||busy||previewing||!!numericTransform"
+                  aria-label="æ˜¾ç¤ºé”è¾¹"
+                  :title="!nativeEdgeOverlay?'ä»…åŸç”Ÿè¾¹æ ‡è®°æ¨¡å¼æ”¯æŒç‹¬ç«‹é”è¾¹æ˜¾ç¤º':!canShowNativeEdgeSharp?'åŸå§‹é”è¾¹æ•°æ®æœªæ ¸å®':'æ˜¾ç¤ºåŸå§‹é”è¾¹ï¼ˆBlender Sharpï¼›ä¸ä¿®æ”¹è¾¹å±æ€§ï¼›ä»…ç½‘é¡µæ˜¾ç¤ºï¼Œä¸å†™å…¥å­˜æ¡£ï¼‰'"
+                  @click="canShowNativeEdgeSharp&&!vp?.hasGrab()&&(nativeEdgeSharp=!nativeEdgeSharp)">é”è¾¹</button>
+                <button v-if="display==='edit'" type="button" class="viewport-native-edge-toggle"
+                  :aria-pressed="nativeEdgeBevelWeight&&canShowNativeEdgeBevelWeight"
+                  :disabled="!canShowNativeEdgeBevelWeight||busy||previewing||!!numericTransform"
+                  aria-label="æ˜¾ç¤ºè¾¹å€’è§’æƒé‡"
+                  :title="!nativeEdgeOverlay?'ä»…åŸç”Ÿè¾¹æ ‡è®°æ¨¡å¼æ”¯æŒç‹¬ç«‹å€’è§’æƒé‡æ˜¾ç¤º':!canShowNativeEdgeBevelWeight?'åŸå§‹è¾¹å€’è§’æƒé‡æ•°æ®æœªæ ¸å®':'æ˜¾ç¤ºåŸå§‹è¾¹å€’è§’æƒé‡ï¼ˆBlender Bevelï¼›ä¸å½±å“æŠ˜ç—•ã€é”è¾¹ã€æ¥ç¼æˆ–é€‰åŒºï¼›ä»…ç½‘é¡µæ˜¾ç¤ºï¼Œä¸å†™å…¥å­˜æ¡£ï¼‰'"
+                  @click="canShowNativeEdgeBevelWeight&&!vp?.hasGrab()&&(nativeEdgeBevelWeight=!nativeEdgeBevelWeight)">å€’è§’æƒé‡</button>
+                <button v-if="display==='edit'" type="button" class="viewport-native-edge-toggle"
+                  :aria-pressed="nativeEdgeSeam&&canShowNativeEdgeSeam"
+                  :disabled="!canShowNativeEdgeSeam||busy||previewing||!!numericTransform"
+                  aria-label="æ˜¾ç¤º UV æ¥ç¼"
+                  :title="!nativeEdgeOverlay?'ä»…åŸç”Ÿè¾¹æ ‡è®°æ¨¡å¼æ”¯æŒç‹¬ç«‹ UV æ¥ç¼æ˜¾ç¤º':!canShowNativeEdgeSeam?'åŸå§‹ UV æ¥ç¼æ•°æ®æœªæ ¸å®':'æ˜¾ç¤ºåŸå§‹ UV æ¥ç¼ï¼ˆBlender Seamsï¼›ä¸ä¿®æ”¹ UV æˆ–è¾¹å±æ€§ï¼›ä»…ç½‘é¡µæ˜¾ç¤ºï¼Œä¸å†™å…¥å­˜æ¡£ï¼‰'"
+                  @click="canShowNativeEdgeSeam&&!vp?.hasGrab()&&(nativeEdgeSeam=!nativeEdgeSeam)">æ¥ç¼</button>
+              </div>
+              <label v-if="display==='edit'&&(edgeMeasureOn&&canShowEdgeMeasure||faceAreaOn&&canShowFaceArea||edgeAngleOn&&canShowEdgeAngle||faceAngleOn&&canShowFaceAngle)" class="pivot-menu" title="è¾¹é•¿ã€è¾¹å¤¹è§’ã€é¢é¢ç§¯ä¸é¢è§’å…±ç”¨æµ‹é‡åæ ‡ç©ºé—´ï¼›ä»…æ”¹å˜ç½‘é¡µæ˜¾ç¤º">
+                <select :aria-label="measurementSpaceLabel" :value="edgeMeasureSpace" :disabled="busy||!!numericTransform"
+                  @change="e=>{if(!vp?.hasGrab())edgeMeasureSpace=e.target.value;else e.target.value=edgeMeasureSpace}">
+                  <option value="LOCAL">{{measurementSpaceLabel.replace('æµ‹é‡åæ ‡ç©ºé—´','')||'æµ‹é‡'}}ï¼šå±€éƒ¨</option><option value="GLOBAL">{{measurementSpaceLabel.replace('æµ‹é‡åæ ‡ç©ºé—´','')||'æµ‹é‡'}}ï¼šä¸–ç•Œ</option>
+                </select>
+              </label>
+              <label v-if="display==='edit'&&(showFaceNormalLength||showVertexNormalLength||showSplitNormalLength)" class="pivot-menu"
+                title="é¡¶ç‚¹ã€åˆ†è£‚ã€é¢æ³•çº¿å…±ç”¨ä¸–ç•Œé•¿åº¦ï¼ˆBlenderå•ä½ï¼‰ï¼›ä»…ç½‘é¡µæ˜¾ç¤ºï¼Œä¸ä¿å­˜ï¼›è‰ç¨¿æœŸé—´æš‚åœ">æ³•çº¿é•¿åº¦
+                <input :aria-label="normalLengthLabel" type="number" :min="FACE_NORMAL_LENGTH_MIN" :max="FACE_NORMAL_LENGTH_MAX" step="any"
+                  :value="faceNormalLength" :disabled="busy||!!numericTransform" @change="changeFaceNormalLength" style="width:4.8em">
+              </label>
+              <button v-if="display==='edit'" class="viewport-xray-toggle" :aria-pressed="xray" aria-label="ç©¿é€é€‰æ‹©" title="ç©¿é€é€‰æ‹© Alt+Z" @click="xray=!xray"><Icon name="xray"/></button>
+              <button class="shade-menu-trigger" @click="openShadeMenu($event.currentTarget)" :disabled="inCamera||previewing" aria-label="è§†å£ç€è‰²" title="è§†å£ç€è‰²é¥¼èœå• Z">Z</button>
+              <div class="viewport-shading-strip" role="group" aria-label="è§†å£ç€è‰²æ¨¡å¼">
+                <button v-for="slot in shadeSlots" :key="slot.value" type="button" class="shade-mode" :class="'shade-mode-'+slot.value.toLowerCase()"
+                  :aria-label="slot.label" :aria-pressed="slot.enabled?shading===slot.value:undefined"
+                  :title="slot.label+(slot.enabled?'':'ï¼ˆæœªå®ç°ï¼‰')"
+                  :disabled="!slot.enabled||inCamera||previewing||busy||!!numericTransform||tool==='box'||tool==='loop'||!!vp?.hasGrab()"
+                  @click="slot.enabled&&!inCamera&&!previewing&&!busy&&!numericTransform&&tool!=='box'&&tool!=='loop'&&!vp?.hasGrab()&&setShading(slot.value)">
+                  <Icon :name="{WIREFRAME:'shadeWire',SOLID:'shadeSolid',MATERIAL:'shadeMaterial',RENDERED:'shadeRendered'}[slot.value]"/>
+                </button>
+              <DialogRoot :open="solidColorOpen" @update:open="setSolidColorOpen">
+                <DialogTrigger class="square shade-settings-trigger" :disabled="!canOpenSolidColorSettings" aria-label="å®å¿ƒé¢œè‰²è®¾ç½®" title="å®å¿ƒé¢œè‰²è®¾ç½®ï¼ˆéæè´¨æ¸²æŸ“ï¼‰"><Icon name="chevron" :size="12"/></DialogTrigger>
+                <DialogPortal><DialogOverlay class="veil solid-color-veil"/>
+                  <DialogContent class="help shade-list solid-color-dialog">
+                    <DialogTitle>å®å¿ƒé¢œè‰²è®¾ç½®</DialogTitle>
+                    <DialogDescription>ä»…æ”¹å˜ç½‘é¡µå®å¿ƒè§†å£ï¼Œä¸å†™å…¥ Blender å­˜æ¡£ã€‚</DialogDescription>
+                    <p class="solid-color-row"><label>å®å¿ƒé¢œè‰²ç±»å‹
+                      <select aria-label="å®å¿ƒé¢œè‰²ç±»å‹" :value="solidColorType" @change="setSolidColorType">
+                        <option value="SINGLE">å•è‰²ï¼ˆç°è‰²ï¼‰</option>
+                        <option value="MATERIAL">æè´¨æ˜¾ç¤ºè‰²</option>
+                      </select>
+                    </label></p>
+                    <p class="hint">{{solidColorReason}}</p>
+                    <DialogClose as-child><button type="button">å…³é—­</button></DialogClose>
+                  </DialogContent>
+                </DialogPortal>
+              </DialogRoot>
+              </div>
+              <button @click="toggleProjection" title="é€è§†ï¼æ­£äº¤">{{projection==='persp'?'é€è§†':'æ­£äº¤'}}</button>
+            </div>
+            <div class="canvasarea" :class="{'sidebar-visible':showViewportSidebar}" :style="{'--model-sidebar-size':viewportRegions.width+'px'}">
+              <div class="view" ref="host" @pointerdown.capture="cancelMaterialSlotReadFromViewport" @keydown.capture="cancelMaterialSlotReadFromViewport" @pointermove="rememberSnapPointer" @pointerleave="clearSnapPointer"></div>
+              <div v-if="shading==='MATERIAL'" class="material-preview-status" role="status" :title="materialPreviewMessage"
+                style="position:absolute;left:8px;bottom:8px;max-width:75%;pointer-events:none;z-index:4;background:#282828dc;padding:3px 6px;color:#eee;font-size:11px;border-radius:3px"> {{materialPreviewMessage||'æè´¨é¢„è§ˆæš‚å›é€€åŸå§‹è¡¨é¢'}} </div>
+              <DropdownMenuRoot v-model:open="meshContextOpen">
+                <DropdownMenuTrigger as-child>
+                  <button class="mesh-context-anchor" type="button" tabindex="-1" :style="meshContextStyle" aria-label="ç¼–è¾‘ç½‘æ ¼ä¸Šä¸‹æ–‡èœå•"></button>
+                </DropdownMenuTrigger>
+                <DropdownMenuPortal>
+                  <DropdownMenuContent aria-label="ç¼–è¾‘ç½‘æ ¼ä¸Šä¸‹æ–‡èœå•" class="pop mesh-context-menu" side="bottom" align="start"
+                    :side-offset="2" :collision-boundary="host || undefined" :collision-padding="8" @close-auto-focus="contextReturnFocus">
+                    <DropdownMenuLabel class="mesh-context-title">{{meshContextTitle}}</DropdownMenuLabel>
+                    <DropdownMenuItem v-for="item in meshContextItems" :key="item.id" :disabled="!item.enabled"
+                      @select="launchMeshContext(item.id)">{{item.label}} <kbd v-if="item.shortcut">{{item.shortcut}}</kbd></DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenuPortal>
+              </DropdownMenuRoot>
+              <ViewportInfo :view="camera" :projection="projection" :in-camera="inCamera" :camera-name="frameCamera?.name||''" :camera-type="frameCamera?.type||''"
+                :local="!!localTarget" :previewing="previewing" :editing="display==='edit'" :scene-name="state?.scene||''"
+                :frame="shownFrame??(state?.timeline?state.timeline.frame+(state.timeline.subframe??0):null)" :active-name="activeName||''" :active-selected="!!pickedName">
+                <MeshWriteNotice :notice="meshReadonlyNotice" variant="viewport"/>
+              </ViewportInfo>
+              <div v-if="inCamera" class="trim-tools" aria-label="ä»…è°ƒæ•´å–æ™¯ç”»æ¡†">
+                <button aria-label="ç¼©å°ç”»æ¡†" @click="vp?.filmAction(1/1.2)">âˆ’</button>
+                <button aria-label="æ”¾å¤§ç”»æ¡†" @click="vp?.filmAction(1.2)">+</button>
+                <button aria-label="é‡ç½®ç”»æ¡†" @click="vp?.filmAction('reset')">é€‚åº”</button>
+              </div>
+              <div class="toolsdock" v-if="viewportRegions.toolbar&&!inCamera&&!previewing" aria-label="è§†å£å·¥å…·æ ">
+                <SelectionToolGroup :active="selectionToolActive" :enabled="selectionToolEnabled" @select="switchSelectionTool"/>
+                <template v-if="display==='object'">
+                  <button type="button" :disabled="!canPlaceCursor||tool!=='select'" @click="editCursorDialog" aria-label="3D æ¸¸æ ‡åæ ‡å·¥å…·" title="3D æ¸¸æ ‡ï¼šè¾“å…¥ä¸–ç•Œåæ ‡ï¼ˆShift+å³é”®å¯æ”¾ç½®æ¸¸æ ‡ï¼‰"><Icon name="cursor"/></button>
+                  <button class="toolbar-group-start" type="button" :disabled="!objectGrabEligible()" :aria-pressed="tool==='move'" @click="tool='move'"
+                    aria-label="ç§»åŠ¨å¯¹è±¡ï¼ˆä¸–ç•Œè½´æ‰‹æŸ„ï¼‰" :title="mesh?.objectGrabBlock||'ç§»åŠ¨å·¥å…·ï¼šæ‹–åŠ¨ä¸–ç•Œ X/Y/Z è½´æ‰‹æŸ„ï¼Œæ¾å¼€ç¡®è®¤ï¼ŒEsc å–æ¶ˆï¼›N ä¾§æ æˆ–å±æ€§ä¸­è¾“å…¥åæ ‡'"><Icon name="move"/></button>
+                  <button type="button" :disabled="!objectGrabEligible('rotate')" :aria-pressed="tool==='rotate'" @click="tool='rotate'"
+                    aria-label="æ—‹è½¬å¯¹è±¡ï¼ˆä¸–ç•Œè½´åœ†ç¯ï¼‰" :title="mesh?.objectRotateBlock||'æ—‹è½¬å·¥å…·ï¼šæ‹–åŠ¨ä¸–ç•Œ X/Y/Z æˆ–å¤–ä¾§è§†å‘åœ†ç¯ï¼Œç»•ç‰©ä½“åŸç‚¹ï¼Œæ¾å¼€ç¡®è®¤ï¼ŒEsc å–æ¶ˆï¼›N ä¾§æ æˆ–å±æ€§ä¸­è¾“å…¥è§’åº¦'"><Icon name="rotate"/></button>
+                  <button type="button" :disabled="!objectGrabEligible('scale')" :aria-pressed="tool==='scale'" @click="activateObjectScaleTool"
+                    aria-label="ç¼©æ”¾å¯¹è±¡ï¼ˆä¸–ç•Œè½´æ‰‹æŸ„ï¼‰" :title="objectScaleToolTip"><Icon name="scale"/></button>
+                  <PrimitivePlacementToolGroup :enabled="cubePlacementAvailable" :active="activePrimitivePlacement" :front-view="camera==='front'" :right-view="camera==='side'" :back-view="camera==='back'" :left-view="camera==='left'" :bottom-view="camera==='bottom'" :object-kinds="objectPrimitivePlacementKinds" @run="activateCubePlacement"/>
+                </template>
+                <template v-else>
+                <button class="toolbar-group-start" :aria-pressed="tool==='move'" :disabled="!writable" @click="setTool('move')" aria-label="ç§»åŠ¨æ‰‹æŸ„" title="ç§»åŠ¨ G"><Icon name="move"/></button>
+                <button :aria-pressed="tool==='rotate'" :disabled="!editLinearToolAvailable" @click="activateEditLinearTool('rotate')"
+                  aria-label="ç¼–è¾‘æ—‹è½¬ï¼ˆä¸–ç•Œè½´åœ†ç¯ï¼‰" title="å…ˆå¯ç”¨ï¼Œå†é€‰å–ç½‘æ ¼å…ƒç´ ï¼šæ‹–åŠ¨ä¸–ç•Œ X/Y/Z åœ†ç¯ï¼Œç»•é€‰æ‹©ä¸­å¿ƒæˆ–3Dæ¸¸æ ‡ï¼›æ¾å¼€ç¡®è®¤ï¼ŒEscå–æ¶ˆã€‚å±€éƒ¨è½´ä½¿ç”¨ R åè¿ç»­æŒ‰ä¸¤æ¬¡è½´é”®"><Icon name="rotate"/></button>
+                <button :aria-pressed="tool==='scale'" :disabled="!editLinearToolAvailable" @click="activateEditLinearTool('scale')"
+                  aria-label="ç¼–è¾‘ç¼©æ”¾ï¼ˆä¸–ç•Œè½´æ‰‹æŸ„ï¼‰" title="å…ˆå¯ç”¨ï¼Œå†é€‰å–ç½‘æ ¼å…ƒç´ ï¼šç™½è‰²ä¸­å¿ƒå‡åŒ€ç¼©æ”¾ï¼Œä¸–ç•Œ X/Y/Z æ‰‹æŸ„å¯è·¨è¿‡æ¢è½´è¿›è¡Œå¸¦ç¬¦å·ç¼©æ”¾ï¼›æ”¯æŒé€‰æ‹©ä¸­å¿ƒæˆ–3Dæ¸¸æ ‡ï¼Œæ¾å¼€ç¡®è®¤ã€‚å±€éƒ¨è½´ä½¿ç”¨ S åè¿ç»­æŒ‰ä¸¤æ¬¡è½´é”®"><Icon name="scale"/></button>
+                <ExtrudeToolGroup class="toolbar-group-start" :active="tool==='extrude'" :menu-enabled="extrudeGroupMenuEnabled"
+                  :enabled="extrudeGroupEnabled" :reasons="extrudeGroupReasons" @run="runExtrudeGroup"/>
+                <button :aria-pressed="tool==='inset'" :disabled="!insetToolAvailable||insetActive" @click="activateInsetTool"
+                  aria-label="å†…æ’é€‰é¢ï¼ˆå‘å†…æ‰‹æŸ„ï¼‰" title="å…ˆå¯ç”¨ï¼Œå†ç‚¹å‡»å•ä¸ªå¯è§ä¸¥æ ¼å‡¸å¹³é¢ï¼šæ‹–åŠ¨é»„è‰²ç¯å‘ä¸­å¿ƒå†…æ’ï¼Œæ¾å¼€ç¡®è®¤ï¼ŒEscå–æ¶ˆï¼›å¤šé¢å’Œæ•°å€¼ä½¿ç”¨ I æˆ–ç°æœ‰èœå•"><Icon name="inset"/></button>
+                <button :aria-pressed="tool==='bevel'" :disabled="!bevelToolAvailable||insetActive" @click="activateBevelTool"
+                  aria-label="è¾¹å€’è§’ï¼ˆå‘å¤–æ‰‹æŸ„ï¼‰" title="å…ˆå¯ç”¨ï¼Œå†ç‚¹å‡»å°å‹å°é—­è¿é€šå‡¸ç½‘æ ¼çš„ä¸€æ¡ä¸‰ä»·å‡¸æ£±ï¼šæ‹–åŠ¨é»„è‰²ç¯å‘å¤–å€’è§’ï¼Œæ»šè½®1â€“4æ®µï¼Œæ¾å¼€ç¡®è®¤ï¼ŒEscå–æ¶ˆã€‚é¡¶ç‚¹å€’è§’ä½¿ç”¨ Ctrl+Shift+B"><Icon name="bevelEdge"/></button>
+                <button :aria-pressed="tool==='place'" :disabled="!writable" @click="setTool('place')" aria-label="æ”¾ç½®é¡¶ç‚¹" title="æ”¾ç½®é¡¶ç‚¹"><Icon name="vertex"/></button>
+                <button :disabled="!writable" @click="quickCut" :aria-pressed="tool==='loop'" aria-label="ç¯åˆ‡å·¥å…·" title="ç¯åˆ‡ Ctrl+R"><Icon name="cut"/></button>
+                <KnifeBisectToolGroup v-if="mesh?.knifeBlock!==undefined||mesh?.bisectBlock!==undefined"
+                  :active="tool==='knife'" :knife-enabled="knifeCanStart" :bisect-enabled="knifeGroupMenuEnabled&&!!bisectEligible"
+                  :menu-enabled="knifeGroupMenuEnabled" :knife-label="knifeToolLabel" :knife-reason="knifeToolReason"
+                  :bisect-reason="bisectGroupReason" @run="runKnifeBisectGroup"/>
+                <PrimitivePlacementToolGroup :enabled="cubePlacementAvailable" :active="activePrimitivePlacement" edit-placement :front-view="camera==='front'" :right-view="camera==='side'" :back-view="camera==='back'" :left-view="camera==='left'" :bottom-view="camera==='bottom'" :edit-kinds="editPrimitivePlacementKinds" :blocked-reason="editPrimitivePlacementBlock||''" @run="activateCubePlacement"/>
+                </template>
+              </div>
+              <div class="navigation" aria-label="è§†å£å¯¼èˆª">
+                <div class="gizmo">
+                  <svg width="80" height="72" class="gizmo-lines" viewBox="0 0 80 72" aria-hidden="true">
+                    <path v-for="e in gizmoEndpoints" :key="e.id" :d="gizmo[e.id]?'M40 36 L'+gizmo[e.id][0]+' '+gizmo[e.id][1]:''"
+                      :stroke="e.c" :opacity="e.sign<0?.35:.85"/>
+                  </svg>
+                  <button v-for="e in gizmoEndpoints" v-show="gizmo[e.id]" :key="e.id" class="signed-axis"
+                    :class="{negative:e.sign<0}" :style="gizmoPlace(e)" :aria-label="e.label+' '+(e.sign<0?'âˆ’':'+')+e.axis.toUpperCase()"
+                    :title="e.label+' '+e.shortcut" :aria-pressed="projection==='ortho'&&camera===e.view"
+                    @click="setCam(e.view)">{{e.sign<0?'âˆ’':''}}{{e.axis.toUpperCase()}}</button>
+                </div>
+                <div class="navtool"><button @click="setCam('iso')" aria-label="ç”¨æˆ·é€è§†" title="ç”¨æˆ·è§†è§’"><Icon name="orbit"/></button>
+                  <button @click="frameSelectedMeshes(true);host?.querySelector('canvas')?.focus({preventScroll:true})" aria-label="èšç„¦å¯¹è±¡" title="æ¡†å…¥é€‰ä¸­ Num."><Icon name="fit"/></button>
+                  <button type="button" :disabled="!inCamera&&(!frameCamera?.projection||!!localTarget||!!numericTransform)" :aria-pressed="inCamera" @click="toggleSceneCamera" aria-label="åœºæ™¯ç›¸æœºå–æ™¯åˆ‡æ¢" title="åœºæ™¯ç›¸æœºå–æ™¯ Num0"><Icon name="camera"/></button>
+                  <button type="button" :disabled="!!numericTransform" :aria-pressed="projection==='ortho'&&!inCamera" @click="toggleProjection" aria-label="åˆ‡æ¢é€è§†æ­£äº¤" title="é€è§†ï¼æ­£äº¤ Num5"><Icon :name="projection==='ortho'?'orthographic':'perspective'"/></button></div>
+              </div>
+              <aside v-if="showViewportSidebar" class="native-viewport-sidebar" aria-label="è§†å£ä¾§æ ">
+                <header><strong>é¡¹ç›®ï¼ˆItemï¼‰</strong><button title="å…³é—­ä¾§æ  N" aria-label="å…³é—­è§†å£ä¾§æ "
+                  @click="toggleViewportRegion('sidebar');host?.querySelector('canvas')?.focus()">Ã—</button></header>
+                <section v-if="sidebarTransforms.length">
+                  <h4>å˜æ¢ <small v-if="!canWriteObjectTransform">åªè¯»</small></h4>
+                  <form novalidate @submit.prevent="transform">
+                    <fieldset :disabled="!canWriteObjectTransform">
+                      <div v-for="group in sidebarTransforms" :key="group.key" :data-transform-group="group.key">
+                        <b>{{group.label}}</b>
+                        <template v-if="group.values">
+                          <label v-for="(_,i) in group.values" :key="i" class="viewport-value">
+                            <span>{{'XYZ'[i]}}</span>
+                            <input type="number" :step="group.step" v-model.number="group.values[i]"
+                              :disabled="axisLocked(group.key,i)" :title="objectAxisTitle(group.label,group.key,i,group.values[i])"
+                              :aria-label="'ä¾§æ  '+group.label+' '+'XYZ'[i]"/>
+                          </label>
+                        </template>
+                        <p v-else>éæ¬§æ‹‰æ—‹è½¬åªè¯»ã€‚</p>
+                      </div>
+                      <button class="apply" type="submit" :disabled="!transformDraftValid">å†™å…¥ä¾§æ å˜æ¢</button>
+                    </fieldset>
+                  </form>
+                  <div v-if="itemDimensions" class="item-dimensions" aria-label="å¯¹è±¡åŸç”Ÿå°ºå¯¸">
+                    <h4>å°ºå¯¸ <small>å·²ä¿å­˜</small></h4>
+                    <div v-for="(value,i) in itemDimensions.values" :key="i" class="viewport-value"
+                      :title="'Blender å•ä½ '+printLength(itemDimensions.raw[i])">
+                      <span>{{'XYZ'[i]}}</span><span>{{printLength(value)}} {{itemDimensions.unit}}</span>
+                    </div>
+                    <button type="button" class="wide" :disabled="!canSetDimensions" @click="openDimensions">è°ƒæ•´å°ºå¯¸â€¦</button>
+                    <small v-if="dimensionsEditBlock" class="dimension-write-block">åªè¯»ï¼š{{dimensionsEditBlock}}</small>
+                  </div>
+                  <p>æ•°å€¼ä¸å³ä¾§ã€Œå¯¹è±¡ã€å±æ€§å…±äº«ã€‚ç¡®è®¤å‰ä¸ä¼šå†™å…¥å­˜æ¡£ã€‚</p>
+                </section>
+                <section v-else>
+                  <h4>{{display==='edit'?'é€‰æ‹©':'å¯¹è±¡'}} <small>åªè¯»</small></h4>
+                  <p>{{display==='edit'?'å·²é€‰ '+sel.length+' '+labels[mode]:pickedName||'æœªé€‰ä¸­å•ä¸ªå¯ç¼–è¾‘ç½‘æ ¼'}}</p>
+                  <p v-if="display==='edit'&&mesh?.count">æ€»è®¡ {{mesh.count.join('ï¼')}}ï¼ˆç‚¹ï¼è¾¹ï¼é¢ï¼‰</p>
+                  <div v-if="display==='edit'" class="item-dimensions" aria-label="é€‰åŒºé¡¶ç‚¹å¹³å‡åæ ‡">
+                    <h4>é€‰åŒºä¸­å¿ƒ <small>Blender å•ä½</small></h4>
+                    <select v-model="itemCenterSpace" aria-label="é€‰åŒºåæ ‡ç©ºé—´">
+                      <option value="LOCAL">æœ¬åœ°</option><option value="WORLD">ä¸–ç•Œ</option>
+                    </select>
+                    <template v-if="itemCenterCoords">
+                      <p>{{itemCenter.count}} ä¸ªå»é‡é¡¶ç‚¹ Â· åŸå§‹ç¼–è¾‘ç½‘æ ¼</p>
+                      <div v-for="(v,i) in itemCenterCoords" :key="i" class="viewport-value">
+                        <span>{{'XYZ'[i]}}</span><span>{{Math.abs(v)<.0005?'0.000':v.toFixed(3)}}</span>
+                      </div>
+                    </template>
+                    <p v-else>{{itemCenter?'ä¸–ç•Œåæ ‡ä¸å¯ç”¨':'æ²¡æœ‰é€‰ä¸­å¯è§é¡¶ç‚¹'}}</p>
+                    <button :disabled="!canMoveItemCenter" type="button" @click="openItemCenter">è®¾ç½®é€‰åŒºä¸­å¿ƒâ€¦</button>
+                  </div>
+                </section>
+              </aside>
+              <div v-if="!mesh?.vertices" class="centerhint">{{mesh?.tooLarge?'ç½‘æ ¼è¶…å‡ºå½“å‰ç¼–è¾‘ä¸Šé™':online?(readOnlyObject?'å½“å‰å¯¹è±¡åªè¯»':'ä»ã€Œæ·»åŠ ã€èœå•æ–°å»ºç½‘æ ¼'):'æ­£åœ¨è¿æ¥ Blender'}}</div>
+              <svg v-if="linearGuide" class="linear-guide" aria-hidden="true"><line v-bind="linearGuide"
+                :stroke="({X:'#e78386',Y:'#a3cf83',Z:'#90b3ff'})[numericTransform.axis]"/></svg>
+              <button v-if="maxViewport" class="restore-areas" @click="toggleMaxViewport" :disabled="!canMaximizeView" title="æ¢å¤åˆ†æ  Ctrl+Space">æ¢å¤åˆ†æ </button>
+              <div v-if="numericTransform?.pivot" class="linear-pivot" :class="{'cursor-pivot':numericTransform.pivotMode==='CURSOR'}" aria-hidden="true"
+                :style="{left:numericTransform.pivot[0]+'px',top:numericTransform.pivot[1]+'px'}"></div>
+              <div v-if="proportionalSession" class="viewcue numeric-transform" role="status">
+                æ¯”ä¾‹ G Â· Smooth Â· {{proportionalSession.settings.connectedOnly?'ä»…ç›¸è¿':'å…¨éƒ¨'}} Â· åŠå¾„ {{Number(proportionalRadius.toPrecision(4))}} Â·
+                {{proportionalSession.phase==='READY'?'åŸç”Ÿæƒé‡è¿‘ä¼¼é¢„è§ˆ Â· Enterç¡®è®¤':proportionalSession.phase==='WAITING'?'è¯»å–åŸç”Ÿæƒé‡â€¦':proportionalSession.phase==='COMMITTING'?'Blender åŸç”Ÿæäº¤ä¸­':proportionalSession.error}} Â·
+                {{proportionalSession.phase==='COMMITTING'?'ä¸å¯æ’¤å›å·²æäº¤è¯·æ±‚':'æ»šè½®è°ƒæ•´è·ç¦» Â· Escå–æ¶ˆ'}}
+              </div>
+              <div v-if="numericTransform" class="viewcue numeric-transform" role="status">
+                {{numericTransform.kind==='rotate'?'æ—‹è½¬ R':'ç¼©æ”¾ S'}} Â· {{numericTransform.axis?(numericTransform.space==='LOCAL'?'å±€éƒ¨ ':'ä¸–ç•Œ ')+numericTransform.axis:(numericTransform.kind==='rotate'?'è§†è½´':'å…¨è½´')}} Â·
+                {{numericTransform.text||(numericTransform.mouse??(numericTransform.kind==='rotate'?0:1))}}{{numericTransform.kind==='rotate'?'Â°':' å€'}} Â·
+                {{numericTransform.pivotMode==='CURSOR'?'3D æ¸¸æ ‡':'é€‰ç‚¹ä¸­å¿ƒ'}} Â· {{linearPointerLabel(numericTransform)}} Â· {{numericTransform.toolGesture?'æ¾å¼€å·¦é”®/Enter ç¡®è®¤':'å·¦é”®/Enter ç¡®è®¤'}} Â· å³é”®/Esc å–æ¶ˆ
+                <span v-if="numericStage"> Â· {{numericStage}}</span>
+              </div>
+              <button v-if="(sharpAdjustment||mirrorAdjustment||state?.lastAdd||state?.lastEdgeCrease||state?.lastEdgeBevelWeight)&&tool==='select'" class="viewcue adjust-last" :disabled="!sharpAdjustment&&!mirrorAdjustment&&(lastEditBoxAdd||!!state?.lastEdgeCrease&&!canAdjustLastEdgeCrease||!!state?.lastEdgeBevelWeight&&!canAdjustLastEdgeBevelWeight)" :title="lastEditBoxAdd&&!sharpAdjustment&&!mirrorAdjustment?'æ­¤ç¼–è¾‘æ‹–æ”¾æš‚ä¸æ”¯æŒ F9 é‡ç®—ï¼›æ’¤é”€åé‡æ–°æ”¾ç½®':state?.lastEdgeCrease&&!canAdjustLastEdgeCrease?'F9 éœ€è¦ä¿æŒæœ€åä¸€æ¬¡è¾¹æŠ˜ç—•çš„åŸå§‹è¾¹é€‰åŒº':state?.lastEdgeBevelWeight&&!canAdjustLastEdgeBevelWeight?'F9 éœ€è¦ä¿æŒæœ€åä¸€æ¬¡è¾¹å€’è§’æƒé‡çš„åŸå§‹è¾¹é€‰åŒº':undefined" @click="sharpAdjustment?showSharpAdjustment():mirrorAdjustment?showMirrorAdjustment():state?.lastEdgeCrease?openLastEdgeCrease():state?.lastEdgeBevelWeight?openLastEdgeBevelWeight():configureLastAdd()">è°ƒæ•´ä¸Šä¸€æ­¥ <kbd>F9</kbd></button>
+              <div v-if="knifeScope||tool==='lasso'" class="viewcue" aria-hidden="true">{{status}}</div>
+              <div v-if="tool==='place'&&display==='edit'" class="viewcue">ç‚¹ç”»å¸ƒï¼Œåœ¨å½“å‰è§†å¹³é¢åˆ›å»ºé¡¶ç‚¹</div>
+              <div v-if="tool==='loop'" class="viewcue loopcut-hud" :class="{'loopcut-invalid':slipInvalid}" aria-label="ç¯åˆ‡æ“ä½œæç¤º">
+                <div class="loopcut-hud-head">
+                  <strong>{{slip===null?'ç¯åˆ‡é¢„è§ˆ':'ç¯åˆ‡æ»‘ç§»'}}</strong>
+                  <span class="loopcut-value">{{slip===null?loopCount+' åˆ€':slipInvalid?'æ— æ•ˆæ•°å€¼':Math.round(slip*100)+'%'}}</span>
+                  <small>æœªå†™å…¥å­˜æ¡£</small>
+                </div>
+                <div v-if="slip===null" class="loopcut-hud-keys">
+                  <span>æ‚¬åœå››è¾¹é¢ç¯èµ·å§‹è¾¹</span>
+                  <span><kbd>æ»šè½®</kbd> / <kbd>PgUp/PgDn</kbd> / <kbd>1â€“4</kbd> è°ƒåˆ€æ•°</span>
+                  <span><kbd>å·¦é”®</kbd> / <kbd>Enter</kbd> {{loopCount===1?'è¿›å…¥æ»‘ç§»':'ç­‰åˆ†ç¡®è®¤'}}</span>
+                  <span><kbd>å³é”®</kbd> / <kbd>Esc</kbd> å–æ¶ˆ</span>
+                </div>
+                <div v-else class="loopcut-hud-keys">
+                  <span v-if="slipInvalid">æ— æ•ˆç™¾åˆ†æ¯”ï¼š{{slipDigits}} Â· è¾“å…¥ 1â€“99</span>
+                  <span v-else>{{slipDigits?'æ•°å­—é”å®š Â· Backspace æ¸…é™¤':'ç§»åŠ¨é¼ æ ‡æˆ–é”®å…¥ç™¾åˆ†æ¯”'}}</span>
+                  <span v-if="!slipInvalid"><kbd>å·¦é”®</kbd> / <kbd>Enter</kbd> ç¡®è®¤</span>
+                  <span><kbd>å³é”®</kbd> å±…ä¸­ç¡®è®¤</span>
+                  <span><kbd>Esc</kbd> æ”¾å¼ƒ</span>
+                </div>
+              </div>
+            </div>
+          </div>
+      </UvWorkspaceArea>
+    </template>
+    <template #timeline>
+      <Timeline :timeline="state?.timeline" :shown="shownFrame" :pending="pendingFrame" :previewing="previewing"
+        :disabled="!online||busy" @frame="previewFrame" @restore="restoreProjectFrame">
+        <template #actions><button type="button" class="dock-join" :disabled="previewing" @click="mergeTimelinePanel" :title="previewing?'å…ˆå›åˆ°å­˜æ¡£å¸§ï¼Œå†åˆå¹¶æ—¶é—´çº¿':'å°†æ—¶é—´çº¿åˆå¹¶åˆ° 3D è§†å£'">åˆå¹¶åˆ°è§†å£</button></template>
+      </Timeline>
+    </template>
+    <template #outliner>
+          <div class="outliner">
+            <div class="editorbar"><EditorTypeIcon kind="outliner"/><b>å¤§çº²</b><div class="space"></div><label class="search"><Icon name="search"/><input v-model="query" placeholder="æœç´¢" aria-label="æœç´¢åœºæ™¯å¯¹è±¡"></label></div>
+            <div class="tree"><div class="treehead"><Icon name="scene"/>{{state?.scene||'Scene'}} Collection</div>
+              <CollapsibleRoot v-for="[group,items] in outliner" :key="group" :open="!collapsedCollections.has(group)" @update:open="setCollectionOpen(group,$event)" class="collection">
+                <CollapsibleTrigger class="treegroup"><Icon name="chevron"/><Icon name="treeCollection"/>{{group}}</CollapsibleTrigger>
+                <CollapsibleContent>
+                  <div v-for="o in items" :key="o.name" class="treerow-wrap"><button class="treerow" :class="{selected:objectSelection.selected.includes(o.name),active:o.name===activeName}" :data-viewport-hidden="String(!!o.hidden)" :data-select-locked="String(o.selectableInView===false&&!o.hidden)" :aria-label="'å¯¹è±¡ '+o.name" :aria-pressed="objectSelection.selected.includes(o.name)" :data-active="o.name===activeName?'true':null"
+                    :disabled="busy||!online||!canSelectObject(o)||!inLocalView(localTarget,o.name)" :title="o.selectableInView===false&&!o.hidden?o.name+' Â· æ­¤è§†å›¾å±‚ä¸å¯é€‰':o.kind==='MESH'?o.name:o.name+' Â· åªè¯»'" @click="outlinerPick(group,o.name,$event)">
+                    <Icon :name="objectKind(o.kind)"/><span>{{o.name}}</span><small v-if="o.parent">â†³ {{o.parent}}</small><small v-if="o.kind!=='MESH'">{{o.kind}}</small>
+                  </button><button v-if="o.kind==='MESH'" class="eye" :class="{'view-off':o.hidden}" :disabled="!o.editable||o.viewportGloballyHidden||busy||!online||!!readOnlyObject||!!localTarget||previewing||inCamera||!!numericTransform" :aria-label="(o.viewportHidden?'æ˜¾ç¤º ':'éšè— ')+o.name" :title="o.viewportGloballyHidden?'æ­¤å¯¹è±¡å·²å…¨å±€ç¦ç”¨è§†å£æ˜¾ç¤º':o.viewportHidden?'ä»…åœ¨å½“å‰è§†å›¾å±‚æ˜¾ç¤º':'ä»…åœ¨å½“å‰è§†å›¾å±‚éšè—'" @click="eye(o)"><Icon :name="o.hidden?'treeEyeClosed':'treeEyeOpen'" :size="14"/></button><button v-if="o.kind==='MESH'" class="eye render-eye"
+                    :class="{'render-off':o.renderHidden}" :aria-label="(o.renderHidden?'åœ¨æ¸²æŸ“ä¸­å¯ç”¨ ':'åœ¨æ¸²æŸ“ä¸­ç¦ç”¨ ')+o.name"
+                    :title="o.renderHidden?'æ¸²æŸ“ç¦ç”¨ï¼›ä¸æ”¹å˜è§†å£çœ¼ç›':'æ¸²æŸ“å¯ç”¨ï¼›ä¸æ”¹å˜è§†å£çœ¼ç›'"
+                    :disabled="!o.renderVisibilityEditable||busy||!online||!!readOnlyObject||!!localTarget||previewing||inCamera||!!numericTransform"
+                    @click="renderEye(o)"><Icon :name="o.renderHidden?'treeRenderOff':'treeRenderOn'" :size="14"/></button></div>
+                </CollapsibleContent>
+              </CollapsibleRoot>
+              <p v-if="!outliner.length" class="empty">æ²¡æœ‰åŒ¹é…çš„å¯¹è±¡</p>
+            </div>
+          </div>
+    </template>
+    <template #properties>
+          <div class="properties">
+            <div class="editorbar"><EditorTypeIcon kind="properties"/><b>å±æ€§</b><div class="space"></div><button v-if="state?.referenceManagementEnabled" type="button" :aria-pressed="referenceManagementVisible" :disabled="busy" aria-label="å‚è€ƒå›¾ç®¡ç†" @click="toggleReferenceManagement">å‚è€ƒå›¾ç®¡ç†</button><span class="dim ellipsis">{{activeUnselected?activeName+' Â· æ´»è·ƒä½†æœªé€‰':pickedName||'æœªé€‰å¯¹è±¡'}}</span></div>
+            <MeshWriteNotice :notice="meshReadonlyNotice"/>
+            <ReferenceManagementPanel class="content inspect-readonly" v-if="state?.referenceManagementEnabled" v-show="referenceManagementVisible"
+              :live="referenceManagementLive" :commit="commitReferenceManagement" @receipt="acceptReferenceManagement" @error="referenceManagementError"/>
+            <ReferenceViewportProperties v-if="activeReferenceImage&&state?.referenceViewportEnabled&&readOnlyObject?.inspection?.referenceViewport" v-show="!referenceManagementVisible"
+              :live="referenceViewportLive" :commit="commitReferenceViewport" @receipt="acceptReferenceViewport" @error="referenceViewportError">
+              <ReferenceImageProperties :object="readOnlyObject" :can-edit="referenceImageEditAvailable" :revision="state?.revision"
+                :load-image="loadPackedReferenceImage" @edit="openReferenceImage('edit')"/>
+            </ReferenceViewportProperties>
+            <ReferenceImageProperties v-else-if="activeReferenceImage" v-show="!referenceManagementVisible" :object="readOnlyObject" :can-edit="referenceImageEditAvailable" :revision="state?.revision"
+              :load-image="loadPackedReferenceImage" @edit="openReferenceImage('edit')"/>
+            <ReadOnlyObject v-else-if="readOnlyObject" v-show="!referenceManagementVisible" :object="readOnlyObject"/>
+            <TabsRoot v-else v-show="!referenceManagementVisible" class="inspector" v-model="propTab" orientation="vertical">
+              <TabsList class="inspector-tabs" aria-label="å±æ€§åˆ†ç±»"><TabsTrigger v-for="[key,icon,label] in contextTabs" :key="key" :value="key" :data-context="key" :title="label" :aria-label="label"><PropertyContextIcon :context="key"/></TabsTrigger></TabsList>
+              <TabsContent value="tool" class="content">
+                <h3>ç½‘æ ¼ç¼–è¾‘ <span>{{sel.length}} {{labels[mode]}}</span></h3>
+                <p v-if="display!=='edit'" class="hint">åˆ‡åˆ°ç¼–è¾‘æ¨¡å¼ä½¿ç”¨ç‚¹ã€è¾¹ã€é¢å·¥å…·ã€‚</p>
+                <p v-else-if="hiddenElementCount" class="hint">éšè— {{mesh.hidden?.v?.length||0}} ç‚¹ Â· {{mesh.hidden?.e?.length||0}} è¾¹ Â· {{mesh.hidden?.f?.length||0}} é¢</p>
+                <p v-if="display==='edit'&&activeMeshElement!==null" class="hint">æ´»åŠ¨{{labels[mode]}} #{{activeMeshElement}}</p>
+                <fieldset :disabled="!writable||display!=='edit'">
+                  <div class="row mesh-selection-actions"><button :aria-pressed="tool==='box'" @click="boxTool">æ¡†é€‰ B</button><button :aria-pressed="tool==='circle'" :disabled="!canCircleSelect()" @click="startCircleSelect">åˆ·é€‰ C</button><button :aria-pressed="multi" @click="multi=!multi">è¿ç»­å¤šé€‰</button><button @click="selectAll">å…¨é€‰</button></div>
+                  <div class="row"><button :aria-pressed="tool==='lasso'" :disabled="!canLassoTool()&&tool!=='lasso'" title="ç©¿é€æ¨¡å¼ï¼šå·¦é”®å¥—ç´¢æ›¿æ¢ï¼›å®å¿ƒä»… Ctrl+å³é”®åŠ é€‰ã€Ctrl+Shift+å³é”®å‡é€‰" @click="tool==='lasso'?cancelLassoTool():startLassoTool()">å¥—ç´¢</button></div><div class="hint">Ctrl+å³é”®å¥—ç´¢åŠ é€‰ï¼›Ctrl+Shift+å³é”®å‡é€‰ã€‚æ›¿æ¢éœ€å¼€å¯ç©¿é€ã€‚</div>
+                  <button class="wide" :disabled="!canInvertMeshSelection" @click="invertCurrentMeshSelection">åé€‰ Ctrl+I</button>
+                  <button class="wide" :disabled="!canSelectLinked" title="Ctrl+Lï¼šæ‰©å±•ç°æœ‰é€‰åŒºï¼›L / Shift+Lï¼šå®å¿ƒç‚¹/è¾¹æ‚¬åœç›¸è¿å¢é€‰/å‡é€‰ï¼ˆæ— ä¿®æ”¹å™¨ï¼Œæ‹’ç»é‡å ï¼‰" @click="selectLinkedMesh">é€‰æ‹©ç›¸è¿å…ƒç´ </button>
+                  <button v-if="mode!=='f'" class="wide" :disabled="!shortestPathEligible||regionPending" @click="selectShortestPath">é€‰æ‹©æœ€çŸ­è·¯å¾„</button>
+                  <button v-if="mode==='v'" class="wide" :disabled="!canSelectNativeVertexNormal" @click="openSimilarFaceMetric('VERT_NORMAL')">æŒ‰ç›¸ä¼¼æ³•çº¿æ–¹å‘é€‰ç‚¹â€¦</button>
+                  <button v-if="mode==='v'" class="wide" :disabled="!canSelectNativeVertexCount" @click="openSimilarFaceMetric('VERT_FACES')">æŒ‰ç›¸é‚»é¢æ•°é‡é€‰ç‚¹â€¦</button>
+                  <button v-if="mode==='v'" class="wide" title="åŒ¹é…åŸå§‹å‚è€ƒç‚¹å«æ­£æƒé‡çš„é¡¶ç‚¹ç»„å¹¶é›†ï¼›é›¶æƒé‡æˆå‘˜ä¸è®¡å…¥ï¼Œç‹¬ç«‹äºæ´»åŠ¨é¡¶ç‚¹ç»„" :disabled="!canSelectNativeVertexCount" @click="selectSimilarVertexGroups">æŒ‰ç›¸åŒæ­£æƒé‡é¡¶ç‚¹ç»„é€‰ç‚¹</button>
+                  <button v-if="mode==='v'" class="wide" :disabled="!canSelectNativeVertexCount" @click="openSimilarFaceMetric('VERT_EDGES')">æŒ‰ç›¸è¿è¾¹æ•°é‡é€‰ç‚¹â€¦</button>
+                  <button v-if="mode==='v'" class="wide" :disabled="!canSelectNativeVertexCount" @click="openSimilarFaceMetric('VERT_CREASE')">æŒ‰ç›¸ä¼¼ç‚¹æŠ˜ç—•æƒé‡é€‰ç‚¹â€¦</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectNativeEdgeLength" @click="openSimilarEdgeLength">æŒ‰ç›¸ä¼¼è¾¹é•¿é€‰è¾¹â€¦</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectNativeEdgeLength" @click="openSimilarEdgeDirection">æŒ‰ç›¸ä¼¼æ–¹å‘é€‰è¾¹â€¦</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectNativeEdgeFaceCount" @click="openSimilarEdgeFaceCount">æŒ‰ç›¸é‚»é¢æ•°é‡é€‰è¾¹â€¦</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectNativeEdgeLength" @click="openSimilarFaceMetric('EDGE_FACE_ANGLE')">æŒ‰ç›¸ä¼¼ç›¸é‚»é¢å¤¹è§’é€‰è¾¹â€¦</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectNativeEdgeAttribute" @click="openSimilarFaceMetric('EDGE_CREASE')">æŒ‰ç›¸ä¼¼æŠ˜ç—•æƒé‡é€‰è¾¹â€¦</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectNativeEdgeAttribute" @click="openSimilarFaceMetric('EDGE_BEVEL')">æŒ‰ç›¸ä¼¼å€’è§’æƒé‡é€‰è¾¹â€¦</button>
+                  <button v-if="mode==='e'" class="wide" title="åŒ¹é…åŸå§‹è¾¹çš„æ¥ç¼æ ‡è®°çŠ¶æ€ï¼Œä¸æ˜¯UVå²›" :disabled="!canSelectNativeEdgeAttribute" @click="selectSimilarEdgeSeam">æŒ‰ç›¸åŒæ¥ç¼çŠ¶æ€é€‰è¾¹</button>
+                  <button v-if="mode==='e'" class="wide" title="åŒ¹é…åŸå§‹è¾¹çš„é”è¾¹æ ‡è®°ï¼Œä¸æ˜¯é¢å¹³ç›´/å¹³æ»‘æˆ–å¤¹è§’é˜ˆå€¼" :disabled="!canSelectNativeEdgeAttribute" @click="selectSimilarEdgeSharpness">æŒ‰ç›¸åŒé”è¾¹çŠ¶æ€é€‰è¾¹</button>
+                  <button v-if="mode==='e'" class="wide" title="åŒ¹é…åŸå§‹Freestyleè¾¹æ ‡è®°çŠ¶æ€ï¼›éœ€è¦æ”¯æŒFreestyleçš„Blenderæ„å»º" :disabled="!canSelectNativeEdgeFreestyle" @click="selectSimilarEdgeFreestyle">æŒ‰ç›¸åŒFreestyleè¾¹æ ‡è®°é€‰è¾¹</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canSelectNativeArea" @click="openSimilarFaceMetric('AREA')">æŒ‰ç›¸ä¼¼é¢ç§¯é€‰é¢â€¦</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canSelectNativeFaceSides" @click="openSimilarFaceMetric('SIDES')">æŒ‰ç›¸ä¼¼å¤šè¾¹å½¢è¾¹æ•°é€‰é¢â€¦</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canSelectNativeArea" @click="openSimilarFaceMetric('PERIMETER')">æŒ‰ç›¸ä¼¼å‘¨é•¿é€‰é¢â€¦</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canSelectNativeArea" @click="openSimilarFaceMetric('NORMAL')">æŒ‰ç›¸ä¼¼æ³•çº¿æ–¹å‘é€‰é¢â€¦</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canSelectNativeArea" @click="openSimilarFaceMetric('COPLANAR')">æŒ‰ç›¸ä¼¼å…±é¢é€‰é¢â€¦</button>
+                  <button v-if="mode==='f'" class="wide" title="Blender åŸç”ŸæŒ‰ç½‘æ ¼ DATA æ§½æè´¨èº«ä»½åŒ¹é…ï¼Œä¸æŒ‰æ˜¾ç¤ºé¢œè‰²æˆ– OBJECT è¦†ç›–" :disabled="!canSelectMaterial" @click="selectBySimilarMaterial">æŒ‰ç›¸åŒæè´¨é€‰é¢</button>
+                  <button v-if="mode==='f'" class="wide" title="åŒ¹é…åŸå§‹é¢çš„å¹³ç›´/å¹³æ»‘æ ‡è®°ï¼Œç‹¬ç«‹äºé”è¾¹å’Œæ˜¾ç¤ºæ³•çº¿" :disabled="!canSelectNativeFaceSmooth" @click="selectSimilarFaceSmooth">æŒ‰ç›¸åŒå¹³ç›´/å¹³æ»‘çŠ¶æ€é€‰é¢</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canSelectNativeFaceRegions" @click="selectSimilarFaceRegions" title="è‡³å°‘é€‰ä¸¤ä¸ªé¢ï¼›æŒ‰ Blender åŸç”Ÿç½‘æ ¼æ‹“æ‰‘åŒ¹é…">é€‰æ‹©ç›¸ä¼¼é¢åŒºåŸŸ</button>
+                  <button v-if="mode==='f'" class="wide" title="åŒ¹é…åŸå§‹Freestyleé¢æ ‡è®°çŠ¶æ€ï¼›éœ€è¦æ”¯æŒFreestyleçš„Blenderæ„å»º" :disabled="!canSelectNativeFaceFreestyle" @click="selectSimilarFaceFreestyle">æŒ‰ç›¸åŒFreestyleé¢æ ‡è®°é€‰é¢</button>
+                  <button class="wide" :disabled="!canSelectNativeBySides" @click="openBySides">æŒ‰è¾¹æ•°é€‰é¢â€¦</button>
+                  <button class="wide" :disabled="!canSelectLoose" @click="selectLooseGeometry">é€‰æ‹©æ¾æ•£å‡ ä½•</button>
+                  <button v-if="mode==='v'||mode==='e'" class="wide" :disabled="!canSelectNonManifold" @click="selectNonManifoldEdges">é€‰æ‹©éæµå½¢</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectBoundary" @click="selectBoundaryLoops">æ‰©å±•åˆ°é—­åˆè¾¹ç•Œç¯</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canSelectLoopRegion" @click="selectLoopRegion()">è¾¹ç•Œç¯é€‰å†…éƒ¨åŒºåŸŸ</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canConvertFaceRegion" @click="selectFaceRegionBoundary">é¢é€‰åŒºè½¬è¾¹ç•Œè¾¹</button>
+                  <button v-if="mode==='v'" class="wide" :disabled="!canSeparate" @click="openSeparate">åˆ†ç¦»æ‰€é€‰éƒ¨ä»¶ P</button>
+                  <div v-if="mode==='e'" class="row">
+                    <button :disabled="edgeSelectionSeed===null" title="æ²¿è¾¹èµ°å‘é€‰æ‹© Â· Alt+å·¦é”®ï¼›Shift åŠ é€‰" @click="chooseEdges(edgeSelectionSeed,'loop')">é€‰è¾¹å¾ªç¯</button>
+                    <button :disabled="edgeSelectionSeed===null" title="è·¨å››è¾¹é¢å–å¯¹è¾¹ Â· Ctrl+Alt+å·¦é”®ï¼›Shift åŠ é€‰" @click="chooseEdges(edgeSelectionSeed,'ring')">é€‰è¾¹ç¯</button>
+                  </div>
+                  <div class="row">
+                    <button :disabled="!canHideMesh" @click="meshVisibility('HIDE')">éšè— H</button>
+                    <button :disabled="!canHideMesh" @click="meshVisibility('ISOLATE')" title="Shift+H">éš”ç¦»</button>
+                    <button :disabled="!canRevealMesh" @click="meshVisibility('REVEAL')" title="Alt+H">æ˜¾ç¤ºéšè—</button>
+                  </div>
+                  <h4>ç§»åŠ¨ï¼æŒ¤å‡º</h4>
+                  <div class="object-axis-stack mesh-move-fields">
+                    <label class="object-axis-field"><span aria-hidden="true">è½´</span>
+                      <select aria-label="Blender æœ¬åœ°è½´" v-model="axis"><option>X</option><option>Y</option><option>Z</option></select>
+                    </label>
+                    <label class="object-axis-field"><span aria-hidden="true">è·ç¦»</span>
+                      <input aria-label="è·ç¦»" type="number" v-model.number="amount" step=".1">
+                    </label>
+                  </div>
+                  <div class="row"><button :disabled="!sel.length" @click="step('move')">ç§»åŠ¨</button><button :disabled="mode==='v'?!extrudeVertexMenuAvailable:!canExtrude" @click="mode==='v'?openExtrudeVertex():openExtrude()">æŒ¤å‡º E</button></div>
+                  <button v-if="mode==='f'" class="wide" :disabled="!individualExtrudeEligible.scope" :title="individualExtrudeEligible.reason??'åŸç”ŸæŒ¤å‡ºå„ä¸ªé¢'" @click="openIndividualExtrude">æŒ¤å‡ºå„ä¸ªé¢â€¦</button>
+                  <h4>æ‹“æ‰‘</h4>
+                  <button class="wide" :disabled="!canInset" @click="openInset($event.currentTarget)">é¢å†…æ’ I</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!individualInsetEligible.scope" :title="individualInsetEligible.reason??'åŸç”Ÿå†…æ’å„ä¸ªé¢'" @click="openIndividualInset">å†…æ’å„ä¸ªé¢â€¦</button>
+                  <button v-if="mode==='v'" class="wide" :disabled="!vertexBevelEligible.scope" :title="vertexBevelEligible.reason??'åŸç”Ÿé¡¶ç‚¹å€’è§’'" @click="openVertexBevel">é¡¶ç‚¹å€’è§’ Ctrl+Shift+B</button>
+                  <button class="wide" :disabled="!canBevel" @click="openInset($event.currentTarget,false,'bevel_edge')">è¾¹å€’è§’ Ctrl+B</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canSymmetrize" @click="openSymmetrize">å¯¹ç§°åŒ–â€¦</button>
+                  <button v-if="mode==='f'" class="wide" :disabled="!canLimitedDissolve" @click="openLimitedDissolve">æœ‰é™æº¶è§£â€¦</button>
+                  <button v-if="mode==='e'" class="wide" :disabled="!canBevel" @click="openDissolve">æº¶è§£è¾¹</button>
+                  <button v-if="mode==='v'" class="wide" :disabled="!canSlideVertex" @click="openSlideVertex">é¡¶ç‚¹æ»‘ç§» Shift+V</button>
+                  <div class="row"><button :disabled="!canWeld" @click="openWeld(true)">æŒ‰è·ç¦»åˆå¹¶</button></div>
+                  <div class="row"><button :disabled="mode!=='v'||sel.length<2" @click="selectedOp('make')">å»ºè¾¹ï¼é¢ F</button><button @click="quickCut">ç¯åˆ‡</button></div>
+                  <button class="wide" :disabled="!canDelete" @click="openDelete">åˆ é™¤ X</button>
+                  <section class="mesh-normal-actions" role="group" aria-label="æ³•çº¿æ“ä½œ">
+                    <h4>æ³•çº¿</h4>
+                    <button class="wide" :disabled="!canRecalcNormals" title="ä»…é‡ç®—å®Œæ•´é—­åˆé€‰å£³çš„å¤–ä¾§æ³•çº¿ï¼Œå…ˆé¢„è§ˆç¡®è®¤ï¼ˆShift+Nï¼‰" @click="openRecalcNormals()">é‡ç®—å¤–ä¾§æ³•çº¿ â‡§N</button>
+                    <button v-if="mode==='f'" class="wide" :disabled="!canFlipNormals" title="åè½¬æ‰€é€‰é¢çš„é¡¶ç‚¹ç»•åºï¼Œå…ˆé¢„è§ˆç¡®è®¤" @click="openRecalcNormals(true)">ç¿»è½¬æ‰€é€‰é¢æ³•çº¿</button>
+                    <p v-if="faceOrientation&&canShowFaceOrientation" class="hint">é¢æœå‘æ£€æŸ¥ï¼šè“è‰²æ­£é¢ Â· çº¢è‰²èƒŒé¢</p>
+                  </section>
+                  <h4>åŠ ç‚¹ï¼ˆæœ¬åœ°åæ ‡ï¼‰</h4>
+                  <div class="object-axis-stack">
+                    <label v-for="(_,i) in coord" :key="i" class="object-axis-field">
+                      <span aria-hidden="true">{{ 'XYZ'[i] }}</span>
+                      <input v-model.number="coord[i]" :aria-label="'æ–°é¡¶ç‚¹ '+'XYZ'[i]" type="number" step=".1">
+                    </label>
+                  </div>
+                  <button class="wide" @click="add(coord.map(Number))">æ·»åŠ é¡¶ç‚¹</button>
+                </fieldset>
+              </TabsContent>
+              <TabsContent value="object" class="content">
+                <button v-if="cutterReturnTarget" class="wide" :disabled="!canReturnFromCutter" @click="returnFromCutter">
+                  è¿”å›å¸ƒå°”ç›®æ ‡ï¼š{{cutterReturnTarget}}
+                </button>
+                <h3>å˜æ¢</h3>
+                <p v-if="showLegacySharedMeshHint(mesh)" class="hint">{{mesh.meshUsers}} ä¸ªå¯¹è±¡å…±äº«ç½‘æ ¼ï¼Œå‡ ä½•ç¼–è¾‘å·²é”å®šã€‚</p>
+                <button v-if="mesh?.meshUsers>1" :disabled="!canMakeSingleUser" class="wide" @click="openSingleUserMesh">è§£é™¤ç½‘æ ¼å…±äº«â€¦</button>
+                <fieldset :disabled="!canWriteObjectTransform">
+                  <h4>ä½ç½®</h4>
+                  <div class="object-axis-stack">
+                    <label v-for="(_,i) in pos" :key="i" class="object-axis-field" :title="objectAxisTitle('ä½ç½®','position',i,pos[i])">
+                      <span aria-hidden="true">{{ 'XYZ'[i] }}</span>
+                      <input v-model.number="pos[i]" :aria-label="'å¯¹è±¡ä½ç½® '+'XYZ'[i]" :disabled="axisLocked('position',i)" :title="objectAxisTitle('ä½ç½®','position',i,pos[i])" type="number" step=".1">
+                    </label>
+                  </div>
+                  <h4>æ¬§æ‹‰æ—‹è½¬ï¼ˆåº¦ï¼‰</h4>
+                  <div v-if="rot" class="object-axis-stack">
+                    <label v-for="(_,i) in rot" :key="i" class="object-axis-field" :title="objectAxisTitle('æ¬§æ‹‰æ—‹è½¬ï¼ˆåº¦ï¼‰','rotation',i,rot[i])">
+                      <span aria-hidden="true">{{ 'XYZ'[i] }}</span>
+                      <input v-model.number="rot[i]" :aria-label="'å¯¹è±¡æ—‹è½¬ '+'XYZ'[i]" :disabled="axisLocked('rotation',i)" :title="objectAxisTitle('æ¬§æ‹‰æ—‹è½¬ï¼ˆåº¦ï¼‰','rotation',i,rot[i])" type="number" step="1">
+                    </label>
+                  </div>
+                  <p class="hint" v-else>éæ¬§æ‹‰æ—‹è½¬åªè¯»ã€‚</p>
+                  <h4>ç¼©æ”¾</h4>
+                  <div class="object-axis-stack">
+                    <label v-for="(_,i) in scale" :key="i" class="object-axis-field" :title="objectAxisTitle('ç¼©æ”¾','scale',i,scale[i])">
+                      <span aria-hidden="true">{{ 'XYZ'[i] }}</span>
+                      <input v-model.number="scale[i]" :aria-label="'å¯¹è±¡ç¼©æ”¾ '+'XYZ'[i]" :disabled="axisLocked('scale',i)" :title="objectAxisTitle('ç¼©æ”¾','scale',i,scale[i])" type="number" step=".1">
+                    </label>
+                  </div>
+                  <button class="apply wide" :disabled="!transformDraftValid" @click="transform">å†™å…¥å¯¹è±¡å˜æ¢</button>
+                </fieldset>
+              </TabsContent>
+              <TabsContent value="mesh" class="content"><h3>åŸå§‹ç½‘æ ¼</h3>
+                <dl class="stats"><dt>é¡¶ç‚¹</dt><dd>{{mesh?.count[0]??0}}</dd><dt>è¾¹</dt><dd>{{mesh?.count[1]??0}}</dd><dt>é¢</dt><dd>{{mesh?.count[2]??0}}</dd></dl>
+                <p class="hint">è¿™äº›æ˜¯ Blender ç½‘æ ¼ç»Ÿè®¡ï¼Œä¸æ˜¯ç”¨äºæ˜¾ç¤ºçš„ä¸‰è§’å½¢æ•°é‡ã€‚</p>
+                <div class="uv-property-info">
+                  <h4>UV å›¾å±‚ï¼ˆ{{uvInfo.maps.length}}ï¼‰</h4>
+                  <button type="button" class="wide" :disabled="!canUvCreate" :title="uvCreateEligible.reason??'æ˜¾å¼åˆ›å»ºåŸç”Ÿ UV å›¾å±‚'" @click="openUvCreate">ï¼‹ æ–°å»º UV å›¾å±‚â€¦</button>
+                  <p v-if="!canUvCreate&&uvCreateEligible.reason" class="hint">{{uvCreateEligible.reason}}</p>
+                  <button type="button" class="wide" :disabled="!canUvActivateChoose" :title="uvActivateChooseEligible.reason??'è®¾ç½®åŸç”Ÿæ´»åŠ¨ç¼–è¾‘ UV'" @click="openUvActivate('CHOOSE')">è®¾ç½®æ´»åŠ¨ç¼–è¾‘ UVâ€¦</button>
+                  <p v-if="uvInfo.active" class="hint">åŸç”Ÿæ´»åŠ¨ç¼–è¾‘ UVï¼š<code>{{uvInfo.active}}</code></p>
+                  <p v-if="uvRoleInfo.render" class="hint">åŸç”Ÿæ¸²æŸ“ UVï¼š<code>{{uvRoleInfo.render}}</code></p>
+                  <p v-if="uvRoleInfo.clone" class="hint">åŸç”Ÿå…‹éš† UVï¼š<code>{{uvRoleInfo.clone}}</code></p>
+                  <p v-else-if="mesh?.uvInfo?.block" class="hint">{{mesh.uvInfo.block}}</p>
+                  <button type="button" class="wide" :disabled="workspace==='uv'||!canOpenUv&&!uvOpen" :aria-pressed="uvOpen" @click="toggleUv">
+                    {{workspace==='uv'?'UV å·¥ä½œåŒºå·²æ˜¾ç¤º':uvOpen?'å…³é—­ UV è§†å›¾':'æ‰“å¼€ UV è§†å›¾'}}
+                  </button>
+                </div>
+                <VertexGroupsPanel :key="vertexGroupDocumentEpoch" :info="mesh?.vertexGroupInfo??{groups:[],block:'å½“å‰æ²¡æœ‰å¯ç¼–è¾‘ç½‘æ ¼'}"
+                  :object-name="name" :revision="state?.revision??0" :disabled="!canVertexGroup"
+                  :vertex-editing="vertexGroupEditing" :selected-ids="sel" :hidden-ids="mesh?.hidden?.v??[]"
+                  @write="writeVertexGroup" @select="selectVertexGroup"/>
+                <ShapeKeysPanel v-if="state?.shapeKeysEnabled===true" :scope="shapeKeyScope"
+                  :load="loadShapeKeys" :commit="writeShapeKey" :parameters-enabled="state?.shapeParametersEnabled===true"
+                  :evaluate="loadShapeEvaluation" :preview-parameters="previewShapeParameters" :show-evaluation="showShapeEvaluation" :clear-evaluation="clearShapeEvaluation"
+                  :vertices-enabled="state?.shapeVerticesEnabled===true" :read-vertices="readShapeKeyVertices" :preview-vertices="previewShapeVertices"
+                  :show-cage="showShapeCage" :clear-cage="clearShapeCage" :show-vertex-evaluation="showVertexEvaluation" :clear-vertex-evaluation="clearVertexEvaluation"/>
+              </TabsContent>
+              <TabsContent value="material" class="content">
+                <MaterialSlotsPanel :key="vertexGroupDocumentEpoch+':'+name" :info="objectPicked?mesh?.materialSlotInfo:null"
+                  :activation="materialActivation" :pending-index="materialPending" @activate="writeMaterialSlot"
+                  :assignment="materialAssignment" :assign-pending="materialAssignPending" @assign="assignMaterialSlot"
+                  :selection="materialSlotFaceSelection" :selection-pending="materialSlotFacesPending" @slot-selection="readMaterialSlotFaces"
+                  :create-enabled="!!materialCreateEligible.scope" :create-reason="materialCreateEligible.reason" @create="openMaterialCreate"
+                  :color-enabled="!!materialColorEligible.scope" :color-reason="materialColorEligible.reason" @edit-color="openMaterialColor"
+                  :create-bind-availability="materialCreateBindControls" :create-bind-pending="materialCreateBindPending" @create-bind="openMaterialCreateBind"
+                  :bind-availability="materialBindControls" :bind-pending="materialBindPending" @bind-existing="openMaterialBind"
+                  :attach-enabled="!!materialAttachEligible.scope" :attach-reason="materialAttachEligible.reason" @attach="openMaterialAttach"
+                  :removal="materialRemoveEligible" @remove-slot="openMaterialRemove"
+                  :move-controls="materialMoveControls" :move-pending="materialMovePending" @move-slot="moveMaterialSlot"
+                  :link-mode-controls="materialLinkModeControls" :link-mode-pending="materialLinkModePending" @change-link-mode="openMaterialLinkMode"
+                  :empty-add-controls="materialEmptyAddControls" :empty-add-pending="materialEmptyAddPending" @add-empty-slot="addEmptyMaterialSlot"
+                  :rename-availability="materialRenameEligible" @rename-material="openMaterialRename"/>
+                <BaseColorTexturePanel v-if="state?.baseColorTextureEnabled===true" :scope="baseColorTextureScope"
+                  :load="loadBaseColorTexture" :load-content="loadBaseColorTextureContent" :commit="commitBaseColorTexture"/>
+              </TabsContent>
+              <TabsContent value="mods" class="content">
+                <h3>ä¿®æ”¹å™¨</h3>
+                <ModifierAddMenu :state="modifierAddState" @add="acceptModifierAdd"/>
+                <ModifierStackPanel :options="mesh?.modifierInfo??[]" :object-name="name" :revision="state?.revision??0"
+                  :disabled="!canSolidify" :block="mesh?.modifierStackOrderBlock??(mesh?.modifierStackOrderBlock===null?null:'å½“å‰æ— æ³•è°ƒæ•´')"
+                  @move="moveModifierStack"/>
+                <button v-if="canSwapStackPair" class="wide" @click="openStackPair">é¢„è§ˆè°ƒæ¢é•œåƒä¸å¸ƒå°”é¡ºåºâ€¦</button>
+                <ModifierControlLayout :stack="mesh?.modifierInfo??[]" v-model:expanded="modifierMoreOpen">
+                  <template #DECIMATE>
+                    <p v-if="mesh?.modifierInfo?.some(m=>m.kind==='DECIMATE')&&!planarDecimateModifiers.length" class="hint">å·²æœ‰å…¶ä»–æ¨¡å¼çš„ç®€åŒ–ä¿®æ”¹å™¨ï¼›æ­¤é¢æ¿ä»…æ”¯æŒå¹³é¢ç®€åŒ–ï¼Œä¿ç•™åŸç”Ÿè®¾ç½®ã€‚</p>
+                    <PlanarDecimatePanel :options="planarDecimateModifiers" :object-name="name" :revision="state?.revision??0"
+                      :disabled="!canSolidify" :cannot-add="mesh?.modifierInfo?.some(m=>m.kind==='DECIMATE')"
+                      :preview-block="mesh?.planarDecimatePreviewBlock" @add="writePlanarDecimate()" @update="writePlanarDecimate"/>
+                  </template>
+                  <template #EDGE_SPLIT>
+                    <EdgeSplitPanel :options="edgeSplitModifiers" :object-name="name" :revision="state?.revision??0"
+                      :disabled="!canSolidify" :preview-block="mesh?.edgeSplitPreviewBlock" @add="writeEdgeSplit()" @update="writeEdgeSplit"/>
+                  </template>
+                  <template #WELD>
+                    <WeldPanel :options="weldModifiers" :object-name="name" :revision="state?.revision??0"
+                      :disabled="!canSolidify" :preview-block="mesh?.weldPreviewBlock" @add="writeWeldModifier()" @update="writeWeldModifier"/>
+                  </template>
+                  <template #TRIANGULATE>
+                    <TriangulatePanel :options="triangulateModifiers" :object-name="name" :revision="state?.revision??0"
+                      :disabled="!canSolidify" :preview-block="mesh?.triangulatePreviewBlock" @add="writeTriangulate()" @update="writeTriangulate"/>
+                  </template>
+                  <template #SUBSURF>
+                    <SubdivisionPanel :options="subdivisionModifiers" :object-name="name" :revision="state?.revision??0"
+                      :disabled="!canSolidify" :preview-block="mesh?.subdivisionPreviewBlock" @add="writeSubdivision()" @update="writeSubdivision"/>
+                  </template>
+                  <template #ARRAY>
+                    <ArrayPanel :options="arrayModifiers" :object-name="name" :revision="state?.revision??0"
+                      :disabled="!canSolidify" :preview-block="mesh?.arrayPreviewBlock" @add="writeArray()" @update="writeArray"/>
+                  </template>
+                  <template #BEVEL>
+                    <BevelPanel :options="bevelModifiers" :object-name="name" :revision="state?.revision??0"
+                      :vertex-group-info="mesh?.vertexGroupInfo??null" :document-epoch="vertexGroupDocumentEpoch"
+                      :disabled="!canSolidify" @add="writeBevel()" @update="writeBevel"/>
+                  </template>
+                  <template #SOLIDIFY>
+                    <fieldset :disabled="!canSolidify">
+                      <h4>å®ä½“åŒ– Solidify</h4>
+                      <button type="button" class="wide" :disabled="solidifyOptions.length>=3" @click="addSolidify">æ·»åŠ å®ä½“åŒ–</button>
+                      <template v-if="solidifyDraft&&selectedSolidify">
+                        <select class="wide" aria-label="å®ä½“åŒ–ä¿®æ”¹å™¨" :value="selectedSolidify.name" @change="solidifyId=$event.target.value">
+                          <option v-for="m in solidifyOptions" :key="m.name" :value="m.name">{{m.name}}</option>
+                        </select>
+                        <MirrorNumberField ref="solidifyThickness" label="å®ä½“åŒ–åšåº¦" :min="-1000" :max="1000" :step=".01" :precision-step=".001"
+                          :disabled="!canSolidify" :context-key="solidifyContext" v-model="solidifyDraft.thickness"/>
+                        <MirrorNumberField ref="solidifyOffset" label="å®ä½“åŒ–åç§»" :min="-1" :max="1" :step=".1" :precision-step=".01"
+                          :disabled="!canSolidify" :context-key="solidifyContext" v-model="solidifyDraft.offset"/>
+                        <div class="row">
+                          <label><input type="checkbox" v-model="solidifyDraft.rim">å¡«å……è¾¹ç¼˜</label>
+                          <label><input type="checkbox" v-model="solidifyDraft.showViewport">è§†å£å¯ç”¨</label>
+                        </div>
+                        <button type="button" class="apply wide" :disabled="!validSolidifyDraft||!Object.keys(solidifyPatch).length" @click="saveSolidify">å†™å…¥å®ä½“åŒ–å‚æ•°</button>
+                      </template>
+                    </fieldset>
+                  </template>
+                  <template #MIRROR>
+                    <fieldset :disabled="!writable">
+                      <h4>é•œåƒ</h4><div class="row"><button v-if="!mesh?.mirror" @click="edit('mirror',{enabled:true})"><Icon name="mirror"/> X é•œåƒ</button><button :aria-pressed="mirrorDetails" @click="mirrorDetails=!mirrorDetails">é•œåƒå‚æ•°</button><button :aria-pressed="mirror" @click="mirror=!mirror">æ±‚å€¼æ˜¾ç¤º</button></div>
+                      <div class="row" v-if="mirrorTogglable">
+                        <button :aria-pressed="mirrorTogglable.showViewport" :disabled="!canChangeMirrorVisibility" aria-label="é•œåƒä¿®æ”¹å™¨è§†å£å¼€å…³" @click="changeMirrorVisibility('viewport')">è§†å£ï¼š{{mirrorTogglable.showViewport?'å¯ç”¨':'æš‚åœ'}}</button>
+                        <button :aria-pressed="mirrorTogglable.showRender" :disabled="!canChangeMirrorVisibility" aria-label="é•œåƒä¿®æ”¹å™¨æ¸²æŸ“å¼€å…³" @click="changeMirrorVisibility('render')">æ¸²æŸ“ï¼š{{mirrorTogglable.showRender?'å¯ç”¨':'æš‚åœ'}}</button>
+                      </div>
+                      <div v-if="mirrorDetails" class="mirror-settings">
+                        <select v-if="mirrorOptions.length" class="wide" aria-label="é•œåƒä¿®æ”¹å™¨" :value="mirrorId" @change="readMirror($event.target.value)"><option v-for="m in mirrorOptions" :key="m.name">{{m.name}}</option></select>
+                        <form @submit.prevent="commitMirror">
+                        <div v-for="[field,label] in [['axes','è½´'],['bisect','åˆ‡åˆ†'],['flip','åå‘']]" :key="field" class="mirror-row"><span>{{label}}</span><label v-for="(letter,i) in ['X','Y','Z']" :key="letter"><input type="checkbox" :aria-label="label+' '+letter" v-model="mirrorDraft[field][i]" :disabled="field==='flip'&&!mirrorDraft.bisect.some(Boolean)">{{letter}}</label></div>
+                        <div class="row"><label><input type="checkbox" v-model="mirrorDraft.clipping">è£å‰ªé”ç¼</label><label><input type="checkbox" v-model="mirrorDraft.merge">åˆå¹¶ç„Šç¼</label></div>
+                        <MirrorNumberField ref="mirrorMergeField" label="é•œåƒåˆå¹¶è·ç¦»" :min="0" :max="100" :step=".01" :precision-step=".001"
+                          :context-key="mirrorDistanceContext" :drag-max="mirrorDistanceDragMax(mirrorDraft.mergeDistance)"
+                          :disabled="!mirrorDraft.merge" v-model="mirrorDraft.mergeDistance" />
+                        <MirrorNumberField ref="mirrorBisectField" label="é•œåƒåˆ‡åˆ†è·ç¦»" :min="0" :max="100" :step=".01" :precision-step=".001"
+                          :context-key="mirrorDistanceContext" :drag-max="mirrorDistanceDragMax(mirrorDraft.bisectDistance)"
+                          :disabled="!mirrorDraft.bisect.some(Boolean)" v-model="mirrorDraft.bisectDistance" />
+                        <button class="apply wide" type="submit" :disabled="!mirrorDraftValid">æäº¤é•œåƒå‚æ•°</button>
+                        </form>
+                        <div v-if="canMoveSelectedMirror" class="row">
+                          <button type="button" :disabled="currentMirrorIndex===0" @click="moveSelectedMirror('UP')">ä¸Šç§»æ‰€é€‰é•œåƒ</button>
+                          <button type="button" :disabled="currentMirrorIndex===mirrorStack.length-1" @click="moveSelectedMirror('DOWN')">ä¸‹ç§»æ‰€é€‰é•œåƒ</button>
+                        </div>
+                        <p v-if="canMoveSelectedMirror&&currentMirrorIndex!==0" class="hint">åªæ”¯æŒåº”ç”¨æ ˆé¦–é•œåƒã€‚å¯å…ˆå°†æ‰€é€‰é¡¹ä¸Šç§»ã€‚</p>
+                        <div class="row mirror-mesh-actions"><button :disabled="!canBakeMirror" @click="openBakeMirror">åº”ç”¨é•œåƒåˆ°ç½‘æ ¼â€¦</button><button v-if="mirrorId==='Web X Mirror'" @click="edit('mirror',{enabled:false})">ç§»é™¤é•œåƒ</button></div>
+                      </div>
+                    </fieldset>
+                  </template>
+                  <template #BOOLEAN>
+                    <fieldset :disabled="!writable">
+                      <h4>å¸ƒå°” <small>EXACT</small></h4>
+                      <p v-if="mesh?.modifierInfo?.some(m=>m.kind==='BOOLEAN'&&m.name!=='Web Boolean')" class="hint">å…¶ä»–åŸç”Ÿå¸ƒå°”ä»ä¿ç•™ï¼›æ­¤é¢æ¿åªç¼–è¾‘ Web Booleanã€‚</p>
+                      <p class="hint" v-if="mesh">ç›®æ ‡ï¼š{{mesh.name}}</p>
+                      <div class="boolean-operation-choices" role="radiogroup" aria-label="å¸ƒå°”æ“ä½œ">
+                        <label v-for="[value,label] in [['INTERSECT','äº¤é›†'],['UNION','å¹¶é›†'],['DIFFERENCE','å·®é›†']]" :key="value">
+                          <input type="radio" name="boolean-operation" :value="value" v-model="boolOp">
+                          <span>{{label}}</span>
+                        </label>
+                      </div>
+                      <label for="boolean-operand">åˆ‡å‰²ä½“</label>
+                      <select id="boolean-operand" class="wide" aria-label="å¸ƒå°”æ“ä½œå¯¹è±¡" v-model="operand"><option disabled value="">é€‰æ‹©å¦ä¸€ä¸ªç½‘æ ¼</option><option v-for="ob in operands" :key="ob.name">{{ob.name}}</option></select>
+                      <label><input type="checkbox" v-model="showCutter">åˆ‡å‰²ä½“çº¿æ¡†ï¼ˆé’è‰²ï¼Œä»…è§†å£ï¼‰</label>
+                      <p v-if="boolInspectState" class="hint">{{boolInspectState}}</p>
+                      <section class="bool-check" v-if="boolInspect" aria-label="å¸ƒå°”è¾“å…¥è¯Šæ–­" aria-live="polite">
+                        <p>åŒ…å›´ç›’ï¼š{{boundsLabels[boolInspect.boundsRelation]}} <small>ï¼ˆä¸ç­‰äºå®é™…ç½‘æ ¼ç›¸äº¤ï¼‰</small></p>
+                        <template v-for="[key,label] in [['target','ç›®æ ‡'],['cutter','åˆ‡å‰²ä½“']]" :key="key">
+                          <p><strong>{{label}}</strong>ï¼š{{boolInspect[key].name}}<template v-if="boolInspect[key].hidden">ï¼ˆåœºæ™¯ä¸­éšè—ï¼‰</template></p>
+                          <p v-if="boolInspect[key].noFaces||checks.some(([k])=>boolInspect[key][k])" class="bool-warn">
+                            {{[...(boolInspect[key].noFaces?['æ— é¢']:[]),...checks.filter(([k])=>boolInspect[key][k]).map(([k,l])=>l+' '+boolInspect[key][k])].join(' Â· ')}}
+                          </p>
+                          <p v-else class="hint">æœªæ£€å‡ºå¼€å£ã€éæµå½¢è¾¹ã€ç»•åºå†²çªã€å­¤ç‚¹æˆ–é€€åŒ–é¢</p>
+                        </template>
+                        <p class="hint" v-if="boolInspect.target.hasModifiers||boolInspect.cutter.hasModifiers">åªæ£€æŸ¥åŸå§‹ç½‘æ ¼ï¼Œä¸å«å…¶ä»–ä¿®æ”¹å™¨æ±‚å€¼ï¼›ä¸æ£€æŸ¥è‡ªäº¤ã€‚</p>
+                      </section>
+                      <button class="apply wide" :disabled="!boolReadOnlyOkay" @click="openBoolPreview">åªè¯»å¸ƒå°”é¢„è§ˆ</button>
+                      <button class="wide" :disabled="!operand" @click="boolean('configure')">ä¿å­˜å¸ƒå°”ä¿®æ”¹å™¨</button>
+                      <div v-if="webBool">
+                        <button v-if="savedCutter" class="wide" :disabled="!canOpenSavedCutter" @click="openSavedCutter">
+                          {{savedCutter.viewportHidden?'æ˜¾ç¤ºå¹¶é€‰ä¸­':'é€‰ä¸­'}}å·²ä¿å­˜åˆ‡å‰²ä½“ï¼š{{savedCutter.name}}
+                        </button>
+                        <div v-if="webBool.operation==='DIFFERENCE'&&webBool.solver==='EXACT'" class="row">
+                          <button :aria-pressed="webBool.showViewport" :disabled="!canChangeBooleanVisibility" aria-label="å¸ƒå°”ä¿®æ”¹å™¨è§†å£å¼€å…³" @click="changeBooleanVisibility('viewport')">è§†å£ï¼š{{webBool.showViewport?'å¯ç”¨':'æš‚åœ'}}</button>
+                          <button :aria-pressed="webBool.showRender" :disabled="!canChangeBooleanVisibility" aria-label="å¸ƒå°”ä¿®æ”¹å™¨æ¸²æŸ“å¼€å…³" @click="changeBooleanVisibility('render')">æ¸²æŸ“ï¼š{{webBool.showRender?'å¯ç”¨':'æš‚åœ'}}</button>
+                        </div>
+                        <p v-if="!boolApplied" class="hint">è¿™äº›å‚æ•°å°šæœªä¿å­˜ï¼›ä¿å­˜ä¸ºä¿®æ”¹å™¨åæ‰å¯åº”ç”¨è‡³ç½‘æ ¼ã€‚</p>
+                        <p v-else-if="boolCounts">å½“å‰æ±‚å€¼ï¼š{{boolCounts.join(' / ')}}ï¼ˆç‚¹ï¼è¾¹ï¼é¢ï¼‰<template v-if="!boolCounts[2]">ï¼Œç»“æœæ— é¢</template></p>
+                        <p v-else class="hint">æ­¤ä¿®æ”¹å™¨æ ˆæ— æ³•åœ¨ç½‘é¡µé¢„è§ˆï¼›æœªéªŒè¯æ±‚å€¼ç»“æœã€‚</p>
+                        <div class="row"><button :aria-pressed="mirror" @click="setDisplay('object');mirror=!mirror">æ˜¾ç¤ºæ±‚å€¼</button><button :disabled="!canBakeBoolean" @click="openBakeBoolean">åº”ç”¨è‡³ç½‘æ ¼â€¦</button><button @click="boolean('remove')">ç§»é™¤</button></div>
+                      </div>
+                    </fieldset>
+                  </template>
+                </ModifierControlLayout>
+              </TabsContent>
+            </TabsRoot>
+          </div>
+    </template>
+  </AreaDock>
+  <footer class="statusline"><span role="status" :class="{warn:err}">{{err||status}}</span>
+  <small v-if="statusMeshCounts" :title="statusMeshCounts.selected ? 'åŸå§‹ç½‘æ ¼ Â· é€‰ä¸­æ•°ï¼æ€»æ•°' : 'åŸå§‹ç½‘æ ¼æ€»æ•°'">
+    <template v-for="([,label],i) in modes" :key="label">{{i?' Â· ':''}}{{label}} {{statusMeshCounts.selected ? statusMeshCounts.selected[i]+' / ' : ''}}{{statusMeshCounts.totals[i]}}</template>
+  </small><small v-if="state">R{{state.revision}} / è‡ªåŠ¨ä¿å­˜</small></footer>
+  <ImportImageNotice v-if="importNotice" :message="importNotice" @dismiss="importNotice=''"/>
+</div>
+</template>
+
+<style>
+.opsearch-veil{background:#0002}
+.opsearch{width:min(540px,calc(100vw - 32px));top:min(20vh,166px);transform:translate(-50%,0);padding:13px}
+.opsearch h2{display:flex;justify-content:space-between;margin-bottom:6px}
+.opsearch > input{width:100%;box-sizing:border-box;padding:8px 10px}
+.opsearch ul{max-height:min(420px,55vh);overflow:auto;padding:3px 0;margin:5px 0;list-style:none}
+.opsearch li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 9px;cursor:pointer;border-radius:3px}
+.opsearch li[aria-selected=true]{background:#315987;color:#fff}
+.opsearch li small{margin-left:12px;opacity:.8;font-size:11px}
+</style>
+
+<style>
+
+.restore-areas{position:absolute;right:74px;top:12px;z-index:5;padding:4px 8px}
+</style>
