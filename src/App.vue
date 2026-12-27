@@ -207,6 +207,8 @@ import {meshWriteNotice,showLegacySharedMeshHint} from './modules/core-11/mesh-w
 import {canSelectObject,isVisibleSupportedObject,outlinerRange,rowKey,visibleObjectRows} from './outliner-range.js'
 import {booleanReturnTarget} from './boolean-return.mjs'
 import {derivePanels,findWorkspace} from './native-layout.js'
+import {edgeCreaseF9Scope,sameEdgeCreaseF9Scope,edgeCreaseF9Command} from './modules/ui-31/edge-crease-f9.mjs'
+import {edgeBevelWeightF9Scope,sameEdgeBevelWeightF9Scope,edgeBevelWeightF9Command} from './modules/ui-31/edge-bevel-weight-f9.mjs'
 import NativeGltfExportDialog from './modules/io-01/NativeGltfExportDialog.vue'
 import {captureGltfExportScope,downloadGltfExport} from './modules/io-01/gltf-export-ui.mjs'
 import {createGltfExportController} from './modules/io-01/gltf-export-controller.mjs'
@@ -5876,13 +5878,37 @@ function applySeparate(){
 }
 const edgeCreaseOpen=ref(false),edgeCreaseValue=ref(1),edgeCreaseDraft=shallowRef(null)
 const canEdgeCrease=computed(()=>canTopologyPreview.value&&mode.value==='e'&&sel.value.length>0&&sel.value.length<=2000)
-const edgeCreaseValid=computed(()=>typeof edgeCreaseValue.value==='number'&&Number.isFinite(edgeCreaseValue.value)&&edgeCreaseValue.value>=0&&edgeCreaseValue.value<=1)
+const edgeCreaseF9Live=()=>({enabled:canEdgeCrease.value,display:display.value,mode:mode.value,object:name.value,
+  ids:sel.value,revision:state.value?.revision,epoch:vertexGroupDocumentEpoch.value,workspace:workspace.value,last:state.value?.lastEdgeBevelWeight?null:state.value?.lastEdgeCrease})
+const edgeBevelWeightF9Live=()=>({...edgeCreaseF9Live(),last:state.value?.lastEdgeCrease?null:state.value?.lastEdgeBevelWeight})
+const canAdjustLastEdgeBevelWeight=computed(()=>!!edgeBevelWeightF9Scope(edgeBevelWeightF9Live()))
+const canAdjustLastEdgeCrease=computed(()=>!!edgeCreaseF9Scope(edgeCreaseF9Live()))
+const edgeCreaseF9Dialog=computed(()=>['adjust_edge_crease','adjust_edge_bevel_weight'].includes(edgeCreaseDraft.value?.op))
+const edgeCreaseValid=computed(()=>typeof edgeCreaseValue.value==='number'&&Number.isFinite(edgeCreaseValue.value)&&edgeCreaseValue.value>=0&&edgeCreaseValue.value<=1&&
+  (!edgeCreaseF9Dialog.value||Math.fround(edgeCreaseValue.value)!==Math.fround(edgeCreaseDraft.value?.f9Scope?.value)))
 const edgeCreaseMatching=computed(()=>{
   const d=edgeCreaseDraft.value
   return !!d&&canEdgeCrease.value&&d.revision===state.value?.revision&&d.object===name.value&&
-    d.ids.length===sel.value.length&&d.ids.every((i,n)=>i===sel.value[n])
+    d.ids.length===sel.value.length&&d.ids.every((i,n)=>i===sel.value[n])&&
+    (!edgeCreaseF9Dialog.value||(d.op==='adjust_edge_bevel_weight'?sameEdgeBevelWeightF9Scope(d.f9Scope,edgeBevelWeightF9Scope(edgeBevelWeightF9Live())):sameEdgeCreaseF9Scope(d.f9Scope,edgeCreaseF9Scope(edgeCreaseF9Live()))))
 })
-const bevelWeightDialog=computed(()=>edgeCreaseDraft.value?.op==='edge_bevel_weight')
+const bevelWeightDialog=computed(()=>['edge_bevel_weight','adjust_edge_bevel_weight'].includes(edgeCreaseDraft.value?.op))
+function openLastEdgeCrease(){
+  const scope=edgeCreaseF9Scope(edgeCreaseF9Live())
+  if(!scope||edgeCreaseOpen.value||modePieModalPresent(false,'edge-crease-f9',true)||vp?.hasGrab()){
+    status.value='F9 仅支持当前最后一次边折痕及原始边选区。';return false
+  }
+  edgeCreaseDraft.value={object:scope.object,revision:scope.revision,ids:[...scope.ids],op:'adjust_edge_crease',f9Scope:scope}
+  edgeCreaseValue.value=scope.value;edgeCreaseOpen.value=true;return true
+}
+function openLastEdgeBevelWeight(){
+  const scope=edgeBevelWeightF9Scope(edgeBevelWeightF9Live())
+  if(!scope||edgeCreaseOpen.value||modePieModalPresent(false,'edge-crease-f9',true)||vp?.hasGrab()){
+    status.value='F9 仅支持当前最后一次边倒角权重及原始边选区。';return false
+  }
+  edgeCreaseDraft.value={object:scope.object,revision:scope.revision,ids:[...scope.ids],op:'adjust_edge_bevel_weight',f9Scope:scope}
+  edgeCreaseValue.value=scope.value;edgeCreaseOpen.value=true;return true
+}
 function openEdgeCrease(){return openEdgeAttribute('edge_crease')}
 function openEdgeBevelWeight(){return openEdgeAttribute('edge_bevel_weight')}
 function openEdgeAttribute(op){
@@ -5895,6 +5921,12 @@ function openEdgeAttribute(op){
 function applyEdgeCrease(){
   if(!edgeCreaseOpen.value||!edgeCreaseMatching.value||!edgeCreaseValid.value)return
   const d=edgeCreaseDraft.value
+  if(edgeCreaseF9Dialog.value){
+    const command=d.op==='adjust_edge_bevel_weight'?edgeBevelWeightF9Command(d.f9Scope,edgeBevelWeightF9Live(),edgeCreaseValue.value):edgeCreaseF9Command(d.f9Scope,edgeCreaseF9Live(),edgeCreaseValue.value)
+    if(!command||vp?.hasGrab())return false
+    edgeCreaseOpen.value=false
+    return edit(command.op,command.data,command.object)
+  }
   edgeCreaseOpen.value=false
   return edit(d.op,{mode:'e',ids:d.ids,value:edgeCreaseValue.value},d.object)
 }
@@ -7873,6 +7905,8 @@ function keyboard(e){
   if((k==='r'||k==='s')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target.matches('canvas')&&startNumericTransform(k==='r'?'rotate':'scale')){e.preventDefault();return}
   if(e.code==='F9'&&sharpAdjustment.value){e.preventDefault();showSharpAdjustment();return}
   if(e.code==='F9'&&mirrorAdjustment.value){e.preventDefault();showMirrorAdjustment();return}
+  if(e.code==='F9'&&state.value?.lastEdgeCrease&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey&&!e.repeat){e.preventDefault();openLastEdgeCrease();return}
+  if(e.code==='F9'&&state.value?.lastEdgeBevelWeight&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey&&!e.repeat){e.preventDefault();openLastEdgeBevelWeight();return}
   if(e.code==='F9'&&state.value?.lastAdd){e.preventDefault();configureLastAdd();return}
   if(e.shiftKey&&k==='a'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
     if(openPointerAdd(e))e.preventDefault()
@@ -10495,14 +10529,16 @@ function runEditViewportAux(id){
   <DialogRoot v-model:open="edgeCreaseOpen">
     <DialogPortal><DialogOverlay class="veil inset-veil"/>
       <DialogContent class="help inset-help" @close-auto-focus="e=>{e.preventDefault();host?.querySelector('canvas')?.focus()}">
-        <DialogTitle>{{bevelWeightDialog?'边倒角权重':'边折痕'}}</DialogTitle>
+        <DialogTitle>{{edgeCreaseF9Dialog?(bevelWeightDialog?'调整上一步：边倒角权重':'调整上一步：边折痕'):bevelWeightDialog?'边倒角权重':'边折痕'}}</DialogTitle>
         <DialogDescription>{{bevelWeightDialog?'将所有选中边设为同一权重。0 清除，1 为最大权重；已有权重限制（Weight）的倒角修改器会读取它，不直接执行倒角。确认前不写入存档。':'将所有选中边设为同一数值。0 清除折痕，1 使用最大细分折痕。确认前不写入存档。'}}</DialogDescription>
         <form @submit.prevent="applyEdgeCrease">
           <label>{{bevelWeightDialog?'权重（0–1）':'折痕（0–1）'}} <input v-model.number="edgeCreaseValue" :aria-label="bevelWeightDialog?'边倒角权重':'边折痕强度'" type="number" min="0" max="1" step="any" required /></label>
+          <p v-if="edgeCreaseF9Dialog" class="inset-stage">基于原始存档重新计算同一边选区；替换上一步，不增加撤销步骤。</p>
+          <p v-if="edgeCreaseF9Dialog&&!edgeCreaseValid" class="inset-stage">请输入不同的 0–1 {{bevelWeightDialog?'权重':'折痕'}}值。</p>
           <p v-if="!edgeCreaseMatching" class="inset-stage" role="status">场景或选择已变化，请关闭后重试。</p>
           <div class="dialog-actions">
             <DialogClose as-child><button type="button">取消</button></DialogClose>
-            <button class="apply" type="submit" :disabled="!edgeCreaseValid||!edgeCreaseMatching">{{bevelWeightDialog?'应用边倒角权重':'应用边折痕'}}</button>
+            <button class="apply" type="submit" :disabled="!edgeCreaseValid||!edgeCreaseMatching">{{edgeCreaseF9Dialog?(bevelWeightDialog?'重算边倒角权重':'重算边折痕'):bevelWeightDialog?'应用边倒角权重':'应用边折痕'}}</button>
           </div>
         </form>
       </DialogContent>
@@ -11066,7 +11102,7 @@ function runEditViewportAux(id){
                 {{numericTransform.pivotMode==='CURSOR'?'3D 游标':'选点中心'}} · {{linearPointerLabel(numericTransform)}} · {{numericTransform.toolGesture?'松开左键/Enter 确认':'左键/Enter 确认'}} · 右键/Esc 取消
                 <span v-if="numericStage"> · {{numericStage}}</span>
               </div>
-              <button v-if="(sharpAdjustment||mirrorAdjustment||state?.lastAdd)&&tool==='select'" class="viewcue adjust-last" :disabled="lastEditBoxAdd&&!sharpAdjustment&&!mirrorAdjustment" :title="lastEditBoxAdd&&!sharpAdjustment&&!mirrorAdjustment?'此编辑拖放暂不支持 F9 重算；撤销后重新放置':undefined" @click="sharpAdjustment?showSharpAdjustment():mirrorAdjustment?showMirrorAdjustment():configureLastAdd()">调整上一步 <kbd>F9</kbd></button>
+              <button v-if="(sharpAdjustment||mirrorAdjustment||state?.lastAdd||state?.lastEdgeCrease||state?.lastEdgeBevelWeight)&&tool==='select'" class="viewcue adjust-last" :disabled="!sharpAdjustment&&!mirrorAdjustment&&(lastEditBoxAdd||!!state?.lastEdgeCrease&&!canAdjustLastEdgeCrease||!!state?.lastEdgeBevelWeight&&!canAdjustLastEdgeBevelWeight)" :title="lastEditBoxAdd&&!sharpAdjustment&&!mirrorAdjustment?'此编辑拖放暂不支持 F9 重算；撤销后重新放置':state?.lastEdgeCrease&&!canAdjustLastEdgeCrease?'F9 需要保持最后一次边折痕的原始边选区':state?.lastEdgeBevelWeight&&!canAdjustLastEdgeBevelWeight?'F9 需要保持最后一次边倒角权重的原始边选区':undefined" @click="sharpAdjustment?showSharpAdjustment():mirrorAdjustment?showMirrorAdjustment():state?.lastEdgeCrease?openLastEdgeCrease():state?.lastEdgeBevelWeight?openLastEdgeBevelWeight():configureLastAdd()">调整上一步 <kbd>F9</kbd></button>
               <div v-if="knifeScope||tool==='lasso'" class="viewcue" aria-hidden="true">{{status}}</div>
               <div v-if="tool==='place'&&display==='edit'" class="viewcue">点画布，在当前视平面创建顶点</div>
               <div v-if="tool==='loop'" class="viewcue loopcut-hud" :class="{'loopcut-invalid':slipInvalid}" aria-label="环切操作提示">

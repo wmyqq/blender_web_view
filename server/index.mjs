@@ -1,4 +1,6 @@
 import http from 'node:http';
+import {lastCreaseRedo,creaseRedoRequest,verifiedCreaseRedo} from './modules/ui-31/edge-crease-redo.mjs';
+import {lastBevelWeightRedo,bevelWeightRedoRequest,verifiedBevelWeightRedo} from './modules/ui-31/edge-bevel-weight-redo.mjs';
 import { spawn } from 'node:child_process';
 import {validateMeshFormatExportRequest,exportNativeMeshFormat} from './modules/io-02/native-mesh-format-export.mjs';
 import {validateGltfExportRequest,exportNativeGltf} from './modules/io-01/native-gltf-export.mjs';
@@ -28,7 +30,7 @@ const binary = binArg.includes('/') || binArg.includes('\\') ? path.resolve(binA
 const token = randomBytes(32).toString('hex');
 const portFlag=process.argv.indexOf('--port');
 const port = Number(portFlag<0 ? (process.env.PORT ?? 8787) : process.argv[portFlag+1]);
-const allowed = new Set(['cube','empty','reference_image_create','reference_image_update','reference_viewport_update','reference_manage','add','make','move','proportional_move','to_sphere','mesh_linear','cursor_place','cursor_to_world_origin','cursor_to_grid','cursor_to_objects_selected','viewport_pose','selection_to_cursor','selection_to_cursor_individual','selection_to_cursor_keep_offset','selection_to_grid','selection_to_active','cursor_to_edit_active','cursor_to_edit_selected','item_center','objects_to_cursor','objects_to_active','objects_to_cursor_individual','objects_to_cursor_keep_offset','objects_to_grid','delete','extrude','duplicate_elements','split_faces','bridge_rims','bridge_edge_loops_native','fill_rim','outset_faces','dissolve_degenerate','planarize_faces','split_nonplanar_faces','solidify_faces','bisect_mesh','shrink_fatten','extrude_along_normals','delete_loose','spin_wire','collapse_wire','delete_edge_loop','subdivide_wire','subdivide_mesh','extrude_vertex_wire','extrude_individual_faces','inset_individual_faces','vertex_bevel','grid_fill','triangulate_faces','join_tri_pair','inset_face','knife_segment','knife_path','knife_folded_path','bevel_edge','vertex_slide','dissolve_edge','connect_vertex_path','rotate_edge','poke_faces','smooth_vertices','edge_crease','edge_bevel_weight','vertex_group','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap','uv_smart_project','uv_lightmap_pack','uv_follow_active_quads','uv_project_from_view','uv_transform_selected','uv_native_projection','edge_seam','edge_sharp','face_shading','dissolve_vertices','limited_dissolve','symmetrize','weld_distance','merge_target','normals','mirror','undo','redo','history','object_transform','object_grab_move','object_grab_rotate','object_grab_scale','object_dimensions','primitive','boolean','boolean_pair_difference','boolean_pair_operation','boolean_bake','boolean_visibility','mirror_visibility','solidify','bevel_modifier','array_modifier','subdivision_modifier','triangulate_modifier','weld_modifier','edge_split_modifier','planar_decimate_modifier','mirror_bake','modifier_stack_move','mirror_reorder','reorder_pair','loopcut','delete_mesh_object','delete_mesh_object_preserve_material','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','mesh_visibility','separate_islands','join_meshes','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','rename_mesh','apply_mesh_transform','origin_to_volume','origin_to_surface','geometry_to_origin','origin_to_geometry','origin_to_cursor','adjust_primitive']);
+const allowed = new Set(['cube','empty','reference_image_create','reference_image_update','reference_viewport_update','reference_manage','add','make','move','proportional_move','to_sphere','mesh_linear','cursor_place','cursor_to_world_origin','cursor_to_grid','cursor_to_objects_selected','viewport_pose','selection_to_cursor','selection_to_cursor_individual','selection_to_cursor_keep_offset','selection_to_grid','selection_to_active','cursor_to_edit_active','cursor_to_edit_selected','item_center','objects_to_cursor','objects_to_active','objects_to_cursor_individual','objects_to_cursor_keep_offset','objects_to_grid','delete','extrude','duplicate_elements','split_faces','bridge_rims','bridge_edge_loops_native','fill_rim','outset_faces','dissolve_degenerate','planarize_faces','split_nonplanar_faces','solidify_faces','bisect_mesh','shrink_fatten','extrude_along_normals','delete_loose','spin_wire','collapse_wire','delete_edge_loop','subdivide_wire','subdivide_mesh','extrude_vertex_wire','extrude_individual_faces','inset_individual_faces','vertex_bevel','grid_fill','triangulate_faces','join_tri_pair','inset_face','knife_segment','knife_path','knife_folded_path','bevel_edge','vertex_slide','dissolve_edge','connect_vertex_path','rotate_edge','poke_faces','smooth_vertices','edge_crease','edge_bevel_weight','adjust_edge_crease','adjust_edge_bevel_weight','vertex_group','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap','uv_smart_project','uv_lightmap_pack','uv_follow_active_quads','uv_project_from_view','uv_transform_selected','uv_native_projection','edge_seam','edge_sharp','face_shading','dissolve_vertices','limited_dissolve','symmetrize','weld_distance','merge_target','normals','mirror','undo','redo','history','object_transform','object_grab_move','object_grab_rotate','object_grab_scale','object_dimensions','primitive','boolean','boolean_pair_difference','boolean_pair_operation','boolean_bake','boolean_visibility','mirror_visibility','solidify','bevel_modifier','array_modifier','subdivision_modifier','triangulate_modifier','weld_modifier','edge_split_modifier','planar_decimate_modifier','mirror_bake','modifier_stack_move','mirror_reorder','reorder_pair','loopcut','delete_mesh_object','delete_mesh_object_preserve_material','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','mesh_visibility','separate_islands','join_meshes','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','rename_mesh','apply_mesh_transform','origin_to_volume','origin_to_surface','geometry_to_origin','origin_to_geometry','origin_to_cursor','adjust_primitive']);
 allowed.add('shape_key_create');allowed.add('shape_key_rename');allowed.add('shape_key_parameters');allowed.add('shape_key_vertices');
 allowed.add('material_slot_base_color_texture');
 const fail = (status,msg) => Object.assign(new Error(msg),{status});
@@ -207,7 +209,7 @@ const shapeVerticesEnabled=shapeParametersEnabled&&process.env.MODELER_DISABLE_S
 const REF_IMAGE_CAP=12*1024*1024;
 function shape(payload){
   return {...payload,...(meshFormatExportEnabled?{meshFormatExportEnabled:true}:{}),...(gltfExportEnabled?{gltfExportEnabled:true}:{}),...(materialTexturesEnabled?{materialTexturesEnabled:true}:{}),...(baseColorTextureEnabled?{baseColorTextureEnabled:true}:{}),...(shapeKeysEnabled?{shapeKeysEnabled:true}:{}),...(shapeParametersEnabled?{shapeParametersEnabled:true}:{}),...(shapeVerticesEnabled?{shapeVerticesEnabled:true}:{}),...(referenceImageEnabled?{referenceImageEnabled:true}:{}),...(referenceViewportEnabled?{referenceViewportEnabled:true}:{}),...(referenceManagementEnabled?{referenceManagementEnabled:true}:{}),collapseWireEnabled:collapseEnabled,deleteEdgeLoopEnabled:deleteLoopEnabled,...(subdivideWireEnabled?{subdivideWireEnabled:true}:{}),...(bridgeEdgeLoopsEnabled?{bridgeEdgeLoopsEnabled:true}:{}),...(subdivideMeshEnabled?{subdivideMeshEnabled:true}:{}),...(extrudeVertexEnabled?{extrudeVertexEnabled:true}:{}),...(objectDeleteEnabled?{objectDeleteEnabled:true}:{}),...(materialPreserveEnabled?{materialPreserveEnabled:true}:{}),revision:info.revision,undo:info.cursor>0,redo:info.cursor<info.entries.length-1,
-    cursor:info.cursor,history:labels(),lastAdd:info.lastAdd?.id===info.entries[info.cursor]?info.lastAdd?.settings:null};
+    cursor:info.cursor,history:labels(),lastAdd:info.lastAdd?.id===info.entries[info.cursor]?info.lastAdd?.settings:null,lastEdgeCrease:lastCreaseRedo(info),lastEdgeBevelWeight:lastBevelWeightRedo(info)};
 }
 // The edge is anchored to two actual history entries, not localized labels or mesh names.
 function historyRename(from,to){
@@ -218,10 +220,10 @@ function historyRename(from,to){
      typeof edge.from!=='string'||typeof edge.to!=='string'||edge.from===edge.to)return null;
   return from<to?{from:edge.from,to:edge.to}:{from:edge.to,to:edge.from};
 }
-async function commit(id,result,event,rename=null){
+async function commit(id,result,event,rename=null,creaseRedo=null,bevelWeightRedo=null){
   const file=await fs.open(versionFile(id),'r+');
   try{await file.sync();}finally{await file.close();}
-  const revise=event==='adjust_primitive';
+  const revise=event==='adjust_primitive'||event==='adjust_edge_crease'||event==='adjust_edge_bevel_weight';
   const end=info.cursor+(revise?0:1);
   const entries=info.entries.slice(0,end).concat(id).slice(-32);
   const removed=info.entries.filter(value=>!entries.includes(value));
@@ -231,8 +233,10 @@ async function commit(id,result,event,rename=null){
     return edge?.previous===entries[i]?[[entry,edge]]:[];
   }));
   if(rename&&entries.length>1)renames[id]={...rename,previous:entries.at(-2)};
-  await journal({entries,labels:labels().slice(0,end).concat(revise?'添加几何体':events[event]).slice(-32),
-    cursor:entries.length-1,revision:info.revision+1,lastAdd,renames});
+  const lastEdgeCrease=creaseRedo&&entries.length>1?{id,previous:entries.at(-2),...creaseRedo}:null;
+  const lastEdgeBevelWeight=bevelWeightRedo&&entries.length>1?{id,previous:entries.at(-2),...bevelWeightRedo}:null;
+  await journal({entries,labels:labels().slice(0,end).concat(event==='adjust_primitive'?'添加几何体':event==='adjust_edge_crease'?events.edge_crease:event==='adjust_edge_bevel_weight'?events.edge_bevel_weight:events[event]).slice(-32),
+    cursor:entries.length-1,revision:info.revision+1,lastAdd,lastEdgeCrease,lastEdgeBevelWeight,renames});
   cache=result;
   for(const value of removed) await fs.rm(versionFile(value),{force:true}).catch(()=>{});
   return {...shape(result),...(rename?{selectionRename:rename}:{})};
@@ -317,6 +321,19 @@ async function op(raw){
        !raw.data||typeof raw.data!=='object'||Array.isArray(raw.data))throw fail(422,'形态键参数无效');
   }
   let workerData=raw.data;
+  let creaseAdjustment=null,bevelWeightAdjustment=null;
+  if(raw.op==='adjust_edge_crease'){
+    if(!lastCreaseRedo(info))throw fail(409,'只能调整当前最后一次原生边折痕，原始档案未变');
+    creaseAdjustment=creaseRedoRequest(info,raw);
+    if(!creaseAdjustment)throw fail(422,'边折痕调整参数无效或数值未变，原始档案未变');
+    workerData=creaseAdjustment.data;
+  }
+  if(raw.op==='adjust_edge_bevel_weight'){
+    if(!lastBevelWeightRedo(info))throw fail(409,'只能调整当前最后一次原生边倒角权重，原始档案未变');
+    bevelWeightAdjustment=bevelWeightRedoRequest(info,raw);
+    if(!bevelWeightAdjustment)throw fail(422,'边倒角权重调整参数无效或数值未变，原始档案未变');
+    workerData=bevelWeightAdjustment.data;
+  }
   if(raw.op==='material_slot_base_color_texture'){
     if(!baseColorTextureEnabled)throw fail(422,'Base Color 图像功能已停用');
     const d=raw.data,fields=['index','fromCount','material','uploadId'];
@@ -487,8 +504,14 @@ async function op(raw){
       if(info.cursor<1)throw fail(409,'没有保留创建前的存档，不能调整当前添加');
       await rpc(w,{op:'load',path:versionFile(info.entries[info.cursor-1]),object:raw.object});
     }
-    const r=await rpc(w,{op:raw.op,object:raw.object,data:workerData,output});
-    return await commit(vid,r,raw.op==='normals'&&raw.data?.method==='FLIP'?'normals_flip':raw.op,raw.op==='rename_mesh'?{from:raw.object,to:r.mesh.name}:null);
+    if(creaseAdjustment)await rpc(w,{op:'load',path:versionFile(info.entries[info.cursor-1]),object:creaseAdjustment.object});
+    if(bevelWeightAdjustment)await rpc(w,{op:'load',path:versionFile(info.entries[info.cursor-1]),object:bevelWeightAdjustment.object});
+    const r=await rpc(w,{op:creaseAdjustment?'edge_crease':bevelWeightAdjustment?'edge_bevel_weight':raw.op,object:raw.object,data:workerData,output});
+    const creaseRedo=raw.op==='edge_crease'||creaseAdjustment?verifiedCreaseRedo(raw.object,workerData,r):null;
+    if(creaseAdjustment&&!creaseRedo)throw fail(422,'无法核验原生边折痕重算结果，原始档案未变');
+    const bevelWeightRedo=raw.op==='edge_bevel_weight'||bevelWeightAdjustment?verifiedBevelWeightRedo(raw.object,workerData,r):null;
+    if(bevelWeightAdjustment&&!bevelWeightRedo)throw fail(422,'无法核验原生边倒角权重重算结果，原始档案未变');
+    return await commit(vid,r,raw.op==='normals'&&raw.data?.method==='FLIP'?'normals_flip':raw.op,raw.op==='rename_mesh'?{from:raw.object,to:r.mesh.name}:null,creaseRedo,bevelWeightRedo);
   }catch(e){
     await restoreWorker(w,old);
     await discardOutput(w,output);

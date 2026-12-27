@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+const {chromium}=await import(process.env.PLAYWRIGHT_CORE_PATH||'playwright-core')
+const base='http://127.0.0.1:'+process.argv[2],out=process.argv[3],exe=process.argv[4]
+const browser=await chromium.launch({executablePath:exe,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+const page=await browser.newPage({viewport:{width:1440,height:900},locale:'zh-CN'}),writes=[],errors=[]
+page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname==='/api/edit')writes.push(r.postDataJSON())})
+page.on('pageerror',e=>errors.push(e.message))
+const state=async()=>await(await fetch(base+'/api/state?object=Cube')).json()
+const dl=async()=>Buffer.from(await(await fetch(base+'/api/download')).arrayBuffer())
+const sha=x=>createHash('sha256').update(x).digest('hex')
+const canvas=page.locator('.viewport-panel .view canvas').first()
+const f9=page.getByRole('button',{name:/调整上一步/})
+const dialog=page.getByRole('dialog',{name:'调整上一步：边折痕'})
+const shot=async name=>{await page.locator('.busy-overlay').waitFor({state:'hidden'});await page.screenshot({path:out+'/'+name+'.png'})}
+try{
+ await page.goto(base,{waitUntil:'networkidle'});await canvas.waitFor()
+ const r0=await state(),initial=await dl();assert.equal(r0.revision,0);assert.equal(r0.lastEdgeCrease,null)
+ await canvas.focus();await page.keyboard.press('Tab');await page.getByLabel('编辑器模式').waitFor();await page.keyboard.press('2');await page.keyboard.press('a')
+ await page.keyboard.press('F3');await page.keyboard.insertText('边折痕')
+ await page.locator('#os-edge-crease').click()
+ const crease=page.getByRole('dialog',{name:'边折痕',exact:true});await crease.waitFor()
+ await crease.getByLabel('边折痕强度').fill('0.25')
+ await crease.getByRole('button',{name:'应用边折痕'}).click()
+ await page.getByText(/R1/).last().waitFor();await f9.waitFor();assert.ok(await f9.isEnabled())
+ const r1=await state(),first=await dl();assert.equal(r1.history.length,2)
+ assert.equal(r1.lastEdgeCrease.value,.25);assert.equal(r1.lastEdgeCrease.ids.length,12)
+ await fs.writeFile(out+'/browser-00.blend',initial);await fs.writeFile(out+'/browser-01.blend',first)
+ await canvas.focus();await page.keyboard.press('F9');await dialog.waitFor()
+ assert.equal(await dialog.getByLabel('边折痕强度').inputValue(),'0.25')
+ assert.ok(await dialog.getByRole('button',{name:'重算边折痕'}).isDisabled())
+ await shot('01-f9-cancel');await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'})
+ assert.equal(writes.length,1);assert.equal(sha(await dl()),sha(first));assert.equal((await state()).revision,1)
+ // Changing the original web edge selection must disable the advertised F9.
+ await canvas.focus();await page.keyboard.press('Alt+a');await page.waitForFunction(()=>document.querySelector('.viewcue.adjust-last')?.disabled===true)
+ await page.keyboard.press('F9');assert.equal(await dialog.count(),0);assert.equal(writes.length,1)
+ await canvas.focus();await page.keyboard.press('a');await page.waitForFunction(()=>document.querySelector('.viewcue.adjust-last')?.disabled===false)
+ await page.keyboard.press('F9');await dialog.waitFor();await dialog.getByLabel('边折痕强度').fill('0.75')
+ assert.ok(await dialog.getByRole('button',{name:'重算边折痕'}).isEnabled());await shot('02-f9-ready')
+ await dialog.getByRole('button',{name:'重算边折痕'}).click();await page.getByText(/R2/).last().waitFor()
+ const r2=await state(),after=await dl();assert.equal(r2.revision,2);assert.equal(r2.history.length,2)
+ assert.equal(r2.lastEdgeCrease.value,.75);assert.deepEqual(r2.lastEdgeCrease.ids,r1.lastEdgeCrease.ids)
+ assert.deepEqual(writes[1],{op:'adjust_edge_crease',object:'Cube',revision:1,data:{value:.75}})
+ assert.equal(writes.length,2);await fs.writeFile(out+'/browser-02.blend',after);await shot('03-f9-applied')
+ await canvas.focus();await page.keyboard.press('Control+z');await page.getByText(/R3/).last().waitFor()
+ assert.equal(sha(await dl()),sha(initial));assert.equal((await state()).lastEdgeCrease,null);assert.equal(await f9.count(),0)
+ await shot('04-one-undo');assert.equal(writes.length,3);assert.deepEqual(errors,[])
+ const result={pass:true,browser:browser.version(),initialSHA:sha(initial),firstSHA:sha(first),adjustedSHA:sha(after),historyLength:2,revision:3,oneUndoOriginal:true,cancelNoWrites:true,changedSelectionDisabled:true,requests:writes,errors}
+ await fs.writeFile(out+'/browser-result.json',JSON.stringify(result,null,2));console.log('PASS',JSON.stringify(result))
+}catch(e){console.error(e);await page.screenshot({path:out+'/browser-failure.png'}).catch(()=>{});process.exitCode=1}finally{await browser.close()}
