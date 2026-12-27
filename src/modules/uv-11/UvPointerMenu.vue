@@ -1,9 +1,9 @@
 <script setup>
 import {computed,nextTick,onBeforeUnmount,ref,shallowRef} from 'vue'
-import {uvPointerRows,uvMenuLeafIds,uvMenuRowEnabled,uvMenuStep} from './uv-pointer-menu.mjs'
+import {uvPointerRows,uvMenuLeafIds,uvMenuRowEnabled,uvMenuStep,fitUvSubmenu} from './uv-pointer-menu.mjs'
 import {visibleViewport,fitPopup,fitMenuPair} from '../ui-05/add-menu.mjs'
 const emit=defineEmits(['choose','cancel'])
-const session=shallowRef(null),panel=ref(null),layer=ref(null),active=ref(null),subActive=ref(null),sub=ref(false),level=ref(0),subPanel=ref(null),pair=shallowRef(null),pairCandidate=shallowRef(null),bounds=shallowRef(null),position=shallowRef(null)
+const session=shallowRef(null),panel=ref(null),layer=ref(null),active=ref(null),subActive=ref(null),sub=ref(false),level=ref(0),subPanel=ref(null),pair=shallowRef(null),pairCandidate=shallowRef(null),bounds=shallowRef(null),position=shallowRef(null),subNaturalHeight=ref(null)
 let observer=null,generation=0
 const rows=computed(()=>session.value?uvPointerRows:[])
 const subRows=uvPointerRows[0].children
@@ -11,13 +11,16 @@ const fallback=computed(()=>sub.value&&!pair.value)
 const maskStyle=computed(()=>bounds.value?Object.fromEntries(['left','top','width','height'].map(k=>[k,bounds.value[k]+'px'])):{})
 const popupStyle=computed(()=>position.value?{left:(pair.value?.main.x??position.value.x)+'px',top:position.value.y+'px',width:position.value.width+'px',
  maxHeight:position.value.maxHeight+'px'}:{visibility:'hidden'})
-const subStyle=computed(()=>{const f=pair.value;if(!f)return popupStyle.value; return {left:(f.main.x+(f.side==='right'?300:-300))+'px',top:f.main.y+'px',width:'300px',maxHeight:f.main.maxHeight+'px'}})
+const subStyle=computed(()=>{
+ const fit=fitUvSubmenu(pair.value?.main??position.value,pair.value?.side,bounds.value,subNaturalHeight.value)
+ return fit?{left:fit.x+'px',top:fit.y+'px',width:fit.width+'px',maxHeight:fit.maxHeight+'px'}:{visibility:'hidden'}
+})
 function enabled(row){return !!session.value&&uvMenuRowEnabled(row,session.value.allowed)}
 const allowedIds=uvMenuLeafIds()
 function close({restoreFocus=true,commit=false}={}){
  const old=session.value
  if(!old)return false
- session.value=null;sub.value=false;level.value=0;pair.value=null;pairCandidate.value=null;generation++;observer?.disconnect();observer=null
+ session.value=null;sub.value=false;subNaturalHeight.value=null;level.value=0;pair.value=null;pairCandidate.value=null;generation++;observer?.disconnect();observer=null
  window.removeEventListener('blur',interrupt);window.removeEventListener('resize',interrupt);window.removeEventListener('scroll',externalScroll,true)
  document.removeEventListener('focusin',outside,true);document.removeEventListener('pointerdown',outside,true)
  if(restoreFocus&&old.viewport.isConnected)old.viewport.focus({preventScroll:true})
@@ -38,15 +41,22 @@ function openSub(focus=false){
  if(!session.value||!enabled(uvPointerRows[0]))return false
  const current=session.value
  if(!sub.value){
-  pair.value=pairCandidate.value
+  pair.value=pairCandidate.value;subNaturalHeight.value=null
   sub.value=true;subActive.value=uvMenuStep(subRows,current.allowed,null,1)
+  // scrollHeight measures all rows even if the first render is constrained.
+  // Include border thickness to fit the actual border box, not only its text.
+  void nextTick(()=>{
+   if(session.value!==current||!sub.value||!subPanel.value)return
+   const el=subPanel.value
+   subNaturalHeight.value=el.scrollHeight+el.offsetHeight-el.clientHeight
+  })
  }
- if(focus||!pair.value){level.value=1;void nextTick(()=>{if(session.value===current)focusActive()})}
+ if(focus||!pair.value){level.value=1;void nextTick(()=>nextTick(()=>{if(session.value===current&&sub.value)focusActive()}))}
  return true
 }
 function closeSub(focus=false){
  if(!sub.value)return
- sub.value=false;pair.value=null;level.value=0
+ sub.value=false;subNaturalHeight.value=null;pair.value=null;level.value=0
  if(focus)void nextTick(()=>{if(session.value)focusActive()})
 }
 function hover(row,which){
@@ -63,7 +73,7 @@ function openAt({viewport,clientX,clientY,request,allowed,display}={}){
  if(!rect||!contextualRows.length)return false
  bounds.value=rect;position.value=null
  const current={viewport,request,allowed:permitted}
- session.value=current;active.value=uvMenuStep(uvPointerRows,permitted,null,1);sub.value=false;level.value=0;pair.value=null;const ticket=++generation
+ session.value=current;active.value=uvMenuStep(uvPointerRows,permitted,null,1);sub.value=false;subNaturalHeight.value=null;level.value=0;pair.value=null;const ticket=++generation
  window.addEventListener('blur',interrupt);window.addEventListener('resize',interrupt);window.addEventListener('scroll',externalScroll,true)
  document.addEventListener('focusin',outside,true);document.addEventListener('pointerdown',outside,true)
  if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>{const now=visibleViewport(viewport.getBoundingClientRect(),window.innerWidth,window.innerHeight);if(!now||['left','top','width','height'].some(k=>now[k]!==rect[k]))interrupt()});observer.observe(viewport)}

@@ -50,3 +50,18 @@ export function uvMenuStep(rows,allowed,active,step){
  const i=ids.indexOf(active)
  return ids[i<0?(step<0?ids.length-1:0):(i+step+ids.length)%ids.length]
 }
+
+// A submenu is taller than its parent and can use an independently clamped
+// vertical anchor. Before measurement, cap it at the remaining visible space;
+// after measurement, move it up by only what is needed. Both states guarantee
+// a scrolling popup never extends beyond the same clipped canvas bounds.
+export function fitUvSubmenu(main,side,bounds,naturalHeight=null,inset=4){
+ if(!main||!bounds)return null
+ const top=bounds.top+inset,bottom=bounds.bottom-inset,left=bounds.left+inset,right=bounds.right-inset
+ const width=Math.min(main.width,right-left)
+ if(!(bottom>top&&width>0))return null
+ const height=Number.isFinite(naturalHeight)&&naturalHeight>0?Math.min(naturalHeight,bottom-top):0
+ const x=Math.min(Math.max(main.x+(side==='right'?main.width:side==='left'?-main.width:0),left),right-width)
+ const y=Math.min(Math.max(main.y,top),bottom-height)
+ return {x,y,width,maxHeight:bottom-y}
+}
