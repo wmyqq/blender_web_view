@@ -77,10 +77,10 @@ test('compiled Vue exact contextual native enum order, disabled choices, one foc
 })
 test('vertex domain enables native normal and adjacency counts; other entries disabled',async t=>{
  const h=mount(t),req={key:'vertices'}
- assert.ok(h.open(req,['VERT_NORMAL','VERT_FACES','VERT_EDGES','VERT_GROUPS'],{x:180,y:200},'v'));await h.flush()
+ assert.ok(h.open(req,['VERT_NORMAL','VERT_FACES','VERT_GROUPS','VERT_EDGES','VERT_CREASE'],{x:180,y:200},'v'));await h.flush()
  assert.deepEqual(h.rows().map(kind),['VERT_NORMAL','VERT_FACES','VERT_GROUPS','VERT_EDGES','VERT_CREASE','FACE_REGIONS'])
- assert.deepEqual(h.rows().filter(r=>!r.props.disabled).map(kind),['VERT_NORMAL','VERT_FACES','VERT_EDGES']);assert.equal(kind(h.doc.activeElement),'VERT_NORMAL')
- assert.equal(h.a.choose('VERT_GROUPS'),false);assert.equal(h.events.length,0)
+ assert.deepEqual(h.rows().filter(r=>!r.props.disabled).map(kind),['VERT_NORMAL','VERT_FACES','VERT_GROUPS','VERT_EDGES','VERT_CREASE']);assert.equal(kind(h.doc.activeElement),'VERT_NORMAL')
+ assert.equal(h.a.choose('FACE_REGIONS'),false);assert.equal(h.events.length,0)
  h.press('Escape');await h.flush();assert.deepEqual(h.events,[['cancel',req]])
  assert.equal(h.doc.activeElement,h.canvas)
 })

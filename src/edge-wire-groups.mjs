@@ -59,10 +59,13 @@ export function edgeWireGroups(edges,edit,hidden,sharpIds,seamIds,creaseValues,b
 export const NATIVE_EDGE_MARKER_COLORS=Object.freeze({
   seam:0xdb2512,bevel:0x00a5ff,crease:0xcc0099,sharp:0x00ffff
 })
-export function nativeEdgeMarkerGroups(edges,hidden,sharpIds,seamIds,creaseValues,bevelValues){
-  const sharp=new Set(sharpIds),seams=new Set(seamIds)
-  const crease=markerStrengths(creaseValues,edges.length,15,Math.ceil)
-  const bevel=markerStrengths(bevelValues,edges.length,255,Math.trunc)
+export function nativeEdgeMarkerGroups(edges,hidden,sharpIds,seamIds,creaseValues,bevelValues,visibility={}){
+  const sharp=new Set(visibility.sharp===false?[]:sharpIds),seams=new Set(visibility.seam===false?[]:seamIds)
+  // Blender masks the crease data before evaluating the marker priority;
+  // lower-priority sharp can therefore reappear, without changing any
+  // selection or native mesh attribute.
+  const crease=markerStrengths(visibility.crease===false?null:creaseValues,edges.length,15,Math.ceil)
+  const bevel=markerStrengths(visibility.bevel===false?null:bevelValues,edges.length,255,Math.trunc)
   const groups=new Map(),markedIds=new Set()
   edges.forEach((edge,id)=>{
     if(hidden.e.has(id)||edge.some(v=>hidden.v.has(v)))return
