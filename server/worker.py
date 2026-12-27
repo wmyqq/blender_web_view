@@ -5,6 +5,11 @@ import json
 import math
 import os
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-93"))
+try:
+    from smooth_laplacian import apply_smooth_laplacian
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-87"))
 try:
     from sharpness_by_angle import apply_sharpness_by_angle
@@ -7532,6 +7537,10 @@ def execute(p):
                         edge.select_set(True)
                     bm.select_history.add(keep[-1])
                     bpy.context.scene.tool_settings.mesh_select_mode=(False,True,False)
+                elif op == 'smooth_laplacian':
+                    require(mode=='v', '拉普拉斯平滑仅支持顶点选择模式')
+                    require(ob.visible_get() and editable(ob), '此网格无法拉普拉斯平滑')
+                    selected = apply_smooth_laplacian(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
                 elif op == 'smooth_vertices':
                     require(set(data)=={'mode','ids'} and mode=='v', "平滑顶点仅支持顶点选择模式")
                     require(ob.visible_get() and not ob.hide_select and editable(ob), "此网格无法平滑顶点")

@@ -5974,6 +5974,9 @@ function runSmoothVertices(){
   void edit('smooth_vertices',{mode:'v',ids:[...sel.value]})
   return true
 }
+const canSmoothLaplacian=computed(()=>state.value?.smoothLaplacianEnabled===true&&canTopologyPreview.value&&mode.value==='v'&&sel.value.length===mesh.value?.vertices?.length&&sel.value.length>0)
+function runSmoothLaplacian(){if(!canSmoothLaplacian.value||vp?.hasGrab())return false;void edit('smooth_laplacian',{mode:'v',ids:[...sel.value],repeat:1,lambda_factor:.5,lambda_border:.5,use_x:true,use_y:true,use_z:true,preserve_volume:false});return true}
+
 const canPokeFaces=computed(()=>canTopologyPreview.value&&mode.value==='f'&&sel.value.length>0&&sel.value.length<=2000)
 function runPokeFaces(){
   if(!canPokeFaces.value||vp?.hasGrab())return false
@@ -7077,6 +7080,7 @@ const opCatalog=computed(()=>{
   add('clear-sharp','清除锐边',['Clear Sharp','取消锐边'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSharp(false))
   add('shade-smooth-faces','平滑着色',['Shade Smooth','Smooth Faces','面平滑着色'],'网格 › 面',canFaceShading.value,()=>runFaceShading(true))
   add('shade-flat-faces','平直着色',['Shade Flat','Flat Faces','面平直着色'],'网格 › 面',canFaceShading.value,()=>runFaceShading(false))
+  add('smooth-laplacian','拉普拉斯平滑顶点',['Smooth Vertices (Laplacian)','拉普拉斯平滑顶点'],'网格 › 顶点',canSmoothLaplacian.value,runSmoothLaplacian)
   add('smooth-vertices','平滑顶点',['Smooth Vertices','顶点平滑'],'网格 › 顶点',canSmoothVertices.value,runSmoothVertices)
   add('poke-faces','面中心细分',['Poke Faces','Weighted Median'],'网格 › 面',canPokeFaces.value,runPokeFaces)
   add('rotate-edge-cw','顺时针旋转边',['Rotate Edge CW','Edge Rotate Clockwise'],'网格 › 边',canRotateSelectedEdge.value,()=>runRotateSelectedEdge(false))
@@ -8697,12 +8701,12 @@ function runConnectVertexPairs(){
   return true
 }
 const vertexMenuActions=computed(()=>vertexMenuAllowed(vertexMenuScope.value,{bevel:!!vertexBevelEligible.value.scope,
-  connect:canConnectVertexPath.value,slide:canSlideVertex.value,smooth:canSmoothVertices.value,extrude:extrudeVertexMenuAvailable.value,crease:canVertexCrease.value,connectPairs:canConnectVertexPairs.value}))
+  connect:canConnectVertexPath.value,slide:canSlideVertex.value,smooth:canSmoothVertices.value,smoothLaplacian:canSmoothLaplacian.value,extrude:extrudeVertexMenuAvailable.value,crease:canVertexCrease.value,connectPairs:canConnectVertexPairs.value}))
 function vertexMenuModalPresent(){return modePieModalPresent(false,'vertex')||vp?.hasGrab()}
 function cancelVertexMenu(intent){if(vertexMenuRequest.value===intent)vertexMenuRequest.value=null}
 // Connectivity diagnostics are computed lazily only while opening/using the
 // Vertex menu, not on every ordinary edit-mode selection when it is closed.
-watch([vertexMenuScope,vertexBevelEligible,canConnectVertexPath,canSlideVertex,canSmoothVertices,extrudeVertexMenuAvailable,canVertexCrease,canConnectVertexPairs,vertexMenuModalPresent,camera,projection],()=>{
+watch([vertexMenuScope,vertexBevelEligible,canConnectVertexPath,canSlideVertex,canSmoothVertices,canSmoothLaplacian,extrudeVertexMenuAvailable,canVertexCrease,canConnectVertexPairs,vertexMenuModalPresent,camera,projection],()=>{
   const intent=vertexMenuRequest.value
   if(intent&&(vertexMenuModalPresent()||camera.value!==intent.view||projection.value!==intent.projection||
      !sameDeleteScope(intent.scope,vertexMenuScope.value)||intent.allowed.join(',')!==vertexMenuActions.value.join(','))){
@@ -8744,6 +8748,7 @@ async function acceptVertexMenu(kind,intent){
   if(kind==='NEW_EDGE_FACE'){selectedOp('make');return true}
   if(kind==='CONNECT_PATH')return runConnectVertexPath()
   if(kind==='SLIDE')return openSlideVertex()
+  if(kind==='SMOOTH_LAPLACIAN')return runSmoothLaplacian()
   if(kind==='SMOOTH')return runSmoothVertices()
   if(kind==='CREASE')return openVertexCrease()
   if(kind==='CONNECT_PAIRS')return runConnectVertexPairs()
