@@ -99,7 +99,7 @@ export function vertexMenuAllowed(scope,{bevel=false,connect=false,slide=false,s
   !(Array.isArray(m.mirror.axes)&&m.mirror.axes.length===3&&m.mirror.axes.every(a=>a===false)))
  const enabled={EXTRUDE:extrude&&ids.length===1&&mesh.faces.length===0&&mesh.extrudeVertexBlock===null&&Array.isArray(mesh.extrudeVertexCandidates)&&mesh.extrudeVertexCandidates.includes(ids[0])&&adjacent.length<=1&&visibleNeighborhood,BEVEL:bevel,NEW_EDGE_FACE:newEdge,CONNECT_PATH:canPath,
   CREASE:crease===true,CONNECT_PAIRS:connectPairs===true&&connectVertexPairsPreflight(mesh,ids),SLIDE:slide&&visibleNeighborhood&&slideFacesOK&&usableRail,
-  SMOOTH:smooth&&visibleNeighborhood&&hasNonzeroRail&&!clipping,SMOOTH_LAPLACIAN:smoothLaplacian}
+  SMOOTH:smooth&&visibleNeighborhood&&hasNonzeroRail&&!clipping,SMOOTH_LAPLACIAN:smoothLaplacian,BLEND_SHAPE:blendShape}
  return vertexRows.filter(row=>row.route&&enabled[row.kind]).map(row=>row.kind)
 }
 export function canOpenVertexMenu(event,canvas){
