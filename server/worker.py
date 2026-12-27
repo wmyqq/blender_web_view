@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 111362)
+Total output lines: 7663
+
 """Persistent Blender background worker. All coordinates are Blender object-local."""
 import bpy
 import bmesh
@@ -482,6 +485,21 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-24"))
+try:
+    from image_color_space import inspect_image_color_space, set_image_color_space
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-23"))
+try:
+    from image_extension import inspect_image_extension, set_image_extension
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-22"))
+try:
+    from image_interpolation import inspect_image_interpolation, set_image_interpolation
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-21"))
 try:
     from base_color_texture import inspect_base_color_texture, set_base_color_texture, base_color_texture_bytes, _ref as mat21_still
@@ -3762,581 +3780,7 @@ def snapshot(name=None, preview=False):
     tris_reason=("预览状态下不能合并三角面" if preview else
                  tris_to_quads_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT)) if tris_enabled else None
     bridge_edge_loops_enabled=os.environ.get("MODELER_DISABLE_BRIDGE_EDGE_LOOPS")!="1"
-    bridge_edge_loops_reason=bridge_edge_loops_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if bridge_edge_loops_enabled else None
-    subdivide_wire_enabled=os.environ.get("MODELER_DISABLE_SUBDIVIDE_WIRE")!="1"
-    subdivide_wire_reason,subdivide_wire_candidates=subdivide_wire_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if subdivide_wire_enabled else (None,[])
-    subdivide_mesh_enabled=os.environ.get("MODELER_DISABLE_SUBDIVIDE_MESH")!="1"
-    subdivide_mesh_reason=subdivide_mesh_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if subdivide_mesh_enabled else None
-    extrude_vertex_enabled=os.environ.get("MODELER_DISABLE_EXTRUDE_VERTEX")!="1"
-    extrude_vertex_reason,extrude_vertex_candidates=extrude_vertex_state(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview) if extrude_vertex_enabled else (None,[])
-    mesh_too_large = max(sizes(target.data)) > LIMIT or len(target.data.loops) > LIMIT * 4
-    scale_reason="预览状态下不能缩放物体" if preview else object_scale_block(ob)
-    edit_snap_block=edit_cursor_snap_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,view=active_snap_view(),preview=preview)
-    base = {
-        "name": ob.name, "count": sizes(target.data), "editable": not preview and bool(editable(ob)),
-        "meshWriteBlock": mesh_write_block(ob,editable=editable,preview=preview,too_large=mesh_too_large),
-        "gridFillBlock":grid_fill_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "vertexBevelBlock":vertex_bevel_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "shrinkFattenBlock":shrink_reason,
-        "shrinkFattenRange":shrink_range,
-        "bisectBlock":bisect_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "planarizeFacesBlock":planarize_faces_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "splitNonplanarBlock":split_nonplanar_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "degenerateDissolveBlock":degenerate_reason,
-        "degenerateDissolveThreshold":degenerate_candidates,
-        "solidifyFacesBlock":solidify_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "outsetBlock":outset_reason,"outsetThickness":outset_thickness,
-        "individualExtrudeBlock":individual_extrude_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "individualInsetBlock":individual_inset_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "extrudeNormalsBlock":extrude_normals_reason,"extrudeNormalsDistance":extrude_normals_distance,
-        "deleteLooseBlock":delete_loose_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "spinWireBlock":spin_wire_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "collapseWireBlock":collapse_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "deleteEdgeLoopBlock":delete_loop_reason, "deleteEdgeLoopCandidates":delete_loop_candidates,
-        **({"trisToQuadsBlock":tris_reason} if tris_enabled else {}),
-        **({"bridgeEdgeLoopsBlock":bridge_edge_loops_reason} if bridge_edge_loops_enabled else {}),
-        **({"subdivideWireBlock":subdivide_wire_reason,"subdivideWireCandidates":subdivide_wire_candidates} if subdivide_wire_enabled else {}),
-        **({"subdivideMeshBlock":subdivide_mesh_reason} if subdivide_mesh_enabled else {}),
-        **({"extrudeVertexBlock":extrude_vertex_reason,"extrudeVertexCandidates":extrude_vertex_candidates} if extrude_vertex_enabled else {}),
-        "proportionalMoveBlock":proportional_move_block(ob,editable=editable,selectable=ob.name in selectable_objects,limit=LIMIT,preview=preview),
-        "editSnapCursorBlock":edit_snap_block,
-        "editGridSnapNeedsMove":edit_grid_snap_flags(ob,grid_step,edit_snap_block),
-        "knifeBlock":knife_reason,
-        "knifePathBlock":knife_reason,
-        "knifeFoldedPathBlock":knife_reason,
-        "meshUsers":ob.data.users-int(ob.data.use_fake_user),
-        "sharedObjectTransform":not preview and shared_transform_allowed(ob),
-        "matrix": [x for row in target.matrix_world for x in row],
-        "position": list(ob.location), "scale": list(ob.scale), "dimensions":dimension_display,
-        "dimensionsEditBlock": dimensions_edit_block(ob,dimension_display) if not preview else "预览状态下不能写入尺寸",
-        "transformLocks":{"position":list(ob.lock_location),"rotation":list(ob.lock_rotation),"scale":list(ob.lock_scale)},
-        "objectHidden":ob.hide_get(),
-        "objectGrabBlock":object_grab_block(ob) if not preview else "预览状态下不能移动物体",
-        "objectRotateBlock":object_rotate_block(ob) if not preview else "预览状态下不能旋转物体",
-        "objectScaleBlock":scale_reason,
-        "objectScaleAxes":object_scale_axis_map(ob) if scale_reason is None else {},
-        "rotation": [math.degrees(x) for x in ob.rotation_euler]
-                    if ob.rotation_mode not in {'QUATERNION','AXIS_ANGLE'} else None,
-        "mirror": any(m.type == "MIRROR" for m in ob.modifiers),
-        "vertexGroupInfo": ({"groups":[],"block":"预览状态下不能编辑顶点组"} if preview else vertex_group_state(ob,LIMIT)),
-        "uvInfo": ({"maps":[],"active":None,"block":"预览帧不读取原始 UV 图层"} if preview else uv_metadata(ob,LIMIT*4)),
-        "materialSlotBindBlock": material_bind_block,
-        "materialSlotCreateBindBlock": material_create_bind_block,
-        "materialSlotEmptyAddBlock": material_slot_empty_add_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview),
-        "materialSlotLinkModeBlock": ("预览帧不可切换材质链接模式" if preview else material_slot_link_mode_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,full=True)),
-        "materialSlotMoveBlock": material_slot_move_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview),
-        "materialSlotRenameBlock": ("预览帧不可重命名材质" if preview else material_slot_rename_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info)),
-        "materialSlotRemoveBlock": material_slot_remove_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview,full=True),
-        "materialSlotAttachBlock": material_slot_attach_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview),
-        "materialSlotSelectionBlock": material_slot_faces_block(ob,limit=LIMIT,preview=preview),
-        "materialSlotColorBlock": ("预览帧不可修改材质颜色" if preview else material_slot_color_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info)),
-        "materialSlotCreateBlock": ("预览帧不可新建材质" if preview else material_slot_create_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info)),
-        "materialSlotAssignBlock": ("预览帧不可分配面材质" if preview else material_slot_assign_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info)),
-        "materialSlotActivateBlock": ("预览帧不可切换活动材质槽" if preview else material_slot_activate_block(ob,material_slot_state=material_slot_state,state=material_slot_info)),
-        "materialSlotInfo": material_slot_info,
-        "uvResetBlock": ("预览帧不可重置 UV" if preview else uv_reset_block(ob,LIMIT,uv_metadata=uv_metadata)),
-        "uvPinBlock": ("预览帧不可设置 UV 固定点" if preview else uv_pin_block(ob,LIMIT,uv_metadata=uv_metadata)),
-        "uvRenameBlock": ("预览帧不可重命名 UV 图层" if preview else uv_rename_block(ob,LIMIT,uv_metadata=uv_metadata)),
-        "uvAverageBlock": ("预览帧不可统一活动 UV 岛比例" if preview else uv_average_block(ob,LIMIT,uv_metadata=uv_metadata)),
-        "uvPackBlock": ("预览帧不可打包活动 UV" if preview else uv_pack_block(ob,LIMIT,uv_metadata=uv_metadata)),
-        "uvActivateBlock": ("预览帧不可切换活动 UV" if preview else uv_activate_block(ob,LIMIT,uv_metadata=uv_metadata)),
-        "uvRoleInfo": ({"render":None,"clone":None} if preview else uv_layer_roles(ob,LIMIT,uv_metadata=uv_metadata)),
-        "uvCreateBlock": ("预览帧不可新建 UV 图层" if preview else uv_create_block(ob,LIMIT,uv_metadata=uv_metadata)),
-        "uvSmartProjectBlock": ("预览帧不可智能投影" if preview else smart_project_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
-        "uvSmartProjectLimit": LIMIT,
-        "uvUnwrapBlock": ("预览帧不可展开 UV" if preview else uv_unwrap_block(ob,LIMIT,uv_metadata=uv_metadata)),
-        "nativeProjectionBlock": ("预览帧不可原生投影 UV" if preview else native_projection_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
-        "nativeProjectionLimit": LIMIT,
-        "lightmapPackBlock": ("预览帧不可光照贴图打包" if preview else lightmap_pack_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
-        "lightmapPackLimit": LIMIT,
-        "followActiveQuadsBlock": ("预览帧不可沿活动四边面展开" if preview else follow_active_quads_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
-        "followActiveQuadsLimit": LIMIT,
-        "projectFromViewBlock": ("预览帧不可从视角投影 UV" if preview else project_from_view_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
-        "projectFromViewLimit": LIMIT,
-        "uvTransformBlock": ("预览帧不可编辑 UV" if preview else uv_transform_block(ob,LIMIT,uv_metadata=uv_metadata,uv_tools=uv_tools)),
-        "modifierStackOrderBlock": ("预览状态下不能调整修改器" if preview else modifier_reorder_block(
-            ob, LIMIT, max_count=ARRAY_MAX_COUNT, max_levels=SUBDIVISION_MAX_LEVELS,
-            subdivide=subdivided_upper_bound)),
-        "modifiers": [m.type for m in ob.modifiers],
-        "modifierInfo": [
-            {"name": m.name, "kind": m.type,
-             "showViewport":bool(m.show_viewport),"showRender":bool(m.show_render),
-             "solver":m.solver if m.type=='BOOLEAN' else None,
-             "operation": m.operation if m.type == 'BOOLEAN' else None,
-             "operand": m.object.name if m.type == 'BOOLEAN' and m.object else None,
-             "mirror":mirror_settings(m) if m.type=='MIRROR' else None,
-             **({"solidify": {"thickness":m.thickness,"offset":m.offset,"rim":bool(m.use_rim)}}
-                if m.type=='SOLIDIFY' else {}),
-             **({"bevel": {"width":m.width_pct if m.offset_type=='PERCENT' else m.width,
-                          "segments":m.segments,"clampOverlap":bool(m.use_clamp_overlap),
-                          "offsetType":m.offset_type,"limitMethod":m.limit_method,
-                          "vertexGroup":m.vertex_group,"invertVertexGroup":bool(m.invert_vertex_group),
-                          "angleLimit":max(0.0,min(180.0,math.degrees(m.angle_limit))),
-                          "affect":m.affect,"edgeWeight":m.edge_weight,"vertexWeight":m.vertex_weight,
-                          "profileType":m.profile_type,"profile":m.profile,"hardenNormals":bool(m.harden_normals),
-                          "markSeam":bool(m.mark_seam),"markSharp":bool(m.mark_sharp)}}
-                if m.type=='BEVEL' else {}),
-             **({"array": {"fitType":m.fit_type,"count":m.count,"useRelativeOffset":bool(m.use_relative_offset),
-                          "relativeOffset":list(m.relative_offset_displace),"useConstantOffset":bool(m.use_constant_offset),
-                          "constantOffset":list(m.constant_offset_displace)}}
-                if m.type=='ARRAY' else {}),
-             **({"subdivision": {"algorithm":m.subdivision_type,"levels":m.levels,
-                                 "renderLevels":m.render_levels}}
-                if m.type=='SUBSURF' else {}),
-             **({"triangulate": {"quadMethod":m.quad_method,"ngonMethod":m.ngon_method,
-                                "minVertices":m.min_vertices}}
-                if m.type=='TRIANGULATE' else {}),
-             **({'weld':{'mode':m.mode,'mergeThreshold':m.merge_threshold}} if m.type=='WELD' else {}),
-             **({'planarDecimate':{'angleDegrees':min(180,round(math.degrees(m.angle_limit),5)),
-                                    'allBoundaries':m.use_dissolve_boundaries,
-                                    'delimit':sorted(m.delimit)}}
-                if m.type=='DECIMATE' and m.decimate_type=='DISSOLVE' else {}),
-             **({'edgeSplit':{'angleDegrees':min(180, round(math.degrees(m.split_angle), 5)),
-                              'useAngle':m.use_edge_angle,'useSharp':m.use_edge_sharp}} if m.type=='EDGE_SPLIT' else {})}
-            for m in ob.modifiers
-        ],
-        "evaluated": None,
-        **({"planarDecimatePreviewBlock":planar_decimate_block} if planar_decimate_block else {}),
-        **({"arrayPreviewBlock":array_block} if array_block else {}),
-        **({"subdivisionPreviewBlock":subdivision_block} if subdivision_block else {}),
-        **({"triangulatePreviewBlock":triangulate_block} if triangulate_block else {}),
-        **({"weldPreviewBlock":weld_block} if weld_block else {}),
-        **({"edgeSplitPreviewBlock":edge_split_block} if edge_split_block else {}),
-    }
-    base["materialColors"] = active_colors
-    if mesh_too_large:
-        base["tooLarge"] = True
-    else:
-        from mathutils import Matrix
-        base.update(display_bits(target.data))
-        if os.environ.get("MODELER_DISABLE_MATERIAL_TEXTURES")!="1" and not preview:
-            base["materialTextures"]=material_texture_snapshot(ob,displayed=target.data)
-        if base["editable"]:
-            base.update(visible_mesh_diagnostics(target.data))
-            base["sharpEdges"] = [e.index for e in target.data.edges if e.use_edge_sharp]
-            base["seamEdges"] = [e.index for e in target.data.edges if e.use_seam]
-            base["edgeCreases"] = native_edge_marker_values(target.data, 'crease_edge')
-            base["vertexCreases"] = native_vertex_crease_values(target.data)
-            base["edgeBevelWeights"] = native_edge_marker_values(target.data, 'bevel_weight_edge')
-            if not preview:
-                base["faceNormalVectors"] = native_face_normal_vectors(target.data)
-                base["vertexNormalVectors"] = native_vertex_normal_vectors(target.data)
-                base["splitNormalVectors"] = native_split_normal_vectors(target.data)
-                try:
-                    measure_view = active_snap_view()
-                    measure_grid = float(measure_view[0].spaces.active.overlay.grid_scale) if measure_view else 1.0
-                except (AttributeError, ReferenceError, RuntimeError, TypeError, ValueError):
-                    measure_grid = 1.0
-                base["edgeMeasureOverlay"] = read_edge_measurement(target.data, target.matrix_world,
-                    units, measure_grid, bpy.utils.units.to_string)
-                base["faceAreaOverlay"] = read_face_measurement(target.data, target.matrix_world,
-                    units, measure_grid, bpy.utils.units.to_string)
-                base["edgeAngleOverlay"] = read_edge_angle_measurement(target.data, target.matrix_world, units)
-                base["faceAngleOverlay"] = read_face_angle_measurement(target.data, target.matrix_world, units)
-                base["elementIndexOverlay"] = native_element_indices(target.data)
-            # Map identical resolved materials to the same transient ordinal.
-            # Native FACE_MATERIAL reads the mesh material array, not object overrides.
-            # No pointer is serialized.
-            ordinal = {}
-            slot_keys = []
-            for material in target.data.materials:
-                slot_keys.append(None if material is None else
-                                 ordinal.setdefault(material.as_pointer(), len(ordinal)))
-            base["faceMaterialKeys"] = [slot_keys[p.material_index] if
-                                       0 <= p.material_index < len(slot_keys) else None
-                                       for p in target.data.polygons]
-        # Evaluate small modeling modifiers only, to avoid evaluating arbitrary heavy pipelines.
-        extended_modifier_stack=any(m.type in {'SOLIDIFY','BEVEL'} for m in ob.modifiers)
-        arrays_active=any(m.type == 'ARRAY' and m.show_viewport for m in ob.modifiers)
-        subdivision_active=any(m.type == 'SUBSURF' and m.show_viewport for m in ob.modifiers)
-        planar_decimate_active=any(m.type=='DECIMATE' and m.decimate_type=='DISSOLVE' and m.show_viewport for m in ob.modifiers)
-        edge_split_active=any(m.type == 'EDGE_SPLIT' and m.show_viewport for m in ob.modifiers)
-        weld_active=any(m.type == 'WELD' and m.show_viewport for m in ob.modifiers)
-        triangulate_active=any(m.type == 'TRIANGULATE' and m.show_viewport for m in ob.modifiers)
-        if not preview and ob.modifiers and not (array_block or subdivision_block or triangulate_block or weld_block or edge_split_block or planar_decimate_block) and (arrays_active or subdivision_active or triangulate_active or weld_active or edge_split_active or planar_decimate_active or all(
-                (not m.show_viewport and (extended_modifier_stack or m.type in {'ARRAY','SUBSURF'})) or
-                m.type in {'MIRROR','BOOLEAN','SOLIDIFY','BEVEL'} for m in ob.modifiers)):
-            ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
-            solved_mesh=ev.data
-            if max(sizes(solved_mesh)) <= LIMIT and len(solved_mesh.loops) <= LIMIT * 4:
-                data = display_bits(solved_mesh)
-                data["surfaceSource"]="EVALUATED"
-                solved_colors=snapshot_evaluated_colors(ob,ev,solved_mesh,color_budget)
-                if solved_colors is not None:
-                    data["materialColors"]=solved_colors
-                if os.environ.get("MODELER_DISABLE_MATERIAL_TEXTURES")!="1":
-                    data["materialTextures"]=material_texture_snapshot(ob,evaluated=ev,displayed=solved_mesh)
-                base["evaluated"] = data
-    result["mesh"] = base
-    result["context"] = snapshot_context(ob,preview,dg,color_budget)
-    return result
-
-def active(ob):
-    bpy.context.view_layer.objects.active = ob
-    ob.select_set(True)
-
-def save(path):
-    bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=path, compress=True, relative_remap=True)
-    require(os.path.getsize(path) > 0, "Blender 未生成存档")
-
-FILL=('NGON','TRIFAN','NOTHING')
-def numeric(raw, low, high, whole=False):
-    require(type(raw) in (int,float) and math.isfinite(raw) and low<=raw<=high and
-            (not whole or type(raw) is int),"基本几何参数超出允许范围")
-    return raw
-
-def build_primitive(data):
-    kind=data.get('kind')
-    specs={
-        'cube':('cube',{'size':(2,.0001,1000)}),
-        'plane':('plane',{'size':(2,.0001,1000)}),
-        'circle':('circle',{'vertices':(32,3,256),'radius':(1.,.0001,1000),'fill_type':('NOTHING',FILL)}),
-        'grid':('grid',{'x_subdivisions':(10,2,64),'y_subdivisions':(10,2,64),'size':(2,.0001,1000)}),
-        'uv_sphere':('uv_sphere',{'segments':(32,3,96),'ring_count':(16,3,64),'radius':(1.,.0001,1000)}),
-        'ico_sphere':('ico_sphere',{'subdivisions':(2,1,5),'radius':(1.,.0001,1000)}),
-        'cylinder':('cylinder',{'vertices':(32,3,256),'radius':(1.,.0001,1000),'depth':(2,.0001,1000),'end_fill_type':('NGON',FILL)}),
-        'cone':('cone',{'vertices':(32,3,256),'radius1':(1.,0,1000),'radius2':(0.,0,1000),'depth':(2,.0001,1000),'end_fill_type':('NGON',FILL)}),
-        'monkey':('monkey',{'size':(2,.0001,1000)}),
-        'torus':('torus',{'major_segments':(48,3,96),'minor_segments':(12,3,64),'major_radius':(1.,.0001,1000),'minor_radius':(.25,.0001,1000)}),
-    }
-    require(isinstance(kind,str) and kind in specs,"不支持的基本几何体")
-    prop, schema=specs[kind]
-    raw=data.get('params',{})
-    require(isinstance(raw,dict),"几何参数名无效")
-    box=kind=='cube' and bool(set(raw)&{'width','depth','height'})
-    if box:
-        require(data.get('geometryMode','object')=='object' or data.get('geometryMode')=='edit' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_EDIT_BOX_PLACEMENT,
-                "独立宽深高需要物体模式或已验证的编辑拖放")
-        schema={axis:(2,.0001,1000) for axis in ('width','depth','height')}
-        require(set(schema)<=set(raw),"独立宽深高必须同时提供")
-    require(set(raw)<=set(schema)|{'uv'},"几何参数名无效")
-    options={}
-    for key,spec in schema.items():
-        default=spec[0]
-        val=raw.get(key,default)
-        if len(spec)==2:require(val in spec[1],"封口类型无效")
-        else:val=numeric(val,spec[1],spec[2],
-                         key in {'vertices','segments','ring_count','subdivisions','x_subdivisions','y_subdivisions','major_segments','minor_segments'})
-        options[key]=val
-    if kind=='cone':require(options['radius1']>0 or options['radius2']>0,"圆锥两端不能同时为零")
-    make_uv=raw.get('uv',True)
-    require(type(make_uv) is bool,"UV 选项无效")
-    pos=coords(data.get('at',list(bpy.context.scene.cursor.location)))
-    rot=coords(data.get('rotation',[0,0,0]))
-    fn=getattr(bpy.ops.mesh,'primitive_'+prop+'_add')
-    # Native cube scale is applied to mesh geometry by primitive_cube_add,
-    # with unit Object scale. Preserve explicit dimensions for F9.
-    native_options={'size':2,'scale':tuple(options[k]/2 for k in ('width','depth','height'))} if box else options
-    # Native VIEW3D_OT_interactive_add supplies radius=1 and uniform
-    # placement scale for UV Spheres. Preserve that exact native path for
-    # the new certified cardinal markers, without changing legacy Add.
-    if kind=='uv_sphere' and isinstance(data.get('placement'),str) and (data['placement'] in CARDINAL_OBJECT_UV_SPHERE_PLACEMENT or data['placement'] in CARDINAL_EDIT_UV_SPHERE_PLACEMENT):
-        native_options={**options,'radius':1,'scale':(options['radius'],)*3}
-    # Native modal fixed cylinder likewise uses radius=1, depth=2 and
-    # uniform placement scale=physical radius. Keep the existing history
-    # parameters and all legacy primitive calls unchanged.
-    if kind=='cylinder' and isinstance(data.get('placement'),str) and (data['placement'] in CARDINAL_OBJECT_CYLINDER_PLACEMENT or data['placement'] in CARDINAL_EDIT_CYLINDER_PLACEMENT):
-        native_options={**options,'radius':1,'depth':2,'scale':(options['radius'],)*3}
-    if kind=='cylinder' and isinstance(data.get('placement'),str) and (data['placement'] in CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT or data['placement'] in CARDINAL_EDIT_CYLINDER_DEPTH_PLACEMENT):
-        native_options={**options,'radius':1,'depth':2,'scale':(options['radius'],options['radius'],options['depth']/2)}
-
-    # Native interactive cone uses radius1=1, radius2=0, depth=2 and
-    # uniform scale; store the explicit physical parameter values in history.
-    if kind=='cone' and isinstance(data.get('placement'),str) and (data['placement'] in CARDINAL_OBJECT_CONE_PLACEMENT or data['placement'] in CARDINAL_EDIT_CONE_PLACEMENT):
-        native_options={**options,'radius1':1,'radius2':0,'depth':2,'scale':(options['radius1'],)*3}
-    if kind=='cone' and isinstance(data.get('placement'),str) and (data['placement'] in CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT or data['placement'] in CARDINAL_EDIT_CONE_DEPTH_PLACEMENT):
-        native_options={**options,'radius1':1,'radius2':0,'depth':2,'scale':(options['radius1'],options['radius1'],options['depth']/2)}
-
-    # Native interactive Ico Sphere uses radius=1 and the placement scale.
-    # The explicit physical radius remains in history.
-    if kind=='ico_sphere' and isinstance(data.get('placement'),str) and (data['placement'] in CARDINAL_OBJECT_ICO_SPHERE_PLACEMENT or data['placement'] in CARDINAL_EDIT_ICO_SPHERE_PLACEMENT):
-        native_options={**options,'radius':1,'scale':(options['radius'],)*3}
-    # Native placement is size 2 with uniform placement scale. The
-    # cardinal edit path keeps its explicit physical size in history.
-    if kind=='cube' and isinstance(data.get('placement'),str) and data['placement'] in CARDINAL_EDIT_CUBE_PLACEMENT:
-        native_options={'size':2,'scale':(options['size']/2,)*3}
-    status=fn(location=pos,rotation=tuple(math.radians(v) for v in rot),
-              **native_options,**{('generate_uvs' if kind=='torus' else 'calc_uvs'):make_uv})
-    require('FINISHED' in status,"Blender 未创建几何体")
-    ob=bpy.context.object
-    require(max(sizes(ob.data))<=LIMIT,"几何数据超过编辑上限")
-    return ob, {"kind":kind,"params":{**options,"uv":make_uv},"at":list(pos),"rotation":list(rot)}
-
-# Native automatic global plane-axis choices and towards-view orientation.
-# Front +Z,-X,-Y; right +Y,+Z,+X; back +Z,+X,+Y; left +Y,-Z,-X; bottom +X,-Y,-Z.
-CARDINAL_OBJECT_CUBE_PLACEMENT={
-    'FRONT_ORTHO_OBJECT_CUBE':('前视',1,-1,[90,-90,0],((0,-1,0),(0,0,-1),(1,0,0))),
-    'RIGHT_ORTHO_OBJECT_CUBE':('右视',0,1,[90,0,90],((0,0,1),(1,0,0),(0,1,0))),
-    'BACK_ORTHO_OBJECT_CUBE':('后视',1,1,[-90,-90,0],((0,1,0),(0,0,1),(1,0,0))),
-    'LEFT_ORTHO_OBJECT_CUBE':('左视',0,-1,[-90,0,90],((0,0,-1),(1,0,0),(0,-1,0))),
-    'BOTTOM_ORTHO_OBJECT_CUBE':('底视',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
-}
-
-def validate_cardinal_ortho_object_cube(data):
-    label,axis,sign,rotation,_=CARDINAL_OBJECT_CUBE_PLACEMENT[data['placement']]
-    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
-            data.get('kind')=='cube' and data.get('geometryMode')=='object' and data.get('selectMode') in {'v','e','f'} and
-            data.get('rotation')==rotation,f"{label}正交固定立方体参数无效")
-    params=data.get('params')
-    require(isinstance(params,dict) and set(params)=={'size','uv'} and params.get('uv') is True,
-            f"{label}正交仅支持固定正方体及原生 UV")
-    half=numeric(params['size'],.0001,1000)/2
-    position=coords(data.get('at'))
-    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*half,0,0)).x
-    axis_name='XYZ'[axis]
-    direction=('+' if sign>0 else '−')+axis_name
-    require(position[axis]==expected,f"{label}正交固定立方体必须从原生游标 {axis_name} 朝 {direction} 放置")
-    require(all(abs(v)+half<=10000 and Vector((v-half,0,0)).x!=Vector((v+half,0,0)).x for v in position),
-            f"{label}正交立方体超出有效世界范围")
-
-def verify_cardinal_ortho_object_cube(ob,data):
-    label,_,_,_,basis_rows=CARDINAL_OBJECT_CUBE_PLACEMENT[data['placement']]
-    require(tuple(sizes(ob.data))==(8,12,6) and ob.data.uv_layers.active is not None and
-            tuple(ob.scale)==(1,1,1),f"原生{label}立方体几何或 UV 无效")
-    bpy.context.view_layer.update()
-    basis=Matrix(basis_rows)
-    require(all(abs(ob.matrix_world[r][c]-basis[r][c])<=2e-6 for r in range(3) for c in range(3)),
-            f"原生{label}立方体朝向不符合放置")
-    center=coords(data['at'])
-    size=float(data['params']['size'])
-    tolerance=min(size*.01,max(4e-6,size*4e-6,max(abs(v) for v in center)*4e-6))
-    from itertools import product
-    corners=[tuple(float(center[k])+sign[k]*size/2 for k in range(3)) for sign in product((-1,1),repeat=3)]
-    points=[tuple(ob.matrix_world@v.co) for v in ob.data.vertices]
-    nearest=[min((math.dist(p,q),i) for i,q in enumerate(corners)) for p in points]
-    require(len({i for _,i in nearest})==8 and all(error<=tolerance for error,_ in nearest),
-            f"原生{label}立方体世界角点不符合放置")
-
-# Independent rectangular placements use the authenticated cardinal
-# basis; dimensions are native local X,Y,Z and reordered to world axes.
-CARDINAL_OBJECT_BOX_PLACEMENT={
-    # Top-view away-depth uses flipped native local Y/Z, not negative size.
-    'TOP_ORTHO_OBJECT_BOX_AWAY':(('顶视远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),('width','depth','height')),
-    'TOP_ORTHO_OBJECT_BOX_CENTER_DEPTH':(('顶视居中',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),('width','depth','height')),
-    'TOP_ORTHO_OBJECT_BOX_CENTER_AWAY':(('顶视居中远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),('width','depth','height')),
-    'TOP_ORTHO_OBJECT_BOX_FIXED_DEPTH':(('顶视定比',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),('width','depth','height')),
-    'TOP_ORTHO_OBJECT_BOX_FIXED_AWAY':(('顶视定比远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),('width','depth','height')),
-    'TOP_ORTHO_OBJECT_BOX_FIXED_CENTER_DEPTH':(('顶视居中定比',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),('width','depth','height')),
-    'TOP_ORTHO_OBJECT_BOX_FIXED_CENTER_AWAY':(('顶视居中定比远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),('width','depth','height')),
-    'FRONT_ORTHO_OBJECT_BOX':(CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],('depth','height','width')),
-    'RIGHT_ORTHO_OBJECT_BOX':(CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],('height','width','depth')),
-    'BACK_ORTHO_OBJECT_BOX':(CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],('depth','height','width')),
-    'LEFT_ORTHO_OBJECT_BOX':(CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],('height','width','depth')),
-    'BOTTOM_ORTHO_OBJECT_BOX':(CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],('width','depth','height')),
-}
-
-# Opposite-view basis implements the native local Y/Z flip.
-CARDINAL_OBJECT_BOX_PLACEMENT.update({
-    'FRONT_ORTHO_OBJECT_BOX_AWAY':(CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],('depth','height','width')),
-    'RIGHT_ORTHO_OBJECT_BOX_AWAY':(CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],('height','width','depth')),
-    'BACK_ORTHO_OBJECT_BOX_AWAY':(CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],('depth','height','width')),
-    'LEFT_ORTHO_OBJECT_BOX_AWAY':(CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],('height','width','depth')),
-    'BOTTOM_ORTHO_OBJECT_BOX_AWAY':(('底视远向',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),('width','depth','height')),
-})
-# The canonical +/- bases already exist. Add only modifier-specific markers;
-# geometry and local size ordering remain those of the prevalidated basis.
-for _view, _label in (('FRONT','前视'),('RIGHT','右视'),('BACK','后视'),('LEFT','左视'),('BOTTOM','底视')):
-    _base=_view+'_ORTHO_OBJECT_BOX'
-    for _kind in ('CENTER','FIXED','FIXED_CENTER'):
-        for _away in (False,True):
-            _basis,_keys=CARDINAL_OBJECT_BOX_PLACEMENT[_base+('_AWAY' if _away else '')]
-            _name=_base+'_'+_kind+('_AWAY' if _away else '_DEPTH')
-            _tag={'CENTER':'居中','FIXED':'定比','FIXED_CENTER':'居中定比'}[_kind]
-            CARDINAL_OBJECT_BOX_PLACEMENT[_name]=((_label+_tag+('远向' if _away else ''),*_basis[1:]),_keys)
-CARDINAL_OBJECT_BOX_CENTERED={m for m in CARDINAL_OBJECT_BOX_PLACEMENT if m.endswith(('_CENTER_DEPTH','_CENTER_AWAY'))}
-CARDINAL_OBJECT_BOX_FIXED={m for m in CARDINAL_OBJECT_BOX_PLACEMENT if m.endswith(('_FIXED_DEPTH','_FIXED_AWAY','_FIXED_CENTER_DEPTH','_FIXED_CENTER_AWAY'))}
-
-def validate_cardinal_ortho_object_box(data):
-    (label,axis,sign,rotation,_),world_keys=CARDINAL_OBJECT_BOX_PLACEMENT[data['placement']]
-    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
-            data.get('kind')=='cube' and data.get('geometryMode')=='object' and data.get('selectMode') in {'v','e','f'} and
-            data.get('rotation')==rotation,f"{label}正交长方体参数无效")
-    params=data.get('params')
-    require(isinstance(params,dict) and set(params)=={'width','depth','height','uv'} and params.get('uv') is True,
-            f"{label}正交长方体需要独立局部 XYZ 尺寸及原生 UV")
-    half=[numeric(params[k],.0001,1000)/2 for k in world_keys]
-    if data['placement'] in CARDINAL_OBJECT_BOX_FIXED:
-        require(params['height']==max(params['width'],params['depth']),"固定比例深度必须等于底面最大尺寸")
-    position=coords(data.get('at'))
-    centered=data['placement'] in CARDINAL_OBJECT_BOX_CENTERED
-    expected=Vector((bpy.context.scene.cursor.location[axis]+(0 if centered else sign*half[axis]),0,0)).x
-    require(position[axis]==expected,f"{label}正交居中长方体的中心必须是原生游标平面" if centered else f"{label}正交长方体必须从原生游标 {'XYZ'[axis]} 朝 {('+' if sign>0 else '−')+'XYZ'[axis]} 放置")
-    require(all(abs(v)+h<=10000 and Vector((v-h,0,0)).x!=Vector((v+h,0,0)).x for v,h in zip(position,half)),
-            f"{label}正交长方体超出有效世界范围")
-
-def verify_cardinal_ortho_object_box(ob,data):
-    (label,_,_,_,basis_rows),world_keys=CARDINAL_OBJECT_BOX_PLACEMENT[data['placement']]
-    require(tuple(sizes(ob.data))==(8,12,6) and ob.data.uv_layers.active is not None and tuple(ob.scale)==(1,1,1),
-            f"原生{label}长方体几何或 UV 无效")
-    bpy.context.view_layer.update()
-    basis=Matrix(basis_rows)
-    require(all(abs(ob.matrix_world[r][c]-basis[r][c])<=2e-6 for r in range(3) for c in range(3)),
-            f"原生{label}长方体朝向不符合放置")
-    center=coords(data['at'])
-    p=data['params'];dims=[float(p[k]) for k in world_keys]
-    tolerance=min(min(dims)*.01,max(4e-6,max(dims)*4e-6,max(abs(v) for v in center)*4e-6))
-    from itertools import product
-    corners=[tuple(float(center[k])+sign[k]*dims[k]/2 for k in range(3)) for sign in product((-1,1),repeat=3)]
-    points=[tuple(ob.matrix_world@v.co) for v in ob.data.vertices]
-    nearest=[min((math.dist(p,q),i) for i,q in enumerate(corners)) for p in points]
-    require(len({i for _,i in nearest})==8 and all(error<=tolerance for error,_ in nearest),
-            f"原生{label}长方体世界角点不符合放置")
-
-# Only these five non-top UV Sphere pointer placements are enabled. Use
-# exactly the corresponding certified native cardinal orientations.
-CARDINAL_OBJECT_UV_SPHERE_PLACEMENT={
-    'FRONT_ORTHO_OBJECT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
-    'RIGHT_ORTHO_OBJECT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
-    'BACK_ORTHO_OBJECT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
-    'LEFT_ORTHO_OBJECT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
-    'BOTTOM_ORTHO_OBJECT_UV_SPHERE':CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],
-}
-
-def validate_cardinal_ortho_object_uv_sphere(data):
-    label,axis,sign,rotation,_=CARDINAL_OBJECT_UV_SPHERE_PLACEMENT[data['placement']]
-    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
-            data.get('kind')=='uv_sphere' and data.get('geometryMode')=='object' and data.get('selectMode') in {'v','e','f'} and
-            data.get('rotation')==rotation,f"{label}正交固定 UV 球体参数无效")
-    params=data.get('params')
-    require(isinstance(params,dict) and set(params)=={'radius','segments','ring_count','uv'} and
-            type(params['segments']) is int and params['segments']==32 and type(params['ring_count']) is int and params['ring_count']==16 and
-            params.get('uv') is True,f"{label}正交 UV 球体仅支持固定 32×16 分段及原生 UV")
-    radius=numeric(params['radius'],.0001,1000)
-    position=coords(data.get('at'))
-    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*radius,0,0)).x
-    axis_name='XYZ'[axis]
-    direction=('+' if sign>0 else '−')+axis_name
-    require(position[axis]==expected,f"{label}正交 UV 球体必须从原生游标 {axis_name} 朝 {direction} 放置")
-    require(all(abs(v)+radius<=10000 and Vector((v-radius,0,0)).x!=Vector((v+radius,0,0)).x for v in position),
-            f"{label}正交 UV 球体超出有效世界范围")
-
-def verify_cardinal_ortho_object_uv_sphere(ob,data):
-    label,axis,_,_,basis_rows=CARDINAL_OBJECT_UV_SPHERE_PLACEMENT[data['placement']]
-    require(tuple(sizes(ob.data))==(482,992,512) and ob.data.uv_layers.active is not None and
-            tuple(ob.scale)==(1,1,1),f"原生{label} UV 球体几何或 UV 无效")
-    bpy.context.view_layer.update()
-    basis=Matrix(basis_rows)
-    require(all(abs(ob.matrix_world[r][c]-basis[r][c])<=2e-6 for r in range(3) for c in range(3)),
-            f"原生{label} UV 球体朝向不符合放置")
-    center=coords(data['at'])
-    radius=float(data['params']['radius'])
-    tolerance=min(radius*.01,max(4e-6,radius*4e-6,max(abs(v) for v in center)*4e-6))
-    points=[tuple(ob.matrix_world@v.co) for v in ob.data.vertices]
-    poles=[tuple(float(center[k])+(sign*radius if k==axis else 0) for k in range(3)) for sign in (-1,1)]
-    require(len(set(points))==482 and all(abs(math.dist(p,center)-radius)<=tolerance for p in points) and
-            all(sum(math.dist(p,q)<=tolerance for p in points)==1 for q in poles) and
-            all(abs(min(p[k] for p in points)-(float(center[k])-radius))<=tolerance and
-                abs(max(p[k] for p in points)-(float(center[k])+radius))<=tolerance for k in range(3)),
-            f"原生{label} UV 球体世界半径、极点或范围不符合放置")
-
-# Only the certified non-top standard fixed-cylinder pointer placements.
-CARDINAL_OBJECT_CYLINDER_PLACEMENT={
-    'FRONT_ORTHO_OBJECT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
-    'RIGHT_ORTHO_OBJECT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
-    'BACK_ORTHO_OBJECT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
-    'LEFT_ORTHO_OBJECT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
-    'BOTTOM_ORTHO_OBJECT_CYLINDER':CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],
-}
-
-# Separately marked free-depth circular base placements.
-CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT={
-    **{k+'_DEPTH':v for k,v in CARDINAL_OBJECT_CYLINDER_PLACEMENT.items()},
-    'TOP_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':('顶视远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
-    'FRONT_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
-    'BACK_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
-    'RIGHT_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
-    'LEFT_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
-    'BOTTOM_ORTHO_OBJECT_CYLINDER_AWAY_DEPTH':('底视远向',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
-}
-
-def validate_cardinal_ortho_object_cylinder(data):
-    independent=data['placement'] in CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT
-    label,axis,sign,rotation,_=(CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT if independent else CARDINAL_OBJECT_CYLINDER_PLACEMENT)[data['placement']]
-    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
-            data.get('kind')=='cylinder' and data.get('geometryMode')=='object' and data.get('selectMode') in {'v','e','f'} and
-            data.get('rotation')==rotation,f"{label}正交圆柱体参数无效")
-    params=data.get('params')
-    require(isinstance(params,dict) and set(params)=={'radius','depth','vertices','end_fill_type','uv'} and
-            type(params['vertices']) is int and params['vertices']==32 and params['end_fill_type']=='NGON' and
-            params.get('uv') is True,f"{label}正交圆柱体仅支持 32 边、NGON 封口及原生 UV")
-    radius=numeric(params['radius'],.0001,1000 if independent else 500)
-    depth=numeric(params['depth'],.0001,1000)
-    require(independent or depth==radius*2,f"{label}正交圆柱体高度必须等于直径")
-    half=depth/2
-    position=coords(data.get('at'))
-    expected=Vector((bpy.context.scene.cursor.location[axis]+sign*half,0,0)).x
-    axis_name='XYZ'[axis]
-    direction=('+' if sign>0 else '−')+axis_name
-    require(position[axis]==expected,f"{label}正交圆柱体必须从原生游标 {axis_name} 朝 {direction} 放置")
-    extents=[half if i==axis else radius for i in range(3)]
-    require(all(abs(v)+h<=10000 and Vector((v-h,0,0)).x!=Vector((v+h,0,0)).x for v,h in zip(position,extents)),
-            f"{label}正交圆柱体超出有效世界范围")
-
-def verify_cardinal_ortho_object_cylinder(ob,data):
-    independent=data['placement'] in CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT
-    label,axis,_,_,basis_rows=(CARDINAL_OBJECT_CYLINDER_DEPTH_PLACEMENT if independent else CARDINAL_OBJECT_CYLINDER_PLACEMENT)[data['placement']]
-    require(tuple(sizes(ob.data))==(64,96,34) and ob.data.uv_layers.active is not None and
-            tuple(ob.scale)==(1,1,1),f"原生{label}圆柱体几何或 UV 无效")
-    bpy.context.view_layer.update()
-    basis=Matrix(basis_rows)
-    require(all(abs(ob.matrix_world[r][c]-basis[r][c])<=2e-6 for r in range(3) for c in range(3)),
-            f"原生{label}圆柱体朝向不符合放置")
-    center=coords(data['at'])
-    radius=float(data['params']['radius'])
-    half=float(data['params']['depth'])/2
-    tolerance=min(min(radius,half)*.01,max(4e-6,max(radius,half)*4e-6,max(abs(v) for v in center)*4e-6))
-    points={v.index:tuple(ob.matrix_world@v.co) for v in ob.data.vertices}
-    rings=[{i for i,p in points.items() if abs(p[axis]-(float(center[axis])+sign*half))<=tolerance}
-           for sign in (-1,1)]
-    u,v=(axis+1)%3,(axis+2)%3
-    require(len(set(points.values()))==64 and len(rings[0])==len(rings[1])==32 and rings[0].isdisjoint(rings[1]) and
-            all(abs(math.hypot(p[u]-center[u],p[v]-center[v])-radius)<=tolerance for p in points.values()),
-            f"原生{label}圆柱体世界底顶环或半径不符合放置")
-    faces=[set(f.vertices) for f in ob.data.polygons]
-    caps=[f for f in faces if len(f)==32]
-    sides=[f for f in faces if len(f)==4]
-    require(len(faces)==34 and len(caps)==2 and all(ring in caps for ring in rings) and
-            len(sides)==32 and all(all(len(f&ring)==2 for ring in rings) for f in sides),
-            f"原生{label}圆柱体 NGON 封口或侧面不符合放置")
-
-# Certified non-top fixed cone directions share the native automatic
-# base-plane orientation; only cone-specific markers reach this native path.
-CARDINAL_OBJECT_CONE_PLACEMENT={
-    'FRONT_ORTHO_OBJECT_CONE':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
-    'RIGHT_ORTHO_OBJECT_CONE':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
-    'BACK_ORTHO_OBJECT_CONE':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
-    'LEFT_ORTHO_OBJECT_CONE':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
-    'BOTTOM_ORTHO_OBJECT_CONE':CARDINAL_OBJECT_CUBE_PLACEMENT['BOTTOM_ORTHO_OBJECT_CUBE'],
-}
-
-# Separate free-depth marker keeps all existing fixed Cone dimensions strict.
-CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT={
-    **{k+'_DEPTH':v for k,v in CARDINAL_OBJECT_CONE_PLACEMENT.items()},
-    'TOP_ORTHO_OBJECT_CONE_AWAY_DEPTH':('顶视远向',2,-1,[180,0,0],((1,0,0),(0,-1,0),(0,0,-1))),
-    'FRONT_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['BACK_ORTHO_OBJECT_CUBE'],
-    'BACK_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['FRONT_ORTHO_OBJECT_CUBE'],
-    'RIGHT_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['LEFT_ORTHO_OBJECT_CUBE'],
-    'LEFT_ORTHO_OBJECT_CONE_AWAY_DEPTH':CARDINAL_OBJECT_CUBE_PLACEMENT['RIGHT_ORTHO_OBJECT_CUBE'],
-    'BOTTOM_ORTHO_OBJECT_CONE_AWAY_DEPTH':('底视远向',2,1,[0,0,0],((1,0,0),(0,1,0),(0,0,1))),
-}
-
-def validate_cardinal_ortho_object_cone(data):
-    independent=data['placement'] in CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT
-    label,axis,sign,rotation,_=(CARDINAL_OBJECT_CONE_DEPTH_PLACEMENT if independent else CARDINAL_OBJECT_CONE_PLACEMENT)[data['placement']]
-    require(set(data)=={'kind','geometryMode','selectMode','placement','params','at','rotation'} and
-            data.get('kind')=='cone' and data.get('geometryMode')=='object' and data.get('selectMode') in {'v','e','f'} and
-            data.get('rotation')==rotation,f"{label}正交圆锥体参数无效")
-    params=data.get('params')
-    require(isinstance(params,dict) and set(params)=={'radius1','radius2','depth','vertices','end_fill_type','uv'} and
-            type(params['vertices']) is int and params['vertices']==32 and params['end_fill_type']=='NGON' and
-            params.get('uv') is True and numeric(params['radius2'],0,0)==0,
-            f"{label}正交圆锥体仅支持顶半径0、32边、NGON 封口及原生 UV")
-    radius=numeric(params['radius1'],.0001,1000 if independent else 500)
-    depth=numeric(params['depth'],.0001,1000)
-    require(independent or depth==radius*2,f"{label}正交圆锥体高度必须等于底直径")
-    half=depth/2
-    position=coords(data.get('at'))
+    bridge_edge_loops_reason=bridge…11362 tokens truncated…(data.get('at'))
     expected=Vector((bpy.context.scene.cursor.location[axis]+sign*half,0,0)).x
     axis_name='XYZ'[axis]
     direction=('+' if sign>0 else '−')+axis_name
@@ -5288,6 +4732,21 @@ def execute(p):
         require(material_texture_snapshot(ob,evaluated=evaluated,displayed=displayed,loop_limit=loop_limit)==meta,
                 "原生显示网格与纹理布局已变化")
         return material_texture_bytes(ob,data["asset"],evaluated=evaluated,displayed=displayed,loop_limit=loop_limit)
+    if op=='read_image_interpolation':
+        require(os.environ.get("MODELER_DISABLE_IMAGE_INTERPOLATION")!="1" and os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","原生图像插值已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定原始网格")
+        return {"object":ob.name,**inspect_image_interpolation(ob)}
+    if op=='read_image_extension':
+        require(os.environ.get("MODELER_DISABLE_IMAGE_EXTENSION")!="1" and os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","原生图像延展已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定原始网格")
+        return {"object":ob.name,**inspect_image_extension(ob)}
+    if op=='read_image_color_space':
+        require(os.environ.get("MODELER_DISABLE_IMAGE_COLOR_SPACE")!="1" and os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","原生图像色彩空间已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定原始网格")
+        return {"object":ob.name,**inspect_image_color_space(ob)}
     if op in ('read_base_color_texture','read_base_color_texture_content','validate_base_color_texture_upload'):
         require(os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","Base Color 图像功能已停用")
         ob=obj_named(p.get('object'))
@@ -5977,6 +5436,36 @@ def execute(p):
         bpy.context.view_layer.update()
         result=snapshot()
         result["referenceImage"]=receipt
+        save(p['output'])
+        return result
+    if op=='material_image_interpolation':
+        require(os.environ.get("MODELER_DISABLE_IMAGE_INTERPOLATION")!="1" and os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","原生图像插值已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定原始网格")
+        receipt=set_image_interpolation(ob,data)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["imageInterpolation"]=receipt
+        save(p['output'])
+        return result
+    if op=='material_image_extension':
+        require(os.environ.get("MODELER_DISABLE_IMAGE_EXTENSION")!="1" and os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","原生图像延展已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定原始网格")
+        receipt=set_image_extension(ob,data)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["imageExtension"]=receipt
+        save(p['output'])
+        return result
+    if op=='material_image_color_space':
+        require(os.environ.get("MODELER_DISABLE_IMAGE_COLOR_SPACE")!="1" and os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","原生图像色彩空间已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定原始网格")
+        receipt=set_image_color_space(ob,data)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        result["imageColorSpace"]=receipt
         save(p['output'])
         return result
     if op=='material_slot_base_color_texture':

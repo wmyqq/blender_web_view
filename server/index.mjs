@@ -33,6 +33,7 @@ const port = Number(portFlag<0 ? (process.env.PORT ?? 8787) : process.argv[portF
 const allowed = new Set(['cube','empty','reference_image_create','reference_image_update','reference_viewport_update','reference_manage','add','make','move','proportional_move','to_sphere','mesh_linear','cursor_place','cursor_to_world_origin','cursor_to_grid','cursor_to_objects_selected','viewport_pose','selection_to_cursor','selection_to_cursor_individual','selection_to_cursor_keep_offset','selection_to_grid','selection_to_active','cursor_to_edit_active','cursor_to_edit_selected','item_center','objects_to_cursor','objects_to_active','objects_to_cursor_individual','objects_to_cursor_keep_offset','objects_to_grid','delete','extrude','duplicate_elements','split_faces','bridge_rims','bridge_edge_loops_native','fill_rim','outset_faces','dissolve_degenerate','planarize_faces','split_nonplanar_faces','solidify_faces','bisect_mesh','shrink_fatten','extrude_along_normals','delete_loose','spin_wire','collapse_wire','delete_edge_loop','subdivide_wire','subdivide_mesh','extrude_vertex_wire','extrude_individual_faces','inset_individual_faces','vertex_bevel','grid_fill','triangulate_faces','join_tri_pair','inset_face','knife_segment','knife_path','knife_folded_path','bevel_edge','vertex_slide','dissolve_edge','connect_vertex_path','rotate_edge','poke_faces','smooth_vertices','edge_crease','edge_bevel_weight','adjust_edge_crease','adjust_edge_bevel_weight','vertex_group','material_slot_create_bind','material_slot_bind','material_slot_add_empty','material_slot_link_mode','material_slot_move','material_slot_rename','material_slot_remove','material_slot_attach','material_slot_color','material_slot_create','material_slot_assign','material_slot_activate','uv_reset','uv_pin','uv_rename','uv_average','uv_pack','uv_activate','uv_create','uv_unwrap','uv_smart_project','uv_lightmap_pack','uv_follow_active_quads','uv_project_from_view','uv_transform_selected','uv_native_projection','edge_seam','edge_sharp','face_shading','dissolve_vertices','limited_dissolve','symmetrize','weld_distance','merge_target','normals','mirror','undo','redo','history','object_transform','object_grab_move','object_grab_rotate','object_grab_scale','object_dimensions','primitive','boolean','boolean_pair_difference','boolean_pair_operation','boolean_bake','boolean_visibility','mirror_visibility','solidify','bevel_modifier','array_modifier','subdivision_modifier','triangulate_modifier','weld_modifier','edge_split_modifier','planar_decimate_modifier','mirror_bake','modifier_stack_move','mirror_reorder','reorder_pair','loopcut','delete_mesh_object','delete_mesh_object_preserve_material','object_hide_selected','object_reveal_hidden','object_hide_unselected','visibility','render_visibility','mesh_visibility','separate_islands','join_meshes','duplicate_mesh','duplicate_linked_mesh','make_single_user_mesh','rename_mesh','apply_mesh_transform','origin_to_volume','origin_to_surface','geometry_to_origin','origin_to_geometry','origin_to_cursor','adjust_primitive']);
 allowed.add('shape_key_create');allowed.add('shape_key_rename');allowed.add('shape_key_parameters');allowed.add('shape_key_vertices');
 allowed.add('material_slot_base_color_texture');
+allowed.add('material_image_interpolation');allowed.add('material_image_extension');allowed.add('material_image_color_space');
 const fail = (status,msg) => Object.assign(new Error(msg),{status});
 let info, client, serial = 0, cache, pendingCount = 0;
 let queue = Promise.resolve(), importing=false;
@@ -203,12 +204,15 @@ const referenceManagementEnabled=referenceViewportEnabled&&process.env.MODELER_D
 events.material_slot_base_color_texture='写入原生 Base Color 图像纹理';
 const materialTexturesEnabled=process.env.MODELER_DISABLE_MATERIAL_TEXTURES!=='1';
 const baseColorTextureEnabled=process.env.MODELER_DISABLE_BASE_COLOR_TEXTURE!=='1';
+const imageInterpolationEnabled=baseColorTextureEnabled&&process.env.MODELER_DISABLE_IMAGE_INTERPOLATION!=='1';events.material_image_interpolation='原生图像采样插值';
+const imageExtensionEnabled=baseColorTextureEnabled&&process.env.MODELER_DISABLE_IMAGE_EXTENSION!=='1';events.material_image_extension='原生图像采样延展';
+const imageColorSpaceEnabled=baseColorTextureEnabled&&process.env.MODELER_DISABLE_IMAGE_COLOR_SPACE!=='1';events.material_image_color_space='原生 Image 数据色彩空间';
 const shapeKeysEnabled=process.env.MODELER_DISABLE_SHAPE_KEYS!=='1';
 const shapeParametersEnabled=shapeKeysEnabled&&process.env.MODELER_DISABLE_SHAPE_PARAMETERS!=='1';
 const shapeVerticesEnabled=shapeParametersEnabled&&process.env.MODELER_DISABLE_SHAPE_VERTICES!=='1';
 const REF_IMAGE_CAP=12*1024*1024;
 function shape(payload){
-  return {...payload,...(meshFormatExportEnabled?{meshFormatExportEnabled:true}:{}),...(gltfExportEnabled?{gltfExportEnabled:true}:{}),...(materialTexturesEnabled?{materialTexturesEnabled:true}:{}),...(baseColorTextureEnabled?{baseColorTextureEnabled:true}:{}),...(shapeKeysEnabled?{shapeKeysEnabled:true}:{}),...(shapeParametersEnabled?{shapeParametersEnabled:true}:{}),...(shapeVerticesEnabled?{shapeVerticesEnabled:true}:{}),...(referenceImageEnabled?{referenceImageEnabled:true}:{}),...(referenceViewportEnabled?{referenceViewportEnabled:true}:{}),...(referenceManagementEnabled?{referenceManagementEnabled:true}:{}),collapseWireEnabled:collapseEnabled,deleteEdgeLoopEnabled:deleteLoopEnabled,...(subdivideWireEnabled?{subdivideWireEnabled:true}:{}),...(bridgeEdgeLoopsEnabled?{bridgeEdgeLoopsEnabled:true}:{}),...(subdivideMeshEnabled?{subdivideMeshEnabled:true}:{}),...(extrudeVertexEnabled?{extrudeVertexEnabled:true}:{}),...(objectDeleteEnabled?{objectDeleteEnabled:true}:{}),...(materialPreserveEnabled?{materialPreserveEnabled:true}:{}),revision:info.revision,undo:info.cursor>0,redo:info.cursor<info.entries.length-1,
+  return {...payload,...(imageColorSpaceEnabled?{imageColorSpaceEnabled:true}:{}),...(imageExtensionEnabled?{imageExtensionEnabled:true}:{}),...(imageInterpolationEnabled?{imageInterpolationEnabled:true}:{}),...(meshFormatExportEnabled?{meshFormatExportEnabled:true}:{}),...(gltfExportEnabled?{gltfExportEnabled:true}:{}),...(materialTexturesEnabled?{materialTexturesEnabled:true}:{}),...(baseColorTextureEnabled?{baseColorTextureEnabled:true}:{}),...(shapeKeysEnabled?{shapeKeysEnabled:true}:{}),...(shapeParametersEnabled?{shapeParametersEnabled:true}:{}),...(shapeVerticesEnabled?{shapeVerticesEnabled:true}:{}),...(referenceImageEnabled?{referenceImageEnabled:true}:{}),...(referenceViewportEnabled?{referenceViewportEnabled:true}:{}),...(referenceManagementEnabled?{referenceManagementEnabled:true}:{}),collapseWireEnabled:collapseEnabled,deleteEdgeLoopEnabled:deleteLoopEnabled,...(subdivideWireEnabled?{subdivideWireEnabled:true}:{}),...(bridgeEdgeLoopsEnabled?{bridgeEdgeLoopsEnabled:true}:{}),...(subdivideMeshEnabled?{subdivideMeshEnabled:true}:{}),...(extrudeVertexEnabled?{extrudeVertexEnabled:true}:{}),...(objectDeleteEnabled?{objectDeleteEnabled:true}:{}),...(materialPreserveEnabled?{materialPreserveEnabled:true}:{}),revision:info.revision,undo:info.cursor>0,redo:info.cursor<info.entries.length-1,
     cursor:info.cursor,history:labels(),lastAdd:info.lastAdd?.id===info.entries[info.cursor]?info.lastAdd?.settings:null,lastEdgeCrease:lastCreaseRedo(info),lastEdgeBevelWeight:lastBevelWeightRedo(info)};
 }
 // The edge is anchored to two actual history entries, not localized labels or mesh names.
@@ -578,6 +582,48 @@ async function handle(req,res){
       if(revision!==info.revision)throw fail(409,'存档版本已变化，请重新读取材质纹理');
       const native=await rpc(await live(),{op:'read_material_texture_asset',object,data:{owner,source,asset}});
       return {...native,object,owner,source,revision,asset};
+    });
+    return send(res,200,value);
+  }
+  if(p==='/api/image-interpolation'&&req.method==='GET'){
+    if(req.headers['x-modeler-token']!==token||(req.headers.origin!==undefined&&req.headers.origin!=='http://'+host))
+      throw fail(403,'原生图像插值读取未获本机授权');
+    if(!imageInterpolationEnabled)throw fail(422,'原生图像插值已停用');
+    const params=url.searchParams,keys=['object','revision'],object=params.get('object'),raw=params.get('revision'),revision=Number(raw);
+    if([...params.keys()].length!==keys.length||keys.some(k=>params.getAll(k).length!==1)||!object||object.length>256||object.includes('\u0000')||
+      !/^(0|[1-9][0-9]*)$/.test(raw)||!Number.isSafeInteger(revision))throw fail(400,'原生插值读取参数无效');
+    const value=await enqueue(async()=>{
+      if(revision!==info.revision)throw fail(409,'存档版本已变化，请重新读取原生插值');
+      const native=await rpc(await live(),{op:'read_image_interpolation',object});
+      return {...native,revision:info.revision};
+    });
+    return send(res,200,value);
+  }
+  if(p==='/api/image-extension'&&req.method==='GET'){
+    if(req.headers['x-modeler-token']!==token||(req.headers.origin!==undefined&&req.headers.origin!=='http://'+host))
+      throw fail(403,'原生图像延展读取未获本机授权');
+    if(!imageExtensionEnabled)throw fail(422,'原生图像延展已停用');
+    const params=url.searchParams,keys=['object','revision'],object=params.get('object'),raw=params.get('revision'),revision=Number(raw);
+    if([...params.keys()].length!==keys.length||keys.some(k=>params.getAll(k).length!==1)||!object||object.length>256||object.includes('\u0000')||
+      !/^(0|[1-9][0-9]*)$/.test(raw)||!Number.isSafeInteger(revision))throw fail(400,'原生延展读取参数无效');
+    const value=await enqueue(async()=>{
+      if(revision!==info.revision)throw fail(409,'存档版本已变化，请重新读取原生延展');
+      const native=await rpc(await live(),{op:'read_image_extension',object});
+      return {...native,revision:info.revision};
+    });
+    return send(res,200,value);
+  }
+  if(p==='/api/image-color-space'&&req.method==='GET'){
+    if(req.headers['x-modeler-token']!==token||(req.headers.origin!==undefined&&req.headers.origin!=='http://'+host))
+      throw fail(403,'原生图像色彩空间读取未获本机授权');
+    if(!imageColorSpaceEnabled)throw fail(422,'原生图像色彩空间已停用');
+    const params=url.searchParams,keys=['object','revision'],object=params.get('object'),raw=params.get('revision'),revision=Number(raw);
+    if([...params.keys()].length!==keys.length||keys.some(k=>params.getAll(k).length!==1)||!object||object.length>256||object.includes('\u0000')||
+      !/^(0|[1-9][0-9]*)$/.test(raw)||!Number.isSafeInteger(revision))throw fail(400,'原生色彩空间读取参数无效');
+    const value=await enqueue(async()=>{
+      if(revision!==info.revision)throw fail(409,'存档版本已变化，请重新读取原生色彩空间');
+      const native=await rpc(await live(),{op:'read_image_color_space',object});
+      return {...native,revision:info.revision};
     });
     return send(res,200,value);
   }
