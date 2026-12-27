@@ -81,7 +81,7 @@ export function edgeCollapsePreflight(mesh,ids){
  if(Array.isArray(mesh.modifierInfo)&&mesh.modifierInfo.some(m=>m.showViewport!==false))return false
  const i=ids[0];return Number.isSafeInteger(i)&&i>=0&&i<mesh.edges.length&&!he.has(i)&&Array.isArray(mesh.edges[i])&&mesh.edges[i].length===2&&mesh.edges[i].every(v=>!hv.has(v))
 }
-export function edgeMenuAllowed(scope,{extrude=false,bevel=false,bridge=false,rotate=false,loop=false,attribute=false,flags=false,subdivide=false,subdivideNative=false,unsubdivide=false,sharpnessAngle=false,offsetLoops=false,fillHoles=false,freestyleEdge=false,edgeCollapse=false}={}){
+export function edgeMenuAllowed(scope,{extrude=false,bevel=false,bridge=false,rotate=false,loop=false,attribute=false,flags=false,subdivide=false,subdivideNative=false,unsubdivide=false,sharpnessAngle=false,offsetLoops=false,fillHoles=false,freestyleEdge=false,edgeCollapse=false,screw=false}={}){
  const m=scope?.mesh,ids=scope?.ids
  const nativeSubdivide=subdivideNative||subdivide&&m?.subdivideWireBlock===null&&Array.isArray(m.faces)&&m.faces.length===0&&
   Array.isArray(ids)&&ids.length>=1&&ids.length<=16&&new Set(ids).size===ids.length&&Array.isArray(m.subdivideWireCandidates)&&ids.every(i=>m.subdivideWireCandidates.includes(i))
