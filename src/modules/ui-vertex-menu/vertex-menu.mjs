@@ -52,7 +52,7 @@ export function connectVertexPairsPreflight(mesh,ids){
 
 // Bounded menu preconditions only. Existing F/J/other direct routes remain
 // unchanged. Native backend still certifies every geometry write.
-export function vertexMenuAllowed(scope,{bevel=false,connect=false,slide=false,smooth=false,smoothLaplacian=false,extrude=false,crease=false,connectPairs=false}={}){
+export function vertexMenuAllowed(scope,{bevel=false,connect=false,slide=false,smooth=false,smoothLaplacian=false,extrude=false,crease=false,connectPairs=false,blendShape=false}={}){
  if(scope?.mode!=='v')return []
  const {mesh,ids}=scope
  if(!Array.isArray(mesh?.vertices)||!Array.isArray(mesh?.edges)||!Array.isArray(mesh?.faces)||
