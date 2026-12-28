@@ -13,5 +13,5 @@ test('MESH-110 native Sharp stays separate from legacy edge_sharp',async()=>{
  assert.match(worker,/from native_sharp import apply_sharp_native/);
  assert.match(worker,/op == 'edge_sharp_native'/);
  assert.match(mod,/bpy\.ops\.mesh\.mark_sharp/); assert.match(mod,/clear/);
- assert.match(card,/edge_sharp/); assert.match(card,/不修改 `src\/App\.vue`/);
+ assert.match(card,/edge_sharp/); assert.match(card,/MARK\/CLEAR Sharp/); assert.match(card,/edge_sharp_native/);
 });
