@@ -50,6 +50,11 @@ try:
     from native_seam import apply_seam_native
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-110"))
+try:
+    from native_sharp import apply_sharp_native
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-95"))
 try:
     from intersect_boolean import apply_intersect_boolean
@@ -7292,6 +7297,8 @@ def execute(p):
             selected=apply_edge_rotate_native(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'edge_seam_native':
             selected=apply_seam_native(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
+        elif op == 'edge_sharp_native':
+            selected=apply_sharp_native(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'sharpness_by_angle':
             selected=apply_sharpness_by_angle(ob,data,editable=editable,selectable=ob in bpy.context.selectable_objects,limit=LIMIT)
         elif op == 'offset_edge_loops':
