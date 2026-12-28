@@ -57,6 +57,7 @@ function runtime(t){
   proportionalConnected:ref(false),proportionalRadius:ref(1),xray:ref(false),shrinkFattenEligible:ref(null),vertexBevelEligible:ref({}),
   getKeyboardContext,routeShortcut,switchMeshSelection,globalThis:{document:doc},
   blendOpenKey:()=>false,blendSaveKey:()=>null,openOperatorSearch:()=>false,loopOwnedKeys:[],
+  canWireframe:ref(false),canIntersectBoolean:ref(false),
   api(url,options){return new Promise(resolve=>previews.push({url,wire:JSON.parse(options.body),resolve}))},
   edit:(...v)=>{calls.push(['edit',...v]);return true},
   extrudeNormalsEligible:ref({scope:{}}),individualExtrudeEligible:ref({scope:{}}),solidifyFacesEligible:ref({scope:{}}),
@@ -103,7 +104,7 @@ function runtime(t){
 
 
 const pressFace=(h,extra={})=>h.press('KeyF',{ctrlKey:true,...extra})
-const all=['EXTRUDE','EXTRUDE_NORMALS','EXTRUDE_INDIVIDUAL','INSET','POKE','TRIANGULATE','TRIS_TO_QUADS','SOLIDIFY','SHADE_SMOOTH','SHADE_FLAT']
+const all=['EXTRUDE','EXTRUDE_NORMALS','EXTRUDE_INDIVIDUAL','INSET','POKE','TRIANGULATE','TRIS_TO_QUADS','SOLIDIFY','SHADE_SMOOTH','SHADE_FLAT','MARK_FREESTYLE_FACE','CLEAR_FREESTYLE_FACE','AVERAGE_NORMALS']
 const unavailable=['WIREFRAME','FILL','FILL_GRID','BEAUTIFY_FILL','INTERSECT','INTERSECT_BOOLEAN','FACE_SPLIT_BY_EDGES','FACE_DATA']
 const flush=async()=>{for(let i=0;i<7;i++)await nextTick()}
 test('actual App Ctrl+F exact focused main canvas, face selection only, supports only real native-shaped rows; cancellation is read-only',async t=>{
@@ -124,7 +125,7 @@ test('actual App Ctrl+F exact focused main canvas, face selection only, supports
  assert.ok(pressFace(h));h.menu.close();h.unchanged(before)
  for(const key of ['extrudeNormalsEligible','individualExtrudeEligible','solidifyFacesEligible'])h[key].value={scope:null}
  h.sel.value=[0];assert.ok(pressFace(h))
- assert.deepEqual(h.options().allowed,['EXTRUDE','INSET','POKE','TRIANGULATE','SHADE_SMOOTH','SHADE_FLAT']);h.menu.close()
+ assert.deepEqual(h.options().allowed,['EXTRUDE','INSET','POKE','TRIANGULATE','SHADE_SMOOTH','SHADE_FLAT','MARK_FREESTYLE_FACE','CLEAR_FREESTYLE_FACE','AVERAGE_NORMALS']);h.menu.close()
  h.sel.value=[];assert.equal(pressFace(h),false)
  h.sel.value=[1];h.mesh.value={...quad,hidden:{v:[],e:[],f:[1]}};assert.equal(pressFace(h),false)
  assert.equal(h.calls.length,0);assert.equal(h.previews.length,0)
