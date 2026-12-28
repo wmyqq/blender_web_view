@@ -1,5 +1,5 @@
-Warning: truncated output (original token count: 229199)
-Total output lines: 11732
+Warning: truncated output (original token count: 229220)
+Total output lines: 11733
 
 <script setup>
 import {faceNormalsAvailable,validFaceNormalLength,FACE_NORMAL_LENGTH_DEFAULT,FACE_NORMAL_LENGTH_MIN,FACE_NORMAL_LENGTH_MAX} from './native-face-normal-overlay.js'
@@ -3927,7 +3927,7 @@ watch(uvRenameEligible,eligible=>{
 function openUvRename(){
   if(vp?.hasGrab())return false
   const eligible=uvRenameEligible.value
-  if(!eligible.scope){status.value=eligible.r…79199 tokens truncated… proportionalWheel,proportionalCancel:reason=>proportionalController.cancel(reason||'escape'),
+  if(!eligible.scope){status.value=eligible.r…79220 tokens truncated…scape'),
     proportionalDelta:d=>proportionalController.move(d),proportionalCommit:()=>void proportionalController.confirm(),
     knifeFeedback:text=>{status.value=text},knifeCanceled:stopKnife,knifeCommit:writeKnife,contextMenu:openMeshContext,objectContextMenu:openObjectContext,placeCursor:placeCursorFromView,canPlaceCursor:()=>canPlaceCursor.value&&!cursorDialog.value&&!snapDialog.value&&!insetActive.value,linearPointer:(a,p,shift)=>duplicatePlacement.value?duplicatePlacementPointer(a,p,shift):extrudeGesture.value?extrudePointerEvent(a,p,shift):slideVertexGesture.value?slideVertexPointer(a,p):insetGesture.value?insetPointerEvent(a,p):linearPointer(a,p),linearActive:()=>!!numericTransform.value||!!insetGesture.value||!!slideVertexGesture.value||!!extrudeGesture.value||!!duplicatePlacement.value,linearWheel:insetWheel,grabCanceled:()=>{status.value='移动已取消或距离为零'},box:boxSelection,cancelBox,objectBoxScope,objectBoxApply,beginPersistentBox,finishPersistentBoxClick,slide:slideCut,orbitStarted:(p,key='iso')=>{camera.value=key;projection.value=p},gizmo:a=>{gizmo.value=a}})}catch(e){err.value='无法启动 WebGL 2：'+e.message}
   try{await refresh();status.value='Blender 已连接'}catch(e){err.value=e.message}
@@ -4382,7 +4382,7 @@ function runBeautifyFaces(){
 const faceMenuActions=computed(()=>faceMenuAllowed(faceMenuScope.value,{extrude:canExtrude.value,
   extrudeNormals:!!extrudeNormalsEligible.value.scope,individualExtrude:!!individualExtrudeEligible.value.scope,
   inset:canInset.value,poke:canPokeFaces.value,triangulate:canTriangulateFaces.value,triPair:canJoinTriPair.value,beautify:canBeautifyFaces.value,
-  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value,intersect:canIntersectFaces.value,wireframe:canWireframe.value,intersectBoolean:canIntersectBoolean.value,convexHull:false,freestyleFace:freestyleFacePreflight(mesh.value,sel.value),averageNormals:averageNormalsPreflight(mesh.value,sel.value)}))
+  solidify:!!solidifyFacesEligible.value.scope,shade:canFaceShading.value,intersect:canIntersectFaces.value,wireframe:canWireframe.value,intersectBoolean:canIntersectBoolean.value,gridFill:!!gridFillEligible.value.scope,convexHull:false,freestyleFace:freestyleFacePreflight(mesh.value,sel.value),averageNormals:averageNormalsPreflight(mesh.value,sel.value)}))
 function faceMenuModalPresent(){return modePieModalPresent(false,'face')||vp?.hasGrab()}
 function cancelFaceMenu(intent){if(faceMenuRequest.value===intent)faceMenuRequest.value=null}
 watch([faceMenuScope,faceMenuActions,canBeautifyFaces,canIntersectFaces,faceMenuModalPresent,camera,projection],([scope,allowed,blocked,view,proj])=>{
@@ -4433,6 +4433,7 @@ async function acceptFaceMenu(kind,intent){
   if(kind==='TRIANGULATE')return openTriangulateFaces()
   if(kind==='TRIS_TO_QUADS')return openJoinTriPair()
   if(kind==='SOLIDIFY')return openSolidifyFaces()
+  if(kind==='FILL_GRID')return openGridFill()
   if(kind==='MARK_FREESTYLE_FACE'||kind==='CLEAR_FREESTYLE_FACE'){
     if(!freestyleFacePreflight(mesh.value,sel.value))return false
     return edit('freestyle_face',{mode:'f',ids:[...sel.value],clear:kind==='CLEAR_FREESTYLE_FACE'},name.value)
