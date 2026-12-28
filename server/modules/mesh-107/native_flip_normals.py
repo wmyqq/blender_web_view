@@ -37,6 +37,16 @@ def _winding(mesh):
     return [tuple(poly.vertices) for poly in mesh.polygons]
 
 
+def _directed_cycle(row):
+    return frozenset((row[index], row[(index + 1) % len(row)])
+                     for index in range(len(row)))
+
+
+def _reversed_cycle(row):
+    return frozenset((row[(index + 1) % len(row)], row[index])
+                     for index in range(len(row)))
+
+
 def apply_flip_normals(ob, data, *, editable=lambda _: True,
                        selectable=True, limit=30000):
     mesh = _validate(ob, data, editable=editable, selectable=selectable,
@@ -60,6 +70,12 @@ def apply_flip_normals(ob, data, *, editable=lambda _: True,
             bm = bmesh.from_edit_mesh(scratch_mesh)
             bm.faces.ensure_lookup_table()
             bm.faces.index_update()
+            # A copied mesh may carry its source selection state. Clear every
+            # domain before selecting exactly the requested faces so the native
+            # operator cannot widen the edit through stale selection bits.
+            for sequence in (bm.verts, bm.edges, bm.faces):
+                for element in sequence:
+                    element.select_set(False)
             for face in bm.faces:
                 face.select_set(face.index in ids)
             bmesh.update_edit_mesh(scratch_mesh, destructive=False)
@@ -70,10 +86,11 @@ def apply_flip_normals(ob, data, *, editable=lambda _: True,
                   "无法结束隔离编辑模式")
         scratch_mesh.update()
         after = _winding(scratch_mesh)
-        expected = list(before)
-        for index in ids:
-            expected[index] = tuple(reversed(expected[index]))
-        _need(after == expected, "原生绕向回读不一致")
+        selected = set(ids)
+        _need(all((_directed_cycle(after[index]) ==
+                   (_reversed_cycle(before[index]) if index in selected
+                    else _directed_cycle(before[index])))
+                  for index in range(len(before))), "原生绕向回读不一致")
         out = bmesh.new(use_operators=True)
         try:
             out.from_mesh(scratch_mesh)
@@ -81,7 +98,10 @@ def apply_flip_normals(ob, data, *, editable=lambda _: True,
         finally:
             out.free()
         mesh.update()
-        _need(_winding(mesh) == expected, "回写绕向不一致")
+        _need(all((_directed_cycle(_winding(mesh)[index]) ==
+                   (_reversed_cycle(before[index]) if index in selected
+                    else _directed_cycle(before[index])))
+                  for index in range(len(before))), "回写绕向不一致")
         return {'method': 'FLIP', 'mode': 'f', 'selected': ids,
                 'changed': ids, 'count': [len(mesh.vertices), len(mesh.edges),
                                           len(mesh.polygons), len(mesh.loops)]}

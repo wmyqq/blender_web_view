@@ -23,8 +23,10 @@ ob = make(); before = sig(ob)
 result = apply_flip_normals(ob, {'mode':'f','ids':[0], 'method':'FLIP'},
                             editable=lambda _: True, selectable=True)
 after = sig(ob)
-expected = [tuple(reversed(before[0])), before[1]]
-assert after == expected and result['changed'] == [0]
+def cycle(row):
+    return {(row[i], row[(i + 1) % len(row)]) for i in range(len(row))}
+assert cycle(after[0]) == {(b, a) for a, b in cycle(before[0])}
+assert cycle(after[1]) == cycle(before[1]) and result['changed'] == [0]
 # Invalid method, hidden face and active modifier must reject without changing data.
 for bad in ({'mode':'f','ids':[0], 'method':'OUTSIDE'},
             {'mode':'v','ids':[0], 'method':'FLIP'}):
