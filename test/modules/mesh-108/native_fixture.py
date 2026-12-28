@@ -24,7 +24,8 @@ def coords(ob):
 
 def interior_edge(ob):
     return next(e.index for e in ob.data.edges
-                if len([p for p in ob.data.polygons if e.index in p.edge_keys]) == 2)
+                if sum(set(e.vertices).issubset(set(p.vertices))
+                       for p in ob.data.polygons) == 2)
 
 ob = make(); edge = interior_edge(ob); before_counts = counts(ob); before_coords = coords(ob)
 result = apply_edge_rotate_native(ob, {'mode':'e','ids':[edge], 'ccw':False},

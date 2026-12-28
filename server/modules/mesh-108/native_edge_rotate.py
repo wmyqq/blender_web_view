@@ -76,6 +76,7 @@ def apply_edge_rotate_native(ob, data, *, editable=lambda _: True,
                   "仅支持相邻三角面或四边面")
             _need(len(faces[0].verts) == len(faces[1].verts),
                   "两侧面的边数必须一致")
+            face_size = len(faces[0].verts)
             region = {vertex for face in faces for vertex in face.verts}
             _need(len(region) == 2 * len(faces[0].verts) - 2,
                   "局部区域不是可旋转的完整相邻面")
@@ -85,7 +86,7 @@ def apply_edge_rotate_native(ob, data, *, editable=lambda _: True,
             _need(all(face.material_index == faces[0].material_index and
                       face.smooth == faces[0].smooth for face in faces),
                   "材质或平滑状态不一致")
-            _need(not edge.seam and not edge.smooth, "不能旋转接缝或锐边分界")
+            _need(not edge.seam, "不能旋转 UV 接缝分界")
             for sequence in (bm.verts, bm.edges, bm.faces):
                 for element in sequence:
                     element.select_set(False)
@@ -100,7 +101,7 @@ def apply_edge_rotate_native(ob, data, *, editable=lambda _: True,
         after_counts = _counts(scratch_mesh)
         _need(after_counts == before_counts, "旋转改变了网格计数")
         _need(_coords(scratch_mesh) == before_coords, "旋转改变了顶点坐标")
-        _need(all(len(face.vertices) == len(faces[0].verts)
+        _need(all(len(face.vertices) == face_size
                   for face in scratch_mesh.polygons if face.index in (0, 1)),
               "原生结果不是受限面类型")
         selected = [edge.index for edge in scratch_mesh.edges if edge.select]
