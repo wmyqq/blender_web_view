@@ -140,7 +140,7 @@ test('actual App connects precise existing preview/parameter and native attribut
   assert.equal(h.edgeCreaseOpen.value,true);assert.equal(h.calls.length,before)
   h.edgeCreaseValue.value=.35;h.applyEdgeCrease();assert.deepEqual(h.calls.at(-1),['edit',op,{mode:'e',ids:[1],value:.35},'Cube'])
  }
- for(const [id,op,field,value] of [['ROTATE_CW','rotate_edge','ccw',false],['ROTATE_CCW','rotate_edge','ccw',true],['MARK_SEAM','edge_seam','seam',true],['CLEAR_SEAM','edge_seam','seam',false],['MARK_SHARP','edge_sharp','sharp',true],['CLEAR_SHARP','edge_sharp','sharp',false]]){
+ for(const [id,op,field,value] of [['ROTATE_CW','rotate_edge','ccw',false],['ROTATE_CCW','rotate_edge','ccw',true],['MARK_SEAM','edge_seam_native','clear',false],['CLEAR_SEAM','edge_seam_native','clear',true],['MARK_SHARP','edge_sharp_native','clear',false],['CLEAR_SHARP','edge_sharp_native','clear',true]]){
   assert.ok(pressEdge(h));const intent=h.options().request;assert.equal(await h.acceptEdgeMenu(id,intent),true)
   assert.deepEqual(h.calls.at(-1),['edit',op,{mode:'e',ids:[1],[field]:value}])
   const n=h.calls.length;assert.equal(await h.acceptEdgeMenu(id,intent),false);assert.equal(h.calls.length,n)
@@ -175,7 +175,7 @@ test('actual App visible scoped Ctrl+E fallback uses same menu and clamped butto
  assert.equal(h.edgeMenuButtonDisabled.value,true)
  h.doc.activeElement=h.canvas
  const intent=h.options().request;assert.equal(await h.acceptEdgeMenu('MARK_SEAM',intent),true)
- assert.deepEqual(h.calls,[['edit','edge_seam',{mode:'e',ids:[1],seam:true}]])
+ assert.deepEqual(h.calls,[['edit','edge_seam_native',{mode:'e',ids:[1],clear:false}]])
  h.doc.activeElement=h.edgeButton
  for(const flag of ['vertexMenuRequest','deleteLoopBusy','faceMenuRequest','collapseOpen','objectDeleteOpen','outsetOpen','similarMenuRequest']){
   h[flag].value=true;assert.equal(h.edgeMenuButtonDisabled.value,true);assert.equal(click(),false);h[flag].value=false
