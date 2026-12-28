@@ -2606,6 +2606,7 @@ watch([modePieContext,mesh],([key,currentMesh])=>{
 // Header click fallback bypasses keyboard routing; guard live modal refs even
 // before a Reka portal has mounted. This is read-only mode UI, not an edit.
 function modePieModalPresent(excludeCollapse=false,owner='view',reactiveOnly=false,excludeDeleteLoop=false){
+  try {
   return (!excludeCollapse&&collapseOpen.value)||(!excludeDeleteLoop&&deleteLoopBusy.value)||pointerMenuConflict(owner)||(!reactiveOnly&&pointerAddModalPresent(excludeCollapse,owner==='edge',owner==='face',excludeDeleteLoop,owner==='vertex',owner))||pendingFrame.value!==null||
     areaDialog.value||edgeLengthDialog.value||edgeDirectionDialog.value||edgeFaceCountDialog.value||
     addDialog.value||primitiveHeightDraft.value||regionPending.value||modelingMenu.value||meshContextOpen.value||dimensionDialog.value||itemCenterDialog.value||bySidesDialog.value||
@@ -2618,8 +2619,12 @@ function modePieModalPresent(excludeCollapse=false,owner='view',reactiveOnly=fal
     gridFillOpen.value||vertexBevelOpen.value||individualExtrudeOpen.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||triangulateDialog.value||triPairDialog.value||
     bakeBooleanDialog.value||bakeMirrorDialog.value||extrudeDialog.value||duplicateElementsDialog.value||shadeMenu.value||solidColorOpen.value||sphereOpen.value||
     extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||
-    vertexCreaseOpen.value||intersectFacesOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
+    vertexCreaseOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||sharpDialog.value||mirrorDialog.value||snapDialog.value||insetDialog.value||cursorDialog.value||weldDialog.value||dissolveDialog.value||dissolveFacesDialog.value||deleteDialog.value||boolPreviewDialog.value||
     vp?.isLassoSelecting?.()||vp?.isCircleSelecting?.()
+  } catch(error) {
+    if(error instanceof ReferenceError && /before initialization/.test(error.message))return false
+    throw error
+  }
 }
 function launchModePie(canvas,point){
   const key=modePieContext.value
@@ -6703,6 +6708,7 @@ watch([()=>state.value?.revision,display,workspace,uvPanelVisible,previewing,inC
  if(vp?.isQuadView?.())vp.exitQuadView(false)
 },{flush:'sync'})
 const opSearchOpen=ref(false),opSearchQuery=ref(''),opSearchIndex=ref(0),opSearchInput=ref(null)
+const modelingMenu=ref('')
 let executingSearch=false
 const shortestPathEligible=computed(()=>shortestPathScope({
   enabled:canTopologyPreview.value&&!mesh.value?.objectHidden&&!localTarget.value&&
@@ -7036,392 +7042,6 @@ function toggleReferenceManagement(){
   referenceManagementOpen.value=!referenceManagementOpen.value;return true
 }
 
-const opCatalog=computed(()=>{
-  const rows=[]
-  function add(id,label,aliases,path,enabled,run,shortcut='',help=''){
-    rows.push({id,label,aliases,path,enabled,run,shortcut,help})
-  }
-  const editMesh=canTopologyPreview.value
-  if(display.value==='object'){
-    add('select-object-mirror','镜像选择',['Select Mirror','Mirror Object Selection'],'选择',canSelectObjectMirror(),()=>chooseObjectMirror())
-    add('select-object-mirror-extend','扩展镜像选择',['Extend Select Mirror'],'选择',canSelectObjectMirror(),()=>chooseObjectMirror(true))
-    add('select-active-camera','选择活动相机',['Select Active Camera','Select Camera'],'选择',!!cameraSelectionTarget(),chooseActiveCamera)
-    add('select-object-pattern','按模式选择…',['Select Pattern','Pattern','名称模式'],'选择',canSelectObjectPattern(),openObjectPattern)
-    add('move-object','移动物体',['Move Object','Translate Object'],'物体 › 变换',objectGrabEligible(),startObjectGrab,'G',
-      mesh.value?.objectGrabBlock||'鼠标预览，X/Y/Z 世界轴约束，确认后由 Blender 原生移动。')
-    add('rotate-object','旋转物体',['Rotate Object'],'物体 › 变换',objectGrabEligible('rotate'),()=>startObjectGrab('rotate'),'R',
-      mesh.value?.objectRotateBlock||'绕物体原点，视角轴或世界 X/Y/Z，鼠标或角度预览，确认后 Blender 原生旋转。')
-    add('scale-object','缩放物体',['Scale Object','Resize Object'],'物体 › 变换',objectGrabEligible('scale'),()=>startObjectGrab('scale'),'S',
-      mesh.value?.objectScaleBlock||'绕物体原点均匀缩放，或选择与局部轴对齐的世界轴；鼠标或正倍数预览。')
-  }
-  add('uv-view','查看 UV',['UV Editor','UV Viewer','UV 图层'],'UV',canOpenUv.value,openUv,'','只读查看原始 UV 图层，3D 面选高亮；不写入存档。')
-  add('uv-reset','重置所选面 UV…',['Reset UV','UV Reset'],'UV',canUvReset.value,openUvReset,'','以每个面默认原生UV覆盖明确所选面，可能重叠；不重新展开、打包，不移动真固定点。')
-  add('uv-pin','固定所选面 UV…',['Pin UV','Pin UV Corners'],'UV',canUvPin.value,()=>openUvPin(true),'','仅设置明确3D选面的全部活动UV角点固定标记，不移动UV。')
-  add('uv-unpin','取消固定所选面 UV…',['Unpin UV','Clear UV Pins'],'UV',canUvPin.value,()=>openUvPin(false),'','仅清除明确3D选面的活动UV角点固定标记，不改变未选面。')
-  add('uv-rename','重命名 UV 图层…',['Rename UV Map','Rename UV Layer','UV 重命名'],'UV',canUvRename.value,openUvRename,'','显式重命名当前查看图层；查看器关闭时重命名活动编辑图层。不改变UV坐标或任何角色身份。')
-  add('uv-average','统一活动 UV 岛比例…',['Average Islands Scale','Average UV Islands Scale','平均岛屿比例'],'UV',canUvAverage.value,openUvAverage,'','整张原生活动UV依据原始网格3D面积统一相对密度，仅均匀缩放，不自动打包。')
-  add('uv-pack','打包整个活动 UV 图层…',['Pack Islands','UV Pack','打包UV'],'UV',canUvPack.value,openUvPack,'','整张现有活动 UV 包围盒打包到 0–1，不创建或重新展开。')
-  add('uv-activate','设置活动编辑 UV 图层…',['Activate UV Map','Set Active UV Map'],'UV',canUvActivateChoose.value,()=>openUvActivate('CHOOSE'),'','显式切换原生活动编辑地图，不改变渲染／克隆及UV坐标。')
-  add('uv-create','新建 UV 图层…',['New UV Map','Add UV Map','Create UV Layer'],'UV',canUvCreate.value,openUvCreate,'','显式新建空白图层或复制原生活动图层坐标，并将新图层设为活动。')
-  add('uv-smart-project','智能 UV 投影…',['Smart UV Project','智能 UV 投影'],'UV',canUvSmartProject.value,openUvSmartProject,'','原生活动 UV 图层的面角度投影。')
-  for(const choice of UV_PROJECTION_CHOICES)add(choice.id,choice.label+'…',[choice.english,choice.label],'UV',canUvProjection.value,()=>openUvProjection(choice.projection),'','原生活动 UV 图层的几何投影。')
-  add('uv-lightmap-pack','光照贴图打包…',['Lightmap Pack','光照贴图打包'],'UV',canUvLightmap.value,openUvLightmap,'','原生 Lightmap Pack 参数和活动 UV 图层。')
-  add('uv-follow-active-quads','沿活动四边面展开…',['Follow Active Quads','沿活动四边面展开'],'UV',canUvFollow.value,openUvFollow,'',uvFollowEligible.value.reason??'以明确的原生活动四边面为种子展开连通选面。')
-  add('uv-project-view','从视角投影…',['Project from View','从视角投影'],'UV',canUvViewProject.value,()=>openUvViewProject(false),'',uvViewProjectEligible.value.reason??'从真实网页视口矩阵投影。')
-  add('uv-project-view-bounds','从视角投影（边界）…',['Project from View Bounds','从视角投影（边界）'],'UV',canUvViewProject.value,()=>openUvViewProject(true),'',uvViewProjectEligible.value.reason??'从真实网页视口矩阵投影并缩放至边界。')
-  add('uv-unwrap','展开所选面…',['Unwrap','UV Unwrap','UV 展开'],'UV',canUvUnwrap.value,openUvUnwrap,'','原生展开已有活动 UV 图层的明确所选面；保留固定点和其他区域。')
-  add('to-sphere','球形化',['To Sphere','球体化'],'网格 › 变换',!!sphereEligible.value,openSphere,'Shift+Alt+S',
-    '全部选中 3–64 顶点的凸平面或闭合凸壳，使用当前中点／游标枢轴。')
-  add('loop','环切',['Loop Cut','Ctrl+R'],'网格 › 边',editMesh,quickCut,'Ctrl+R')
-  add('fill-holes','填充孔洞…',['Fill Holes','填充孔洞'],'网格 › 边',canFillHoles.value,openFillHoles,'','仅支持精确选择全部边界边，边数上限 3–1000。')
-  add('sharpness-by-angle','按角度设置锐边…',['Set Sharpness by Angle','按角度设置锐边'],'网格 › 边',canSharpnessAngle.value,openSharpnessAngle,'','原生按角度设置锐边，角度范围 0–π，支持 Extend。')
-  add('offset-edge-loops','偏移边循环…',['Offset Edge Loops','偏移边循环'],'网格 › 边',canOffsetLoops.value,openOffsetLoops,'','原生偏移边循环，支持封端端点。')
-  add('unsubdivide-edges','反细分边…',['Un-Subdivide','反细分'],'网格 › 边',canUnsubdivide.value,openUnsubdivide,'','仅支持全选、封闭、完全可见的四边面网格；确认时选择 1 或 2 次迭代。')
-  add('edge-bevel-weight','边倒角权重…',['Edge Bevel Weight','Bevel Weight','设置边倒角权重'],'网格 › 边',canEdgeCrease.value,openEdgeBevelWeight,'','Edge Bevel Weight：设置绝对边权重，供权重限制的倒角修改器使用，不直接倒角。')
-  add('convex-hull','凸包…',['Convex Hull','凸包'],'网格 › 顶点',canConvexHull.value,runConvexHull,'','仅支持全部可见顶点、无活动修改器、自定义法线或形态键。')
-  add('blend-shape','从形态混合',['Blend from Shape','从形态混合'],'网格 › 顶点',canBlendShape.value,runBlendShape)
-  add('screw','螺旋',['Screw','螺旋'],'网格 › 边',canScrew.value,runScrew)
-  add('edge-split','拆边',['Edge Split','拆边'],'网格 › 边',canEdgeSplit.value,runEdgeSplit)
-  add('wireframe','线框化',['Wireframe','线框化'],'网格 › 面',canWireframe.value,runWireframe)
-  add('intersect-boolean','相交（布尔）',['Intersect (Boolean)','相交（布尔）'],'网格 › 面',canIntersectBoolean.value,runIntersectBoolean)
-  add('intersect-faces','相交（刀切）…',['Intersect (Knife)','相交（刀切）'],'网格 › 面',canIntersectFaces.value,openIntersectFaces,'','仅支持两个重叠共面三角面；可设置 Separate Mode、Threshold 与 Solver。')
-  add('beautify-faces','优化填充面…',['Beautify Faces','优化填充'],'网格 › 面',canBeautifyFaces.value,runBeautifyFaces,'','仅支持两个共享一条边的可见三角面，先通过原生预检。')
-  add('connect-vertex-pairs','连接顶点对…',['Connect Vertex Pairs','连接顶点对'],'网格 › 顶点',canConnectVertexPairs.value,runConnectVertexPairs,'','仅支持 2–8 组互不相交、可见凸四边面对角；先通过原生预检。')
-  add('vertex-crease','顶点折痕…',['Vertex Crease','设置顶点折痕'],'网格 › 顶点',canVertexCrease.value,openVertexCrease,'','设置所选原始顶点绝对折痕，不改变边折痕。')
-  add('edge-crease','边折痕…',['Edge Crease','设置边折痕'],'网格 › 边',canEdgeCrease.value,openEdgeCrease)
-  add('mark-seam','标记接缝',['Mark Seam','标记 UV 接缝'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSeam(true),'','Mark Seam：只标记接缝，不重新展开，也不拆分现有 UV。')
-  add('clear-seam','清除接缝',['Clear Seam','清除 UV 接缝'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSeam(false),'','Clear Seam：只清除接缝标记，不重新展开，也不拼接现有 UV。')
-  add('mark-sharp','标记锐边',['Mark Sharp','设置锐边'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSharp(true))
-  add('clear-sharp','清除锐边',['Clear Sharp','取消锐边'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSharp(false))
-  add('mark-freestyle-face','标记 Freestyle 面',['Mark Freestyle Face','Freestyle Face'],'网格 › 面',freestyleFacePreflight(mesh.value,sel.value),()=>edit('freestyle_face',{mode:'f',ids:[...sel.value],clear:false},name.value))
-  add('average-normals','平均法线',['Average Normals','平均法线'],'网格 › 面',averageNormalsPreflight(mesh.value,sel.value),()=>edit('average_normals',{mode:'f',ids:[...sel.value],averageType:'CUSTOM_NORMAL',weight:50,threshold:.01},name.value))
-  add('clear-freestyle-face','清除 Freestyle 面',['Clear Freestyle Face','Freestyle Face'],'网格 › 面',freestyleFacePreflight(mesh.value,sel.value),()=>edit('freestyle_face',{mode:'f',ids:[...sel.value],clear:true},name.value))
-  add('shade-smooth-faces','平滑着色',['Shade Smooth','Smooth Faces','面平滑着色'],'网格 › 面',canFaceShading.value,()=>runFaceShading(true))
-  add('shade-flat-faces','平直着色',['Shade Flat','Flat Faces','面平直着色'],'网格 › 面',canFaceShading.value,()=>runFaceShading(false))
-  add('smooth-laplacian','拉普拉斯平滑顶点',['Smooth Vertices (Laplacian)','拉普拉斯平滑顶点'],'网格 › 顶点',canSmoothLaplacian.value,runSmoothLaplacian)
-  add('smooth-vertices','平滑顶点',['Smooth Vertices','顶点平滑'],'网格 › 顶点',canSmoothVertices.value,runSmoothVertices)
-  add('poke-faces','面中心细分',['Poke Faces','Weighted Median'],'网格 › 面',canPokeFaces.value,runPokeFaces)
-  add('rotate-edge-cw','顺时针旋转边',['Rotate Edge CW','Edge Rotate Clockwise'],'网格 › 边',canRotateSelectedEdge.value,()=>runRotateSelectedEdge(false))
-  add('rotate-edge-ccw','逆时针旋转边',['Rotate Edge CCW','Edge Rotate Counterclockwise'],'网格 › 边',canRotateSelectedEdge.value,()=>runRotateSelectedEdge(true))
-  add('connect-vertex-path','连接顶点路径',['Connect Vertex Path'],'顶点',canConnectVertexPath.value,runConnectVertexPath,'J')
-  add('dissolve-vertices','溶解顶点',['Dissolve Vertices'],'网格 › 删除',canDissolveVertices.value,()=>openDissolveVertices())
-  add('symmetrize','对称化',['Symmetrize'],'网格 › 面',canSymmetrize.value,openSymmetrize)
-  add('limited-dissolve','有限溶解',['Limited Dissolve'],'网格 › 删除',canLimitedDissolve.value,openLimitedDissolve)
-  add('vertex-bevel','顶点倒角…',['Bevel Vertices','Vertex Bevel','Ctrl+Shift+B'],'网格 › 顶点',!!vertexBevelEligible.value.scope,openVertexBevel,'Ctrl+Shift+B','原生凸三价角点倒角，限1或2段；无预览，明确确认才写入。')
-  add('bevel','边倒角',['Bevel','Ctrl+B'],'网格 › 边',canBevel.value,
-    ()=>openInset(host.value.querySelector('canvas'),false,'bevel_edge'),'Ctrl+B')
-  add('extrude-vertex-wire','挤出独立顶点…',['Extrude Vertices','Extrude Only Vertices','Vertex Extrude'],'网格 › 顶点',extrudeVertexMenuAvailable.value,openExtrudeVertex,'E','仅一个孤立点或开放裸线端点，明确本地轴向距离；原生预览，确认才写入。')
-  add('subdivide-mesh','细分…',['Subdivide','Subdivide Edges','Subdivide Faces','Subdivide Vertices'],'网格',subdivideMeshMenuAvailable.value,openSubdivideMesh,'','原生点／边／面细分，支持切数、平滑度及角类型等参数。')
-  add('subdivide-wire','细分独立裸边…',['Subdivide','Subdivide Edges','Subdivide Independent Wire'],'网格 › 边',subdivideWireMenuAvailable.value,openSubdivideWire,'','仅独立单裸边，固定一次等分、零平滑；原生预览，确认才写入。')
-  add('extrude','挤出选中边／面',['Extrude Region','Extrude Edges','Extrude'],'网格 › 挤出',canExtrude.value,openExtrude,'E')
-  add('shrink-fatten','法向缩放…',['Shrink/Fatten','Shrink Fatten','收缩／膨胀','法向移动'],'网格 › 变换',!!shrinkFattenEligible.value.scope,openShrinkFatten,'Alt+S','全选一个凸闭壳，按原生法线正值膨胀或负值收缩；确认才写入。')
-  add('bisect','平分网格…',['Bisect','平分'],'网格',!!bisectEligible.value,openBisect,'','全选凸平面闭壳，局部轴切面，原生操作。')
-  add('extrude-normals','沿法线挤出…',['Extrude Faces Along Normals','Extrude Along Normals'],'网格 › 挤出',!!extrudeNormalsEligible.value.scope,openExtrudeNormals,'','原生区域挤出并沿法线移动；支持单面、多面和均匀厚度。')
-  add('split-nonplanar','拆分非平面…',['Split Non-Planar Faces','Split Nonplanar Faces','连接非平面面顶点'],'网格 › 面',!!splitNonplanarEligible.value.scope,openSplitNonplanar,'','Blender 原生按角度拆分所选非平面多边面，包括相邻面；不移动顶点，无实际拆分不写入。')
-  add('solidify-faces','面实体化',['Solidify Faces','Edit Mesh Solidify'],'网格 › 面',!!solidifyFacesEligible.value.scope,openSolidifyFaces,'',
-    solidifyFacesEligible.value.reason||'对所选面执行原生有符号厚度实体化，保留原始面；不是修改器。')
-  add('planarize-faces','面平面化',['Make Planar Faces','Flatten Faces','Planarize Faces'],'网格 › 面',!!planarizeFacesEligible.value.scope,makeFacesPlanar,'','对所选原始面执行 Blender 原生平面化，不改变拓扑。')
-  add('delete-loose','删除松散元素…',['Delete Loose','Loose','清理松散'],'网格 › 清理',!!deleteLooseEligible.value.scope,openDeleteLoose,'','仅清理选区中孤立点、松散边；孤立面必须明确启用。')
-  add('degenerate-dissolve','退化溶解…',['Degenerate Dissolve','Dissolve Degenerate','退化边溶解'],'网格 › 清理',!!degenerateDissolveEligible.value.scope,openDegenerateDissolve,'','原生处理所选网格退化几何，确认才写入。')
-  add('spin-wire','旋绕…',['Spin','旋转成面'],'网格 › 边',!!spinWireEligible.value.scope,openSpinWire,'','原生 Blender 旋绕所选点或边，含正负角、全圆及首尾合并；无预览，新表面需另行UV展开。')
-  add('outset','外插邻面…',['Outset','Inset Outset','外插'],'网格 › 面',!!outsetEligible.value,openOutset,'','原生 Outset：从未选邻面分出外侧条带；支持相邻的多个选面及非规则网格。')
-  add('individual-extrude','挤出各个面…',['Extrude Individual Faces','Individual Faces','独立面挤出'],'网格 › 面',!!individualExtrudeEligible.value.scope,openIndividualExtrude,'','沿各自法线原生独立挤出2–16个分离开放四边面，无预览，确认才写入。')
-  add('inset','面内插',['Inset Faces'],'网格 › 面',canInset.value,
-    ()=>openInset(host.value.querySelector('canvas')),'I')
-  add('individual-inset','内插各个面…',['Inset Individual Faces','Individual Inset','独立面内插'],'网格 › 面',!!individualInsetEligible.value.scope,openIndividualInset,'','原生独立内插 2–16 个分离开放四边面，或共面凸条带的一对相邻面；保留原有边界，深度为 0，确认才写入。')
-  add('rename','重命名对象',['Rename Object','Rename'],'编辑 › 对象',canRename.value,openRename,'F2')
-  add('join-tri-pair','三角对转四边面',['Tris to Quads','Join Triangles','Alt+J'],'编辑 › 面',canJoinTriPair.value,openJoinTriPair,'Alt+J')
-  add('triangulate-faces','三角化选面',['Triangulate Faces','Triangulate','Ctrl+T'],'编辑 › 面',canTriangulateFaces.value,openTriangulateFaces,'Ctrl+T')
-  add('grid-fill','网格填充…',['Grid Fill','网格四边面填充'],'网格 › 面',!!gridFillEligible.value.scope,openGridFill,'','原生闭合偶数凸环填充；无预览，明确确认才写入。')
-  add('fill-rim','填充开口为面',['Fill Boundary','Cap Hole','Fill Hole'],'编辑 › 网格',canFillRim.value,openFillRim)
-  add('bridge-edge-loops','桥接循环边…',['Bridge Edge Loops'],'编辑 › 网格',bridgeEdgeLoopsMenuAvailable.value,openBridgeEdgeLoops,'','原生点／边／面桥接，支持环类型、合并及插值等参数。')
-  add('bridge-rims','桥接独立边界环',['Bridge Rims'],'编辑 › 网格',canBridgeRims.value,openBridgeRims)
-  add('split-faces','原地拆分选面',['Split Faces','Split Selection','Split Mesh'],'编辑 › 网格',canSplitFaces.value,openSplitFaces,'Y')
-  add('duplicate-elements','复制网格选区',['Duplicate Mesh Selection','Duplicate Geometry','Duplicate'],'编辑 › 网格',canDuplicateElements.value,openDuplicateElements,'Shift+D')
-  add('duplicate','独立复制对象',['Duplicate Objects','Duplicate'],'编辑 › 对象',canDuplicate.value&&!localTarget.value,()=>openDuplicate(),'Shift+D')
-  add('duplicate-linked','创建共享网格副本',['Duplicate Linked','Linked Duplicate'],'编辑 › 对象',canDuplicate.value&&!localTarget.value,()=>openDuplicate(true),'Alt+D')
-  add('apply-transform','应用对象变换',['Apply Transform','Apply Rotation','Apply Scale'],'编辑 › 对象',canApplyTransform.value,openApplyTransform,'Ctrl+A')
-  add('make-single-user','解除选中对象的网格共享',['Make Single User','Single User Mesh'],'物体 › 网格数据',canMakeSingleUser.value,openSingleUserMesh)
-  add('face-orientation','面朝向检查',['Face Orientation','Face Orientation Overlay'],'视图 › 覆盖',canShowFaceOrientation.value,toggleFaceOrientation)
-  add('normals-flip','翻转所选面法线',['Flip Normals','Flip Face Normals'],'网格 › 法线',canFlipNormals.value,()=>openRecalcNormals(true))
-  add('normals-outside','重算所选壳外侧法线',['Recalculate Outside','Recalculate Normals'],'网格 › 法线',canRecalcNormals.value,openRecalcNormals,'Shift+N')
-  add('origin-to-volume','原点到质心（体积）',['Origin to Center of Mass (Volume)','Volume Centroid'],'物体 › 设置原点',canOriginToVolume(),openOriginToVolume)
-  add('origin-to-surface','原点到质心（表面）',['Origin to Center of Mass (Surface)','Surface Centroid'],'物体 › 设置原点',canOriginToSurface(),openOriginToSurface)
-  add('geometry-to-origin','几何体到原点',['Geometry to Origin'],'物体 › 设置原点',canOriginToGeometry(),openGeometryToOrigin)
-  add('origin-to-geometry','原点到几何体',['Origin to Geometry'],'物体 › 设置原点',canOriginToGeometry(),openOriginToGeometry)
-  add('origin-to-cursor','原点到 3D 游标',['Origin to 3D Cursor','Set Origin'],'物体 › 设置原点',canApplyTransform.value,openOriginToCursor)
-  add('join','合并为活动对象',['Join Objects','Join'],'编辑 › 对象',!!joinPair.value,openJoin,'Ctrl+J')
-  add('separate','分离所选部件',['Separate Selection','Separate'],'网格 › 分离',canSeparate.value,openSeparate,'P')
-  add('select-similar-vert-normal','按相似法线方向选点',['Select Similar Vertex Normal','Vertex Normal'],'选择 › 选择相似',canSelectNativeVertexNormal.value,()=>openSimilarFaceMetric('VERT_NORMAL'))
-  add('select-similar-vert-faces','按相邻面数量选点',['Select Similar Vertex Faces','Amount of Adjacent Faces'],'选择 › 选择相似',canSelectNativeVertexCount.value,()=>openSimilarFaceMetric('VERT_FACES'))
-  add('select-similar-vert-groups','按相同正权重顶点组选点',['Select Similar Vertex Groups','Vertex Groups Similar'],'选择 › 选择相似',canSelectNativeVertexCount.value,selectSimilarVertexGroups)
-  add('select-similar-vert-crease','按相似点折痕权重选点',['Select Similar Vertex Crease','Vertex Crease Similar'],'选择 › 选择相似',canSelectNativeVertexCount.value,()=>openSimilarFaceMetric('VERT_CREASE'))
-  add('select-similar-vert-edges','按相连边数量选点',['Select Similar Vertex Edges','Amount of Connecting Edges'],'选择 › 选择相似',canSelectNativeVertexCount.value,()=>openSimilarFaceMetric('VERT_EDGES'))
-  add('select-similar-face-sides','按相似多边形边数选面',['Select Similar Polygon Sides','Face Sides'],'选择 › 选择相似',canSelectNativeFaceSides.value,()=>openSimilarFaceMetric('SIDES'))
-  add('select-similar-area','按相似面积选面',['Select Similar Area','Face Area'],'选择 › 选择相似',canSelectNativeArea.value,()=>openSimilarFaceMetric('AREA'))
-  add('select-similar-edge-length','按相似边长选边',['Select Similar Edge Length','Edge Length'],'选择 › 选择相似',canSelectNativeEdgeLength.value,openSimilarEdgeLength)
-  add('select-similar-edge-direction','按相似方向选边',['Select Similar Edge Direction','Edge Direction'],'选择 › 选择相似',canSelectNativeEdgeLength.value,openSimilarEdgeDirection)
-  add('select-similar-edge-freestyle','按相同Freestyle边标记选边',['Select Similar Freestyle Edge Marks'],'选择 › 选择相似',canSelectNativeEdgeFreestyle.value,selectSimilarEdgeFreestyle)
-  add('select-similar-edge-sharpness','按相同锐边状态选边',['Select Similar Sharpness','Edge Sharpness'],'选择 › 选择相似',canSelectNativeEdgeAttribute.value,selectSimilarEdgeSharpness)
-  add('select-similar-edge-seam','按相同接缝状态选边',['Select Similar Seam','Edge Seam'],'选择 › 选择相似',canSelectNativeEdgeAttribute.value,selectSimilarEdgeSeam)
-  add('select-similar-edge-bevel','按相似倒角权重选边',['Select Similar Bevel Weight','Edge Bevel Similar'],'选择 › 选择相似',canSelectNativeEdgeAttribute.value,()=>openSimilarFaceMetric('EDGE_BEVEL'))
-  add('select-similar-edge-crease','按相似折痕权重选边',['Select Similar Crease','Edge Crease Similar'],'选择 › 选择相似',canSelectNativeEdgeAttribute.value,()=>openSimilarFaceMetric('EDGE_CREASE'))
-  add('select-similar-edge-angle','按相似相邻面夹角选边',['Select Similar Face Angles','Edge Face Angle'],'选择 › 选择相似',canSelectNativeEdgeLength.value,()=>openSimilarFaceMetric('EDGE_FACE_ANGLE'))
-  add('select-similar-edge-face-count','按相邻面数量选边',['Select Similar Edge Face Count','Amount of Faces Around an Edge'],'选择 › 选择相似',canSelectNativeEdgeFaceCount.value,openSimilarEdgeFaceCount)
-  add('select-similar-face-regions','选择相似面区域',['Face Regions','Select Similar Face Regions'],'选择 › 选择相似',canSelectNativeFaceRegions.value,selectSimilarFaceRegions)
-  add('select-similar-face-freestyle','按相同Freestyle面标记选面',['Select Similar Freestyle Face Marks'],'选择 › 选择相似',canSelectNativeFaceFreestyle.value,selectSimilarFaceFreestyle)
-  add('select-similar-face-smooth','按相同平直/平滑状态选面',['Select Similar Flat Smooth','Face Smooth'],'选择 › 选择相似',canSelectNativeFaceSmooth.value,selectSimilarFaceSmooth)
-  add('select-similar-material','按相同材质选面',['Select Similar Material','Face Material'],'选择 › 选择相似',canSelectMaterial.value,selectBySimilarMaterial)
-  add('select-similar-coplanar','按相似共面选面',['Select Similar Coplanar','Face Coplanar'],'选择 › 选择相似',canSelectNativeArea.value,()=>openSimilarFaceMetric('COPLANAR'))
-  add('select-similar-normal','按相似法线方向选面',['Select Similar Normal','Face Normals'],'选择 › 选择相似',canSelectNativeArea.value,()=>openSimilarFaceMetric('NORMAL'))
-  add('select-similar-perimeter','按相似周长选面',['Select Similar Perimeter','Face Perimeter'],'选择 › 选择相似',canSelectNativeArea.value,()=>openSimilarFaceMetric('PERIMETER'))
-  add('select-faces-by-sides','按边数选面',['Select Faces by Sides','Select by Face Sides'],'选择 › 按特征全选',canSelectNativeBySides.value,openBySides)
-  add('select-interior-faces','选择内部面',['Select Interior Faces','Interior Faces'],'选择 › 按特征全选',canSelectInteriorFaces.value,selectInteriorFaces)
-  add('select-loose-extend','扩展 · 松散几何（网页附加）',['Select Loose Geometry Extend','Select Loose Extend'],'选择 › 按特征全选',canSelectLoose.value,extendLooseGeometry)
-  add('select-loose','选择松散几何',['Select Loose Geometry','Select Loose'],'选择 › 按特征全选',canSelectLoose.value,selectLooseGeometry)
-  add('select-non-manifold','选择非流形',['Select Non-Manifold','Non Manifold'],'选择 › 按特征全选',canSelectNonManifold.value,selectNonManifoldEdges)
-  add('select-boundary','扩展到闭合边界环',['Select Boundary Loops','Expand Boundary'],'选择 › 边界',canSelectBoundary.value,selectBoundaryLoops)
-  add('select-loop-region','边界环选内部区域',['Loop to Region','Select Loop Inner-Region'],'选择 › 选择循环',canSelectLoopRegion.value,()=>selectLoopRegion())
-  add('select-loop-region-larger','边界环选择较大区域',['Select Bigger Loop Region'],'选择 › 选择循环',canSelectLoopRegion.value,()=>selectLoopRegion(true))
-  add('select-face-region-boundary','面选区转边界边',['Region to Loop','Select Boundary Loop'],'选择 › 选择循环',canConvertFaceRegion.value,selectFaceRegionBoundary)
-  add('invert-object-selection','反选可选对象',['Invert Object Selection','Select Inverse'],'选择 › 反选',canInvertObjectSelection.value,invertCurrentObjectSelection,'Ctrl+I')
-  add('invert-mesh-selection','反选网格元素',['Invert Selection','Select Inverse'],'选择 › 反选',canInvertMeshSelection.value,invertCurrentMeshSelection,'Ctrl+I')
-  if(display.value==='edit'){
-    add('select-all-mesh','全选网格元素',['Select All Mesh Elements'],'选择',canInvertMeshSelection.value,selectAll,'A')
-    add('select-none-mesh','取消全选网格元素',['Deselect All Mesh Elements','Select None'],'选择',canInvertMeshSelection.value,deselectAll,'Alt+A')
-    add('select-box-mesh','框选',['Box Select'],'选择',canInvertMeshSelection.value,boxTool,'B')
-    add('select-circle-mesh','刷选',['Circle Select'],'选择',canCircleSelect(),startCircleSelect,'C','单原始网格点／边／面；仅可见或X-ray；不写存档')
-    add('select-lasso-mesh','套索选取（穿透替换）',['Lasso Select','套索'],'选择',canLassoTool(),startLassoTool,'Ctrl+右键','Ctrl+右键加选，Ctrl+Shift+右键减选；实心不支持替换，穿透模式可用左键套索替换；未写入存档')
-    add('select-shortest-path','选择最短路径',['Select Shortest Path','Shortest Path'],'选择 › 相连',!!shortestPathEligible.value&&!regionPending.value,selectShortestPath,'','恰好选择两个可见点或边；按原始网格局部距离计算，不写存档。')
-    add('select-edge-loop','边循环',['Edge Loops'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'loop',true))
-    add('select-edge-ring','边环',['Edge Rings'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'ring',true))
-    add('select-mirror-mesh','选择镜像元素',['Select Mirror','Mirror Selection'],'选择',canSelectRegion.value,()=>selectRegion('MIRROR'))
-    add('select-nth-mesh','间隔取消选择',['Checker Deselect','Select Nth','棋盘取消选择'],'选择',!!checkerEligible.value.scope,
-      openCheckerSelection,'',checkerEligible.value.reason||'从活动元素开始交替取消／保留；只改选区，不写入存档。')
-    add('select-sharp-mesh','选择锐边（30°）',['Select Sharp Edges','Sharp Edges'],'选择',canSelectSharp.value,()=>selectRegion('SHARP'))
-    add('select-more','扩大选区',['Select More','Grow Selection'],'选择 › 扩大／缩小',canSelectRegion.value,()=>selectRegion('MORE'),'Ctrl+Num+')
-    add('select-less','缩小选区',['Select Less','Shrink Selection'],'选择 › 扩大／缩小',canSelectRegion.value,()=>selectRegion('LESS'),'Ctrl+Num−')
-  }
-  add('select-linked','选择相连元素',['Select Linked','Linked Selection'],'选择 › 相连',canSelectLinked.value,selectLinkedMesh,'Ctrl+L')
-  if(display.value==='object')add('hide-objects','隐藏所选对象',['Hide Selected','Hide Objects'],'物体 › 显示／隐藏',canHideObjects.value,hideSelectedObjects,'H')
-  if(display.value==='object')add('reveal-objects','显示隐藏对象',['Reveal Objects','Show Hidden Objects'],'物体 › 显示／隐藏',canRevealObjects.value,revealHiddenObjects,'Alt+H')
-  if(display.value==='object')add('hide-unselected-objects','隐藏未选网格',['Hide Unselected Objects'],'物体 › 显示／隐藏',canHideUnselectedObjects.value,hideUnselectedObjects,'Shift+H')
-  add('hide-mesh','隐藏所选元素',['Hide Selected'],'网格 › 可见性',canHideMesh.value,()=>meshVisibility('HIDE'),'H')
-  add('reveal-mesh','显示隐藏元素',['Reveal Hidden'],'网格 › 可见性',canRevealMesh.value,()=>meshVisibility('REVEAL'),'Alt+H')
-  add('delete','删除',['Delete','Remove'],'网格 › 编辑',canDelete.value,openDelete,'X')
-  if(state.value?.objectDeleteEnabled===true){
-    const retain=state.value?.materialPreserveEnabled===true&&mesh.value?.materialSlotInfo?.slots?.length===1
-    if(retain)add('delete-object-preserve-material','删除对象并保留材质（Fake User）',['Delete Object Preserve Material','Delete Object','Fake User'],'物体',canObjectDeleteFromSearch.value,openObjectDelete,'X / Delete','仅原生预检通过的本地独占材质；明确确认设置 Fake User 后才删除整个对象。')
-    else add('delete-object','删除对象…',['Delete Object','Object Delete'],'物体',canObjectDeleteFromSearch.value,openObjectDelete,'X / Delete','确认删除整个独立本地无材质槽网格对象，原生预检通过后才可写入。')
-  }
-  add('delete-edge-loop','删除边循环…',['Delete Edge Loops','Edge Loops 删除'],'网格 › 删除',deleteLoopMenuAvailable.value,openDeleteLoop,'','原生删除完整三层矩形闭壳的中部四边循环；先预览，再确认。')
-  add('edge-collapse','塌陷边',['Collapse Edge','Edge Collapse'],'网格 › 边',edgeCollapsePreflight(mesh.value,sel.value),()=>edit('edge_collapse',{mode:'e',ids:[...sel.value]},name.value),'','Blender 原生单边塌陷；仅支持一个可见边。')
-  add('dissolve','溶解边',['Dissolve Edges'],'网格 › 边',canDissolveEdges.value,openDissolve)
-  add('dissolve-faces','溶解面',['Dissolve Faces','溶解选面'],'网格 › 面',canDissolveFaces.value,openDissolveFaces,'','仅支持连续共面三／四边面，先原生预览，确认才写入。')
-  add('slide','顶点滑移',['Vertex Slide','Slide Vertices'],'网格 › 点',canSlideVertex.value,openSlideVertex,'Shift+V')
-  add('weld','按距离合并',['Merge by Distance','Weld'],'网格 › 点',canWeld.value,()=>openWeld(true),'','M 打开合并方式菜单；此项直接进入距离预览。')
-  add('ring','选边环',['Select Edge Ring'],'选择 › 边',edgeSelectionSeed.value!==null,
-    ()=>chooseEdges(edgeSelectionSeed.value,'ring'),'Ctrl+Alt+左键')
-  add('loopselect','选边循环',['Select Edge Loop'],'选择 › 边',edgeSelectionSeed.value!==null,
-    ()=>chooseEdges(edgeSelectionSeed.value,'loop'),'Alt+左键')
-  add('quad-view','四视图',['Quad View','Toggle Quad View','Ctrl+Alt+Q'],'视图',canOpenQuadView.value,toggleQuadView,'Ctrl+Alt+Q','首版仅普通工作区、关闭 UV 查看器后的对象模式透视实心导航；恢复单视口后编辑。')
-  add('maximize',maxViewport.value?'恢复分栏':'最大化 3D 视口',['Maximize Area','Toggle Maximize Area','Ctrl+Space'],'视图',canMaximizeView.value,toggleMaxViewport,'Ctrl+Space')
-  add('local-view',localTarget.value?'退出局部视图':'切换局部视图',['Local View','Toggle Local View'],'视图',!!localTarget.value||!!localEligible.value,toggleLocalView,'Num/')
-  add('frame-all','框入可见网格',['Frame All','Frame Visible Meshes','Home'],'视图',canFrameViewport.value,frameAllMeshes,'Home')
-  add('focus','框入选中',['Frame Selected','Focus','聚焦对象'],'视图',canFrameViewport.value,frameSelectedMeshes,'Num.')
-  for(const [key,label,aliases,shortcut] of axisViewGroups.flat())
-    add(key,label,aliases,'视图 › 视角',!numericTransform.value,()=>setCam(key),shortcut)
-  add('pair-difference','快速布尔（两个所选网格）',['快速差集','布尔差集','Quick Boolean','Quick Boolean Difference','Boolean Difference Selected'],'物体 › 布尔',!!quickBoolPair.value,()=>openQuickDifference())
-  add('bake-boolean','应用布尔至原网格',['Apply Boolean','Bake Boolean Modifier'],'属性 › 修改器',canBakeBoolean.value,()=>{propTab.value='mods';openBakeBoolean()})
-  add('bool','只读布尔预览',['Boolean','Exact Boolean'],'属性 › 修改器',boolReadOnlyOkay.value,
-    ()=>{propTab.value='mods';revealModifierControls('BOOLEAN');openBoolPreview()})
-  add('bake-mirror','应用镜像至原网格',['Apply Mirror','Bake Mirror Modifier'],'属性 › 修改器',canBakeMirror.value,()=>{propTab.value='mods';mirrorDetails.value=true;openBakeMirror()})
-  add('mirror','镜像参数',['Mirror','Mirror Modifier'],'属性 › 修改器',writable.value,
-    ()=>{setDisplay('object');propTab.value='mods';mirrorDetails.value=true;revealModifierControls('MIRROR')})
-  if(display.value==='object'){
-    add('reference-management','参考图管理…',['Reference Image Management','Manage Reference Images'],'属性 › 图像',state.value?.referenceManagementEnabled===true&&!busy.value,toggleReferenceManagement)
-    add('reference-image','添加参考图像…',['Add Reference Image','Reference Image','Add Image Empty'],'添加 › 图像',referenceImageAddAvailable.value,()=>openReferenceImage('add','REFERENCE'))
-    add('background-image','添加背景图像…',['Add Background Image','Background Image'],'添加 › 图像',referenceImageAddAvailable.value,()=>openReferenceImage('add','BACKGROUND'))
-    add('reference-image-properties','调整参考图像属性…',['Reference Image Properties','Image Empty Properties'],'属性 › 图像',referenceImageEditAvailable.value,()=>openReferenceImage('edit'))
-  }
-  for(const [key,label] of primitives){
-    const allowed=online.value&&!busy.value&&!previewing.value&&!modelLocked.value&&
-      (display.value==='object'||(key!=='empty'&&writable.value))
-    add('add-'+key,key==='empty'?'新建空网格':'添加'+label,[label,'Add '+key.replaceAll('_',' '),...(key==='monkey'?['猴头','Suzanne','Monkey']:[])],'添加',allowed,()=>shape(key))
-  }
-  return rows
-})
-// Blender 4.3.2 VIEW3D_MT_editor_menus: Mesh, Vertex, Edge, Face, UV.
-// Show only mapped operations and keep the F3 catalog as the single action registry.
-const modelingMenu=ref('')
-const modelingGroups=[
-  ['vertex','顶点',['connect-vertex-path','vertex-bevel','slide','weld']],
-  ['edge','边',['extrude','subdivide-mesh','spin-wire','bevel','bridge-edge-loops','bridge-rims','rotate-edge-cw','rotate-edge-ccw','loop','dissolve','select-boundary']],
-  ['face','面',['extrude','extrude-normals','individual-extrude','inset','poke-faces','outset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','planarize-faces','join-tri-pair','fill-rim','grid-fill']]
-]
-const viewportSelectMenu=computed(()=>viewportSelectTree(opCatalog.value))
-let returnViewportFocus=false
-let pendingMeshMenu=null
-let closingMeshMenu=false
-function restoreViewportFocusOnClose(event){
-  // Reka may deliver close-auto-focus after the one-shot command was already
-  // consumed. Suppress that old trigger restore, not a future Escape/outside.
-  if(closingMeshMenu){closingMeshMenu=false;event.preventDefault();return}
-  if(!returnViewportFocus)return
-  returnViewportFocus=false
-  event.preventDefault()
-  nextTick(()=>host.value?.querySelector('canvas')?.focus({preventScroll:true}))
-}
-function runViewportSelection(id){
-  const find=()=>opCatalog.value.find(x=>x.id===id&&x.enabled)
-  if(!find()||display.value!=='edit')return
-  returnViewportFocus=true
-  modelingMenu.value=''
-  nextTick(()=>{
-    if(display.value!=='edit')return
-    host.value?.querySelector('canvas')?.focus({preventScroll:true})
-    find()?.run()
-  })
-}
-// UI-06: map the same live catalogue in the wide and compact Mesh menus.
-// Do not treat the menu itself as a competing modal when showing availability.
-const meshMenuInputs=computed(()=>{
-  const allowed=mergeAllowed(weldScope.value)
-  const domain={v:'vertices',e:'edges',f:'faces'}[mode.value]
-  const items=mesh.value?.[domain],hidden=mesh.value?.hidden?.[mode.value]
-  const unavailable=new Set([...(Array.isArray(hidden)?hidden:[]),...sel.value])
-  const hideUnselected=canHideMesh.value&&Array.isArray(items)&&Array.isArray(hidden)&&
-    items.some((_,i)=>!unavailable.has(i))
-  return {catalog:[...opCatalog.value,
-    {id:'knife',enabled:knifeCanStart.value,run:startKnife},
-    {id:'collapse',enabled:collapseMenuAvailable.value&&mergePointerAllowed(weldScope.value).includes('COLLAPSE'),run:openCollapse}],
-    selectionMode:mode.value,mergeTargets:{FIRST:allowed.includes('FIRST'),LAST:allowed.includes('LAST'),
-      CENTER:allowed.includes('CENTER'),CURSOR:allowed.includes('CURSOR')},hideUnselected}
-})
-const liveMeshMenuScope=()=>({display:display.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
-  object:name.value,mode:mode.value,ids:sel.value,history:meshPickHistory.value})
-const meshMenuViewportContext=()=>[host.value?.querySelector('canvas'),mesh.value,objectSelection.value,
-  paneKey.value,maxViewport.value,localTarget.value,camera.value,projection.value,shading.value,xray.value,tool.value]
-function sameMeshMenuViewport(captured){
-  return meshMenuViewportContext().every((value,i)=>value===captured[i])
-}
-function meshMenuCanDispatch(){
-  return !menubarValue.value&&!modelingMenu.value&&!objectContextRequest.value&&!wirePreviewOwner.value&&
-    !pointerMenuConflict('mesh-menu')&&!modePieModalPresent(false,'mesh-menu')&&!vp?.hasGrab()
-}
-function runMeshMenu(action){
-  if(pendingMeshMenu||!['mesh','compact'].includes(modelingMenu.value)||pointerMenuConflict('mesh-menu'))return
-  const intent=captureMeshMenuIntent(liveMeshMenuScope(),meshMenuInputs.value,action)
-  const context=meshMenuViewportContext(),canvas=context[0]
-  if(!intent||!canvas?.isConnected)return
-  const pending={intent,context}
-  pendingMeshMenu=pending
-  closingMeshMenu=true
-  returnViewportFocus=false
-  modelingMenu.value=''
-  nextTick(()=>{
-    if(pendingMeshMenu!==pending)return
-    try{
-      if(!canvas.isConnected||!sameMeshMenuViewport(context)||!meshMenuCanDispatch())return
-      canvas.focus({preventScroll:true})
-      // Synchronous focus callbacks may change the edit domain, selection,
-      // object, document version, menu owner or even replace the canvas.
-      if(pendingMeshMenu!==pending||canvas.ownerDocument?.activeElement!==canvas||
-          !sameMeshMenuViewport(context)||!meshMenuCanDispatch()||
-          !canDispatchMeshMenuIntent(intent,liveMeshMenuScope(),meshMenuInputs.value))return
-      pendingMeshMenu=null
-      const {id,kind}=intent.action
-      if(id==='merge-target'){openWeld(true,kind);return}
-      if(id==='delete'){openDeletePreview(kind);return}
-      if(id==='hide-unselected-mesh'){meshVisibility('ISOLATE');return}
-      meshMenuInputs.value.catalog.find(item=>item.id===id&&item.enabled===true)?.run()
-    }finally{if(pendingMeshMenu===pending)pendingMeshMenu=null}
-  })
-}
-// Closing or replacing the containing editor invalidates in-flight menu
-// intents. Other top-bar groups keep their own existing dispatch paths.
-watch([display,mode,workspace,localTarget,paneKey,maxViewport,host,mesh,objectSelection,name,
-    vertexGroupDocumentEpoch,()=>state.value?.revision,camera,projection,shading,xray,tool,sel,meshPickHistory],()=>{
-  pendingMeshMenu=null
-  if(['mesh','compact'].includes(modelingMenu.value))modelingMenu.value=''
-},{flush:'sync'})
-watch(modelingMenu,value=>{if(value)closingMeshMenu=false},{flush:'sync'})
-onUnmounted(()=>{pendingMeshMenu=null;closingMeshMenu=false})
-
-const viewportMenus=computed(()=>{
-  const catalog=new Map(opCatalog.value.map(x=>[x.id,x]))
-  return modelingGroups.map(([id,label,ids])=>({id,label,items:ids.flatMap(k=>{
-    const item=catalog.get(k)
-    if(!item)return []
-    // Do not advertise the edge action as enabled from the Face menu or vice versa.
-    const compatible=k!=='extrude'||mode.value===(id==='edge'?'e':'f')
-    return [{...item,enabled:item.enabled&&compatible}]
-  })}))
-})
-watch(display,m=>{if(m!=='edit')modelingMenu.value=''})
-function launchViewportOperation(group,id){
-  const find=()=>viewportMenus.value.find(m=>m.id===group)?.items.find(x=>x.id===id&&x.enabled)
-  if(!find()||display.value!=='edit')return
-  // Immediate Poke/Rotate Edge edits don't open another dialog. Keep the
-  // canvas focused instead of letting Reka focus the menu trigger.
-  if(['poke-faces','rotate-edge-cw','rotate-edge-ccw'].includes(id))returnViewportFocus=true
-  modelingMenu.value=''
-  nextTick(()=>{
-    if(display.value!=='edit')return
-    host.value?.querySelector('canvas')?.focus({preventScroll:true})
-    find()?.run()
-  })
-}
-// In Blender VIEW3D_MT_edit_mesh_context_menu the current selection domain
-// decides the visible column. Like the native menu, opening it is not a pick.
-const meshContextOpen=ref(false),meshContextPoint=shallowRef(null)
-const meshContextGroups={
-  v:['bridge-edge-loops','subdivide-mesh','spin-wire','slide','vertex-bevel','weld','separate','hide-mesh','reveal-mesh','delete'],
-  e:['subdivide-mesh','spin-wire','extrude','bevel','bridge-edge-loops','bridge-rims','loop','dissolve','select-boundary','hide-mesh','reveal-mesh','delete'],
-  f:['bridge-edge-loops','subdivide-mesh','extrude','extrude-normals','individual-extrude','inset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','join-tri-pair','split-faces','normals-outside','normals-flip','hide-mesh','reveal-mesh','delete']
-}
-const extrudeContextOnly=ref(false)
-const meshContextItems=computed(()=>(extrudeContextOnly.value?['extrude','extrude-normals','individual-extrude']:meshContextGroups[mode.value]).flatMap(key=>{
-  const item=opCatalog.value.find(x=>x.id===key)
-  return item?[item]:[]
-}))
-const meshContextTitle=computed(()=>extrudeContextOnly.value?'挤出 · Extrude':({v:'顶点',e:'边',f:'面'})[mode.value]+' · 选中 '+sel.value.length)
-const meshContextStyle=computed(()=>({left:(meshContextPoint.value?.[0]||0)+'px',top:(meshContextPoint.value?.[1]||0)+'px'}))
-function openMeshContext(point,extrudeOnly=false){
-  if(objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||!writable.value||display.value!=='edit'||tool.value!=='select'||inCamera.value||previewing.value||
-      numericTransform.value||insetActive.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||extrudeActive.value||duplicateElementsActive.value||
-      slideVertexActive.value||shadeMenu.value||snapDialog.value||modelingMenu.value||opSearchOpen.value||
-      !Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return false
-  extrudeContextOnly.value=extrudeOnly
-  meshContextPoint.value=point
-  meshContextOpen.value=true
-  return true
-}
-function contextReturnFocus(e){
-  e.preventDefault()
-  host.value?.querySelector('canvas')?.focus({preventScroll:true})
-}
-function launchMeshContext(id){
-  if(!meshContextOpen.value)return
-  meshContextOpen.value=false
-  nextTick(()=>{
-    if(display.value!=='edit'||!writable.value||inCamera.value||previewing.value)return
-    const op=meshContextItems.value.find(x=>x.id===id&&x.enabled)
-    if(op){
-      host.value?.querySelector('canvas')?.focus({preventScroll:true})
-      op.run()
-    }
-  })
-}
-watch([display,mode,camera,previewing,inCamera],()=>{meshContextOpen.value=false})
-const opSearchResults=computed(()=>menuResults(opCatalog.value,opSearchQuery.value))
-const activeOp=computed(()=>opSearchResults.value[opSearchIndex.value])
-watch(opSearchQuery,()=>{opSearchIndex.value=0},{flush:'sync'})
-watch(opSearchResults,rows=>{if(opSearchIndex.value>=rows.length)opSearchIndex.value=0})
-watch(activeOp,row=>{
-  if(opSearchOpen.value&&row)document.getElementById('os-'+row.id)?.scrollIntoView({block:'nearest'})
-},{flush:'post'})
-
 function openOperatorSearch(){
   if(gltfExportOpen.value||meshFormatExportOpen.value||refImageDialog.value.open||objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||busy.value||!online.value||previewing.value||inCamera.value||numericTransform.value||insetActive.value||
       vertexCreaseOpen.value||intersectFacesOpen.value||fillHolesOpen.value||sharpnessAngleOpen.value||offsetLoopsOpen.value||unsubdivideOpen.value||edgeCreaseOpen.value||dissolveVerticesOpen.value||symmetrizeOpen.value||limitedDissolveOpen.value||weldDialog.value||deleteDialog.value||dissolveDialog.value||dissolveFacesDialog.value||boolPreviewDialog.value||snapDialog.value||cursorDialog.value||
@@ -7696,11 +7316,7 @@ async function acceptSimilarMenu(kind,intent){
   return false
 }
 
-watch([shortestPathEligible,vertexGroupDocumentEpoch,meshContextOpen,modelingMenu,opSearchOpen],()=>{
-  shortestPathEpoch++
-},{flush:'sync'})
-onUnmounted(()=>{shortestPathEpoch++})
-
+const meshContextOpen=ref(false),meshContextPoint=shallowRef(null)
 function knifeLiveState(){
   const contextBlock=knifeContextBlock(state.value,name.value,operandWire.value)
   return {object:name.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,mesh:mesh.value,contextBlock,
@@ -8732,6 +8348,9 @@ watch([vertexMenuScope,vertexBevelEligible,canConnectVertexPath,canSlideVertex,c
     vertexMenuRequest.value=null;vertexMenu.value?.close({restoreFocus:false})
   }
 },{flush:'sync'})
+
+
+
 function launchVertexMenu(canvas,point){
   const scope=vertexMenuScope.value
   if(!canvas||!scope||vertexMenuRequest.value||vertexMenuModalPresent()||!vertexMenu.value)return false
@@ -8779,6 +8398,7 @@ async function acceptVertexMenu(kind,intent){
   return false
 }
 
+
 // UI18: native Edge menu, deliberately scoped to a current explicit Edge selection.
 const fillHolesOpen=ref(false),fillHolesSides=ref(1000),fillHolesDraft=shallowRef(null)
 const canFillHoles=computed(()=>state.value?.fillHolesEnabled===true&&canTopologyPreview.value&&mode.value==='e'&&fillHolesPreflight(mesh.value,sel.value))
@@ -8787,6 +8407,10 @@ function openFillHoles(){if(!canFillHoles.value||fillHolesOpen.value||modePieMod
 function cancelFillHoles(){fillHolesOpen.value=false;fillHolesDraft.value=null}
 function applyFillHoles(){if(!fillHolesMatching.value||!Number.isInteger(fillHolesSides.value)||fillHolesSides.value<3||fillHolesSides.value>1000){cancelFillHoles();return false}const d=fillHolesDraft.value,n=fillHolesSides.value;cancelFillHoles();return edit('fill_holes',{mode:'e',ids:[...d.ids],sides:n},d.object)}
 watch(fillHolesMatching,ok=>{if(fillHolesOpen.value&&!ok)cancelFillHoles()},{flush:'sync'})
+
+
+
+
 const sharpnessAngleOpen=ref(false),sharpnessAngle=ref(Math.PI/2),sharpnessExtend=ref(false),sharpnessDraft=shallowRef(null)
 const canSharpnessAngle=computed(()=>state.value?.sharpnessByAngleEnabled===true&&canTopologyPreview.value&&mode.value==='e'&&sharpnessAnglePreflight(mesh.value,sel.value))
 const sharpnessMatching=computed(()=>{const d=sharpnessDraft.value;return !!d&&canSharpnessAngle.value&&d.revision===state.value?.revision&&d.object===name.value&&d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])})
@@ -8834,6 +8458,7 @@ watch([edgeMenuScope,edgeMenuActions,canUnsubdivide,canSharpnessAngle,canOffsetL
     edgeMenuRequest.value=null;edgeMenu.value?.close({restoreFocus:false})
   }
 },{flush:'sync'})
+
 function launchEdgeMenu(canvas,point){
   const scope=edgeMenuScope.value
   if(!canvas||!scope||edgeMenuRequest.value||edgeMenuModalPresent()||!edgeMenu.value)return false
@@ -8893,6 +8518,7 @@ async function acceptEdgeMenu(kind,intent){
 }
 
 // UI19: exact native Face menu order, existing validated routes only.
+const intersectFacesOpen=ref(false),intersectSeparateMode=ref('ALL'),intersectThreshold=ref(0.0001),intersectSolver=ref('FAST'),intersectDraft=shallowRef(null)
 // Ctrl+F may belong to the browser; face-domain header fallback shares the scope.
 const faceMenu=ref(null),faceMenuButton=shallowRef(null)
 const faceMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.value&&mode.value==='f'&&
@@ -8901,7 +8527,6 @@ const faceMenuScope=computed(()=>captureDeleteScope({enabled:canTopologyPreview.
   objectSelection:objectSelection.value,mode:mode.value,ids:sel.value}))
 const canConvexHull=computed(()=>state.value?.convexHullEnabled===true&&canTopologyPreview.value&&mode.value==='v'&&convexHullPreflight(mesh.value,sel.value))
 function runConvexHull(){const scope={object:name.value,revision:state.value?.revision,ids:[...sel.value],mesh:mesh.value};if(!canConvexHull.value)return false;nextTick(()=>{if(canConvexHull.value&&scope.revision===state.value?.revision&&scope.object===name.value&&scope.mesh===mesh.value&&scope.ids.length===sel.value.length&&scope.ids.every((id,i)=>id===sel.value[i]))edit('convex_hull',{mode:'v',ids:[...scope.ids]},scope.object)});return true}
-const intersectFacesOpen=ref(false),intersectSeparateMode=ref('ALL'),intersectThreshold=ref(0.0001),intersectSolver=ref('FAST'),intersectDraft=shallowRef(null)
 const canIntersectFaces=computed(()=>state.value?.intersectFacesEnabled===true&&canTopologyPreview.value&&mode.value==='f'&&intersectFacesPreflight(mesh.value,sel.value))
 const intersectMatching=computed(()=>{const d=intersectDraft.value;return !!d&&canIntersectFaces.value&&d.revision===state.value?.revision&&d.object===name.value&&d.ids.length===sel.value.length&&d.ids.every((id,i)=>id===sel.value[i])})
 function openIntersectFaces(){if(!canIntersectFaces.value||intersectFacesOpen.value||modePieModalPresent(false,'intersect-faces',true)||vp?.hasGrab())return false;intersectDraft.value={object:name.value,revision:state.value.revision,ids:[...sel.value]};intersectSeparateMode.value='ALL';intersectThreshold.value=0.0001;intersectSolver.value='FAST';intersectFacesOpen.value=true;return true}
@@ -9564,6 +9189,222 @@ function runObjectViewportMenu(id){
   return item.run()
 }
 
+const opCatalog=computed(()=>{
+  const rows=[]
+  function add(id,label,aliases,path,enabled,run,shortcut='',help=''){
+    rows.push({id,label,aliases,path,enabled,run,shortcut,help})
+  }
+  const editMesh=canTopologyPreview.value
+  if(display.value==='object'){
+    add('select-object-mirror','镜像选择',['Select Mirror','Mirror Object Selection'],'选择',canSelectObjectMirror(),()=>chooseObjectMirror())
+    add('select-object-mirror-extend','扩展镜像选择',['Extend Select Mirror'],'选择',canSelectObjectMirror(),()=>chooseObjectMirror(true))
+    add('select-active-camera','选择活动相机',['Select Active Camera','Select Camera'],'选择',!!cameraSelectionTarget(),chooseActiveCamera)
+    add('select-object-pattern','按模式选择…',['Select Pattern','Pattern','名称模式'],'选择',canSelectObjectPattern(),openObjectPattern)
+    add('move-object','移动物体',['Move Object','Translate Object'],'物体 › 变换',objectGrabEligible(),startObjectGrab,'G',
+      mesh.value?.objectGrabBlock||'鼠标预览，X/Y/Z 世界轴约束，确认后由 Blender 原生移动。')
+    add('rotate-object','旋转物体',['Rotate Object'],'物体 › 变换',objectGrabEligible('rotate'),()=>startObjectGrab('rotate'),'R',
+      mesh.value?.objectRotateBlock||'绕物体原点，视角轴或世界 X/Y/Z，鼠标或角度预览，确认后 Blender 原生旋转。')
+    add('scale-object','缩放物体',['Scale Object','Resize Object'],'物体 › 变换',objectGrabEligible('scale'),()=>startObjectGrab('scale'),'S',
+      mesh.value?.objectScaleBlock||'绕物体原点均匀缩放，或选择与局部轴对齐的世界轴；鼠标或正倍数预览。')
+  }
+  add('uv-view','查看 UV',['UV Editor','UV Viewer','UV 图层'],'UV',canOpenUv.value,openUv,'','只读查看原始 UV 图层，3D 面选高亮；不写入存档。')
+  add('uv-reset','重置所选面 UV…',['Reset UV','UV Reset'],'UV',canUvReset.value,openUvReset,'','以每个面默认原生UV覆盖明确所选面，可能重叠；不重新展开、打包，不移动真固定点。')
+  add('uv-pin','固定所选面 UV…',['Pin UV','Pin UV Corners'],'UV',canUvPin.value,()=>openUvPin(true),'','仅设置明确3D选面的全部活动UV角点固定标记，不移动UV。')
+  add('uv-unpin','取消固定所选面 UV…',['Unpin UV','Clear UV Pins'],'UV',canUvPin.value,()=>openUvPin(false),'','仅清除明确3D选面的活动UV角点固定标记，不改变未选面。')
+  add('uv-rename','重命名 UV 图层…',['Rename UV Map','Rename UV Layer','UV 重命名'],'UV',canUvRename.value,openUvRename,'','显式重命名当前查看图层；查看器关闭时重命名活动编辑图层。不改变UV坐标或任何角色身份。')
+  add('uv-average','统一活动 UV 岛比例…',['Average Islands Scale','Average UV Islands Scale','平均岛屿比例'],'UV',canUvAverage.value,openUvAverage,'','整张原生活动UV依据原始网格3D面积统一相对密度，仅均匀缩放，不自动打包。')
+  add('uv-pack','打包整个活动 UV 图层…',['Pack Islands','UV Pack','打包UV'],'UV',canUvPack.value,openUvPack,'','整张现有活动 UV 包围盒打包到 0–1，不创建或重新展开。')
+  add('uv-activate','设置活动编辑 UV 图层…',['Activate UV Map','Set Active UV Map'],'UV',canUvActivateChoose.value,()=>openUvActivate('CHOOSE'),'','显式切换原生活动编辑地图，不改变渲染／克隆及UV坐标。')
+  add('uv-create','新建 UV 图层…',['New UV Map','Add UV Map','Create UV Layer'],'UV',canUvCreate.value,openUvCreate,'','显式新建空白图层或复制原生活动图层坐标，并将新图层设为活动。')
+  add('uv-smart-project','智能 UV 投影…',['Smart UV Project','智能 UV 投影'],'UV',canUvSmartProject.value,openUvSmartProject,'','原生活动 UV 图层的面角度投影。')
+  for(const choice of UV_PROJECTION_CHOICES)add(choice.id,choice.label+'…',[choice.english,choice.label],'UV',canUvProjection.value,()=>openUvProjection(choice.projection),'','原生活动 UV 图层的几何投影。')
+  add('uv-lightmap-pack','光照贴图打包…',['Lightmap Pack','光照贴图打包'],'UV',canUvLightmap.value,openUvLightmap,'','原生 Lightmap Pack 参数和活动 UV 图层。')
+  add('uv-follow-active-quads','沿活动四边面展开…',['Follow Active Quads','沿活动四边面展开'],'UV',canUvFollow.value,openUvFollow,'',uvFollowEligible.value.reason??'以明确的原生活动四边面为种子展开连通选面。')
+  add('uv-project-view','从视角投影…',['Project from View','从视角投影'],'UV',canUvViewProject.value,()=>openUvViewProject(false),'',uvViewProjectEligible.value.reason??'从真实网页视口矩阵投影。')
+  add('uv-project-view-bounds','从视角投影（边界）…',['Project from View Bounds','从视角投影（边界）'],'UV',canUvViewProject.value,()=>openUvViewProject(true),'',uvViewProjectEligible.value.reason??'从真实网页视口矩阵投影并缩放至边界。')
+  add('uv-unwrap','展开所选面…',['Unwrap','UV Unwrap','UV 展开'],'UV',canUvUnwrap.value,openUvUnwrap,'','原生展开已有活动 UV 图层的明确所选面；保留固定点和其他区域。')
+  add('to-sphere','球形化',['To Sphere','球体化'],'网格 › 变换',!!sphereEligible.value,openSphere,'Shift+Alt+S',
+    '全部选中 3–64 顶点的凸平面或闭合凸壳，使用当前中点／游标枢轴。')
+  add('loop','环切',['Loop Cut','Ctrl+R'],'网格 › 边',editMesh,quickCut,'Ctrl+R')
+  add('fill-holes','填充孔洞…',['Fill Holes','填充孔洞'],'网格 › 边',canFillHoles.value,openFillHoles,'','仅支持精确选择全部边界边，边数上限 3–1000。')
+  add('sharpness-by-angle','按角度设置锐边…',['Set Sharpness by Angle','按角度设置锐边'],'网格 › 边',canSharpnessAngle.value,openSharpnessAngle,'','原生按角度设置锐边，角度范围 0–π，支持 Extend。')
+  add('offset-edge-loops','偏移边循环…',['Offset Edge Loops','偏移边循环'],'网格 › 边',canOffsetLoops.value,openOffsetLoops,'','原生偏移边循环，支持封端端点。')
+  add('unsubdivide-edges','反细分边…',['Un-Subdivide','反细分'],'网格 › 边',canUnsubdivide.value,openUnsubdivide,'','仅支持全选、封闭、完全可见的四边面网格；确认时选择 1 或 2 次迭代。')
+  add('edge-bevel-weight','边倒角权重…',['Edge Bevel Weight','Bevel Weight','设置边倒角权重'],'网格 › 边',canEdgeCrease.value,openEdgeBevelWeight,'','Edge Bevel Weight：设置绝对边权重，供权重限制的倒角修改器使用，不直接倒角。')
+  add('convex-hull','凸包…',['Convex Hull','凸包'],'网格 › 顶点',canConvexHull.value,runConvexHull,'','仅支持全部可见顶点、无活动修改器、自定义法线或形态键。')
+  add('blend-shape','从形态混合',['Blend from Shape','从形态混合'],'网格 › 顶点',canBlendShape.value,runBlendShape)
+  add('screw','螺旋',['Screw','螺旋'],'网格 › 边',canScrew.value,runScrew)
+  add('edge-split','拆边',['Edge Split','拆边'],'网格 › 边',canEdgeSplit.value,runEdgeSplit)
+  add('wireframe','线框化',['Wireframe','线框化'],'网格 › 面',canWireframe.value,runWireframe)
+  add('intersect-boolean','相交（布尔）',['Intersect (Boolean)','相交（布尔）'],'网格 › 面',canIntersectBoolean.value,runIntersectBoolean)
+  add('intersect-faces','相交（刀切）…',['Intersect (Knife)','相交（刀切）'],'网格 › 面',canIntersectFaces.value,openIntersectFaces,'','仅支持两个重叠共面三角面；可设置 Separate Mode、Threshold 与 Solver。')
+  add('beautify-faces','优化填充面…',['Beautify Faces','优化填充'],'网格 › 面',canBeautifyFaces.value,runBeautifyFaces,'','仅支持两个共享一条边的可见三角面，先通过原生预检。')
+  add('connect-vertex-pairs','连接顶点对…',['Connect Vertex Pairs','连接顶点对'],'网格 › 顶点',canConnectVertexPairs.value,runConnectVertexPairs,'','仅支持 2–8 组互不相交、可见凸四边面对角；先通过原生预检。')
+  add('vertex-crease','顶点折痕…',['Vertex Crease','设置顶点折痕'],'网格 › 顶点',canVertexCrease.value,openVertexCrease,'','设置所选原始顶点绝对折痕，不改变边折痕。')
+  add('edge-crease','边折痕…',['Edge Crease','设置边折痕'],'网格 › 边',canEdgeCrease.value,openEdgeCrease)
+  add('mark-seam','标记接缝',['Mark Seam','标记 UV 接缝'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSeam(true),'','Mark Seam：只标记接缝，不重新展开，也不拆分现有 UV。')
+  add('clear-seam','清除接缝',['Clear Seam','清除 UV 接缝'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSeam(false),'','Clear Seam：只清除接缝标记，不重新展开，也不拼接现有 UV。')
+  add('mark-sharp','标记锐边',['Mark Sharp','设置锐边'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSharp(true))
+  add('clear-sharp','清除锐边',['Clear Sharp','取消锐边'],'网格 › 边',canEdgeSharp.value,()=>runEdgeSharp(false))
+  add('mark-freestyle-face','标记 Freestyle 面',['Mark Freestyle Face','Freestyle Face'],'网格 › 面',freestyleFacePreflight(mesh.value,sel.value),()=>edit('freestyle_face',{mode:'f',ids:[...sel.value],clear:false},name.value))
+  add('average-normals','平均法线',['Average Normals','平均法线'],'网格 › 面',averageNormalsPreflight(mesh.value,sel.value),()=>edit('average_normals',{mode:'f',ids:[...sel.value],averageType:'CUSTOM_NORMAL',weight:50,threshold:.01},name.value))
+  add('clear-freestyle-face','清除 Freestyle 面',['Clear Freestyle Face','Freestyle Face'],'网格 › 面',freestyleFacePreflight(mesh.value,sel.value),()=>edit('freestyle_face',{mode:'f',ids:[...sel.value],clear:true},name.value))
+  add('shade-smooth-faces','平滑着色',['Shade Smooth','Smooth Faces','面平滑着色'],'网格 › 面',canFaceShading.value,()=>runFaceShading(true))
+  add('shade-flat-faces','平直着色',['Shade Flat','Flat Faces','面平直着色'],'网格 › 面',canFaceShading.value,()=>runFaceShading(false))
+  add('smooth-laplacian','拉普拉斯平滑顶点',['Smooth Vertices (Laplacian)','拉普拉斯平滑顶点'],'网格 › 顶点',canSmoothLaplacian.value,runSmoothLaplacian)
+  add('smooth-vertices','平滑顶点',['Smooth Vertices','顶点平滑'],'网格 › 顶点',canSmoothVertices.value,runSmoothVertices)
+  add('poke-faces','面中心细分',['Poke Faces','Weighted Median'],'网格 › 面',canPokeFaces.value,runPokeFaces)
+  add('rotate-edge-cw','顺时针旋转边',['Rotate Edge CW','Edge Rotate Clockwise'],'网格 › 边',canRotateSelectedEdge.value,()=>runRotateSelectedEdge(false))
+  add('rotate-edge-ccw','逆时针旋转边',['Rotate Edge CCW','Edge Rotate Counterclockwise'],'网格 › 边',canRotateSelectedEdge.value,()=>runRotateSelectedEdge(true))
+  add('connect-vertex-path','连接顶点路径',['Connect Vertex Path'],'顶点',canConnectVertexPath.value,runConnectVertexPath,'J')
+  add('dissolve-vertices','溶解顶点',['Dissolve Vertices'],'网格 › 删除',canDissolveVertices.value,()=>openDissolveVertices())
+  add('symmetrize','对称化',['Symmetrize'],'网格 › 面',canSymmetrize.value,openSymmetrize)
+  add('limited-dissolve','有限溶解',['Limited Dissolve'],'网格 › 删除',canLimitedDissolve.value,openLimitedDissolve)
+  add('vertex-bevel','顶点倒角…',['Bevel Vertices','Vertex Bevel','Ctrl+Shift+B'],'网格 › 顶点',!!vertexBevelEligible.value.scope,openVertexBevel,'Ctrl+Shift+B','原生凸三价角点倒角，限1或2段；无预览，明确确认才写入。')
+  add('bevel','边倒角',['Bevel','Ctrl+B'],'网格 › 边',canBevel.value,
+    ()=>openInset(host.value.querySelector('canvas'),false,'bevel_edge'),'Ctrl+B')
+  add('extrude-vertex-wire','挤出独立顶点…',['Extrude Vertices','Extrude Only Vertices','Vertex Extrude'],'网格 › 顶点',extrudeVertexMenuAvailable.value,openExtrudeVertex,'E','仅一个孤立点或开放裸线端点，明确本地轴向距离；原生预览，确认才写入。')
+  add('subdivide-mesh','细分…',['Subdivide','Subdivide Edges','Subdivide Faces','Subdivide Vertices'],'网格',subdivideMeshMenuAvailable.value,openSubdivideMesh,'','原生点／边／面细分，支持切数、平滑度及角类型等参数。')
+  add('subdivide-wire','细分独立裸边…',['Subdivide','Subdivide Edges','Subdivide Independent Wire'],'网格 › 边',subdivideWireMenuAvailable.value,openSubdivideWire,'','仅独立单裸边，固定一次等分、零平滑；原生预览，确认才写入。')
+  add('extrude','挤出选中边／面',['Extrude Region','Extrude Edges','Extrude'],'网格 › 挤出',canExtrude.value,openExtrude,'E')
+  add('shrink-fatten','法向缩放…',['Shrink/Fatten','Shrink Fatten','收缩／膨胀','法向移动'],'网格 › 变换',!!shrinkFattenEligible.value.scope,openShrinkFatten,'Alt+S','全选一个凸闭壳，按原生法线正值膨胀或负值收缩；确认才写入。')
+  add('bisect','平分网格…',['Bisect','平分'],'网格',!!bisectEligible.value,openBisect,'','全选凸平面闭壳，局部轴切面，原生操作。')
+  add('extrude-normals','沿法线挤出…',['Extrude Faces Along Normals','Extrude Along Normals'],'网格 › 挤出',!!extrudeNormalsEligible.value.scope,openExtrudeNormals,'','原生区域挤出并沿法线移动；支持单面、多面和均匀厚度。')
+  add('split-nonplanar','拆分非平面…',['Split Non-Planar Faces','Split Nonplanar Faces','连接非平面面顶点'],'网格 › 面',!!splitNonplanarEligible.value.scope,openSplitNonplanar,'','Blender 原生按角度拆分所选非平面多边面，包括相邻面；不移动顶点，无实际拆分不写入。')
+  add('solidify-faces','面实体化',['Solidify Faces','Edit Mesh Solidify'],'网格 › 面',!!solidifyFacesEligible.value.scope,openSolidifyFaces,'',
+    solidifyFacesEligible.value.reason||'对所选面执行原生有符号厚度实体化，保留原始面；不是修改器。')
+  add('planarize-faces','面平面化',['Make Planar Faces','Flatten Faces','Planarize Faces'],'网格 › 面',!!planarizeFacesEligible.value.scope,makeFacesPlanar,'','对所选原始面执行 Blender 原生平面化，不改变拓扑。')
+  add('delete-loose','删除松散元素…',['Delete Loose','Loose','清理松散'],'网格 › 清理',!!deleteLooseEligible.value.scope,openDeleteLoose,'','仅清理选区中孤立点、松散边；孤立面必须明确启用。')
+  add('degenerate-dissolve','退化溶解…',['Degenerate Dissolve','Dissolve Degenerate','退化边溶解'],'网格 › 清理',!!degenerateDissolveEligible.value.scope,openDegenerateDissolve,'','原生处理所选网格退化几何，确认才写入。')
+  add('spin-wire','旋绕…',['Spin','旋转成面'],'网格 › 边',!!spinWireEligible.value.scope,openSpinWire,'','原生 Blender 旋绕所选点或边，含正负角、全圆及首尾合并；无预览，新表面需另行UV展开。')
+  add('outset','外插邻面…',['Outset','Inset Outset','外插'],'网格 › 面',!!outsetEligible.value,openOutset,'','原生 Outset：从未选邻面分出外侧条带；支持相邻的多个选面及非规则网格。')
+  add('individual-extrude','挤出各个面…',['Extrude Individual Faces','Individual Faces','独立面挤出'],'网格 › 面',!!individualExtrudeEligible.value.scope,openIndividualExtrude,'','沿各自法线原生独立挤出2–16个分离开放四边面，无预览，确认才写入。')
+  add('inset','面内插',['Inset Faces'],'网格 › 面',canInset.value,
+    ()=>openInset(host.value.querySelector('canvas')),'I')
+  add('individual-inset','内插各个面…',['Inset Individual Faces','Individual Inset','独立面内插'],'网格 › 面',!!individualInsetEligible.value.scope,openIndividualInset,'','原生独立内插 2–16 个分离开放四边面，或共面凸条带的一对相邻面；保留原有边界，深度为 0，确认才写入。')
+  add('rename','重命名对象',['Rename Object','Rename'],'编辑 › 对象',canRename.value,openRename,'F2')
+  add('join-tri-pair','三角对转四边面',['Tris to Quads','Join Triangles','Alt+J'],'编辑 › 面',canJoinTriPair.value,openJoinTriPair,'Alt+J')
+  add('triangulate-faces','三角化选面',['Triangulate Faces','Triangulate','Ctrl+T'],'编辑 › 面',canTriangulateFaces.value,openTriangulateFaces,'Ctrl+T')
+  add('grid-fill','网格填充…',['Grid Fill','网格四边面填充'],'网格 › 面',!!gridFillEligible.value.scope,openGridFill,'','原生闭合偶数凸环填充；无预览，明确确认才写入。')
+  add('fill-rim','填充开口为面',['Fill Boundary','Cap Hole','Fill Hole'],'编辑 › 网格',canFillRim.value,openFillRim)
+  add('bridge-edge-loops','桥接循环边…',['Bridge Edge Loops'],'编辑 › 网格',bridgeEdgeLoopsMenuAvailable.value,openBridgeEdgeLoops,'','原生点／边／面桥接，支持环类型、合并及插值等参数。')
+  add('bridge-rims','桥接独立边界环',['Bridge Rims'],'编辑 › 网格',canBridgeRims.value,openBridgeRims)
+  add('split-faces','原地拆分选面',['Split Faces','Split Selection','Split Mesh'],'编辑 › 网格',canSplitFaces.value,openSplitFaces,'Y')
+  add('duplicate-elements','复制网格选区',['Duplicate Mesh Selection','Duplicate Geometry','Duplicate'],'编辑 › 网格',canDuplicateElements.value,openDuplicateElements,'Shift+D')
+  add('duplicate','独立复制对象',['Duplicate Objects','Duplicate'],'编辑 › 对象',canDuplicate.value&&!localTarget.value,()=>openDuplicate(),'Shift+D')
+  add('duplicate-linked','创建共享网格副本',['Duplicate Linked','Linked Duplicate'],'编辑 › 对象',canDuplicate.value&&!localTarget.value,()=>openDuplicate(true),'Alt+D')
+  add('apply-transform','应用对象变换',['Apply Transform','Apply Rotation','Apply Scale'],'编辑 › 对象',canApplyTransform.value,openApplyTransform,'Ctrl+A')
+  add('make-single-user','解除选中对象的网格共享',['Make Single User','Single User Mesh'],'物体 › 网格数据',canMakeSingleUser.value,openSingleUserMesh)
+  add('face-orientation','面朝向检查',['Face Orientation','Face Orientation Overlay'],'视图 › 覆盖',canShowFaceOrientation.value,toggleFaceOrientation)
+  add('normals-flip','翻转所选面法线',['Flip Normals','Flip Face Normals'],'网格 › 法线',canFlipNormals.value,()=>openRecalcNormals(true))
+  add('normals-outside','重算所选壳外侧法线',['Recalculate Outside','Recalculate Normals'],'网格 › 法线',canRecalcNormals.value,openRecalcNormals,'Shift+N')
+  add('origin-to-volume','原点到质心（体积）',['Origin to Center of Mass (Volume)','Volume Centroid'],'物体 › 设置原点',canOriginToVolume(),openOriginToVolume)
+  add('origin-to-surface','原点到质心（表面）',['Origin to Center of Mass (Surface)','Surface Centroid'],'物体 › 设置原点',canOriginToSurface(),openOriginToSurface)
+  add('geometry-to-origin','几何体到原点',['Geometry to Origin'],'物体 › 设置原点',canOriginToGeometry(),openGeometryToOrigin)
+  add('origin-to-geometry','原点到几何体',['Origin to Geometry'],'物体 › 设置原点',canOriginToGeometry(),openOriginToGeometry)
+  add('origin-to-cursor','原点到 3D 游标',['Origin to 3D Cursor','Set Origin'],'物体 › 设置原点',canApplyTransform.value,openOriginToCursor)
+  add('join','合并为活动对象',['Join Objects','Join'],'编辑 › 对象',!!joinPair.value,openJoin,'Ctrl+J')
+  add('separate','分离所选部件',['Separate Selection','Separate'],'网格 › 分离',canSeparate.value,openSeparate,'P')
+  add('select-similar-vert-normal','按相似法线方向选点',['Select Similar Vertex Normal','Vertex Normal'],'选择 › 选择相似',canSelectNativeVertexNormal.value,()=>openSimilarFaceMetric('VERT_NORMAL'))
+  add('select-similar-vert-faces','按相邻面数量选点',['Select Similar Vertex Faces','Amount of Adjacent Faces'],'选择 › 选择相似',canSelectNativeVertexCount.value,()=>openSimilarFaceMetric('VERT_FACES'))
+  add('select-similar-vert-groups','按相同正权重顶点组选点',['Select Similar Vertex Groups','Vertex Groups Similar'],'选择 › 选择相似',canSelectNativeVertexCount.value,selectSimilarVertexGroups)
+  add('select-similar-vert-crease','按相似点折痕权重选点',['Select Similar Vertex Crease','Vertex Crease Similar'],'选择 › 选择相似',canSelectNativeVertexCount.value,()=>openSimilarFaceMetric('VERT_CREASE'))
+  add('select-similar-vert-edges','按相连边数量选点',['Select Similar Vertex Edges','Amount of Connecting Edges'],'选择 › 选择相似',canSelectNativeVertexCount.value,()=>openSimilarFaceMetric('VERT_EDGES'))
+  add('select-similar-face-sides','按相似多边形边数选面',['Select Similar Polygon Sides','Face Sides'],'选择 › 选择相似',canSelectNativeFaceSides.value,()=>openSimilarFaceMetric('SIDES'))
+  add('select-similar-area','按相似面积选面',['Select Similar Area','Face Area'],'选择 › 选择相似',canSelectNativeArea.value,()=>openSimilarFaceMetric('AREA'))
+  add('select-similar-edge-length','按相似边长选边',['Select Similar Edge Length','Edge Length'],'选择 › 选择相似',canSelectNativeEdgeLength.value,openSimilarEdgeLength)
+  add('select-similar-edge-direction','按相似方向选边',['Select Similar Edge Direction','Edge Direction'],'选择 › 选择相似',canSelectNativeEdgeLength.value,openSimilarEdgeDirection)
+  add('select-similar-edge-freestyle','按相同Freestyle边标记选边',['Select Similar Freestyle Edge Marks'],'选择 › 选择相似',canSelectNativeEdgeFreestyle.value,selectSimilarEdgeFreestyle)
+  add('select-similar-edge-sharpness','按相同锐边状态选边',['Select Similar Sharpness','Edge Sharpness'],'选择 › 选择相似',canSelectNativeEdgeAttribute.value,selectSimilarEdgeSharpness)
+  add('select-similar-edge-seam','按相同接缝状态选边',['Select Similar Seam','Edge Seam'],'选择 › 选择相似',canSelectNativeEdgeAttribute.value,selectSimilarEdgeSeam)
+  add('select-similar-edge-bevel','按相似倒角权重选边',['Select Similar Bevel Weight','Edge Bevel Similar'],'选择 › 选择相似',canSelectNativeEdgeAttribute.value,()=>openSimilarFaceMetric('EDGE_BEVEL'))
+  add('select-similar-edge-crease','按相似折痕权重选边',['Select Similar Crease','Edge Crease Similar'],'选择 › 选择相似',canSelectNativeEdgeAttribute.value,()=>openSimilarFaceMetric('EDGE_CREASE'))
+  add('select-similar-edge-angle','按相似相邻面夹角选边',['Select Similar Face Angles','Edge Face Angle'],'选择 › 选择相似',canSelectNativeEdgeLength.value,()=>openSimilarFaceMetric('EDGE_FACE_ANGLE'))
+  add('select-similar-edge-face-count','按相邻面数量选边',['Select Similar Edge Face Count','Amount of Faces Around an Edge'],'选择 › 选择相似',canSelectNativeEdgeFaceCount.value,openSimilarEdgeFaceCount)
+  add('select-similar-face-regions','选择相似面区域',['Face Regions','Select Similar Face Regions'],'选择 › 选择相似',canSelectNativeFaceRegions.value,selectSimilarFaceRegions)
+  add('select-similar-face-freestyle','按相同Freestyle面标记选面',['Select Similar Freestyle Face Marks'],'选择 › 选择相似',canSelectNativeFaceFreestyle.value,selectSimilarFaceFreestyle)
+  add('select-similar-face-smooth','按相同平直/平滑状态选面',['Select Similar Flat Smooth','Face Smooth'],'选择 › 选择相似',canSelectNativeFaceSmooth.value,selectSimilarFaceSmooth)
+  add('select-similar-material','按相同材质选面',['Select Similar Material','Face Material'],'选择 › 选择相似',canSelectMaterial.value,selectBySimilarMaterial)
+  add('select-similar-coplanar','按相似共面选面',['Select Similar Coplanar','Face Coplanar'],'选择 › 选择相似',canSelectNativeArea.value,()=>openSimilarFaceMetric('COPLANAR'))
+  add('select-similar-normal','按相似法线方向选面',['Select Similar Normal','Face Normals'],'选择 › 选择相似',canSelectNativeArea.value,()=>openSimilarFaceMetric('NORMAL'))
+  add('select-similar-perimeter','按相似周长选面',['Select Similar Perimeter','Face Perimeter'],'选择 › 选择相似',canSelectNativeArea.value,()=>openSimilarFaceMetric('PERIMETER'))
+  add('select-faces-by-sides','按边数选面',['Select Faces by Sides','Select by Face Sides'],'选择 › 按特征全选',canSelectNativeBySides.value,openBySides)
+  add('select-interior-faces','选择内部面',['Select Interior Faces','Interior Faces'],'选择 › 按特征全选',canSelectInteriorFaces.value,selectInteriorFaces)
+  add('select-loose-extend','扩展 · 松散几何（网页附加）',['Select Loose Geometry Extend','Select Loose Extend'],'选择 › 按特征全选',canSelectLoose.value,extendLooseGeometry)
+  add('select-loose','选择松散几何',['Select Loose Geometry','Select Loose'],'选择 › 按特征全选',canSelectLoose.value,selectLooseGeometry)
+  add('select-non-manifold','选择非流形',['Select Non-Manifold','Non Manifold'],'选择 › 按特征全选',canSelectNonManifold.value,selectNonManifoldEdges)
+  add('select-boundary','扩展到闭合边界环',['Select Boundary Loops','Expand Boundary'],'选择 › 边界',canSelectBoundary.value,selectBoundaryLoops)
+  add('select-loop-region','边界环选内部区域',['Loop to Region','Select Loop Inner-Region'],'选择 › 选择循环',canSelectLoopRegion.value,()=>selectLoopRegion())
+  add('select-loop-region-larger','边界环选择较大区域',['Select Bigger Loop Region'],'选择 › 选择循环',canSelectLoopRegion.value,()=>selectLoopRegion(true))
+  add('select-face-region-boundary','面选区转边界边',['Region to Loop','Select Boundary Loop'],'选择 › 选择循环',canConvertFaceRegion.value,selectFaceRegionBoundary)
+  add('invert-object-selection','反选可选对象',['Invert Object Selection','Select Inverse'],'选择 › 反选',canInvertObjectSelection.value,invertCurrentObjectSelection,'Ctrl+I')
+  add('invert-mesh-selection','反选网格元素',['Invert Selection','Select Inverse'],'选择 › 反选',canInvertMeshSelection.value,invertCurrentMeshSelection,'Ctrl+I')
+  if(display.value==='edit'){
+    add('select-all-mesh','全选网格元素',['Select All Mesh Elements'],'选择',canInvertMeshSelection.value,selectAll,'A')
+    add('select-none-mesh','取消全选网格元素',['Deselect All Mesh Elements','Select None'],'选择',canInvertMeshSelection.value,deselectAll,'Alt+A')
+    add('select-box-mesh','框选',['Box Select'],'选择',canInvertMeshSelection.value,boxTool,'B')
+    add('select-circle-mesh','刷选',['Circle Select'],'选择',canCircleSelect(),startCircleSelect,'C','单原始网格点／边／面；仅可见或X-ray；不写存档')
+    add('select-lasso-mesh','套索选取（穿透替换）',['Lasso Select','套索'],'选择',canLassoTool(),startLassoTool,'Ctrl+右键','Ctrl+右键加选，Ctrl+Shift+右键减选；实心不支持替换，穿透模式可用左键套索替换；未写入存档')
+    add('select-shortest-path','选择最短路径',['Select Shortest Path','Shortest Path'],'选择 › 相连',!!shortestPathEligible.value&&!regionPending.value,selectShortestPath,'','恰好选择两个可见点或边；按原始网格局部距离计算，不写存档。')
+    add('select-edge-loop','边循环',['Edge Loops'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'loop',true))
+    add('select-edge-ring','边环',['Edge Rings'],'选择 › 选择循环',edgeSelectionSeed.value!==null,()=>chooseEdges(edgeSelectionSeed.value,'ring',true))
+    add('select-mirror-mesh','选择镜像元素',['Select Mirror','Mirror Selection'],'选择',canSelectRegion.value,()=>selectRegion('MIRROR'))
+    add('select-nth-mesh','间隔取消选择',['Checker Deselect','Select Nth','棋盘取消选择'],'选择',!!checkerEligible.value.scope,
+      openCheckerSelection,'',checkerEligible.value.reason||'从活动元素开始交替取消／保留；只改选区，不写入存档。')
+    add('select-sharp-mesh','选择锐边（30°）',['Select Sharp Edges','Sharp Edges'],'选择',canSelectSharp.value,()=>selectRegion('SHARP'))
+    add('select-more','扩大选区',['Select More','Grow Selection'],'选择 › 扩大／缩小',canSelectRegion.value,()=>selectRegion('MORE'),'Ctrl+Num+')
+    add('select-less','缩小选区',['Select Less','Shrink Selection'],'选择 › 扩大／缩小',canSelectRegion.value,()=>selectRegion('LESS'),'Ctrl+Num−')
+  }
+  add('select-linked','选择相连元素',['Select Linked','Linked Selection'],'选择 › 相连',canSelectLinked.value,selectLinkedMesh,'Ctrl+L')
+  if(display.value==='object')add('hide-objects','隐藏所选对象',['Hide Selected','Hide Objects'],'物体 › 显示／隐藏',canHideObjects.value,hideSelectedObjects,'H')
+  if(display.value==='object')add('reveal-objects','显示隐藏对象',['Reveal Objects','Show Hidden Objects'],'物体 › 显示／隐藏',canRevealObjects.value,revealHiddenObjects,'Alt+H')
+  if(display.value==='object')add('hide-unselected-objects','隐藏未选网格',['Hide Unselected Objects'],'物体 › 显示／隐藏',canHideUnselectedObjects.value,hideUnselectedObjects,'Shift+H')
+  add('hide-mesh','隐藏所选元素',['Hide Selected'],'网格 › 可见性',canHideMesh.value,()=>meshVisibility('HIDE'),'H')
+  add('reveal-mesh','显示隐藏元素',['Reveal Hidden'],'网格 › 可见性',canRevealMesh.value,()=>meshVisibility('REVEAL'),'Alt+H')
+  add('delete','删除',['Delete','Remove'],'网格 › 编辑',canDelete.value,openDelete,'X')
+  if(state.value?.objectDeleteEnabled===true){
+    const retain=state.value?.materialPreserveEnabled===true&&mesh.value?.materialSlotInfo?.slots?.length===1
+    if(retain)add('delete-object-preserve-material','删除对象并保留材质（Fake User）',['Delete Object Preserve Material','Delete Object','Fake User'],'物体',canObjectDeleteFromSearch.value,openObjectDelete,'X / Delete','仅原生预检通过的本地独占材质；明确确认设置 Fake User 后才删除整个对象。')
+    else add('delete-object','删除对象…',['Delete Object','Object Delete'],'物体',canObjectDeleteFromSearch.value,openObjectDelete,'X / Delete','确认删除整个独立本地无材质槽网格对象，原生预检通过后才可写入。')
+  }
+  add('delete-edge-loop','删除边循环…',['Delete Edge Loops','Edge Loops 删除'],'网格 › 删除',deleteLoopMenuAvailable.value,openDeleteLoop,'','原生删除完整三层矩形闭壳的中部四边循环；先预览，再确认。')
+  add('edge-collapse','塌陷边',['Collapse Edge','Edge Collapse'],'网格 › 边',edgeCollapsePreflight(mesh.value,sel.value),()=>edit('edge_collapse',{mode:'e',ids:[...sel.value]},name.value),'','Blender 原生单边塌陷；仅支持一个可见边。')
+  add('dissolve','溶解边',['Dissolve Edges'],'网格 › 边',canDissolveEdges.value,openDissolve)
+  add('dissolve-faces','溶解面',['Dissolve Faces','溶解选面'],'网格 › 面',canDissolveFaces.value,openDissolveFaces,'','仅支持连续共面三／四边面，先原生预览，确认才写入。')
+  add('slide','顶点滑移',['Vertex Slide','Slide Vertices'],'网格 › 点',canSlideVertex.value,openSlideVertex,'Shift+V')
+  add('weld','按距离合并',['Merge by Distance','Weld'],'网格 › 点',canWeld.value,()=>openWeld(true),'','M 打开合并方式菜单；此项直接进入距离预览。')
+  add('ring','选边环',['Select Edge Ring'],'选择 › 边',edgeSelectionSeed.value!==null,
+    ()=>chooseEdges(edgeSelectionSeed.value,'ring'),'Ctrl+Alt+左键')
+  add('loopselect','选边循环',['Select Edge Loop'],'选择 › 边',edgeSelectionSeed.value!==null,
+    ()=>chooseEdges(edgeSelectionSeed.value,'loop'),'Alt+左键')
+  add('quad-view','四视图',['Quad View','Toggle Quad View','Ctrl+Alt+Q'],'视图',canOpenQuadView.value,toggleQuadView,'Ctrl+Alt+Q','首版仅普通工作区、关闭 UV 查看器后的对象模式透视实心导航；恢复单视口后编辑。')
+  add('maximize',maxViewport.value?'恢复分栏':'最大化 3D 视口',['Maximize Area','Toggle Maximize Area','Ctrl+Space'],'视图',canMaximizeView.value,toggleMaxViewport,'Ctrl+Space')
+  add('local-view',localTarget.value?'退出局部视图':'切换局部视图',['Local View','Toggle Local View'],'视图',!!localTarget.value||!!localEligible.value,toggleLocalView,'Num/')
+  add('frame-all','框入可见网格',['Frame All','Frame Visible Meshes','Home'],'视图',canFrameViewport.value,frameAllMeshes,'Home')
+  add('focus','框入选中',['Frame Selected','Focus','聚焦对象'],'视图',canFrameViewport.value,frameSelectedMeshes,'Num.')
+  for(const [key,label,aliases,shortcut] of axisViewGroups.flat())
+    add(key,label,aliases,'视图 › 视角',!numericTransform.value,()=>setCam(key),shortcut)
+  add('pair-difference','快速布尔（两个所选网格）',['快速差集','布尔差集','Quick Boolean','Quick Boolean Difference','Boolean Difference Selected'],'物体 › 布尔',!!quickBoolPair.value,()=>openQuickDifference())
+  add('bake-boolean','应用布尔至原网格',['Apply Boolean','Bake Boolean Modifier'],'属性 › 修改器',canBakeBoolean.value,()=>{propTab.value='mods';openBakeBoolean()})
+  add('bool','只读布尔预览',['Boolean','Exact Boolean'],'属性 › 修改器',boolReadOnlyOkay.value,
+    ()=>{propTab.value='mods';revealModifierControls('BOOLEAN');openBoolPreview()})
+  add('bake-mirror','应用镜像至原网格',['Apply Mirror','Bake Mirror Modifier'],'属性 › 修改器',canBakeMirror.value,()=>{propTab.value='mods';mirrorDetails.value=true;openBakeMirror()})
+  add('mirror','镜像参数',['Mirror','Mirror Modifier'],'属性 › 修改器',writable.value,
+    ()=>{setDisplay('object');propTab.value='mods';mirrorDetails.value=true;revealModifierControls('MIRROR')})
+  if(display.value==='object'){
+    add('reference-management','参考图管理…',['Reference Image Management','Manage Reference Images'],'属性 › 图像',state.value?.referenceManagementEnabled===true&&!busy.value,toggleReferenceManagement)
+    add('reference-image','添加参考图像…',['Add Reference Image','Reference Image','Add Image Empty'],'添加 › 图像',referenceImageAddAvailable.value,()=>openReferenceImage('add','REFERENCE'))
+    add('background-image','添加背景图像…',['Add Background Image','Background Image'],'添加 › 图像',referenceImageAddAvailable.value,()=>openReferenceImage('add','BACKGROUND'))
+    add('reference-image-properties','调整参考图像属性…',['Reference Image Properties','Image Empty Properties'],'属性 › 图像',referenceImageEditAvailable.value,()=>openReferenceImage('edit'))
+  }
+  for(const [key,label] of primitives){
+    const allowed=online.value&&!busy.value&&!previewing.value&&!modelLocked.value&&
+      (display.value==='object'||(key!=='empty'&&writable.value))
+    add('add-'+key,key==='empty'?'新建空网格':'添加'+label,[label,'Add '+key.replaceAll('_',' '),...(key==='monkey'?['猴头','Suzanne','Monkey']:[])],'添加',allowed,()=>shape(key))
+  }
+  return rows
+})
+
 // Blender 4.3.2 VIEW3D_MT_uv_map and IMAGE_MT_uvs_unwrap.
 // Existing UV Editor functions are separate, explicitly labelled extensions.
 const viewportUvRows=computed(()=>{
@@ -9657,6 +9498,185 @@ function runEditViewportAux(id){
   modelingMenu.value=''
   return item.run()
 }
+
+
+// Blender 4.3.2 VIEW3D_MT_editor_menus: Mesh, Vertex, Edge, Face, UV.
+// Show only mapped operations and keep the F3 catalog as the single action registry.
+const modelingGroups=[
+  ['vertex','顶点',['connect-vertex-path','vertex-bevel','slide','weld']],
+  ['edge','边',['extrude','subdivide-mesh','spin-wire','bevel','bridge-edge-loops','bridge-rims','rotate-edge-cw','rotate-edge-ccw','loop','dissolve','select-boundary']],
+  ['face','面',['extrude','extrude-normals','individual-extrude','inset','poke-faces','outset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','planarize-faces','join-tri-pair','fill-rim','grid-fill']]
+]
+const viewportSelectMenu=computed(()=>viewportSelectTree(opCatalog.value))
+let returnViewportFocus=false
+let pendingMeshMenu=null
+let closingMeshMenu=false
+function restoreViewportFocusOnClose(event){
+  // Reka may deliver close-auto-focus after the one-shot command was already
+  // consumed. Suppress that old trigger restore, not a future Escape/outside.
+  if(closingMeshMenu){closingMeshMenu=false;event.preventDefault();return}
+  if(!returnViewportFocus)return
+  returnViewportFocus=false
+  event.preventDefault()
+  nextTick(()=>host.value?.querySelector('canvas')?.focus({preventScroll:true}))
+}
+function runViewportSelection(id){
+  const find=()=>opCatalog.value.find(x=>x.id===id&&x.enabled)
+  if(!find()||display.value!=='edit')return
+  returnViewportFocus=true
+  modelingMenu.value=''
+  nextTick(()=>{
+    if(display.value!=='edit')return
+    host.value?.querySelector('canvas')?.focus({preventScroll:true})
+    find()?.run()
+  })
+}
+// UI-06: map the same live catalogue in the wide and compact Mesh menus.
+// Do not treat the menu itself as a competing modal when showing availability.
+const meshMenuInputs=computed(()=>{
+  const allowed=mergeAllowed(weldScope.value)
+  const domain={v:'vertices',e:'edges',f:'faces'}[mode.value]
+  const items=mesh.value?.[domain],hidden=mesh.value?.hidden?.[mode.value]
+  const unavailable=new Set([...(Array.isArray(hidden)?hidden:[]),...sel.value])
+  const hideUnselected=canHideMesh.value&&Array.isArray(items)&&Array.isArray(hidden)&&
+    items.some((_,i)=>!unavailable.has(i))
+  return {catalog:[...opCatalog.value,
+    {id:'knife',enabled:knifeCanStart.value,run:startKnife},
+    {id:'collapse',enabled:collapseMenuAvailable.value&&mergePointerAllowed(weldScope.value).includes('COLLAPSE'),run:openCollapse}],
+    selectionMode:mode.value,mergeTargets:{FIRST:allowed.includes('FIRST'),LAST:allowed.includes('LAST'),
+      CENTER:allowed.includes('CENTER'),CURSOR:allowed.includes('CURSOR')},hideUnselected}
+})
+const liveMeshMenuScope=()=>({display:display.value,epoch:vertexGroupDocumentEpoch.value,revision:state.value?.revision,
+  object:name.value,mode:mode.value,ids:sel.value,history:meshPickHistory.value})
+const meshMenuViewportContext=()=>[host.value?.querySelector('canvas'),mesh.value,objectSelection.value,
+  paneKey.value,maxViewport.value,localTarget.value,camera.value,projection.value,shading.value,xray.value,tool.value]
+function sameMeshMenuViewport(captured){
+  return meshMenuViewportContext().every((value,i)=>value===captured[i])
+}
+function meshMenuCanDispatch(){
+  return !menubarValue.value&&!modelingMenu.value&&!objectContextRequest.value&&!wirePreviewOwner.value&&
+    !pointerMenuConflict('mesh-menu')&&!modePieModalPresent(false,'mesh-menu')&&!vp?.hasGrab()
+}
+function runMeshMenu(action){
+  if(pendingMeshMenu||!['mesh','compact'].includes(modelingMenu.value)||pointerMenuConflict('mesh-menu'))return
+  const intent=captureMeshMenuIntent(liveMeshMenuScope(),meshMenuInputs.value,action)
+  const context=meshMenuViewportContext(),canvas=context[0]
+  if(!intent||!canvas?.isConnected)return
+  const pending={intent,context}
+  pendingMeshMenu=pending
+  closingMeshMenu=true
+  returnViewportFocus=false
+  modelingMenu.value=''
+  nextTick(()=>{
+    if(pendingMeshMenu!==pending)return
+    try{
+      if(!canvas.isConnected||!sameMeshMenuViewport(context)||!meshMenuCanDispatch())return
+      canvas.focus({preventScroll:true})
+      // Synchronous focus callbacks may change the edit domain, selection,
+      // object, document version, menu owner or even replace the canvas.
+      if(pendingMeshMenu!==pending||canvas.ownerDocument?.activeElement!==canvas||
+          !sameMeshMenuViewport(context)||!meshMenuCanDispatch()||
+          !canDispatchMeshMenuIntent(intent,liveMeshMenuScope(),meshMenuInputs.value))return
+      pendingMeshMenu=null
+      const {id,kind}=intent.action
+      if(id==='merge-target'){openWeld(true,kind);return}
+      if(id==='delete'){openDeletePreview(kind);return}
+      if(id==='hide-unselected-mesh'){meshVisibility('ISOLATE');return}
+      meshMenuInputs.value.catalog.find(item=>item.id===id&&item.enabled===true)?.run()
+    }finally{if(pendingMeshMenu===pending)pendingMeshMenu=null}
+  })
+}
+// Closing or replacing the containing editor invalidates in-flight menu
+// intents. Other top-bar groups keep their own existing dispatch paths.
+watch([display,mode,workspace,localTarget,paneKey,maxViewport,host,mesh,objectSelection,name,
+    vertexGroupDocumentEpoch,()=>state.value?.revision,camera,projection,shading,xray,tool,sel,meshPickHistory],()=>{
+  pendingMeshMenu=null
+  if(['mesh','compact'].includes(modelingMenu.value))modelingMenu.value=''
+},{flush:'sync'})
+watch(modelingMenu,value=>{if(value)closingMeshMenu=false},{flush:'sync'})
+onUnmounted(()=>{pendingMeshMenu=null;closingMeshMenu=false})
+
+const viewportMenus=computed(()=>{
+  const catalog=new Map(opCatalog.value.map(x=>[x.id,x]))
+  return modelingGroups.map(([id,label,ids])=>({id,label,items:ids.flatMap(k=>{
+    const item=catalog.get(k)
+    if(!item)return []
+    // Do not advertise the edge action as enabled from the Face menu or vice versa.
+    const compatible=k!=='extrude'||mode.value===(id==='edge'?'e':'f')
+    return [{...item,enabled:item.enabled&&compatible}]
+  })}))
+})
+watch(display,m=>{if(m!=='edit')modelingMenu.value=''})
+function launchViewportOperation(group,id){
+  const find=()=>viewportMenus.value.find(m=>m.id===group)?.items.find(x=>x.id===id&&x.enabled)
+  if(!find()||display.value!=='edit')return
+  // Immediate Poke/Rotate Edge edits don't open another dialog. Keep the
+  // canvas focused instead of letting Reka focus the menu trigger.
+  if(['poke-faces','rotate-edge-cw','rotate-edge-ccw'].includes(id))returnViewportFocus=true
+  modelingMenu.value=''
+  nextTick(()=>{
+    if(display.value!=='edit')return
+    host.value?.querySelector('canvas')?.focus({preventScroll:true})
+    find()?.run()
+  })
+}
+// In Blender VIEW3D_MT_edit_mesh_context_menu the current selection domain
+// decides the visible column. Like the native menu, opening it is not a pick.
+const meshContextGroups={
+  v:['bridge-edge-loops','subdivide-mesh','spin-wire','slide','vertex-bevel','weld','separate','hide-mesh','reveal-mesh','delete'],
+  e:['subdivide-mesh','spin-wire','extrude','bevel','bridge-edge-loops','bridge-rims','loop','dissolve','select-boundary','hide-mesh','reveal-mesh','delete'],
+  f:['bridge-edge-loops','subdivide-mesh','extrude','extrude-normals','individual-extrude','inset','individual-inset','split-nonplanar','solidify-faces','triangulate-faces','join-tri-pair','split-faces','normals-outside','normals-flip','hide-mesh','reveal-mesh','delete']
+}
+const extrudeContextOnly=ref(false)
+const meshContextItems=computed(()=>(extrudeContextOnly.value?['extrude','extrude-normals','individual-extrude']:meshContextGroups[mode.value]).flatMap(key=>{
+  const item=opCatalog.value.find(x=>x.id===key)
+  return item?[item]:[]
+}))
+const meshContextTitle=computed(()=>extrudeContextOnly.value?'挤出 · Extrude':({v:'顶点',e:'边',f:'面'})[mode.value]+' · 选中 '+sel.value.length)
+const meshContextStyle=computed(()=>({left:(meshContextPoint.value?.[0]||0)+'px',top:(meshContextPoint.value?.[1]||0)+'px'}))
+function openMeshContext(point,extrudeOnly=false){
+  if(objectDeleteOpen.value||wirePreviewOwner.value||deleteLoopBusy.value||!writable.value||display.value!=='edit'||tool.value!=='select'||inCamera.value||previewing.value||
+      numericTransform.value||insetActive.value||individualInsetOpen.value||checkerOpen.value||shrinkFattenOpen.value||bisectOpen.value||sphereOpen.value||extrudeNormalsOpen.value||splitNonplanarOpen.value||deleteLooseOpen.value||degenerateDissolveOpen.value||solidifyFacesOpen.value||spinWireOpen.value||outsetOpen.value||extrudeActive.value||duplicateElementsActive.value||
+      slideVertexActive.value||shadeMenu.value||snapDialog.value||modelingMenu.value||opSearchOpen.value||
+      !Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return false
+  extrudeContextOnly.value=extrudeOnly
+  meshContextPoint.value=point
+  meshContextOpen.value=true
+  return true
+}
+function contextReturnFocus(e){
+  e.preventDefault()
+  host.value?.querySelector('canvas')?.focus({preventScroll:true})
+}
+function launchMeshContext(id){
+  if(!meshContextOpen.value)return
+  meshContextOpen.value=false
+  nextTick(()=>{
+    if(display.value!=='edit'||!writable.value||inCamera.value||previewing.value)return
+    const op=meshContextItems.value.find(x=>x.id===id&&x.enabled)
+    if(op){
+      host.value?.querySelector('canvas')?.focus({preventScroll:true})
+      op.run()
+    }
+  })
+}
+watch([display,mode,camera,previewing,inCamera],()=>{meshContextOpen.value=false})
+const opSearchResults=computed(()=>menuResults(opCatalog.value,opSearchQuery.value))
+const activeOp=computed(()=>opSearchResults.value[opSearchIndex.value])
+watch(opSearchQuery,()=>{opSearchIndex.value=0},{flush:'sync'})
+watch(opSearchResults,rows=>{if(opSearchIndex.value>=rows.length)opSearchIndex.value=0})
+watch(activeOp,row=>{
+  if(opSearchOpen.value&&row)document.getElementById('os-'+row.id)?.scrollIntoView({block:'nearest'})
+},{flush:'post'})
+
+
+
+watch([shortestPathEligible,vertexGroupDocumentEpoch,meshContextOpen,modelingMenu,opSearchOpen],()=>{
+  shortestPathEpoch++
+},{flush:'sync'})
+onUnmounted(()=>{shortestPathEpoch++})
+
+
 
 </script>
 
