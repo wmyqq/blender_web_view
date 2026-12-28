@@ -1,4 +1,7 @@
 """Persistent Blender background worker. All coordinates are Blender object-local."""
+import os
+import sys
+
 import bpy
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-102"))
 try:
@@ -28,8 +31,6 @@ finally:
 import bmesh
 import json
 import math
-import os
-import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mesh-106"))
 try:
     from native_fill_grid import apply_fill_grid
@@ -529,6 +530,10 @@ try:
 finally:
     sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-11"))
+# ``mesh-99`` and ``mod-11`` intentionally share the historical module name
+# ``edge_split``.  The former is already imported above for the edit-mesh
+# operator, so clear Python's name cache before loading the modifier helper.
+sys.modules.pop("edge_split", None)
 try:
     from edge_split import configure_edge_split, edge_split_preview_block
 finally:
