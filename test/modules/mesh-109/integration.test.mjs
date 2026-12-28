@@ -13,5 +13,5 @@ test('MESH-109 native UV Seam stays separate from legacy edge_seam',async()=>{
  assert.match(worker,/from native_seam import apply_seam_native/);
  assert.match(worker,/op == 'edge_seam_native'/);
  assert.match(mod,/bpy\.ops\.mesh\.mark_seam/); assert.match(mod,/clear/);
- assert.match(card,/edge_seam/); assert.match(card,/不修改 `src\/App\.vue`/);
+ assert.match(card,/edge_seam/); assert.match(card,/MARK\/CLEAR Seam/); assert.match(card,/edge_seam_native/);
 });
