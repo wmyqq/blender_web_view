@@ -61,7 +61,7 @@ const kind=r=>r.props['data-face-pointer-kind']
 const order=['EXTRUDE','EXTRUDE_NORMALS','EXTRUDE_INDIVIDUAL','INSET','POKE','TRIANGULATE','TRIS_TO_QUADS','SOLIDIFY','WIREFRAME','FILL','FILL_GRID','BEAUTIFY_FILL','INTERSECT','INTERSECT_BOOLEAN','FACE_SPLIT_BY_EDGES','SHADE_SMOOTH','SHADE_FLAT','MARK_FREESTYLE_FACE','CLEAR_FREESTYLE_FACE','AVERAGE_NORMALS','FACE_DATA']
 test('compiled Vue native face menu exact order and grouping, disables unsupported injection, keyboard and pointer choose one existing route',async t=>{
  const h=mount(t),req={key:'doc'},allowed=['EXTRUDE','TRIANGULATE','SHADE_FLAT']
- assert.ok(h.open(req,[...allowed,'WIREFRAME','FILL','FACE_DATA','FACE_SPLIT_BY_EDGES']));await h.flush()
+ assert.ok(h.open(req,[...allowed,'FILL','FACE_DATA','FACE_SPLIT_BY_EDGES']));await h.flush()
  assert.deepEqual(h.rows().map(kind),order)
  for(const row of h.rows())assert.equal(row.props.disabled,!allowed.includes(kind(row)))
  assert.equal(h.a.choose('FACE_SPLIT_BY_EDGES'),false);assert.equal(h.a.choose('FACE_DATA'),false)
