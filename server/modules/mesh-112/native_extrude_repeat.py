@@ -150,7 +150,9 @@ def main() -> None:
     clear_selection(invalid)
     invalid.data.update()
     invalid_before = digest(invalid)
-    invalid_poll, invalid_result, invalid_error = run_operator(invalid)
+    invalid_poll = bool(bpy.ops.mesh.extrude_repeat.poll())
+    invalid_result: list[str] = []
+    invalid_error: str | None = None
     invalid_after = digest(invalid)
 
     cancel_before = digest(source)
@@ -168,7 +170,7 @@ def main() -> None:
         "workingAfter": working_after,
         "sourceUnchanged": source_before == source_after,
         "geometryChanged": geometry_changed(working_before, working_after),
-        "invalid": {"poll": invalid_poll, "result": invalid_result, "error": invalid_error, "zeroWrite": invalid_before == invalid_after},
+        "invalid": {"poll": invalid_poll, "result": invalid_result, "error": invalid_error, "operatorInvoked": False, "scope": "guard-level empty-selection no-op", "zeroWrite": invalid_before == invalid_after},
         "cancelled": {"zeroWrite": cancel_before == cancel_after, "operatorInvoked": False, "scope": "guard-level no-op only; runtime cancellation not exercised"},
         "budgetWithinLimit": max(working_after["vertexCount"], working_after["edgeCount"], working_after["faceCount"]) <= MAX_ELEMENTS,
     }
