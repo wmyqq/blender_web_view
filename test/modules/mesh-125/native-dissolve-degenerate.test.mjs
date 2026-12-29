@@ -29,7 +29,7 @@ test('MESH-125 Blender 4.3.2 native Dissolve Degenerate', { timeout: 120000 }, a
     assert.equal(report.invalid.zeroWrite, true)
     assert.match(report.invalid.error, /长度必须不超过 threshold|退化边端点不能连接其他边/)
     assert.equal(report.nativeEmptySelection.zeroWrite, true)
-    assert.equal(report.nativeEmptySelection.result, ['FINISHED'])
+    assert.deepEqual(report.nativeEmptySelection.result, ['FINISHED'])
     assert.equal(report.pass, true)
   } finally {
     await fs.rm(dir, { recursive: true, force: true })
