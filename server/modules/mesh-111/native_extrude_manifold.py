@@ -46,6 +46,15 @@ def geometry_changed(before: dict[str, object], after: dict[str, object]) -> boo
     return any(before[key] != after[key] for key in ("vertices", "edges", "faces"))
 
 
+def clear_mesh_selection(obj: bpy.types.Object) -> None:
+    for vertex in obj.data.vertices:
+        vertex.select = False
+    for edge in obj.data.edges:
+        edge.select = False
+    for polygon in obj.data.polygons:
+        polygon.select = False
+
+
 def make_cube(name: str) -> bpy.types.Object:
     mesh = bpy.data.meshes.new(name + "Mesh")
     mesh.from_pydata(
@@ -112,8 +121,7 @@ def main() -> None:
     working.name = "MESH111Working"
     bpy.context.scene.collection.objects.link(working)
     set_active(working)
-    for polygon in working.data.polygons:
-        polygon.select = False
+    clear_mesh_selection(working)
     working.data.polygons[1].select = True
     working.data.update()
     source_before = digest(source)
@@ -127,8 +135,7 @@ def main() -> None:
     invalid.name = "MESH111InvalidEmptySelection"
     bpy.context.scene.collection.objects.link(invalid)
     set_active(invalid)
-    for polygon in invalid.data.polygons:
-        polygon.select = False
+    clear_mesh_selection(invalid)
     invalid.data.update()
     invalid_before = digest(invalid)
     invalid_poll, invalid_result, invalid_error = run_operator(invalid)
