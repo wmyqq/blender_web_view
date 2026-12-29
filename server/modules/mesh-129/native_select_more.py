@@ -10,6 +10,7 @@ import bmesh
 
 _MAX_SELECTION = 2000
 _MODE_TYPES = {"v": "VERT", "e": "EDGE", "f": "FACE"}
+_MODE_FLAGS = {"v": (True, False, False), "e": (False, True, False), "f": (False, False, True)}
 
 
 def _need(value, message):
@@ -115,11 +116,7 @@ def apply_select_more(
                 "FINISHED" in bpy.ops.object.mode_set(mode="EDIT"),
                 "无法进入隔离编辑模式",
             )
-            with bpy.context.temp_override(edit_object=scratch_object):
-                _need(
-                    "FINISHED" in bpy.ops.mesh.select_mode(type=_MODE_TYPES[mode]),
-                    "无法设置原生选择模式",
-                )
+            scratch_scene.tool_settings.mesh_select_mode = _MODE_FLAGS[mode]
             bm = bmesh.from_edit_mesh(scratch_mesh)
             bm.verts.ensure_lookup_table()
             bm.edges.ensure_lookup_table()
@@ -133,6 +130,7 @@ def apply_select_more(
             table = {"v": bm.verts, "e": bm.edges, "f": bm.faces}[mode]
             for index in ids:
                 table[index].select_set(True)
+            bm.select_flush_mode()
             bmesh.update_edit_mesh(scratch_mesh, destructive=False)
             with bpy.context.temp_override(edit_object=scratch_object):
                 result = bpy.ops.mesh.select_more(use_face_step=use_face_step)
