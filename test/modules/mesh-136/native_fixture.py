@@ -121,7 +121,7 @@ def apply(path, output, ids, extend):
     assert before["coords"] == after["coords"] and before["faces"] == after["faces"]
     assert before["groups"] == after["groups"]
     bpy.ops.wm.save_as_mainfile(filepath=str(output), compress=True)
-    print("MESH136_APPLY_PASS", extend, json.dumps(result, ensure_ascii=False))
+    print("MESH136_APPLY_PASS", str(extend).lower(), json.dumps(result, ensure_ascii=False))
 
 
 def inspect(path):
