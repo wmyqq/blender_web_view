@@ -30,7 +30,7 @@ test('MESH-124 Blender 4.3.2 native Fill Holes', { timeout: 120000 }, async () =
     assert.equal(report.invalid.zeroWrite, true)
     assert.match(report.invalid.error, /简单闭环|恰好两条选边/)
     assert.equal(report.nativeEmptySelection.zeroWrite, true)
-    assert.equal(report.nativeEmptySelection.result, ['FINISHED'])
+    assert.deepEqual(report.nativeEmptySelection.result, ['FINISHED'])
     assert.equal(report.pass, true)
   } finally {
     await fs.rm(dir, { recursive: true, force: true })
