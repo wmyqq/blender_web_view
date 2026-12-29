@@ -105,7 +105,7 @@ def apply(path, output, mode, ids, axis, extend):
     assert result["selected"] == after["selection"][mode]
     assert before["coords"] == after["coords"] and before["faces"] == after["faces"]
     bpy.ops.wm.save_as_mainfile(filepath=str(output), compress=True)
-    print("MESH133_APPLY_PASS", mode, ",".join(axis), extend,
+    print("MESH133_APPLY_PASS", mode, ",".join(axis), str(extend).lower(),
           json.dumps(result, ensure_ascii=False))
 
 
