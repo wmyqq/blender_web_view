@@ -66,13 +66,13 @@ def _validate(ob, data, *, editable, selectable, limit):
         and all(type(index) is int and 0 <= index < len(mesh.vertices) for index in ids),
         "顶点选择已失效",
     )
+    selected = set(ids)
+    _need(all(not mesh.vertices[index].hide for index in ids),
+          "选择含隐藏顶点")
     _need(
-        all(
-            not mesh.vertices[index].hide
-            and all(not edge.hide for edge in mesh.vertices[index].link_edges)
-            for index in ids
-        ),
-        "选择含隐藏顶点或边",
+        all(not edge.hide or not any(vertex in selected for vertex in edge.vertices)
+            for edge in mesh.edges),
+        "选择含隐藏边",
     )
     threshold = data["threshold"]
     _need(
