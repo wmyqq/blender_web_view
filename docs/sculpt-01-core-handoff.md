@@ -16,16 +16,35 @@ not fabricate a `VIEW_3D` override in background mode and does not send a
 stroke. Therefore a headless `poll=False` is recorded as a context limitation,
 not as evidence that native Sculpt is impossible.
 
-## Command
+## 第二小节已完成
 
-```sh
-BLENDER_BIN=blender node --test test/modules/sculpt-01/native-probe.test.mjs
-```
+`test/modules/sculpt-01/screen_context_probe.py` inspects the factory
+Window/Screen definition without inventing a background `VIEW_3D` override or
+calling `brush_stroke`. Blender 4.3.2 exposes one `VIEW_3D` area with a positive
+`WINDOW` region, but the event context still has `area=None` and `region=None`;
+the native poll remains `False`. The mesh digest is unchanged and
+`strokeAttempted` remains `False`. This is a reproducible context boundary, not
+a claim that native Sculpt strokes cannot work in an interactive window.
 
-## Scope and next step
+## 第三小节已完成
 
-The leaf does not modify `src/App.vue`, `src/viewport.js`, `server/index.mjs`,
-`server/worker.py`, or public API. The next subsection must use a safe real
-`VIEW_3D` screen/region (not a fabricated background override) to test stroke
-initialisation, ray hit and fixed samples. If that cannot be established, keep
-the reproducible limitation evidence and do not claim production Sculpt.
+`test/modules/sculpt-01/context-poll-matrix.py` uses Blender's official
+`bpy.context.temp_override` with the actual factory Window/Screen, `VIEW_3D`
+Area and `WINDOW` Region, but only reads `brush_stroke.poll()` and never calls
+the stroke operator. All three safe combinations produce `VIEW_3D/WINDOW`
+context, active Sculpt mode and sculpt settings, yet the native poll remains
+`False`; the mesh digest remains unchanged. This proves that the available
+background screen objects are not sufficient to establish an interactive
+Sculpt event context. No production Sculpt claim is made.
+
+## Verification
+
+`BLENDER_BIN=blender node --test test/modules/sculpt-01/*.test.mjs` -> 3/3 PASS
+on Blender 4.3.2. Python compilation and `git diff --check` also pass.
+
+## Scope
+
+The leaf does not modify `src/App.vue`, `src/viewport.js`,
+`server/index.mjs`, `server/worker.py`, or public API. The evidence is
+validation-only and keeps stroke invocation disabled until a real displayed
+Blender window/event loop can be established.
