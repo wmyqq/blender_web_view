@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 
 test('MESH135 native Select Previous walks vertex, edge and face pairs safely', {timeout: 120000}, async t => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-  const runDir = await mkdtemp(path.join(root, '.mesh134-run-'));
+  const runDir = await mkdtemp(path.join(root, '.mesh135-run-'));
   t.after(() => rm(runDir, {recursive: true, force: true}));
   const fixture = fileURLToPath(new URL('./native_fixture.py', import.meta.url));
   const blender = process.env.BLENDER_BIN || 'blender';

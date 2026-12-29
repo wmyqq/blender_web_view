@@ -6,7 +6,7 @@ from pathlib import Path
 import bpy
 
 ROOT = Path(sys.argv[sys.argv.index("--") + 1])
-MODULE = ROOT / "server/modules/mesh-135/native_select_next.py"
+MODULE = ROOT / "server/modules/mesh-135/native_select_previous.py"
 
 
 def module():
