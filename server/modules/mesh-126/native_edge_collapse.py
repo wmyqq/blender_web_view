@@ -150,7 +150,7 @@ def apply_edge_collapse_native(
         after_coords = _coordinate_counter(scratch_mesh)
         _need(
             after_coords + collections.Counter({a_coord: 1, b_coord: 1})
-            == before_coords - collections.Counter({midpoint: 1}),
+            == before_coords + collections.Counter({midpoint: 1}),
             "原生结果坐标集合不符合中点塌陷",
         )
         _need(after_coords[midpoint] >= 1,
