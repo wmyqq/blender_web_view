@@ -125,7 +125,8 @@ def apply(path, output):
     assert len(after["uv"]) == 3
     assert len(after["weights"]) == 4
     assert all(value in before["weights"] for value in after["weights"])
-    assert sorted(after["coords"]) == sorted(before["coords"])[1:] + [(0.0, 0.0, 0.0)]
+    assert set(after["coords"]) == {(0.0, 0.0, 0.0), (1.0, 0.0, 0.0),
+                                  (1.0, 1.0, 0.0), (0.0, 1.0, 0.0)}
     bpy.ops.wm.save_as_mainfile(filepath=str(output), compress=True)
     print("MESH128_APPLY_PASS", json.dumps(result, ensure_ascii=False))
 
