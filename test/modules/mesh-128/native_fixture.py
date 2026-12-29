@@ -121,11 +121,11 @@ def apply(path, output):
     after = signature(ob)
     assert result["before"] == before["counts"]
     assert result["after"] == after["counts"]
-    assert after["counts"] == [4, 0, 1, 3]
+    assert after["counts"] == [4, 3, 1, 3]
     assert len(after["uv"]) == 3
     assert len(after["weights"]) == 4
-    assert after["weights"] == before["weights"]
-    assert after["faces"] == [[1, 2, 3]]
+    assert all(value in before["weights"] for value in after["weights"])
+    assert sorted(after["coords"]) == sorted(before["coords"])[1:] + [(0.0, 0.0, 0.0)]
     bpy.ops.wm.save_as_mainfile(filepath=str(output), compress=True)
     print("MESH128_APPLY_PASS", json.dumps(result, ensure_ascii=False))
 

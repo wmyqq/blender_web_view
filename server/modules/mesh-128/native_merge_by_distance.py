@@ -21,11 +21,8 @@ def _need(value, message):
 
 def _attribute_signature(mesh):
     """Return the copyback-relevant attribute layout without reading values."""
-    uv = tuple((layer.name, len(layer.data)) for layer in mesh.uv_layers)
-    attrs = tuple(
-        (attr.name, attr.domain, attr.data_type, len(attr.data))
-        for attr in mesh.attributes
-    )
+    uv = tuple(layer.name for layer in mesh.uv_layers)
+    attrs = tuple((attr.name, attr.domain, attr.data_type) for attr in mesh.attributes)
     return uv, attrs
 
 
