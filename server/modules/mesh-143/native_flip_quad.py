@@ -45,10 +45,23 @@ def _coords(mesh):
 
 
 def _uv_state(mesh):
-    return {
-        layer.name: [tuple(float(value) for value in datum.uv) for datum in layer.data]
-        for layer in mesh.uv_layers
-    }
+    """Canonicalize UVs by face and vertex, not mutable loop order.
+
+    Blender's native tessellation flip rotates the polygon loop order and
+    rotates the associated UV loop records with it.  The meaningful contract
+    is therefore the per-face/per-vertex UV mapping, while raw loop indices
+    are intentionally allowed to follow the native winding operation.
+    """
+    state = {}
+    for layer in mesh.uv_layers:
+        entries = []
+        for polygon in mesh.polygons:
+            for loop_index in polygon.loop_indices:
+                vertex_index = mesh.loops[loop_index].vertex_index
+                uv = tuple(float(value) for value in layer.data[loop_index].uv)
+                entries.append((int(polygon.index), int(vertex_index), uv))
+        state[layer.name] = sorted(entries, key=lambda item: (item[0], item[1]))
+    return state
 
 
 def _material_state(mesh):

@@ -41,7 +41,7 @@ def signature(ob):
     return {
         "counts": [len(mesh.vertices), len(mesh.edges), len(mesh.polygons), len(mesh.loops)],
         "coords": [tuple(round(value, 8) for value in vert.co) for vert in mesh.vertices],
-        "faces": [list(poly.vertices) for poly in mesh.polygons],
+        "faces": [tuple(poly.vertices) for poly in mesh.polygons],
         "selection": {
             "v": [v.index for v in mesh.vertices if v.select],
             "e": [e.index for e in mesh.edges if e.select],
@@ -52,9 +52,15 @@ def signature(ob):
             "e": [e.index for e in mesh.edges if e.hide],
             "f": [p.index for p in mesh.polygons if p.hide],
         },
+        # Native tessellation rotates polygon loops, so compare UVs by their
+        # semantic face/vertex corner rather than mutable loop index.
         "uv": {
-            layer.name: [tuple(round(value, 8) for value in datum.uv)
-                         for datum in layer.data]
+            layer.name: sorted(
+                (int(poly.index), int(mesh.loops[loop_index].vertex_index),
+                 tuple(round(value, 8) for value in layer.data[loop_index].uv))
+                for poly in mesh.polygons
+                for loop_index in poly.loop_indices
+            )
             for layer in mesh.uv_layers
         },
         "materials": {

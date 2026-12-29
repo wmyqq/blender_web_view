@@ -15,7 +15,7 @@
 validates before entering Edit Mode, then calls the single native operator
 without reconstructing the mesh or migrating custom attributes. It verifies
 that selected quad winding changes, V/E/F/loop counts and coordinates stay
-unchanged, and UV/material/hidden fingerprints remain byte-equivalent.
+unchanged, and per-face/per-vertex UV mapping, material, and hidden fingerprints remain equivalent (native loop-order rotation is expected).
 
 Malformed, duplicate, stale, hidden, non-quad, modifier, custom-normal,
 shape-key, and oversized requests are rejected without source writes.
