@@ -1,3 +1,33 @@
+# CORE-RENDER-01 shared boundary: call the verified native render leaf only.
+_RENDER_LEAF_MODULE = None
+
+def _render_frame_native(p):
+    global _RENDER_LEAF_MODULE
+    frame = p.get('frame')
+    require(type(frame) in (int, float) and not isinstance(frame, bool) and math.isfinite(frame) and abs(frame) <= 1048574,
+            "渲染帧参数无效")
+    scene_name = p.get('scene')
+    require(scene_name is None or (isinstance(scene_name, str) and 0 < len(scene_name) <= 256 and '\x00' not in scene_name),
+            "渲染场景参数无效")
+    leaf = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'modules', 'render-01', 'headless_render.py')
+    if not os.path.isfile(leaf):
+        raise RuntimeError('RENDER-01 leaf unavailable; merge #724 first')
+    if _RENDER_LEAF_MODULE is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('render_01_headless_render', leaf)
+        if spec is None or spec.loader is None:
+            raise RuntimeError('RENDER-01 leaf could not be loaded')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _RENDER_LEAF_MODULE = module
+    return _RENDER_LEAF_MODULE.render_frame(frame=frame, scene_name=scene_name)
+
+def execute(p):
+    if p.get('op') == 'render_frame':
+        return _render_frame_native(p)
+    return _execute_existing(p)
+
+# CORE-TEST
 """Persistent Blender background worker. All coordinates are Blender object-local."""
 import os
 import sys
@@ -5431,7 +5461,32 @@ def cursor_snap_position(data):
         return sum((o.matrix_world.translation for o in objects),Vector())/len(objects)
     raise ValueError("无效的游标吸附目标")
 
-def execute(p):
+# # INSERT-CHECK
+CORE-RENDER-01 shared boundary: call the verified native render leaf only.
+_RENDER_LEAF_MODULE = None
+
+def _render_frame_native(p):
+    global _RENDER_LEAF_MODULE
+    frame = p.get('frame')
+    require(type(frame) in (int, float) and not isinstance(frame, bool) and math.isfinite(frame) and abs(frame) <= 1048574,
+            "渲染帧参数无效")
+    scene_name = p.get('scene')
+    require(scene_name is None or (isinstance(scene_name, str) and 0 < len(scene_name) <= 256 and '\x00' not in scene_name),
+            "渲染场景参数无效")
+    leaf = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'modules', 'render-01', 'headless_render.py')
+    if not os.path.isfile(leaf):
+        raise RuntimeError('RENDER-01 leaf unavailable; merge #724 first')
+    if _RENDER_LEAF_MODULE is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('render_01_headless_render', leaf)
+        if spec is None or spec.loader is None:
+            raise RuntimeError('RENDER-01 leaf could not be loaded')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _RENDER_LEAF_MODULE = module
+    return _RENDER_LEAF_MODULE.render_frame(frame=frame, scene_name=scene_name)
+
+def _execute_existing(p):
     op = p['op']
     if op == 'load':
         opened = bpy.ops.wm.open_mainfile(filepath=p['path'], use_scripts=False)
@@ -7864,7 +7919,7 @@ def execute(p):
     save(p['output'])
     return result
 
-# Explicit binary framer: Blender native stdout logs are not protocol records.
+ 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "core-09"))
 try:
     from worker_reply import emit_reply, worker_nonce, ReplyEncodingError

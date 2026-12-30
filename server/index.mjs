@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import {validateMeshFormatExportRequest,exportNativeMeshFormat} from './modules/io-02/native-mesh-format-export.mjs';
 import {validateGltfExportRequest,exportNativeGltf} from './modules/io-01/native-gltf-export.mjs';
 import { createRpcFrameDecoder } from './modules/core-09/rpc-frame.mjs';
+import {validateRenderRequest,createRenderGate,envelopeNativeRender} from './modules/core-render-01/render-transport.mjs';
 import {createCollapsePreviewProof} from './modules/mesh-43/preview-proof.mjs';
 import {createDeleteLoopPreviewProof} from './modules/mesh-44/preview-proof.mjs';
 import {createMaterialPreserveProof,validPreserveName} from './modules/core-object-delete/material-preserve-proof.mjs';
@@ -37,6 +38,7 @@ allowed.add('material_image_interpolation');allowed.add('material_image_extensio
 const fail = (status,msg) => Object.assign(new Error(msg),{status});
 let info, client, serial = 0, cache, pendingCount = 0;
 let queue = Promise.resolve(), importing=false;
+const renderGate=createRenderGate();
 // Native wire Collapse is enabled by default after gated native/Chrome
 // acceptance. The explicit opt-out fails closed without changing other edits.
 const gltfExportEnabled=process.env.MODELER_DISABLE_GLTF_EXPORT!=='1';
@@ -1594,6 +1596,27 @@ async function handle(req,res){
       if(data.revision!==info.revision)throw fail(409,'项目版本已变，请重新选择');
       const value=await rpc(await live(),{op:'preview_bevel',object:data.object,data:data.bevel});
       return {...value,revision:info.revision,sequence:data.sequence};
+    });
+    return send(res,200,result);
+  }
+  if(p==='/api/render-frame'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host||req.headers['x-modeler-token']!==token||
+       req.headers['content-type']?.split(';')[0]!=='application/json') throw fail(403,'渲染请求未获本机授权');
+    const data=await payload(req);
+    const request=validateRenderRequest(data,info.revision);
+    const result=await enqueue(async()=>{
+      renderGate.assert(info.revision,request.sequence);
+      let native;
+      try{
+        native=await rpc(await live(),{op:'render_frame',frame:request.frame,scene:request.scene});
+      }catch(e){
+        if(!e.status)e.status=503;
+        if(!e.code)e.code='RENDER_TIMEOUT_OR_NO_RESULT';
+        throw e;
+      }
+      const output=envelopeNativeRender({revision:info.revision,sequence:request.sequence,native});
+      renderGate.commit(info.revision,request.sequence);
+      return output;
     });
     return send(res,200,result);
   }
