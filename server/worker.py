@@ -612,6 +612,21 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-24"))
+try:
+    from image_color_space import inspect_image_color_space, set_image_color_space
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-23"))
+try:
+    from image_extension import inspect_image_extension, set_image_extension
+finally:
+    sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-22"))
+try:
+    from image_interpolation import inspect_image_interpolation, set_image_interpolation
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mat-21"))
 try:
     from base_color_texture import inspect_base_color_texture, set_base_color_texture, base_color_texture_bytes, _ref as mat21_still
@@ -5468,6 +5483,21 @@ def execute(p):
         require(material_texture_snapshot(ob,evaluated=evaluated,displayed=displayed,loop_limit=loop_limit)==meta,
                 "原生显示网格与纹理布局已变化")
         return material_texture_bytes(ob,data["asset"],evaluated=evaluated,displayed=displayed,loop_limit=loop_limit)
+    if op=='read_image_interpolation':
+        require(os.environ.get("MODELER_DISABLE_IMAGE_INTERPOLATION")!="1" and os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","原生图像插值已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定原始网格")
+        return {"object":ob.name,**inspect_image_interpolation(ob)}
+    if op=='read_image_extension':
+        require(os.environ.get("MODELER_DISABLE_IMAGE_EXTENSION")!="1" and os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","原生图像延展已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定原始网格")
+        return {"object":ob.name,**inspect_image_extension(ob)}
+    if op=='read_image_color_space':
+        require(os.environ.get("MODELER_DISABLE_IMAGE_COLOR_SPACE")!="1" and os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","原生图像色彩空间已停用")
+        ob=obj_named(p.get('object'))
+        require(ob.name==p.get('object'),"找不到指定原始网格")
+        return {"object":ob.name,**inspect_image_color_space(ob)}
     if op in ('read_base_color_texture','read_base_color_texture_content','validate_base_color_texture_upload'):
         require(os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","Base Color 图像功能已停用")
         ob=obj_named(p.get('object'))
@@ -6170,6 +6200,18 @@ def execute(p):
         result["referenceImage"]=receipt
         save(p['output'])
         return result
+    if op=='material_image_interpolation':
+        require(os.environ.get("MODELER_DISABLE_IMAGE_INTERPOLATION")!="1" and os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","原生图像插值已停用")
+        ob=obj_named(p.get('object')); require(ob.name==p.get('object'),"找不到指定原始网格对象")
+        receipt=set_image_interpolation(ob,data); bpy.context.view_layer.update(); result=snapshot(ob.name); result["imageInterpolation"]=receipt; save(p['output']); return result
+    if op=='material_image_extension':
+        require(os.environ.get("MODELER_DISABLE_IMAGE_EXTENSION")!="1" and os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","原生图像延展已停用")
+        ob=obj_named(p.get('object')); require(ob.name==p.get('object'),"找不到指定原始网格对象")
+        receipt=set_image_extension(ob,data); bpy.context.view_layer.update(); result=snapshot(ob.name); result["imageExtension"]=receipt; save(p['output']); return result
+    if op=='material_image_color_space':
+        require(os.environ.get("MODELER_DISABLE_IMAGE_COLOR_SPACE")!="1" and os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","原生图像色彩空间已停用")
+        ob=obj_named(p.get('object')); require(ob.name==p.get('object'),"找不到指定原始网格对象")
+        receipt=set_image_color_space(ob,data); bpy.context.view_layer.update(); result=snapshot(ob.name); result["imageColorSpace"]=receipt; save(p['output']); return result
     if op=='material_slot_base_color_texture':
         require(os.environ.get("MODELER_DISABLE_BASE_COLOR_TEXTURE")!="1","Base Color 图像功能已停用")
         ob=obj_named(p.get('object'))
