@@ -4,11 +4,12 @@
 
 ## 当前基线
 
-- 主线基线：`3cd2072`（DOC-10 已合并；DOC-11 扫描交接见下）。
+- 主线基线：`de8bfca`（DOC-11 已合并；DOC-12 深扫交接见下）。
 - 最新 QA：[QA-87 Skin Add → Screw → Clear](qa-87-skin-screw-clear-chain.md)。
 - 最新交接：[QA-79–86 与 MESH-101–113 边界](coverage/qa-79-86-and-mesh-101-106-111-113-boundaries.md)。
-- 上一份扫描：[DOC-10 post-DOC-09 无安全叶卡交接](coverage/doc-10-post-doc09-scan-handoff.md)。
-- 最新扫描：[DOC-11 post-DOC-10 无安全叶卡交接](coverage/doc-11-post-doc10-scan-handoff.md)。
+- 历史扫描：[DOC-10 post-DOC-09 无安全叶卡交接](coverage/doc-10-post-doc09-scan-handoff.md)。
+- 上一份扫描：[DOC-11 post-DOC-10 无安全叶卡交接](coverage/doc-11-post-doc10-scan-handoff.md)。
+- 最新扫描：[DOC-12 post-DOC-11 深扫无安全叶卡交接](coverage/doc-12-post-doc11-deep-scan-handoff.md)。
 - 生产接线边界：不要直接修改 `src/App.vue`、`server/index.mjs`、`server/worker.py` 或菜单接线；先按 [Dot 开发与推送规则](dot-development-push-rules.md) 协调。
 
 ## 覆盖、交接与任务文档
