@@ -26,10 +26,17 @@ Every row above is a merged leaf/test result, not browser or CORE integration. T
 
 ## Boundary matrix for tempting next cards
 
-### MESH-101 Average Normals versus Skin guards
+### MESH-101 Screw lifecycle (now covered by QA-87)
 
 - Source: [`server/modules/mesh-101/screw.py`](../../server/modules/mesh-101/screw.py).
-- Its validation rejects an existing custom-normal payload and shape keys. A successful native Average Normals operation creates `mesh.has_custom_normals=True` while keeping topology counts stable.
+- The actual MESH-101 leaf is **Screw**, not Average Normals. It requires a complete visible edge selection, no UV/color/shape-key data, finite center/axis, and bounded `steps`/`turns`; it calls native `bpy.ops.mesh.screw`.
+- A Blender 4.3.2 probe on a two-vertex/one-edge profile (`steps=3`, `turns=1`, center `[0,0,0]`, Z axis) produced `2V/1E/0F/0L → 8V/10E/3F/12L` with unique coordinates and preserved Skin data. QA-87 records the full Add → Screw → Clear lifecycle, source/reopen and no-write evidence.
+- The earlier DOC-06 text incorrectly attributed custom-normal conflicts to MESH-101. Those conflicts belong to MESH-102 below.
+
+### MESH-102 Average Normals versus Skin guards
+
+- Source: [`server/modules/mesh-102/native_average_normals.py`](../../server/modules/mesh-102/native_average_normals.py).
+- Its validation rejects an existing custom-normal payload and shape keys; a successful native Average Normals operation creates `mesh.has_custom_normals=True` while keeping topology counts stable.
 - MESH-158 Skin Add and MESH-159 Skin Clear both reject `mesh.has_custom_normals` and `mesh.shape_keys`.
 - Therefore neither composition is safe: **Skin Add → Average Normals → Skin Clear** fails at Clear after custom normals are created, while **Average Normals → Skin Add** fails at Add. This is a contract conflict, not a reason to bypass the guards.
 - A future card would need an explicitly owned custom-normal cleanup/restore contract and an identity oracle before attempting a lifecycle test. Do not fake a successful clear by mutating the guard or deleting normals in the fixture.
