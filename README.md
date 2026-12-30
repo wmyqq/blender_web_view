@@ -5,7 +5,7 @@
 ## 当前状态
 
 - 当前版本：`0.162.0`。
-- 主线基线：`187b03d`；QA-48 已合并，验证 Skin CustomData Add → Delete EDGE_FACE 的原生生命周期。
+- 主线基线：`d38f074`；QA-79–QA-87 与 DOC-06/DOC-08 已合并，补齐 Skin 生命周期与原生边界交接证据。
 - 功能与视觉优先；性能压测、完整 Blender UI 像素级一比一和 Windows 全量发行门禁仍未宣称。
 - 云端 Git 是协作事实来源；生产接线与共享 CORE 变更必须遵循协作规则。
 
@@ -31,10 +31,10 @@ BLENDER_BIN=/path/to/blender node server/index.mjs
 ## 文档入口
 
 - [模块与文档索引](docs/module-index.md)：服务器叶模块、测试目录、任务文档和覆盖交接的完整清单。
-- [README 详细内容（历史保留）](docs/readme-details.md)：本文件精简前的功能说明、验收证据和版本记录。
+- [README 详细内容与验收索引](docs/readme-details.md)：小模块说明、历史功能、验收证据和版本记录（README 不展开叶模块细节）。
 - [网页建模快捷键与适用范围](docs/网页建模快捷键与适用范围.md)：当前可用入口、取消规则、适用边界与未移植范围。
 - [状态与动作契约](docs/contracts/state-and-actions.md)：前后端状态、动作和安全合同。
-- [原生覆盖交接（MESH-128–159）](docs/coverage/mesh-128-151-native-coverage-handoff.md) 与 [MESH-152–159](docs/coverage/mesh-152-159-native-coverage-handoff.md)。
+- [原生覆盖交接（MESH-128–151）](docs/coverage/mesh-128-151-native-coverage-handoff.md)、[MESH-152–159](docs/coverage/mesh-152-159-native-coverage-handoff.md) 与 [QA-79–87 生命周期边界](docs/coverage/qa-79-86-and-mesh-101-106-111-113-boundaries.md)。
 - [Dot 开发与推送规则](docs/dot-development-push-rules.md)：领取、去重、提交、PR、合并和验证要求。
 
 ## 验收与安全提醒

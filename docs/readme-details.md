@@ -1,3 +1,16 @@
+# README 详细参考
+
+> 根目录 README 只保留简介、当前状态、启动入口、安全边界和大模块目录。本文件承载小模块说明、文件清单、验收证据与历史版本；新增细节优先写入对应 `docs/` 专项文件。
+
+## 当前文档基线
+
+- 以 `d38f074`（DOC-08）为整理前主线，QA-79–QA-87 已完成 Skin CustomData 生命周期链的原生验证。
+- [QA-79–86 与 MESH-101–113 边界交接](coverage/qa-79-86-and-mesh-101-106-111-113-boundaries.md) 记录输入/输出拓扑、Skin rows、UV/material/seam/hidden/selection、source/reopen/no-write 证据及 no-op/blocker 边界。
+- MESH-101 是 Screw，MESH-102 是 Average Normals；两者与 MESH-159 custom normals/shape-key guards 的冲突前置条件均以专项文档为准。
+- 共享 CORE（`src/App.vue`、`server/index.mjs`、`server/worker.py` 与菜单接线）不在本次 README 整理范围。
+
+## 历史 README 内容
+
 # README 详细内容（历史保留）
 
 > 本文件完整保留 DOC-04 前 README 的功能、验收和版本细节。根目录 README 只保留入口摘要；后续详细内容应更新本文件或对应专项文档。
