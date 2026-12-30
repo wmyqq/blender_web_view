@@ -3973,7 +3973,7 @@ def snapshot(name=None, preview=False):
                        "scaleLength":float(units.scale_length)} if raw_dims is not None and all(math.isfinite(x) and x>=0 for x in raw_dims) else None
     material_slot_info = ({"slots":[],"activeIndex":None,"block":"预览帧不读取原始材质槽"} if preview else material_slot_state(ob))
     # These two eligibility checks share the same original mesh and synchronous
-    # full MAT-17 proof. MAT-18 additionally reserves one project ID and checksdef _execute_existing(p):
+    # full MAT-17 proof. MAT-18 additionally reserves one project ID and checks
     # native slot writeability; neither write operation trusts the snapshot.
     material_bind_block = material_slot_bind_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview,full=True)
     material_create_bind_block = material_slot_create_bind_block(ob,LIMIT,material_slot_state=material_slot_state,state=material_slot_info,preview=preview,full=True,verified_bind_block=material_bind_block)
@@ -5486,12 +5486,7 @@ def _render_frame_native(p):
         _RENDER_LEAF_MODULE = module
     return _RENDER_LEAF_MODULE.render_frame(frame=frame, scene_name=scene_name)
 
-def execute(p):
-    if p.get('op') == 'render_frame':
-        return _render_frame_native(p)
-    return _execute_existing(p)
-
-def execute(p):
+def _execute_existing(p):
     op = p['op']
     if op == 'load':
         opened = bpy.ops.wm.open_mainfile(filepath=p['path'], use_scripts=False)
