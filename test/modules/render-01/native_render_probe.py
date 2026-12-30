@@ -44,7 +44,7 @@ old_frame = (scene.frame_current, scene.frame_subframe)
 old_format = scene.render.image_settings.file_format
 result = render_frame(frame=2.25)
 raw = base64.b64decode(result["payload"]["data"], validate=True)
-need(raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"), "native result is not PNG")
+need(raw.startswith(b"\x89PNG\r\n\x1a\n"), "native result is not PNG")
 need(result["source"]["scene"] == scene.name, "scene identity changed")
 need(result["frame"]["actual"] == 2 and abs(result["frame"]["subframe"] - 0.25) < 1e-9, "frame metadata mismatch")
 need(result["render"]["width"] == 64 and result["render"]["height"] == 48, "render size mismatch")
