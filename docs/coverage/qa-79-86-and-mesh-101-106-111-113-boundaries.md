@@ -1,13 +1,13 @@
-# DOC-06 · QA-79–QA-86 lifecycle and native-boundary handoff
+# DOC-06 · QA-79–QA-87 lifecycle and native-boundary handoff
 
 - **Issue:** [#700](https://github.com/wmyqq/blender_web_view/issues/700)
-- **Baseline:** `main=bcd29b20ef1f496b9ecbd90c1893191947bd44b7`
+- **Baseline:** `main=77eb3c9b4a0a896bb115ca089cfb87f1de4db1bf`
 - **Type:** documentation-only. This handoff adds no production adapter, CORE wiring, README text, route, menu or worker change.
 - **Dot-ID:** `f2c03304be0b4596993fac2c5f1c265c74c480822deefacaee96564ca415b5a4~6b0fef258e5083ea90f6f65cc0587379`
 
 This note extends the detailed lifecycle record in [QA-48–QA-54 coverage](./qa-48-54-skin-lifecycle-handoff.md) and the native leaf records in [MESH-128–151 coverage](./mesh-128-151-native-coverage-handoff.md) and [MESH-152–159 coverage](./mesh-152-159-native-coverage-handoff.md). It records what was actually verified after QA-78, what is blocked by existing safety contracts, and what remains only an isolated Blender probe.
 
-## QA-79–QA-86 lifecycle evidence
+## QA-79–QA-87 lifecycle evidence
 
 All eight cards are test-only. Each used Blender 4.3.2, an adapter chain plus a direct native oracle, `.blend` middle/final save-reopen, source-byte preservation, invalid/duplicate/stale zero-write checks, and no shared CORE edits. The cards are intentionally separate so each native operation has one measurable contract.
 
@@ -21,6 +21,7 @@ All eight cards are test-only. Each used Blender 4.3.2, an adapter chain plus a 
 | [QA-84](../qa-84-skin-edge-rotate-clear-chain.md) · [tests](../../test/modules/qa-84/) | Skin Add → MESH-108 Edge Rotate on a non-seam interior edge; counts remain `8/12/6/24`, selected edge changes from seed 0 to native result 11 and local connectivity changes, Skin `8→8→0`. | [#694](https://github.com/wmyqq/blender_web_view/issues/694) / [#695](https://github.com/wmyqq/blender_web_view/pull/695) / `1a9add5a5d93f7452f05af7d110433482a1d45b7` |
 | [QA-85](../qa-85-skin-seam-clear-chain.md) · [tests](../../test/modules/qa-85/) | Skin Add → MESH-109 UV Seam mark on edge 0; existing edge 1 seam is preserved, edge 0 is added, counts remain `8/12/6/24`, Skin `8→8→0`. | [#696](https://github.com/wmyqq/blender_web_view/issues/696) / [#697](https://github.com/wmyqq/blender_web_view/pull/697) / `4e61981bf74c23c4cb16df0f1db8adcccffcaca2` |
 | [QA-86](../qa-86-skin-sharp-clear-chain.md) · [tests](../../test/modules/qa-86/) | Skin Add → MESH-110 Sharp mark on edge 0; existing edge 1 sharp flag is preserved, edge 0 is added, counts remain `8/12/6/24`, Skin `8→8→0`. | [#698](https://github.com/wmyqq/blender_web_view/issues/698) / [#699](https://github.com/wmyqq/blender_web_view/pull/699) / `bcd29b20ef1f496b9ecbd90c1893191947bd44b7` |
+| [QA-87](../qa-87-skin-screw-clear-chain.md) · [tests](../../test/modules/qa-87/) | Skin Add → actual MESH-101 Screw (`steps=3`, `turns=1`, Z axis) on a complete 2V/1E profile; `2/1/0/0→8/10/3/12`, unique coordinates, Skin `2→8→0`. | [#702](https://github.com/wmyqq/blender_web_view/issues/702) / [#705](https://github.com/wmyqq/blender_web_view/pull/705) / `77eb3c9b4a0a896bb115ca089cfb87f1de4db1bf` |
 
 Every row above is a merged leaf/test result, not browser or CORE integration. The detailed acceptance files remain the source of truth for exact fixture setup and output fields.
 
