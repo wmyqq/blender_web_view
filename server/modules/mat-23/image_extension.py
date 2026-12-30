@@ -1,0 +1,109 @@
+"""MAT-23: exactly one existing native Image Texture extension property.
+
+MAT20 supports Repeat, Extend and Mirror. Clip is intentionally read-only,
+because outside-image transparent pixels need a different rendering contract.
+Reuse MAT22 and MAT21 guards; never modify shared image bytes or other nodes.
+"""
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+import bpy
+
+def _load():
+    spec = spec_from_file_location("mat23_verified_sampler", Path(__file__).resolve().parents[1] / "mat-22" / "image_interpolation.py")
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+_mat22 = _load()
+_mat21 = _mat22._mat21
+_MODES = {"REPEAT", "EXTEND", "MIRROR"}
+_FIELDS = {"index", "fromCount", "material", "nodeName", "imageName", "asset", "fromExtension", "extension"}
+
+def _need(ok, message):
+    if not ok:
+        raise ValueError("图像延展：" + message)
+
+def _eligibility(obj, state, material, tree, base, node):
+    _need(node.extension in _MODES, "Clip 或其他延展尚未验证；原生值仅只读")
+    tex = _mat22._eligibility(obj, state, material, tree, base, node)
+    _need(not node.is_property_readonly("extension"), "原生图像延展参数只读")
+    choices = {item.identifier for item in node.bl_rna.properties["extension"].enum_items}
+    _need(_MODES <= choices and tex["extension"] == node.extension,
+          "当前 Blender 原生枚举或显示延展读回不一致")
+    return tex
+
+def inspect_image_extension(obj):
+    state = _mat21._slots.material_slot_state(obj)
+    material = _mat21._active(obj, state)
+    info = {"index": state["activeIndex"], "fromCount": len(state["slots"]),
+            "material": material.name if material else None, "nodeName": None, "imageName": None,
+            "interpolation": None, "extension": None, "projection": None, "asset": None,
+            "editable": False, "block": state["block"] or "没有直接且已验证的原生图像采样器"}
+    try:
+        state, material, tree, base, node = _mat22._context(obj)
+        info.update(nodeName=node.name, imageName=node.image.name if node.image else None,
+                    interpolation=node.interpolation, extension=node.extension, projection=node.projection)
+        tex = _eligibility(obj, state, material, tree, base, node)
+        info.update(asset=tex["id"], editable=True, block=None)
+    except (ValueError, RuntimeError, TypeError, AttributeError, ReferenceError, OverflowError) as error:
+        info["block"] = str(error) if isinstance(error, ValueError) else "无法安全核查原生图像延展"
+    return info
+
+def _node_sig(node, target):
+    sig = _mat21._node_signature(node)
+    if node == target:
+        extra = sig[3]
+        sig = (*sig[:3], (*extra[:2], None, *extra[3:]))
+    return sig
+
+def set_image_extension(obj, data):
+    _need(type(data) is dict and set(data) == _FIELDS and
+          type(data["index"]) is int and type(data["fromCount"]) is int and
+          all(type(data[k]) is str for k in _FIELDS - {"index", "fromCount"}) and
+          data["extension"] in _MODES and data["fromExtension"] in _MODES and
+          data["extension"] != data["fromExtension"], "需要明确已支持的不同延展现值和新值")
+    state, material, tree, base, node = _mat22._context(obj)
+    info = inspect_image_extension(obj)
+    _need(info["editable"], info["block"] or "原生图像延展不可写")
+    for field in ("index", "fromCount", "material", "nodeName", "imageName", "asset"):
+        _need(data[field] == info[field], "原生活动槽、节点或图像已变化")
+    _need(data["fromExtension"] == info["extension"], "原生延展现值已变化")
+    old = node.extension
+    image = node.image
+    mesh = obj.data
+    nodes = tuple(tree.nodes)
+    links = tuple(_mat21._link_signature(link) for link in tree.links)
+    signatures = tuple(_node_sig(item, node) for item in nodes)
+    active = tree.nodes.active
+    slots = _mat21._slots.material_slot_state(obj)
+    indices = _mat21._color._face_indices(mesh)
+    display = tuple(material.diffuse_color)
+    image_ids = set(bpy.data.images)
+    users = image.users
+    packed = _mat21._ref._safe_packed(image, header_only=False)
+    image_state = (image.source, image.colorspace_settings.name, image.alpha_mode, image.filepath_raw,
+                   image.packed_files[0].filepath)
+
+    def stable():
+        return (obj.data == mesh and material.node_tree == tree
+                and _mat21._slots.material_slot_state(obj) == slots
+                and _mat21._color._face_indices(mesh) == indices and tuple(material.diffuse_color) == display
+                and tuple(tree.nodes) == nodes and tree.nodes.active == active
+                and tuple(_node_sig(item, node) for item in nodes) == signatures
+                and tuple(_mat21._link_signature(link) for link in tree.links) == links
+                and node.image == image and image.users == users and set(bpy.data.images) == image_ids
+                and (image.source, image.colorspace_settings.name, image.alpha_mode, image.filepath_raw,
+                     image.packed_files[0].filepath) == image_state
+                and _mat21._ref._safe_packed(image, header_only=False) == packed)
+
+    try:
+        node.extension = data["extension"]
+        _need(node.extension == data["extension"] and stable(), "原生数据不止延展变化")
+        result = inspect_image_extension(obj)
+        _need(result == {**info, "extension": data["extension"]}, "原生延展回执不一致")
+        return result
+    except Exception:
+        if node in tree.nodes.values() and node.extension != old:
+            node.extension = old
+        _need(node.extension == old and stable(), "原生延展失败后未能恢复；必须丢弃事务")
+        raise
