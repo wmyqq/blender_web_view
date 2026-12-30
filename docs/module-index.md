@@ -4,8 +4,9 @@
 
 ## 当前基线
 
-- 主线基线：`187b03d`（QA-48 已合并）。
-- 最新 QA：[QA-48 Skin Add → Delete EDGE_FACE](qa-48-skin-add-delete-edge-face-chain.md)。
+- 主线基线：`d38f074`（DOC-08 已合并）。
+- 最新 QA：[QA-87 Skin Add → Screw → Clear](qa-87-skin-screw-clear-chain.md)。
+- 最新交接：[QA-79–86 与 MESH-101–113 边界](coverage/qa-79-86-and-mesh-101-106-111-113-boundaries.md)。
 - 生产接线边界：不要直接修改 `src/App.vue`、`server/index.mjs`、`server/worker.py` 或菜单接线；先按 [Dot 开发与推送规则](dot-development-push-rules.md) 协调。
 
 ## 覆盖、交接与任务文档
