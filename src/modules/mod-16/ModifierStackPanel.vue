@@ -1,6 +1,7 @@
 <script setup>
 import {computed,ref,useId,watch} from 'vue'
 import {stackMovePayload,stackMoveRequest,stackReorderReason,stackSelection} from './modifier-stack.mjs'
+import {modifierKindLabel} from './modifier-kind-labels.mjs'
 
 const props=defineProps({
   options:{type:Array,required:true},
@@ -45,7 +46,6 @@ function moveAction(direction){
 }
 const up=computed(()=>moveAction('UP'))
 const down=computed(()=>moveAction('DOWN'))
-const kindLabel={ARRAY:'阵列',SUBSURF:'细分曲面',BEVEL:'倒角',BOOLEAN:'布尔',MIRROR:'镜像',SOLIDIFY:'实体化'}
 </script>
 
 <template>
@@ -62,7 +62,7 @@ const kindLabel={ARRAY:'阵列',SUBSURF:'细分曲面',BEVEL:'倒角',BOOLEAN:'�
             <span class="modifier-stack-entry">
               <span class="modifier-stack-name">{{item.name}}</span>
               <small class="modifier-stack-kind" :title="item.kind">
-                {{kindLabel[item.kind]??item.kind}}<template v-if="item.showViewport===false"> · 视口已停用</template>
+                {{modifierKindLabel(item.kind)}}<template v-if="item.showViewport===false"> · 视口已停用</template>
               </small>
             </span>
           </label>
