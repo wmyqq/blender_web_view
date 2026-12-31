@@ -83,6 +83,7 @@ import SubdivisionPanel from './modules/mod-07/SubdivisionPanel.vue'
 import PlanarDecimatePanel from './modules/mod-12/PlanarDecimatePanel.vue'
 import EdgeSplitPanel from './modules/mod-11/EdgeSplitPanel.vue'
 import WeldPanel from './modules/mod-10/WeldPanel.vue'
+import ScrewPanel from './modules/mod-18/ScrewPanel.vue'
 import TriangulatePanel from './modules/mod-08/TriangulatePanel.vue'
 import VertexGroupsPanel from './modules/mesh-20/VertexGroupsPanel.vue'
 import ShapeKeysPanel from './modules/key-01-ui/ShapeKeysPanel.vue'
@@ -518,6 +519,11 @@ function writeWeldModifier(modifier,settings){
   if(!canSolidify.value||vp?.hasGrab())return
   return edit('weld_modifier',modifier?{method:'update',modifier,settings}:{method:'add'})
 }
+const screwModifiers=computed(()=>mesh.value?.modifierInfo?.filter(m=>m.kind==='SCREW')??[])
+function writeScrewModifier(modifier,settings){
+  if(!canSolidify.value||vp?.hasGrab())return
+  return edit('screw_modifier',modifier?{method:'update',modifier,settings}:{method:'add'})
+}
 const triangulateModifiers=computed(()=>mesh.value?.modifierInfo?.filter(m=>m.kind==='TRIANGULATE')??[])
 function writeTriangulate(modifier,settings){
   if(!canSolidify.value)return
@@ -547,7 +553,7 @@ function acceptModifierAdd(intent){
   return dispatchModifierIntent(intent,modifierAddLiveState,{
     ARRAY:()=>writeArray(),BEVEL:()=>writeBevel(),DECIMATE:()=>writePlanarDecimate(),EDGE_SPLIT:()=>writeEdgeSplit(),
     MIRROR:()=>edit('mirror',{enabled:true}),SOLIDIFY:addSolidify,SUBSURF:()=>writeSubdivision(),
-    TRIANGULATE:()=>writeTriangulate(),WELD:()=>writeWeldModifier()
+    TRIANGULATE:()=>writeTriangulate(),WELD:()=>writeWeldModifier(),SCREW:()=>writeScrewModifier()
   })
 }
 function moveModifierStack(payload){
@@ -11684,6 +11690,10 @@ onUnmounted(()=>{shortestPathEpoch++})
                   <template #WELD>
                     <WeldPanel :options="weldModifiers" :object-name="name" :revision="state?.revision??0"
                       :disabled="!canSolidify" :preview-block="mesh?.weldPreviewBlock" @add="writeWeldModifier()" @update="writeWeldModifier"/>
+                  </template>
+                  <template #SCREW>
+                    <ScrewPanel :options="screwModifiers" :object-name="name" :revision="state?.revision??0"
+                      :disabled="!canSolidify" :preview-block="mesh?.screwPreviewBlock" @add="writeScrewModifier()" @update="writeScrewModifier"/>
                   </template>
                   <template #TRIANGULATE>
                     <TriangulatePanel :options="triangulateModifiers" :object-name="name" :revision="state?.revision??0"
