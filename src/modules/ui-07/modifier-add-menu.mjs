@@ -27,7 +27,7 @@ export function modifierReason(row,s){
  if(!s.stack.every(m=>typeof m.kind==='string'))return '原生修改器栈未就绪'
  if(s.stack.filter(m=>m.kind===row.kind).length>=row.limit)return '已达到该操作的现有数量上限'
  const active=s.stack.filter(m=>m.showViewport).map(m=>m.kind)
- if(['DECIMATE','EDGE_SPLIT','TRIANGULATE','WELD'].includes(row.kind)&&active.length)return '现有预检不允许混合活动栈'
+ if(['DECIMATE','EDGE_SPLIT','SCREW','TRIANGULATE','WELD'].includes(row.kind)&&active.length)return '现有预检不允许混合活动栈'
  if(['ARRAY','SUBSURF'].includes(row.kind)&&active.some(kind=>!['ARRAY','SUBSURF'].includes(kind)))return '现有预检不允许此混合活动栈'
  if(row.kind==='DECIMATE'&&(!Number.isSafeInteger(s.faceCount)||s.faceCount<4))return '平面简化至少需要4个输入面'
  const b=s.blockedKinds?.[row.kind]
