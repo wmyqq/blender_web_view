@@ -42,7 +42,7 @@ test('Stack panel rechecks object, revision, selection and order before emitting
 
 test('Stack panel exposes labels for every currently supported modifier kind',()=>{
   assert.deepEqual(Object.keys(MODIFIER_KIND_LABELS),[
-    'ARRAY','BEVEL','BOOLEAN','DECIMATE','EDGE_SPLIT','MIRROR','SOLIDIFY','SUBSURF','TRIANGULATE','WELD',
+    'ARRAY','BEVEL','BOOLEAN','DECIMATE','EDGE_SPLIT','MIRROR','SCREW','SOLIDIFY','SUBSURF','TRIANGULATE','WELD',
   ])
   for (const kind of Object.keys(MODIFIER_KIND_LABELS)) assert.notEqual(modifierKindLabel(kind),kind)
   assert.equal(modifierKindLabel('FUTURE_MODIFIER'),'FUTURE_MODIFIER')
