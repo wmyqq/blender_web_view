@@ -10,6 +10,7 @@ export const MODIFIER_KIND_LABELS = Object.freeze({
   DECIMATE: '简化（平面）',
   EDGE_SPLIT: '拆边',
   MIRROR: '镜像',
+  SCREW: '螺旋',
   SOLIDIFY: '实体化',
   SUBSURF: '细分曲面',
   TRIANGULATE: '三角化',
