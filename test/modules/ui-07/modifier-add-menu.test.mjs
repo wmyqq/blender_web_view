@@ -12,7 +12,8 @@ test('exact official order and bidirectional search; Boolean and absent algorith
  assert.equal(item('BUILD').reason,'未实现')
  assert.equal(logic.visibleModifierRows('subdivision','edit',s)[0].kind,'SUBSURF')
  assert.equal(logic.visibleModifierRows('平面 简化','edit',s)[0].kind,'DECIMATE')
- assert.equal(gen().filter(r=>!r.reason).length,9)
+ assert.equal(gen().filter(r=>!r.reason).length,10)
+ assert.equal(item('SCREW').op,'screw_modifier')
 })
 test('exact captured target, revision, caps and known native stack constraints reject stale and unsupported',()=>{
  const key=logic.snapshotKey(s),intent=logic.modifierIntent(item('ARRAY'),s,key)
