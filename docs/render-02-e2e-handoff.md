@@ -1,4 +1,5 @@
 # RENDER-02: bounded native Render Result E2E handoff
+Dot-ID: 083958448a01130d6f38c4b018114dbb5d120984fb34468e1857d4979d98f01a~6b23c40e976483eab32e36b35350e2f0
 
 Status: contract harness committed; native Blender and HTTP E2E remain pending until #724, #726, and #728 are verified together.
 
