@@ -114,6 +114,13 @@ import {materialBindEligibility,sameMaterialBindScope,materialBindRequestContext
 import MaterialSlotsPanel from './modules/mat-01/MaterialSlotsPanel.vue'
 import BaseColorTexturePanel from './modules/mat-21-ui/BaseColorTexturePanel.vue'
 import {validateTextureStage,validateTextureReceipt} from './modules/mat-21-ui/base-color-texture-contract.mjs'
+import ImageInterpolationPanel from './modules/mat-22/ImageInterpolationPanel.vue'
+import {interpolationReceipt} from './modules/mat-22/image-interpolation-contract.mjs'
+import ImageExtensionPanel from './modules/mat-23/ImageExtensionPanel.vue'
+import {extensionReceipt} from './modules/mat-23/image-extension-contract.mjs'
+import ImageColorSpacePanel from './modules/mat-24/ImageColorSpacePanel.vue'
+import {colorSpaceReceipt} from './modules/mat-24/image-color-space-contract.mjs'
+import TransformToolGroup from './modules/ui-transform-tool-group/TransformToolGroup.vue'
 import UvViewer from './modules/uv-01/UvViewer.vue'
 import UvEditCanvas from './modules/uv-16/UvEditCanvas.vue'
 import UvResetDialog from './modules/uv-09/UvResetDialog.vue'
@@ -1541,6 +1548,56 @@ const baseColorTextureScope=computed(()=>{
   return {id,object,revision,index,fromCount,material,canWrite:display.value==='object'&&!busy.value&&!numericTransform.value&&
     tool.value==='select'&&!mesh.value?.objectHidden&&!modePieModalPresent(false,'base-color-texture',true)}
 })
+const imageInterpolationEnabled=computed(()=>state.value?.imageInterpolationEnabled===true)
+const imageExtensionEnabled=computed(()=>state.value?.imageExtensionEnabled===true)
+const imageColorSpaceEnabled=computed(()=>state.value?.imageColorSpaceEnabled===true)
+const imageSamplerScope=computed(()=>baseColorTextureScope.value&&
+  (imageInterpolationEnabled.value||imageExtensionEnabled.value||imageColorSpaceEnabled.value)?baseColorTextureScope.value:null)
+function imageSamplerQuery(scope){
+  return new URLSearchParams({object:scope.object,revision:String(scope.revision)})
+}
+async function loadImageInterpolation(scope,signal){
+  if(scope.id!==imageSamplerScope.value?.id)throw Error('图像插值读取范围已变化')
+  return api('/api/image-interpolation?'+imageSamplerQuery(scope),{headers:{'X-Modeler-Token':auth},signal:AbortSignal.any([signal,AbortSignal.timeout(32000)])})
+}
+async function loadImageExtension(scope,signal){
+  if(scope.id!==imageSamplerScope.value?.id)throw Error('图像延展读取范围已变化')
+  return api('/api/image-extension?'+imageSamplerQuery(scope),{headers:{'X-Modeler-Token':auth},signal:AbortSignal.any([signal,AbortSignal.timeout(32000)])})
+}
+async function loadImageColorSpace(scope,signal){
+  if(scope.id!==imageSamplerScope.value?.id)throw Error('图像色彩空间读取范围已变化')
+  return api('/api/image-color-space?'+imageSamplerQuery(scope),{headers:{'X-Modeler-Token':auth},signal:AbortSignal.any([signal,AbortSignal.timeout(32000)])})
+}
+async function commitImageSampler(scope,command,before,op,receipt,success){
+  const live=imageSamplerScope.value
+  if(!live?.canWrite||live.id!==scope.id||!scope.material||!Number.isSafeInteger(scope.index)||vp?.hasGrab())return false
+  busy.value=true;err.value='';status.value='正在写入原生图像采样器…'
+  try{
+    const out=await api('/api/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},
+      body:JSON.stringify({op,object:scope.object,revision:scope.revision,data:command})})
+    if(imageSamplerScope.value?.id!==scope.id||!receipt(out,scope,command,before)){
+      try{await refresh()}catch{}
+      err.value='原生图像采样器回执无法确认；请核对存档后重试';status.value='图像采样器需核验'
+      return false
+    }
+    accept(out,false,[...sel.value]);status.value=success
+    return true
+  }catch(e){
+    err.value=e?.message??'原生图像采样器提交未获确认';status.value='图像采样器未确认'
+    if(e?.code===409||e?.code===403){try{await refresh()}catch{}}
+    return false
+  }finally{busy.value=false}
+}
+async function commitImageInterpolation(scope,command,before){
+  return commitImageSampler(scope,command,before,'material_image_interpolation',interpolationReceipt,'原生图像插值已写入')
+}
+async function commitImageExtension(scope,command,before){
+  return commitImageSampler(scope,command,before,'material_image_extension',extensionReceipt,'原生图像延展已写入')
+}
+async function commitImageColorSpace(scope,command,before){
+  return commitImageSampler(scope,command,before,'material_image_color_space',colorSpaceReceipt,'原生图像色彩空间已写入')
+}
+
 async function loadBaseColorTexture(scope,signal){
   if(scope.id!==baseColorTextureScope.value?.id)throw Error('材质图像读取范围已变化')
   const q=new URLSearchParams({object:scope.object,revision:String(scope.revision)})
@@ -2975,6 +3032,11 @@ function shape(kind){
   if(kind==='empty'){if(display.value!=='edit')edit('empty');return}
   if(display.value==='edit'&&!writable.value){err.value='请选择可编辑网格后再添加几何体';return}
   edit('primitive',{kind,geometryMode:display.value,selectMode:mode.value})
+}
+function runTransformToolGroup(id){
+  if(id==='move'){tool.value='move';return}
+  if(id==='rotate'){tool.value='rotate';return}
+  activateObjectScaleTool()
 }
 function transform(){
   if(!canWriteObjectTransform.value||!transformDraftValid.value)return
@@ -11239,6 +11301,10 @@ onUnmounted(()=>{shortestPathEpoch++})
               <div class="toolsdock" v-if="viewportRegions.toolbar&&!inCamera&&!previewing" aria-label="视口工具栏">
                 <SelectionToolGroup :active="selectionToolActive" :enabled="selectionToolEnabled" @select="switchSelectionTool"/>
                 <template v-if="display==='object'">
+                  <TransformToolGroup class="toolbar-group-start"
+                    :active="tool==='move'?'move':tool==='rotate'?'rotate':tool==='scale'?'scale':null"
+                    :enabled="{move:objectGrabEligible(),rotate:objectGrabEligible('rotate'),scale:objectGrabEligible('scale')}"
+                    @run="runTransformToolGroup"/>
                   <button type="button" :disabled="!canPlaceCursor||tool!=='select'" @click="editCursorDialog" aria-label="3D 游标坐标工具" title="3D 游标：输入世界坐标（Shift+右键可放置游标）"><Icon name="cursor"/></button>
                   <button class="toolbar-group-start" type="button" :disabled="!objectGrabEligible()" :aria-pressed="tool==='move'" @click="tool='move'"
                     aria-label="移动对象（世界轴手柄）" :title="mesh?.objectGrabBlock||'移动工具：拖动世界 X/Y/Z 轴手柄，松开确认，Esc 取消；N 侧栏或属性中输入坐标'"><Icon name="move"/></button>
@@ -11590,6 +11656,12 @@ onUnmounted(()=>{shortestPathEpoch++})
                   :rename-availability="materialRenameEligible" @rename-material="openMaterialRename"/>
                 <BaseColorTexturePanel v-if="state?.baseColorTextureEnabled===true" :scope="baseColorTextureScope"
                   :load="loadBaseColorTexture" :load-content="loadBaseColorTextureContent" :commit="commitBaseColorTexture"/>
+                <ImageInterpolationPanel v-if="state?.imageInterpolationEnabled===true" :scope="imageSamplerScope"
+                  :load="loadImageInterpolation" :commit="commitImageInterpolation"/>
+                <ImageExtensionPanel v-if="state?.imageExtensionEnabled===true" :scope="imageSamplerScope"
+                  :load="loadImageExtension" :commit="commitImageExtension"/>
+                <ImageColorSpacePanel v-if="state?.imageColorSpaceEnabled===true" :scope="imageSamplerScope"
+                  :load="loadImageColorSpace" :commit="commitImageColorSpace"/>
               </TabsContent>
               <TabsContent value="mods" class="content">
                 <h3>修改器</h3>
