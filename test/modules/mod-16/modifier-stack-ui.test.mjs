@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {stackMovePayload,stackMoveRequest,stackReorderReason,stackSelection} from '../../../src/modules/mod-16/modifier-stack.mjs'
+import {MODIFIER_KIND_LABELS,modifierKindLabel} from '../../../src/modules/mod-16/modifier-kind-labels.mjs'
 
 const array={name:'Array native #1',kind:'ARRAY',showViewport:true}
 const subdiv={name:'Custom subdiv',kind:'SUBSURF',showViewport:true}
@@ -37,4 +38,12 @@ test('Stack panel rechecks object, revision, selection and order before emitting
     {options:[array,{...subdiv,name:'Another'}]},{disabled:true},{block:'已超限'}]) {
     assert.equal(stackMovePayload(state(patch),action),null)
   }
+})
+
+test('Stack panel exposes labels for every currently supported modifier kind',()=>{
+  assert.deepEqual(Object.keys(MODIFIER_KIND_LABELS),[
+    'ARRAY','BEVEL','BOOLEAN','DECIMATE','EDGE_SPLIT','MIRROR','SOLIDIFY','SUBSURF','TRIANGULATE','WELD',
+  ])
+  for (const kind of Object.keys(MODIFIER_KIND_LABELS)) assert.notEqual(modifierKindLabel(kind),kind)
+  assert.equal(modifierKindLabel('FUTURE_MODIFIER'),'FUTURE_MODIFIER')
 })
