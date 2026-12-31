@@ -493,6 +493,11 @@ try:
     from bevel_vgroup import configure_bevel_vgroup
 finally:
     sys.path.pop(0)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-18"))
+try:
+    from screw_modifier import configure_screw, screw_preview_block
+finally:
+    sys.path.pop(0)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "mod-06"))
 try:
     from array_modifier import MAX_COUNT as ARRAY_MAX_COUNT, configure_array, array_preview_block
@@ -3938,7 +3943,8 @@ def snapshot(name=None, preview=False):
     weld_block=weld_preview_block(ob, LIMIT)
     edge_split_block=edge_split_preview_block(ob, LIMIT)
     planar_decimate_block=planar_decimate_preview_block(ob, LIMIT)
-    raw_dims=list(ob.evaluated_get(dg if preview else bpy.context.evaluated_depsgraph_get()).dimensions) if not (array_block or subdivision_block or triangulate_block or weld_block or edge_split_block or planar_decimate_block) else None
+    screw_block=screw_preview_block(ob, LIMIT)
+    raw_dims=list(ob.evaluated_get(dg if preview else bpy.context.evaluated_depsgraph_get()).dimensions) if not (array_block or subdivision_block or triangulate_block or weld_block or edge_split_block or planar_decimate_block or screw_block) else None
     dimension_display={"raw":raw_dims,"system":units.system,"lengthUnit":units.length_unit,
                        "scaleLength":float(units.scale_length)} if raw_dims is not None and all(math.isfinite(x) and x>=0 for x in raw_dims) else None
     material_slot_info = ({"slots":[],"activeIndex":None,"block":"预览帧不读取原始材质槽"} if preview else material_slot_state(ob))
@@ -4082,6 +4088,8 @@ def snapshot(name=None, preview=False):
                                 "minVertices":m.min_vertices}}
                 if m.type=='TRIANGULATE' else {}),
              **({'weld':{'mode':m.mode,'mergeThreshold':m.merge_threshold}} if m.type=='WELD' else {}),
+             **({'screw':{'angle':math.degrees(m.angle),'screwOffset':m.screw_offset,'steps':m.steps,
+                           'renderSteps':m.render_steps,'axis':m.axis}} if m.type=='SCREW' else {}),
              **({'planarDecimate':{'angleDegrees':min(180,round(math.degrees(m.angle_limit),5)),
                                     'allBoundaries':m.use_dissolve_boundaries,
                                     'delimit':sorted(m.delimit)}}
@@ -4097,6 +4105,7 @@ def snapshot(name=None, preview=False):
         **({"triangulatePreviewBlock":triangulate_block} if triangulate_block else {}),
         **({"weldPreviewBlock":weld_block} if weld_block else {}),
         **({"edgeSplitPreviewBlock":edge_split_block} if edge_split_block else {}),
+        **({"screwPreviewBlock":screw_block} if screw_block else {}),
     }
     base["materialColors"] = active_colors
     if mesh_too_large:
@@ -4148,9 +4157,10 @@ def snapshot(name=None, preview=False):
         edge_split_active=any(m.type == 'EDGE_SPLIT' and m.show_viewport for m in ob.modifiers)
         weld_active=any(m.type == 'WELD' and m.show_viewport for m in ob.modifiers)
         triangulate_active=any(m.type == 'TRIANGULATE' and m.show_viewport for m in ob.modifiers)
-        if not preview and ob.modifiers and not (array_block or subdivision_block or triangulate_block or weld_block or edge_split_block or planar_decimate_block) and (arrays_active or subdivision_active or triangulate_active or weld_active or edge_split_active or planar_decimate_active or all(
+        screw_active=any(m.type == 'SCREW' and m.show_viewport for m in ob.modifiers)
+        if not preview and ob.modifiers and not (array_block or subdivision_block or triangulate_block or weld_block or edge_split_block or planar_decimate_block or screw_block) and (arrays_active or subdivision_active or triangulate_active or weld_active or edge_split_active or planar_decimate_active or screw_active or all(
                 (not m.show_viewport and (extended_modifier_stack or m.type in {'ARRAY','SUBSURF'})) or
-                m.type in {'MIRROR','BOOLEAN','SOLIDIFY','BEVEL'} for m in ob.modifiers)):
+                m.type in {'MIRROR','BOOLEAN','SOLIDIFY','BEVEL','SCREW'} for m in ob.modifiers)):
             ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
             solved_mesh=ev.data
             if max(sizes(solved_mesh)) <= LIMIT and len(solved_mesh.loops) <= LIMIT * 4:
@@ -6406,6 +6416,19 @@ def execute(p):
         if configured.show_viewport:
             require(result.get('mesh',{}).get('evaluated') is not None,"焊接结果超过视口上限，未写入")
         result['configuredWeld']=configured.name
+        save(p['output'])
+        return result
+    if op=='screw_modifier':
+        ob=obj_named(p.get('object'))
+        require(editable(ob) and ob.visible_get() and ob.mode=='OBJECT' and not ob.animation_data,
+                "螺旋修改器仅支持普通本地可见网格的物体模式")
+        require(max(sizes(ob.data))<=LIMIT and len(ob.data.loops)<=LIMIT*4,"网格超过编辑上限")
+        configured=configure_screw(ob,data,evaluate_limit=LIMIT)
+        bpy.context.view_layer.update()
+        result=snapshot(ob.name)
+        if configured.show_viewport:
+            require(result.get('mesh',{}).get('evaluated') is not None,"螺旋结果超过视口上限，未写入")
+        result['configuredScrew']=configured.name
         save(p['output'])
         return result
     if op=='planar_decimate_modifier':
