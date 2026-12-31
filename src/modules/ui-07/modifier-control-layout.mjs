@@ -1,6 +1,6 @@
 /** Display arrangement only. Capability, writes and preview remain with the
  * original modifier panels and their existing native guards. */
-const legacyOrder=Object.freeze(['BOOLEAN','MIRROR','ARRAY','BEVEL','DECIMATE','EDGE_SPLIT','SOLIDIFY','SUBSURF','TRIANGULATE','WELD'])
+const legacyOrder=Object.freeze(['BOOLEAN','MIRROR','ARRAY','BEVEL','DECIMATE','EDGE_SPLIT','SCREW','SOLIDIFY','SUBSURF','TRIANGULATE','WELD'])
 const supported=new Set(legacyOrder)
 export function partitionModifierPanels(stack){
  const existing=[]
