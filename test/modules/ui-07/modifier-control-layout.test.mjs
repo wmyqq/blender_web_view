@@ -16,12 +16,12 @@ const mirror=row('MIRROR','Web X Mirror',{mirror:{axes:[true,false,false],bisect
 const boolean=row('BOOLEAN','Web Boolean',{operand:'Cutter',solver:'EXACT',operation:'DIFFERENCE'})
 test('Partition follows first native stack occurrence; duplicates and unknown types never generate synthetic editing panels',()=>{
  const empty=layout.partitionModifierPanels([])
- assert.equal(empty.existing.length,0);assert.equal(empty.more.length,10);assert.equal(empty.more[0],'BOOLEAN')
+ assert.equal(empty.existing.length,0);assert.equal(empty.more.length,11);assert.equal(empty.more[0],'BOOLEAN')
  const stack=[row('CLOTH'),bevel,array('A'),row('BEVEL','Sibling'),boolean,mirror]
  const result=layout.partitionModifierPanels(stack)
  assert.deepEqual(result.existing,['BEVEL','ARRAY','BOOLEAN','MIRROR'])
- assert.equal(result.existing.length+result.more.length,10)
- assert.equal(new Set([...result.existing,...result.more]).size,10)
+ assert.equal(result.existing.length+result.more.length,11)
+ assert.equal(new Set([...result.existing,...result.more]).size,11)
  assert.equal(layout.missingModifierPanel(stack,'BOOLEAN'),false)
  assert.equal(layout.missingModifierPanel(stack,'SUBSURF'),true)
  assert.equal(layout.missingModifierPanel(stack,'CLOTH'),false)
@@ -141,7 +141,7 @@ test('Real Vue actual App modifier tab starts compact; Add menu writes existing 
  const a=mount(t)
  assert.ok(a.button('添加修改器…'))
  assert.match(txt(a.main),/当前没有修改器/)
- assert.match(txt(a.toggle()),/更多添加／布尔设置（10）/)
+ assert.match(txt(a.toggle()),/更多添加／布尔设置（11）/)
  assert.equal(a.toggle().props['aria-expanded'],false);assert.equal(a.more().props.hidden,true)
  assert.equal(a.toggle().props['aria-controls'],a.more().props.id)
  assert.equal(a.button('添加阵列修改器'),undefined);assert.equal(a.button('添加倒角修改器'),undefined)
@@ -153,7 +153,7 @@ test('Real Vue actual App modifier tab starts compact; Add menu writes existing 
  assert.equal(a.present(),undefined)
  a.publish([bevel]);await Vue.nextTick()
  assert.match(txt(a.present()),/倒角 Bevel/);assert.equal(a.select('倒角修改器').props.value,'Native Bevel')
- assert.match(txt(a.toggle()),/（9）/);assert.equal(a.toggle().props['aria-expanded'],false)
+ assert.match(txt(a.toggle()),/（10）/);assert.equal(a.toggle().props['aria-expanded'],false)
  assert.equal(a.button('添加阵列修改器'),undefined)
 })
 test('Existing Array panels follow native order and preserve native selection when expanding other controls; preview reason and disabled fieldsets remain',async(t)=>{
@@ -219,10 +219,10 @@ test('Actual F3 navigational callback reopens absent Mirror/Boolean settings; do
  assert.equal(a.calls.length,0)
 })
 
-test('All ten old absent controls really are accessible, imported non-planar Decimate/other Boolean remain listed but not falsely editable',async(t)=>{
+test('All eleven modifier controls remain accessible, imported non-planar Decimate/other Boolean remain listed but not falsely editable',async(t)=>{
  const a=mount(t);a.toggle().props.onClick();await Vue.nextTick()
  for(const label of ['保存布尔修改器','X 镜像','添加阵列修改器','添加倒角修改器','添加平面简化修改器','添加拆边修改器',
-  '添加实体化','添加细分曲面修改器','添加三角化修改器','添加焊接修改器'])assert.ok(a.button(label,a.more()),label)
+  '添加螺旋修改器','添加实体化','添加细分曲面修改器','添加三角化修改器','添加焊接修改器'])assert.ok(a.button(label,a.more()),label)
  a.button('添加焊接修改器',a.more()).props.onClick()
  assert.deepEqual(a.calls,[{op:'weld_modifier',data:{method:'add'}}])
  a.publish([row('DECIMATE','Imported collapse'),row('BOOLEAN','Imported bool',{solver:'FAST',operation:'UNION'})]);await Vue.nextTick()

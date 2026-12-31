@@ -6,7 +6,7 @@ const categories=[
  ['ARRAY','阵列','Array','▦','array_modifier',2],['BEVEL','倒角','Bevel','◩','bevel_modifier',2],
  ['BOOLEAN','布尔','Boolean','◫'],['BUILD','构建','Build'],['DECIMATE','简化（平面）','Decimate','◭','planar_decimate_modifier',1],
  ['EDGE_SPLIT','拆边','Edge Split','⫯','edge_split_modifier',1],['MASK','遮罩','Mask'],['MIRROR','镜像（X轴）','Mirror','◧','mirror',1],
- ['MULTIRES','多级精度','Multiresolution'],['REMESH','重构网格','Remesh'],['SCREW','螺旋','Screw'],
+ ['MULTIRES','多级精度','Multiresolution'],['REMESH','重构网格','Remesh'],['SCREW','螺旋','Screw','⟲','screw_modifier',1],
  ['SKIN','蒙皮','Skin'],['SOLIDIFY','实体化','Solidify','▱','solidify',3],
  ['SUBSURF','细分曲面','Subdivision Surface','▤','subdivision_modifier',2],['TRIANGULATE','三角化','Triangulate','△','triangulate_modifier',1],
  ['VOLUME_TO_MESH','体积转网格','Volume to Mesh'],['WELD','焊接','Weld','⨝','weld_modifier',1],['WIREFRAME','线框','Wireframe']]],
@@ -27,7 +27,7 @@ export function modifierReason(row,s){
  if(!s.stack.every(m=>typeof m.kind==='string'))return '原生修改器栈未就绪'
  if(s.stack.filter(m=>m.kind===row.kind).length>=row.limit)return '已达到该操作的现有数量上限'
  const active=s.stack.filter(m=>m.showViewport).map(m=>m.kind)
- if(['DECIMATE','EDGE_SPLIT','TRIANGULATE','WELD'].includes(row.kind)&&active.length)return '现有预检不允许混合活动栈'
+ if(['DECIMATE','EDGE_SPLIT','SCREW','TRIANGULATE','WELD'].includes(row.kind)&&active.length)return '现有预检不允许混合活动栈'
  if(['ARRAY','SUBSURF'].includes(row.kind)&&active.some(kind=>!['ARRAY','SUBSURF'].includes(kind)))return '现有预检不允许此混合活动栈'
  if(row.kind==='DECIMATE'&&(!Number.isSafeInteger(s.faceCount)||s.faceCount<4))return '平面简化至少需要4个输入面'
  const b=s.blockedKinds?.[row.kind]
