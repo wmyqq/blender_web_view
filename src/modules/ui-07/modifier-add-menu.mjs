@@ -6,7 +6,7 @@ const categories=[
  ['ARRAY','阵列','Array','▦','array_modifier',2],['BEVEL','倒角','Bevel','◩','bevel_modifier',2],
  ['BOOLEAN','布尔','Boolean','◫'],['BUILD','构建','Build'],['DECIMATE','简化（平面）','Decimate','◭','planar_decimate_modifier',1],
  ['EDGE_SPLIT','拆边','Edge Split','⫯','edge_split_modifier',1],['MASK','遮罩','Mask'],['MIRROR','镜像（X轴）','Mirror','◧','mirror',1],
- ['MULTIRES','多级精度','Multiresolution'],['REMESH','重构网格','Remesh'],['SCREW','螺旋','Screw'],
+ ['MULTIRES','多级精度','Multiresolution'],['REMESH','重构网格','Remesh'],['SCREW','螺旋','Screw','⟲','screw_modifier',1],
  ['SKIN','蒙皮','Skin'],['SOLIDIFY','实体化','Solidify','▱','solidify',3],
  ['SUBSURF','细分曲面','Subdivision Surface','▤','subdivision_modifier',2],['TRIANGULATE','三角化','Triangulate','△','triangulate_modifier',1],
  ['VOLUME_TO_MESH','体积转网格','Volume to Mesh'],['WELD','焊接','Weld','⨝','weld_modifier',1],['WIREFRAME','线框','Wireframe']]],
