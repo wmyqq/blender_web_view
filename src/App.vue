@@ -199,6 +199,8 @@ import Icon from './Icon.vue'
 import {blendDownloadName} from './blend-filename.mjs'
 import {blendSaveKey,blendOpenKey} from './blend-save-key.mjs'
 import Timeline from './Timeline.vue'
+import NativeRenderResult from './modules/ui-render-01/NativeRenderResult.vue'
+import {validateNativeRenderResponse} from './modules/ui-render-01/native-render-result.mjs'
 import {frameQueue,latestQueue} from './frame-queue.js'
 import {activeSelected,emptySelection,pickObject,invertVisibleObjects,setObjectSelectionAll} from './object-selection.js'
 import ReadOnlyObject from './ReadOnlyObject.vue'
@@ -305,6 +307,42 @@ const frameCamera=computed(()=>{
   const doc=framePreview.value||state.value
   const layout=findWorkspace(doc?.layout||[],referenceSpace.value)
   return layout?.view?.localCamera||doc?.sceneCamera
+})
+const nativeRenderState=shallowRef(Object.freeze({phase:'idle',result:null,error:''}))
+let nativeRenderSequence=0,nativeRenderAbort=null
+const nativeRenderAvailable=computed(()=>online.value&&!busy.value&&!previewing.value&&!inCamera.value&&Number.isSafeInteger(state.value?.revision))
+async function renderNativeFrame(){
+  if(!nativeRenderAvailable.value)return
+  const revision=state.value.revision
+  const frame=Number(shownFrame.value??state.value?.timeline?.frame??1)
+  if(!Number.isFinite(frame)||Math.abs(frame)>1048574){nativeRenderState.value=Object.freeze({phase:'error',result:null,error:'帧超出原生渲染范围'});return}
+  const sequence=++nativeRenderSequence
+  nativeRenderAbort?.abort()
+  const controller=new AbortController()
+  nativeRenderAbort=controller
+  nativeRenderState.value=Object.freeze({phase:'loading',result:null,error:''})
+  try{
+    const reply=await api('/api/render-frame',{method:'POST',headers:{'Content-Type':'application/json','X-Modeler-Token':auth},body:JSON.stringify({revision,sequence,frame,scene:state.value.scene||null}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(32000)])})
+    if(controller.signal.aborted||sequence!==nativeRenderSequence)return
+    const result=validateNativeRenderResponse(reply,{revision,sequence,lastSequence:sequence-1})
+    if(state.value?.revision!==revision||sequence!==nativeRenderSequence)throw new Error('原生渲染结果已过期')
+    nativeRenderState.value=Object.freeze({phase:'ready',result,error:''})
+    status.value='已显示 Blender 原生 Render Result'
+  }catch(error){
+    if(controller.signal.aborted||sequence!==nativeRenderSequence)return
+    const message=error?.message||'原生渲染失败'
+    nativeRenderState.value=Object.freeze({phase:'error',result:null,error:message})
+    status.value='原生渲染失败：'+message
+  }finally{if(nativeRenderAbort===controller)nativeRenderAbort=null}
+}
+
+watch(()=>state.value?.revision,(next,previous)=>{
+  if(previous!==undefined&&next!==previous){
+    nativeRenderSequence++
+    nativeRenderAbort?.abort()
+    nativeRenderAbort=null
+    nativeRenderState.value=Object.freeze({phase:'idle',result:null,error:'项目版本已变化，请重新渲染'})
+  }
 })
 const addOptionEntries=computed(()=>Object.entries(addDraft.value?.params||{}).filter(([k])=>k!=='uv'))
 const addName=computed(()=>primitives.find(([kind])=>kind===addDraft.value?.kind)?.[1]||'几何体')
@@ -11387,6 +11425,7 @@ onUnmounted(()=>{shortestPathEpoch++})
         :disabled="!online||busy" @frame="previewFrame" @restore="restoreProjectFrame">
         <template #actions><button type="button" class="dock-join" :disabled="previewing" @click="mergeTimelinePanel" :title="previewing?'先回到存档帧，再合并时间线':'将时间线合并到 3D 视口'">合并到视口</button></template>
       </Timeline>
+      <NativeRenderResult :phase="nativeRenderState.phase" :result="nativeRenderState.result" :error="nativeRenderState.error" :disabled="!nativeRenderAvailable" @render="renderNativeFrame"/>
     </template>
     <template #outliner>
           <div class="outliner">
