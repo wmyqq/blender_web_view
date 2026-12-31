@@ -202,7 +202,7 @@ const referenceImageEnabled=process.env.MODELER_DISABLE_REFERENCE_IMAGE!=='1';
 const referenceViewportEnabled=referenceImageEnabled&&process.env.MODELER_DISABLE_REFERENCE_VIEWPORT!=='1';
 const referenceManagementEnabled=referenceViewportEnabled&&process.env.MODELER_DISABLE_REFERENCE_MANAGEMENT!=='1';
 events.material_slot_base_color_texture='写入原生 Base Color 图像纹理';
-events.material_image_interpolation='原生图像采样插值';events.material_image_extension='原生图像采样延展';events.material_image_color_space='原生 Image 数据色彩空间';
+events.screw_modifier='螺旋修改器';events.material_image_interpolation='原生图像采样插值';events.material_image_extension='原生图像采样延展';events.material_image_color_space='原生 Image 数据色彩空间';
 const materialTexturesEnabled=process.env.MODELER_DISABLE_MATERIAL_TEXTURES!=='1';
 const baseColorTextureEnabled=process.env.MODELER_DISABLE_BASE_COLOR_TEXTURE!=='1';
 const imageInterpolationEnabled=baseColorTextureEnabled&&process.env.MODELER_DISABLE_IMAGE_INTERPOLATION!=='1';
